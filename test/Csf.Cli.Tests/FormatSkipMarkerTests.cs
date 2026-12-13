@@ -211,6 +211,42 @@ public sealed class FormatSkipMarkerTests
                         paths.UseOfSkippedDecl));
     }
 
+    [Fact]
+    public async Task Without_The_Marker_Every_Shape_Is_Reordered()
+    {
+        // The control for the test above: each of the 14 is a candidate the reorder takes
+        // when no file is skipped, so the test above holds them back by the marker alone.
+        var (
+            prePassResult,
+            paths)
+            = await RunPrePassAsync(
+                skipped: false);
+
+        var reordered
+            = prePassResult
+                .InScope[paths.Decl]
+                + prePassResult
+                    .InScope[paths.SkippedDecl];
+
+        var notReordered
+            = Enumerable
+                .Range(
+                    1,
+                    14)
+                .Where(
+                    k =>
+                        !reordered
+                            .Contains(
+                                $"int n{k}, string value{k}",
+                                StringComparison.Ordinal))
+                .ToList();
+
+        Assert
+            .Equal(
+                [],
+                notReordered);
+    }
+
     private static async Task<(ParameterReorderPrePass.PrePassResult PrePassResult, (string Decl, string SkippedDecl, string UseOfSkippedDecl) Paths)> RunPrePassAsync(
         bool skipped)
     {
@@ -306,41 +342,5 @@ public sealed class FormatSkipMarkerTests
                 .Delete(
                     recursive: true);
         }
-    }
-
-    [Fact]
-    public async Task Without_The_Marker_Every_Shape_Is_Reordered()
-    {
-        // The control for the test above: each of the 14 is a candidate the reorder takes
-        // when no file is skipped, so the test above holds them back by the marker alone.
-        var (
-            prePassResult,
-            paths)
-            = await RunPrePassAsync(
-                skipped: false);
-
-        var reordered
-            = prePassResult
-                .InScope[paths.Decl]
-                + prePassResult
-                    .InScope[paths.SkippedDecl];
-
-        var notReordered
-            = Enumerable
-                .Range(
-                    1,
-                    14)
-                .Where(
-                    k =>
-                        !reordered
-                            .Contains(
-                                $"int n{k}, string value{k}",
-                                StringComparison.Ordinal))
-                .ToList();
-
-        Assert
-            .Equal(
-                [],
-                notReordered);
     }
 }

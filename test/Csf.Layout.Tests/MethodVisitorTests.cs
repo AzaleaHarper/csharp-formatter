@@ -30,14 +30,6 @@ public class MethodVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Expression_Bodied_Method_Renders_Verbatim()
     {
@@ -222,4 +214,12 @@ public class MethodVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

@@ -30,40 +30,6 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 filesWithDeadCandidates);
     }
 
-    private static IReadOnlySet<string> AnalyzeSingleFile(
-        string path,
-        string source)
-        => ProjectDeadCandidateAnalysis
-            .FilesWithDeadCandidates(
-                CompilationOf(
-                    ParseFile(
-                        path,
-                        source)));
-
-    private static CSharpCompilation CompilationOf(
-        params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation
-            .Create(
-                assemblyName: "DeadCandidateProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference
-                        .CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
-                ],
-                syntaxTrees: syntaxTrees);
-
-    private static SyntaxTree ParseFile(
-        string path,
-        string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source,
-                path: path);
-
     [Fact]
     public void A_File_With_A_CS0169_Unused_Field_Is_A_Candidate()
     {
@@ -136,6 +102,16 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 filesWithDeadCandidates);
     }
 
+    private static IReadOnlySet<string> AnalyzeSingleFile(
+        string path,
+        string source)
+        => ProjectDeadCandidateAnalysis
+            .FilesWithDeadCandidates(
+                CompilationOf(
+                    ParseFile(
+                        path,
+                        source)));
+
     [Fact]
     public void Only_The_File_Holding_The_Dead_Member_Is_A_Candidate()
     {
@@ -166,4 +142,28 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 "all-live.cs",
                 filesWithDeadCandidates);
     }
+
+    private static SyntaxTree ParseFile(
+        string path,
+        string source)
+        => CSharpSyntaxTree
+            .ParseText(
+                source,
+                path: path);
+
+    private static CSharpCompilation CompilationOf(
+        params SyntaxTree[] syntaxTrees)
+        => CSharpCompilation
+            .Create(
+                assemblyName: "DeadCandidateProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                ],
+                syntaxTrees: syntaxTrees);
 }

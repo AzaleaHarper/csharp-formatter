@@ -30,14 +30,6 @@ public class LockFixedUnsafeStatementVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Bare_Body_Lock_Is_Wrapped_In_Allman_Braces()
     {
@@ -102,4 +94,12 @@ public class LockFixedUnsafeStatementVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

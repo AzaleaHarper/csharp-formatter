@@ -35,16 +35,6 @@ public class SwitchExpressionVisitorTests
                         + "shipment.Priority > 2 => 1, _ => 0 }"));
     }
 
-    private string Render(
-        string switchExpression)
-        => _renderer
-            .Render(
-                SwitchExpressionVisitor
-                    .Build(
-                        (SwitchExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                switchExpression)));
-
     [Fact]
     public void A_Condition_Holding_A_Comment_Keeps_The_Chop_That_Carries_The_Comment()
     {
@@ -229,6 +219,16 @@ public class SwitchExpressionVisitorTests
                 Render(
                     "x switch { ShipmentState.Delayed when shipment.EstimatedArrival < today.AddDays(-3) => 1, _ => 0 }"));
     }
+
+    private string Render(
+        string switchExpression)
+        => _renderer
+            .Render(
+                SwitchExpressionVisitor
+                    .Build(
+                        (SwitchExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                switchExpression)));
 
     [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()

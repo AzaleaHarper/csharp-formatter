@@ -149,55 +149,6 @@ public class CorpusTests
                     + $"{PerformanceBudgetSeconds} s");
     }
 
-    private static bool IsOptedIn()
-        => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS") == "1";
-
-    private static string ResolveCorpusRoot()
-    {
-        var overrideRoot
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_CORPUS_ROOT");
-
-        if (!string
-            .IsNullOrEmpty(
-                overrideRoot))
-        {
-            return overrideRoot;
-        }
-
-        var home
-            = Environment
-                .GetEnvironmentVariable(
-                    "HOME")
-                ?? Environment
-                    .GetEnvironmentVariable(
-                        "USERPROFILE")
-                ?? "";
-
-        // The corpus sits beside this repo under ~/nas/projects; fall back to the
-        // plain ~/projects layout for hosts without the nas mount.
-        var nasRoot
-            = Path
-                .Combine(
-                    home,
-                    "nas",
-                    "projects",
-                    "id",
-                    "src");
-
-        return Directory
-            .Exists(
-                nasRoot)
-            ? nasRoot
-            : Path
-                .Combine(
-                    home,
-                    "projects",
-                    "id",
-                    "src");
-    }
-
     private static IReadOnlyList<string> DiscoverFiles(
         string root)
         // Skip `bin/` and `obj/` so generated assembly artefacts don't dominate the
@@ -211,6 +162,36 @@ public class CorpusTests
                 .Where(
                     IsSourceFile)
         ];
+
+    private static bool IsSourceFile(
+        string path)
+    {
+        if (path
+                .Contains(
+                    "/bin/",
+                    StringComparison.Ordinal)
+            || path
+                .Contains(
+                    """/obj/""",
+                    StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (path
+                .EndsWith(
+                    ".g.cs",
+                    StringComparison.Ordinal)
+            || path
+                .EndsWith(
+                    """.designer.cs""",
+                    StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return true;
+    }
 
     private static async Task<CorpusResult> FormatAllAsync(
         IReadOnlyList<string> files)
@@ -450,6 +431,55 @@ public class CorpusTests
         }
     }
 
+    private static bool IsOptedIn()
+        => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS") == "1";
+
+    private static string ResolveCorpusRoot()
+    {
+        var overrideRoot
+            = Environment
+                .GetEnvironmentVariable(
+                    "CSF_CORPUS_ROOT");
+
+        if (!string
+            .IsNullOrEmpty(
+                overrideRoot))
+        {
+            return overrideRoot;
+        }
+
+        var home
+            = Environment
+                .GetEnvironmentVariable(
+                    "HOME")
+                ?? Environment
+                    .GetEnvironmentVariable(
+                        "USERPROFILE")
+                ?? "";
+
+        // The corpus sits beside this repo under ~/nas/projects; fall back to the
+        // plain ~/projects layout for hosts without the nas mount.
+        var nasRoot
+            = Path
+                .Combine(
+                    home,
+                    "nas",
+                    "projects",
+                    "id",
+                    "src");
+
+        return Directory
+            .Exists(
+                nasRoot)
+            ? nasRoot
+            : Path
+                .Combine(
+                    home,
+                    "projects",
+                    "id",
+                    "src");
+    }
+
     /// <summary>
     /// Runs <c>git</c> with <paramref name="arguments"/> in
     /// <paramref name="workingDirectory"/>; returns stdout, or null on a
@@ -498,36 +528,6 @@ public class CorpusTests
         return process.ExitCode == 0
             ? standardOutput
             : null;
-    }
-
-    private static bool IsSourceFile(
-        string path)
-    {
-        if (path
-                .Contains(
-                    "/bin/",
-                    StringComparison.Ordinal)
-            || path
-                .Contains(
-                    """/obj/""",
-                    StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        if (path
-                .EndsWith(
-                    ".g.cs",
-                    StringComparison.Ordinal)
-            || path
-                .EndsWith(
-                    """.designer.cs""",
-                    StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        return true;
     }
 
     private sealed record CorpusFailure(

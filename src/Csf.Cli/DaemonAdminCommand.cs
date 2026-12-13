@@ -23,6 +23,17 @@ public static class DaemonAdminCommand
             successTextLine: $"csf daemon: added workspace {workspaceRoot}",
             workspaceRoot: workspaceRoot);
 
+    public static Task<int> RemoveWorkspaceAsync(
+        bool emitJson,
+        string workspaceRoot,
+        CancellationToken cancellationToken)
+        => RunAdminOpAsync(
+            cancellationToken: cancellationToken,
+            emitJson: emitJson,
+            op: DaemonOp.RemoveWorkspace,
+            successTextLine: $"csf daemon: removed workspace {workspaceRoot}",
+            workspaceRoot: workspaceRoot);
+
     private static async Task<int> RunAdminOpAsync(
         bool emitJson,
         string op,
@@ -142,15 +153,4 @@ public static class DaemonAdminCommand
                     workspaceSessionInfo);
         }
     }
-
-    public static Task<int> RemoveWorkspaceAsync(
-        bool emitJson,
-        string workspaceRoot,
-        CancellationToken cancellationToken)
-        => RunAdminOpAsync(
-            cancellationToken: cancellationToken,
-            emitJson: emitJson,
-            op: DaemonOp.RemoveWorkspace,
-            successTextLine: $"csf daemon: removed workspace {workspaceRoot}",
-            workspaceRoot: workspaceRoot);
 }

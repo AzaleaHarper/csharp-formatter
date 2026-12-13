@@ -62,6 +62,69 @@ public class GitBlameProviderTests
         }
     }
 
+    [Fact]
+    public void Blame_Maps_Uncommitted_Line_To_Current_User()
+    {
+        var repo
+            = NewTempRepo();
+
+        try
+        {
+            var file
+                = Path
+                    .Combine(
+                        repo,
+                        "a.cs");
+
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n}\n");
+
+            Git(
+                repo,
+                "add",
+                "a.cs");
+
+            Git(
+                repo,
+                "commit",
+                "-m",
+                "init");
+
+            // Append a line that is not committed.
+            File
+                .WriteAllText(
+                    file,
+                    "class C\n{\n}\n// TODO: later\n");
+
+            var map
+                = GitBlameProvider
+                    .Blame(
+                        file);
+
+            Assert
+                .NotNull(
+                    map);
+
+            // The uncommitted line maps to the current git user, not null.
+            Assert
+                .Equal(
+                    "jane.doe",
+                    map[4]);
+
+            Assert
+                .Equal(
+                    "jane.doe",
+                    map[1]);
+        }
+        finally
+        {
+            DeleteRepo(
+                repo);
+        }
+    }
+
     private static string NewTempRepo()
     {
         var dir
@@ -148,69 +211,6 @@ public class GitBlameProviderTests
             .Delete(
                 dir,
                 recursive: true);
-    }
-
-    [Fact]
-    public void Blame_Maps_Uncommitted_Line_To_Current_User()
-    {
-        var repo
-            = NewTempRepo();
-
-        try
-        {
-            var file
-                = Path
-                    .Combine(
-                        repo,
-                        "a.cs");
-
-            File
-                .WriteAllText(
-                    file,
-                    "class C\n{\n}\n");
-
-            Git(
-                repo,
-                "add",
-                "a.cs");
-
-            Git(
-                repo,
-                "commit",
-                "-m",
-                "init");
-
-            // Append a line that is not committed.
-            File
-                .WriteAllText(
-                    file,
-                    "class C\n{\n}\n// TODO: later\n");
-
-            var map
-                = GitBlameProvider
-                    .Blame(
-                        file);
-
-            Assert
-                .NotNull(
-                    map);
-
-            // The uncommitted line maps to the current git user, not null.
-            Assert
-                .Equal(
-                    "jane.doe",
-                    map[4]);
-
-            Assert
-                .Equal(
-                    "jane.doe",
-                    map[1]);
-        }
-        finally
-        {
-            DeleteRepo(
-                repo);
-        }
     }
 
     [Fact]

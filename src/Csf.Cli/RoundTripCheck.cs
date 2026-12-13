@@ -264,6 +264,15 @@ public static partial class RoundTripCheck
                             trivia.ToFullString()))
             .ToList();
 
+    // Significant = anything csf must preserve verbatim (modulo spec-allowed
+    // whitespace changes). Excludes pure-whitespace and line-terminator trivia,
+    // which the renderer freely reflows.
+    private static bool IsSignificant(
+        SyntaxTrivia trivia)
+        => trivia
+            .Kind() is not (SyntaxKind.WhitespaceTrivia
+                or SyntaxKind.EndOfLineTrivia);
+
     // Collapses every whitespace run to a single space and trims. This lets
     // comment continuation indents and trailing-space strips slip past without
     // failing the check — the spec mandates per-line trailing strip and the
@@ -301,13 +310,4 @@ public static partial class RoundTripCheck
             CSharpSyntaxTree
                 .ParseText(
                     originalSource));
-
-    // Significant = anything csf must preserve verbatim (modulo spec-allowed
-    // whitespace changes). Excludes pure-whitespace and line-terminator trivia,
-    // which the renderer freely reflows.
-    private static bool IsSignificant(
-        SyntaxTrivia trivia)
-        => trivia
-            .Kind() is not (SyntaxKind.WhitespaceTrivia
-                or SyntaxKind.EndOfLineTrivia);
 }

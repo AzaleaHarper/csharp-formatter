@@ -77,16 +77,6 @@ public class BinaryExpressionVisitorTests
                     padded));
     }
 
-    private string RenderInline(
-        string expression)
-        => _renderer
-            .Render(
-                BinaryExpressionVisitor
-                    .BuildInline(
-                        (BinaryExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                expression)));
-
     [Theory]
     [InlineData("someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
     [InlineData("someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
@@ -154,6 +144,16 @@ public class BinaryExpressionVisitorTests
                 RenderInline(
                     """firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName"""));
     }
+
+    private string RenderInline(
+        string expression)
+        => _renderer
+            .Render(
+                BinaryExpressionVisitor
+                    .BuildInline(
+                        (BinaryExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                expression)));
 
     [Fact]
     public void Equality_Always_Wraps_With_Operator_At_Line_Start()

@@ -107,6 +107,26 @@ internal static class PropertyVisitor
             ]);
     }
 
+    private static DocConcat BuildAccessorListBody(
+        PropertyDeclarationSyntax property)
+    {
+        var accessorListSyntax
+            = property
+                .AccessorList!;
+
+        var doc
+            = AccessorListVisitor
+                .Build(
+                    accessorListSyntax);
+
+        return new DocConcat(
+            [
+                doc,
+                BuildInitializerSuffix(
+                    property)
+            ]);
+    }
+
     private static Doc BuildInitializerSuffix(
         PropertyDeclarationSyntax property)
     {
@@ -189,26 +209,6 @@ internal static class PropertyVisitor
     private static bool HasInitializer(
         PropertyDeclarationSyntax property)
         => property.Initializer is not null;
-
-    private static DocConcat BuildAccessorListBody(
-        PropertyDeclarationSyntax property)
-    {
-        var accessorListSyntax
-            = property
-                .AccessorList!;
-
-        var doc
-            = AccessorListVisitor
-                .Build(
-                    accessorListSyntax);
-
-        return new DocConcat(
-            [
-                doc,
-                BuildInitializerSuffix(
-                    property)
-            ]);
-    }
 
     /// <summary>
     /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>),

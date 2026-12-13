@@ -79,29 +79,6 @@ public sealed class ProgramRoutingTests
         }
     }
 
-    private static string WriteTempSource(
-        string content)
-    {
-        var file
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-routing-{Guid.NewGuid():N}.cs");
-
-        File
-            .WriteAllText(
-                file,
-                content);
-
-        return file;
-    }
-
-    private static CommandLineOptions OptionsFor(
-        params string[] args)
-        => CommandLineOptions
-            .Parse(
-                args);
-
     [Fact]
     public async Task RunInProcessAsync_Reformats_The_File_In_Place()
     {
@@ -144,6 +121,23 @@ public sealed class ProgramRoutingTests
         }
     }
 
+    private static string WriteTempSource(
+        string content)
+    {
+        var file
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    $"csf-routing-{Guid.NewGuid():N}.cs");
+
+        File
+            .WriteAllText(
+                file,
+                content);
+
+        return file;
+    }
+
     [Fact]
     public void ShouldUseDaemon_Is_False_When_No_Daemon_Set()
         => Assert
@@ -162,4 +156,10 @@ public sealed class ProgramRoutingTests
                     .ShouldUseDaemon(
                         OptionsFor(
                             "x.cs")));
+
+    private static CommandLineOptions OptionsFor(
+        params string[] args)
+        => CommandLineOptions
+            .Parse(
+                args);
 }

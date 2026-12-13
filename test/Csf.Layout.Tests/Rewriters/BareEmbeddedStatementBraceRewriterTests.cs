@@ -42,24 +42,6 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
                 ifStatementSyntax.Statement);
     }
 
-    private static T RewriteAndGet<T>(
-        string source)
-        where T : SyntaxNode
-        => Rewrite(
-            source)
-            .DescendantNodes()
-            .OfType<T>()
-            .First();
-
-    private static SyntaxNode Rewrite(
-        string source)
-        => new BareEmbeddedStatementBraceRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot());
-
     [Fact]
     public void Leaves_Braced_Body_Alone()
     {
@@ -76,19 +58,6 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             .Single(
                 ((BlockSyntax)ifStatementSyntax.Statement).Statements);
     }
-
-    private static string Method(
-        string body)
-        => $$"""
-            class C
-            {
-                void F(bool b, object l, int[] xs)
-                {
-                    {{body}}
-                }
-                void G() { }
-            }
-            """;
 
     [Fact]
     public void Leaves_Chained_Using_Intact()
@@ -323,4 +292,35 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
             .IsType<BlockSyntax>(
                 whileStatementSyntax.Statement);
     }
+
+    private static T RewriteAndGet<T>(
+        string source)
+        where T : SyntaxNode
+        => Rewrite(
+            source)
+            .DescendantNodes()
+            .OfType<T>()
+            .First();
+
+    private static SyntaxNode Rewrite(
+        string source)
+        => new BareEmbeddedStatementBraceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
+
+    private static string Method(
+        string body)
+        => $$"""
+            class C
+            {
+                void F(bool b, object l, int[] xs)
+                {
+                    {{body}}
+                }
+                void G() { }
+            }
+            """;
 }

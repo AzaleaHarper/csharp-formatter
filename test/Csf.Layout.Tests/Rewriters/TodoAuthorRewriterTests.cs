@@ -37,23 +37,6 @@ public class TodoAuthorRewriterTests
                 result);
     }
 
-    private static string Rewrite(
-        IReadOnlyDictionary<int, string?> blame,
-        string source)
-    {
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new TodoAuthorRewriter(
-            blame)
-            .Visit(
-                compilationUnitSyntax)
-            .ToFullString();
-    }
-
     [Fact]
     public void Already_Tagged_Marker_Is_Untouched()
     {
@@ -242,5 +225,22 @@ public class TodoAuthorRewriterTests
             .Contains(
                 "// TODO(@azalea): fix it",
                 result);
+    }
+
+    private static string Rewrite(
+        IReadOnlyDictionary<int, string?> blame,
+        string source)
+    {
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new TodoAuthorRewriter(
+            blame)
+            .Visit(
+                compilationUnitSyntax)
+            .ToFullString();
     }
 }

@@ -38,46 +38,6 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
-    private static string[] MethodOrder(
-        string output)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    output);
-
-        return syntaxTree
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Select(
-                method =>
-                    method
-                        .Identifier
-                        .ValueText)
-            .ToArray();
-    }
-
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new NewspaperOrderRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Emits_Private_Callees_In_First_Use_Order()
     {
@@ -909,5 +869,45 @@ public sealed class NewspaperOrderRewriterTests
                 MethodOrder(
                     Rewrite(
                         source)));
+    }
+
+    private static string[] MethodOrder(
+        string output)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    output);
+
+        return syntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Select(
+                method =>
+                    method
+                        .Identifier
+                        .ValueText)
+            .ToArray();
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new NewspaperOrderRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

@@ -63,6 +63,560 @@ public sealed class NewspaperOrderRewriter
             = model;
     }
 
+    public override SyntaxNode? VisitClassDeclaration(
+        ClassDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)base
+                .VisitClassDeclaration(
+                    node)!;
+
+        return classDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    classDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    public override SyntaxNode? VisitExtensionBlockDeclaration(
+        ExtensionBlockDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var extensionBlockDeclarationSyntax
+            = (ExtensionBlockDeclarationSyntax)base
+                .VisitExtensionBlockDeclaration(
+                    node)!;
+
+        return extensionBlockDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    extensionBlockDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    public override SyntaxNode? VisitInterfaceDeclaration(
+        InterfaceDeclarationSyntax node)
+    {
+        // An interface's members are all part of a family rooted in the interface
+        // itself; they have no private helpers and no entry-point split, so the
+        // newspaper rule never reorders them — recurse for nested types only.
+        return base
+            .VisitInterfaceDeclaration(
+                node);
+    }
+
+    public override SyntaxNode? VisitRecordDeclaration(
+        RecordDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var recordDeclarationSyntax
+            = (RecordDeclarationSyntax)base
+                .VisitRecordDeclaration(
+                    node)!;
+
+        return recordDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    recordDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    public override SyntaxNode? VisitStructDeclaration(
+        StructDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var structDeclarationSyntax
+            = (StructDeclarationSyntax)base
+                .VisitStructDeclaration(
+                    node)!;
+
+        return structDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    structDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        var permutation
+            = MethodPermutationFor(
+                node.Members);
+
+        var unionDeclarationSyntax
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
+                    node)!;
+
+        return unionDeclarationSyntax
+            .WithMembers(
+                ApplyPermutation(
+                    unionDeclarationSyntax.Members,
+                    permutation));
+    }
+
+    /// <summary>
+    /// Computes the newspaper ordering as a permutation of method indices —
+    /// position <c>i</c> holds the original method index that should occupy the
+    /// <c>i</c>-th method slot. The permutation is derived from the <em>original</em>
+    /// members so all symbol queries hit the tree the model is bound to; it is
+    /// then applied to the post-<c>base.Visit</c> members, whose method count and
+    /// non-method slot positions are unchanged.
+    /// </summary>
+    private List<int> MethodPermutationFor(
+        SyntaxList<MemberDeclarationSyntax> originalMembers)
+    {
+        var methods
+            = originalMembers
+                .OfType<MethodDeclarationSyntax>()
+                .ToList();
+
+        // No reorder when there is nothing to reorder, or when a sibling-
+        // referencing initializer makes any reorder unsafe (the § 4.7 guard).
+        if (methods.Count < 2
+            || HasCrossReferencingInitializer(originalMembers)
+            || PreprocessorTrivia
+                .AnyMemberCarriesDirective(
+                    originalMembers))
+        {
+            return Enumerable
+                .Range(
+                    0,
+                    methods.Count)
+                .ToList();
+        }
+
+        Dictionary<MethodDeclarationSyntax, int> indexOfMethod
+            = new();
+
+        for (
+            int methodIndex = 0;
+            methodIndex < methods.Count;
+            methodIndex++)
+        {
+            indexOfMethod[methods[methodIndex]]
+                = methodIndex;
+        }
+
+        return NewspaperOrder(
+            methods)
+            .Select(method => indexOfMethod[method])
+            .ToList();
+    }
+
+    /// <summary>
+    /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
+    /// when any field/property initializer references a sibling member's name.
+    /// </summary>
+    private static bool HasCrossReferencingInitializer(
+        SyntaxList<MemberDeclarationSyntax> members)
+    {
+        HashSet<string> siblingNames
+            = new(
+                members
+                    .SelectMany(
+                        MemberNames),
+                StringComparer.Ordinal);
+
+        return members
+            .SelectMany(
+                InitializersOf)
+            .SelectMany(
+                initializer =>
+                    initializer
+                        .DescendantNodesAndSelf()
+                        .OfType<IdentifierNameSyntax>())
+            .Any(
+                identifier =>
+                    siblingNames
+                        .Contains(
+                            identifier
+                                .Identifier
+                                .ValueText));
+    }
+
+    private static IEnumerable<string> MemberNames(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Select(
+                        variable =>
+                            variable
+                                .Identifier
+                                .ValueText),
+            EventFieldDeclarationSyntax @event =>
+                @event
+                    .Declaration
+                    .Variables
+                    .Select(
+                        variable =>
+                            variable
+                                .Identifier
+                                .ValueText),
+            EventDeclarationSyntax @event => [
+                @event
+                    .Identifier
+                    .ValueText
+            ],
+            PropertyDeclarationSyntax property => [
+                property
+                    .Identifier
+                    .ValueText
+            ],
+            MethodDeclarationSyntax method => [
+                method
+                    .Identifier
+                    .ValueText
+            ],
+            BaseTypeDeclarationSyntax type => [
+                type
+                    .Identifier
+                    .ValueText
+            ],
+            DelegateDeclarationSyntax @delegate => [
+                @delegate
+                    .Identifier
+                    .ValueText
+            ],
+            _ => [],
+        };
+
+    private static IEnumerable<ExpressionSyntax> InitializersOf(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Where(variable => variable.Initializer is not null)
+                    .Select(variable => variable.Initializer!.Value),
+            PropertyDeclarationSyntax
+            {
+                Initializer: not null
+            } property => [
+                property
+                    .Initializer
+                    .Value
+            ],
+            _ => [],
+        };
+
+    /// <summary>
+    /// Produces the newspaper-ordered method sequence. A method whose symbol cannot be
+    /// resolved stays at its original method-slot index; every other method is
+    /// newspaper-ordered — exposed methods alphabetically, each trailed by its private
+    /// helper sub-tree in first-use order — and they fill the remaining slots in that
+    /// order.
+    /// </summary>
+    private List<MethodDeclarationSyntax> NewspaperOrder(
+        List<MethodDeclarationSyntax> methods)
+    {
+        Dictionary<int, MethodDeclarationSyntax> pinnedAt
+            = new();
+
+        List<MethodDeclarationSyntax> free
+            = new();
+
+        for (
+            int slot = 0;
+            slot < methods.Count;
+            slot++)
+        {
+            if (SymbolOf(
+                    methods[slot]) is null)
+            {
+                pinnedAt[slot]
+                    = methods[slot];
+            }
+            else
+            {
+                free
+                    .Add(
+                        methods[slot]);
+            }
+        }
+
+        var freeOrdered
+            = NewspaperOrderOfFree(
+                free);
+
+        // Splice the free sequence around the pinned methods' fixed slots.
+        List<MethodDeclarationSyntax> ordered
+            = new(
+                methods.Count);
+
+        var nextFree
+            = 0;
+
+        for (
+            int slot = 0;
+            slot < methods.Count;
+            slot++)
+        {
+            if (pinnedAt.TryGetValue(slot, out MethodDeclarationSyntax? pinned))
+            {
+                ordered
+                    .Add(
+                        pinned);
+            }
+            else
+            {
+                ordered
+                    .Add(
+                        freeOrdered[nextFree++]);
+            }
+        }
+
+        return ordered;
+    }
+
+    /// <summary>
+    /// The newspaper ordering of the freely-orderable methods: exposed methods
+    /// alphabetically, each trailed by the private-helper sub-tree it reaches,
+    /// then orphan privates alphabetically at the tail.
+    /// </summary>
+    private List<MethodDeclarationSyntax> NewspaperOrderOfFree(
+        List<MethodDeclarationSyntax> free)
+    {
+        var exposed
+            = free
+                .Where(
+                    IsExposed)
+                .OrderBy(
+                    method =>
+                        method
+                            .Identifier
+                            .ValueText,
+                    StringComparer.Ordinal)
+                .ToList();
+
+        var privates
+            = free
+                .Where(method => !IsExposed(method))
+                .ToList();
+
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol
+                = IndexBySymbol(
+                    privates);
+
+        var calleesOf
+            = BuildCallGraph(
+                free,
+                privateBySymbol);
+
+        List<MethodDeclarationSyntax> ordered
+            = new(
+                free.Count);
+
+        HashSet<IMethodSymbol> emitted
+            = new(
+                SymbolEqualityComparer.Default);
+
+        EmitEachWithItsHelpers(
+            calleesOf,
+            emitted,
+            exposed,
+            ordered,
+            privateBySymbol);
+
+        AppendOrphans(
+            calleesOf,
+            emitted,
+            ordered,
+            privateBySymbol,
+            privates);
+
+        return ordered;
+    }
+
+    private static bool IsExposed(
+        MethodDeclarationSyntax method)
+        => !method
+            .Modifiers
+            .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
+
+    private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
+        List<MethodDeclarationSyntax> methods)
+    {
+        Dictionary<IMethodSymbol, MethodDeclarationSyntax> index
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (MethodDeclarationSyntax method in methods)
+        {
+            if (SymbolOf(
+                    method) is { } symbol)
+            {
+                index[symbol]
+                    = method;
+            }
+        }
+
+        return index;
+    }
+
+    /// <summary>
+    /// Maps each method symbol to the private helper symbols it directly uses (calls
+    /// or passes as a method group), in the first-use order they appear in the method.
+    /// </summary>
+    private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
+        List<MethodDeclarationSyntax> methods,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
+    {
+        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
+            = new(
+                SymbolEqualityComparer.Default);
+
+        // The simple names of the private sibling helpers. A name can only refer to
+        // one of them when it is in this set — checking that cheap string first skips
+        // the costly GetSymbolInfo (which binds the whole call around the name, doing
+        // overload resolution) for every other name.
+        HashSet<string> privateNames
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (IMethodSymbol privateSymbol in privateBySymbol
+                .Keys)
+        {
+            privateNames
+                .Add(
+                    privateSymbol.Name);
+        }
+
+        foreach (MethodDeclarationSyntax method in methods)
+        {
+            if (SymbolOf(
+                    method) is not { } methodSymbol)
+            {
+                continue;
+            }
+
+            calleesOf[methodSymbol]
+                = DirectPrivateCallees(
+                    method,
+                    privateBySymbol,
+                    privateNames);
+        }
+
+        return calleesOf;
+    }
+
+    /// <summary>
+    /// The private helpers <paramref name="method"/> uses, in the document order they
+    /// first appear in it: first-use order. A helper is used when the method names it,
+    /// whether it calls it (<c>Foo()</c>, <c>this.Foo()</c>, <c>x?.Foo()</c>) or passes it as
+    /// a method group (<c>items.Where(IsValid)</c>, <c>Changed += OnChanged</c>); a name
+    /// inside <c>nameof</c> is not a use. A name the compiler cannot bind to one method (a
+    /// call whose argument has a type that does not resolve, or a compilation without
+    /// references) counts for each private method it could be, so what the compilation
+    /// can resolve does not decide where a helper goes.
+    /// </summary>
+    private List<IMethodSymbol> DirectPrivateCallees(
+        MethodDeclarationSyntax method,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol,
+        HashSet<string> privateNames)
+    {
+        List<IMethodSymbol> callees
+            = new();
+
+        HashSet<IMethodSymbol> seen
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (SimpleNameSyntax name in method
+                .DescendantNodes()
+                .OfType<SimpleNameSyntax>())
+        {
+            if (!privateNames
+                    .Contains(
+                        name
+                            .Identifier
+                            .ValueText)
+                || IsInsideNameOf(name))
+            {
+                continue;
+            }
+
+            foreach (IMethodSymbol used in MethodsNamed(
+                    _model
+                        .GetSymbolInfo(
+                            name)))
+            {
+                var iMethodSymbol
+                    = used
+                        .OriginalDefinition;
+
+                if (privateBySymbol
+                        .ContainsKey(
+                            iMethodSymbol)
+                    && seen
+                        .Add(
+                            iMethodSymbol))
+                {
+                    callees
+                        .Add(
+                            iMethodSymbol);
+                }
+            }
+        }
+
+        return callees;
+    }
+
+    /// <summary>
+    /// True when <paramref name="name"/> is inside a <c>nameof</c>, which names a method
+    /// without using it.
+    /// </summary>
+    private static bool IsInsideNameOf(
+        SimpleNameSyntax name)
+        => name
+            .Ancestors()
+            .OfType<InvocationExpressionSyntax>()
+            .Any(
+                invocation =>
+                    invocation
+                        .Expression is IdentifierNameSyntax
+                    {
+                        Identifier.ValueText: "nameof"
+                    });
+
+    /// <summary>
+    /// The method a name binds to or, when the compiler cannot bind it to one, each
+    /// method it could be.
+    /// </summary>
+    private static IEnumerable<IMethodSymbol> MethodsNamed(
+        SymbolInfo symbolInfo)
+        => symbolInfo
+            .Symbol is IMethodSymbol method
+            ? [
+                method
+            ]
+            : symbolInfo
+                .CandidateSymbols
+                .OfType<IMethodSymbol>();
+
     /// <summary>
     /// Appends the private helpers no entry point reaches. An orphan (spec § 4.7:
     /// "called by no one") is one that no other of them reaches, or the first of a
@@ -213,12 +767,6 @@ public sealed class NewspaperOrderRewriter
         }
     }
 
-    private IMethodSymbol? SymbolOf(
-        MethodDeclarationSyntax method)
-        => _model
-            .GetDeclaredSymbol(
-                method);
-
     /// <summary>
     /// Emits each of <paramref name="entryPoints"/> in turn, each followed by the
     /// private helpers it is the last of them to reach, depth-first in first-use
@@ -288,59 +836,39 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// Whether a method that uses <paramref name="helper"/> and that
-    /// <paramref name="ownedHere"/> accepts is not emitted yet: the helper then waits for
-    /// the last of them, which reaches it again. Only helpers are owned, so an exposed
-    /// caller is never waited for: it is the entry point that owns the helper or one
-    /// emitted before it. A user that <paramref name="helper"/> itself reaches (they
-    /// share a cycle) is not waited for either, so a cycle never waits on itself.
+    /// Maps each private helper an entry point reaches, directly or through other
+    /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
     /// </summary>
-    private static bool HasUserStillToCome(
+    private Dictionary<IMethodSymbol, MethodDeclarationSyntax> LastReacherOf(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
             calleesOf,
-        HashSet<IMethodSymbol> emitted,
-        IMethodSymbol helper,
-        Func<IMethodSymbol, bool> ownedHere,
+        List<MethodDeclarationSyntax> entryPoints,
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol,
-        Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf)
+            privateBySymbol)
     {
-        if (!usersOf
-            .TryGetValue(
-                helper,
-                out List<IMethodSymbol>? users))
+        Dictionary<IMethodSymbol, MethodDeclarationSyntax> lastReacherOf
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (MethodDeclarationSyntax entryPoint in entryPoints)
         {
-            return false;
+            if (SymbolOf(
+                    entryPoint) is not { } entrySymbol)
+            {
+                continue;
+            }
+
+            foreach (IMethodSymbol helper in Reached(
+                    calleesOf,
+                    entrySymbol,
+                    privateBySymbol))
+            {
+                lastReacherOf[helper]
+                    = entryPoint;
+            }
         }
 
-        var stillToCome
-            = users
-                .Where(
-                    user =>
-                        !emitted
-                            .Contains(
-                                user)
-                        && ownedHere(
-                            user))
-                .ToList();
-
-        if (stillToCome.Count == 0)
-        {
-            return false;
-        }
-
-        var reachedFromHelper
-            = Reached(
-                calleesOf,
-                helper,
-                privateBySymbol);
-
-        return stillToCome
-            .Any(
-                user =>
-                    !reachedFromHelper
-                        .Contains(
-                            user));
+        return lastReacherOf;
     }
 
     /// <summary>
@@ -434,6 +962,111 @@ public sealed class NewspaperOrderRewriter
         }
     }
 
+    private IMethodSymbol? SymbolOf(
+        MethodDeclarationSyntax method)
+        => _model
+            .GetDeclaredSymbol(
+                method);
+
+    /// <summary>
+    /// Whether a method that uses <paramref name="helper"/> and that
+    /// <paramref name="ownedHere"/> accepts is not emitted yet: the helper then waits for
+    /// the last of them, which reaches it again. Only helpers are owned, so an exposed
+    /// caller is never waited for: it is the entry point that owns the helper or one
+    /// emitted before it. A user that <paramref name="helper"/> itself reaches (they
+    /// share a cycle) is not waited for either, so a cycle never waits on itself.
+    /// </summary>
+    private static bool HasUserStillToCome(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        HashSet<IMethodSymbol> emitted,
+        IMethodSymbol helper,
+        Func<IMethodSymbol, bool> ownedHere,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol,
+        Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf)
+    {
+        if (!usersOf
+            .TryGetValue(
+                helper,
+                out List<IMethodSymbol>? users))
+        {
+            return false;
+        }
+
+        var stillToCome
+            = users
+                .Where(
+                    user =>
+                        !emitted
+                            .Contains(
+                                user)
+                        && ownedHere(
+                            user))
+                .ToList();
+
+        if (stillToCome.Count == 0)
+        {
+            return false;
+        }
+
+        var reachedFromHelper
+            = Reached(
+                calleesOf,
+                helper,
+                privateBySymbol);
+
+        return stillToCome
+            .Any(
+                user =>
+                    !reachedFromHelper
+                        .Contains(
+                            user));
+    }
+
+    /// <summary>
+    /// The private helpers <paramref name="method"/> reaches, directly or through other
+    /// helpers; itself among them only when a call leads back to it.
+    /// </summary>
+    private static HashSet<IMethodSymbol> Reached(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        IMethodSymbol method,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
+    {
+        HashSet<IMethodSymbol> reached
+            = new(
+                SymbolEqualityComparer.Default);
+
+        Stack<IMethodSymbol> pending
+            = new();
+
+        pending
+            .Push(
+                method);
+
+        while (pending.TryPop(out IMethodSymbol? caller))
+        {
+            foreach (IMethodSymbol callee in CalleesOrEmpty(calleesOf, caller))
+            {
+                if (privateBySymbol
+                        .ContainsKey(
+                            callee)
+                    && reached
+                        .Add(
+                            callee))
+                {
+                    pending
+                        .Push(
+                            callee);
+                }
+            }
+        }
+
+        return reached;
+    }
+
     private static IEnumerable<IMethodSymbol> CalleesOrEmpty(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
             calleesOf,
@@ -519,638 +1152,5 @@ public sealed class NewspaperOrderRewriter
         return SyntaxFactory
             .List(
                 result);
-    }
-
-    /// <summary>
-    /// Maps each method symbol to the private helper symbols it directly uses (calls
-    /// or passes as a method group), in the first-use order they appear in the method.
-    /// </summary>
-    private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
-        List<MethodDeclarationSyntax> methods,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
-    {
-        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
-            = new(
-                SymbolEqualityComparer.Default);
-
-        // The simple names of the private sibling helpers. A name can only refer to
-        // one of them when it is in this set — checking that cheap string first skips
-        // the costly GetSymbolInfo (which binds the whole call around the name, doing
-        // overload resolution) for every other name.
-        HashSet<string> privateNames
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (IMethodSymbol privateSymbol in privateBySymbol
-                .Keys)
-        {
-            privateNames
-                .Add(
-                    privateSymbol.Name);
-        }
-
-        foreach (MethodDeclarationSyntax method in methods)
-        {
-            if (SymbolOf(
-                    method) is not { } methodSymbol)
-            {
-                continue;
-            }
-
-            calleesOf[methodSymbol]
-                = DirectPrivateCallees(
-                    method,
-                    privateBySymbol,
-                    privateNames);
-        }
-
-        return calleesOf;
-    }
-
-    /// <summary>
-    /// The private helpers <paramref name="method"/> uses, in the document order they
-    /// first appear in it: first-use order. A helper is used when the method names it,
-    /// whether it calls it (<c>Foo()</c>, <c>this.Foo()</c>, <c>x?.Foo()</c>) or passes it as
-    /// a method group (<c>items.Where(IsValid)</c>, <c>Changed += OnChanged</c>); a name
-    /// inside <c>nameof</c> is not a use. A name the compiler cannot bind to one method (a
-    /// call whose argument has a type that does not resolve, or a compilation without
-    /// references) counts for each private method it could be, so what the compilation
-    /// can resolve does not decide where a helper goes.
-    /// </summary>
-    private List<IMethodSymbol> DirectPrivateCallees(
-        MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol,
-        HashSet<string> privateNames)
-    {
-        List<IMethodSymbol> callees
-            = new();
-
-        HashSet<IMethodSymbol> seen
-            = new(
-                SymbolEqualityComparer.Default);
-
-        foreach (SimpleNameSyntax name in method
-                .DescendantNodes()
-                .OfType<SimpleNameSyntax>())
-        {
-            if (!privateNames
-                    .Contains(
-                        name
-                            .Identifier
-                            .ValueText)
-                || IsInsideNameOf(name))
-            {
-                continue;
-            }
-
-            foreach (IMethodSymbol used in MethodsNamed(
-                    _model
-                        .GetSymbolInfo(
-                            name)))
-            {
-                var iMethodSymbol
-                    = used
-                        .OriginalDefinition;
-
-                if (privateBySymbol
-                        .ContainsKey(
-                            iMethodSymbol)
-                    && seen
-                        .Add(
-                            iMethodSymbol))
-                {
-                    callees
-                        .Add(
-                            iMethodSymbol);
-                }
-            }
-        }
-
-        return callees;
-    }
-
-    /// <summary>
-    /// True when <paramref name="name"/> is inside a <c>nameof</c>, which names a method
-    /// without using it.
-    /// </summary>
-    private static bool IsInsideNameOf(
-        SimpleNameSyntax name)
-        => name
-            .Ancestors()
-            .OfType<InvocationExpressionSyntax>()
-            .Any(
-                invocation =>
-                    invocation
-                        .Expression is IdentifierNameSyntax
-                    {
-                        Identifier.ValueText: "nameof"
-                    });
-
-    /// <summary>
-    /// The method a name binds to or, when the compiler cannot bind it to one, each
-    /// method it could be.
-    /// </summary>
-    private static IEnumerable<IMethodSymbol> MethodsNamed(
-        SymbolInfo symbolInfo)
-        => symbolInfo
-            .Symbol is IMethodSymbol method
-            ? [
-                method
-            ]
-            : symbolInfo
-                .CandidateSymbols
-                .OfType<IMethodSymbol>();
-
-    /// <summary>
-    /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
-    /// when any field/property initializer references a sibling member's name.
-    /// </summary>
-    private static bool HasCrossReferencingInitializer(
-        SyntaxList<MemberDeclarationSyntax> members)
-    {
-        HashSet<string> siblingNames
-            = new(
-                members
-                    .SelectMany(
-                        MemberNames),
-                StringComparer.Ordinal);
-
-        return members
-            .SelectMany(
-                InitializersOf)
-            .SelectMany(
-                initializer =>
-                    initializer
-                        .DescendantNodesAndSelf()
-                        .OfType<IdentifierNameSyntax>())
-            .Any(
-                identifier =>
-                    siblingNames
-                        .Contains(
-                            identifier
-                                .Identifier
-                                .ValueText));
-    }
-
-    private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
-        List<MethodDeclarationSyntax> methods)
-    {
-        Dictionary<IMethodSymbol, MethodDeclarationSyntax> index
-            = new(
-                SymbolEqualityComparer.Default);
-
-        foreach (MethodDeclarationSyntax method in methods)
-        {
-            if (SymbolOf(
-                    method) is { } symbol)
-            {
-                index[symbol]
-                    = method;
-            }
-        }
-
-        return index;
-    }
-
-    private static IEnumerable<ExpressionSyntax> InitializersOf(
-        MemberDeclarationSyntax member)
-        => member switch
-        {
-            FieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Where(variable => variable.Initializer is not null)
-                    .Select(variable => variable.Initializer!.Value),
-            PropertyDeclarationSyntax
-            {
-                Initializer: not null
-            } property => [
-                property
-                    .Initializer
-                    .Value
-            ],
-            _ => [],
-        };
-
-    private static bool IsExposed(
-        MethodDeclarationSyntax method)
-        => !method
-            .Modifiers
-            .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
-
-    /// <summary>
-    /// The private helpers <paramref name="method"/> reaches, directly or through other
-    /// helpers; itself among them only when a call leads back to it.
-    /// </summary>
-    private static HashSet<IMethodSymbol> Reached(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
-        IMethodSymbol method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
-    {
-        HashSet<IMethodSymbol> reached
-            = new(
-                SymbolEqualityComparer.Default);
-
-        Stack<IMethodSymbol> pending
-            = new();
-
-        pending
-            .Push(
-                method);
-
-        while (pending.TryPop(out IMethodSymbol? caller))
-        {
-            foreach (IMethodSymbol callee in CalleesOrEmpty(calleesOf, caller))
-            {
-                if (privateBySymbol
-                        .ContainsKey(
-                            callee)
-                    && reached
-                        .Add(
-                            callee))
-                {
-                    pending
-                        .Push(
-                            callee);
-                }
-            }
-        }
-
-        return reached;
-    }
-
-    /// <summary>
-    /// Maps each private helper an entry point reaches, directly or through other
-    /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
-    /// </summary>
-    private Dictionary<IMethodSymbol, MethodDeclarationSyntax> LastReacherOf(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
-        List<MethodDeclarationSyntax> entryPoints,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
-    {
-        Dictionary<IMethodSymbol, MethodDeclarationSyntax> lastReacherOf
-            = new(
-                SymbolEqualityComparer.Default);
-
-        foreach (MethodDeclarationSyntax entryPoint in entryPoints)
-        {
-            if (SymbolOf(
-                    entryPoint) is not { } entrySymbol)
-            {
-                continue;
-            }
-
-            foreach (IMethodSymbol helper in Reached(
-                    calleesOf,
-                    entrySymbol,
-                    privateBySymbol))
-            {
-                lastReacherOf[helper]
-                    = entryPoint;
-            }
-        }
-
-        return lastReacherOf;
-    }
-
-    private static IEnumerable<string> MemberNames(
-        MemberDeclarationSyntax member)
-        => member switch
-        {
-            FieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            variable
-                                .Identifier
-                                .ValueText),
-            EventFieldDeclarationSyntax @event =>
-                @event
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            variable
-                                .Identifier
-                                .ValueText),
-            EventDeclarationSyntax @event => [
-                @event
-                    .Identifier
-                    .ValueText
-            ],
-            PropertyDeclarationSyntax property => [
-                property
-                    .Identifier
-                    .ValueText
-            ],
-            MethodDeclarationSyntax method => [
-                method
-                    .Identifier
-                    .ValueText
-            ],
-            BaseTypeDeclarationSyntax type => [
-                type
-                    .Identifier
-                    .ValueText
-            ],
-            DelegateDeclarationSyntax @delegate => [
-                @delegate
-                    .Identifier
-                    .ValueText
-            ],
-            _ => [],
-        };
-
-    /// <summary>
-    /// Computes the newspaper ordering as a permutation of method indices —
-    /// position <c>i</c> holds the original method index that should occupy the
-    /// <c>i</c>-th method slot. The permutation is derived from the <em>original</em>
-    /// members so all symbol queries hit the tree the model is bound to; it is
-    /// then applied to the post-<c>base.Visit</c> members, whose method count and
-    /// non-method slot positions are unchanged.
-    /// </summary>
-    private List<int> MethodPermutationFor(
-        SyntaxList<MemberDeclarationSyntax> originalMembers)
-    {
-        var methods
-            = originalMembers
-                .OfType<MethodDeclarationSyntax>()
-                .ToList();
-
-        // No reorder when there is nothing to reorder, or when a sibling-
-        // referencing initializer makes any reorder unsafe (the § 4.7 guard).
-        if (methods.Count < 2
-            || HasCrossReferencingInitializer(originalMembers)
-            || PreprocessorTrivia
-                .AnyMemberCarriesDirective(
-                    originalMembers))
-        {
-            return Enumerable
-                .Range(
-                    0,
-                    methods.Count)
-                .ToList();
-        }
-
-        Dictionary<MethodDeclarationSyntax, int> indexOfMethod
-            = new();
-
-        for (
-            int methodIndex = 0;
-            methodIndex < methods.Count;
-            methodIndex++)
-        {
-            indexOfMethod[methods[methodIndex]]
-                = methodIndex;
-        }
-
-        return NewspaperOrder(
-            methods)
-            .Select(method => indexOfMethod[method])
-            .ToList();
-    }
-
-    /// <summary>
-    /// Produces the newspaper-ordered method sequence. A method whose symbol cannot be
-    /// resolved stays at its original method-slot index; every other method is
-    /// newspaper-ordered — exposed methods alphabetically, each trailed by its private
-    /// helper sub-tree in first-use order — and they fill the remaining slots in that
-    /// order.
-    /// </summary>
-    private List<MethodDeclarationSyntax> NewspaperOrder(
-        List<MethodDeclarationSyntax> methods)
-    {
-        Dictionary<int, MethodDeclarationSyntax> pinnedAt
-            = new();
-
-        List<MethodDeclarationSyntax> free
-            = new();
-
-        for (
-            int slot = 0;
-            slot < methods.Count;
-            slot++)
-        {
-            if (SymbolOf(
-                    methods[slot]) is null)
-            {
-                pinnedAt[slot]
-                    = methods[slot];
-            }
-            else
-            {
-                free
-                    .Add(
-                        methods[slot]);
-            }
-        }
-
-        var freeOrdered
-            = NewspaperOrderOfFree(
-                free);
-
-        // Splice the free sequence around the pinned methods' fixed slots.
-        List<MethodDeclarationSyntax> ordered
-            = new(
-                methods.Count);
-
-        var nextFree
-            = 0;
-
-        for (
-            int slot = 0;
-            slot < methods.Count;
-            slot++)
-        {
-            if (pinnedAt.TryGetValue(slot, out MethodDeclarationSyntax? pinned))
-            {
-                ordered
-                    .Add(
-                        pinned);
-            }
-            else
-            {
-                ordered
-                    .Add(
-                        freeOrdered[nextFree++]);
-            }
-        }
-
-        return ordered;
-    }
-
-    /// <summary>
-    /// The newspaper ordering of the freely-orderable methods: exposed methods
-    /// alphabetically, each trailed by the private-helper sub-tree it reaches,
-    /// then orphan privates alphabetically at the tail.
-    /// </summary>
-    private List<MethodDeclarationSyntax> NewspaperOrderOfFree(
-        List<MethodDeclarationSyntax> free)
-    {
-        var exposed
-            = free
-                .Where(
-                    IsExposed)
-                .OrderBy(
-                    method =>
-                        method
-                            .Identifier
-                            .ValueText,
-                    StringComparer.Ordinal)
-                .ToList();
-
-        var privates
-            = free
-                .Where(method => !IsExposed(method))
-                .ToList();
-
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol
-                = IndexBySymbol(
-                    privates);
-
-        var calleesOf
-            = BuildCallGraph(
-                free,
-                privateBySymbol);
-
-        List<MethodDeclarationSyntax> ordered
-            = new(
-                free.Count);
-
-        HashSet<IMethodSymbol> emitted
-            = new(
-                SymbolEqualityComparer.Default);
-
-        EmitEachWithItsHelpers(
-            calleesOf,
-            emitted,
-            exposed,
-            ordered,
-            privateBySymbol);
-
-        AppendOrphans(
-            calleesOf,
-            emitted,
-            ordered,
-            privateBySymbol,
-            privates);
-
-        return ordered;
-    }
-
-    public override SyntaxNode? VisitClassDeclaration(
-        ClassDeclarationSyntax node)
-    {
-        var permutation
-            = MethodPermutationFor(
-                node.Members);
-
-        var classDeclarationSyntax
-            = (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(
-                    node)!;
-
-        return classDeclarationSyntax
-            .WithMembers(
-                ApplyPermutation(
-                    classDeclarationSyntax.Members,
-                    permutation));
-    }
-
-    public override SyntaxNode? VisitExtensionBlockDeclaration(
-        ExtensionBlockDeclarationSyntax node)
-    {
-        var permutation
-            = MethodPermutationFor(
-                node.Members);
-
-        var extensionBlockDeclarationSyntax
-            = (ExtensionBlockDeclarationSyntax)base
-                .VisitExtensionBlockDeclaration(
-                    node)!;
-
-        return extensionBlockDeclarationSyntax
-            .WithMembers(
-                ApplyPermutation(
-                    extensionBlockDeclarationSyntax.Members,
-                    permutation));
-    }
-
-    public override SyntaxNode? VisitInterfaceDeclaration(
-        InterfaceDeclarationSyntax node)
-    {
-        // An interface's members are all part of a family rooted in the interface
-        // itself; they have no private helpers and no entry-point split, so the
-        // newspaper rule never reorders them — recurse for nested types only.
-        return base
-            .VisitInterfaceDeclaration(
-                node);
-    }
-
-    public override SyntaxNode? VisitRecordDeclaration(
-        RecordDeclarationSyntax node)
-    {
-        var permutation
-            = MethodPermutationFor(
-                node.Members);
-
-        var recordDeclarationSyntax
-            = (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(
-                    node)!;
-
-        return recordDeclarationSyntax
-            .WithMembers(
-                ApplyPermutation(
-                    recordDeclarationSyntax.Members,
-                    permutation));
-    }
-
-    public override SyntaxNode? VisitStructDeclaration(
-        StructDeclarationSyntax node)
-    {
-        var permutation
-            = MethodPermutationFor(
-                node.Members);
-
-        var structDeclarationSyntax
-            = (StructDeclarationSyntax)base
-                .VisitStructDeclaration(
-                    node)!;
-
-        return structDeclarationSyntax
-            .WithMembers(
-                ApplyPermutation(
-                    structDeclarationSyntax.Members,
-                    permutation));
-    }
-
-    public override SyntaxNode? VisitUnionDeclaration(
-        UnionDeclarationSyntax node)
-    {
-        var permutation
-            = MethodPermutationFor(
-                node.Members);
-
-        var unionDeclarationSyntax
-            = (UnionDeclarationSyntax)base
-                .VisitUnionDeclaration(
-                    node)!;
-
-        return unionDeclarationSyntax
-            .WithMembers(
-                ApplyPermutation(
-                    unionDeclarationSyntax.Members,
-                    permutation));
     }
 }

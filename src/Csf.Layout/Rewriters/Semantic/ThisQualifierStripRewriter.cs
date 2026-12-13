@@ -46,6 +46,47 @@ public sealed class ThisQualifierStripRewriter
             = model;
     }
 
+    public override SyntaxNode? VisitMemberAccessExpression(
+        MemberAccessExpressionSyntax node)
+    {
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)base
+                .VisitMemberAccessExpression(
+                    node)!;
+
+        if (!IsRedundantThisQualifier(
+            node))
+        {
+            return memberAccessExpressionSyntax;
+        }
+
+        return StripQualifier(
+            memberAccessExpressionSyntax);
+    }
+
+    private bool IsRedundantThisQualifier(
+        MemberAccessExpressionSyntax memberAccessExpression)
+    {
+        if (!IsThisMemberAccess(
+            memberAccessExpression))
+        {
+            return false;
+        }
+
+        return BareNameResolvesToSameMember(
+            memberAccessExpression);
+    }
+
+    private static bool IsThisMemberAccess(
+        MemberAccessExpressionSyntax memberAccessExpression)
+        => memberAccessExpression
+            .IsKind(
+                SyntaxKind.SimpleMemberAccessExpression)
+            && memberAccessExpression
+                .Expression
+                .IsKind(
+                    SyntaxKind.ThisExpression);
+
     /// <summary>
     /// Reports whether the bare member name, looked up at the qualifier's source
     /// position, resolves to the exact symbol the <c>this.</c>-qualified access binds
@@ -91,29 +132,6 @@ public sealed class ThisQualifierStripRewriter
                 bareNameSymbols[0]);
     }
 
-    private bool IsRedundantThisQualifier(
-        MemberAccessExpressionSyntax memberAccessExpression)
-    {
-        if (!IsThisMemberAccess(
-            memberAccessExpression))
-        {
-            return false;
-        }
-
-        return BareNameResolvesToSameMember(
-            memberAccessExpression);
-    }
-
-    private static bool IsThisMemberAccess(
-        MemberAccessExpressionSyntax memberAccessExpression)
-        => memberAccessExpression
-            .IsKind(
-                SyntaxKind.SimpleMemberAccessExpression)
-            && memberAccessExpression
-                .Expression
-                .IsKind(
-                    SyntaxKind.ThisExpression);
-
     private static SimpleNameSyntax StripQualifier(
         MemberAccessExpressionSyntax memberAccessExpression)
         => memberAccessExpression
@@ -122,22 +140,4 @@ public sealed class ThisQualifierStripRewriter
                 memberAccessExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
                 memberAccessExpression.GetTrailingTrivia());
-
-    public override SyntaxNode? VisitMemberAccessExpression(
-        MemberAccessExpressionSyntax node)
-    {
-        var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(
-                    node)!;
-
-        if (!IsRedundantThisQualifier(
-            node))
-        {
-            return memberAccessExpressionSyntax;
-        }
-
-        return StripQualifier(
-            memberAccessExpressionSyntax);
-    }
 }

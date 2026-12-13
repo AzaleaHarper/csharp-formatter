@@ -32,53 +32,6 @@ namespace Csf.Layout.Rewriters;
 public sealed class BareEmbeddedStatementBraceRewriter
     : CSharpSyntaxRewriter
 {
-    /// <summary>
-    /// Returns <paramref name="body"/> unchanged when it is already a block; otherwise
-    /// wraps it in a single-statement <see cref="BlockSyntax"/>.
-    /// </summary>
-    private static StatementSyntax Brace(
-        StatementSyntax body)
-    {
-        if (body is BlockSyntax)
-        {
-            return body;
-        }
-
-        if (StraddlesConditionalDirective(body))
-        {
-            return body;
-        }
-
-        return SyntaxFactory
-            .Block(
-                SyntaxFactory
-                    .SingletonList(
-                        body));
-    }
-
-    // A bare body that carries a conditional directive (#if/#elif/#else/#endif)
-    // anywhere in its span cannot be safely braced: csf parses one symbol
-    // configuration, so a synthetic brace can land inside a branch that is
-    // disabled under a *different* configuration, unbalancing the build there
-    // (Serilog JsonValueFormatter, CS1513). DescendantTrivia covers the directive
-    // wherever it sits — the body's leading/trailing boundary OR inside a
-    // sub-expression — matching AlphabetizeSwitchCasesRewriter's guard. Leave such
-    // a body bare.
-    private static bool StraddlesConditionalDirective(
-        StatementSyntax body)
-        => body
-            .DescendantTrivia()
-            .Any(
-                IsConditionalDirective);
-
-    private static bool IsConditionalDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.IfDirectiveTrivia
-                or SyntaxKind.ElifDirectiveTrivia
-                or SyntaxKind.ElseDirectiveTrivia
-                or SyntaxKind.EndIfDirectiveTrivia;
-
     public override SyntaxNode? VisitDoStatement(
         DoStatementSyntax node)
     {
@@ -232,4 +185,51 @@ public sealed class BareEmbeddedStatementBraceRewriter
                 Brace(
                     node.Statement));
     }
+
+    /// <summary>
+    /// Returns <paramref name="body"/> unchanged when it is already a block; otherwise
+    /// wraps it in a single-statement <see cref="BlockSyntax"/>.
+    /// </summary>
+    private static StatementSyntax Brace(
+        StatementSyntax body)
+    {
+        if (body is BlockSyntax)
+        {
+            return body;
+        }
+
+        if (StraddlesConditionalDirective(body))
+        {
+            return body;
+        }
+
+        return SyntaxFactory
+            .Block(
+                SyntaxFactory
+                    .SingletonList(
+                        body));
+    }
+
+    // A bare body that carries a conditional directive (#if/#elif/#else/#endif)
+    // anywhere in its span cannot be safely braced: csf parses one symbol
+    // configuration, so a synthetic brace can land inside a branch that is
+    // disabled under a *different* configuration, unbalancing the build there
+    // (Serilog JsonValueFormatter, CS1513). DescendantTrivia covers the directive
+    // wherever it sits — the body's leading/trailing boundary OR inside a
+    // sub-expression — matching AlphabetizeSwitchCasesRewriter's guard. Leave such
+    // a body bare.
+    private static bool StraddlesConditionalDirective(
+        StatementSyntax body)
+        => body
+            .DescendantTrivia()
+            .Any(
+                IsConditionalDirective);
+
+    private static bool IsConditionalDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .Kind() is SyntaxKind.IfDirectiveTrivia
+                or SyntaxKind.ElifDirectiveTrivia
+                or SyntaxKind.ElseDirectiveTrivia
+                or SyntaxKind.EndIfDirectiveTrivia;
 }

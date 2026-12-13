@@ -34,14 +34,6 @@ public sealed class UnifiedWrappingTests
                 formatted);
     }
 
-    private static string Format(
-        string source)
-        => new DocRenderer()
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Curried_Lambda_Stays_Inline()
     {
@@ -519,4 +511,12 @@ public sealed class UnifiedWrappingTests
                 "            + z;",
                 formatted);
     }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

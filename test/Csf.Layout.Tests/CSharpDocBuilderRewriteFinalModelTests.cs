@@ -47,40 +47,6 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                     + "reference-equal rewrittenRoot.SyntaxTree.");
     }
 
-    // ---------------------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------------------
-    private static (CompilationUnitSyntax Root, SemanticModel? FinalModel) RewriteWithModel(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var compilationUnit
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        var rewrittenRoot
-            = CSharpDocBuilder
-                .Rewrite(
-                    compilationUnit,
-                    FrozenSet<string>.Empty,
-                    out var finalModel,
-                    semanticModel,
-                    out _);
-
-        return (
-            rewrittenRoot,
-            finalModel);
-    }
-
     /// <summary>
     /// When the syntactic pipeline (the last step of Rewrite) does not mutate the
     /// tree, <c>finalModel.SyntaxTree</c> must reference-equal
@@ -119,5 +85,39 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 "Fast-path reuse requires finalModel.SyntaxTree to "
                     + "reference-equal rewrittenRoot.SyntaxTree "
                     + "when the syntactic pipeline was a no-op.");
+    }
+
+    // ---------------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------------
+    private static (CompilationUnitSyntax Root, SemanticModel? FinalModel) RewriteWithModel(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var compilationUnit
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        var rewrittenRoot
+            = CSharpDocBuilder
+                .Rewrite(
+                    compilationUnit,
+                    FrozenSet<string>.Empty,
+                    out var finalModel,
+                    semanticModel,
+                    out _);
+
+        return (
+            rewrittenRoot,
+            finalModel);
     }
 }

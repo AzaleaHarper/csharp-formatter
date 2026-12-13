@@ -35,29 +35,6 @@ public class ArgumentListVisitorTests
                                 attributeArgumentListSyntax)));
     }
 
-    private static AttributeArgumentListSyntax ParseAttributeArgumentList(
-        string source)
-    {
-        // Parse a class declaration with `[A(args)]` and pluck out the attribute's
-        // argument list — SyntaxFactory has no direct parser for AttributeList.
-        var compilationUnitSyntax
-            = SyntaxFactory
-                .ParseCompilationUnit(
-                    $"[A{source}] class C {{ }}");
-
-        var classDeclarationSyntax
-            = (ClassDeclarationSyntax)compilationUnitSyntax
-                .Members[0];
-
-        var attributeSyntax
-            = classDeclarationSyntax
-                .AttributeLists[0]
-                .Attributes[0];
-
-        return attributeSyntax
-            .ArgumentList!;
-    }
-
     [Fact]
     public void Attribute_Argument_With_NameEquals_Renders_With_Equals_Prefix()
     {
@@ -135,18 +112,6 @@ public class ArgumentListVisitorTests
                                 argumentListSyntax)));
     }
 
-    private static ArgumentListSyntax ParseArgumentList(
-        string source)
-    {
-        var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    $"f{source}");
-
-        return invocationExpressionSyntax
-            .ArgumentList;
-    }
-
     [Fact]
     public void Empty_Attribute_Argument_List_Renders_Inline()
     {
@@ -162,6 +127,29 @@ public class ArgumentListVisitorTests
                         ArgumentListVisitor
                             .Build(
                                 attributeArgumentListSyntax)));
+    }
+
+    private static AttributeArgumentListSyntax ParseAttributeArgumentList(
+        string source)
+    {
+        // Parse a class declaration with `[A(args)]` and pluck out the attribute's
+        // argument list — SyntaxFactory has no direct parser for AttributeList.
+        var compilationUnitSyntax
+            = SyntaxFactory
+                .ParseCompilationUnit(
+                    $"[A{source}] class C {{ }}");
+
+        var classDeclarationSyntax
+            = (ClassDeclarationSyntax)compilationUnitSyntax
+                .Members[0];
+
+        var attributeSyntax
+            = classDeclarationSyntax
+                .AttributeLists[0]
+                .Attributes[0];
+
+        return attributeSyntax
+            .ArgumentList!;
     }
 
     [Fact]
@@ -293,5 +281,17 @@ public class ArgumentListVisitorTests
                         ArgumentListVisitor
                             .Build(
                                 argumentListSyntax)));
+    }
+
+    private static ArgumentListSyntax ParseArgumentList(
+        string source)
+    {
+        var invocationExpressionSyntax
+            = (InvocationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    $"f{source}");
+
+        return invocationExpressionSyntax
+            .ArgumentList;
     }
 }

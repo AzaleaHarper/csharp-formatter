@@ -28,35 +28,6 @@ public sealed class RedundantNullForgivingRewriterTests
                 output);
     }
 
-    // Binds against a NULLABLE-ENABLED compilation (the production BCL-only fallback is
-    // nullable-disabled), so the reference-type strip-diff branch is exercised — mirroring the
-    // real per-project nullable-aware model the rule runs under in workspace mode.
-    private static string Rewrite(
-        string source)
-        => Rewrite(NullableContextOptions.Enable, source);
-
-    private static string Rewrite(
-        NullableContextOptions nullableContextOptions,
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    nullableContextOptions,
-                    syntaxTree);
-
-        return new RedundantNullForgivingRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Folds_A_Non_Nullable_Value_Type()
     {
@@ -163,10 +134,6 @@ public sealed class RedundantNullForgivingRewriterTests
                 output);
     }
 
-    private static string RewriteNullableDisabled(
-        string source)
-        => Rewrite(NullableContextOptions.Disable, source);
-
     [Fact]
     public void Keeps_A_Forgiving_Load_Bearing_Under_An_Older_Tfm_But_Redundant_Under_The_Newest()
     {
@@ -191,71 +158,6 @@ public sealed class RedundantNullForgivingRewriterTests
             .Contains(
                 "key!",
                 output);
-    }
-
-    // Builds two nullable-aware compilations that SHARE the bound tree (the file under format)
-    // but reference DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the
-    // multi-model rewriter with the newest-TFM model as element 0 and the older-TFM model as the
-    // extra. Mirrors a multi-TFM project where a referenced BCL annotation differs per TFM.
-    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
-    private static string RewriteMultiTfm(
-        string boundSource,
-        string newestTfmTargetSource,
-        string olderTfmTargetSource,
-        bool referencesAreApproximate = false)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    boundSource,
-                    path: "C.cs");
-
-        var newestModel
-            = ModelForBoundTree(
-                syntaxTree,
-                newestTfmTargetSource);
-
-        var olderModel
-            = ModelForBoundTree(
-                syntaxTree,
-                olderTfmTargetSource);
-
-        return new RedundantNullForgivingRewriter(
-            new List<SemanticModel>
-            {
-                newestModel,
-                olderModel,
-            },
-            referencesAreApproximate)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
-    // A nullable-aware semantic model for boundTree inside a compilation that also holds the given
-    // `Target` definition — so boundTree's `Target.Accept(...)` call binds to THIS TFM's signature.
-    private static SemanticModel ModelForBoundTree(
-        SyntaxTree boundTree,
-        string targetSource)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    targetSource,
-                    path: "Target.cs");
-
-        var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    NullableContextOptions.Enable,
-                    [
-                        boundTree,
-                        syntaxTree
-                    ]);
-
-        return cSharpCompilation
-            .GetSemanticModel(
-                boundTree);
     }
 
     [Fact]
@@ -390,6 +292,10 @@ public sealed class RedundantNullForgivingRewriterTests
                 "s!",
                 output);
     }
+
+    private static string RewriteNullableDisabled(
+        string source)
+        => Rewrite(NullableContextOptions.Disable, source);
 
     [Fact]
     public void Keeps_A_Value_Type_Whose_Conversion_To_A_Reference_Is_Load_Bearing()
@@ -596,6 +502,35 @@ public sealed class RedundantNullForgivingRewriterTests
                 output);
     }
 
+    // Binds against a NULLABLE-ENABLED compilation (the production BCL-only fallback is
+    // nullable-disabled), so the reference-type strip-diff branch is exercised — mirroring the
+    // real per-project nullable-aware model the rule runs under in workspace mode.
+    private static string Rewrite(
+        string source)
+        => Rewrite(NullableContextOptions.Enable, source);
+
+    private static string Rewrite(
+        NullableContextOptions nullableContextOptions,
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    nullableContextOptions,
+                    syntaxTree);
+
+        return new RedundantNullForgivingRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
     [Fact]
     public void Strips_A_Redundant_Forgiving_When_All_Tfms_Agree_It_Is_Redundant()
     {
@@ -621,6 +556,71 @@ public sealed class RedundantNullForgivingRewriterTests
             .DoesNotContain(
                 "key!",
                 output);
+    }
+
+    // Builds two nullable-aware compilations that SHARE the bound tree (the file under format)
+    // but reference DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the
+    // multi-model rewriter with the newest-TFM model as element 0 and the older-TFM model as the
+    // extra. Mirrors a multi-TFM project where a referenced BCL annotation differs per TFM.
+    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
+    private static string RewriteMultiTfm(
+        string boundSource,
+        string newestTfmTargetSource,
+        string olderTfmTargetSource,
+        bool referencesAreApproximate = false)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "C.cs");
+
+        var newestModel
+            = ModelForBoundTree(
+                syntaxTree,
+                newestTfmTargetSource);
+
+        var olderModel
+            = ModelForBoundTree(
+                syntaxTree,
+                olderTfmTargetSource);
+
+        return new RedundantNullForgivingRewriter(
+            new List<SemanticModel>
+            {
+                newestModel,
+                olderModel,
+            },
+            referencesAreApproximate)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
+    // A nullable-aware semantic model for boundTree inside a compilation that also holds the given
+    // `Target` definition — so boundTree's `Target.Accept(...)` call binds to THIS TFM's signature.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string targetSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    targetSource,
+                    path: "Target.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation
+                .Create(
+                    NullableContextOptions.Enable,
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
     }
 
     [Fact]

@@ -59,65 +59,6 @@ public sealed class GitIgnoredWalkTests
                     orchard));
     }
 
-    private string Repository(
-        string relative)
-    {
-        var directory
-            = Path
-                .Combine(
-                    _root,
-                    relative);
-
-        Directory
-            .CreateDirectory(
-                directory);
-
-        Git(
-            directory,
-            "init",
-            "--quiet");
-
-        return directory;
-    }
-
-    private static string Write(
-        string directory,
-        string relative,
-        string text = "namespace Orchard;\n")
-    {
-        // Full, so a relative path written with `/` compares as the walk spells it on Windows.
-        var path
-            = Path
-                .GetFullPath(
-                    Path
-                        .Combine(
-                            directory,
-                            relative));
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
-
-        File
-            .WriteAllText(
-                path,
-                text);
-
-        return path;
-    }
-
-    private List<string> Walk(
-        string path)
-        => FileDiscovery
-            .Discover(
-                [
-                    path
-                ],
-                _warnings.Add)
-            .ToList();
-
     [Fact]
     public void A_File_Named_On_The_Command_Line_Is_Taken_Though_Git_Ignores_It()
     {
@@ -430,26 +371,6 @@ public sealed class GitIgnoredWalkTests
                     .Order());
     }
 
-    public void Dispose()
-    {
-        foreach (var file in Directory
-                .EnumerateFiles(
-                    _root,
-                    "*",
-                    SearchOption.AllDirectories))
-        {
-            File
-                .SetAttributes(
-                    file,
-                    FileAttributes.Normal);
-        }
-
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
-    }
-
     [Fact]
     public void A_Walk_Of_A_Subfolder_Skips_What_The_Repository_Ignores()
     {
@@ -551,6 +472,85 @@ public sealed class GitIgnoredWalkTests
                 ],
                 Walk(
                     orchard));
+    }
+
+    private string Repository(
+        string relative)
+    {
+        var directory
+            = Path
+                .Combine(
+                    _root,
+                    relative);
+
+        Directory
+            .CreateDirectory(
+                directory);
+
+        Git(
+            directory,
+            "init",
+            "--quiet");
+
+        return directory;
+    }
+
+    private static string Write(
+        string directory,
+        string relative,
+        string text = "namespace Orchard;\n")
+    {
+        // Full, so a relative path written with `/` compares as the walk spells it on Windows.
+        var path
+            = Path
+                .GetFullPath(
+                    Path
+                        .Combine(
+                            directory,
+                            relative));
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        path)!);
+
+        File
+            .WriteAllText(
+                path,
+                text);
+
+        return path;
+    }
+
+    private List<string> Walk(
+        string path)
+        => FileDiscovery
+            .Discover(
+                [
+                    path
+                ],
+                _warnings.Add)
+            .ToList();
+
+    public void Dispose()
+    {
+        foreach (var file in Directory
+                .EnumerateFiles(
+                    _root,
+                    "*",
+                    SearchOption.AllDirectories))
+        {
+            File
+                .SetAttributes(
+                    file,
+                    FileAttributes.Normal);
+        }
+
+        Directory
+            .Delete(
+                _root,
+                recursive: true);
     }
 
     internal static void Git(

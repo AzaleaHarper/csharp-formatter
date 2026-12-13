@@ -64,126 +64,24 @@ public sealed class StripRedundantParensRewriter
             = model;
     }
 
-    /// <summary>
-    /// Relative binding strength of a binary operator; a higher number binds tighter.
-    /// Mirrors the C# precedence table for binary operators (multiplicative is the
-    /// tightest binary level). Returns 0 for any non-binary kind — an unknown kind is
-    /// treated as the loosest, so it never qualifies as "strictly higher".
-    /// </summary>
-    private static int BinaryPrecedence(
-        SyntaxKind syntaxKind)
-        => syntaxKind switch
-        {
-            SyntaxKind.MultiplyExpression
-                or SyntaxKind.DivideExpression
-                or SyntaxKind.ModuloExpression => 10,
-            SyntaxKind.AddExpression
-                or SyntaxKind.SubtractExpression => 9,
-            SyntaxKind.LeftShiftExpression
-                or SyntaxKind.RightShiftExpression
-                or SyntaxKind.UnsignedRightShiftExpression => 8,
-            SyntaxKind.LessThanExpression
-                or SyntaxKind.LessThanOrEqualExpression
-                or SyntaxKind.GreaterThanExpression
-                or SyntaxKind.GreaterThanOrEqualExpression => 7,
-            SyntaxKind.EqualsExpression
-                or SyntaxKind.NotEqualsExpression => 6,
-            SyntaxKind.BitwiseAndExpression => 5,
-            SyntaxKind.ExclusiveOrExpression => 4,
-            SyntaxKind.BitwiseOrExpression => 3,
-            SyntaxKind.LogicalAndExpression => 2,
-            SyntaxKind.LogicalOrExpression => 1,
-            _ => 0,
-        };
-
-    /// <summary>
-    /// A comment just inside the parens would be lost if the parens were dropped: one on
-    /// a paren itself (<c>(/* note */ x)</c>), and one on the inner expression's first or
-    /// last token (<c>(Name(x) // note</c> with the <c>)</c> on the next line, or a
-    /// comment line above the expression), whose trivia <see cref="Unwrap"/> replaces
-    /// with the parens' own. Keep the parens so no comment disappears.
-    /// </summary>
-    private static bool HasCommentInsideTheParens(
-        ParenthesizedExpressionSyntax parenthesizedExpression)
-        => parenthesizedExpression
-            .OpenParenToken
-            .TrailingTrivia
-            .Any(
-                IsComment)
-            || parenthesizedExpression
-                .Expression
-                .GetLeadingTrivia()
-                .Any(
-                    IsComment)
-            || parenthesizedExpression
-                .Expression
-                .GetTrailingTrivia()
-                .Any(
-                    IsComment)
-            || parenthesizedExpression
-                .CloseParenToken
-                .LeadingTrivia
-                .Any(
-                    IsComment);
-
-    /// <summary>
-    /// True when the parent is a binary operator and the inner expression is a binary
-    /// operator of strictly higher precedence (so it would bind first without the
-    /// parens). Equal precedence is rejected — associativity could shift evaluation.
-    /// </summary>
-    private static bool InnerOutbindsParentOperator(
-        ExpressionSyntax inner,
-        ParenthesizedExpressionSyntax parenthesizedExpression)
+    public override SyntaxNode? VisitParenthesizedExpression(
+        ParenthesizedExpressionSyntax node)
     {
-        if (parenthesizedExpression
-                .Parent is not BinaryExpressionSyntax parentBinary)
+        var parenthesizedExpressionSyntax
+            = (ParenthesizedExpressionSyntax)base
+                .VisitParenthesizedExpression(
+                    node)!;
+
+        if (!ParensAreRedundant(
+            node,
+            parenthesizedExpressionSyntax))
         {
-            return false;
+            return parenthesizedExpressionSyntax;
         }
 
-        if (inner is not BinaryExpressionSyntax innerBinary)
-        {
-            return false;
-        }
-
-        var innerPrecedence
-            = BinaryPrecedence(
-                innerBinary.Kind());
-
-        var parentPrecedence
-            = BinaryPrecedence(
-                parentBinary.Kind());
-
-        return innerPrecedence > parentPrecedence;
+        return Unwrap(
+            parenthesizedExpressionSyntax);
     }
-
-    private static bool IsComment(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
-
-    /// <summary>
-    /// A primary expression binds tighter than every operator, so a paren around it is
-    /// always redundant. A nested <see cref="ParenthesizedExpressionSyntax"/> counts —
-    /// that is how <c>((x))</c> collapses one layer per visit.
-    /// </summary>
-    private static bool IsPrimaryExpression(
-        ExpressionSyntax expression)
-        => expression is IdentifierNameSyntax
-            or LiteralExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or MemberAccessExpressionSyntax
-            or ConditionalAccessExpressionSyntax
-            or ThisExpressionSyntax
-            or BaseExpressionSyntax
-            or PredefinedTypeSyntax
-            or TupleExpressionSyntax;
 
     /// <param name="original">
     /// The pre-rewrite node; only its <see cref="SyntaxNode.Parent"/> is read. A node
@@ -224,6 +122,64 @@ public sealed class StripRedundantParensRewriter
     }
 
     /// <summary>
+    /// A comment just inside the parens would be lost if the parens were dropped: one on
+    /// a paren itself (<c>(/* note */ x)</c>), and one on the inner expression's first or
+    /// last token (<c>(Name(x) // note</c> with the <c>)</c> on the next line, or a
+    /// comment line above the expression), whose trivia <see cref="Unwrap"/> replaces
+    /// with the parens' own. Keep the parens so no comment disappears.
+    /// </summary>
+    private static bool HasCommentInsideTheParens(
+        ParenthesizedExpressionSyntax parenthesizedExpression)
+        => parenthesizedExpression
+            .OpenParenToken
+            .TrailingTrivia
+            .Any(
+                IsComment)
+            || parenthesizedExpression
+                .Expression
+                .GetLeadingTrivia()
+                .Any(
+                    IsComment)
+            || parenthesizedExpression
+                .Expression
+                .GetTrailingTrivia()
+                .Any(
+                    IsComment)
+            || parenthesizedExpression
+                .CloseParenToken
+                .LeadingTrivia
+                .Any(
+                    IsComment);
+
+    private static bool IsComment(
+        SyntaxTrivia syntaxTrivia)
+        => syntaxTrivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
+
+    /// <summary>
+    /// A primary expression binds tighter than every operator, so a paren around it is
+    /// always redundant. A nested <see cref="ParenthesizedExpressionSyntax"/> counts —
+    /// that is how <c>((x))</c> collapses one layer per visit.
+    /// </summary>
+    private static bool IsPrimaryExpression(
+        ExpressionSyntax expression)
+        => expression is IdentifierNameSyntax
+            or LiteralExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or MemberAccessExpressionSyntax
+            or ConditionalAccessExpressionSyntax
+            or ThisExpressionSyntax
+            or BaseExpressionSyntax
+            or PredefinedTypeSyntax
+            or TupleExpressionSyntax;
+
+    /// <summary>
     /// True when the parent has no operator competing for the inner expression — the
     /// paren is pure noise. A parenthesized parent counts: <c>((x))</c> has a redundant
     /// outer layer regardless of what <c>x</c> is. Excludes contexts where a paren is
@@ -246,6 +202,69 @@ public sealed class StripRedundantParensRewriter
                 or ArrowExpressionClauseSyntax;
 
     /// <summary>
+    /// True when the parent is a binary operator and the inner expression is a binary
+    /// operator of strictly higher precedence (so it would bind first without the
+    /// parens). Equal precedence is rejected — associativity could shift evaluation.
+    /// </summary>
+    private static bool InnerOutbindsParentOperator(
+        ExpressionSyntax inner,
+        ParenthesizedExpressionSyntax parenthesizedExpression)
+    {
+        if (parenthesizedExpression
+                .Parent is not BinaryExpressionSyntax parentBinary)
+        {
+            return false;
+        }
+
+        if (inner is not BinaryExpressionSyntax innerBinary)
+        {
+            return false;
+        }
+
+        var innerPrecedence
+            = BinaryPrecedence(
+                innerBinary.Kind());
+
+        var parentPrecedence
+            = BinaryPrecedence(
+                parentBinary.Kind());
+
+        return innerPrecedence > parentPrecedence;
+    }
+
+    /// <summary>
+    /// Relative binding strength of a binary operator; a higher number binds tighter.
+    /// Mirrors the C# precedence table for binary operators (multiplicative is the
+    /// tightest binary level). Returns 0 for any non-binary kind — an unknown kind is
+    /// treated as the loosest, so it never qualifies as "strictly higher".
+    /// </summary>
+    private static int BinaryPrecedence(
+        SyntaxKind syntaxKind)
+        => syntaxKind switch
+        {
+            SyntaxKind.MultiplyExpression
+                or SyntaxKind.DivideExpression
+                or SyntaxKind.ModuloExpression => 10,
+            SyntaxKind.AddExpression
+                or SyntaxKind.SubtractExpression => 9,
+            SyntaxKind.LeftShiftExpression
+                or SyntaxKind.RightShiftExpression
+                or SyntaxKind.UnsignedRightShiftExpression => 8,
+            SyntaxKind.LessThanExpression
+                or SyntaxKind.LessThanOrEqualExpression
+                or SyntaxKind.GreaterThanExpression
+                or SyntaxKind.GreaterThanOrEqualExpression => 7,
+            SyntaxKind.EqualsExpression
+                or SyntaxKind.NotEqualsExpression => 6,
+            SyntaxKind.BitwiseAndExpression => 5,
+            SyntaxKind.ExclusiveOrExpression => 4,
+            SyntaxKind.BitwiseOrExpression => 3,
+            SyntaxKind.LogicalAndExpression => 2,
+            SyntaxKind.LogicalOrExpression => 1,
+            _ => 0,
+        };
+
+    /// <summary>
     /// Replaces the parenthesized node with its inner expression, preserving the outer
     /// leading and trailing trivia so spacing around the (former) parens survives.
     /// </summary>
@@ -266,24 +285,5 @@ public sealed class StripRedundantParensRewriter
                 leadingTrivia)
             .WithTrailingTrivia(
                 trailingTrivia);
-    }
-
-    public override SyntaxNode? VisitParenthesizedExpression(
-        ParenthesizedExpressionSyntax node)
-    {
-        var parenthesizedExpressionSyntax
-            = (ParenthesizedExpressionSyntax)base
-                .VisitParenthesizedExpression(
-                    node)!;
-
-        if (!ParensAreRedundant(
-            node,
-            parenthesizedExpressionSyntax))
-        {
-            return parenthesizedExpressionSyntax;
-        }
-
-        return Unwrap(
-            parenthesizedExpressionSyntax);
     }
 }

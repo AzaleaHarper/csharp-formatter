@@ -155,6 +155,17 @@ public static class StringPieceRecut
         return false;
     }
 
+    private static bool IsChainRoot(
+        BinaryExpressionSyntax binaryExpression)
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.AddExpression)
+            && binaryExpression
+                .Parent is not BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            };
+
     private static (TextSpan Span, string Replacement)? Recut(
         BinaryExpressionSyntax chain,
         int lineLimit,
@@ -459,6 +470,37 @@ public static class StringPieceRecut
         return operands;
     }
 
+    private static bool IsStringLiteral(
+        ExpressionSyntax operand)
+        => operand is LiteralExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.StringLiteralExpression
+        } literal
+            && !literal
+                .Token
+                .ContainsDiagnostics;
+
+    // A regular literal: not verbatim (`@"`) nor raw (`"""`).
+    private static bool IsRegular(
+        LiteralExpressionSyntax literal)
+        => literal
+            .Token
+            .IsKind(
+                SyntaxKind.StringLiteralToken)
+            && literal
+                .Token
+                .Text is [
+                '"',
+                _,
+                ..
+            ]
+                    and not [
+                        '"',
+                        '"',
+                        '"',
+                        ..
+                    ];
+
     private static PieceLine LineOf(
         SyntaxNode node,
         SourceText sourceText)
@@ -527,27 +569,6 @@ public static class StringPieceRecut
                         or ']'
                         or '}');
 
-    // A regular literal: not verbatim (`@"`) nor raw (`"""`).
-    private static bool IsRegular(
-        LiteralExpressionSyntax literal)
-        => literal
-            .Token
-            .IsKind(
-                SyntaxKind.StringLiteralToken)
-            && literal
-                .Token
-                .Text is [
-                '"',
-                _,
-                ..
-            ]
-                    and not [
-                        '"',
-                        '"',
-                        '"',
-                        ..
-                    ];
-
     private static bool StartsWithLineBreak(
         string text)
         => text
@@ -587,23 +608,6 @@ public static class StringPieceRecut
 
         return endsWithLineBreak;
     }
-
-    // The length of piece `index`'s line: its prefix, the literal and, on the run's last
-    // piece, what follows the chain on its line.
-    private static int LineLength(
-        int index,
-        List<Piece> pieces,
-        int suffixLength)
-        => pieces[index]
-            .Prefix
-            .Length
-            + pieces[index]
-                .Literal
-                .Length
-            + (index
-                == pieces.Count - 1
-                ? suffixLength
-                : 0);
 
     // Where to cut `text` so its first part fits in `room`: at the last of its own line
     // breaks that fits (before it when `leadingLineBreaks`, else after it), else after a
@@ -876,6 +880,23 @@ public static class StringPieceRecut
             longest);
     }
 
+    // The length of piece `index`'s line: its prefix, the literal and, on the run's last
+    // piece, what follows the chain on its line.
+    private static int LineLength(
+        int index,
+        List<Piece> pieces,
+        int suffixLength)
+        => pieces[index]
+            .Prefix
+            .Length
+            + pieces[index]
+                .Literal
+                .Length
+            + (index
+                == pieces.Count - 1
+                ? suffixLength
+                : 0);
+
     private static bool SameValue(
         List<Piece> pieces,
         List<LiteralExpressionSyntax> run)
@@ -917,27 +938,6 @@ public static class StringPieceRecut
                 after.ToString(),
                 StringComparison.Ordinal);
     }
-
-    private static bool IsChainRoot(
-        BinaryExpressionSyntax binaryExpression)
-        => binaryExpression
-            .IsKind(
-                SyntaxKind.AddExpression)
-            && binaryExpression
-                .Parent is not BinaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.AddExpression
-            };
-
-    private static bool IsStringLiteral(
-        ExpressionSyntax operand)
-        => operand is LiteralExpressionSyntax
-        {
-            RawKind: (int)SyntaxKind.StringLiteralExpression
-        } literal
-            && !literal
-                .Token
-                .ContainsDiagnostics;
 
     // One piece of a run as the re-cut sees it: what opens its line, and its text, which for
     // a regular piece is the body between its quotes and for any other the whole token.

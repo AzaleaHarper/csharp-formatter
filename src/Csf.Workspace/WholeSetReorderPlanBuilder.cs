@@ -242,6 +242,161 @@ internal static class WholeSetReorderPlanBuilder
         return reorderCandidateNames;
     }
 
+    private static bool IsPlanVerificationRequested()
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_VERIFY_PLAN"),
+                "1",
+                StringComparison.Ordinal);
+
+    private static WholeSetReorderPlan PrunePlanBy(
+        HashSet<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan)
+    {
+        Dictionary<string, int[]> keptPermutations
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var familyKey in plan
+                .FamilyKeys)
+        {
+            if (blockedFamilyKeys.Contains(familyKey))
+            {
+                continue;
+            }
+
+            var permutation
+                = plan
+                    .PermutationForFamilyKey(
+                        familyKey);
+
+            if (permutation is null)
+            {
+                continue;
+            }
+
+            keptPermutations[familyKey]
+                = permutation;
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
+    }
+
+    // family key -> declaring project path. The representative member symbol in any
+    // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
+    // project, or a metadata symbol in a referrer — both report the owning assembly name).
+    // Map that assembly name to its project path via the loaded compilations.
+    private static Dictionary<string, string> DeclaringProjectPathByFamilyKey(
+        IReadOnlyList<ProjectCompilation> compilations,
+        IReadOnlyList<ReorderPlan> perCompilationPlans)
+    {
+        Dictionary<string, string> projectPathByAssemblyName
+            = new(
+                StringComparer.Ordinal);
+
+        HashSet<string> ambiguousAssemblyNames
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var projectCompilation in compilations)
+        {
+            var assemblyName
+                = projectCompilation
+                    .Compilation
+                    .AssemblyName;
+
+            if (assemblyName is null)
+            {
+                continue; // can't attribute families to a nameless assembly; skip gracefully
+            }
+
+            if (projectPathByAssemblyName
+                .TryGetValue(
+                    assemblyName,
+                    out var existingPath))
+            {
+                if (!string
+                    .Equals(
+                        existingPath,
+                        projectCompilation
+                            .Project
+                            .ProjectFilePath,
+                        StringComparison.Ordinal))
+                {
+                    // Two DISTINCT projects share an assembly name (a misconfigured duplicate
+                    // <AssemblyName> — also breaks a real build). Ambiguous: we cannot prove
+                    // which project declares a family, so drop the attribution and let the
+                    // prune freeze those families (positive proof only).
+                    ambiguousAssemblyNames
+                        .Add(
+                            assemblyName);
+                }
+
+                continue; // multi-target (same path) keeps the first entry — identical value
+            }
+
+            projectPathByAssemblyName[assemblyName]
+                = projectCompilation
+                    .Project
+                    .ProjectFilePath;
+        }
+
+        Dictionary<string, string> declaringProjectPathByFamilyKey
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var plan in perCompilationPlans)
+        {
+            foreach (var (familyKey, member) in plan.MemberByFamilyKey)
+            {
+                if (declaringProjectPathByFamilyKey.ContainsKey(familyKey))
+                {
+                    continue;
+                }
+
+                var assemblyName
+                    = member
+                        .ContainingAssembly
+                        ?.Name;
+
+                if (assemblyName is not null
+                    && !ambiguousAssemblyNames
+                        .Contains(
+                            assemblyName)
+                    && projectPathByAssemblyName
+                        .TryGetValue(
+                            assemblyName,
+                            out var projectPath))
+                {
+                    declaringProjectPathByFamilyKey[familyKey]
+                        = projectPath;
+                }
+            }
+        }
+
+        return declaringProjectPathByFamilyKey;
+    }
+
+    /// <summary>
+    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
+    /// plan list and reuses the intersection logic — degenerate case, no cross-
+    /// compilation gating applies, every surviving family becomes part of the plan.
+    /// </summary>
+    public static WholeSetReorderPlan BuildFromSingleCompilation(
+        CSharpCompilation compilation)
+        => BuildFromPerCompilationPlans(
+            [
+                new ReorderPlanner(
+                    compilation,
+                    GeneratedTrees
+                        .Test(
+                            compilation.SyntaxTrees))
+                    .BuildPlan()
+            ]);
+
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
@@ -457,159 +612,4 @@ internal static class WholeSetReorderPlanBuilder
 
         return agreed is not null;
     }
-
-    private static bool IsPlanVerificationRequested()
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_VERIFY_PLAN"),
-                "1",
-                StringComparison.Ordinal);
-
-    private static WholeSetReorderPlan PrunePlanBy(
-        HashSet<string> blockedFamilyKeys,
-        WholeSetReorderPlan plan)
-    {
-        Dictionary<string, int[]> keptPermutations
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var familyKey in plan
-                .FamilyKeys)
-        {
-            if (blockedFamilyKeys.Contains(familyKey))
-            {
-                continue;
-            }
-
-            var permutation
-                = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
-
-            if (permutation is null)
-            {
-                continue;
-            }
-
-            keptPermutations[familyKey]
-                = permutation;
-        }
-
-        return new WholeSetReorderPlan(
-            keptPermutations);
-    }
-
-    // family key -> declaring project path. The representative member symbol in any
-    // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
-    // project, or a metadata symbol in a referrer — both report the owning assembly name).
-    // Map that assembly name to its project path via the loaded compilations.
-    private static Dictionary<string, string> DeclaringProjectPathByFamilyKey(
-        IReadOnlyList<ProjectCompilation> compilations,
-        IReadOnlyList<ReorderPlan> perCompilationPlans)
-    {
-        Dictionary<string, string> projectPathByAssemblyName
-            = new(
-                StringComparer.Ordinal);
-
-        HashSet<string> ambiguousAssemblyNames
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var projectCompilation in compilations)
-        {
-            var assemblyName
-                = projectCompilation
-                    .Compilation
-                    .AssemblyName;
-
-            if (assemblyName is null)
-            {
-                continue; // can't attribute families to a nameless assembly; skip gracefully
-            }
-
-            if (projectPathByAssemblyName
-                .TryGetValue(
-                    assemblyName,
-                    out var existingPath))
-            {
-                if (!string
-                    .Equals(
-                        existingPath,
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath,
-                        StringComparison.Ordinal))
-                {
-                    // Two DISTINCT projects share an assembly name (a misconfigured duplicate
-                    // <AssemblyName> — also breaks a real build). Ambiguous: we cannot prove
-                    // which project declares a family, so drop the attribution and let the
-                    // prune freeze those families (positive proof only).
-                    ambiguousAssemblyNames
-                        .Add(
-                            assemblyName);
-                }
-
-                continue; // multi-target (same path) keeps the first entry — identical value
-            }
-
-            projectPathByAssemblyName[assemblyName]
-                = projectCompilation
-                    .Project
-                    .ProjectFilePath;
-        }
-
-        Dictionary<string, string> declaringProjectPathByFamilyKey
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var plan in perCompilationPlans)
-        {
-            foreach (var (familyKey, member) in plan.MemberByFamilyKey)
-            {
-                if (declaringProjectPathByFamilyKey.ContainsKey(familyKey))
-                {
-                    continue;
-                }
-
-                var assemblyName
-                    = member
-                        .ContainingAssembly
-                        ?.Name;
-
-                if (assemblyName is not null
-                    && !ambiguousAssemblyNames
-                        .Contains(
-                            assemblyName)
-                    && projectPathByAssemblyName
-                        .TryGetValue(
-                            assemblyName,
-                            out var projectPath))
-                {
-                    declaringProjectPathByFamilyKey[familyKey]
-                        = projectPath;
-                }
-            }
-        }
-
-        return declaringProjectPathByFamilyKey;
-    }
-
-    /// <summary>
-    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
-    /// plan list and reuses the intersection logic — degenerate case, no cross-
-    /// compilation gating applies, every surviving family becomes part of the plan.
-    /// </summary>
-    public static WholeSetReorderPlan BuildFromSingleCompilation(
-        CSharpCompilation compilation)
-        => BuildFromPerCompilationPlans(
-            [
-                new ReorderPlanner(
-                    compilation,
-                    GeneratedTrees
-                        .Test(
-                            compilation.SyntaxTrees))
-                    .BuildPlan()
-            ]);
 }

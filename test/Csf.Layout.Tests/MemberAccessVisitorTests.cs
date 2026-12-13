@@ -45,6 +45,28 @@ public class MemberAccessVisitorTests
                         "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
                 because);
 
+    // A member access, not a call: a call with arguments breaks after any receiver.
+    [Theory]
+    [InlineData(
+        "a resolved type: the model says the property's member, which chops",
+        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public int Get() { return Holder.Count; } }",
+        "        return Holder\n            .Count;\n")]
+    [InlineData(
+        "an unresolved type of another name: the name is a value, which chops",
+        "public class R { public Holder Current { get; } public int Get() { return Current.Count; } }",
+        "        return Current\n            .Count;\n")]
+    public void A_Value_Receiver_Still_Chops(
+        string because,
+        string source,
+        string expected)
+        => Assert
+            .True(
+                RenderWithModel(
+                    source)
+                    .Contains(
+                        expected),
+                because);
+
     /// <summary>Renders <paramref name="source"/> with a model of it alone, as csf has for a file outside a loaded project.</summary>
     private string RenderWithModel(
         string source)
@@ -73,28 +95,6 @@ public class MemberAccessVisitorTests
                         (CompilationUnitSyntax)syntaxTree
                             .GetRoot()));
     }
-
-    // A member access, not a call: a call with arguments breaks after any receiver.
-    [Theory]
-    [InlineData(
-        "a resolved type: the model says the property's member, which chops",
-        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public int Get() { return Holder.Count; } }",
-        "        return Holder\n            .Count;\n")]
-    [InlineData(
-        "an unresolved type of another name: the name is a value, which chops",
-        "public class R { public Holder Current { get; } public int Get() { return Current.Count; } }",
-        "        return Current\n            .Count;\n")]
-    public void A_Value_Receiver_Still_Chops(
-        string because,
-        string source,
-        string expected)
-        => Assert
-            .True(
-                RenderWithModel(
-                    source)
-                    .Contains(
-                        expected),
-                because);
 
     [Fact]
     public void Mixed_Property_And_Call_Chain_Chops()

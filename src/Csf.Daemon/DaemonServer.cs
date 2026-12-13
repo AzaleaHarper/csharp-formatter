@@ -551,26 +551,6 @@ public sealed class DaemonServer
         };
     }
 
-    private static DaemonResponse ErrorResponse(
-        string message)
-        => new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: message,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Errored,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
-
     private DaemonResponse HandleAddWorkspace(
         DaemonRequest daemonRequest)
     {
@@ -832,6 +812,26 @@ public sealed class DaemonServer
             VerifySampled: null,
             Workspace: null);
     }
+
+    private static DaemonResponse ErrorResponse(
+        string message)
+        => new(
+            Deferred: null,
+            EndOfLine: null,
+            Error: message,
+            Evictions: null,
+            Files: null,
+            Identity: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: null,
+            Status: DaemonStatus.Errored,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
 
     private DaemonResponse HandleShutdown()
     {

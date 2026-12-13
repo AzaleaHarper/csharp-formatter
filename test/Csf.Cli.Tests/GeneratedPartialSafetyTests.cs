@@ -157,6 +157,190 @@ public sealed class GeneratedPartialSafetyTests
         }
     }
 
+    // Staleness-is-conservative (design doc § 2): a generated partial referencing a hand-written
+    // private field, formatted through the full pipeline, must (a) keep the field and (b) leave
+    // the hand-written file compiling against the generated tree with NO net-new CS errors. We
+    // prove (b) by rebuilding a CSharpCompilation from the formatted hand-written text plus the
+    // generated tree and asserting it carries no error the original (pre-format) pair did not —
+    // worst case csf is more/less conservative, never wrong output.
+    [Fact]
+    public async Task A_Generated_Reference_To_A_Private_Field_Yields_No_Wrong_Rewrite()
+    {
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-partial-stale-");
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo.FullName);
+
+            const string generatedSource
+                = "namespace N; public partial class C { public int R() => _x; }";
+
+            WriteGeneratedSourceFile(
+                directoryInfo.FullName,
+                source: generatedSource);
+
+            const string handWrittenSource
+                = "namespace N; public partial class C { private int _x = 1; }";
+
+            var handWrittenPath
+                = WriteHandWritten(
+                    directoryInfo.FullName,
+                    source: handWrittenSource);
+
+            var formattedText
+                = await FormatViaFullPipelineAsync(
+                    handWrittenPath);
+
+            // The private field is kept (its only consumer is the generated partial).
+            Assert
+                .Contains(
+                    "_x",
+                    formattedText);
+
+            // The formatted hand-written file still compiles against the generated tree with no
+            // net-new errors versus the original hand-written + generated pair.
+            Assert
+                .True(
+                    CompilesWithNoNewErrors(
+                        formattedHandWritten: formattedText,
+                        generatedSource: generatedSource,
+                        originalHandWritten: handWrittenSource));
+        }
+        finally
+        {
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
+
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // Compiles {handWritten + generated} twice — once with the ORIGINAL hand-written text and
+    // once with the FORMATTED hand-written text — and returns true iff the formatted build
+    // introduces no error id the original build did not already have. Equal-or-fewer errors is
+    // the "never wrong output" guarantee; a baseline error (e.g. a missing reference in this
+    // bare compilation) is tolerated as long as formatting did not ADD one.
+    private static bool CompilesWithNoNewErrors(
+        string formattedHandWritten,
+        string generatedSource,
+        string originalHandWritten)
+    {
+        var newErrorIds
+            = ErrorIds(
+                generatedSource,
+                formattedHandWritten);
+
+        var baselineErrorIds
+            = ErrorIds(
+                generatedSource,
+                originalHandWritten);
+
+        return !newErrorIds
+            .Except(
+                baselineErrorIds)
+            .Any();
+    }
+
+    private static HashSet<string> ErrorIds(
+        string generatedSource,
+        string handWritten)
+        => CSharpCompilation
+            .Create(
+                assemblyName: "StalenessProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                ],
+                syntaxTrees: [
+                    CSharpSyntaxTree
+                        .ParseText(
+                            handWritten),
+                    CSharpSyntaxTree
+                        .ParseText(
+                            generatedSource)
+                ])
+            .GetDiagnostics()
+            .Where(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Select(diagnostic => diagnostic.Id)
+            .ToHashSet();
+
+    // The headline case: a hand-written `partial class C` whose private field `_seed` is used
+    // ONLY by a visible generated partial. With the generated partial in the compilation
+    // (#150 Task 1), the full pipeline must KEEP `_seed` — removing it would break the
+    // generated partial's `Read() => _seed`.
+    [Fact]
+    public async Task A_Private_Field_Used_Only_By_A_Visible_Generated_Partial_Is_Kept()
+    {
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
+
+        var directoryInfo
+            = Directory
+                .CreateTempSubdirectory(
+                    prefix: "csf-gen-partial-keep-");
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo.FullName);
+
+            // The generated partial references the hand-written part's PRIVATE field.
+            WriteGeneratedSourceFile(
+                directoryInfo.FullName,
+                source: "namespace N; public partial class C { public int Read() => _seed; }");
+
+            var handWrittenPath
+                = WriteHandWritten(
+                    directoryInfo.FullName,
+                    source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
+
+            var formattedText
+                = await FormatViaFullPipelineAsync(
+                    handWrittenPath);
+
+            // `_seed` is KEPT — no rule removes the private field, and (per the next test) the
+            // generated partial's use of it is visible to the compilation, so even a future
+            // absence-based removal rule would keep it. A failure here would mean a rule
+            // removed `_seed` without consulting the generated tree — a real #150 gap.
+            Assert
+                .Contains(
+                    "_seed",
+                    formattedText);
+        }
+        finally
+        {
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
+
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     // Mirrors FormatRunnerGeneratedCacheTests.WriteRestoredProject: a project plus a minimal
     // non-stale obj/project.assets.json so the loader treats it as already restored, plus a
     // .git marker so FormatCache is live (not strictly needed here — these tests run the
@@ -271,77 +455,6 @@ public sealed class GeneratedPartialSafetyTests
         return handWrittenPath;
     }
 
-    // Staleness-is-conservative (design doc § 2): a generated partial referencing a hand-written
-    // private field, formatted through the full pipeline, must (a) keep the field and (b) leave
-    // the hand-written file compiling against the generated tree with NO net-new CS errors. We
-    // prove (b) by rebuilding a CSharpCompilation from the formatted hand-written text plus the
-    // generated tree and asserting it carries no error the original (pre-format) pair did not —
-    // worst case csf is more/less conservative, never wrong output.
-    [Fact]
-    public async Task A_Generated_Reference_To_A_Private_Field_Yields_No_Wrong_Rewrite()
-    {
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
-
-        var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-gen-partial-stale-");
-
-        try
-        {
-            WriteRestoredProject(
-                directoryInfo.FullName);
-
-            const string generatedSource
-                = "namespace N; public partial class C { public int R() => _x; }";
-
-            WriteGeneratedSourceFile(
-                directoryInfo.FullName,
-                source: generatedSource);
-
-            const string handWrittenSource
-                = "namespace N; public partial class C { private int _x = 1; }";
-
-            var handWrittenPath
-                = WriteHandWritten(
-                    directoryInfo.FullName,
-                    source: handWrittenSource);
-
-            var formattedText
-                = await FormatViaFullPipelineAsync(
-                    handWrittenPath);
-
-            // The private field is kept (its only consumer is the generated partial).
-            Assert
-                .Contains(
-                    "_x",
-                    formattedText);
-
-            // The formatted hand-written file still compiles against the generated tree with no
-            // net-new errors versus the original hand-written + generated pair.
-            Assert
-                .True(
-                    CompilesWithNoNewErrors(
-                        formattedHandWritten: formattedText,
-                        generatedSource: generatedSource,
-                        originalHandWritten: handWrittenSource));
-        }
-        finally
-        {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
-
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
-
     // Loads the workspace for the file via the real pre-pass, publishes it in THIS context
     // (the AsyncLocal write does not flow out of the awaited LoadWorkspaceAsync), and runs the
     // full FormatRunner pipeline capturing the formatted text instead of writing it to disk.
@@ -380,118 +493,5 @@ public sealed class GeneratedPartialSafetyTests
 
         return formatResult
             .FormattedText;
-    }
-
-    // Compiles {handWritten + generated} twice — once with the ORIGINAL hand-written text and
-    // once with the FORMATTED hand-written text — and returns true iff the formatted build
-    // introduces no error id the original build did not already have. Equal-or-fewer errors is
-    // the "never wrong output" guarantee; a baseline error (e.g. a missing reference in this
-    // bare compilation) is tolerated as long as formatting did not ADD one.
-    private static bool CompilesWithNoNewErrors(
-        string formattedHandWritten,
-        string generatedSource,
-        string originalHandWritten)
-    {
-        var newErrorIds
-            = ErrorIds(
-                generatedSource,
-                formattedHandWritten);
-
-        var baselineErrorIds
-            = ErrorIds(
-                generatedSource,
-                originalHandWritten);
-
-        return !newErrorIds
-            .Except(
-                baselineErrorIds)
-            .Any();
-    }
-
-    private static HashSet<string> ErrorIds(
-        string generatedSource,
-        string handWritten)
-        => CSharpCompilation
-            .Create(
-                assemblyName: "StalenessProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference
-                        .CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
-                ],
-                syntaxTrees: [
-                    CSharpSyntaxTree
-                        .ParseText(
-                            handWritten),
-                    CSharpSyntaxTree
-                        .ParseText(
-                            generatedSource)
-                ])
-            .GetDiagnostics()
-            .Where(
-                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(diagnostic => diagnostic.Id)
-            .ToHashSet();
-
-    // The headline case: a hand-written `partial class C` whose private field `_seed` is used
-    // ONLY by a visible generated partial. With the generated partial in the compilation
-    // (#150 Task 1), the full pipeline must KEEP `_seed` — removing it would break the
-    // generated partial's `Read() => _seed`.
-    [Fact]
-    public async Task A_Private_Field_Used_Only_By_A_Visible_Generated_Partial_Is_Kept()
-    {
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
-
-        var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-gen-partial-keep-");
-
-        try
-        {
-            WriteRestoredProject(
-                directoryInfo.FullName);
-
-            // The generated partial references the hand-written part's PRIVATE field.
-            WriteGeneratedSourceFile(
-                directoryInfo.FullName,
-                source: "namespace N; public partial class C { public int Read() => _seed; }");
-
-            var handWrittenPath
-                = WriteHandWritten(
-                    directoryInfo.FullName,
-                    source: """namespace N; public partial class C { private int _seed = 1; public int Pub() => 0; }""");
-
-            var formattedText
-                = await FormatViaFullPipelineAsync(
-                    handWrittenPath);
-
-            // `_seed` is KEPT — no rule removes the private field, and (per the next test) the
-            // generated partial's use of it is visible to the compilation, so even a future
-            // absence-based removal rule would keep it. A failure here would mean a rule
-            // removed `_seed` without consulting the generated tree — a real #150 gap.
-            Assert
-                .Contains(
-                    "_seed",
-                    formattedText);
-        }
-        finally
-        {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
-
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
     }
 }

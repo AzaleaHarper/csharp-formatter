@@ -77,23 +77,6 @@ internal static class LiftedLocalScope
             .SelectMany(
                 LocalNamesOf);
 
-    /// <summary>
-    /// Whether lifting <paramref name="liftedSubtree"/>'s declared locals into
-    /// <paramref name="enclosingBlock"/> would collide (CS0128 / CS0136) with a local
-    /// declared by any statement of the block <em>other than</em>
-    /// <paramref name="excludedStatement"/> — the statement being removed or replaced by
-    /// the lift, whose own declarations must not count against it.
-    /// </summary>
-    public static bool LiftingCollides(
-        BlockSyntax enclosingBlock,
-        StatementSyntax excludedStatement,
-        SyntaxNode liftedSubtree)
-        => CollidesWith(
-            enclosingBlock
-                .Statements
-                .Where(statement => statement != excludedStatement),
-            liftedSubtree);
-
     private static IEnumerable<string> LocalNamesOf(
         SyntaxNode node)
         => node switch
@@ -126,4 +109,21 @@ internal static class LiftedLocalScope
             ],
             _ => [],
         };
+
+    /// <summary>
+    /// Whether lifting <paramref name="liftedSubtree"/>'s declared locals into
+    /// <paramref name="enclosingBlock"/> would collide (CS0128 / CS0136) with a local
+    /// declared by any statement of the block <em>other than</em>
+    /// <paramref name="excludedStatement"/> — the statement being removed or replaced by
+    /// the lift, whose own declarations must not count against it.
+    /// </summary>
+    public static bool LiftingCollides(
+        BlockSyntax enclosingBlock,
+        StatementSyntax excludedStatement,
+        SyntaxNode liftedSubtree)
+        => CollidesWith(
+            enclosingBlock
+                .Statements
+                .Where(statement => statement != excludedStatement),
+            liftedSubtree);
 }

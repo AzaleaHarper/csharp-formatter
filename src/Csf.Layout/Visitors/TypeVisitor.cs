@@ -98,92 +98,6 @@ internal static class TypeVisitor
                     ";"),
             ]);
 
-    private static DocConcat HeaderDoc(
-        TypeDeclarationSyntax type)
-    {
-        // Modifiers: preserved in author order (Plan 3 normalizes).
-        var modifiers
-            = type.Modifiers.Count == 0
-                ? ""
-                : string
-                    .Join(
-                        " ",
-                        type
-                            .Modifiers
-                            .Select(m => m.ValueText))
-                    + """ """;
-
-        var keyword
-            = KeywordText(
-                type);
-
-        var name
-            = type
-                .Identifier
-                .ValueText;
-
-        // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
-        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
-        // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
-        var head
-            = type is ExtensionBlockDeclarationSyntax
-                ? $"{modifiers}{keyword}"
-                : $"{modifiers}{keyword} {name}";
-
-        return new DocConcat(
-            [
-                new DocText(
-                    head),
-                TypeParameterVisitor
-                    .Build(
-                        type.TypeParameterList),
-            ]);
-    }
-
-    private static string KeywordText(
-        TypeDeclarationSyntax type)
-    {
-        if (!HasExplicitRecordCategoryKeyword(
-            type))
-        {
-            return type
-                .Keyword
-                .ValueText;
-        }
-
-        var recordDeclarationSyntax
-            = (RecordDeclarationSyntax)type;
-
-        return $"{recordDeclarationSyntax
-            .Keyword
-            .ValueText} {recordDeclarationSyntax
-            .ClassOrStructKeyword
-            .ValueText}";
-    }
-
-    private static bool HasExplicitRecordCategoryKeyword(
-        TypeDeclarationSyntax type)
-        // `record class Foo` / `record struct Foo` carry the second keyword on
-        // RecordDeclarationSyntax.ClassOrStructKeyword; plain `record Foo` leaves it
-        // as a None-kind token.
-        => type is RecordDeclarationSyntax record
-            && !record
-                .ClassOrStructKeyword
-                .IsKind(
-                    SyntaxKind.None);
-
-    private static Doc BuildPositionalParameters(
-        TypeDeclarationSyntax type)
-        // Records carry a positional parameter list; C# 12 added the same shape to
-        // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
-        // covers all of them, and a C# 15 union's case types — null when absent.
-        => type
-            .ParameterList is null
-            ? DocEmpty.Instance
-            : ParameterListVisitor
-                .Build(
-                    type.ParameterList);
-
     private static DocConcat BuildEmptyType(
         TypeDeclarationSyntax type)
     {
@@ -322,6 +236,92 @@ internal static class TypeVisitor
                 StraySemicolon(
                     type.SemicolonToken),
             ]);
+
+    private static DocConcat HeaderDoc(
+        TypeDeclarationSyntax type)
+    {
+        // Modifiers: preserved in author order (Plan 3 normalizes).
+        var modifiers
+            = type.Modifiers.Count == 0
+                ? ""
+                : string
+                    .Join(
+                        " ",
+                        type
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
+
+        var keyword
+            = KeywordText(
+                type);
+
+        var name
+            = type
+                .Identifier
+                .ValueText;
+
+        // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
+        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
+        // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
+        var head
+            = type is ExtensionBlockDeclarationSyntax
+                ? $"{modifiers}{keyword}"
+                : $"{modifiers}{keyword} {name}";
+
+        return new DocConcat(
+            [
+                new DocText(
+                    head),
+                TypeParameterVisitor
+                    .Build(
+                        type.TypeParameterList),
+            ]);
+    }
+
+    private static string KeywordText(
+        TypeDeclarationSyntax type)
+    {
+        if (!HasExplicitRecordCategoryKeyword(
+            type))
+        {
+            return type
+                .Keyword
+                .ValueText;
+        }
+
+        var recordDeclarationSyntax
+            = (RecordDeclarationSyntax)type;
+
+        return $"{recordDeclarationSyntax
+            .Keyword
+            .ValueText} {recordDeclarationSyntax
+            .ClassOrStructKeyword
+            .ValueText}";
+    }
+
+    private static bool HasExplicitRecordCategoryKeyword(
+        TypeDeclarationSyntax type)
+        // `record class Foo` / `record struct Foo` carry the second keyword on
+        // RecordDeclarationSyntax.ClassOrStructKeyword; plain `record Foo` leaves it
+        // as a None-kind token.
+        => type is RecordDeclarationSyntax record
+            && !record
+                .ClassOrStructKeyword
+                .IsKind(
+                    SyntaxKind.None);
+
+    private static Doc BuildPositionalParameters(
+        TypeDeclarationSyntax type)
+        // Records carry a positional parameter list; C# 12 added the same shape to
+        // class / struct for primary constructors. `TypeDeclarationSyntax.ParameterList`
+        // covers all of them, and a C# 15 union's case types — null when absent.
+        => type
+            .ParameterList is null
+            ? DocEmpty.Instance
+            : ParameterListVisitor
+                .Build(
+                    type.ParameterList);
 
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)

@@ -396,15 +396,6 @@ internal static class LoopStatementVisitor
                         ForClauseText));
     }
 
-    private static string ForClauseText(
-        SyntaxNode? clause)
-        => clause is null
-            ? ""
-            : NormalizedText
-                .SafeNormalizedText(
-                    clause)
-                .Trim();
-
     private static Doc ForConditionDoc(
         ForStatementSyntax @for)
         => @for
@@ -447,6 +438,15 @@ internal static class LoopStatementVisitor
                     .Incrementors
                     .Select(
                         ForClauseText));
+
+    private static string ForClauseText(
+        SyntaxNode? clause)
+        => clause is null
+            ? ""
+            : NormalizedText
+                .SafeNormalizedText(
+                    clause)
+                .Trim();
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)

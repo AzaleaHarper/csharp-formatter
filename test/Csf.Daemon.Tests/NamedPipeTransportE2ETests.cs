@@ -123,32 +123,38 @@ public sealed class NamedPipeTransportE2ETests
         }
     }
 
-    // Named pipes have no on-disk file to poll for readiness, so wait by pinging:
-    // retry until the daemon answers ok or the budget elapses. This is the
-    // transport-agnostic liveness probe (the same shape the portable auto-spawn uses).
-    private async Task WaitForDaemonAsync()
+    /// <summary>
+    /// Connecting to a pipe name no daemon is listening on must surface as an errored
+    /// response (the named-pipe TimeoutException mapped by SendAsync), never throw —
+    /// this is the "no daemon" signal the auto-spawn path keys off, transport-agnostic.
+    /// </summary>
+    [Fact]
+    public async Task Connect_To_Missing_Pipe_Returns_Errored_Response()
     {
-        var stopwatch
-            = Stopwatch.StartNew();
+        var daemonClient
+            = DaemonClient
+                .FromExplicitPath(
+                    $"csf-test-absent-{Guid.NewGuid():N}",
+                    PipeFactory);
 
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
-        {
-            var daemonResponse
-                = await SendOverPipeAsync(
+        var daemonResponse
+            = await daemonClient
+                .SendAsync(
                     PingRequest());
 
-            if (daemonResponse.Status == DaemonStatus.Ok)
-            {
-                return;
-            }
+        Assert
+            .Equal(
+                DaemonStatus.Errored,
+                daemonResponse.Status);
 
-            await Task
-                .Delay(
-                    25);
-        }
+        Assert
+            .NotNull(
+                daemonResponse.Error);
 
-        throw new TimeoutException(
-            $"Named-pipe daemon did not answer a ping within 10s (pipe: {_pipeName}).");
+        Assert
+            .Contains(
+                "daemon connect failed",
+                daemonResponse.Error);
     }
 
     public async ValueTask DisposeAsync()
@@ -187,88 +193,6 @@ public sealed class NamedPipeTransportE2ETests
                     _tempDir,
                     recursive: true);
         }
-    }
-
-    private async Task<DaemonResponse> SendOverPipeAsync(
-        DaemonRequest daemonRequest)
-    {
-        var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    _pipeName,
-                    PipeFactory);
-
-        return await daemonClient
-            .SendAsync(
-                daemonRequest);
-    }
-
-    private static DaemonRequest PingRequest()
-        => new(
-            Check: false,
-            Op: DaemonOp.Ping,
-            Path: null,
-            Workspace: null);
-
-    private string WriteFile(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
-    private async Task<DaemonResponse> FormatOverPipeAsync(
-        string filePath)
-        => await SendOverPipeAsync(
-            new DaemonRequest(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: filePath,
-                Workspace: null));
-
-    /// <summary>
-    /// Connecting to a pipe name no daemon is listening on must surface as an errored
-    /// response (the named-pipe TimeoutException mapped by SendAsync), never throw —
-    /// this is the "no daemon" signal the auto-spawn path keys off, transport-agnostic.
-    /// </summary>
-    [Fact]
-    public async Task Connect_To_Missing_Pipe_Returns_Errored_Response()
-    {
-        var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    $"csf-test-absent-{Guid.NewGuid():N}",
-                    PipeFactory);
-
-        var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    PingRequest());
-
-        Assert
-            .Equal(
-                DaemonStatus.Errored,
-                daemonResponse.Status);
-
-        Assert
-            .NotNull(
-                daemonResponse.Error);
-
-        Assert
-            .Contains(
-                "daemon connect failed",
-                daemonResponse.Error);
     }
 
     /// <summary>
@@ -335,6 +259,33 @@ public sealed class NamedPipeTransportE2ETests
                     daemonResponse.Text);
         }
     }
+
+    private string WriteFile(
+        string content,
+        string name)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                content);
+
+        return path;
+    }
+
+    private async Task<DaemonResponse> FormatOverPipeAsync(
+        string filePath)
+        => await SendOverPipeAsync(
+            new DaemonRequest(
+                Check: false,
+                Op: DaemonOp.Format,
+                Path: filePath,
+                Workspace: null));
 
     /// <summary>
     /// op:ping over the pipe returns ok and echoes the configured identity — the
@@ -460,25 +411,54 @@ public sealed class NamedPipeTransportE2ETests
                         5));
     }
 
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
+    // Named pipes have no on-disk file to poll for readiness, so wait by pinging:
+    // retry until the daemon answers ok or the budget elapses. This is the
+    // transport-agnostic liveness probe (the same shape the portable auto-spawn uses).
+    private async Task WaitForDaemonAsync()
+    {
+        var stopwatch
+            = Stopwatch.StartNew();
+
+        while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            var daemonResponse
+                = await SendOverPipeAsync(
+                    PingRequest());
+
+            if (daemonResponse.Status == DaemonStatus.Ok)
+            {
+                return;
+            }
+
+            await Task
+                .Delay(
+                    25);
+        }
+
+        throw new TimeoutException(
+            $"Named-pipe daemon did not answer a ping within 10s (pipe: {_pipeName}).");
+    }
+
+    private async Task<DaemonResponse> SendOverPipeAsync(
+        DaemonRequest daemonRequest)
+    {
+        var daemonClient
+            = DaemonClient
+                .FromExplicitPath(
+                    _pipeName,
+                    PipeFactory);
+
+        return await daemonClient
+            .SendAsync(
+                daemonRequest);
+    }
+
+    private static DaemonRequest PingRequest()
         => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
+            Check: false,
+            Op: DaemonOp.Ping,
+            Path: null,
+            Workspace: null);
 
     private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
         string absolutePath,
@@ -535,4 +515,24 @@ public sealed class NamedPipeTransportE2ETests
                 Utf8Bom: null),
         };
     }
+
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
 }

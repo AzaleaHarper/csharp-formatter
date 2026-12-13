@@ -109,29 +109,6 @@ internal static class TypeReferenceVisitor
                         type)),
         };
 
-    private static string RankText(
-        ArrayTypeSyntax array)
-    {
-        System.Text.StringBuilder stringBuilder
-            = new();
-
-        foreach (var rankSpecifier in array
-                .RankSpecifiers)
-        {
-            stringBuilder
-                .Append(
-                    '[')
-                .Append(
-                    ',',
-                    rankSpecifier.Sizes.Count - 1)
-                .Append(
-                    ']');
-        }
-
-        return stringBuilder
-            .ToString();
-    }
-
     /// <summary>
     /// True when <paramref name="type"/> holds a list that can chop: a generic argument list
     /// of two or more (<see cref="TypeArgumentListDoc.CanChop"/>) or a tuple type
@@ -177,4 +154,27 @@ internal static class TypeReferenceVisitor
     private static string RenderArray(
         ArrayTypeSyntax array)
         => Render(array.ElementType) + RankText(array);
+
+    private static string RankText(
+        ArrayTypeSyntax array)
+    {
+        System.Text.StringBuilder stringBuilder
+            = new();
+
+        foreach (var rankSpecifier in array
+                .RankSpecifiers)
+        {
+            stringBuilder
+                .Append(
+                    '[')
+                .Append(
+                    ',',
+                    rankSpecifier.Sizes.Count - 1)
+                .Append(
+                    ']');
+        }
+
+        return stringBuilder
+            .ToString();
+    }
 }

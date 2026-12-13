@@ -63,15 +63,6 @@ public sealed class CanonicalTodoRewriterTests
                 compilationUnitSyntax.ToFullString());
     }
 
-    private static CompilationUnitSyntax Rewrite(
-        string source)
-        => (CompilationUnitSyntax)new CanonicalTodoRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot());
-
     [Theory]
     [InlineData(
         "/// todo: document this",
@@ -101,4 +92,13 @@ public sealed class CanonicalTodoRewriterTests
                 expected,
                 compilationUnitSyntax.ToFullString());
     }
+
+    private static CompilationUnitSyntax Rewrite(
+        string source)
+        => (CompilationUnitSyntax)new CanonicalTodoRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
 }

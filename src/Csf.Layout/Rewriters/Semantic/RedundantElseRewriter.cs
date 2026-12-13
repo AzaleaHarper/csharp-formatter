@@ -87,6 +87,153 @@ public sealed class RedundantElseRewriter
             = model;
     }
 
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        var blockSyntax
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
+
+        // base.VisitBlock rewrites each statement 1:1, so the visited block has the same
+        // statement count as the original — index i pairs the visited statement with the
+        // ORIGINAL node.Statements[i] that the SemanticModel-bound guards must inspect.
+        var rewrittenStatements
+            = node
+                .Statements
+                .SelectMany(
+                    (originalStatement, index) =>
+                        FoldAt(
+                            index,
+                            node,
+                            originalStatement,
+                            blockSyntax));
+
+        return blockSyntax
+            .WithStatements(
+                List(
+                    rewrittenStatements));
+    }
+
+    // Emits the rewritten form of one statement: when the original is a foldable
+    // if/else, the visited if with its else stripped followed by the lifted (visited)
+    // else-body; otherwise the visited statement unchanged.
+    private IEnumerable<StatementSyntax> FoldAt(
+        int index,
+        BlockSyntax originalBlock,
+        StatementSyntax originalStatement,
+        BlockSyntax visitedBlock)
+    {
+        var statementSyntax
+            = visitedBlock
+                .Statements[index];
+
+        if (originalStatement is not IfStatementSyntax originalIf
+            || !IsFoldable(originalBlock, originalIf))
+        {
+            return [
+                statementSyntax
+            ];
+        }
+
+        var ifStatementSyntax
+            = (IfStatementSyntax)statementSyntax;
+
+        return [
+            ifStatementSyntax
+                .WithElse(
+                    null),
+            ..ElseBodyToLift(
+                ifStatementSyntax),
+        ];
+    }
+
+    private bool IsFoldable(
+        BlockSyntax originalBlock,
+        IfStatementSyntax originalIf)
+    {
+        if (!IsFoldableShape(
+            originalIf))
+        {
+            return false;
+        }
+
+        if (!ThenAlwaysExits(
+            originalIf))
+        {
+            return false;
+        }
+
+        return !ElseBodyLiftCollides(
+            originalBlock,
+            originalIf);
+    }
+
+    // The purely syntactic v1-scope gates: a non-null else that is not an `else if`, has a
+    // non-empty body, no preprocessor directives anywhere in the if, and no comment on the
+    // dropped scaffolding that cannot be relocated.
+    private static bool IsFoldableShape(
+        IfStatementSyntax ifStatement)
+    {
+        if (ifStatement
+                .Else is not ElseClauseSyntax elseClause)
+        {
+            return false;
+        }
+
+        if (elseClause.Statement is IfStatementSyntax)
+        {
+            return false;
+        }
+
+        if (ElseBodyIsEmpty(elseClause))
+        {
+            return false;
+        }
+
+        if (ifStatement.ContainsDirectives)
+        {
+            return false;
+        }
+
+        return !ElseScaffoldingHasUnrelocatableComment(
+            elseClause);
+    }
+
+    // An `else { }` whose body is an empty block has nothing to lift — folding it would
+    // only delete the empty else and leave the if as the block's trailing statement.
+    // Beyond being pointless churn, that hands InvertIfRewriter (which runs EARLIER in the
+    // same pipeline, so it consumes the shape only on the NEXT format pass) a trailing
+    // return-guard if to invert — breaking format(format(x)) == format(x). Keeping an empty
+    // else closes that idempotency trap.
+    private static bool ElseBodyIsEmpty(
+        ElseClauseSyntax elseClause)
+        => elseClause.Statement is BlockSyntax { Statements.Count: 0 };
+
+    // A comment on the else keyword's own line is relocatable (moved onto the first lifted
+    // statement). Any OTHER comment on the dropped scaffolding — the else keyword's
+    // trailing trivia, or, when the body is a block, either brace — would be lost by the
+    // fold, so its presence vetoes the rewrite.
+    private static bool ElseScaffoldingHasUnrelocatableComment(
+        ElseClauseSyntax elseClause)
+    {
+        if (HasComment(elseClause.ElseKeyword.TrailingTrivia))
+        {
+            return true;
+        }
+
+        if (elseClause
+                .Statement is not BlockSyntax block)
+        {
+            return false;
+        }
+
+        return BraceHasComment(
+            block.OpenBraceToken)
+            || BraceHasComment(
+                block.CloseBraceToken);
+    }
+
     private static bool BraceHasComment(
         SyntaxToken brace)
         => HasComment(
@@ -100,15 +247,35 @@ public sealed class RedundantElseRewriter
             .Any(
                 IsComment);
 
-    // An `else { }` whose body is an empty block has nothing to lift — folding it would
-    // only delete the empty else and leave the if as the block's trailing statement.
-    // Beyond being pointless churn, that hands InvertIfRewriter (which runs EARLIER in the
-    // same pipeline, so it consumes the shape only on the NEXT format pass) a trailing
-    // return-guard if to invert — breaking format(format(x)) == format(x). Keeping an empty
-    // else closes that idempotency trap.
-    private static bool ElseBodyIsEmpty(
-        ElseClauseSyntax elseClause)
-        => elseClause.Statement is BlockSyntax { Statements.Count: 0 };
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.SingleLineDocumentationCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    private bool ThenAlwaysExits(
+        IfStatementSyntax originalIf)
+    {
+        var controlFlowAnalysis
+            = _model
+                .AnalyzeControlFlow(
+                    originalIf.Statement);
+
+        return controlFlowAnalysis is
+        {
+            EndPointIsReachable: false,
+            Succeeded: true,
+        };
+    }
 
     // True only for the local-collision case (guard 2). The control-flow exit guard and
     // the syntactic v1-scope guards are checked separately in IsFoldable.
@@ -198,172 +365,5 @@ public sealed class RedundantElseRewriter
             .Replace(
                 first,
                 withComment);
-    }
-
-    // A comment on the else keyword's own line is relocatable (moved onto the first lifted
-    // statement). Any OTHER comment on the dropped scaffolding — the else keyword's
-    // trailing trivia, or, when the body is a block, either brace — would be lost by the
-    // fold, so its presence vetoes the rewrite.
-    private static bool ElseScaffoldingHasUnrelocatableComment(
-        ElseClauseSyntax elseClause)
-    {
-        if (HasComment(elseClause.ElseKeyword.TrailingTrivia))
-        {
-            return true;
-        }
-
-        if (elseClause
-                .Statement is not BlockSyntax block)
-        {
-            return false;
-        }
-
-        return BraceHasComment(
-            block.OpenBraceToken)
-            || BraceHasComment(
-                block.CloseBraceToken);
-    }
-
-    // Emits the rewritten form of one statement: when the original is a foldable
-    // if/else, the visited if with its else stripped followed by the lifted (visited)
-    // else-body; otherwise the visited statement unchanged.
-    private IEnumerable<StatementSyntax> FoldAt(
-        int index,
-        BlockSyntax originalBlock,
-        StatementSyntax originalStatement,
-        BlockSyntax visitedBlock)
-    {
-        var statementSyntax
-            = visitedBlock
-                .Statements[index];
-
-        if (originalStatement is not IfStatementSyntax originalIf
-            || !IsFoldable(originalBlock, originalIf))
-        {
-            return [
-                statementSyntax
-            ];
-        }
-
-        var ifStatementSyntax
-            = (IfStatementSyntax)statementSyntax;
-
-        return [
-            ifStatementSyntax
-                .WithElse(
-                    null),
-            ..ElseBodyToLift(
-                ifStatementSyntax),
-        ];
-    }
-
-    private bool IsFoldable(
-        BlockSyntax originalBlock,
-        IfStatementSyntax originalIf)
-    {
-        if (!IsFoldableShape(
-            originalIf))
-        {
-            return false;
-        }
-
-        if (!ThenAlwaysExits(
-            originalIf))
-        {
-            return false;
-        }
-
-        return !ElseBodyLiftCollides(
-            originalBlock,
-            originalIf);
-    }
-
-    // The purely syntactic v1-scope gates: a non-null else that is not an `else if`, has a
-    // non-empty body, no preprocessor directives anywhere in the if, and no comment on the
-    // dropped scaffolding that cannot be relocated.
-    private static bool IsFoldableShape(
-        IfStatementSyntax ifStatement)
-    {
-        if (ifStatement
-                .Else is not ElseClauseSyntax elseClause)
-        {
-            return false;
-        }
-
-        if (elseClause.Statement is IfStatementSyntax)
-        {
-            return false;
-        }
-
-        if (ElseBodyIsEmpty(elseClause))
-        {
-            return false;
-        }
-
-        if (ifStatement.ContainsDirectives)
-        {
-            return false;
-        }
-
-        return !ElseScaffoldingHasUnrelocatableComment(
-            elseClause);
-    }
-
-    private bool ThenAlwaysExits(
-        IfStatementSyntax originalIf)
-    {
-        var controlFlowAnalysis
-            = _model
-                .AnalyzeControlFlow(
-                    originalIf.Statement);
-
-        return controlFlowAnalysis is
-        {
-            EndPointIsReachable: false,
-            Succeeded: true,
-        };
-    }
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.SingleLineDocumentationCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineDocumentationCommentTrivia);
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        var blockSyntax
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        // base.VisitBlock rewrites each statement 1:1, so the visited block has the same
-        // statement count as the original — index i pairs the visited statement with the
-        // ORIGINAL node.Statements[i] that the SemanticModel-bound guards must inspect.
-        var rewrittenStatements
-            = node
-                .Statements
-                .SelectMany(
-                    (originalStatement, index) =>
-                        FoldAt(
-                            index,
-                            node,
-                            originalStatement,
-                            blockSyntax));
-
-        return blockSyntax
-            .WithStatements(
-                List(
-                    rewrittenStatements));
     }
 }

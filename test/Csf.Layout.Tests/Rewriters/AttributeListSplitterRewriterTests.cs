@@ -19,16 +19,6 @@ public sealed class AttributeListSplitterRewriterTests
                 output);
     }
 
-    private static string Split(
-        string source)
-        => AttributeListSplitterRewriter
-            .Split(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Keeps_The_Doc_Comment_Above_The_Member()
     {
@@ -66,4 +56,14 @@ public sealed class AttributeListSplitterRewriterTests
                 "[return: B]",
                 output);
     }
+
+    private static string Split(
+        string source)
+        => AttributeListSplitterRewriter
+            .Split(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

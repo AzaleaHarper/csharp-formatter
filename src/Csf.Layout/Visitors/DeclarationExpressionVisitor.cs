@@ -80,6 +80,15 @@ internal static class DeclarationExpressionVisitor
             ]);
     }
 
+    private static Doc BuildDesignator(
+        VariableDesignationSyntax designator)
+        => new DocText(
+            designator
+                .WithoutTrivia()
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim());
+
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs)
     {
@@ -121,15 +130,6 @@ internal static class DeclarationExpressionVisitor
         DeclarationExpressionSyntax declaration)
         => new DocText(
             declaration
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim());
-
-    private static Doc BuildDesignator(
-        VariableDesignationSyntax designator)
-        => new DocText(
-            designator
                 .WithoutTrivia()
                 .NormalizeSpacing()
                 .ToFullString()

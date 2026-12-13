@@ -44,136 +44,112 @@ public sealed class LinqQueryToMethodRewriter
             = model;
     }
 
-    private static ExpressionSyntax AppendOrderBy(
-        OrderByClauseSyntax orderByClause,
-        SyntaxToken rangeVariable,
-        ExpressionSyntax receiver)
+    public override SyntaxNode? VisitQueryExpression(
+        QueryExpressionSyntax node)
     {
-        var expressionSyntax
-            = receiver;
+        var queryExpressionSyntax
+            = (QueryExpressionSyntax)base
+                .VisitQueryExpression(
+                    node)!;
 
-        var isFirstKey
-            = true;
-
-        foreach (OrderingSyntax ordering in orderByClause
-                .Orderings)
+        // Decide translatability against the ORIGINAL node: its descendants are the
+        // ones `_model` was built from, so the semantic probes (operator binding,
+        // unconstrained-generic default detection) resolve. The visited copy is used
+        // only to BUILD the chain, so any inner rewrites are still carried through.
+        if (!IsMechanicallyTranslatable(
+            node))
         {
-            expressionSyntax
-                = FluentCall(
-                    Lambda(
-                        ordering.Expression,
-                        rangeVariable),
-                    OrderingMethodName(
-                        isFirstKey,
-                        ordering),
-                    expressionSyntax);
-
-            isFirstKey
-                = false;
+            return queryExpressionSyntax;
         }
 
-        return expressionSyntax;
+        return BuildMethodChain(
+            queryExpressionSyntax)
+            .WithLeadingTrivia(
+                queryExpressionSyntax.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                queryExpressionSyntax.GetTrailingTrivia());
     }
 
-    // --- syntax helpers ----------------------------------------------------
-    private static InvocationExpressionSyntax FluentCall(
-        ExpressionSyntax lambda,
-        string methodName,
-        ExpressionSyntax receiver)
-        => InvocationExpression(
-            MemberAccessExpression(
-                SyntaxKind.SimpleMemberAccessExpression,
-                receiver,
-                IdentifierName(
-                    methodName)),
-            ArgumentList(
-                SingletonSeparatedList(
-                    Argument(
-                        lambda))));
-
-    private static SimpleLambdaExpressionSyntax Lambda(
-        ExpressionSyntax body,
-        SyntaxToken rangeVariable)
-        => SimpleLambdaExpression(
-            Parameter(
-                Identifier(
-                    rangeVariable.ValueText)),
-            body.WithoutTrivia());
-
+    // --- translatability gate ---------------------------------------------
     /// <summary>
-    /// The first ordering key is <c>OrderBy</c>/<c>OrderByDescending</c>; subsequent
-    /// keys are <c>ThenBy</c>/<c>ThenByDescending</c>. Direction defaults to ascending
-    /// when no <c>ascending</c>/<c>descending</c> keyword is present.
+    /// A query is translatable only when it has a single range variable and every body
+    /// clause is a <c>where</c> or <c>orderby</c> ending in a plain <c>select</c> — no
+    /// transparent-identifier-introducing clause anywhere.
     /// </summary>
-    private static string OrderingMethodName(
-        bool isFirstKey,
-        OrderingSyntax ordering)
+    private bool IsMechanicallyTranslatable(
+        QueryExpressionSyntax queryExpression)
     {
-        var isDescending
-            = ordering
-                .IsKind(
-                    SyntaxKind.DescendingOrdering);
+        var queryBodySyntax
+            = queryExpression
+                .Body;
 
-        return (
-            isFirstKey,
-            isDescending) switch
+        if (queryBodySyntax
+                .Continuation is not null)
         {
-            (true, false) => "OrderBy",
-            (true, true) => "OrderByDescending",
-            (false, false) => "ThenBy",
-            (false, true) => "ThenByDescending",
+            return false;
+        }
+
+        if (queryBodySyntax
+                .SelectOrGroup is not SelectClauseSyntax)
+        {
+            return false;
+        }
+
+        if (!queryBodySyntax
+            .Clauses
+            .All(
+                IsTranslatableClause))
+        {
+            return false;
+        }
+
+        if (CarriesUnconstrainedGenericDefault(queryExpression))
+        {
+            return false;
+        }
+
+        return BindsToQueryOperators(
+            queryExpression);
+    }
+
+    private static bool IsTranslatableClause(
+        QueryClauseSyntax clause)
+        => clause is WhereClauseSyntax or OrderByClauseSyntax;
+
+    // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
+    // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
+    // method chain run nullable flow analysis differently for that state, so the
+    // conversion can surface a warning the query form did not (CS8604/CS8625) and
+    // turn a clean build red. Keep such a query in its original syntax.
+    private bool CarriesUnconstrainedGenericDefault(
+        QueryExpressionSyntax queryExpression)
+        => queryExpression
+            .DescendantNodes()
+            .Any(
+                IsUnconstrainedGenericDefault);
+
+    private bool IsUnconstrainedGenericDefault(
+        SyntaxNode node)
+    {
+        if (node is not DefaultExpressionSyntax
+            && !node
+                .IsKind(
+                    SyntaxKind.DefaultLiteralExpression))
+        {
+            return false;
+        }
+
+        return _model
+            .GetTypeInfo(
+                node)
+            .Type is ITypeParameterSymbol
+        {
+            HasNotNullConstraint: false,
+            HasReferenceTypeConstraint: false,
+            HasUnmanagedTypeConstraint: false,
+            HasValueTypeConstraint: false,
         };
     }
-
-    /// <summary>
-    /// Appends a <c>.Select(x =&gt; f)</c> call, unless the projection is the identity
-    /// <c>select x</c> — an identity select is the no-op the C# compiler itself elides,
-    /// so it is dropped here too.
-    /// </summary>
-    private static ExpressionSyntax AppendSelect(
-        SyntaxToken rangeVariable,
-        ExpressionSyntax receiver,
-        SelectClauseSyntax selectClause)
-    {
-        if (IsIdentityProjection(selectClause.Expression, rangeVariable))
-        {
-            return receiver;
-        }
-
-        return FluentCall(
-            Lambda(
-                selectClause.Expression,
-                rangeVariable),
-            """Select""",
-            receiver);
-    }
-
-    private static bool IsIdentityProjection(
-        ExpressionSyntax projection,
-        SyntaxToken rangeVariable)
-        => projection is IdentifierNameSyntax identifierName
-            && identifierName.Identifier.ValueText == rangeVariable.ValueText;
-
-    private static InvocationExpressionSyntax AppendWhere(
-        SyntaxToken rangeVariable,
-        ExpressionSyntax receiver,
-        WhereClauseSyntax whereClause)
-        => FluentCall(
-            Lambda(
-                whereClause.Condition,
-                rangeVariable),
-            "Where",
-            receiver);
-
-    private static bool BindsTighterThanMemberAccess(
-        ExpressionSyntax expression)
-        => expression is IdentifierNameSyntax
-            or MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or ThisExpressionSyntax
-            or BaseExpressionSyntax;
 
     /// <summary>
     /// Confirms the <c>from</c> source and every body clause bind to a query operator
@@ -207,6 +183,26 @@ public sealed class LinqQueryToMethodRewriter
             .All(
                 ClauseBindsToOperator);
     }
+
+    private bool ClauseBindsToOperator(
+        QueryClauseSyntax clause)
+        => clause switch
+        {
+            OrderByClauseSyntax orderByClause =>
+                orderByClause
+                    .Orderings
+                    .All(
+                        OrderingBindsToOperator),
+            _ => _model
+                .GetQueryClauseInfo(
+                    clause)
+                .OperationInfo
+                .Symbol is not null,
+        };
+
+    private bool OrderingBindsToOperator(
+        OrderingSyntax ordering)
+        => _model.GetSymbolInfo(ordering).Symbol is not null;
 
     // --- chain construction -----------------------------------------------
     private static ExpressionSyntax BuildMethodChain(
@@ -273,130 +269,134 @@ public sealed class LinqQueryToMethodRewriter
                 expressionSyntax);
     }
 
-    // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
-    // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
-    // method chain run nullable flow analysis differently for that state, so the
-    // conversion can surface a warning the query form did not (CS8604/CS8625) and
-    // turn a clean build red. Keep such a query in its original syntax.
-    private bool CarriesUnconstrainedGenericDefault(
-        QueryExpressionSyntax queryExpression)
-        => queryExpression
-            .DescendantNodes()
-            .Any(
-                IsUnconstrainedGenericDefault);
+    private static bool BindsTighterThanMemberAccess(
+        ExpressionSyntax expression)
+        => expression is IdentifierNameSyntax
+            or MemberAccessExpressionSyntax
+            or InvocationExpressionSyntax
+            or ElementAccessExpressionSyntax
+            or ParenthesizedExpressionSyntax
+            or ThisExpressionSyntax
+            or BaseExpressionSyntax;
 
-    private bool ClauseBindsToOperator(
-        QueryClauseSyntax clause)
-        => clause switch
+    private static InvocationExpressionSyntax AppendWhere(
+        SyntaxToken rangeVariable,
+        ExpressionSyntax receiver,
+        WhereClauseSyntax whereClause)
+        => FluentCall(
+            Lambda(
+                whereClause.Condition,
+                rangeVariable),
+            "Where",
+            receiver);
+
+    private static ExpressionSyntax AppendOrderBy(
+        OrderByClauseSyntax orderByClause,
+        SyntaxToken rangeVariable,
+        ExpressionSyntax receiver)
+    {
+        var expressionSyntax
+            = receiver;
+
+        var isFirstKey
+            = true;
+
+        foreach (OrderingSyntax ordering in orderByClause
+                .Orderings)
         {
-            OrderByClauseSyntax orderByClause =>
-                orderByClause
-                    .Orderings
-                    .All(
-                        OrderingBindsToOperator),
-            _ => _model
-                .GetQueryClauseInfo(
-                    clause)
-                .OperationInfo
-                .Symbol is not null,
-        };
+            expressionSyntax
+                = FluentCall(
+                    Lambda(
+                        ordering.Expression,
+                        rangeVariable),
+                    OrderingMethodName(
+                        isFirstKey,
+                        ordering),
+                    expressionSyntax);
 
-    // --- translatability gate ---------------------------------------------
+            isFirstKey
+                = false;
+        }
+
+        return expressionSyntax;
+    }
+
     /// <summary>
-    /// A query is translatable only when it has a single range variable and every body
-    /// clause is a <c>where</c> or <c>orderby</c> ending in a plain <c>select</c> — no
-    /// transparent-identifier-introducing clause anywhere.
+    /// The first ordering key is <c>OrderBy</c>/<c>OrderByDescending</c>; subsequent
+    /// keys are <c>ThenBy</c>/<c>ThenByDescending</c>. Direction defaults to ascending
+    /// when no <c>ascending</c>/<c>descending</c> keyword is present.
     /// </summary>
-    private bool IsMechanicallyTranslatable(
-        QueryExpressionSyntax queryExpression)
+    private static string OrderingMethodName(
+        bool isFirstKey,
+        OrderingSyntax ordering)
     {
-        var queryBodySyntax
-            = queryExpression
-                .Body;
-
-        if (queryBodySyntax
-                .Continuation is not null)
-        {
-            return false;
-        }
-
-        if (queryBodySyntax
-                .SelectOrGroup is not SelectClauseSyntax)
-        {
-            return false;
-        }
-
-        if (!queryBodySyntax
-            .Clauses
-            .All(
-                IsTranslatableClause))
-        {
-            return false;
-        }
-
-        if (CarriesUnconstrainedGenericDefault(queryExpression))
-        {
-            return false;
-        }
-
-        return BindsToQueryOperators(
-            queryExpression);
-    }
-
-    private static bool IsTranslatableClause(
-        QueryClauseSyntax clause)
-        => clause is WhereClauseSyntax or OrderByClauseSyntax;
-
-    private bool IsUnconstrainedGenericDefault(
-        SyntaxNode node)
-    {
-        if (node is not DefaultExpressionSyntax
-            && !node
+        var isDescending
+            = ordering
                 .IsKind(
-                    SyntaxKind.DefaultLiteralExpression))
-        {
-            return false;
-        }
+                    SyntaxKind.DescendingOrdering);
 
-        return _model
-            .GetTypeInfo(
-                node)
-            .Type is ITypeParameterSymbol
+        return (
+            isFirstKey,
+            isDescending) switch
         {
-            HasNotNullConstraint: false,
-            HasReferenceTypeConstraint: false,
-            HasUnmanagedTypeConstraint: false,
-            HasValueTypeConstraint: false,
+            (true, false) => "OrderBy",
+            (true, true) => "OrderByDescending",
+            (false, false) => "ThenBy",
+            (false, true) => "ThenByDescending",
         };
     }
 
-    private bool OrderingBindsToOperator(
-        OrderingSyntax ordering)
-        => _model.GetSymbolInfo(ordering).Symbol is not null;
-
-    public override SyntaxNode? VisitQueryExpression(
-        QueryExpressionSyntax node)
+    /// <summary>
+    /// Appends a <c>.Select(x =&gt; f)</c> call, unless the projection is the identity
+    /// <c>select x</c> — an identity select is the no-op the C# compiler itself elides,
+    /// so it is dropped here too.
+    /// </summary>
+    private static ExpressionSyntax AppendSelect(
+        SyntaxToken rangeVariable,
+        ExpressionSyntax receiver,
+        SelectClauseSyntax selectClause)
     {
-        var queryExpressionSyntax
-            = (QueryExpressionSyntax)base
-                .VisitQueryExpression(
-                    node)!;
-
-        // Decide translatability against the ORIGINAL node: its descendants are the
-        // ones `_model` was built from, so the semantic probes (operator binding,
-        // unconstrained-generic default detection) resolve. The visited copy is used
-        // only to BUILD the chain, so any inner rewrites are still carried through.
-        if (!IsMechanicallyTranslatable(
-            node))
+        if (IsIdentityProjection(selectClause.Expression, rangeVariable))
         {
-            return queryExpressionSyntax;
+            return receiver;
         }
 
-        return BuildMethodChain(
-            queryExpressionSyntax)
-            .WithLeadingTrivia(
-                queryExpressionSyntax.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                queryExpressionSyntax.GetTrailingTrivia());
+        return FluentCall(
+            Lambda(
+                selectClause.Expression,
+                rangeVariable),
+            """Select""",
+            receiver);
     }
+
+    private static bool IsIdentityProjection(
+        ExpressionSyntax projection,
+        SyntaxToken rangeVariable)
+        => projection is IdentifierNameSyntax identifierName
+            && identifierName.Identifier.ValueText == rangeVariable.ValueText;
+
+    // --- syntax helpers ----------------------------------------------------
+    private static InvocationExpressionSyntax FluentCall(
+        ExpressionSyntax lambda,
+        string methodName,
+        ExpressionSyntax receiver)
+        => InvocationExpression(
+            MemberAccessExpression(
+                SyntaxKind.SimpleMemberAccessExpression,
+                receiver,
+                IdentifierName(
+                    methodName)),
+            ArgumentList(
+                SingletonSeparatedList(
+                    Argument(
+                        lambda))));
+
+    private static SimpleLambdaExpressionSyntax Lambda(
+        ExpressionSyntax body,
+        SyntaxToken rangeVariable)
+        => SimpleLambdaExpression(
+            Parameter(
+                Identifier(
+                    rangeVariable.ValueText)),
+            body.WithoutTrivia());
 }

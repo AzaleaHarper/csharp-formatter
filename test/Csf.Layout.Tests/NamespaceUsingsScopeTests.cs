@@ -57,38 +57,11 @@ public sealed class NamespaceUsingsScopeTests
                 $"body using escaped the block:\n{formatted}");
     }
 
-    private string Format(
-        bool fileScopedNamespacesAllowed,
-        string source)
-    {
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return _renderer
-            .Render(
-                CSharpDocBuilder
-                    .Build(
-                        CSharpDocBuilder
-                            .Rewrite(
-                                compilationUnitSyntax,
-                                fileScopedNamespacesAllowed)));
-    }
-
     private static int OpenBraceIndex(
         string formatted)
         => formatted
             .IndexOf(
                 '{');
-
-    private static int UsingIndex(
-        string formatted)
-        => formatted
-            .IndexOf(
-                "using Helpers;",
-                StringComparison.Ordinal);
 
     [Fact]
     public void Does_Not_Hoist_Ordinary_Using_Above_Global_Using_In_Disabled_Branch()
@@ -135,13 +108,6 @@ public sealed class NamespaceUsingsScopeTests
                 $"ordinary using hoisted above the namespace:\n{formatted}");
     }
 
-    private static int NamespaceIndex(
-        string formatted)
-        => formatted
-            .IndexOf(
-                "namespace Acme",
-                StringComparison.Ordinal);
-
     [Fact]
     public void FileScoped_Upgrade_Keeps_Body_Using_In_Namespace_Scope()
     {
@@ -178,4 +144,38 @@ public sealed class NamespaceUsingsScopeTests
                 NamespaceIndex(formatted) < UsingIndex(formatted),
                 $"body using was hoisted above the namespace:\n{formatted}");
     }
+
+    private string Format(
+        bool fileScopedNamespacesAllowed,
+        string source)
+    {
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return _renderer
+            .Render(
+                CSharpDocBuilder
+                    .Build(
+                        CSharpDocBuilder
+                            .Rewrite(
+                                compilationUnitSyntax,
+                                fileScopedNamespacesAllowed)));
+    }
+
+    private static int NamespaceIndex(
+        string formatted)
+        => formatted
+            .IndexOf(
+                "namespace Acme",
+                StringComparison.Ordinal);
+
+    private static int UsingIndex(
+        string formatted)
+        => formatted
+            .IndexOf(
+                "using Helpers;",
+                StringComparison.Ordinal);
 }

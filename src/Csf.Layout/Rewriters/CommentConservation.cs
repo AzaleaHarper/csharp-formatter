@@ -92,6 +92,68 @@ internal static class CommentConservation
                 "the syntactic rewriters"));
     }
 
+    /// <summary>
+    /// As <see cref="Verify(CompilationUnitSyntax, CompilationUnitSyntax, IReadOnlyList{CSharpSyntaxRewriter})"/>
+    /// for rewriters that cannot simply be re-run, the semantic ones, each built against
+    /// the model of the tree it visited: <paramref name="steps"/> holds the tree after
+    /// each rewriter that changed it, in order, and the culprit is named from those. A
+    /// step that may drop comments (one that deletes code together with the comments on
+    /// it) may lose some but never copy one; every other step must keep each comment
+    /// exactly once.
+    /// </summary>
+    public static void Verify(
+        CompilationUnitSyntax input,
+        IReadOnlyList<RewriteStep> steps)
+    {
+        if (steps.Count == 0)
+        {
+            return;
+        }
+
+        var before
+            = Comments(
+                input);
+
+        if (Same(before, Comments(steps[^1].Output)))
+        {
+            return;
+        }
+
+        // Only when the comments changed: walk the steps to name the culprit, or to find
+        // that only the code-removing rules dropped some.
+        var current
+            = before;
+
+        foreach (var step in steps)
+        {
+            var next
+                = Comments(
+                    step.Output);
+
+            var kept
+                = step
+                    .MayDropComments
+                    ? NoneAdded(
+                        next,
+                        current)
+                    : Same(
+                        current,
+                        next);
+
+            if (!kept)
+            {
+                throw new InvalidOperationException(
+                    Message(
+                        next,
+                        current,
+                        step.Name));
+            }
+
+            current
+                = next;
+        }
+    }
+
     private static Dictionary<string, (int Count, string Text)> Comments(
         SyntaxNode root)
     {
@@ -173,6 +235,20 @@ internal static class CommentConservation
                                 pair.Key,
                                 out var other)
                         && other.Count == pair.Value.Count);
+
+    // True when every comment of after was in before at least as often: some may be gone,
+    // none copied.
+    private static bool NoneAdded(
+        Dictionary<string, (int Count, string Text)> after,
+        Dictionary<string, (int Count, string Text)> before)
+        => after
+            .All(
+                pair =>
+                    before
+                        .TryGetValue(
+                            pair.Key,
+                            out var other)
+                    && pair.Value.Count <= other.Count);
 
     private static string Message(
         Dictionary<string, (int Count, string Text)> after,
@@ -259,82 +335,6 @@ internal static class CommentConservation
             ? $"'{first}'"
             : $"'{first}' and {texts.Count - 1} more";
     }
-
-    /// <summary>
-    /// As <see cref="Verify(CompilationUnitSyntax, CompilationUnitSyntax, IReadOnlyList{CSharpSyntaxRewriter})"/>
-    /// for rewriters that cannot simply be re-run, the semantic ones, each built against
-    /// the model of the tree it visited: <paramref name="steps"/> holds the tree after
-    /// each rewriter that changed it, in order, and the culprit is named from those. A
-    /// step that may drop comments (one that deletes code together with the comments on
-    /// it) may lose some but never copy one; every other step must keep each comment
-    /// exactly once.
-    /// </summary>
-    public static void Verify(
-        CompilationUnitSyntax input,
-        IReadOnlyList<RewriteStep> steps)
-    {
-        if (steps.Count == 0)
-        {
-            return;
-        }
-
-        var before
-            = Comments(
-                input);
-
-        if (Same(before, Comments(steps[^1].Output)))
-        {
-            return;
-        }
-
-        // Only when the comments changed: walk the steps to name the culprit, or to find
-        // that only the code-removing rules dropped some.
-        var current
-            = before;
-
-        foreach (var step in steps)
-        {
-            var next
-                = Comments(
-                    step.Output);
-
-            var kept
-                = step
-                    .MayDropComments
-                    ? NoneAdded(
-                        next,
-                        current)
-                    : Same(
-                        current,
-                        next);
-
-            if (!kept)
-            {
-                throw new InvalidOperationException(
-                    Message(
-                        next,
-                        current,
-                        step.Name));
-            }
-
-            current
-                = next;
-        }
-    }
-
-    // True when every comment of after was in before at least as often: some may be gone,
-    // none copied.
-    private static bool NoneAdded(
-        Dictionary<string, (int Count, string Text)> after,
-        Dictionary<string, (int Count, string Text)> before)
-        => after
-            .All(
-                pair =>
-                    before
-                        .TryGetValue(
-                            pair.Key,
-                            out var other)
-                    && pair.Value.Count <= other.Count);
 
     /// <summary>
     /// The tree after one rewriter changed it, for <see cref="Verify(CompilationUnitSyntax, IReadOnlyList{RewriteStep})"/>.

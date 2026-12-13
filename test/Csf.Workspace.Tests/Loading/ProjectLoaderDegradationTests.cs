@@ -386,6 +386,11 @@ public sealed class ProjectLoaderDegradationTests
 
         public string SoundProjectPath { get; }
 
+        public void Dispose()
+            => _rootDirectory
+                .Delete(
+                    recursive: true);
+
         // App.csproj (net9.0) whose ONLY ProjectReference is an analyzer / build-only reference
         // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a MISSING project. Such a
         // reference contributes no compile-time types, so the loader must NOT treat it as a compile
@@ -442,56 +447,6 @@ public sealed class ProjectLoaderDegradationTests
                 rootDirectory: rootDirectory);
         }
 
-        public void Dispose()
-            => _rootDirectory
-                .Delete(
-                    recursive: true);
-
-        // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
-        // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
-        private static DirectoryInfo CreateVarTmpSubdirectory()
-            => Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            "/var/tmp",
-                            $"csf-degradation-{Path.GetRandomFileName()}"));
-
-        // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
-        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference
-        // does not fail `dotnet restore` of the referrer (restore resolves NuGet packages, not
-        // project references), so assets are produced and the referrer still builds.
-        private static void Restore(
-            string projectDirectory)
-            => RunRestore("restore", projectDirectory);
-
-        private static void RunRestore(
-            string arguments,
-            string projectDirectory)
-        {
-            ProcessStartInfo processStartInfo
-                = new(
-                    "dotnet",
-                    arguments)
-                {
-                    RedirectStandardError = true,
-                    RedirectStandardOutput = true,
-                    WorkingDirectory = projectDirectory,
-                };
-
-            processStartInfo
-                .Environment["TMPDIR"]
-                = "/var/tmp";
-
-            using var process
-                = Process
-                    .Start(
-                        processStartInfo)!;
-
-            process
-                .WaitForExit();
-        }
-
         // Lays out a workspace where a genuine A <-> B cycle depends on an acyclic Core:
         //   Core/Core.csproj — no references; well-formed, fabricated assets
         //   A/A.csproj       — references B AND Core; well-formed, fabricated assets
@@ -540,150 +495,6 @@ public sealed class ProjectLoaderDegradationTests
                         "Core.cs"),
                 coreProjectPath: coreProjectPath,
                 rootDirectory: directoryInfo);
-        }
-
-        // Writes <paramref name="projectName"/>'s .csproj (with a ProjectReference to each
-        // name in <paramref name="referencedProjectNames"/>), one .cs source, and a non-stale
-        // fabricated obj/project.assets.json — so the loader treats it as already restored
-        // without invoking `dotnet restore` (which a reference cycle would refuse). Returns the
-        // absolute .csproj path.
-        private static string WriteRestoredProject(
-            string projectName,
-            DirectoryInfo rootDirectory,
-            params string[] referencedProjectNames)
-        {
-            var projectDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                rootDirectory.FullName,
-                                projectName));
-
-            var projectReferenceItems
-                = string
-                    .Concat(
-                        referencedProjectNames
-                            .Select(
-                                referencedProjectName =>
-                                    $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
-
-            var projectPath
-                = Path
-                    .Combine(
-                        projectDirectory.FullName,
-                        $"{projectName}.csproj");
-
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
-                  {projectReferenceItems}
-                </Project>
-                """);
-
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            projectDirectory.FullName,
-                            $"{projectName}.cs"),
-                    $"namespace {projectName}; public class {projectName}Type {{ }}");
-
-            var objDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                projectDirectory.FullName,
-                                "obj"));
-
-            var assetsPath
-                = Path
-                    .Combine(
-                        objDirectory.FullName,
-                        "project.assets.json");
-
-            File
-                .WriteAllText(
-                    assetsPath,
-                    """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-            // Newer than the .csproj so RestoreInvoker.IsAssetsStale is false — the loader
-            // reads the fabricated assets and never fires a (cycle-refusing) restore.
-            File
-                .SetLastWriteTimeUtc(
-                    assetsPath,
-                    File
-                        .GetLastWriteTimeUtc(
-                            projectPath)
-                        .AddMinutes(
-                            1));
-
-            return Path
-                .GetFullPath(
-                    projectPath);
-        }
-
-        // Writes a minimal Cury.sln at the workspace root listing every project in
-        // <paramref name="projectPaths"/>, so SolutionLocator returns all of them for a
-        // format scope that names just one project's file. The project-line GUIDs are
-        // placeholders — SolutionFile.ProjectPaths reads only the relative path field.
-        private static void WriteSolution(
-            DirectoryInfo rootDirectory,
-            params string[] projectPaths)
-        {
-            var projectLines
-                = string
-                    .Concat(
-                        projectPaths
-                            .Select(
-                                projectPath =>
-                                    SolutionProjectLine(
-                                        projectPath,
-                                        rootDirectory)));
-
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            rootDirectory.FullName,
-                            "Cycle.sln"),
-                    $"""
-                Microsoft Visual Studio Solution File, Format Version 12.00
-                {projectLines}
-                """);
-        }
-
-        private static string SolutionProjectLine(
-            string projectPath,
-            DirectoryInfo rootDirectory)
-        {
-            var relativePath
-                = Path
-                    .GetRelativePath(
-                        rootDirectory.FullName,
-                        projectPath);
-
-            var projectName
-                = Path
-                    .GetFileNameWithoutExtension(
-                        projectPath);
-
-            // Built with explicit braces (not a raw-string literal) so the .sln line's
-            // own {GUID} braces never collide with interpolation escaping. The
-            // project-type GUID is the standard C# project kind; SolutionFile.ProjectPaths
-            // only reads the second quoted field (the relative path), so the GUIDs can be
-            // any well-formed value.
-            return "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \""
-                + projectName
-                + "\", \""
-                + relativePath
-                + "\", \"{"
-                + Guid.NewGuid()
-                + "}\"\nEndProject\n";
         }
 
         // Creates a no-.sln workspace:
@@ -832,6 +643,41 @@ public sealed class ProjectLoaderDegradationTests
                     .GetFullPath(
                         appProjectPath),
                 rootDirectory: rootDirectory);
+        }
+
+        // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
+        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference
+        // does not fail `dotnet restore` of the referrer (restore resolves NuGet packages, not
+        // project references), so assets are produced and the referrer still builds.
+        private static void Restore(
+            string projectDirectory)
+            => RunRestore("restore", projectDirectory);
+
+        private static void RunRestore(
+            string arguments,
+            string projectDirectory)
+        {
+            ProcessStartInfo processStartInfo
+                = new(
+                    "dotnet",
+                    arguments)
+                {
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true,
+                    WorkingDirectory = projectDirectory,
+                };
+
+            processStartInfo
+                .Environment["TMPDIR"]
+                = "/var/tmp";
+
+            using var process
+                = Process
+                    .Start(
+                        processStartInfo)!;
+
+            process
+                .WaitForExit();
         }
 
         // Lays out a workspace where one project is fully loadable (Sound) and a peer
@@ -1105,6 +951,160 @@ public sealed class ProjectLoaderDegradationTests
                         "C.cs"),
                 cProjectPath: cProjectPath,
                 rootDirectory: directoryInfo);
+        }
+
+        // A temp directory under /var/tmp (the main drive), NOT Directory.CreateTempSubdirectory's
+        // /tmp — a small tmpfs that a real `dotnet restore` (obj/, NuGet assets) can fill.
+        private static DirectoryInfo CreateVarTmpSubdirectory()
+            => Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            "/var/tmp",
+                            $"csf-degradation-{Path.GetRandomFileName()}"));
+
+        // Writes <paramref name="projectName"/>'s .csproj (with a ProjectReference to each
+        // name in <paramref name="referencedProjectNames"/>), one .cs source, and a non-stale
+        // fabricated obj/project.assets.json — so the loader treats it as already restored
+        // without invoking `dotnet restore` (which a reference cycle would refuse). Returns the
+        // absolute .csproj path.
+        private static string WriteRestoredProject(
+            string projectName,
+            DirectoryInfo rootDirectory,
+            params string[] referencedProjectNames)
+        {
+            var projectDirectory
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                rootDirectory.FullName,
+                                projectName));
+
+            var projectReferenceItems
+                = string
+                    .Concat(
+                        referencedProjectNames
+                            .Select(
+                                referencedProjectName =>
+                                    $"""<ItemGroup><ProjectReference Include="..\{referencedProjectName}\{referencedProjectName}.csproj" /></ItemGroup>"""));
+
+            var projectPath
+                = Path
+                    .Combine(
+                        projectDirectory.FullName,
+                        $"{projectName}.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  {projectReferenceItems}
+                </Project>
+                """);
+
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            projectDirectory.FullName,
+                            $"{projectName}.cs"),
+                    $"namespace {projectName}; public class {projectName}Type {{ }}");
+
+            var objDirectory
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                projectDirectory.FullName,
+                                "obj"));
+
+            var assetsPath
+                = Path
+                    .Combine(
+                        objDirectory.FullName,
+                        "project.assets.json");
+
+            File
+                .WriteAllText(
+                    assetsPath,
+                    """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+            // Newer than the .csproj so RestoreInvoker.IsAssetsStale is false — the loader
+            // reads the fabricated assets and never fires a (cycle-refusing) restore.
+            File
+                .SetLastWriteTimeUtc(
+                    assetsPath,
+                    File
+                        .GetLastWriteTimeUtc(
+                            projectPath)
+                        .AddMinutes(
+                            1));
+
+            return Path
+                .GetFullPath(
+                    projectPath);
+        }
+
+        // Writes a minimal Cury.sln at the workspace root listing every project in
+        // <paramref name="projectPaths"/>, so SolutionLocator returns all of them for a
+        // format scope that names just one project's file. The project-line GUIDs are
+        // placeholders — SolutionFile.ProjectPaths reads only the relative path field.
+        private static void WriteSolution(
+            DirectoryInfo rootDirectory,
+            params string[] projectPaths)
+        {
+            var projectLines
+                = string
+                    .Concat(
+                        projectPaths
+                            .Select(
+                                projectPath =>
+                                    SolutionProjectLine(
+                                        projectPath,
+                                        rootDirectory)));
+
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            rootDirectory.FullName,
+                            "Cycle.sln"),
+                    $"""
+                Microsoft Visual Studio Solution File, Format Version 12.00
+                {projectLines}
+                """);
+        }
+
+        private static string SolutionProjectLine(
+            string projectPath,
+            DirectoryInfo rootDirectory)
+        {
+            var relativePath
+                = Path
+                    .GetRelativePath(
+                        rootDirectory.FullName,
+                        projectPath);
+
+            var projectName
+                = Path
+                    .GetFileNameWithoutExtension(
+                        projectPath);
+
+            // Built with explicit braces (not a raw-string literal) so the .sln line's
+            // own {GUID} braces never collide with interpolation escaping. The
+            // project-type GUID is the standard C# project kind; SolutionFile.ProjectPaths
+            // only reads the second quoted field (the relative path), so the GUIDs can be
+            // any well-formed value.
+            return "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \""
+                + projectName
+                + "\", \""
+                + relativePath
+                + "\", \"{"
+                + Guid.NewGuid()
+                + "}\"\nEndProject\n";
         }
     }
 }

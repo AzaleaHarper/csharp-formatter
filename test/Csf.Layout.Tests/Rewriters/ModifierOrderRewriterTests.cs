@@ -33,16 +33,6 @@ public sealed class ModifierOrderRewriterTests
                     input));
     }
 
-    private static string Rewrite(
-        string source)
-        => new ModifierOrderRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Theory]
     [InlineData(
         "static public void F() { }",
@@ -111,4 +101,14 @@ public sealed class ModifierOrderRewriterTests
                 Rewrite(
                     input));
     }
+
+    private static string Rewrite(
+        string source)
+        => new ModifierOrderRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

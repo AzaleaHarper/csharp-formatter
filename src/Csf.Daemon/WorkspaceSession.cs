@@ -154,6 +154,46 @@ public sealed class WorkspaceSession
 
     internal Action? OnBeforeLoadForTesting { get; set; }
 
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed
+            = true;
+
+        // Stop watcher events FIRST so they cannot try to take the write lock
+        // during teardown. Then drain any in-flight writer by acquiring and
+        // releasing the write lock once. If the drain waited on a writer that
+        // was mid-LoadSession + EnsureWatcher, that writer may have just
+        // installed a fresh _watcher — dispose it too. Then dispose the lock.
+        _watcher
+            ?.Dispose();
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            _stateLock
+                .ExitWriteLock();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Defensive — already racing with another Dispose.
+        }
+
+        // Catch any watcher installed by the in-flight writer the drain waited on.
+        _watcher
+            ?.Dispose();
+
+        _stateLock
+            .Dispose();
+    }
+
     /// <summary>
     /// Drops the cached workspace state so the next <see cref="Snapshot"/> call
     /// performs a full reload. The escape hatch for state changes that the mtime
@@ -198,42 +238,6 @@ public sealed class WorkspaceSession
     //     FSW-during-load test deterministic on every platform.
     internal void InvokeWatcherCallbackForTesting()
         => TryInvalidateFromWatcher();
-
-    private void TryInvalidateFromWatcher()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        try
-        {
-            _stateLock
-                .EnterWriteLock();
-
-            try
-            {
-                if (_isDisposed)
-                {
-                    return;
-                }
-
-                _state
-                    = null;
-            }
-            finally
-            {
-                _stateLock
-                    .ExitWriteLock();
-            }
-        }
-        catch (ObjectDisposedException)
-        {
-            // Race with Dispose — the lock was torn down between our outer
-            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
-            // next session lifecycle owns this.
-        }
-    }
 
     /// <summary>
     /// Captures the session's loaded state as an immutable <see cref="WorkspaceSnapshot"/>.
@@ -295,46 +299,6 @@ public sealed class WorkspaceSession
         => _state is not null
             && !AnyTrackedFileChanged(
                 _state);
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed
-            = true;
-
-        // Stop watcher events FIRST so they cannot try to take the write lock
-        // during teardown. Then drain any in-flight writer by acquiring and
-        // releasing the write lock once. If the drain waited on a writer that
-        // was mid-LoadSession + EnsureWatcher, that writer may have just
-        // installed a fresh _watcher — dispose it too. Then dispose the lock.
-        _watcher
-            ?.Dispose();
-
-        try
-        {
-            _stateLock
-                .EnterWriteLock();
-
-            _stateLock
-                .ExitWriteLock();
-        }
-        catch (ObjectDisposedException)
-        {
-            // Defensive — already racing with another Dispose.
-        }
-
-        // Catch any watcher installed by the in-flight writer the drain waited on.
-        _watcher
-            ?.Dispose();
-
-        _stateLock
-            .Dispose();
-    }
 
     private static bool AnyTrackedFileChanged(
         SessionState state)
@@ -585,6 +549,19 @@ public sealed class WorkspaceSession
         }
     }
 
+    private void OnWatchedFileEvent(
+        object sender,
+        FileSystemEventArgs eventArgs)
+    {
+        if (!IsWatchedExtension(
+            eventArgs.Name))
+        {
+            return;
+        }
+
+        TryInvalidateFromWatcher();
+    }
+
     // Watched file extensions — ONLY the files whose change requires a full workspace
     // reload, matching the mtime-poll set (CollectTrackedFiles) and the class <remarks>:
     //   .csproj      — any project edit invalidates the loaded compilation.
@@ -627,19 +604,6 @@ public sealed class WorkspaceSession
                 StringComparison.OrdinalIgnoreCase);
     }
 
-    private void OnWatchedFileEvent(
-        object sender,
-        FileSystemEventArgs eventArgs)
-    {
-        if (!IsWatchedExtension(
-            eventArgs.Name))
-        {
-            return;
-        }
-
-        TryInvalidateFromWatcher();
-    }
-
     private void OnWatcherError(
         object sender,
         ErrorEventArgs eventArgs)
@@ -648,6 +612,42 @@ public sealed class WorkspaceSession
         // fire faster than we can drain them) means we may have lost events. Invalidate
         // conservatively so the next request reloads and re-syncs.
         TryInvalidateFromWatcher();
+    }
+
+    private void TryInvalidateFromWatcher()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _stateLock
+                .EnterWriteLock();
+
+            try
+            {
+                if (_isDisposed)
+                {
+                    return;
+                }
+
+                _state
+                    = null;
+            }
+            finally
+            {
+                _stateLock
+                    .ExitWriteLock();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Race with Dispose — the lock was torn down between our outer
+            // _disposed check and EnterWriteLock. Treat as a benign no-op; the
+            // next session lifecycle owns this.
+        }
     }
 
     /// <summary>

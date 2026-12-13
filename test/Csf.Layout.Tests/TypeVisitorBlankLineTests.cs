@@ -28,14 +28,6 @@ public class TypeVisitorBlankLineTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Bare_Field_And_Bare_Property_Are_Separated_By_A_Blank()
     {
@@ -224,4 +216,12 @@ public class TypeVisitorBlankLineTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

@@ -159,56 +159,204 @@ public sealed class RedundantNullForgivingRewriter
             = referencesAreApproximate;
     }
 
-    // The original (unstripped) file's baseline under one model — nullable-warning fingerprints
-    // plus the error-veto flag — bound once and reused for every `!` the strip-diff evaluates in
-    // this file (see <see cref="_baselineByModel"/>).
-    private FileBaseline BaselineOf(
-        SyntaxTree boundTree,
-        SemanticModel model)
+    public override SyntaxNode? VisitPostfixUnaryExpression(
+        PostfixUnaryExpressionSyntax node)
     {
-        if (_baselineByModel.TryGetValue(model, out var cached))
+        var postfixUnaryExpressionSyntax
+            = (PostfixUnaryExpressionSyntax)base
+                .VisitPostfixUnaryExpression(
+                    node)!;
+
+        if (!IsSuppressNullableWarning(
+            node))
         {
-            return cached;
+            return postfixUnaryExpressionSyntax;
         }
 
-        var diagnostics
-            = BindingOf(
-                model,
-                boundTree)
-                .GetDiagnostics();
+        // Query the model on the ORIGINAL node; return the VISITED operand so any inner
+        // rewrite survives. The original `x!` node's outer trivia is carried onto it.
+        // The host-fallback FLOOR (spec § 6) is enforced INSIDE the reference-type strip-diff
+        // (RemovingSuppressionAddsNoNullableWarning), not here: the floor is nullable-sensitive,
+        // so a value→value `!` (proven non-null without the strip-diff) still folds under it.
+        if (!OperandIsProvablyNonNull(
+            node))
+        {
+            return postfixUnaryExpressionSyntax;
+        }
 
-        FileBaseline fileBaseline
-            = new(
-                HasErrors: diagnostics
-                    .Any(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error),
-                NullableWarnings: diagnostics
-                    .Where(
-                        IsNullableWarning)
-                    .Select(
-                        NullableWarningFingerprint)
-                    .ToHashSet());
-
-        _baselineByModel[model]
-            = fileBaseline;
-
-        return fileBaseline;
+        return postfixUnaryExpressionSyntax
+            .Operand
+            .WithTriviaFrom(
+                postfixUnaryExpressionSyntax);
     }
 
-    // A model for <paramref name="tree"/> in <paramref name="model"/>'s compilation, with the
-    // model's own syntax tree for the file swapped out for it (keeping every other tree +
-    // reference the TFM compilation carries).
-    private static SemanticModel BindingOf(
-        SemanticModel model,
-        SyntaxTree tree)
-        => ((CSharpCompilation)model
-            .Compilation)
-            .ReplaceSyntaxTree(
-                model.SyntaxTree,
-                tree)
-            .GetSemanticModel(
-                tree);
+    private static bool IsSuppressNullableWarning(
+        PostfixUnaryExpressionSyntax node)
+        => node
+            .IsKind(
+                SyntaxKind.SuppressNullableWarningExpression);
+
+    // Provably non-null, so the `!` suppresses a warning that cannot occur. A non-nullable
+    // value type is always safe (any nullable context); a reference type is folded only under
+    // a nullable-aware compilation AND when stripping its `!` introduces no net-new nullable
+    // warning. Any doubt — a null type, an error/dynamic operand, an oblivious nullable
+    // context, or a strip that adds a warning — KEEPS the `!`.
+    private bool OperandIsProvablyNonNull(
+        PostfixUnaryExpressionSyntax node)
+    {
+        var typeInfo
+            = _model
+                .GetTypeInfo(
+                    node.Operand);
+
+        var iTypeSymbol
+            = typeInfo
+                .Type;
+
+        if (iTypeSymbol is null
+            || iTypeSymbol.TypeKind is TypeKind.Error or TypeKind.Dynamic)
+        {
+            return false;
+        }
+
+        if (iTypeSymbol.IsValueType)
+        {
+            if (IsNullableValueType(iTypeSymbol))
+            {
+                return false;
+            }
+
+            if (OperandConvertsToValueType(node))
+            {
+                return true;
+            }
+        }
+
+        if (IsObliviousNullableContext(typeInfo))
+        {
+            return false;
+        }
+
+        return RemovingSuppressionAddsNoNullableWarning(
+            node);
+    }
+
+    private static bool IsNullableValueType(
+        ITypeSymbol type)
+        => type is INamedTypeSymbol
+        {
+            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+        };
+
+    // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
+    // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
+    // a nullable-reference warning, since CS86xx warnings track REFERENCE nullability only. A
+    // value type that converts to a REFERENCE type at the use site (e.g. StringValues→string?
+    // feeding a non-null string parameter) is deliberately NOT matched here: its `!` can be
+    // load-bearing on that conversion, so it is routed through the strip-diff instead.
+    private bool OperandConvertsToValueType(
+        PostfixUnaryExpressionSyntax node)
+        => _model.GetTypeInfo(node).ConvertedType is { IsValueType: true };
+
+    // The operand's nullable context is oblivious — Roslyn reports reference types under a
+    // nullable-DISABLED compilation as NullableAnnotation.None. The strip-diff is meaningless
+    // there (a disabled compilation emits no nullable warnings), so the reference-type branch
+    // must not trust it; this is the self-gate that confines reference-type folds to a
+    // nullable-aware compilation. See the SELF-GATING note in the class remarks.
+    private static bool IsObliviousNullableContext(
+        TypeInfo typeInfo)
+        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
+
+    // Strips this one `!` (holding every other node), then — for EVERY TFM model — checks the
+    // strip adds no net-new CS86xx warning under that model's references/options. The strip is
+    // redundant only when this holds for ALL models; one TFM where the `!` is load-bearing vetoes
+    // it. The only reliable redundancy signal for a reference-type operand — see the class remarks.
+    private bool RemovingSuppressionAddsNoNullableWarning(
+        PostfixUnaryExpressionSyntax node)
+    {
+        // Host-fallback FLOOR (spec § 6), scoped to the reference-type strip-diff ONLY: the project
+        // has a TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's
+        // real facade), so a reference-type redundancy cannot be PROVEN under the unmodelable TFM —
+        // report "not safe to strip" so the `!` is kept. The nullable-INSENSITIVE value→value case
+        // never reaches here (OperandIsProvablyNonNull folds it before the strip-diff), so a value
+        // type still strips under the floor — CS86xx tracks reference nullability only.
+        if (_isReferencesAreApproximate)
+        {
+            return false;
+        }
+
+        var boundTree
+            = node
+                .SyntaxTree;
+
+        // The annotation marks the surviving operand so the enclosing member can be located in
+        // strippedTree's coordinates (see IsolatedMemberSpanIn). A SyntaxAnnotation carries no
+        // text and is invisible to GetDiagnostics, and strippedTree is only ever bound, never
+        // rendered — so annotating cannot change any diagnostic either path compares.
+        SyntaxAnnotation syntaxAnnotation
+            = new();
+
+        var strippedTree
+            = boundTree
+                .GetRoot()
+                .ReplaceNode(
+                    node,
+                    node
+                        .Operand
+                        .WithTriviaFrom(
+                            node)
+                        .WithAdditionalAnnotations(
+                            syntaxAnnotation))
+                .SyntaxTree;
+
+        // Decided ONCE per candidate — the fast-path qualification is purely syntactic and
+        // model-independent; each model then picks fast vs exact against its own baseline.
+        var isolatedMemberSpan
+            = IsolatedMemberSpanIn(
+                node,
+                strippedTree,
+                syntaxAnnotation);
+
+        return _models
+            .All(
+                model =>
+                    StripAddsNoNullableWarningUnder(
+                        boundTree,
+                        isolatedMemberSpan,
+                        model,
+                        strippedTree));
+    }
+
+    // The candidate's enclosing member FullSpan in strippedTree's COORDINATES, or null when
+    // the candidate does not qualify for the member-isolated fast path (see
+    // IsInIsolatedMemberBody) — a null routes every model through the exact whole-tree
+    // strip-diff. The annotated surviving operand locates the strip point in strippedTree
+    // (text positions after it shifted by the removed `!` token), and its first enclosing
+    // MemberDeclarationSyntax there is the same member the qualification saw on the original
+    // node (ReplaceNode preserves all other structure). For an accessor candidate this is the
+    // whole property/indexer/event declaration — a SUPERSET of the accessor, safe in both
+    // directions: the strip cannot add a warning to the sibling initializer (that couples
+    // initializer→constructor, not accessor→initializer), and under the fast path's empty
+    // baseline the initializer carries no pre-existing warning to false-veto on.
+    private static TextSpan? IsolatedMemberSpanIn(
+        PostfixUnaryExpressionSyntax node,
+        SyntaxTree strippedTree,
+        SyntaxAnnotation syntaxAnnotation)
+    {
+        if (!IsInIsolatedMemberBody(
+            node))
+        {
+            return null;
+        }
+
+        return strippedTree
+            .GetRoot()
+            .GetAnnotatedNodes(
+                syntaxAnnotation)
+            .Single()
+            .FirstAncestorOrSelf<MemberDeclarationSyntax>()!
+            .FullSpan;
+    }
 
     // Whether the candidate `!` sits where Roslyn's nullable flow analysis is provably
     // MEMBER-ISOLATED — stripping it can only change CS86xx warnings reported within the
@@ -305,217 +453,6 @@ public sealed class RedundantNullForgivingRewriter
                 .Contains(
                     node.Span);
 
-    private static bool IsNullableValueType(
-        ITypeSymbol type)
-        => type is INamedTypeSymbol
-        {
-            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
-        };
-
-    private static bool IsNullableWarning(
-        Diagnostic diagnostic)
-        => diagnostic.Severity == DiagnosticSeverity.Warning
-            && diagnostic
-                .Id
-                .StartsWith(
-                    "CS86",
-                    StringComparison.Ordinal);
-
-    // The operand's nullable context is oblivious — Roslyn reports reference types under a
-    // nullable-DISABLED compilation as NullableAnnotation.None. The strip-diff is meaningless
-    // there (a disabled compilation emits no nullable warnings), so the reference-type branch
-    // must not trust it; this is the self-gate that confines reference-type folds to a
-    // nullable-aware compilation. See the SELF-GATING note in the class remarks.
-    private static bool IsObliviousNullableContext(
-        TypeInfo typeInfo)
-        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
-
-    private static bool IsSuppressNullableWarning(
-        PostfixUnaryExpressionSyntax node)
-        => node
-            .IsKind(
-                SyntaxKind.SuppressNullableWarningExpression);
-
-    // The candidate's enclosing member FullSpan in strippedTree's COORDINATES, or null when
-    // the candidate does not qualify for the member-isolated fast path (see
-    // IsInIsolatedMemberBody) — a null routes every model through the exact whole-tree
-    // strip-diff. The annotated surviving operand locates the strip point in strippedTree
-    // (text positions after it shifted by the removed `!` token), and its first enclosing
-    // MemberDeclarationSyntax there is the same member the qualification saw on the original
-    // node (ReplaceNode preserves all other structure). For an accessor candidate this is the
-    // whole property/indexer/event declaration — a SUPERSET of the accessor, safe in both
-    // directions: the strip cannot add a warning to the sibling initializer (that couples
-    // initializer→constructor, not accessor→initializer), and under the fast path's empty
-    // baseline the initializer carries no pre-existing warning to false-veto on.
-    private static TextSpan? IsolatedMemberSpanIn(
-        PostfixUnaryExpressionSyntax node,
-        SyntaxTree strippedTree,
-        SyntaxAnnotation syntaxAnnotation)
-    {
-        if (!IsInIsolatedMemberBody(
-            node))
-        {
-            return null;
-        }
-
-        return strippedTree
-            .GetRoot()
-            .GetAnnotatedNodes(
-                syntaxAnnotation)
-            .Single()
-            .FirstAncestorOrSelf<MemberDeclarationSyntax>()!
-            .FullSpan;
-    }
-
-    // The FAST-PATH candidate bind: strippedTree bound in this model's compilation, with
-    // diagnostics requested for ONLY the qualifying member's span instead of the whole file.
-    // True iff that span-limited list carries no CS86xx warning — under an EMPTY baseline this
-    // is exactly the whole-tree verdict (see StripAddsNoNullableWarningUnder).
-    private static bool MemberSpanBindsNullableCleanUnder(
-        SemanticModel model,
-        SyntaxTree strippedTree,
-        TextSpan textSpan)
-        => !BindingOf(
-            model,
-            strippedTree)
-            .GetDiagnostics(
-                textSpan)
-            .Any(
-                IsNullableWarning);
-
-    private static string NullableWarningFingerprint(
-        Diagnostic diagnostic)
-        => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
-
-    // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
-    // <paramref name="model"/>'s compilation (see <see cref="BindingOf"/>).
-    private static IEnumerable<string> NullableWarningsBinding(
-        SemanticModel model,
-        SyntaxTree tree)
-        => BindingOf(
-            model,
-            tree)
-            .GetDiagnostics()
-            .Where(
-                IsNullableWarning)
-            .Select(
-                NullableWarningFingerprint);
-
-    // The `x!` expression's value is converted to a value type at its use site (its CONVERTED
-    // type, not the operand's own type, is a value type). Removing the `!` then cannot introduce
-    // a nullable-reference warning, since CS86xx warnings track REFERENCE nullability only. A
-    // value type that converts to a REFERENCE type at the use site (e.g. StringValues→string?
-    // feeding a non-null string parameter) is deliberately NOT matched here: its `!` can be
-    // load-bearing on that conversion, so it is routed through the strip-diff instead.
-    private bool OperandConvertsToValueType(
-        PostfixUnaryExpressionSyntax node)
-        => _model.GetTypeInfo(node).ConvertedType is { IsValueType: true };
-
-    // Provably non-null, so the `!` suppresses a warning that cannot occur. A non-nullable
-    // value type is always safe (any nullable context); a reference type is folded only under
-    // a nullable-aware compilation AND when stripping its `!` introduces no net-new nullable
-    // warning. Any doubt — a null type, an error/dynamic operand, an oblivious nullable
-    // context, or a strip that adds a warning — KEEPS the `!`.
-    private bool OperandIsProvablyNonNull(
-        PostfixUnaryExpressionSyntax node)
-    {
-        var typeInfo
-            = _model
-                .GetTypeInfo(
-                    node.Operand);
-
-        var iTypeSymbol
-            = typeInfo
-                .Type;
-
-        if (iTypeSymbol is null
-            || iTypeSymbol.TypeKind is TypeKind.Error or TypeKind.Dynamic)
-        {
-            return false;
-        }
-
-        if (iTypeSymbol.IsValueType)
-        {
-            if (IsNullableValueType(iTypeSymbol))
-            {
-                return false;
-            }
-
-            if (OperandConvertsToValueType(node))
-            {
-                return true;
-            }
-        }
-
-        if (IsObliviousNullableContext(typeInfo))
-        {
-            return false;
-        }
-
-        return RemovingSuppressionAddsNoNullableWarning(
-            node);
-    }
-
-    // Strips this one `!` (holding every other node), then — for EVERY TFM model — checks the
-    // strip adds no net-new CS86xx warning under that model's references/options. The strip is
-    // redundant only when this holds for ALL models; one TFM where the `!` is load-bearing vetoes
-    // it. The only reliable redundancy signal for a reference-type operand — see the class remarks.
-    private bool RemovingSuppressionAddsNoNullableWarning(
-        PostfixUnaryExpressionSyntax node)
-    {
-        // Host-fallback FLOOR (spec § 6), scoped to the reference-type strip-diff ONLY: the project
-        // has a TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's
-        // real facade), so a reference-type redundancy cannot be PROVEN under the unmodelable TFM —
-        // report "not safe to strip" so the `!` is kept. The nullable-INSENSITIVE value→value case
-        // never reaches here (OperandIsProvablyNonNull folds it before the strip-diff), so a value
-        // type still strips under the floor — CS86xx tracks reference nullability only.
-        if (_isReferencesAreApproximate)
-        {
-            return false;
-        }
-
-        var boundTree
-            = node
-                .SyntaxTree;
-
-        // The annotation marks the surviving operand so the enclosing member can be located in
-        // strippedTree's coordinates (see IsolatedMemberSpanIn). A SyntaxAnnotation carries no
-        // text and is invisible to GetDiagnostics, and strippedTree is only ever bound, never
-        // rendered — so annotating cannot change any diagnostic either path compares.
-        SyntaxAnnotation syntaxAnnotation
-            = new();
-
-        var strippedTree
-            = boundTree
-                .GetRoot()
-                .ReplaceNode(
-                    node,
-                    node
-                        .Operand
-                        .WithTriviaFrom(
-                            node)
-                        .WithAdditionalAnnotations(
-                            syntaxAnnotation))
-                .SyntaxTree;
-
-        // Decided ONCE per candidate — the fast-path qualification is purely syntactic and
-        // model-independent; each model then picks fast vs exact against its own baseline.
-        var isolatedMemberSpan
-            = IsolatedMemberSpanIn(
-                node,
-                strippedTree,
-                syntaxAnnotation);
-
-        return _models
-            .All(
-                model =>
-                    StripAddsNoNullableWarningUnder(
-                        boundTree,
-                        isolatedMemberSpan,
-                        model,
-                        strippedTree));
-    }
-
     // Whether stripping this `!` adds no net-new CS86xx warning under one TFM model's compilation.
     // BOTH baseline (the unstripped boundTree) and candidate (the strippedTree) are bound in THIS
     // model's compilation via ReplaceSyntaxTree of the model's own tree for the file — so the only
@@ -584,36 +521,99 @@ public sealed class RedundantNullForgivingRewriter
                     .Contains);
     }
 
-    public override SyntaxNode? VisitPostfixUnaryExpression(
-        PostfixUnaryExpressionSyntax node)
+    // The original (unstripped) file's baseline under one model — nullable-warning fingerprints
+    // plus the error-veto flag — bound once and reused for every `!` the strip-diff evaluates in
+    // this file (see <see cref="_baselineByModel"/>).
+    private FileBaseline BaselineOf(
+        SyntaxTree boundTree,
+        SemanticModel model)
     {
-        var postfixUnaryExpressionSyntax
-            = (PostfixUnaryExpressionSyntax)base
-                .VisitPostfixUnaryExpression(
-                    node)!;
-
-        if (!IsSuppressNullableWarning(
-            node))
+        if (_baselineByModel.TryGetValue(model, out var cached))
         {
-            return postfixUnaryExpressionSyntax;
+            return cached;
         }
 
-        // Query the model on the ORIGINAL node; return the VISITED operand so any inner
-        // rewrite survives. The original `x!` node's outer trivia is carried onto it.
-        // The host-fallback FLOOR (spec § 6) is enforced INSIDE the reference-type strip-diff
-        // (RemovingSuppressionAddsNoNullableWarning), not here: the floor is nullable-sensitive,
-        // so a value→value `!` (proven non-null without the strip-diff) still folds under it.
-        if (!OperandIsProvablyNonNull(
-            node))
-        {
-            return postfixUnaryExpressionSyntax;
-        }
+        var diagnostics
+            = BindingOf(
+                model,
+                boundTree)
+                .GetDiagnostics();
 
-        return postfixUnaryExpressionSyntax
-            .Operand
-            .WithTriviaFrom(
-                postfixUnaryExpressionSyntax);
+        FileBaseline fileBaseline
+            = new(
+                HasErrors: diagnostics
+                    .Any(
+                        diagnostic =>
+                            diagnostic.Severity == DiagnosticSeverity.Error),
+                NullableWarnings: diagnostics
+                    .Where(
+                        IsNullableWarning)
+                    .Select(
+                        NullableWarningFingerprint)
+                    .ToHashSet());
+
+        _baselineByModel[model]
+            = fileBaseline;
+
+        return fileBaseline;
     }
+
+    // The FAST-PATH candidate bind: strippedTree bound in this model's compilation, with
+    // diagnostics requested for ONLY the qualifying member's span instead of the whole file.
+    // True iff that span-limited list carries no CS86xx warning — under an EMPTY baseline this
+    // is exactly the whole-tree verdict (see StripAddsNoNullableWarningUnder).
+    private static bool MemberSpanBindsNullableCleanUnder(
+        SemanticModel model,
+        SyntaxTree strippedTree,
+        TextSpan textSpan)
+        => !BindingOf(
+            model,
+            strippedTree)
+            .GetDiagnostics(
+                textSpan)
+            .Any(
+                IsNullableWarning);
+
+    // The CS86xx warning fingerprints obtained by binding <paramref name="tree"/> in
+    // <paramref name="model"/>'s compilation (see <see cref="BindingOf"/>).
+    private static IEnumerable<string> NullableWarningsBinding(
+        SemanticModel model,
+        SyntaxTree tree)
+        => BindingOf(
+            model,
+            tree)
+            .GetDiagnostics()
+            .Where(
+                IsNullableWarning)
+            .Select(
+                NullableWarningFingerprint);
+
+    // A model for <paramref name="tree"/> in <paramref name="model"/>'s compilation, with the
+    // model's own syntax tree for the file swapped out for it (keeping every other tree +
+    // reference the TFM compilation carries).
+    private static SemanticModel BindingOf(
+        SemanticModel model,
+        SyntaxTree tree)
+        => ((CSharpCompilation)model
+            .Compilation)
+            .ReplaceSyntaxTree(
+                model.SyntaxTree,
+                tree)
+            .GetSemanticModel(
+                tree);
+
+    private static bool IsNullableWarning(
+        Diagnostic diagnostic)
+        => diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic
+                .Id
+                .StartsWith(
+                    "CS86",
+                    StringComparison.Ordinal);
+
+    private static string NullableWarningFingerprint(
+        Diagnostic diagnostic)
+        => $"{diagnostic.Id}@{diagnostic.Location.SourceSpan}";
 
     // The memoised per-model strip-diff baseline: the unstripped file's CS86xx warning
     // fingerprints, plus whether its bind carried any error-severity diagnostic (the #283

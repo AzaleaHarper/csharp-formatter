@@ -90,12 +90,12 @@ public readonly partial record struct TargetFramework(
         }
     }
 
+    public override string ToString()
+        => Moniker;
+
     [GeneratedRegex(@"^net(\d+)\.(\d+)$")]
     private static partial Regex NetMonikerRegex();
 
     [GeneratedRegex(@"^netstandard(\d+)\.(\d+)$")]
     private static partial Regex NetStandardMonikerRegex();
-
-    public override string ToString()
-        => Moniker;
 }

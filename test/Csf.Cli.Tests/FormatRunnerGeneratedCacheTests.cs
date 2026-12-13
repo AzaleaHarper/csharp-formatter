@@ -129,193 +129,6 @@ public sealed class FormatRunnerGeneratedCacheTests
         }
     }
 
-    // Mirrors GeneratedSourceTreesTests.WriteRestoredProject: a project plus a minimal
-    // non-stale obj/project.assets.json so the loader treats it as already restored.
-    // <paramref name="danglingProjectReference"/> adds a ProjectReference to a non-existent
-    // .csproj: the project still parses, restores (fabricated assets), and builds a
-    // compilation, but the dangling reference resolves to nothing — the loader classifies it
-    // Degraded, so the workspace is NOT IsFullySound and publishes a NULL fingerprint while
-    // still carrying any generated trees (the Degraded + generated-trees hole #150 closes).
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        bool danglingProjectReference = false)
-    {
-        var projectPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    "App.csproj");
-
-        var projectReferenceItem
-            = danglingProjectReference
-                ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
-                : "";
-
-        File
-            .WriteAllText(
-                projectPath,
-                $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFramework>net9.0</TargetFramework>
-                <Nullable>enable</Nullable>
-              </PropertyGroup>
-              {projectReferenceItem}
-            </Project>
-            """);
-
-        // The FormatCache writes its .csf-cache at the git repo root and is INERT for a
-        // file outside any repo (EntryPath returns null) — so a cache test needs a .git
-        // marker or every Store/TryGet silently no-ops and the hit/miss probe is vacuous.
-        // Mirrors FormatRunnerCacheTests.NewRepoDir.
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        projectDirectory,
-                        ".git"));
-
-        var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj"));
-
-        var assetsPath
-            = Path
-                .Combine(
-                    directoryInfo.FullName,
-                    "project.assets.json");
-
-        File
-            .WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
-    }
-
-    // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
-    // (obj/Debug/net9.0/generated/<gen-asm>/<gen-asm>/<hint>) — mirrors
-    // GeneratedSourceTreesTests.WriteGeneratedSourceFile.
-    private static void WriteGeneratedSourceFile(
-        string projectDirectory,
-        string source)
-    {
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        GeneratedFilePath(
-                            projectDirectory))!);
-
-        File
-            .WriteAllText(
-                GeneratedFilePath(
-                    projectDirectory),
-                source);
-    }
-
-    // The real obj path the generated file lives at — used both to write it and to
-    // mutate it for the bust test.
-    private static string GeneratedFilePath(
-        string projectDirectory)
-        => Path
-            .Combine(
-                projectDirectory,
-                "obj",
-                "Debug",
-                "net9.0",
-                "generated",
-                "App.Generators",
-                "App.Generators",
-                "Marker.g.cs");
-
-    private static string WriteHandWritten(
-        string projectDirectory)
-    {
-        var handWrittenPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    "C.cs");
-
-        File
-            .WriteAllText(
-                handWrittenPath,
-                HandWrittenSource);
-
-        return handWrittenPath;
-    }
-
-    // Publishes a loaded workspace (model + fingerprint + has-generated-trees) the way
-    // Program.cs does post-await — SYNCHRONOUS so the write lands in the caller's
-    // AsyncLocal context and the subsequent FormatRunner reads it.
-    private static void Publish(
-        ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider
-            .SetActiveWorkspace(
-                hasGeneratedTrees: prePassResult
-                    .WorkspaceModel
-                    ?.HasGeneratedTrees
-                    ?? false,
-                workspace: prePassResult.WorkspaceModel,
-                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
-
-    // Loads the real workspace for the file, the way the in-process pre-pass does.
-    // The CALLER publishes the result via Publish in its OWN async context — the
-    // AsyncLocal state SetActiveWorkspace writes does NOT flow back out of this awaited
-    // callee (#207 M1), so publishing here would leave the test's context (and the
-    // FormatRunner it then drives) seeing no workspace.
-    private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
-        string handWrittenPath)
-        => await ParameterReorderPrePass
-            .RunAsync(
-                [
-                    handWrittenPath
-                ],
-                memberReorderEnabled: true,
-                parameterReorderEnabled: true);
-
-    // Pre-stores the SENTINEL under the EXACT key the next Format call computes for the
-    // currently-published workspace: the resolved default config fingerprint folded with
-    // the published workspace fingerprint (which the generated trees make non-null).
-    private static void PoisonCurrentKey(
-        FormatCache formatCache,
-        string handWrittenPath)
-        => formatCache
-            .Store(
-                handWrittenPath,
-                "SENTINEL\n",
-                FormatCache
-                    .ComputeKey(
-                        configFingerprint: CsfOptions
-                            .Default
-                            .ConfigFingerprint(
-                                memberReorderEnabled: true),
-                        inputText: HandWrittenSource,
-                        useWorkspace: true,
-                        workspaceFingerprint: SemanticModelProvider.CurrentWorkspaceFingerprint));
-
-    private static async Task FormatAsync(
-        FormatCache formatCache,
-        string handWrittenPath)
-        => await new FormatRunner(
-            formatCache)
-            .FormatAsync(
-                checkOnly: false,
-                path: handWrittenPath,
-                useWorkspace: true);
-
     // Pins the Degraded + generated-trees cache HOLE (#150): a workspace that is NOT
     // IsFullySound (a dangling ProjectReference Degrades it) but HAS a generated tree
     // publishes HasGeneratedTrees == true with a NULL fingerprint. Before the widened
@@ -598,6 +411,65 @@ public sealed class FormatRunnerGeneratedCacheTests
         }
     }
 
+    // Publishes a loaded workspace (model + fingerprint + has-generated-trees) the way
+    // Program.cs does post-await — SYNCHRONOUS so the write lands in the caller's
+    // AsyncLocal context and the subsequent FormatRunner reads it.
+    private static void Publish(
+        ParameterReorderPrePass.PrePassResult prePassResult)
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                hasGeneratedTrees: prePassResult
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
+                workspace: prePassResult.WorkspaceModel,
+                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+
+    // Loads the real workspace for the file, the way the in-process pre-pass does.
+    // The CALLER publishes the result via Publish in its OWN async context — the
+    // AsyncLocal state SetActiveWorkspace writes does NOT flow back out of this awaited
+    // callee (#207 M1), so publishing here would leave the test's context (and the
+    // FormatRunner it then drives) seeing no workspace.
+    private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
+        string handWrittenPath)
+        => await ParameterReorderPrePass
+            .RunAsync(
+                [
+                    handWrittenPath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
+
+    // Pre-stores the SENTINEL under the EXACT key the next Format call computes for the
+    // currently-published workspace: the resolved default config fingerprint folded with
+    // the published workspace fingerprint (which the generated trees make non-null).
+    private static void PoisonCurrentKey(
+        FormatCache formatCache,
+        string handWrittenPath)
+        => formatCache
+            .Store(
+                handWrittenPath,
+                "SENTINEL\n",
+                FormatCache
+                    .ComputeKey(
+                        configFingerprint: CsfOptions
+                            .Default
+                            .ConfigFingerprint(
+                                memberReorderEnabled: true),
+                        inputText: HandWrittenSource,
+                        useWorkspace: true,
+                        workspaceFingerprint: SemanticModelProvider.CurrentWorkspaceFingerprint));
+
+    private static async Task FormatAsync(
+        FormatCache formatCache,
+        string handWrittenPath)
+        => await new FormatRunner(
+            formatCache)
+            .FormatAsync(
+                checkOnly: false,
+                path: handWrittenPath,
+                useWorkspace: true);
+
     // The has-generated-trees flag is AsyncLocal (#207 M1) and must not leak true into a
     // later context: after publishing a generated-trees workspace, publishing a
     // no-generated-trees workspace (or clearing) must flip CurrentWorkspaceHasGeneratedTrees
@@ -675,5 +547,133 @@ public sealed class FormatRunnerGeneratedCacheTests
                 .Delete(
                     recursive: true);
         }
+    }
+
+    // Mirrors GeneratedSourceTreesTests.WriteRestoredProject: a project plus a minimal
+    // non-stale obj/project.assets.json so the loader treats it as already restored.
+    // <paramref name="danglingProjectReference"/> adds a ProjectReference to a non-existent
+    // .csproj: the project still parses, restores (fabricated assets), and builds a
+    // compilation, but the dangling reference resolves to nothing — the loader classifies it
+    // Degraded, so the workspace is NOT IsFullySound and publishes a NULL fingerprint while
+    // still carrying any generated trees (the Degraded + generated-trees hole #150 closes).
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        bool danglingProjectReference = false)
+    {
+        var projectPath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "App.csproj");
+
+        var projectReferenceItem
+            = danglingProjectReference
+                ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
+                : "";
+
+        File
+            .WriteAllText(
+                projectPath,
+                $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              {projectReferenceItem}
+            </Project>
+            """);
+
+        // The FormatCache writes its .csf-cache at the git repo root and is INERT for a
+        // file outside any repo (EntryPath returns null) — so a cache test needs a .git
+        // marker or every Store/TryGet silently no-ops and the hit/miss probe is vacuous.
+        // Mirrors FormatRunnerCacheTests.NewRepoDir.
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".git"));
+
+        var directoryInfo
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
+
+        var assetsPath
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
+
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+    }
+
+    // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
+    // (obj/Debug/net9.0/generated/<gen-asm>/<gen-asm>/<hint>) — mirrors
+    // GeneratedSourceTreesTests.WriteGeneratedSourceFile.
+    private static void WriteGeneratedSourceFile(
+        string projectDirectory,
+        string source)
+    {
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        GeneratedFilePath(
+                            projectDirectory))!);
+
+        File
+            .WriteAllText(
+                GeneratedFilePath(
+                    projectDirectory),
+                source);
+    }
+
+    // The real obj path the generated file lives at — used both to write it and to
+    // mutate it for the bust test.
+    private static string GeneratedFilePath(
+        string projectDirectory)
+        => Path
+            .Combine(
+                projectDirectory,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators",
+                "Marker.g.cs");
+
+    private static string WriteHandWritten(
+        string projectDirectory)
+    {
+        var handWrittenPath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "C.cs");
+
+        File
+            .WriteAllText(
+                handWrittenPath,
+                HandWrittenSource);
+
+        return handWrittenPath;
     }
 }

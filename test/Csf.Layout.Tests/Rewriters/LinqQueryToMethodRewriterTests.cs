@@ -31,26 +31,6 @@ public sealed class LinqQueryToMethodRewriterTests
                     source));
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new LinqQueryToMethodRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Leaves_Query_Carrying_Default_Of_Unconstrained_Type_Parameter_Alone()
     {
@@ -282,5 +262,25 @@ public sealed class LinqQueryToMethodRewriterTests
             .DoesNotContain(
                 "from x in xs",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new LinqQueryToMethodRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

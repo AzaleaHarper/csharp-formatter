@@ -32,16 +32,6 @@ public class CommentVisitorTests
                                 classDeclarationSyntax)));
     }
 
-    private static ClassDeclarationSyntax ParseClass(
-        string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source)
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .First();
-
     // The trivia inside the part set aside does not count; its first token's leading trivia
     // and its last token's trailing trivia lie outside it, and do.
     [Theory]
@@ -171,4 +161,14 @@ public class CommentVisitorTests
                             .BuildLeading(
                                 classDeclarationSyntax)));
     }
+
+    private static ClassDeclarationSyntax ParseClass(
+        string source)
+        => CSharpSyntaxTree
+            .ParseText(
+                source)
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .First();
 }

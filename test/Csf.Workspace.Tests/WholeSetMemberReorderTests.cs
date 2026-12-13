@@ -82,37 +82,6 @@ public sealed class WholeSetMemberReorderTests
                     output));
     }
 
-    private static string RunSingle(
-        string source)
-    {
-        var input
-            = new[]
-            {
-                new WholeSetMemberReorder.FileText(
-                    "a.cs",
-                    source)
-            };
-
-        return WholeSetMemberReorder
-            .Run(
-                input)[0]
-            .Source;
-    }
-
-    // --- harness -----------------------------------------------------------------------
-    private static bool Before(
-        string first,
-        string second,
-        string text)
-        => text
-            .IndexOf(
-                first,
-                StringComparison.Ordinal)
-            < text
-                .IndexOf(
-                    second,
-                    StringComparison.Ordinal);
-
     [Fact]
     public void Leaves_A_Cross_Referencing_Initializer_Type_Untouched()
     {
@@ -130,6 +99,20 @@ public sealed class WholeSetMemberReorderTests
                     "_a",
                     output));
     }
+
+    // --- harness -----------------------------------------------------------------------
+    private static bool Before(
+        string first,
+        string second,
+        string text)
+        => text
+            .IndexOf(
+                first,
+                StringComparison.Ordinal)
+            < text
+                .IndexOf(
+                    second,
+                    StringComparison.Ordinal);
 
     // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
     // like any other exposed method, its helper after it.
@@ -160,21 +143,6 @@ public sealed class WholeSetMemberReorderTests
                         source)));
     }
 
-    private static string[] MethodOrder(
-        string output)
-        => CSharpSyntaxTree
-            .ParseText(
-                output)
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Select(
-                method =>
-                    method
-                        .Identifier
-                        .ValueText)
-            .ToArray();
-
     [Fact]
     public void Places_Private_Helper_After_Its_Caller()
     {
@@ -198,6 +166,23 @@ public sealed class WholeSetMemberReorderTests
                 MethodOrder(
                     RunSingle(
                         source)));
+    }
+
+    private static string RunSingle(
+        string source)
+    {
+        var input
+            = new[]
+            {
+                new WholeSetMemberReorder.FileText(
+                    "a.cs",
+                    source)
+            };
+
+        return WholeSetMemberReorder
+            .Run(
+                input)[0]
+            .Source;
     }
 
     [Fact]
@@ -235,32 +220,20 @@ public sealed class WholeSetMemberReorderTests
                     rewrittenImplementer));
     }
 
-    private static (string First, string Second) RunTwo(
-        string first,
-        string second)
-    {
-        var input
-            = new[]
-            {
-                new WholeSetMemberReorder.FileText(
-                    "first.cs",
-                    first),
-                new WholeSetMemberReorder.FileText(
-                    "second.cs",
-                    second),
-            };
-
-        var output
-            = WholeSetMemberReorder
-                .Run(
-                    input);
-
-        return (
-            output[0]
-                .Source,
-            output[1]
-                .Source);
-    }
+    private static string[] MethodOrder(
+        string output)
+        => CSharpSyntaxTree
+            .ParseText(
+                output)
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Select(
+                method =>
+                    method
+                        .Identifier
+                        .ValueText)
+            .ToArray();
 
     [Fact]
     public void The_Reordered_Set_Still_Compiles()
@@ -291,6 +264,33 @@ public sealed class WholeSetMemberReorderTests
         AssertCompiles(
             rewrittenA,
             rewrittenB);
+    }
+
+    private static (string First, string Second) RunTwo(
+        string first,
+        string second)
+    {
+        var input
+            = new[]
+            {
+                new WholeSetMemberReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetMemberReorder.FileText(
+                    "second.cs",
+                    second),
+            };
+
+        var output
+            = WholeSetMemberReorder
+                .Run(
+                    input);
+
+        return (
+            output[0]
+                .Source,
+            output[1]
+                .Source);
     }
 
     private static void AssertCompiles(

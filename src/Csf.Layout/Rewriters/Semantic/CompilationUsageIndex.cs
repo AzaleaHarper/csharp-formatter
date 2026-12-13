@@ -85,71 +85,24 @@ internal sealed class CompilationUsageIndex
                 Compute);
     }
 
-    /// <summary>
-    /// <c>true</c> when <paramref name="method"/> is reachable from a live anchor (a real use, or
-    /// a use by another live method) — so removing it would orphan that use. A candidate private
-    /// method for which this is <c>false</c> is provably unreferenced across the whole
-    /// compilation. Always <c>true</c> for a non-candidate method (one that is not a removable
-    /// private-method shape), since reachability is irrelevant to a method the floor never removes.
-    /// </summary>
-    public bool IsLive(
-        IMethodSymbol method)
+    private static CompilationUsageIndex Compute(
+        Compilation compilation)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                method);
+        ReachabilityGraph reachabilityGraph
+            = new();
 
-        return _liveMethods
-            .Contains(
-                DeclaredDefinitionOf(
-                    method));
+        foreach (var syntaxTree in compilation
+                .SyntaxTrees)
+        {
+            CollectReferencesInTree(
+                compilation,
+                reachabilityGraph,
+                syntaxTree);
+        }
+
+        return new CompilationUsageIndex(
+            reachabilityGraph.LiveClosure());
     }
-
-    // The single canonical graph node for a method symbol, so every shape that denotes the same
-    // method collapses to ONE node. An extension method invoked with reduced syntax (`x.M(y)`)
-    // resolves to the REDUCED symbol whose OriginalDefinition is the reduced form, not the declared
-    // static method — so unwrap ReducedFrom first (mirrors MemberRenameRewriter). A PARTIAL method
-    // has two symbols: a call binds to the DEFINITION (`partial void M();`) while GetDeclaredSymbol
-    // on the impl decl yields the IMPLEMENTATION, and their OriginalDefinitions differ — so fold the
-    // impl onto its PartialDefinitionPart, picking the definition as canonical (the def has no
-    // PartialDefinitionPart, so it is unchanged). Finally take OriginalDefinition so a constructed
-    // generic call (`M<int>()`) matches the declared definition. Applied EVERYWHERE a method symbol
-    // becomes a node (anchors, both edge endpoints, candidate collection, and the IsLive lookup) so
-    // the recording side and the lookup side agree.
-    private static IMethodSymbol DeclaredDefinitionOf(
-        IMethodSymbol method)
-    {
-        var iMethodSymbol
-            = method
-                .ReducedFrom
-                ?? method;
-
-        iMethodSymbol
-            = iMethodSymbol
-                .PartialDefinitionPart
-                ?? iMethodSymbol;
-
-        return iMethodSymbol
-            .OriginalDefinition;
-    }
-
-    private static IEnumerable<IMethodSymbol> CandidateMethodSymbols(
-        SymbolInfo symbolInfo)
-        => ResolvedSymbols(
-            symbolInfo)
-            .OfType<IMethodSymbol>()
-            .Select(
-                DeclaredDefinitionOf);
-
-    private static ImmutableArray<ISymbol> ResolvedSymbols(
-        SymbolInfo symbolInfo)
-        => symbolInfo
-            .Symbol is { } resolved
-            ? [
-                resolved
-            ]
-            : symbolInfo
-                .CandidateSymbols;
 
     // One walk of a tree: every simple-name reference (identifier / generic name — covers calls,
     // method-groups, nameof, attribute args) and every doc-comment cref is resolved to the private
@@ -258,6 +211,24 @@ internal sealed class CompilationUsageIndex
             .Where(
                 IsRemovalCandidateMethod);
 
+    private static IEnumerable<IMethodSymbol> CandidateMethodSymbols(
+        SymbolInfo symbolInfo)
+        => ResolvedSymbols(
+            symbolInfo)
+            .OfType<IMethodSymbol>()
+            .Select(
+                DeclaredDefinitionOf);
+
+    private static ImmutableArray<ISymbol> ResolvedSymbols(
+        SymbolInfo symbolInfo)
+        => symbolInfo
+            .Symbol is { } resolved
+            ? [
+                resolved
+            ]
+            : symbolInfo
+                .CandidateSymbols;
+
     // The reference site's enclosing member, resolved to a removal-candidate private method when
     // the member IS one — meaning the reference is "inside dead-eligible code" and should be an
     // EDGE, not an anchor. Returns null when the enclosing member is anything else (a public/
@@ -332,22 +303,51 @@ internal sealed class CompilationUsageIndex
                 method,
                 model: null);
 
-    private static CompilationUsageIndex Compute(
-        Compilation compilation)
+    /// <summary>
+    /// <c>true</c> when <paramref name="method"/> is reachable from a live anchor (a real use, or
+    /// a use by another live method) — so removing it would orphan that use. A candidate private
+    /// method for which this is <c>false</c> is provably unreferenced across the whole
+    /// compilation. Always <c>true</c> for a non-candidate method (one that is not a removable
+    /// private-method shape), since reachability is irrelevant to a method the floor never removes.
+    /// </summary>
+    public bool IsLive(
+        IMethodSymbol method)
     {
-        ReachabilityGraph reachabilityGraph
-            = new();
+        ArgumentNullException
+            .ThrowIfNull(
+                method);
 
-        foreach (var syntaxTree in compilation
-                .SyntaxTrees)
-        {
-            CollectReferencesInTree(
-                compilation,
-                reachabilityGraph,
-                syntaxTree);
-        }
+        return _liveMethods
+            .Contains(
+                DeclaredDefinitionOf(
+                    method));
+    }
 
-        return new CompilationUsageIndex(
-            reachabilityGraph.LiveClosure());
+    // The single canonical graph node for a method symbol, so every shape that denotes the same
+    // method collapses to ONE node. An extension method invoked with reduced syntax (`x.M(y)`)
+    // resolves to the REDUCED symbol whose OriginalDefinition is the reduced form, not the declared
+    // static method — so unwrap ReducedFrom first (mirrors MemberRenameRewriter). A PARTIAL method
+    // has two symbols: a call binds to the DEFINITION (`partial void M();`) while GetDeclaredSymbol
+    // on the impl decl yields the IMPLEMENTATION, and their OriginalDefinitions differ — so fold the
+    // impl onto its PartialDefinitionPart, picking the definition as canonical (the def has no
+    // PartialDefinitionPart, so it is unchanged). Finally take OriginalDefinition so a constructed
+    // generic call (`M<int>()`) matches the declared definition. Applied EVERYWHERE a method symbol
+    // becomes a node (anchors, both edge endpoints, candidate collection, and the IsLive lookup) so
+    // the recording side and the lookup side agree.
+    private static IMethodSymbol DeclaredDefinitionOf(
+        IMethodSymbol method)
+    {
+        var iMethodSymbol
+            = method
+                .ReducedFrom
+                ?? method;
+
+        iMethodSymbol
+            = iMethodSymbol
+                .PartialDefinitionPart
+                ?? iMethodSymbol;
+
+        return iMethodSymbol
+            .OriginalDefinition;
     }
 }

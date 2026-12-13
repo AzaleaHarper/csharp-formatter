@@ -26,6 +26,41 @@ public sealed class UnusedMemberSafetyTests
             otherSource: "partial class C { void G(){ _x = 7; } }");
     }
 
+    [Fact]
+    public void All_Assignments_In_Declaring_File_Is_False_For_A_Sibling_Partial_Assignment()
+    {
+        // The assignment to `_x` lives in a hand-written sibling partial (different FilePath).
+        // csf rewrites one file per pass, so it cannot delete that assignment → KEEP.
+        AssertAllAssignmentsInDeclaringFile(
+            declaringSource: "partial class C { private int _x; }",
+            expected: false,
+            otherFilePath: "/proj/C.Other.cs",
+            otherSource: "partial class C { void S(){ _x = 3; } }");
+    }
+
+    [Fact]
+    public void All_Assignments_In_Declaring_File_Is_False_For_A_Sibling_Ref_Argument()
+    {
+        // A `ref`/`out` argument is a write to the field. One living in a sibling partial is
+        // unrewritable → KEEP, even though the syntax is not an AssignmentExpression.
+        AssertAllAssignmentsInDeclaringFile(
+            declaringSource: "partial class C { private int _x; }",
+            expected: false,
+            otherFilePath: "/proj/C.Other.cs",
+            otherSource: "partial class C { void M(ref int v){} void S(){ M(ref _x); } }");
+    }
+
+    [Fact]
+    public void All_Assignments_In_Declaring_File_Is_True_When_All_Assignments_Are_In_The_Declaring_File()
+    {
+        // Both the initializer and the in-method assignment live in the declaring file → true.
+        AssertAllAssignmentsInDeclaringFile(
+            declaringSource: "partial class C { private int _x = 1; void M(){ _x = 2; } }",
+            expected: true,
+            otherFilePath: "/proj/C.Other.cs",
+            otherSource: "partial class C { void Unrelated(){ } }");
+    }
+
     // Builds a TWO-tree compilation: `_x` is declared in `declaringSource` (FilePath
     // "/proj/Declaring.cs") and `otherSource` lives at `otherFilePath`. The model handed to the
     // predicate is bound to the DECLARING tree (as production rewrites the declaring file). The
@@ -94,41 +129,6 @@ public sealed class UnusedMemberSafetyTests
     }
 
     [Fact]
-    public void All_Assignments_In_Declaring_File_Is_False_For_A_Sibling_Partial_Assignment()
-    {
-        // The assignment to `_x` lives in a hand-written sibling partial (different FilePath).
-        // csf rewrites one file per pass, so it cannot delete that assignment → KEEP.
-        AssertAllAssignmentsInDeclaringFile(
-            declaringSource: "partial class C { private int _x; }",
-            expected: false,
-            otherFilePath: "/proj/C.Other.cs",
-            otherSource: "partial class C { void S(){ _x = 3; } }");
-    }
-
-    [Fact]
-    public void All_Assignments_In_Declaring_File_Is_False_For_A_Sibling_Ref_Argument()
-    {
-        // A `ref`/`out` argument is a write to the field. One living in a sibling partial is
-        // unrewritable → KEEP, even though the syntax is not an AssignmentExpression.
-        AssertAllAssignmentsInDeclaringFile(
-            declaringSource: "partial class C { private int _x; }",
-            expected: false,
-            otherFilePath: "/proj/C.Other.cs",
-            otherSource: "partial class C { void M(ref int v){} void S(){ M(ref _x); } }");
-    }
-
-    [Fact]
-    public void All_Assignments_In_Declaring_File_Is_True_When_All_Assignments_Are_In_The_Declaring_File()
-    {
-        // Both the initializer and the in-method assignment live in the declaring file → true.
-        AssertAllAssignmentsInDeclaringFile(
-            declaringSource: "partial class C { private int _x = 1; void M(){ _x = 2; } }",
-            expected: true,
-            otherFilePath: "/proj/C.Other.cs",
-            otherSource: "partial class C { void Unrelated(){ } }");
-    }
-
-    [Fact]
     public void Constructor_Is_Not_A_Removable_Shape()
     {
         // A private ctor with no caller is intentional design (singleton/factory) — excluded.
@@ -153,52 +153,6 @@ public sealed class UnusedMemberSafetyTests
                     .IsRemovableShape(
                         iMethodSymbol,
                         model));
-    }
-
-    private static (SemanticModel Model, INamedTypeSymbol Type) TypeNamed(
-        string source,
-        string typeName)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "SafetyProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        syntaxTree
-                    ]);
-
-        var semanticModel
-            = cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree);
-
-        var iNamedTypeSymbol
-            = syntaxTree
-                .GetRoot()
-                .DescendantNodes()
-                .OfType<TypeDeclarationSyntax>()
-                .Select(
-                    declaration => semanticModel.GetDeclaredSymbol(declaration))
-                .OfType<INamedTypeSymbol>()
-                .First(symbol => symbol.Name == typeName);
-
-        return (
-            semanticModel,
-            iNamedTypeSymbol);
     }
 
     [Fact]
@@ -252,14 +206,6 @@ public sealed class UnusedMemberSafetyTests
                             type),
                         model));
     }
-
-    private static ISymbol MemberNamed(
-        string name,
-        INamedTypeSymbol type)
-        => type
-            .GetMembers(
-                name)
-            .First();
 
     [Fact]
     public void Has_Errors_Is_False_For_A_Clean_File()
@@ -330,57 +276,6 @@ public sealed class UnusedMemberSafetyTests
                     .IsSideEffectFree(
                         propertyAccess,
                         propertyModel));
-    }
-
-    // Builds a compilation `class C { private int _rhs = <rhs>; <extraMembers> } <extraTypes>`
-    // and returns the initializer expression bound against the model. The field is named `_rhs`
-    // so its initializer is the single expression under test.
-    private static (ExpressionSyntax Expression, SemanticModel Model) RhsOf(
-        string rhs,
-        string extraMembers = "",
-        string extraTypes = "")
-    {
-        var source
-            = $"class C {{ private object _rhs = {rhs}; {extraMembers} }} {extraTypes}";
-
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "RhsProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        syntaxTree
-                    ])
-                .GetSemanticModel(
-                    syntaxTree);
-
-        var expressionSyntax
-            = syntaxTree
-                .GetRoot()
-                .DescendantNodes()
-                .OfType<VariableDeclaratorSyntax>()
-                .First(
-                    declarator =>
-                        declarator.Identifier.ValueText == "_rhs")
-                .Initializer!
-                .Value;
-
-        return (
-            expressionSyntax,
-            semanticModel);
     }
 
     [Theory]
@@ -466,6 +361,57 @@ public sealed class UnusedMemberSafetyTests
                     .IsSideEffectFree(
                         expression,
                         model));
+    }
+
+    // Builds a compilation `class C { private int _rhs = <rhs>; <extraMembers> } <extraTypes>`
+    // and returns the initializer expression bound against the model. The field is named `_rhs`
+    // so its initializer is the single expression under test.
+    private static (ExpressionSyntax Expression, SemanticModel Model) RhsOf(
+        string rhs,
+        string extraMembers = "",
+        string extraTypes = "")
+    {
+        var source
+            = $"class C {{ private object _rhs = {rhs}; {extraMembers} }} {extraTypes}";
+
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "RhsProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
+                    ],
+                    syntaxTrees: [
+                        syntaxTree
+                    ])
+                .GetSemanticModel(
+                    syntaxTree);
+
+        var expressionSyntax
+            = syntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<VariableDeclaratorSyntax>()
+                .First(
+                    declarator =>
+                        declarator.Identifier.ValueText == "_rhs")
+                .Initializer!
+                .Value;
+
+        return (
+            expressionSyntax,
+            semanticModel);
     }
 
     [Fact]
@@ -722,4 +668,58 @@ public sealed class UnusedMemberSafetyTests
                             type),
                         model));
     }
+
+    private static (SemanticModel Model, INamedTypeSymbol Type) TypeNamed(
+        string source,
+        string typeName)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var cSharpCompilation
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "SafetyProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
+                    ],
+                    syntaxTrees: [
+                        syntaxTree
+                    ]);
+
+        var semanticModel
+            = cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree);
+
+        var iNamedTypeSymbol
+            = syntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<TypeDeclarationSyntax>()
+                .Select(
+                    declaration => semanticModel.GetDeclaredSymbol(declaration))
+                .OfType<INamedTypeSymbol>()
+                .First(symbol => symbol.Name == typeName);
+
+        return (
+            semanticModel,
+            iNamedTypeSymbol);
+    }
+
+    private static ISymbol MemberNamed(
+        string name,
+        INamedTypeSymbol type)
+        => type
+            .GetMembers(
+                name)
+            .First();
 }

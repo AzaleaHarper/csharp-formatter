@@ -129,6 +129,59 @@ public sealed class RedundantCastRewriter
             = referencesAreApproximate;
     }
 
+    public override SyntaxNode? VisitCastExpression(
+        CastExpressionSyntax node)
+    {
+        var castExpressionSyntax
+            = (CastExpressionSyntax)base
+                .VisitCastExpression(
+                    node)!;
+
+        // IsRemovableIdentityCast reads `node` (the ORIGINAL), because each SemanticModel is bound
+        // to the pre-pass tree; the rewritten copy is detached. The unwrap returns the
+        // (possibly inner-stripped) visited expression, carrying the cast's outer trivia.
+        if (!IsRemovableIdentityCast(
+            node))
+        {
+            return castExpressionSyntax;
+        }
+
+        return castExpressionSyntax
+            .Expression
+            .WithLeadingTrivia(
+                castExpressionSyntax.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                castExpressionSyntax.GetTrailingTrivia());
+    }
+
+    // Removable iff the cast is an identity conversion under EVERY TFM model (so one TFM where the
+    // cast narrows or changes nullability vetoes it — the multi-TFM safety fold, spec § 6) AND it
+    // survives the host-fallback FLOOR: a reference-type cast cannot be proven identity under an
+    // approximate-references TFM, so it is KEPT there. A value-type identity cast is
+    // nullable-insensitive and folds even under the floor.
+    private bool IsRemovableIdentityCast(
+        CastExpressionSyntax node)
+    {
+        if (!_models
+            .All(model => IsIdentityCastUnder(model, node)))
+        {
+            return false;
+        }
+
+        // Host-fallback FLOOR (spec § 6), scoped to the REFERENCE-type path ONLY: the project has a
+        // TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's real
+        // facade), so a reference-type identity cannot be PROVEN under the unmodelable TFM — keep
+        // the cast. A value-type identity cast never trips this (it carries no reference
+        // nullability), so it still folds under the floor.
+        if (_isReferencesAreApproximate
+            && IsReferenceTypeCast(node))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     // Whether the cast is an identity conversion under ONE TFM model: the cast type equals the
     // operand type INCLUDING the nullable annotation, with no target-typed / null / error /
     // dynamic / pointer operand. For element 0 this is exactly the prior single-model
@@ -232,57 +285,4 @@ public sealed class RedundantCastRewriter
     private bool IsReferenceTypeCast(
         CastExpressionSyntax node)
         => _model.GetTypeInfo(node).Type is { IsReferenceType: true };
-
-    // Removable iff the cast is an identity conversion under EVERY TFM model (so one TFM where the
-    // cast narrows or changes nullability vetoes it — the multi-TFM safety fold, spec § 6) AND it
-    // survives the host-fallback FLOOR: a reference-type cast cannot be proven identity under an
-    // approximate-references TFM, so it is KEPT there. A value-type identity cast is
-    // nullable-insensitive and folds even under the floor.
-    private bool IsRemovableIdentityCast(
-        CastExpressionSyntax node)
-    {
-        if (!_models
-            .All(model => IsIdentityCastUnder(model, node)))
-        {
-            return false;
-        }
-
-        // Host-fallback FLOOR (spec § 6), scoped to the REFERENCE-type path ONLY: the project has a
-        // TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's real
-        // facade), so a reference-type identity cannot be PROVEN under the unmodelable TFM — keep
-        // the cast. A value-type identity cast never trips this (it carries no reference
-        // nullability), so it still folds under the floor.
-        if (_isReferencesAreApproximate
-            && IsReferenceTypeCast(node))
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    public override SyntaxNode? VisitCastExpression(
-        CastExpressionSyntax node)
-    {
-        var castExpressionSyntax
-            = (CastExpressionSyntax)base
-                .VisitCastExpression(
-                    node)!;
-
-        // IsRemovableIdentityCast reads `node` (the ORIGINAL), because each SemanticModel is bound
-        // to the pre-pass tree; the rewritten copy is detached. The unwrap returns the
-        // (possibly inner-stripped) visited expression, carrying the cast's outer trivia.
-        if (!IsRemovableIdentityCast(
-            node))
-        {
-            return castExpressionSyntax;
-        }
-
-        return castExpressionSyntax
-            .Expression
-            .WithLeadingTrivia(
-                castExpressionSyntax.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                castExpressionSyntax.GetTrailingTrivia());
-    }
 }

@@ -107,112 +107,6 @@ public class TodoAuthorTaggingEndToEndTests
         }
     }
 
-    private static string NewTempRepo()
-    {
-        var dir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    "csf-e2e-" + Guid.NewGuid().ToString("N"));
-
-        Directory
-            .CreateDirectory(
-                dir);
-
-        Git(
-            dir,
-            "init");
-
-        return dir;
-    }
-
-    private static void Git(
-        string workingDir,
-        params string[] args)
-    {
-        ProcessStartInfo processStartInfo
-            = new(
-                "git")
-            {
-                WorkingDirectory = workingDir
-            };
-
-        foreach (var arg in args)
-        {
-            processStartInfo
-                .ArgumentList
-                .Add(
-                    arg);
-        }
-
-        using var process
-            = Process
-                .Start(
-                    processStartInfo)!;
-
-        process
-            .WaitForExit();
-
-        Assert
-            .Equal(
-                0,
-                process.ExitCode);
-    }
-
-    private static string CommitFile(
-        string content,
-        string repo)
-    {
-        var file
-            = Path
-                .Combine(
-                    repo,
-                    "a.cs");
-
-        File
-            .WriteAllText(
-                file,
-                content);
-
-        Git(
-            repo,
-            "add",
-            "a.cs");
-
-        Git(
-            repo,
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=jane.doe@example.com",
-            "commit",
-            "-m",
-            "init");
-
-        return file;
-    }
-
-    private static void DeleteRepo(
-        string dir)
-    {
-        foreach (var file in Directory
-                .EnumerateFiles(
-                    dir,
-                    "*",
-                    SearchOption.AllDirectories))
-        {
-            File
-                .SetAttributes(
-                    file,
-                    FileAttributes.Normal);
-        }
-
-        Directory
-            .Delete(
-                dir,
-                recursive: true);
-    }
-
     [Fact]
     public async Task Tagging_Is_Idempotent()
     {
@@ -265,5 +159,111 @@ public class TodoAuthorTaggingEndToEndTests
             DeleteRepo(
                 repo);
         }
+    }
+
+    private static string NewTempRepo()
+    {
+        var dir
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-e2e-" + Guid.NewGuid().ToString("N"));
+
+        Directory
+            .CreateDirectory(
+                dir);
+
+        Git(
+            dir,
+            "init");
+
+        return dir;
+    }
+
+    private static string CommitFile(
+        string content,
+        string repo)
+    {
+        var file
+            = Path
+                .Combine(
+                    repo,
+                    "a.cs");
+
+        File
+            .WriteAllText(
+                file,
+                content);
+
+        Git(
+            repo,
+            "add",
+            "a.cs");
+
+        Git(
+            repo,
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=jane.doe@example.com",
+            "commit",
+            "-m",
+            "init");
+
+        return file;
+    }
+
+    private static void Git(
+        string workingDir,
+        params string[] args)
+    {
+        ProcessStartInfo processStartInfo
+            = new(
+                "git")
+            {
+                WorkingDirectory = workingDir
+            };
+
+        foreach (var arg in args)
+        {
+            processStartInfo
+                .ArgumentList
+                .Add(
+                    arg);
+        }
+
+        using var process
+            = Process
+                .Start(
+                    processStartInfo)!;
+
+        process
+            .WaitForExit();
+
+        Assert
+            .Equal(
+                0,
+                process.ExitCode);
+    }
+
+    private static void DeleteRepo(
+        string dir)
+    {
+        foreach (var file in Directory
+                .EnumerateFiles(
+                    dir,
+                    "*",
+                    SearchOption.AllDirectories))
+        {
+            File
+                .SetAttributes(
+                    file,
+                    FileAttributes.Normal);
+        }
+
+        Directory
+            .Delete(
+                dir,
+                recursive: true);
     }
 }

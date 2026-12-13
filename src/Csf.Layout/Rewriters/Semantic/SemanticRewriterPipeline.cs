@@ -577,41 +577,6 @@ public sealed class SemanticRewriterPipeline
                 .Contains(
                     prefilterKind);
 
-    /// <summary>
-    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
-    /// When the previous pass rewrote the tree, the model is rebuilt by swapping the
-    /// stale tree for the rewritten one inside the same <see cref="Compilation"/>; an
-    /// unchanged tree reuses the existing model untouched.
-    /// </summary>
-    private static SemanticModel Rebind(
-        SyntaxNode currentRoot,
-        SemanticModel model)
-    {
-        var previousTree
-            = model
-                .SyntaxTree;
-
-        if (currentRoot.SyntaxTree == previousTree)
-        {
-            return model;
-        }
-
-        var rewrittenTree
-            = currentRoot
-                .SyntaxTree;
-
-        var compilation
-            = model
-                .Compilation
-                .ReplaceSyntaxTree(
-                    previousTree,
-                    rewrittenTree);
-
-        return compilation
-            .GetSemanticModel(
-                rewrittenTree);
-    }
-
     private void CollectWarnings(
         CSharpSyntaxRewriter rewriter)
     {
@@ -757,4 +722,39 @@ public sealed class SemanticRewriterPipeline
             .DescendantNodes()
             .OfType<SwitchStatementSyntax>()
             .Any();
+
+    /// <summary>
+    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
+    /// When the previous pass rewrote the tree, the model is rebuilt by swapping the
+    /// stale tree for the rewritten one inside the same <see cref="Compilation"/>; an
+    /// unchanged tree reuses the existing model untouched.
+    /// </summary>
+    private static SemanticModel Rebind(
+        SyntaxNode currentRoot,
+        SemanticModel model)
+    {
+        var previousTree
+            = model
+                .SyntaxTree;
+
+        if (currentRoot.SyntaxTree == previousTree)
+        {
+            return model;
+        }
+
+        var rewrittenTree
+            = currentRoot
+                .SyntaxTree;
+
+        var compilation
+            = model
+                .Compilation
+                .ReplaceSyntaxTree(
+                    previousTree,
+                    rewrittenTree);
+
+        return compilation
+            .GetSemanticModel(
+                rewrittenTree);
+    }
 }

@@ -84,66 +84,72 @@ public sealed class LongStringToRawRewriter
     private const int MinimumFenceLength
         = 3;
 
-    private static SyntaxToken BuildRawStringToken(
-        SyntaxToken token)
+    public override SyntaxNode? VisitLiteralExpression(
+        LiteralExpressionSyntax node)
     {
-        var value
-            = token
-                .ValueText;
-
-        string fence
-            = new(
-                '"',
-                FenceLengthFor(
-                    value));
-
-        var rawText
-            = $"{fence}{value}{fence}";
-
-        return Token(
-            token.LeadingTrivia,
-            SyntaxKind.SingleLineRawStringLiteralToken,
-            rawText,
-            value,
-            token.TrailingTrivia);
-    }
-
-    /// <summary>
-    /// The fence is one <c>"</c> longer than the longest <c>"</c> run in the value,
-    /// and never shorter than the three-quote minimum.
-    /// </summary>
-    private static int FenceLengthFor(
-        string value)
-        => Math
-            .Max(
-                MinimumFenceLength,
-                LongestQuoteRun(value) + 1);
-
-    private static int LongestQuoteRun(
-        string value)
-    {
-        var longest
-            = 0;
-
-        var current
-            = 0;
-
-        foreach (char character in value)
+        if (!IsConvertibleStringLiteral(
+            node))
         {
-            current
-                = character == '"'
-                    ? current + 1
-                    : 0;
-
-            longest
-                = Math
-                    .Max(
-                        longest,
-                        current);
+            return base
+                .VisitLiteralExpression(
+                    node);
         }
 
-        return longest;
+        return node
+            .WithToken(
+                BuildRawStringToken(
+                    node.Token));
     }
+
+    private static bool IsConvertibleStringLiteral(
+        LiteralExpressionSyntax literal)
+    {
+        if (!literal
+            .IsKind(
+                SyntaxKind.StringLiteralExpression))
+        {
+            return false;
+        }
+
+        var syntaxToken
+            = literal
+                .Token;
+
+        // A raw literal is also a StringLiteralExpression — exclude it by token kind.
+        if (!syntaxToken
+            .IsKind(
+                SyntaxKind.StringLiteralToken))
+        {
+            return false;
+        }
+
+        if (IsVerbatim(syntaxToken))
+        {
+            return false;
+        }
+
+        if (!ExceedsColumnBudget(
+            syntaxToken))
+        {
+            return false;
+        }
+
+        if (!HoldsOnlyEscapesTheRawFormDrops(
+            syntaxToken))
+        {
+            return false;
+        }
+
+        return ValueIsRawRepresentable(
+            syntaxToken.ValueText);
+    }
+
+    private static bool IsVerbatim(
+        SyntaxToken token)
+        => token
+            .Text
+            .StartsWith(
+                '@');
 
     /// <summary>
     /// True when the literal's <em>own</em> source text is longer than the budget — a
@@ -204,56 +210,6 @@ public sealed class LongStringToRawRewriter
         return dropsAny;
     }
 
-    private static bool IsConvertibleStringLiteral(
-        LiteralExpressionSyntax literal)
-    {
-        if (!literal
-            .IsKind(
-                SyntaxKind.StringLiteralExpression))
-        {
-            return false;
-        }
-
-        var syntaxToken
-            = literal
-                .Token;
-
-        // A raw literal is also a StringLiteralExpression — exclude it by token kind.
-        if (!syntaxToken
-            .IsKind(
-                SyntaxKind.StringLiteralToken))
-        {
-            return false;
-        }
-
-        if (IsVerbatim(syntaxToken))
-        {
-            return false;
-        }
-
-        if (!ExceedsColumnBudget(
-            syntaxToken))
-        {
-            return false;
-        }
-
-        if (!HoldsOnlyEscapesTheRawFormDrops(
-            syntaxToken))
-        {
-            return false;
-        }
-
-        return ValueIsRawRepresentable(
-            syntaxToken.ValueText);
-    }
-
-    private static bool IsVerbatim(
-        SyntaxToken token)
-        => token
-            .Text
-            .StartsWith(
-                '@');
-
     /// <summary>
     /// A value is representable as a single-line raw literal only when it contains no
     /// control character (a newline would need a multi-line raw literal; other
@@ -279,20 +235,64 @@ public sealed class LongStringToRawRewriter
                 char.IsControl);
     }
 
-    public override SyntaxNode? VisitLiteralExpression(
-        LiteralExpressionSyntax node)
+    private static SyntaxToken BuildRawStringToken(
+        SyntaxToken token)
     {
-        if (!IsConvertibleStringLiteral(
-            node))
+        var value
+            = token
+                .ValueText;
+
+        string fence
+            = new(
+                '"',
+                FenceLengthFor(
+                    value));
+
+        var rawText
+            = $"{fence}{value}{fence}";
+
+        return Token(
+            token.LeadingTrivia,
+            SyntaxKind.SingleLineRawStringLiteralToken,
+            rawText,
+            value,
+            token.TrailingTrivia);
+    }
+
+    /// <summary>
+    /// The fence is one <c>"</c> longer than the longest <c>"</c> run in the value,
+    /// and never shorter than the three-quote minimum.
+    /// </summary>
+    private static int FenceLengthFor(
+        string value)
+        => Math
+            .Max(
+                MinimumFenceLength,
+                LongestQuoteRun(value) + 1);
+
+    private static int LongestQuoteRun(
+        string value)
+    {
+        var longest
+            = 0;
+
+        var current
+            = 0;
+
+        foreach (char character in value)
         {
-            return base
-                .VisitLiteralExpression(
-                    node);
+            current
+                = character == '"'
+                    ? current + 1
+                    : 0;
+
+            longest
+                = Math
+                    .Max(
+                        longest,
+                        current);
         }
 
-        return node
-            .WithToken(
-                BuildRawStringToken(
-                    node.Token));
+        return longest;
     }
 }

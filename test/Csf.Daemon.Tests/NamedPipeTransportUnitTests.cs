@@ -95,59 +95,6 @@ public sealed class NamedPipeTransportUnitTests
             server);
     }
 
-    // One byte each way: both ends hold the same live connection.
-    private static async Task AssertConnectedAsync(
-        Stream client,
-        Stream server)
-    {
-        var buffer
-            = new byte[1];
-
-        await client
-            .WriteAsync(
-                new byte[]
-                {
-                    42
-                });
-
-        await client
-            .FlushAsync();
-
-        Assert
-            .Equal(
-                1,
-                await server
-                    .ReadAsync(
-                        buffer));
-
-        Assert
-            .Equal(
-                42,
-                buffer[0]);
-
-        await server
-            .WriteAsync(
-                new byte[]
-                {
-                    7
-                });
-
-        await server
-            .FlushAsync();
-
-        Assert
-            .Equal(
-                1,
-                await client
-                    .ReadAsync(
-                        buffer));
-
-        Assert
-            .Equal(
-                7,
-                buffer[0]);
-    }
-
     /// <summary>
     /// A client that connects while the previous connection is still being handled is
     /// served once that connection closes, even though the accept loop had not asked for
@@ -211,6 +158,59 @@ public sealed class NamedPipeTransportUnitTests
         await AssertConnectedAsync(
             secondClient,
             secondServer);
+    }
+
+    // One byte each way: both ends hold the same live connection.
+    private static async Task AssertConnectedAsync(
+        Stream client,
+        Stream server)
+    {
+        var buffer
+            = new byte[1];
+
+        await client
+            .WriteAsync(
+                new byte[]
+                {
+                    42
+                });
+
+        await client
+            .FlushAsync();
+
+        Assert
+            .Equal(
+                1,
+                await server
+                    .ReadAsync(
+                        buffer));
+
+        Assert
+            .Equal(
+                42,
+                buffer[0]);
+
+        await server
+            .WriteAsync(
+                new byte[]
+                {
+                    7
+                });
+
+        await server
+            .FlushAsync();
+
+        Assert
+            .Equal(
+                1,
+                await client
+                    .ReadAsync(
+                        buffer));
+
+        Assert
+            .Equal(
+                7,
+                buffer[0]);
     }
 
     /// <summary>
@@ -283,6 +283,21 @@ public sealed class NamedPipeTransportUnitTests
         }
     }
 
+    private static Task<DaemonFormatResult> NoopDelegateAsync(
+        string absolutePath,
+        bool checkOnly,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+        => Task
+            .FromResult(
+                new DaemonFormatResult(
+                    EndOfLine: null,
+                    ErrorMessage: null,
+                    FormattedText: null,
+                    InsertFinalNewline: null,
+                    Status: DaemonFormatStatus.NoChange,
+                    Utf8Bom: null));
+
     /// <summary>
     /// Different user names must produce different pipe names (per-user isolation, so
     /// two users on one machine never collide on the same kernel pipe object).
@@ -339,19 +354,4 @@ public sealed class NamedPipeTransportUnitTests
                 "-global",
                 first);
     }
-
-    private static Task<DaemonFormatResult> NoopDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 }

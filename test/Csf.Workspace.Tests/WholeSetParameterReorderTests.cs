@@ -67,56 +67,6 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
-    // --- harness -----------------------------------------------------------------------
-    private static string RunSingle(
-        string source)
-    {
-        var input
-            = new[]
-            {
-                new WholeSetParameterReorder.FileText(
-                    "a.cs",
-                    source)
-            };
-
-        return WholeSetParameterReorder
-            .Run(
-                input)[0]
-            .Source;
-    }
-
-    private static void AssertCompiles(
-        params string[] sources)
-    {
-        var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    "WholeSetParameterReorderTests",
-                    sources
-                        .Select(source => CSharpSyntaxTree.ParseText(source)),
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        var errors
-            = cSharpCompilation
-                .GetDiagnostics()
-                .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error)
-                .ToList();
-
-        Assert
-            .True(
-                errors.Count == 0,
-                "rewritten code must compile; errors: "
-                    + string
-                        .Join(
-                            "; ",
-                            errors
-                                .Select(diagnostic => diagnostic.ToString())));
-    }
-
     [Fact]
     public void A_Method_Group_In_One_File_Blocks_Reorder_Despite_A_Plain_Call_Elsewhere()
     {
@@ -155,33 +105,6 @@ public sealed class WholeSetParameterReorderTests
         AssertCompiles(
             rewrittenDeclaring,
             rewrittenUsing);
-    }
-
-    private static (string First, string Second) RunTwo(
-        string first,
-        string second)
-    {
-        var input
-            = new[]
-            {
-                new WholeSetParameterReorder.FileText(
-                    "first.cs",
-                    first),
-                new WholeSetParameterReorder.FileText(
-                    "second.cs",
-                    second),
-            };
-
-        var output
-            = WholeSetParameterReorder
-                .Run(
-                    input);
-
-        return (
-            output[0]
-                .Source,
-            output[1]
-                .Source);
     }
 
     [Fact]
@@ -2714,6 +2637,24 @@ public sealed class WholeSetParameterReorderTests
                 output);
     }
 
+    // --- harness -----------------------------------------------------------------------
+    private static string RunSingle(
+        string source)
+    {
+        var input
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    "a.cs",
+                    source)
+            };
+
+        return WholeSetParameterReorder
+            .Run(
+                input)[0]
+            .Source;
+    }
+
     [Fact]
     public void The_Whole_Repo_Style_Set_Compiles_After_Reorder()
     {
@@ -2782,5 +2723,64 @@ public sealed class WholeSetParameterReorderTests
         AssertCompiles(
             rewrittenBase,
             rewrittenDerived);
+    }
+
+    private static (string First, string Second) RunTwo(
+        string first,
+        string second)
+    {
+        var input
+            = new[]
+            {
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            };
+
+        var output
+            = WholeSetParameterReorder
+                .Run(
+                    input);
+
+        return (
+            output[0]
+                .Source,
+            output[1]
+                .Source);
+    }
+
+    private static void AssertCompiles(
+        params string[] sources)
+    {
+        var cSharpCompilation
+            = CSharpCompilation
+                .Create(
+                    "WholeSetParameterReorderTests",
+                    sources
+                        .Select(source => CSharpSyntaxTree.ParseText(source)),
+                    PlatformReferences,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
+
+        var errors
+            = cSharpCompilation
+                .GetDiagnostics()
+                .Where(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error)
+                .ToList();
+
+        Assert
+            .True(
+                errors.Count == 0,
+                "rewritten code must compile; errors: "
+                    + string
+                        .Join(
+                            "; ",
+                            errors
+                                .Select(diagnostic => diagnostic.ToString())));
     }
 }

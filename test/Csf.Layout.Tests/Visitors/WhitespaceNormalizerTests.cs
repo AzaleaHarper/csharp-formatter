@@ -122,22 +122,6 @@ public sealed class WhitespaceNormalizerTests
                 NormalizeStatement(
                     statement));
 
-    // Roslyn lays initializers, switch expressions and queries over several lines; the
-    // spacing between tokens is what these tests check, so line breaks and indentation
-    // collapse to one space (that cannot separate two glued tokens).
-    private static string NormalizeStatement(
-        string statement)
-        => Regex
-            .Replace(
-                SyntaxFactory
-                    .ParseStatement(
-                        statement)
-                    .NormalizeSpacing()
-                    .ToFullString(),
-                @"\s+",
-                " ")
-            .Trim();
-
     // Roslyn ends the line after a lambda's attribute list as after a declaration's; a lambda
     // is an expression, so its attributes stay on its line.
     [Theory]
@@ -274,4 +258,20 @@ public sealed class WhitespaceNormalizerTests
                 expected ?? statement,
                 NormalizeStatement(
                     statement));
+
+    // Roslyn lays initializers, switch expressions and queries over several lines; the
+    // spacing between tokens is what these tests check, so line breaks and indentation
+    // collapse to one space (that cannot separate two glued tokens).
+    private static string NormalizeStatement(
+        string statement)
+        => Regex
+            .Replace(
+                SyntaxFactory
+                    .ParseStatement(
+                        statement)
+                    .NormalizeSpacing()
+                    .ToFullString(),
+                @"\s+",
+                " ")
+            .Trim();
 }
