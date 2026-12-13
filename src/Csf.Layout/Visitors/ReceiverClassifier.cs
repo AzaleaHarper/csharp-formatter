@@ -284,17 +284,13 @@ internal static class ReceiverClassifier
         {
             switch (ancestor)
             {
-                case AnonymousFunctionExpressionSyntax function when function
-                    .Modifiers
-                    .Any(
-                        SyntaxKind.StaticKeyword):
-                case LocalFunctionStatementSyntax localFunction when localFunction
-                    .Modifiers
-                    .Any(
-                        SyntaxKind.StaticKeyword):
+                case AnonymousFunctionExpressionSyntax function
+                    when function.Modifiers.Any(SyntaxKind.StaticKeyword):
+                case LocalFunctionStatementSyntax localFunction
+                    when localFunction.Modifiers.Any(SyntaxKind.StaticKeyword):
                 case ConstructorInitializerSyntax:
-                case EqualsValueClauseSyntax initializer when InitializesAFieldOrProperty(
-                    initializer):
+                case EqualsValueClauseSyntax initializer
+                    when InitializesAFieldOrProperty(initializer):
                 {
                     return true;
                 }

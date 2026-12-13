@@ -264,9 +264,7 @@ internal static class BlockVisitor
                 UsingStatementVisitor
                     .Build(
                         @using),
-            _ when JumpStatementVisitor
-                .IsJumpStatement(
-                    statement) =>
+            _ when JumpStatementVisitor.IsJumpStatement(statement) =>
                 JumpStatementVisitor
                     .Build(
                         statement),
@@ -276,15 +274,11 @@ internal static class BlockVisitor
                 LockFixedUnsafeStatementVisitor
                     .Build(
                         statement),
-            _ when LoopStatementVisitor
-                .IsLoop(
-                    statement) =>
+            _ when LoopStatementVisitor.IsLoop(statement) =>
                 LoopStatementVisitor
                     .Build(
                         statement),
-            _ when UncommonStatementVisitor
-                .IsUncommon(
-                    statement) =>
+            _ when UncommonStatementVisitor.IsUncommon(statement) =>
                 UncommonStatementVisitor
                     .Build(
                         statement),

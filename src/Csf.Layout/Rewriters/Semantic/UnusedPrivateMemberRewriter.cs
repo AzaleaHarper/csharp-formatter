@@ -1080,9 +1080,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes
-                    .Count
-                    > 0:
+                case SyntaxKind.EndRegionDirectiveTrivia
+                    when openRegionIndexes.Count > 0:
                 {
                     // Matched inside the removal — cancel the pair. The open
                     // region is always the newest relocatable entry (regions

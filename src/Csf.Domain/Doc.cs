@@ -68,11 +68,15 @@ public sealed record DocFirstLineChoice(
 /// <c>&lt;...&gt;</c> only when it is too long by itself (her rulings, 2026-12-12:
 /// <c>private readonly Mapping&lt;CustomerState&gt;</c> above <c>    _customerStateMapping;</c>).
 /// A head that broke puts the tail one level deeper still, below the head's own items.
+/// With <paramref name="Fallback"/>, the last resort puts that in place of the tail: a
+/// <c>when</c> clause read as one line to choose its place, whose condition is too long even
+/// for a line of its own, stays on the pattern's line with its condition broken there.
 /// </summary>
 public sealed record DocBreakBeforeTail(
     Doc Head,
     Doc Tail,
-    int Levels = 1)
+    int Levels = 1,
+    Doc? Fallback = null)
     : Doc;
 
 /// <summary>
