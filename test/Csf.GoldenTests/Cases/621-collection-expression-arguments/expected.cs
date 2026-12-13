@@ -23,11 +23,6 @@ public class Bar
         IEnumerable<string> rest)
         => Count([with(C), ..rest]) + Count([with(C)]);
 
-    private static int Count(
-        HashSet<string> names)
-        => names
-            .Count;
-
     public int Checked()
         => checked(Count([with(C), "a"]) + 1);
 
@@ -115,6 +110,11 @@ public class Bar
                     ])
                     .ToString(
                         CultureInfo.InvariantCulture));
+
+    private static int Count(
+        HashSet<string> names)
+        => names
+            .Count;
 
     public IEnumerable<HashSet<string>> Yielded()
     {

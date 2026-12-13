@@ -74,43 +74,6 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         new Dictionary<string, string>()));
     }
 
-    // Two (project, TFM) compilations both parsing Caller.cs + Callee.cs; the second TFM is the
-    // approximate host-fallback one so the fidelity flag's survival is observable.
-    private static WorkspaceModel TwoTfmWorkspace()
-        => new(
-            Compilations: [
-                CompilationFor(
-                    "net9.0",
-                    referencesAreApproximate: false),
-                CompilationFor(
-                    "netstandard2.0",
-                    referencesAreApproximate: true),
-            ],
-            FormattingScope: [],
-            Universe: []);
-
-    private static ProjectCompilation CompilationFor(
-        string moniker,
-        bool referencesAreApproximate)
-        => ProjectCompilationFactory
-            .Of(
-                FileSetCompilation
-                    .Create(
-                        [
-                            CSharpSyntaxTree
-                                .ParseText(
-                                    CallerSource,
-                                    path: CallerPath),
-                            CSharpSyntaxTree
-                                .ParseText(
-                                    CalleeSource,
-                                    path: CalleePath),
-                        ]),
-                "/repo/P.csproj",
-                new TargetFramework(
-                    moniker),
-                referencesAreApproximate);
-
     [Fact]
     public void Keeps_Projects_Outside_The_Reverse_Cone_Reference_Identical()
     {
@@ -132,98 +95,6 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 rewritten
                     .Compilations[2]);
     }
-
-    // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
-    // reference: A references B via a CompilationReference snapshot of B's compilation object
-    // (ProjectLoader.AddProjectReference's ToMetadataReference()); C is unrelated to both.
-    private static WorkspaceModel CrossProjectWorkspace()
-    {
-        var utilCompilation
-            = CSharpCompilation
-                .Create(
-                    "B",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                UtilSource,
-                                path: UtilPath)
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        var utilCallerCompilation
-            = CSharpCompilation
-                .Create(
-                    "A",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                UtilCallerSource,
-                                path: UtilCallerPath)
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            utilCompilation.ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        var unrelatedCompilation
-            = CSharpCompilation
-                .Create(
-                    "C",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                UnrelatedSource,
-                                path: UnrelatedPath)
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        return new WorkspaceModel(
-            Compilations: [
-                ProjectCompilationFactory
-                    .Of(
-                        utilCallerCompilation,
-                        "/repo/A/A.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        utilCompilation,
-                        "/repo/B/B.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        unrelatedCompilation,
-                        "/repo/C/C.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-            ],
-            FormattingScope: [],
-            Universe: []);
-    }
-
-    // The two halves of one simulated parameter reorder: B's M(int alpha, string beta)
-    // becomes M(string beta, int alpha) and A's call site is rewritten to match.
-    private static Dictionary<string, string> ReorderRewrites()
-        => new()
-        {
-            [UtilCallerPath] = UtilCallerRewrittenSource,
-            [UtilPath] = UtilRewrittenSource,
-        };
 
     [Fact]
     public void Preserves_The_Compilation_Shape_And_Reference_Fidelity()
@@ -369,6 +240,98 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                             diagnostic.Severity == DiagnosticSeverity.Error));
     }
 
+    // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
+    // reference: A references B via a CompilationReference snapshot of B's compilation object
+    // (ProjectLoader.AddProjectReference's ToMetadataReference()); C is unrelated to both.
+    private static WorkspaceModel CrossProjectWorkspace()
+    {
+        var utilCompilation
+            = CSharpCompilation
+                .Create(
+                    "B",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UtilSource,
+                                path: UtilPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
+
+        var utilCallerCompilation
+            = CSharpCompilation
+                .Create(
+                    "A",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UtilCallerSource,
+                                path: UtilCallerPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References
+                        .Append(
+                            utilCompilation.ToMetadataReference()),
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
+
+        var unrelatedCompilation
+            = CSharpCompilation
+                .Create(
+                    "C",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                UnrelatedSource,
+                                path: UnrelatedPath)
+                    ],
+                    FileSetCompilation
+                        .Create(
+                            [])
+                        .References,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
+
+        return new WorkspaceModel(
+            Compilations: [
+                ProjectCompilationFactory
+                    .Of(
+                        utilCallerCompilation,
+                        "/repo/A/A.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                ProjectCompilationFactory
+                    .Of(
+                        utilCompilation,
+                        "/repo/B/B.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+                ProjectCompilationFactory
+                    .Of(
+                        unrelatedCompilation,
+                        "/repo/C/C.csproj",
+                        new TargetFramework(
+                            "net9.0")),
+            ],
+            FormattingScope: [],
+            Universe: []);
+    }
+
+    // The two halves of one simulated parameter reorder: B's M(int alpha, string beta)
+    // becomes M(string beta, int alpha) and A's call site is rewritten to match.
+    private static Dictionary<string, string> ReorderRewrites()
+        => new()
+        {
+            [UtilCallerPath] = UtilCallerRewrittenSource,
+            [UtilPath] = UtilRewrittenSource,
+        };
+
     [Fact]
     public void Rewritten_Tree_Keeps_Its_Path_And_Parse_Options()
     {
@@ -425,4 +388,41 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                         diagnostic =>
                             diagnostic.Severity == DiagnosticSeverity.Error));
     }
+
+    // Two (project, TFM) compilations both parsing Caller.cs + Callee.cs; the second TFM is the
+    // approximate host-fallback one so the fidelity flag's survival is observable.
+    private static WorkspaceModel TwoTfmWorkspace()
+        => new(
+            Compilations: [
+                CompilationFor(
+                    "net9.0",
+                    referencesAreApproximate: false),
+                CompilationFor(
+                    "netstandard2.0",
+                    referencesAreApproximate: true),
+            ],
+            FormattingScope: [],
+            Universe: []);
+
+    private static ProjectCompilation CompilationFor(
+        string moniker,
+        bool referencesAreApproximate)
+        => ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    CallerSource,
+                                    path: CallerPath),
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    CalleeSource,
+                                    path: CalleePath),
+                        ]),
+                "/repo/P.csproj",
+                new TargetFramework(
+                    moniker),
+                referencesAreApproximate);
 }

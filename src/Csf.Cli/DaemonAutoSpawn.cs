@@ -126,28 +126,6 @@ public static class DaemonAutoSpawn
         return daemonClient;
     }
 
-    private static async Task<PingResult> PingAsync(
-        DaemonClient daemonClient,
-        CancellationToken cancellationToken)
-    {
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Ping,
-                Path: null,
-                Workspace: null);
-
-        var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest,
-                    cancellationToken);
-
-        return new PingResult(
-            Identity: daemonResponse.Identity,
-            Responded: daemonResponse.Status != DaemonStatus.Errored);
-    }
-
     // A running daemon is reusable only when it answered the ping AND advertises this
     // client's build identity — otherwise it may be serving formatting rules from an
     // older csf build and must be replaced (the version guard).
@@ -156,6 +134,15 @@ public static class DaemonAutoSpawn
         => pingResult
             .Responded
             && IdentityMatchesCurrent(
+                pingResult.Identity);
+
+    // A daemon that responded but on a different identity is "stale": it is alive on
+    // the endpoint (so we must shut it down before spawning) but running the wrong build.
+    private static bool IsStaleRunningDaemon(
+        PingResult pingResult)
+        => pingResult
+            .Responded
+            && !IdentityMatchesCurrent(
                 pingResult.Identity);
 
     private static bool IdentityMatchesCurrent(
@@ -167,15 +154,6 @@ public static class DaemonAutoSpawn
                     .Current
                     .ToString(),
                 StringComparison.Ordinal);
-
-    // A daemon that responded but on a different identity is "stale": it is alive on
-    // the endpoint (so we must shut it down before spawning) but running the wrong build.
-    private static bool IsStaleRunningDaemon(
-        PingResult pingResult)
-        => pingResult
-            .Responded
-            && !IdentityMatchesCurrent(
-                pingResult.Identity);
 
     // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
     // subsequent spawn binds a clean endpoint rather than racing the dying process. A
@@ -233,18 +211,6 @@ public static class DaemonAutoSpawn
                     cancellationToken);
         }
     }
-
-    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
-    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
-    // has no socket file to stat) while leaving the Unix path byte-identical.
-    private static Task<bool> EndpointListeningAsync(
-        string endpoint,
-        CancellationToken cancellationToken)
-        => DaemonTransport
-            .Default
-            .IsListeningAsync(
-                endpoint,
-                cancellationToken);
 
     private static InvalidOperationException EndpointGoneTimedOut(
         string endpoint,
@@ -365,6 +331,18 @@ public static class DaemonAutoSpawn
         }
     }
 
+    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
+    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
+    // has no socket file to stat) while leaving the Unix path byte-identical.
+    private static Task<bool> EndpointListeningAsync(
+        string endpoint,
+        CancellationToken cancellationToken)
+        => DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
+
     private static InvalidOperationException EndpointTimedOut(
         string csfExecutablePath,
         string endpoint,
@@ -390,6 +368,28 @@ public static class DaemonAutoSpawn
 
         throw new InvalidOperationException(
             $"csf daemon endpoint appeared but a follow-up ping failed (spawn target: {csfExecutablePath}).");
+    }
+
+    private static async Task<PingResult> PingAsync(
+        DaemonClient daemonClient,
+        CancellationToken cancellationToken)
+    {
+        DaemonRequest daemonRequest
+            = new(
+                Check: false,
+                Op: DaemonOp.Ping,
+                Path: null,
+                Workspace: null);
+
+        var daemonResponse
+            = await daemonClient
+                .SendAsync(
+                    daemonRequest,
+                    cancellationToken);
+
+        return new PingResult(
+            Identity: daemonResponse.Identity,
+            Responded: daemonResponse.Status != DaemonStatus.Errored);
     }
 
     /// <summary>

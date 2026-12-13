@@ -14,30 +14,99 @@ namespace Csf.Layout.Rewriters;
 public sealed class LocalFunctionPlacementRewriter
     : CSharpSyntaxRewriter
 {
-    private static IEnumerable<string> CalleesOf(
-        LocalFunctionStatementSyntax localFunction,
-        HashSet<string> localFunctionNames)
-        => ReferencedNames(
-            localFunctionNames,
-            localFunction)
-            .Where(
-                name =>
-                    name != localFunction.Identifier.ValueText);
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
 
-    private static IEnumerable<string> ReferencedNames(
-        HashSet<string> candidates,
-        SyntaxNode scope)
-        => scope
-            .DescendantNodes()
-            .OfType<IdentifierNameSyntax>()
-            .Select(
-                identifier =>
-                    identifier
-                        .Identifier
-                        .ValueText)
-            .Where(
-                candidates.Contains)
-            .Distinct();
+        return node
+            .WithStatements(
+                PlaceLocalFunctions(
+                    node.Statements));
+    }
+
+    private static SyntaxList<StatementSyntax> PlaceLocalFunctions(
+        SyntaxList<StatementSyntax> statements)
+    {
+        List<LocalFunctionStatementSyntax> localFunctions =
+        [
+            ..statements
+                .OfType<LocalFunctionStatementSyntax>()
+        ];
+
+        if (localFunctions.Count == 0)
+        {
+            return statements;
+        }
+
+        List<StatementSyntax> otherStatements =
+        [
+            ..statements
+                .Where(
+                    statement => statement is not LocalFunctionStatementSyntax)
+        ];
+
+        HashSet<string> names =
+        [
+            ..localFunctions
+                .Select(
+                    localFunction =>
+                        localFunction
+                            .Identifier
+                            .ValueText)
+        ];
+
+        var byName
+            = localFunctions
+                .ToDictionary(
+                    localFunction =>
+                        localFunction
+                            .Identifier
+                            .ValueText,
+                    StringComparer.Ordinal);
+
+        var slot
+            = ComputeSlots(
+                names,
+                localFunctions,
+                otherStatements);
+
+        List<StatementSyntax> result
+            = new(
+                statements.Count);
+
+        for (
+            int index = 0;
+            index <= otherStatements.Count;
+            index++)
+        {
+            var anchorSlot
+                = index < otherStatements.Count
+                    ? index
+                    : int.MaxValue;
+
+            foreach (string name in GroupAt(anchorSlot, byName, names, slot))
+            {
+                result
+                    .Add(
+                        byName[name]);
+            }
+
+            if (index < otherStatements.Count)
+            {
+                result
+                    .Add(
+                        otherStatements[index]);
+            }
+        }
+
+        return SyntaxFactory
+            .List(
+                result);
+    }
 
     private static Dictionary<string, int> ComputeSlots(
         HashSet<string> localFunctionNames,
@@ -181,97 +250,28 @@ public sealed class LocalFunctionPlacementRewriter
         return ordered;
     }
 
-    private static SyntaxList<StatementSyntax> PlaceLocalFunctions(
-        SyntaxList<StatementSyntax> statements)
-    {
-        List<LocalFunctionStatementSyntax> localFunctions =
-        [
-            ..statements
-                .OfType<LocalFunctionStatementSyntax>()
-        ];
+    private static IEnumerable<string> CalleesOf(
+        LocalFunctionStatementSyntax localFunction,
+        HashSet<string> localFunctionNames)
+        => ReferencedNames(
+            localFunctionNames,
+            localFunction)
+            .Where(
+                name =>
+                    name != localFunction.Identifier.ValueText);
 
-        if (localFunctions.Count == 0)
-        {
-            return statements;
-        }
-
-        List<StatementSyntax> otherStatements =
-        [
-            ..statements
-                .Where(
-                    statement => statement is not LocalFunctionStatementSyntax)
-        ];
-
-        HashSet<string> names =
-        [
-            ..localFunctions
-                .Select(
-                    localFunction =>
-                        localFunction
-                            .Identifier
-                            .ValueText)
-        ];
-
-        var byName
-            = localFunctions
-                .ToDictionary(
-                    localFunction =>
-                        localFunction
-                            .Identifier
-                            .ValueText,
-                    StringComparer.Ordinal);
-
-        var slot
-            = ComputeSlots(
-                names,
-                localFunctions,
-                otherStatements);
-
-        List<StatementSyntax> result
-            = new(
-                statements.Count);
-
-        for (
-            int index = 0;
-            index <= otherStatements.Count;
-            index++)
-        {
-            var anchorSlot
-                = index < otherStatements.Count
-                    ? index
-                    : int.MaxValue;
-
-            foreach (string name in GroupAt(anchorSlot, byName, names, slot))
-            {
-                result
-                    .Add(
-                        byName[name]);
-            }
-
-            if (index < otherStatements.Count)
-            {
-                result
-                    .Add(
-                        otherStatements[index]);
-            }
-        }
-
-        return SyntaxFactory
-            .List(
-                result);
-    }
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        node
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        return node
-            .WithStatements(
-                PlaceLocalFunctions(
-                    node.Statements));
-    }
+    private static IEnumerable<string> ReferencedNames(
+        HashSet<string> candidates,
+        SyntaxNode scope)
+        => scope
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>()
+            .Select(
+                identifier =>
+                    identifier
+                        .Identifier
+                        .ValueText)
+            .Where(
+                candidates.Contains)
+            .Distinct();
 }

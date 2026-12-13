@@ -93,20 +93,6 @@ public sealed class ProjectLoaderEvaluationTests
                         "App.ModernOnly"));
     }
 
-    // The compilation for one TFM of the (single, multi-target) loaded project.
-    private static Microsoft.CodeAnalysis.CSharp.CSharpCompilation CompilationFor(
-        string targetFrameworkMoniker,
-        WorkspaceModel workspaceModel)
-        => workspaceModel
-            .Compilations
-            .Single(
-                projectCompilation =>
-                    projectCompilation
-                        .TargetFramework
-                        .Moniker
-                        == targetFrameworkMoniker)
-            .Compilation;
-
     [Fact]
     public void Load_Falls_Back_To_The_Shallow_Parse_When_Evaluation_Fails_On_A_Bad_Global_Json()
     {
@@ -244,6 +230,20 @@ public sealed class ProjectLoaderEvaluationTests
                     ?.TypeKind
                     ?? TypeKind.Error);
     }
+
+    // The compilation for one TFM of the (single, multi-target) loaded project.
+    private static Microsoft.CodeAnalysis.CSharp.CSharpCompilation CompilationFor(
+        string targetFrameworkMoniker,
+        WorkspaceModel workspaceModel)
+        => workspaceModel
+            .Compilations
+            .Single(
+                projectCompilation =>
+                    projectCompilation
+                        .TargetFramework
+                        .Moniker
+                        == targetFrameworkMoniker)
+            .Compilation;
 
     // A self-contained temp project directory: outside the repo tree, so no ambient
     // Directory.Build.props is imported, and cleaned up on Dispose. Mirrors

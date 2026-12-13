@@ -50,16 +50,6 @@ public sealed class LocalFunctionPlacementRewriterTests
                             StringComparison.Ordinal));
     }
 
-    private static string Rewrite(
-        string source)
-        => new LocalFunctionPlacementRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Places_Local_Function_Before_First_Use()
     {
@@ -121,4 +111,14 @@ public sealed class LocalFunctionPlacementRewriterTests
                             """void Dead()""",
                             StringComparison.Ordinal));
     }
+
+    private static string Rewrite(
+        string source)
+        => new LocalFunctionPlacementRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

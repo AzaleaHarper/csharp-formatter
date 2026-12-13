@@ -174,24 +174,6 @@ internal static class EqualsClauseDoc
                 ]),
             target);
 
-    private static DocConcat BuildWrapped(
-        Doc leadingComment,
-        Doc operatorAndValue,
-        Doc target)
-        => new DocConcat(
-            [
-                target,
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            leadingComment,
-                            operatorAndValue,
-                        ])),
-            ]);
-
     /// <summary>
     /// <see cref="BuildWrapped(Doc, string, Doc, Doc)"/> where the comments between
     /// <paramref name="operatorToken"/> and <paramref name="valueNode"/> stay where they were
@@ -216,6 +198,24 @@ internal static class EqualsClauseDoc
                     value,
                     valueOpensItsOwnLine),
             target);
+
+    private static DocConcat BuildWrapped(
+        Doc leadingComment,
+        Doc operatorAndValue,
+        Doc target)
+        => new DocConcat(
+            [
+                target,
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            leadingComment,
+                            operatorAndValue,
+                        ])),
+            ]);
 
     /// <summary>
     /// Broken form: <c>target</c> on its line, <c>= value</c> one indent level deeper.

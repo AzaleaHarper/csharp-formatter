@@ -10,24 +10,6 @@ public sealed class StyleKeyAliasesTests
             .Empty(
                 DisabledFrom());
 
-    private static IReadOnlySet<string> DisabledFrom(
-        params (string Key, string Value)[] keys)
-    {
-        Dictionary<string, string> resolvedKeys
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var (key, value) in keys)
-        {
-            resolvedKeys[key]
-                = value;
-        }
-
-        return StyleKeyAliases
-            .DisabledRulesFrom(
-                resolvedKeys);
-    }
-
     [Fact]
     public void Accessibility_Modifiers_Always_With_Warning_Keeps_Explicit_Access_Enabled()
         => Assert
@@ -549,12 +531,6 @@ public sealed class StyleKeyAliasesTests
                         SuppressedDiagnostics(
                             "IDE0005")));
 
-    private static HashSet<string> SuppressedDiagnostics(
-        params string[] diagnosticIds)
-        => new(
-            diagnosticIds,
-            StringComparer.Ordinal);
-
     // FIX 3 — DisabledRulesFromSuppressedDiagnostics maps the bare suppressed-diagnostic ids the
     // resolver pulls from Roslyn's TreeOptions (where dotnet_diagnostic.<id>.severity = none/silent
     // actually lands) through the SAME alias map to rule ids.
@@ -594,6 +570,12 @@ public sealed class StyleKeyAliasesTests
                     .DisabledRulesFromSuppressedDiagnostics(
                         SuppressedDiagnostics(
                             "ide9999")));
+
+    private static HashSet<string> SuppressedDiagnostics(
+        params string[] diagnosticIds)
+        => new(
+            diagnosticIds,
+            StringComparer.Ordinal);
 
     [Fact]
     public void Target_Typed_Default_Key_False_Disables_Rule()
@@ -672,4 +654,22 @@ public sealed class StyleKeyAliasesTests
                     (
                         "csharp_style_prefer_switch_expression",
                         "FALSE")));
+
+    private static IReadOnlySet<string> DisabledFrom(
+        params (string Key, string Value)[] keys)
+    {
+        Dictionary<string, string> resolvedKeys
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var (key, value) in keys)
+        {
+            resolvedKeys[key]
+                = value;
+        }
+
+        return StyleKeyAliases
+            .DisabledRulesFrom(
+                resolvedKeys);
+    }
 }

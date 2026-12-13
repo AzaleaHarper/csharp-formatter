@@ -181,6 +181,16 @@ public sealed partial record ProjectFile(
             .TfmEvaluations[primaryTargetFramework.Moniker];
     }
 
+    // 0 for a resolvable net{N}.{M} TFM (a real ref pack), 1 otherwise — the same primary
+    // ascending key ProjectLoader.NotResolvableTfmRank uses so a resolvable TFM is preferred
+    // for the project-level scalars (#240).
+    private static int NotResolvableRank(
+        TargetFramework targetFramework)
+        => targetFramework
+            .NetVersion is null
+            ? 1
+            : 0;
+
     // The union of every TFM's evaluated Compile set, as absolute paths. ProjectFile's
     // CompileFiles is TFM-agnostic (the loader compiles every file under every TFM), so the
     // union is the faithful projection — a file compiled under any TFM belongs to the
@@ -220,36 +230,6 @@ public sealed partial record ProjectFile(
                         new TargetFramework(
                             pair.Key)))
             .ToList();
-
-    private static string[] SplitList(
-        string value)
-    {
-        return value
-            .Split(
-                ';',
-                StringSplitOptions.RemoveEmptyEntries
-                    | StringSplitOptions.TrimEntries);
-    }
-
-    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
-    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
-    // null / empty / unknown → Disable, keeping the formatter conservative (it never
-    // assumes a nullable context the project did not declare).
-    private static NullableContextOptions ParseNullableContext(
-        string? value)
-    {
-        var normalized
-            = value
-                ?.ToLowerInvariant();
-
-        return normalized switch
-        {
-            "annotations" => NullableContextOptions.Annotations,
-            "enable" => NullableContextOptions.Enable,
-            "warnings" => NullableContextOptions.Warnings,
-            _ => NullableContextOptions.Disable,
-        };
-    }
 
     // The union of every TFM's evaluated ProjectReferences (path + PrivateAssets +
     // ReferenceOutputAssembly), deduped by path. The loader walks ProjectReferences
@@ -362,49 +342,6 @@ public sealed partial record ProjectFile(
             TargetFrameworks: targetFrameworks);
     }
 
-    // The target framework monikers a `<TargetFramework>` / `<TargetFrameworks>` element
-    // names. `$(...)`-valued tokens are dropped: csf's shallow parse ignores Conditions, so
-    // a project that selects its TFM set with two condition-guarded elements (e.g.
-    // `Condition="'$(LibraryFrameworks)'==''"` for the real list and the complementary
-    // `Condition="'$(LibraryFrameworks)'!=''"` carrying the literal `$(LibraryFrameworks)`)
-    // would otherwise yield a PHANTOM `$(LibraryFrameworks)` TargetFramework the real build
-    // never produces — and because `$` sorts before every letter, that phantom compilation
-    // becomes Compilations[0], the one SemanticModelProvider binds every file against, with
-    // no DefineConstants (its `#if` polyfills flip on) and a semantic model that diverges
-    // from every real TFM (#237). This mirrors DefineConstantValues, which already drops
-    // `$(...)` MSBuild references rather than treating them as literal symbols.
-    private static List<TargetFramework> TargetFrameworkValues(
-        XDocument xDocument)
-    {
-        return ElementsNamed(
-            "TargetFramework",
-            xDocument)
-            .Concat(
-                ElementsNamed(
-                    "TargetFrameworks",
-                    xDocument))
-            .SelectMany(element => SplitList(element.Value))
-            .Where(
-                moniker =>
-                    !moniker
-                        .StartsWith(
-                            '$'))
-            .Select(moniker => new TargetFramework(moniker))
-            .Distinct()
-            .ToList();
-    }
-
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XDocument xDocument)
-    {
-        return xDocument
-            .Descendants()
-            .Where(
-                element =>
-                    element.Name.LocalName == localName);
-    }
-
     // Walks up from <paramref name="projectDirectory"/> reading the first
     // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
     // imports the first Directory.Build.props it finds; csf adopts the same rule.
@@ -445,6 +382,38 @@ public sealed partial record ProjectFile(
         }
 
         return [];
+    }
+
+    // The target framework monikers a `<TargetFramework>` / `<TargetFrameworks>` element
+    // names. `$(...)`-valued tokens are dropped: csf's shallow parse ignores Conditions, so
+    // a project that selects its TFM set with two condition-guarded elements (e.g.
+    // `Condition="'$(LibraryFrameworks)'==''"` for the real list and the complementary
+    // `Condition="'$(LibraryFrameworks)'!=''"` carrying the literal `$(LibraryFrameworks)`)
+    // would otherwise yield a PHANTOM `$(LibraryFrameworks)` TargetFramework the real build
+    // never produces — and because `$` sorts before every letter, that phantom compilation
+    // becomes Compilations[0], the one SemanticModelProvider binds every file against, with
+    // no DefineConstants (its `#if` polyfills flip on) and a semantic model that diverges
+    // from every real TFM (#237). This mirrors DefineConstantValues, which already drops
+    // `$(...)` MSBuild references rather than treating them as literal symbols.
+    private static List<TargetFramework> TargetFrameworkValues(
+        XDocument xDocument)
+    {
+        return ElementsNamed(
+            "TargetFramework",
+            xDocument)
+            .Concat(
+                ElementsNamed(
+                    "TargetFrameworks",
+                    xDocument))
+            .SelectMany(element => SplitList(element.Value))
+            .Where(
+                moniker =>
+                    !moniker
+                        .StartsWith(
+                            '$'))
+            .Select(moniker => new TargetFramework(moniker))
+            .Distinct()
+            .ToList();
     }
 
     private static List<string> CompileItems(
@@ -563,21 +532,6 @@ public sealed partial record ProjectFile(
                 remove,
                 projectDirectory);
         }
-    }
-
-    private static string ResolveRelative(
-        string projectDirectory,
-        string relativePath)
-    {
-        return Path
-            .GetFullPath(
-                Path
-                    .Combine(
-                        projectDirectory,
-                        relativePath
-                            .Replace(
-                                '\\',
-                                Path.DirectorySeparatorChar)));
     }
 
     // `<Compile Remove="..." />` may name one file OR a glob (`Cases\**\*.cs` — the
@@ -723,6 +677,24 @@ public sealed partial record ProjectFile(
         return groups;
     }
 
+    // The DefineConstants of every PropertyGroup that has no Condition, or whose
+    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
+    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
+    private static List<string> DefineConstantValues(
+        XDocument xDocument)
+        => ElementsNamed(
+            "DefineConstants",
+            xDocument)
+            .Where(element => ConditionTargetFramework(element) is null)
+            .SelectMany(element => SplitList(element.Value))
+            .Where(
+                constant =>
+                    !constant
+                        .StartsWith(
+                            '$'))
+            .Distinct()
+            .ToList();
+
     // The TFM named by a `'$(TargetFramework)' == 'net9.0'` condition on the element
     // or its parent PropertyGroup, else null. Tolerates single/double quotes and
     // surrounding whitespace; only `==` equality is understood (no negation, no `Or`).
@@ -764,23 +736,15 @@ public sealed partial record ProjectFile(
     [GeneratedRegex(@"'?\$\(TargetFramework\)'?\s*==\s*'([^']+)'")]
     private static partial Regex TargetFrameworkConditionRegex();
 
-    // The DefineConstants of every PropertyGroup that has no Condition, or whose
-    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
-    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
-    private static List<string> DefineConstantValues(
-        XDocument xDocument)
-        => ElementsNamed(
-            "DefineConstants",
-            xDocument)
-            .Where(element => ConditionTargetFramework(element) is null)
-            .SelectMany(element => SplitList(element.Value))
-            .Where(
-                constant =>
-                    !constant
-                        .StartsWith(
-                            '$'))
-            .Distinct()
-            .ToList();
+    private static string[] SplitList(
+        string value)
+    {
+        return value
+            .Split(
+                ';',
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries);
+    }
 
     // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
     // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
@@ -887,6 +851,26 @@ public sealed partial record ProjectFile(
                             .Trim())
                 .LastOrDefault());
 
+    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
+    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
+    // null / empty / unknown → Disable, keeping the formatter conservative (it never
+    // assumes a nullable context the project did not declare).
+    private static NullableContextOptions ParseNullableContext(
+        string? value)
+    {
+        var normalized
+            = value
+                ?.ToLowerInvariant();
+
+        return normalized switch
+        {
+            "annotations" => NullableContextOptions.Annotations,
+            "enable" => NullableContextOptions.Enable,
+            "warnings" => NullableContextOptions.Warnings,
+            _ => NullableContextOptions.Disable,
+        };
+    }
+
     private static List<ProjectReferenceEntry> ProjectReferenceEntries(
         string projectDirectory,
         XDocument xDocument)
@@ -936,6 +920,32 @@ public sealed partial record ProjectFile(
         return entries;
     }
 
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
+        XDocument xDocument)
+    {
+        return xDocument
+            .Descendants()
+            .Where(
+                element =>
+                    element.Name.LocalName == localName);
+    }
+
+    private static string ResolveRelative(
+        string projectDirectory,
+        string relativePath)
+    {
+        return Path
+            .GetFullPath(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        relativePath
+                            .Replace(
+                                '\\',
+                                Path.DirectorySeparatorChar)));
+    }
+
     // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
     // THIS project don't see the reference's transitive closure. MSBuild allows the
     // value as either an XML attribute or a nested element; both are accepted, child
@@ -968,20 +978,6 @@ public sealed partial record ProjectFile(
                 StringComparison.OrdinalIgnoreCase);
     }
 
-    // ElementsNamed overload that descends from a single XElement (for nested element
-    // lookups). The XDocument overload above descends from the document root; both
-    // share the LocalName-only match.
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XElement parent)
-    {
-        return parent
-            .Descendants()
-            .Where(
-                element =>
-                    element.Name.LocalName == localName);
-    }
-
     // ReferenceOutputAssembly="false" marks an analyzer / build-only ProjectReference whose output
     // assembly is NOT a compile reference (see ProjectReferenceEntry). Like PrivateAssets, MSBuild
     // accepts it as an XML attribute or a nested element; child element wins if both are present.
@@ -1007,6 +1003,20 @@ public sealed partial record ProjectFile(
                     ?.Trim(),
                 "false",
                 StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ElementsNamed overload that descends from a single XElement (for nested element
+    // lookups). The XDocument overload above descends from the document root; both
+    // share the LocalName-only match.
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
+        XElement parent)
+    {
+        return parent
+            .Descendants()
+            .Where(
+                element =>
+                    element.Name.LocalName == localName);
     }
 
     // Maps the explicit <LangVersion> string to "supports file-scoped
@@ -1060,16 +1070,6 @@ public sealed partial record ProjectFile(
             .Equals(
                 "default",
                 StringComparison.OrdinalIgnoreCase);
-
-    // 0 for a resolvable net{N}.{M} TFM (a real ref pack), 1 otherwise — the same primary
-    // ascending key ProjectLoader.NotResolvableTfmRank uses so a resolvable TFM is preferred
-    // for the project-level scalars (#240).
-    private static int NotResolvableRank(
-        TargetFramework targetFramework)
-        => targetFramework
-            .NetVersion is null
-            ? 1
-            : 0;
 
     // The SDK default C# major per target framework: net6.0 → 10, net7.0 → 11,
     // net8.0 → 12, net9.0 → 13 (major + 4 for net6+); net5.0 → 9; everything

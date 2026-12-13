@@ -20,55 +20,6 @@ public static class SourceFileWriter
             NormalizeNewlines(
                 text));
 
-    // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
-    // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
-    // preamble), shared by the normalize-then-encode default path (EncodeForExtension) and
-    // the write-verbatim override path (WriteFinalizedAsync).
-    private static byte[] Encode(
-        SourceEncoding sourceEncoding,
-        string text)
-        => sourceEncoding switch
-        {
-            SourceEncoding.Utf16Be =>
-                PrependBytes(
-                    Encoding
-                        .BigEndianUnicode
-                        .GetBytes(
-                            text),
-                    Encoding
-                        .BigEndianUnicode
-                        .GetPreamble()),
-            SourceEncoding.Utf16Le =>
-                PrependBytes(
-                    Encoding
-                        .Unicode
-                        .GetBytes(
-                            text),
-                    Encoding
-                        .Unicode
-                        .GetPreamble()),
-            SourceEncoding.Utf8Bom =>
-                PrependBytes(
-                    Encoding
-                        .UTF8
-                        .GetBytes(
-                            text),
-                    new byte[]
-                    {
-                        0xEF,
-                        0xBB,
-                        0xBF,
-                    }),
-            SourceEncoding.Utf8NoBom =>
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        text),
-            _ =>
-                throw new InvalidOperationException(
-                    $"Unsupported encoding: {sourceEncoding}"),
-        };
-
     private static string NormalizeNewlines(
         string text)
     {
@@ -189,4 +140,53 @@ public static class SourceFileWriter
                     finalizedText),
                 cancellationToken);
     }
+
+    // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
+    // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
+    // preamble), shared by the normalize-then-encode default path (EncodeForExtension) and
+    // the write-verbatim override path (WriteFinalizedAsync).
+    private static byte[] Encode(
+        SourceEncoding sourceEncoding,
+        string text)
+        => sourceEncoding switch
+        {
+            SourceEncoding.Utf16Be =>
+                PrependBytes(
+                    Encoding
+                        .BigEndianUnicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .BigEndianUnicode
+                        .GetPreamble()),
+            SourceEncoding.Utf16Le =>
+                PrependBytes(
+                    Encoding
+                        .Unicode
+                        .GetBytes(
+                            text),
+                    Encoding
+                        .Unicode
+                        .GetPreamble()),
+            SourceEncoding.Utf8Bom =>
+                PrependBytes(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            text),
+                    new byte[]
+                    {
+                        0xEF,
+                        0xBB,
+                        0xBF,
+                    }),
+            SourceEncoding.Utf8NoBom =>
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        text),
+            _ =>
+                throw new InvalidOperationException(
+                    $"Unsupported encoding: {sourceEncoding}"),
+        };
 }

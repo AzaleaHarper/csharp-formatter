@@ -77,6 +77,308 @@ public sealed class CsfConfigResolver
                 Resolve);
     }
 
+    private CsfOptions Resolve(
+        string fullPath)
+    {
+        ImmutableDictionary<string, string> options;
+
+        IReadOnlySet<string> suppressedDiagnosticIds;
+
+        try
+        {
+            // dotnet_diagnostic.<id>.severity keys do NOT land in AnalyzerOptions — Roslyn routes
+            // them into the separate TreeOptions map (id -> ReportDiagnostic). Read both from the
+            // one result: AnalyzerOptions for the named style keys, TreeOptions (filtered to the
+            // suppressing severities) for the diagnostic-id disables (FIX 3).
+            var analyzerConfigOptionsResult
+                = _set!
+                    .GetOptionsForSourcePath(
+                        fullPath);
+
+            options
+                = analyzerConfigOptionsResult
+                    .AnalyzerOptions;
+
+            suppressedDiagnosticIds
+                = SuppressedDiagnosticIds(
+                    analyzerConfigOptionsResult.TreeOptions);
+        }
+        catch (Exception exception)
+        when (exception is ArgumentException or InvalidOperationException)
+        {
+            // GetOptionsForSourcePath can throw on a malformed path or corrupt internal state —
+            // degrade this file to defaults rather than crashing the format run. Genuinely fatal
+            // exceptions (OOM etc.) are intentionally NOT swallowed.
+            return CsfOptions.Default;
+        }
+
+        return new CsfOptions(
+            DisabledRuleIds: DisabledRuleIds(
+                options,
+                suppressedDiagnosticIds),
+            RawKeys: options,
+            ReorderMembers: ResolvedBool(
+                fallback: true,
+                key: ReorderMembersKey,
+                options: options),
+            ReorderParameters: ResolvedBool(
+                fallback: true,
+                key: ReorderParametersKey,
+                options: options),
+            SeparateImportDirectiveGroups: ResolvedBool(
+                fallback: false,
+                key: "dotnet_separate_import_directive_groups",
+                options: options),
+            SortSystemDirectivesFirst: ResolvedBool(
+                fallback: true,
+                key: "dotnet_sort_system_directives_first",
+                options: options),
+            Whitespace: Whitespace(
+                options));
+    }
+
+    // The diagnostic ids in TreeOptions whose effective severity suppresses the rule:
+    // ReportDiagnostic.Suppress (from `severity = none`) or .Hidden (from `severity = silent`) —
+    // both mean "not enforced", matching the none/silent convention the named-key path uses. A
+    // Warn / Info / Error / Default entry is enforced, so it is NOT collected. Roslyn keys
+    // TreeOptions by the (lowercased) bare diagnostic id, which is the form StyleKeyAliases maps.
+    private static HashSet<string> SuppressedDiagnosticIds(
+        ImmutableDictionary<string, ReportDiagnostic> treeOptions)
+    {
+        HashSet<string> suppressedDiagnosticIds
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var (diagnosticId, reportDiagnostic) in treeOptions)
+        {
+            if (SeveritySuppresses(reportDiagnostic))
+            {
+                suppressedDiagnosticIds
+                    .Add(
+                        diagnosticId);
+            }
+        }
+
+        return suppressedDiagnosticIds;
+    }
+
+    // `severity = none` -> Suppress, `severity = silent` -> Hidden; both turn the rule off. Every
+    // other ReportDiagnostic (Warn/Info/Error/Default) leaves it enforced.
+    private static bool SeveritySuppresses(
+        ReportDiagnostic reportDiagnostic)
+        => reportDiagnostic is ReportDiagnostic.Suppress
+            or ReportDiagnostic.Hidden;
+
+    // Disabled rule ids: the standard csharp_*/dotnet_* style keys (via StyleKeyAliases) seed the
+    // set, the dotnet_diagnostic.<id>.severity = none/silent suppressions (from Roslyn's
+    // TreeOptions) union in, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds
+    // x, csf_rule_x = true removes it (an explicit escape hatch that re-enables a rule any disable
+    // form set, including a severity suppression). The resolver does not validate ids against the
+    // real rule list (DDD: the pipeline owns rule-id matching, and an unknown id is harmless — the
+    // filter simply never matches it).
+    private static HashSet<string> DisabledRuleIds(
+        ImmutableDictionary<string, string> options,
+        IReadOnlySet<string> suppressedDiagnosticIds)
+    {
+        HashSet<string> disabledRuleIds
+            = new(
+                StyleKeyAliases
+                    .DisabledRulesFrom(
+                        options),
+                StringComparer.Ordinal);
+
+        // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule. Roslyn routes
+        // these into AnalyzerConfigOptionsResult.TreeOptions (NOT the AnalyzerOptions map above),
+        // so the resolver must feed the suppressed ids through StyleKeyAliases separately — this
+        // is the wiring that makes the ~10 severity aliases actually fire (FIX 3). Unioned BEFORE
+        // the csf_rule_<id> loop so csf_rule_<id> = true still wins (re-enable) over a suppression.
+        disabledRuleIds
+            .UnionWith(
+                StyleKeyAliases
+                    .DisabledRulesFromSuppressedDiagnostics(
+                        suppressedDiagnosticIds));
+
+        // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
+        // (or a re-enabling severity key) removes them below — the same escape hatch a
+        // standard-key disable uses, so default-off and user-disable share one code path.
+        disabledRuleIds
+            .UnionWith(
+                DefaultDisabledRules.Ids);
+
+        foreach (var (key, value) in options)
+        {
+            if (!key
+                .StartsWith(
+                    CsfRuleKeyPrefix,
+                    StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var enabled
+                = ParseBool(
+                    value);
+
+            ApplyCsfRuleOverride(
+                disabledRuleIds,
+                enabled,
+                key[CsfRuleKeyPrefix.Length..]);
+        }
+
+        return disabledRuleIds;
+    }
+
+    // A csf_rule_<id> override: explicit false disables the rule, explicit true re-enables it
+    // (winning over a standard-key disable), a malformed value is ignored.
+    private static void ApplyCsfRuleOverride(
+        HashSet<string> disabledRuleIds,
+        bool? enabled,
+        string ruleId)
+    {
+        if (enabled == false)
+        {
+            disabledRuleIds
+                .Add(
+                    ruleId);
+        }
+        else if (enabled == true)
+        {
+            disabledRuleIds
+                .Remove(
+                    ruleId);
+        }
+    }
+
+    private static WhitespaceOptions Whitespace(
+        ImmutableDictionary<string, string> options)
+        => WhitespaceOptions.Default with
+        {
+            IndentSize = ResolvedIndentSize(options),
+            IndentStyle = ResolvedIndentStyle(options),
+            InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
+            LineEnding = ResolvedLineEnding(options),
+            TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
+            Utf8Bom = ResolvedUtf8Bom(options),
+        };
+
+    private static int ResolvedIndentSize(
+        ImmutableDictionary<string, string> options)
+        => options
+            .TryGetValue(
+                "indent_size",
+                out var value)
+            && int
+                .TryParse(
+                    value,
+                    out var indentSize)
+            && indentSize > 0
+            ? indentSize
+            : WhitespaceOptions
+                .Default
+                .IndentSize;
+
+    private static IndentStyle ResolvedIndentStyle(
+        ImmutableDictionary<string, string> options)
+    {
+        if (!options
+            .TryGetValue(
+                "indent_style",
+                out var value))
+        {
+            return WhitespaceOptions
+                .Default
+                .IndentStyle;
+        }
+
+        if (value.Equals("space", StringComparison.OrdinalIgnoreCase))
+        {
+            return IndentStyle.Space;
+        }
+
+        if (value.Equals("tab", StringComparison.OrdinalIgnoreCase))
+        {
+            return IndentStyle.Tab;
+        }
+
+        return WhitespaceOptions
+            .Default
+            .IndentStyle;
+    }
+
+    private static bool ResolvedBool(
+        bool fallback,
+        string key,
+        ImmutableDictionary<string, string> options)
+        => options
+            .TryGetValue(
+                key,
+                out var value)
+            ? ParseBool(value) ?? fallback
+            : fallback;
+
+    // Lowercase editorconfig bool: true/false (case-insensitive) -> the bool; null otherwise so
+    // callers can tell absent/malformed apart from an explicit value.
+    private static bool? ParseBool(
+        string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return null;
+    }
+
+    private static LineEnding ResolvedLineEnding(
+        ImmutableDictionary<string, string> options)
+    {
+        if (!options
+            .TryGetValue(
+                "end_of_line",
+                out var value))
+        {
+            return WhitespaceOptions
+                .Default
+                .LineEnding;
+        }
+
+        if (value.Equals("lf", StringComparison.OrdinalIgnoreCase))
+        {
+            return LineEnding.Lf;
+        }
+
+        if (value.Equals("crlf", StringComparison.OrdinalIgnoreCase))
+        {
+            return LineEnding.Crlf;
+        }
+
+        // `cr` and anything malformed keep csf's default.
+        return WhitespaceOptions
+            .Default
+            .LineEnding;
+    }
+
+    private static bool ResolvedUtf8Bom(
+        ImmutableDictionary<string, string> options)
+        => options
+            .TryGetValue(
+                "charset",
+                out var value)
+            && value
+                .Equals(
+                    "utf-8-bom",
+                    StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Builds a resolver for <paramref name="scopePaths"/> by ascending each path's directory
     /// chain and collecting every <c>.editorconfig</c> found, stopping a chain at the first
@@ -337,306 +639,4 @@ public sealed class CsfConfigResolver
                     .GetFullPath(
                         scopePath));
     }
-
-    // A csf_rule_<id> override: explicit false disables the rule, explicit true re-enables it
-    // (winning over a standard-key disable), a malformed value is ignored.
-    private static void ApplyCsfRuleOverride(
-        HashSet<string> disabledRuleIds,
-        bool? enabled,
-        string ruleId)
-    {
-        if (enabled == false)
-        {
-            disabledRuleIds
-                .Add(
-                    ruleId);
-        }
-        else if (enabled == true)
-        {
-            disabledRuleIds
-                .Remove(
-                    ruleId);
-        }
-    }
-
-    // Disabled rule ids: the standard csharp_*/dotnet_* style keys (via StyleKeyAliases) seed the
-    // set, the dotnet_diagnostic.<id>.severity = none/silent suppressions (from Roslyn's
-    // TreeOptions) union in, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds
-    // x, csf_rule_x = true removes it (an explicit escape hatch that re-enables a rule any disable
-    // form set, including a severity suppression). The resolver does not validate ids against the
-    // real rule list (DDD: the pipeline owns rule-id matching, and an unknown id is harmless — the
-    // filter simply never matches it).
-    private static HashSet<string> DisabledRuleIds(
-        ImmutableDictionary<string, string> options,
-        IReadOnlySet<string> suppressedDiagnosticIds)
-    {
-        HashSet<string> disabledRuleIds
-            = new(
-                StyleKeyAliases
-                    .DisabledRulesFrom(
-                        options),
-                StringComparer.Ordinal);
-
-        // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule. Roslyn routes
-        // these into AnalyzerConfigOptionsResult.TreeOptions (NOT the AnalyzerOptions map above),
-        // so the resolver must feed the suppressed ids through StyleKeyAliases separately — this
-        // is the wiring that makes the ~10 severity aliases actually fire (FIX 3). Unioned BEFORE
-        // the csf_rule_<id> loop so csf_rule_<id> = true still wins (re-enable) over a suppression.
-        disabledRuleIds
-            .UnionWith(
-                StyleKeyAliases
-                    .DisabledRulesFromSuppressedDiagnostics(
-                        suppressedDiagnosticIds));
-
-        // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
-        // (or a re-enabling severity key) removes them below — the same escape hatch a
-        // standard-key disable uses, so default-off and user-disable share one code path.
-        disabledRuleIds
-            .UnionWith(
-                DefaultDisabledRules.Ids);
-
-        foreach (var (key, value) in options)
-        {
-            if (!key
-                .StartsWith(
-                    CsfRuleKeyPrefix,
-                    StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            var enabled
-                = ParseBool(
-                    value);
-
-            ApplyCsfRuleOverride(
-                disabledRuleIds,
-                enabled,
-                key[CsfRuleKeyPrefix.Length..]);
-        }
-
-        return disabledRuleIds;
-    }
-
-    // Lowercase editorconfig bool: true/false (case-insensitive) -> the bool; null otherwise so
-    // callers can tell absent/malformed apart from an explicit value.
-    private static bool? ParseBool(
-        string? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return null;
-    }
-
-    private CsfOptions Resolve(
-        string fullPath)
-    {
-        ImmutableDictionary<string, string> options;
-
-        IReadOnlySet<string> suppressedDiagnosticIds;
-
-        try
-        {
-            // dotnet_diagnostic.<id>.severity keys do NOT land in AnalyzerOptions — Roslyn routes
-            // them into the separate TreeOptions map (id -> ReportDiagnostic). Read both from the
-            // one result: AnalyzerOptions for the named style keys, TreeOptions (filtered to the
-            // suppressing severities) for the diagnostic-id disables (FIX 3).
-            var analyzerConfigOptionsResult
-                = _set!
-                    .GetOptionsForSourcePath(
-                        fullPath);
-
-            options
-                = analyzerConfigOptionsResult
-                    .AnalyzerOptions;
-
-            suppressedDiagnosticIds
-                = SuppressedDiagnosticIds(
-                    analyzerConfigOptionsResult.TreeOptions);
-        }
-        catch (Exception exception)
-        when (exception is ArgumentException or InvalidOperationException)
-        {
-            // GetOptionsForSourcePath can throw on a malformed path or corrupt internal state —
-            // degrade this file to defaults rather than crashing the format run. Genuinely fatal
-            // exceptions (OOM etc.) are intentionally NOT swallowed.
-            return CsfOptions.Default;
-        }
-
-        return new CsfOptions(
-            DisabledRuleIds: DisabledRuleIds(
-                options,
-                suppressedDiagnosticIds),
-            RawKeys: options,
-            ReorderMembers: ResolvedBool(
-                fallback: true,
-                key: ReorderMembersKey,
-                options: options),
-            ReorderParameters: ResolvedBool(
-                fallback: true,
-                key: ReorderParametersKey,
-                options: options),
-            SeparateImportDirectiveGroups: ResolvedBool(
-                fallback: false,
-                key: "dotnet_separate_import_directive_groups",
-                options: options),
-            SortSystemDirectivesFirst: ResolvedBool(
-                fallback: true,
-                key: "dotnet_sort_system_directives_first",
-                options: options),
-            Whitespace: Whitespace(
-                options));
-    }
-
-    // The diagnostic ids in TreeOptions whose effective severity suppresses the rule:
-    // ReportDiagnostic.Suppress (from `severity = none`) or .Hidden (from `severity = silent`) —
-    // both mean "not enforced", matching the none/silent convention the named-key path uses. A
-    // Warn / Info / Error / Default entry is enforced, so it is NOT collected. Roslyn keys
-    // TreeOptions by the (lowercased) bare diagnostic id, which is the form StyleKeyAliases maps.
-    private static HashSet<string> SuppressedDiagnosticIds(
-        ImmutableDictionary<string, ReportDiagnostic> treeOptions)
-    {
-        HashSet<string> suppressedDiagnosticIds
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var (diagnosticId, reportDiagnostic) in treeOptions)
-        {
-            if (SeveritySuppresses(reportDiagnostic))
-            {
-                suppressedDiagnosticIds
-                    .Add(
-                        diagnosticId);
-            }
-        }
-
-        return suppressedDiagnosticIds;
-    }
-
-    // `severity = none` -> Suppress, `severity = silent` -> Hidden; both turn the rule off. Every
-    // other ReportDiagnostic (Warn/Info/Error/Default) leaves it enforced.
-    private static bool SeveritySuppresses(
-        ReportDiagnostic reportDiagnostic)
-        => reportDiagnostic is ReportDiagnostic.Suppress
-            or ReportDiagnostic.Hidden;
-
-    private static bool ResolvedBool(
-        bool fallback,
-        string key,
-        ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                key,
-                out var value)
-            ? ParseBool(value) ?? fallback
-            : fallback;
-
-    private static WhitespaceOptions Whitespace(
-        ImmutableDictionary<string, string> options)
-        => WhitespaceOptions.Default with
-        {
-            IndentSize = ResolvedIndentSize(options),
-            IndentStyle = ResolvedIndentStyle(options),
-            InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
-            LineEnding = ResolvedLineEnding(options),
-            TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
-            Utf8Bom = ResolvedUtf8Bom(options),
-        };
-
-    private static int ResolvedIndentSize(
-        ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                "indent_size",
-                out var value)
-            && int
-                .TryParse(
-                    value,
-                    out var indentSize)
-            && indentSize > 0
-            ? indentSize
-            : WhitespaceOptions
-                .Default
-                .IndentSize;
-
-    private static IndentStyle ResolvedIndentStyle(
-        ImmutableDictionary<string, string> options)
-    {
-        if (!options
-            .TryGetValue(
-                "indent_style",
-                out var value))
-        {
-            return WhitespaceOptions
-                .Default
-                .IndentStyle;
-        }
-
-        if (value.Equals("space", StringComparison.OrdinalIgnoreCase))
-        {
-            return IndentStyle.Space;
-        }
-
-        if (value.Equals("tab", StringComparison.OrdinalIgnoreCase))
-        {
-            return IndentStyle.Tab;
-        }
-
-        return WhitespaceOptions
-            .Default
-            .IndentStyle;
-    }
-
-    private static LineEnding ResolvedLineEnding(
-        ImmutableDictionary<string, string> options)
-    {
-        if (!options
-            .TryGetValue(
-                "end_of_line",
-                out var value))
-        {
-            return WhitespaceOptions
-                .Default
-                .LineEnding;
-        }
-
-        if (value.Equals("lf", StringComparison.OrdinalIgnoreCase))
-        {
-            return LineEnding.Lf;
-        }
-
-        if (value.Equals("crlf", StringComparison.OrdinalIgnoreCase))
-        {
-            return LineEnding.Crlf;
-        }
-
-        // `cr` and anything malformed keep csf's default.
-        return WhitespaceOptions
-            .Default
-            .LineEnding;
-    }
-
-    private static bool ResolvedUtf8Bom(
-        ImmutableDictionary<string, string> options)
-        => options
-            .TryGetValue(
-                "charset",
-                out var value)
-            && value
-                .Equals(
-                    "utf-8-bom",
-                    StringComparison.OrdinalIgnoreCase);
 }

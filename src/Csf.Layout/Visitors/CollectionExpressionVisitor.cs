@@ -95,6 +95,40 @@ internal static class CollectionExpressionVisitor
                     "]"),
             ]);
 
+    /// <summary>
+    /// Builds the block form for a collection expression used as an initializer or
+    /// assignment value: <c>[</c> and <c>]</c> each on their own line, aligned with
+    /// the enclosing statement, elements one level deeper — the Allman shape
+    /// <see cref="InitializerVisitor"/> uses for object-initializer braces. The
+    /// leading hard line lets the caller place <c>[</c> below the <c>= </c> on the
+    /// previous line. Empty <c>[]</c> stays inline.
+    /// </summary>
+    public static Doc BuildBlock(
+        CollectionExpressionSyntax collection)
+    {
+        if (collection.Elements.Count == 0)
+        {
+            return new DocText(
+                "[]");
+        }
+
+        return new DocConcat(
+            [
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "["),
+                new DocIndent(
+                    1,
+                    BuildElementList(
+                        collection)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "]"),
+            ]);
+    }
+
     private static DocConcat BuildElementList(
         CollectionExpressionSyntax collection)
     {
@@ -222,39 +256,5 @@ internal static class CollectionExpressionVisitor
         return CommentVisitor
             .BuildTrailing(
                 elements[index]);
-    }
-
-    /// <summary>
-    /// Builds the block form for a collection expression used as an initializer or
-    /// assignment value: <c>[</c> and <c>]</c> each on their own line, aligned with
-    /// the enclosing statement, elements one level deeper — the Allman shape
-    /// <see cref="InitializerVisitor"/> uses for object-initializer braces. The
-    /// leading hard line lets the caller place <c>[</c> below the <c>= </c> on the
-    /// previous line. Empty <c>[]</c> stays inline.
-    /// </summary>
-    public static Doc BuildBlock(
-        CollectionExpressionSyntax collection)
-    {
-        if (collection.Elements.Count == 0)
-        {
-            return new DocText(
-                "[]");
-        }
-
-        return new DocConcat(
-            [
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "["),
-                new DocIndent(
-                    1,
-                    BuildElementList(
-                        collection)),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "]"),
-            ]);
     }
 }

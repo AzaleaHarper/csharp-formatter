@@ -187,12 +187,147 @@ internal static class ArgumentListVisitor
                     ")"),
             ]);
 
+    private static DocConcat BuildInlineArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        List<Doc> docList
+            = new(
+                arguments.Count * 2 + 1)
+            {
+                new DocText(
+                    "("),
+            };
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            if (index > 0)
+            {
+                docList
+                    .Add(
+                        new DocText(
+                            ", "));
+            }
+
+            docList
+                .Add(
+                    RenderArgument(
+                        arguments[index]));
+        }
+
+        docList
+            .Add(
+                new DocText(
+                    ")"));
+
+        return new DocConcat(
+            docList);
+    }
+
+    private static List<Doc> RenderArguments(
+        ArgumentListSyntax argumentList)
+        => RenderArguments(
+            argumentList.Arguments,
+            argumentList.OpenParenToken,
+            RenderArgument);
+
     private static Doc RenderArgument(
         ArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
             argument.Expression,
             ArgumentPrefix(
+                argument));
+
+    private static string ArgumentPrefix(
+        ArgumentSyntax argument)
+    {
+        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
+        // Either, both, or neither may appear. The C# syntax orders them
+        // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
+        // must concatenate in that order or the output stops parsing.
+        // `.Text` rather than `.ValueText` preserves a leading `@` escape for an
+        // identifier that collides with a C# keyword (e.g. a parameter named
+        // `@implicit`). The ref-kind keyword has no `@` form so either works there.
+        var nameColon
+            = argument
+                .NameColon is null
+                ? ""
+                : $"{argument
+                    .NameColon
+                    .Name
+                    .Identifier
+                    .Text}: ";
+
+        var refKind
+            = argument
+                .RefKindKeyword
+                .IsKind(
+                    SyntaxKind.None)
+                ? ""
+                : $"{argument
+                    .RefKindKeyword
+                    .ValueText} ";
+
+        return $"{nameColon}{refKind}";
+    }
+
+    public static Doc Build(
+        AttributeArgumentListSyntax argumentList)
+    {
+        if (argumentList.Arguments.Count == 0)
+        {
+            return new DocText(
+                "()");
+        }
+
+        if (argumentList.Arguments.Count == 1)
+        {
+            // A single-argument attribute stays inline (#305 ruling,
+            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
+            // lines carried no information — the chop_always >= 1 rule keeps
+            // to attribute lists with 2+ arguments.
+            // The argument's own same-line comment goes before the `)`, which a `//` comment
+            // moves to the next line.
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"({NormalizedText
+                            .SafeNormalizedText(
+                                argumentList
+                                    .Arguments[0])
+                            .Trim()}"),
+                    CommentVisitor
+                        .TrailingCommentsBeforeCloser(
+                            argumentList.Arguments[0].GetLastToken()),
+                    new DocText(
+                        ")"),
+                ]);
+        }
+
+        return BuildChopped(
+            argumentDocs: RenderArguments(
+                argumentList.Arguments,
+                argumentList.OpenParenToken,
+                RenderAttributeArgument),
+            brackets: RoundBrackets,
+            closeLeading: CloseLeading(
+                argumentList.CloseParenToken),
+            linePrefix: "",
+            openParenTrailing: OpenParenTrailing(
+                argumentList.OpenParenToken),
+            separatorComments: SeparatorComments(
+                argumentList.Arguments));
+    }
+
+    private static Doc RenderAttributeArgument(
+        AttributeArgumentSyntax argument)
+        => RenderWithPrefix(
+            argument,
+            argument.Expression,
+            AttributeArgumentPrefix(
                 argument));
 
     private static DocConcat RenderWithPrefix(
@@ -273,152 +408,32 @@ internal static class ArgumentListVisitor
                 .IsValueAtom(
                     expression);
 
-    private static string ArgumentPrefix(
-        ArgumentSyntax argument)
+    private static string AttributeArgumentPrefix(
+        AttributeArgumentSyntax argument)
     {
-        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear. The C# syntax orders them
-        // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
-        // must concatenate in that order or the output stops parsing.
-        // `.Text` rather than `.ValueText` preserves a leading `@` escape for an
-        // identifier that collides with a C# keyword (e.g. a parameter named
-        // `@implicit`). The ref-kind keyword has no `@` form so either works there.
-        var nameColon
-            = argument
-                .NameColon is null
-                ? ""
-                : $"{argument
-                    .NameColon
-                    .Name
-                    .Identifier
-                    .Text}: ";
-
-        var refKind
-            = argument
-                .RefKindKeyword
-                .IsKind(
-                    SyntaxKind.None)
-                ? ""
-                : $"{argument
-                    .RefKindKeyword
-                    .ValueText} ";
-
-        return $"{nameColon}{refKind}";
-    }
-
-    private static Doc PrependPrecedingLabel(
-        Doc argumentDoc,
-        SyntaxToken precedingToken)
-    {
-        var doc
-            = CommentVisitor
-                .BuildInlineLabelFromTrailing(
-                    precedingToken);
-
-        if (doc is DocEmpty)
+        // Attribute args have either `NameColon` (positional named: `name: value`)
+        // or `NameEquals` (property/field: `Name = value`), but never both.
+        if (argument
+                .NameEquals is not null)
         {
-            return argumentDoc;
+            return $"{argument
+                .NameEquals
+                .Name
+                .Identifier
+                .Text} = ";
         }
 
-        return new DocConcat(
-            [
-                doc,
-                argumentDoc,
-            ]);
-    }
-
-    private static DocConcat BuildInlineArguments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments)
-    {
-        List<Doc> docList
-            = new(
-                arguments.Count * 2 + 1)
-            {
-                new DocText(
-                    "("),
-            };
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
+        if (argument
+                .NameColon is not null)
         {
-            if (index > 0)
-            {
-                docList
-                    .Add(
-                        new DocText(
-                            ", "));
-            }
-
-            docList
-                .Add(
-                    RenderArgument(
-                        arguments[index]));
+            return $"{argument
+                .NameColon
+                .Name
+                .Identifier
+                .Text}: ";
         }
 
-        docList
-            .Add(
-                new DocText(
-                    ")"));
-
-        return new DocConcat(
-            docList);
-    }
-
-    private static List<Doc> RenderArguments(
-        ArgumentListSyntax argumentList)
-        => RenderArguments(
-            argumentList.Arguments,
-            argumentList.OpenParenToken,
-            RenderArgument);
-
-    public static Doc Build(
-        AttributeArgumentListSyntax argumentList)
-    {
-        if (argumentList.Arguments.Count == 0)
-        {
-            return new DocText(
-                "()");
-        }
-
-        if (argumentList.Arguments.Count == 1)
-        {
-            // A single-argument attribute stays inline (#305 ruling,
-            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
-            // lines carried no information — the chop_always >= 1 rule keeps
-            // to attribute lists with 2+ arguments.
-            // The argument's own same-line comment goes before the `)`, which a `//` comment
-            // moves to the next line.
-            return new DocConcat(
-                [
-                    new DocText(
-                        $"({NormalizedText
-                            .SafeNormalizedText(
-                                argumentList
-                                    .Arguments[0])
-                            .Trim()}"),
-                    CommentVisitor
-                        .TrailingCommentsBeforeCloser(
-                            argumentList.Arguments[0].GetLastToken()),
-                    new DocText(
-                        ")"),
-                ]);
-        }
-
-        return BuildChopped(
-            argumentDocs: RenderArguments(
-                argumentList.Arguments,
-                argumentList.OpenParenToken,
-                RenderAttributeArgument),
-            brackets: RoundBrackets,
-            closeLeading: CloseLeading(
-                argumentList.CloseParenToken),
-            linePrefix: "",
-            openParenTrailing: OpenParenTrailing(
-                argumentList.OpenParenToken),
-            separatorComments: SeparatorComments(
-                argumentList.Arguments));
+        return "";
     }
 
     /// <summary>
@@ -662,6 +677,27 @@ internal static class ArgumentListVisitor
         return argumentDocs;
     }
 
+    private static Doc PrependPrecedingLabel(
+        Doc argumentDoc,
+        SyntaxToken precedingToken)
+    {
+        var doc
+            = CommentVisitor
+                .BuildInlineLabelFromTrailing(
+                    precedingToken);
+
+        if (doc is DocEmpty)
+        {
+            return argumentDoc;
+        }
+
+        return new DocConcat(
+            [
+                doc,
+                argumentDoc,
+            ]);
+    }
+
     // The token whose trailing trivia carries a same-line inline label for argument
     // `index`: the open paren for the first argument, otherwise the comma before it.
     private static SyntaxToken PrecedingToken<TNode>(
@@ -725,40 +761,4 @@ internal static class ArgumentListVisitor
 
         return comments;
     }
-
-    private static string AttributeArgumentPrefix(
-        AttributeArgumentSyntax argument)
-    {
-        // Attribute args have either `NameColon` (positional named: `name: value`)
-        // or `NameEquals` (property/field: `Name = value`), but never both.
-        if (argument
-                .NameEquals is not null)
-        {
-            return $"{argument
-                .NameEquals
-                .Name
-                .Identifier
-                .Text} = ";
-        }
-
-        if (argument
-                .NameColon is not null)
-        {
-            return $"{argument
-                .NameColon
-                .Name
-                .Identifier
-                .Text}: ";
-        }
-
-        return "";
-    }
-
-    private static Doc RenderAttributeArgument(
-        AttributeArgumentSyntax argument)
-        => RenderWithPrefix(
-            argument,
-            argument.Expression,
-            AttributeArgumentPrefix(
-                argument));
 }

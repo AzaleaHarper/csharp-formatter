@@ -21,6 +21,88 @@ public sealed class AttributeListSplitterRewriter
         where T : SyntaxNode
         => (T)new AttributeListSplitterRewriter().Visit(node)!;
 
+    // Single dispatch point for every attribute host. We pattern-match on
+    // MemberDeclarationSyntax (the abstract base shared by all member kinds —
+    // TypeDecl, MethodDecl, PropertyDecl, FieldDecl, CtorDecl, EventDecl,
+    // IndexerDecl, OperatorDecl, ConversionOperatorDecl, DestructorDecl,
+    // EnumDecl, EnumMemberDecl, DelegateDecl, GlobalStatement) which exposes
+    // both `AttributeLists` and a virtual `WithAttributeLists`. One branch
+    // here covers ~15 syntax kinds, so future Phase A tasks (Methods,
+    // Properties, Fields, Ctors, …) inherit splitter support without
+    // touching this file.
+    //
+    // TODO(@azalea): Hosts NOT covered by MemberDeclarationSyntax need their own
+    // arms when their visitors land:
+    //   * CompilationUnitSyntax (assembly attributes) — Task 22.
+    //   * ParameterSyntax (parameter attributes) — Task 6.
+    //   * TypeParameterSyntax (type-parameter attributes) — Task 20.
+    //   * AccessorDeclarationSyntax (accessor attributes) — Task 7.
+    public override SyntaxNode? Visit(
+        SyntaxNode? node)
+    {
+        if (IsMemberWithGroupedAttributes(out var member, node))
+        {
+            node
+                = SplitMember(
+                    member);
+        }
+
+        return base
+            .Visit(
+                node);
+    }
+
+    private static bool IsMemberWithGroupedAttributes(
+        [NotNullWhen(true)] out MemberDeclarationSyntax? member,
+        SyntaxNode? node)
+    {
+        if (node is MemberDeclarationSyntax candidate
+            && HasMultiAttributeList(candidate.AttributeLists))
+        {
+            member
+                = candidate;
+
+            return true;
+        }
+
+        member
+            = null;
+
+        return false;
+    }
+
+    private static bool HasMultiAttributeList(
+        SyntaxList<AttributeListSyntax> lists)
+        => lists
+            .Any(
+                static l =>
+                    l.Attributes.Count > 1);
+
+    private static MemberDeclarationSyntax SplitMember(
+        MemberDeclarationSyntax member)
+        => member
+            .WithAttributeLists(
+                SplitLists(
+                    member.AttributeLists));
+
+    private static SyntaxList<AttributeListSyntax> SplitLists(
+        SyntaxList<AttributeListSyntax> lists)
+    {
+        List<AttributeListSyntax> attributeListSyntaxList
+            = new();
+
+        foreach (var attributeList in lists)
+        {
+            AppendSplitList(
+                attributeList,
+                attributeListSyntaxList);
+        }
+
+        return SyntaxFactory
+            .List(
+                attributeListSyntaxList);
+    }
+
     /// <summary>
     /// Splits <c>[A, B, C]</c> into <c>[A]</c>, <c>[B]</c>, <c>[C]</c> keeping every comment
     /// once, in order (none dropped, none copied): the first list keeps the original
@@ -108,87 +190,5 @@ public sealed class AttributeListSplitterRewriter
                                                 SyntaxTriviaList.Empty)),
                             closeBracket));
         }
-    }
-
-    private static bool HasMultiAttributeList(
-        SyntaxList<AttributeListSyntax> lists)
-        => lists
-            .Any(
-                static l =>
-                    l.Attributes.Count > 1);
-
-    private static bool IsMemberWithGroupedAttributes(
-        [NotNullWhen(true)] out MemberDeclarationSyntax? member,
-        SyntaxNode? node)
-    {
-        if (node is MemberDeclarationSyntax candidate
-            && HasMultiAttributeList(candidate.AttributeLists))
-        {
-            member
-                = candidate;
-
-            return true;
-        }
-
-        member
-            = null;
-
-        return false;
-    }
-
-    private static SyntaxList<AttributeListSyntax> SplitLists(
-        SyntaxList<AttributeListSyntax> lists)
-    {
-        List<AttributeListSyntax> attributeListSyntaxList
-            = new();
-
-        foreach (var attributeList in lists)
-        {
-            AppendSplitList(
-                attributeList,
-                attributeListSyntaxList);
-        }
-
-        return SyntaxFactory
-            .List(
-                attributeListSyntaxList);
-    }
-
-    private static MemberDeclarationSyntax SplitMember(
-        MemberDeclarationSyntax member)
-        => member
-            .WithAttributeLists(
-                SplitLists(
-                    member.AttributeLists));
-
-    // Single dispatch point for every attribute host. We pattern-match on
-    // MemberDeclarationSyntax (the abstract base shared by all member kinds —
-    // TypeDecl, MethodDecl, PropertyDecl, FieldDecl, CtorDecl, EventDecl,
-    // IndexerDecl, OperatorDecl, ConversionOperatorDecl, DestructorDecl,
-    // EnumDecl, EnumMemberDecl, DelegateDecl, GlobalStatement) which exposes
-    // both `AttributeLists` and a virtual `WithAttributeLists`. One branch
-    // here covers ~15 syntax kinds, so future Phase A tasks (Methods,
-    // Properties, Fields, Ctors, …) inherit splitter support without
-    // touching this file.
-    //
-    // TODO(@azalea): Hosts NOT covered by MemberDeclarationSyntax need their own
-    // arms when their visitors land:
-    //   * CompilationUnitSyntax (assembly attributes) — Task 22.
-    //   * ParameterSyntax (parameter attributes) — Task 6.
-    //   * TypeParameterSyntax (type-parameter attributes) — Task 20.
-    //   * AccessorDeclarationSyntax (accessor attributes) — Task 7.
-    public override SyntaxNode? Visit(
-        SyntaxNode? node)
-    {
-        if (IsMemberWithGroupedAttributes(out var member, node))
-        {
-            node
-                = SplitMember(
-                    member);
-        }
-
-        return base
-            .Visit(
-                node);
     }
 }

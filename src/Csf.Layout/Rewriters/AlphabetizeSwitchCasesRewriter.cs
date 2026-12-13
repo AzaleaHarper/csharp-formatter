@@ -14,6 +14,26 @@ namespace Csf.Layout.Rewriters;
 public sealed class AlphabetizeSwitchCasesRewriter
     : CSharpSyntaxRewriter
 {
+    public override SyntaxNode? VisitSwitchExpression(
+        SwitchExpressionSyntax node)
+    {
+        node
+            = (SwitchExpressionSyntax)base
+                .VisitSwitchExpression(
+                    node)!;
+
+        return CanReorderArms(
+            node.Arms)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
+            ? node
+                .WithArms(
+                    SortArms(
+                        node.Arms))
+            : node;
+    }
+
     private static bool CanReorderArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
         => arms.Count >= 2
@@ -31,64 +51,6 @@ public sealed class AlphabetizeSwitchCasesRewriter
                             DiscardPatternSyntax => true,
                             _ => false,
                         });
-
-    // A bare name may be a type, and a base type sorted ahead of its subtype subsumes it (CS8510).
-    private static bool IsOrderIndependent(
-        ExpressionSyntax constant)
-        => constant is not SimpleNameSyntax;
-
-    private static bool CanReorderSections(
-        SyntaxList<SwitchSectionSyntax> sections)
-    {
-        if (sections.Count < 2)
-        {
-            return false;
-        }
-
-        return sections
-            .All(
-                section =>
-                    section
-                        .Labels
-                        .All(
-                            label =>
-                                label is DefaultSwitchLabelSyntax
-                                || label is CaseSwitchLabelSyntax caseLabel
-                                    && IsOrderIndependent(
-                                        caseLabel.Value))
-                    && !HasGotoCaseOrDefault(
-                        section));
-    }
-
-    private static bool HasGotoCaseOrDefault(
-        SwitchSectionSyntax section)
-        => section
-            .DescendantNodes()
-            .OfType<GotoStatementSyntax>()
-            .Any(
-                gotoStatement =>
-                    !gotoStatement
-                        .CaseOrDefaultKeyword
-                        .IsKind(
-                            SyntaxKind.None));
-
-    private static bool GroupContainsDefault(
-        IEnumerable<SwitchSectionSyntax> group)
-        => group
-            .Any(
-                section =>
-                    section
-                        .Labels
-                        .Any(label => label is DefaultSwitchLabelSyntax));
-
-    private static string SectionSortKey(
-        SwitchSectionSyntax section)
-        => section
-            .Labels[0] is CaseSwitchLabelSyntax caseLabel
-            ? caseLabel
-                .Value
-                .ToString()
-            : string.Empty;
 
     private static SeparatedSyntaxList<SwitchExpressionArmSyntax> SortArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
@@ -131,6 +93,68 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .SeparatedList<SwitchExpressionArmSyntax>(
                 rebuilt);
     }
+
+    public override SyntaxNode? VisitSwitchStatement(
+        SwitchStatementSyntax node)
+    {
+        node
+            = (SwitchStatementSyntax)base
+                .VisitSwitchStatement(
+                    node)!;
+
+        return CanReorderSections(
+            node.Sections)
+            && !ConditionalDirectives
+                .Spans(
+                    node)
+            ? node
+                .WithSections(
+                    SyntaxFactory
+                        .List(
+                            SortSections(
+                                node.Sections)))
+            : node;
+    }
+
+    private static bool CanReorderSections(
+        SyntaxList<SwitchSectionSyntax> sections)
+    {
+        if (sections.Count < 2)
+        {
+            return false;
+        }
+
+        return sections
+            .All(
+                section =>
+                    section
+                        .Labels
+                        .All(
+                            label =>
+                                label is DefaultSwitchLabelSyntax
+                                || label is CaseSwitchLabelSyntax caseLabel
+                                    && IsOrderIndependent(
+                                        caseLabel.Value))
+                    && !HasGotoCaseOrDefault(
+                        section));
+    }
+
+    // A bare name may be a type, and a base type sorted ahead of its subtype subsumes it (CS8510).
+    private static bool IsOrderIndependent(
+        ExpressionSyntax constant)
+        => constant is not SimpleNameSyntax;
+
+    private static bool HasGotoCaseOrDefault(
+        SwitchSectionSyntax section)
+        => section
+            .DescendantNodes()
+            .OfType<GotoStatementSyntax>()
+            .Any(
+                gotoStatement =>
+                    !gotoStatement
+                        .CaseOrDefaultKeyword
+                        .IsKind(
+                            SyntaxKind.None));
 
     private static List<SwitchSectionSyntax> SortSections(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -177,45 +201,21 @@ public sealed class AlphabetizeSwitchCasesRewriter
             .ToList();
     }
 
-    public override SyntaxNode? VisitSwitchExpression(
-        SwitchExpressionSyntax node)
-    {
-        node
-            = (SwitchExpressionSyntax)base
-                .VisitSwitchExpression(
-                    node)!;
+    private static bool GroupContainsDefault(
+        IEnumerable<SwitchSectionSyntax> group)
+        => group
+            .Any(
+                section =>
+                    section
+                        .Labels
+                        .Any(label => label is DefaultSwitchLabelSyntax));
 
-        return CanReorderArms(
-            node.Arms)
-            && !ConditionalDirectives
-                .Spans(
-                    node)
-            ? node
-                .WithArms(
-                    SortArms(
-                        node.Arms))
-            : node;
-    }
-
-    public override SyntaxNode? VisitSwitchStatement(
-        SwitchStatementSyntax node)
-    {
-        node
-            = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(
-                    node)!;
-
-        return CanReorderSections(
-            node.Sections)
-            && !ConditionalDirectives
-                .Spans(
-                    node)
-            ? node
-                .WithSections(
-                    SyntaxFactory
-                        .List(
-                            SortSections(
-                                node.Sections)))
-            : node;
-    }
+    private static string SectionSortKey(
+        SwitchSectionSyntax section)
+        => section
+            .Labels[0] is CaseSwitchLabelSyntax caseLabel
+            ? caseLabel
+                .Value
+                .ToString()
+            : string.Empty;
 }

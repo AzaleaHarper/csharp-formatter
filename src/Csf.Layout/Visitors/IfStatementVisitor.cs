@@ -58,15 +58,6 @@ internal static class IfStatementVisitor
                         @if.Condition)
             ]);
 
-    private static Doc BuildBody(
-        StatementSyntax body)
-        // Allman: hard line, then `{ ... }` with body at +1 indent. BlockVisitor.Build
-        // already emits the leading hard line. A bare body survives only when it
-        // straddles a conditional directive (EmbeddedStatementDoc renders it bare).
-        => EmbeddedStatementDoc
-            .Build(
-                body);
-
     private static void AppendElseClause(
         List<Doc> docList,
         IfStatementSyntax @if)
@@ -133,4 +124,13 @@ internal static class IfStatementVisitor
                     @else.Statement),
             ]);
     }
+
+    private static Doc BuildBody(
+        StatementSyntax body)
+        // Allman: hard line, then `{ ... }` with body at +1 indent. BlockVisitor.Build
+        // already emits the leading hard line. A bare body survives only when it
+        // straddles a conditional directive (EmbeddedStatementDoc renders it bare).
+        => EmbeddedStatementDoc
+            .Build(
+                body);
 }

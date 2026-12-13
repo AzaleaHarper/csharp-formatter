@@ -36,14 +36,6 @@ public class SwitchStatementVisitorTests
                     "public class C { public void M() { switch (x) { case 1 when b && c: { D(); break; } } } }"));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     // Her ruling 2026-12-13: a case label too long for its line breaks before `when`.
     [Fact]
     public void A_Case_Label_Too_Long_For_Its_Line_Puts_When_On_The_Next_Line()
@@ -180,4 +172,12 @@ public class SwitchStatementVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

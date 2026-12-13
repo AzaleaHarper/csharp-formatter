@@ -31,14 +31,6 @@ public class AttributeVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Multiple_Attributes_In_One_Bracket_Pair_Split_To_Separate_Lines()
     {
@@ -106,4 +98,12 @@ public class AttributeVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

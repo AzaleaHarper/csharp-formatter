@@ -42,28 +42,6 @@ public sealed class ConcatToInterpolationRewriterTests
                         80));
     }
 
-    private static string Rewrite(
-        string source,
-        ConcatMergeLedger? ledger = null)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new ConcatToInterpolationRewriter(
-            semanticModel,
-            ledger)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void An_Exclusion_Holds_However_The_Operand_Was_Laid_Out()
     {
@@ -480,5 +458,27 @@ public sealed class ConcatToInterpolationRewriterTests
             .Contains(
                 "$\"a{x}b\"",
                 output);
+    }
+
+    private static string Rewrite(
+        string source,
+        ConcatMergeLedger? ledger = null)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new ConcatToInterpolationRewriter(
+            semanticModel,
+            ledger)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

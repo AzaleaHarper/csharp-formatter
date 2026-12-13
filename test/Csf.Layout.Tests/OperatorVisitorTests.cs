@@ -28,14 +28,6 @@ public class OperatorVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Conversion_Operator_With_Attribute_Renders_Attribute_On_Line_Above()
     {
@@ -117,4 +109,12 @@ public class OperatorVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

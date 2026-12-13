@@ -76,24 +76,6 @@ public class FormatRunnerCacheTests
         }
     }
 
-    private static string NewRepoDir()
-    {
-        var dir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        dir,
-                        ".git"));
-
-        return dir;
-    }
-
     [Fact]
     public async Task A_File_With_A_Todo_Marker_Bypasses_The_Cache()
     {
@@ -206,5 +188,23 @@ public class FormatRunnerCacheTests
                     repo,
                     recursive: true);
         }
+    }
+
+    private static string NewRepoDir()
+    {
+        var dir
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-runner-cache-" + Guid.NewGuid().ToString("N"));
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
+
+        return dir;
     }
 }

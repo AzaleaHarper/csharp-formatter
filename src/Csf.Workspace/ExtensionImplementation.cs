@@ -40,14 +40,6 @@ internal static class ExtensionImplementation
                             method.OriginalDefinition));
     }
 
-    /// <summary>
-    /// The declared member's permutation widened for its implementation, whose leading
-    /// parameter is the receiver.
-    /// </summary>
-    public static int[] ReceiverFirst(
-        int[] permutation)
-        => [0, ..permutation.Select(newIndex => newIndex + 1)];
-
     private static IEnumerable<IMethodSymbol> MethodsOf(
         ISymbol member)
         => member switch
@@ -66,4 +58,12 @@ internal static class ExtensionImplementation
                     .OfType<IMethodSymbol>(),
             _ => [],
         };
+
+    /// <summary>
+    /// The declared member's permutation widened for its implementation, whose leading
+    /// parameter is the receiver.
+    /// </summary>
+    public static int[] ReceiverFirst(
+        int[] permutation)
+        => [0, ..permutation.Select(newIndex => newIndex + 1)];
 }

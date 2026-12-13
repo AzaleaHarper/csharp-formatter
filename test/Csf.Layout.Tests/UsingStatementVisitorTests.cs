@@ -34,14 +34,6 @@ public class UsingStatementVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
     {
@@ -122,4 +114,12 @@ public class UsingStatementVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

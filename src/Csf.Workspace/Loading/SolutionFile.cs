@@ -80,36 +80,6 @@ public static partial class SolutionFile
         return projectPaths;
     }
 
-    // Parameters alphabetized: projectPaths, relativePath, solutionDirectory.
-    private static void AddIfCsproj(
-        List<string> projectPaths,
-        string relativePath,
-        string solutionDirectory)
-    {
-        if (!relativePath
-            .EndsWith(
-                ".csproj",
-                StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        var nativeRelativePath
-            = relativePath
-                .Replace(
-                    '\\',
-                    Path.DirectorySeparatorChar);
-
-        projectPaths
-            .Add(
-                Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                solutionDirectory,
-                                nativeRelativePath)));
-    }
-
     // The classic `.sln`: a flat line list, one `Project(...)` line per project.
     private static List<string> SlnProjectPaths(
         string directory,
@@ -142,4 +112,34 @@ public static partial class SolutionFile
         """^Project\("\{[^}]*\}"\)\s*=\s*"[^"]*",\s*"([^"]+)",""",
         RegexOptions.Multiline)]
     private static partial Regex ProjectLineRegex();
+
+    // Parameters alphabetized: projectPaths, relativePath, solutionDirectory.
+    private static void AddIfCsproj(
+        List<string> projectPaths,
+        string relativePath,
+        string solutionDirectory)
+    {
+        if (!relativePath
+            .EndsWith(
+                ".csproj",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var nativeRelativePath
+            = relativePath
+                .Replace(
+                    '\\',
+                    Path.DirectorySeparatorChar);
+
+        projectPaths
+            .Add(
+                Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                solutionDirectory,
+                                nativeRelativePath)));
+    }
 }

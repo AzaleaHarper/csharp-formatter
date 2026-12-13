@@ -122,90 +122,6 @@ public sealed class GeneratedSourceTreesTests
         }
     }
 
-    // Mirrors ProjectLoaderTests.WriteRestoredProject: writes a project plus a minimal
-    // non-stale obj/project.assets.json so the loader treats it as already restored.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        string projectName,
-        string projectXml)
-    {
-        var projectPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    $"{projectName}.csproj");
-
-        File
-            .WriteAllText(
-                projectPath,
-                projectXml);
-
-        var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj"));
-
-        var assetsPath
-            = Path
-                .Combine(
-                    directoryInfo.FullName,
-                    "project.assets.json");
-
-        File
-            .WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
-    }
-
-    // Writes a generated source file at the SDK's EmitCompilerGeneratedFiles layout:
-    // obj/<config>/<tfm>/generated/<generatorAssembly>/<generatorAssembly>/<hintName>.
-    // The doubled generator segment mirrors the real SDK layout
-    // (generated/<gen-asm>/<gen-type>/<hint>.cs); the test only needs the file to live
-    // under a generated/ directory two-or-more levels below the <tfm> directory. `config`
-    // and `tfm` default to Debug/net9.0 so single-config callers stay terse, and are
-    // overridable to cover the dual-config (Debug+Release) and multi-TFM cases.
-    private static void WriteGeneratedSourceFile(
-        string generatorAssembly,
-        string hintName,
-        string projectDirectory,
-        string source,
-        string config = "Debug",
-        string tfm = "net9.0")
-    {
-        var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj",
-                            config,
-                            tfm,
-                            "generated",
-                            generatorAssembly,
-                            generatorAssembly));
-
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directoryInfo.FullName,
-                        hintName),
-                source);
-    }
-
     // Pins I-1: a dual-config build leaves the SAME generated hint under both
     // obj/Debug/<tfm>/generated/** and obj/Release/<tfm>/generated/**. The loader must
     // pick ONE config (Debug) and add the generated type's tree exactly once — adding
@@ -539,6 +455,90 @@ public sealed class GeneratedSourceTreesTests
                 .Delete(
                     recursive: true);
         }
+    }
+
+    // Mirrors ProjectLoaderTests.WriteRestoredProject: writes a project plus a minimal
+    // non-stale obj/project.assets.json so the loader treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    $"{projectName}.csproj");
+
+        File
+            .WriteAllText(
+                projectPath,
+                projectXml);
+
+        var directoryInfo
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
+
+        var assetsPath
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
+
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+    }
+
+    // Writes a generated source file at the SDK's EmitCompilerGeneratedFiles layout:
+    // obj/<config>/<tfm>/generated/<generatorAssembly>/<generatorAssembly>/<hintName>.
+    // The doubled generator segment mirrors the real SDK layout
+    // (generated/<gen-asm>/<gen-type>/<hint>.cs); the test only needs the file to live
+    // under a generated/ directory two-or-more levels below the <tfm> directory. `config`
+    // and `tfm` default to Debug/net9.0 so single-config callers stay terse, and are
+    // overridable to cover the dual-config (Debug+Release) and multi-TFM cases.
+    private static void WriteGeneratedSourceFile(
+        string generatorAssembly,
+        string hintName,
+        string projectDirectory,
+        string source,
+        string config = "Debug",
+        string tfm = "net9.0")
+    {
+        var directoryInfo
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj",
+                            config,
+                            tfm,
+                            "generated",
+                            generatorAssembly,
+                            generatorAssembly));
+
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        hintName),
+                source);
     }
 
     // Asserts the per-TFM compilation named by `expectedTfmSegment` carries a generated

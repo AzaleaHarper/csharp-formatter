@@ -47,14 +47,6 @@ public sealed class GoldenIdempotencyTests
                 formatted);
     }
 
-    private static string StripBom(
-        string s)
-        => s
-            .StartsWith(
-                '﻿')
-            ? s[1..]
-            : s;
-
     /// <summary>
     /// Formats <paramref name="source"/> through the same path <see cref="GoldenTestRunner"/>
     /// uses — whole-set parameter / member reorder pre-pass, then the per-file pipeline
@@ -141,4 +133,12 @@ public sealed class GoldenIdempotencyTests
                 .Source
             : null;
     }
+
+    private static string StripBom(
+        string s)
+        => s
+            .StartsWith(
+                '﻿')
+            ? s[1..]
+            : s;
 }

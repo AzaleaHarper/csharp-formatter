@@ -28,16 +28,6 @@ public class LambdaVisitorTests
                     """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
     }
 
-    private string Render(
-        string lambda)
-        => _renderer
-            .Render(
-                LambdaVisitor
-                    .Build(
-                        (LambdaExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                lambda)));
-
     [Fact]
     public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
         => Assert
@@ -413,6 +403,16 @@ public class LambdaVisitorTests
                 expected,
                 Render(
                     lambda));
+
+    private string Render(
+        string lambda)
+        => _renderer
+            .Render(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                lambda)));
 
     [Fact]
     public void Two_Operator_Binary_Body_Chops_Per_Operand()

@@ -46,27 +46,6 @@ public class TypeArgumentListDocTests
                     """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowName>>()"""));
     }
 
-    private string Render(
-        string invocation)
-    {
-        var syntax
-            = (InvocationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    invocation);
-
-        return _renderer
-            .Render(
-                new DocConcat(
-                    [
-                        TypeReferenceVisitor
-                            .Build(
-                                (TypeSyntax)syntax
-                                    .Expression),
-                        new DocText(
-                            "()"),
-                    ]));
-    }
-
     [Fact]
     public void A_List_Of_One_Type_Stays_On_Its_Line_However_Long()
     {
@@ -112,6 +91,27 @@ public class TypeArgumentListDocTests
                 "Resolve<\n    Outer<\n        IAccessGroupAssociationRepository,\n        AccessGroupAssociationRowWithALongName>,\n    Row>()",
                 Render(
                     """Resolve<Outer<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>, Row>()"""));
+    }
+
+    private string Render(
+        string invocation)
+    {
+        var syntax
+            = (InvocationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    invocation);
+
+        return _renderer
+            .Render(
+                new DocConcat(
+                    [
+                        TypeReferenceVisitor
+                            .Build(
+                                (TypeSyntax)syntax
+                                    .Expression),
+                        new DocText(
+                            "()"),
+                    ]));
     }
 
     [Theory]

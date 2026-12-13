@@ -24,21 +24,6 @@ public sealed class RedundantEmptyStatementRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new RedundantEmptyStatementRewriter()
-            .Visit(
-                syntaxNode)
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_A_Commented_Semicolon_After_A_Body()
         => Assert
@@ -143,4 +128,19 @@ public sealed class RedundantEmptyStatementRewriterTests
                 "};",
                 Rewrite(
                     declaration));
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxNode
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new RedundantEmptyStatementRewriter()
+            .Visit(
+                syntaxNode)
+            .ToFullString();
+    }
 }

@@ -108,32 +108,6 @@ internal static class TupleExpressionVisitor
             docList);
     }
 
-    private static Doc[] SeparatorComments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments)
-    {
-        // A `// note` stranded between a tuple element's `,` and the next element
-        // (`_, // StepLifetime`) is parked on the separator comma's trailing trivia.
-        var comments
-            = new Doc[arguments.Count];
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
-        {
-            comments[index]
-                = index < arguments.SeparatorCount
-                    ? CommentVisitor
-                        .BuildTrailing(
-                            arguments
-                                .GetSeparator(
-                                    index))
-                    : DocEmpty.Instance;
-        }
-
-        return comments;
-    }
-
     private static Doc BuildArgument(
         ArgumentSyntax argument)
     {
@@ -166,5 +140,31 @@ internal static class TupleExpressionVisitor
                     prefix),
                 doc
             ]);
+    }
+
+    private static Doc[] SeparatorComments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        // A `// note` stranded between a tuple element's `,` and the next element
+        // (`_, // StepLifetime`) is parked on the separator comma's trailing trivia.
+        var comments
+            = new Doc[arguments.Count];
+
+        for (
+            var index = 0;
+            index < arguments.Count;
+            index++)
+        {
+            comments[index]
+                = index < arguments.SeparatorCount
+                    ? CommentVisitor
+                        .BuildTrailing(
+                            arguments
+                                .GetSeparator(
+                                    index))
+                    : DocEmpty.Instance;
+        }
+
+        return comments;
     }
 }

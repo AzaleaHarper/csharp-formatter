@@ -23,15 +23,186 @@ namespace Csf.Layout.Rewriters;
 public sealed class SplitVariableDeclarationRewriter
     : CSharpSyntaxRewriter
 {
-    private static bool IsMultiVariable(
-        VariableDeclarationSyntax declaration)
-        => declaration.Variables.Count > 1;
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
+
+        return node
+            .WithStatements(
+                SplitStatements(
+                    node.Statements));
+    }
+
+    public override SyntaxNode? VisitClassDeclaration(
+        ClassDeclarationSyntax node)
+    {
+        node
+            = (ClassDeclarationSyntax)base
+                .VisitClassDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
+
+    public override SyntaxNode? VisitInterfaceDeclaration(
+        InterfaceDeclarationSyntax node)
+    {
+        node
+            = (InterfaceDeclarationSyntax)base
+                .VisitInterfaceDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
+
+    public override SyntaxNode? VisitRecordDeclaration(
+        RecordDeclarationSyntax node)
+    {
+        node
+            = (RecordDeclarationSyntax)base
+                .VisitRecordDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
+
+    public override SyntaxNode? VisitStructDeclaration(
+        StructDeclarationSyntax node)
+    {
+        node
+            = (StructDeclarationSyntax)base
+                .VisitStructDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
+
+    public override SyntaxNode? VisitSwitchSection(
+        SwitchSectionSyntax node)
+    {
+        node
+            = (SwitchSectionSyntax)base
+                .VisitSwitchSection(
+                    node)!;
+
+        return node
+            .WithStatements(
+                SplitStatements(
+                    node.Statements));
+    }
+
+    private static SyntaxList<StatementSyntax> SplitStatements(
+        SyntaxList<StatementSyntax> statements)
+    {
+        if (!statements
+            .Any(
+                IsMultiVariableLocal))
+        {
+            return statements;
+        }
+
+        List<StatementSyntax> result
+            = new(
+                statements.Count);
+
+        foreach (StatementSyntax statement in statements)
+        {
+            result
+                .AddRange(
+                    SplitStatement(
+                        statement));
+        }
+
+        return SyntaxFactory
+            .List(
+                result);
+    }
 
     private static bool IsMultiVariableLocal(
         StatementSyntax statement)
         => statement is LocalDeclarationStatementSyntax local
             && IsMultiVariable(
                 local.Declaration);
+
+    private static IEnumerable<StatementSyntax> SplitStatement(
+        StatementSyntax statement)
+    {
+        if (statement is not LocalDeclarationStatementSyntax local
+            || !IsMultiVariable(local.Declaration))
+        {
+            return [
+                statement
+            ];
+        }
+
+        return SplitKeepingComments(
+            static local => local.Declaration,
+            local,
+            static (local, declaration, semicolon) =>
+                local
+                    .WithDeclaration(
+                        declaration)
+                    .WithSemicolonToken(
+                        semicolon),
+            static local => local.SemicolonToken);
+    }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        node
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                SplitMembers(
+                    node.Members));
+    }
+
+    private static SyntaxList<MemberDeclarationSyntax> SplitMembers(
+        SyntaxList<MemberDeclarationSyntax> members)
+    {
+        if (!members
+            .Any(
+                IsMultiVariableMember))
+        {
+            return members;
+        }
+
+        List<MemberDeclarationSyntax> result
+            = new(
+                members.Count);
+
+        foreach (MemberDeclarationSyntax member in members)
+        {
+            result
+                .AddRange(
+                    SplitMember(
+                        member));
+        }
+
+        return SyntaxFactory
+            .List(
+                result);
+    }
 
     private static bool IsMultiVariableMember(
         MemberDeclarationSyntax member)
@@ -43,6 +214,42 @@ public sealed class SplitVariableDeclarationRewriter
                 eventField.Declaration),
             _ => false,
         };
+
+    private static IEnumerable<MemberDeclarationSyntax> SplitMember(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field
+                when IsMultiVariable(field.Declaration) => SplitKeepingComments(
+                    static field => field.Declaration,
+                    field,
+                    static (field, declaration, semicolon) =>
+                        field
+                            .WithDeclaration(
+                                declaration)
+                            .WithSemicolonToken(
+                                semicolon),
+                    static field => field.SemicolonToken),
+            EventFieldDeclarationSyntax eventField
+                when IsMultiVariable(eventField.Declaration) =>
+                    SplitKeepingComments(
+                        static eventField => eventField.Declaration,
+                        eventField,
+                        static (eventField, declaration, semicolon) =>
+                            eventField
+                                .WithDeclaration(
+                                    declaration)
+                                .WithSemicolonToken(
+                                    semicolon),
+                        static eventField => eventField.SemicolonToken),
+            _ => [
+                member
+            ],
+        };
+
+    private static bool IsMultiVariable(
+        VariableDeclarationSyntax declaration)
+        => declaration.Variables.Count > 1;
 
     /// <summary>
     /// One declaration per variable, each comment kept once and in order (none dropped,
@@ -151,212 +358,5 @@ public sealed class SplitVariableDeclarationRewriter
 
             yield return piece;
         }
-    }
-
-    private static IEnumerable<MemberDeclarationSyntax> SplitMember(
-        MemberDeclarationSyntax member)
-        => member switch
-        {
-            FieldDeclarationSyntax field
-                when IsMultiVariable(field.Declaration) => SplitKeepingComments(
-                    static field => field.Declaration,
-                    field,
-                    static (field, declaration, semicolon) =>
-                        field
-                            .WithDeclaration(
-                                declaration)
-                            .WithSemicolonToken(
-                                semicolon),
-                    static field => field.SemicolonToken),
-            EventFieldDeclarationSyntax eventField
-                when IsMultiVariable(eventField.Declaration) =>
-                    SplitKeepingComments(
-                        static eventField => eventField.Declaration,
-                        eventField,
-                        static (eventField, declaration, semicolon) =>
-                            eventField
-                                .WithDeclaration(
-                                    declaration)
-                                .WithSemicolonToken(
-                                    semicolon),
-                        static eventField => eventField.SemicolonToken),
-            _ => [
-                member
-            ],
-        };
-
-    private static SyntaxList<MemberDeclarationSyntax> SplitMembers(
-        SyntaxList<MemberDeclarationSyntax> members)
-    {
-        if (!members
-            .Any(
-                IsMultiVariableMember))
-        {
-            return members;
-        }
-
-        List<MemberDeclarationSyntax> result
-            = new(
-                members.Count);
-
-        foreach (MemberDeclarationSyntax member in members)
-        {
-            result
-                .AddRange(
-                    SplitMember(
-                        member));
-        }
-
-        return SyntaxFactory
-            .List(
-                result);
-    }
-
-    private static IEnumerable<StatementSyntax> SplitStatement(
-        StatementSyntax statement)
-    {
-        if (statement is not LocalDeclarationStatementSyntax local
-            || !IsMultiVariable(local.Declaration))
-        {
-            return [
-                statement
-            ];
-        }
-
-        return SplitKeepingComments(
-            static local => local.Declaration,
-            local,
-            static (local, declaration, semicolon) =>
-                local
-                    .WithDeclaration(
-                        declaration)
-                    .WithSemicolonToken(
-                        semicolon),
-            static local => local.SemicolonToken);
-    }
-
-    private static SyntaxList<StatementSyntax> SplitStatements(
-        SyntaxList<StatementSyntax> statements)
-    {
-        if (!statements
-            .Any(
-                IsMultiVariableLocal))
-        {
-            return statements;
-        }
-
-        List<StatementSyntax> result
-            = new(
-                statements.Count);
-
-        foreach (StatementSyntax statement in statements)
-        {
-            result
-                .AddRange(
-                    SplitStatement(
-                        statement));
-        }
-
-        return SyntaxFactory
-            .List(
-                result);
-    }
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        node
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        return node
-            .WithStatements(
-                SplitStatements(
-                    node.Statements));
-    }
-
-    public override SyntaxNode? VisitClassDeclaration(
-        ClassDeclarationSyntax node)
-    {
-        node
-            = (ClassDeclarationSyntax)base
-                .VisitClassDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                SplitMembers(
-                    node.Members));
-    }
-
-    public override SyntaxNode? VisitInterfaceDeclaration(
-        InterfaceDeclarationSyntax node)
-    {
-        node
-            = (InterfaceDeclarationSyntax)base
-                .VisitInterfaceDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                SplitMembers(
-                    node.Members));
-    }
-
-    public override SyntaxNode? VisitRecordDeclaration(
-        RecordDeclarationSyntax node)
-    {
-        node
-            = (RecordDeclarationSyntax)base
-                .VisitRecordDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                SplitMembers(
-                    node.Members));
-    }
-
-    public override SyntaxNode? VisitStructDeclaration(
-        StructDeclarationSyntax node)
-    {
-        node
-            = (StructDeclarationSyntax)base
-                .VisitStructDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                SplitMembers(
-                    node.Members));
-    }
-
-    public override SyntaxNode? VisitSwitchSection(
-        SwitchSectionSyntax node)
-    {
-        node
-            = (SwitchSectionSyntax)base
-                .VisitSwitchSection(
-                    node)!;
-
-        return node
-            .WithStatements(
-                SplitStatements(
-                    node.Statements));
-    }
-
-    public override SyntaxNode? VisitUnionDeclaration(
-        UnionDeclarationSyntax node)
-    {
-        node
-            = (UnionDeclarationSyntax)base
-                .VisitUnionDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                SplitMembers(
-                    node.Members));
     }
 }

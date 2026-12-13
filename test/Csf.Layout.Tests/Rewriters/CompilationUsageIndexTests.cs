@@ -42,80 +42,6 @@ public sealed class CompilationUsageIndexTests
                             type)));
     }
 
-    private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForType(
-        string source,
-        string typeName)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source,
-                    options: DocCommentParseOptions());
-
-        var cSharpCompilation
-            = CompilationOf(
-                syntaxTree);
-
-        return (
-            CompilationUsageIndex
-                .ForCompilation(
-                    cSharpCompilation),
-            TypeNamedIn(
-                cSharpCompilation,
-                syntaxTree,
-                typeName));
-    }
-
-    // A cref like <see cref="M"/> is only bound when doc comments are parsed; the default parse
-    // options strip them. This turns doc-comment parsing on so the cref test is real.
-    private static CSharpParseOptions DocCommentParseOptions()
-        => new CSharpParseOptions()
-            .WithDocumentationMode(
-                DocumentationMode.Parse);
-
-    private static CSharpCompilation CompilationOf(
-        params SyntaxTree[] syntaxTrees)
-        => CSharpCompilation
-            .Create(
-                assemblyName: "UsageIndexProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference
-                        .CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
-                ],
-                syntaxTrees: syntaxTrees);
-
-    private static INamedTypeSymbol TypeNamedIn(
-        CSharpCompilation compilation,
-        SyntaxTree syntaxTree,
-        string typeName)
-        => syntaxTree
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<TypeDeclarationSyntax>()
-            .Select(
-                declaration =>
-                    compilation
-                        .GetSemanticModel(
-                            syntaxTree)
-                        .GetDeclaredSymbol(
-                            declaration))
-            .OfType<INamedTypeSymbol>()
-            .First(symbol => symbol.Name == typeName);
-
-    private static IMethodSymbol MethodNamed(
-        string name,
-        INamedTypeSymbol type)
-        => type
-            .GetMembers(
-                name)
-            .OfType<IMethodSymbol>()
-            .Single();
-
     [Fact]
     public void A_Method_Called_Only_From_A_Live_Partial_Method_Implementation_Body_Is_Live()
     {
@@ -346,30 +272,14 @@ public sealed class CompilationUsageIndexTests
                 typeName));
     }
 
-    private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
-        string declaringSource,
-        string otherSource)
-    {
-        var declaringTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    declaringSource,
-                    options: DocCommentParseOptions(),
-                    path: "/proj/C.cs");
-
-        var otherTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    otherSource,
-                    options: DocCommentParseOptions(),
-                    path: "/proj/obj/generated/C.g.cs");
-
-        return (
-            CompilationOf(
-                declaringTree,
-                otherTree),
-            declaringTree);
-    }
+    private static IMethodSymbol MethodNamed(
+        string name,
+        INamedTypeSymbol type)
+        => type
+            .GetMembers(
+                name)
+            .OfType<IMethodSymbol>()
+            .Single();
 
     [Fact]
     public void Only_The_Unused_Overload_Is_Dead()
@@ -401,6 +311,48 @@ public sealed class CompilationUsageIndexTests
                             "String",
                             type)));
     }
+
+    private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForType(
+        string source,
+        string typeName)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    options: DocCommentParseOptions());
+
+        var cSharpCompilation
+            = CompilationOf(
+                syntaxTree);
+
+        return (
+            CompilationUsageIndex
+                .ForCompilation(
+                    cSharpCompilation),
+            TypeNamedIn(
+                cSharpCompilation,
+                syntaxTree,
+                typeName));
+    }
+
+    private static INamedTypeSymbol TypeNamedIn(
+        CSharpCompilation compilation,
+        SyntaxTree syntaxTree,
+        string typeName)
+        => syntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<TypeDeclarationSyntax>()
+            .Select(
+                declaration =>
+                    compilation
+                        .GetSemanticModel(
+                            syntaxTree)
+                        .GetDeclaredSymbol(
+                            declaration))
+            .OfType<INamedTypeSymbol>()
+            .First(symbol => symbol.Name == typeName);
 
     private static IMethodSymbol OverloadWithParameterType(
         string name,
@@ -435,4 +387,52 @@ public sealed class CompilationUsageIndexTests
                     .ForCompilation(
                         compilation));
     }
+
+    private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
+        string declaringSource,
+        string otherSource)
+    {
+        var declaringTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    declaringSource,
+                    options: DocCommentParseOptions(),
+                    path: "/proj/C.cs");
+
+        var otherTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    otherSource,
+                    options: DocCommentParseOptions(),
+                    path: "/proj/obj/generated/C.g.cs");
+
+        return (
+            CompilationOf(
+                declaringTree,
+                otherTree),
+            declaringTree);
+    }
+
+    // A cref like <see cref="M"/> is only bound when doc comments are parsed; the default parse
+    // options strip them. This turns doc-comment parsing on so the cref test is real.
+    private static CSharpParseOptions DocCommentParseOptions()
+        => new CSharpParseOptions()
+            .WithDocumentationMode(
+                DocumentationMode.Parse);
+
+    private static CSharpCompilation CompilationOf(
+        params SyntaxTree[] syntaxTrees)
+        => CSharpCompilation
+            .Create(
+                assemblyName: "UsageIndexProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                ],
+                syntaxTrees: syntaxTrees);
 }

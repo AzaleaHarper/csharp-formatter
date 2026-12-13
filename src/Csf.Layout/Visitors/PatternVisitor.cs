@@ -129,14 +129,6 @@ internal static class PatternVisitor
             ]);
     }
 
-    private static DocText BuildInline(
-        SyntaxNode pattern)
-        => new DocText(
-            NormalizedText
-                .SafeNormalizedText(
-                    pattern)
-                .Trim());
-
     private static Doc BuildList(
         ListPatternSyntax list)
     {
@@ -332,6 +324,14 @@ internal static class PatternVisitor
         return $"{typeText}{positionalText}";
     }
 
+    private static DocText BuildInline(
+        SyntaxNode pattern)
+        => new DocText(
+            NormalizedText
+                .SafeNormalizedText(
+                    pattern)
+                .Trim());
+
     /// <summary>
     /// A positional pattern too long for its line (<c>(Kind.A, Reason.B, false)</c>, a
     /// switch arm's tuple) chops as a tuple expression or an argument list does: the
@@ -406,66 +406,6 @@ internal static class PatternVisitor
             ]);
     }
 
-    private static Doc BuildSubpattern(
-        SubpatternSyntax subpattern)
-    {
-        // `name: pattern` (most common) or just `pattern` (rare positional sub-form).
-        // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
-        // identifier form `X: true` uses NameColon. Both render the same: text
-        // before `:` from NormalizeWhitespace, then space, then recursive pattern.
-        var labelText
-            = SubpatternLabelText(
-                subpattern);
-
-        var doc
-            = Build(
-                subpattern.Pattern);
-
-        if (labelText.Length == 0)
-        {
-            return doc;
-        }
-
-        return new DocConcat(
-            [
-                new DocText(
-                    labelText),
-                doc
-            ]);
-    }
-
-    private static string SubpatternLabelText(
-        SubpatternSyntax subpattern)
-    {
-        // `name:` for the identifier label form; `expr:` for the dotted-expression
-        // form (C# 10+ extended property pattern: `Body.IsValid: true`). When the
-        // sub-pattern has no label (positional pattern element), return empty.
-        if (subpattern
-                .ExpressionColon is { } expressionColon)
-        {
-            var expressionText
-                = expressionColon
-                    .Expression
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim();
-
-            return $"{expressionText}: ";
-        }
-
-        if (subpattern
-                .NameColon is { } nameColon)
-        {
-            return $"{nameColon
-                .Name
-                .Identifier
-                .ValueText}: ";
-        }
-
-        return "";
-    }
-
     private static DocConcat BuildRecursiveWithProperties(
         VariableDesignationSyntax? designation,
         string headerText,
@@ -532,6 +472,66 @@ internal static class PatternVisitor
                 doc,
                 docConcat
             ]);
+    }
+
+    private static Doc BuildSubpattern(
+        SubpatternSyntax subpattern)
+    {
+        // `name: pattern` (most common) or just `pattern` (rare positional sub-form).
+        // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
+        // identifier form `X: true` uses NameColon. Both render the same: text
+        // before `:` from NormalizeWhitespace, then space, then recursive pattern.
+        var labelText
+            = SubpatternLabelText(
+                subpattern);
+
+        var doc
+            = Build(
+                subpattern.Pattern);
+
+        if (labelText.Length == 0)
+        {
+            return doc;
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    labelText),
+                doc
+            ]);
+    }
+
+    private static string SubpatternLabelText(
+        SubpatternSyntax subpattern)
+    {
+        // `name:` for the identifier label form; `expr:` for the dotted-expression
+        // form (C# 10+ extended property pattern: `Body.IsValid: true`). When the
+        // sub-pattern has no label (positional pattern element), return empty.
+        if (subpattern
+                .ExpressionColon is { } expressionColon)
+        {
+            var expressionText
+                = expressionColon
+                    .Expression
+                    .WithoutTrivia()
+                    .NormalizeSpacing()
+                    .ToFullString()
+                    .Trim();
+
+            return $"{expressionText}: ";
+        }
+
+        if (subpattern
+                .NameColon is { } nameColon)
+        {
+            return $"{nameColon
+                .Name
+                .Identifier
+                .ValueText}: ";
+        }
+
+        return "";
     }
 
     private static DocConcat BuildSubpatternList(

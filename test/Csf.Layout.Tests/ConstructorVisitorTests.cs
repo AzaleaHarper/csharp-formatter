@@ -27,14 +27,6 @@ public class ConstructorVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Ctor_With_Base_Initializer_Renders_On_Own_Indented_Line()
     {
@@ -125,4 +117,12 @@ public class ConstructorVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

@@ -122,14 +122,6 @@ public class CommentsAfterOperatorsTests
                 output.Split(comment).Length - 1);
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Theory]
     [InlineData(
         "a field",
@@ -160,4 +152,12 @@ public class CommentsAfterOperatorsTests
                         StringComparison.Ordinal),
                 $"{because}:\n{output}");
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

@@ -39,16 +39,6 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                             StringComparison.Ordinal));
     }
 
-    private static string Rewrite(
-        string source)
-        => new AlphabetizeSwitchCasesRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Alphabetizes_Member_Access_Arms()
     {
@@ -235,4 +225,14 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
                             """case 1""",
                             StringComparison.Ordinal));
     }
+
+    private static string Rewrite(
+        string source)
+        => new AlphabetizeSwitchCasesRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

@@ -58,41 +58,8 @@ public sealed class WorkspaceModelAllFileEntriesTests
             FormattingScope: [],
             Universe: []);
 
-    // One (project, TFM) compilation parsing the shared FilePath under the given moniker + fidelity.
-    private static ProjectCompilation CompilationFor(
-        string moniker,
-        bool referencesAreApproximate)
-        => ProjectCompilationFactory
-            .Of(
-                FileSetCompilation
-                    .Create(
-                        [
-                            CSharpSyntaxTree
-                                .ParseText(
-                                    Source,
-                                    path: FilePath)
-                        ]),
-                "/repo/P.csproj",
-                new TargetFramework(
-                    moniker),
-                referencesAreApproximate);
-
     private static WorkspaceModel MultiTfmHostFallbackWorkspace()
         => MultiTfmWorkspace(netstandardReferencesAreApproximate: true);
-
-    private static WorkspaceModel MultiTfmWorkspace(
-        bool netstandardReferencesAreApproximate)
-        => new(
-            Compilations: [
-                CompilationFor(
-                    "net9.0",
-                    referencesAreApproximate: false),
-                CompilationFor(
-                    "netstandard2.0",
-                    netstandardReferencesAreApproximate),
-            ],
-            FormattingScope: [],
-            Universe: []);
 
     [Fact]
     public void Fingerprint_Differs_When_Only_A_Tfms_Reference_Fidelity_Changes()
@@ -120,4 +87,37 @@ public sealed class WorkspaceModelAllFileEntriesTests
                 accurate,
                 approximate);
     }
+
+    private static WorkspaceModel MultiTfmWorkspace(
+        bool netstandardReferencesAreApproximate)
+        => new(
+            Compilations: [
+                CompilationFor(
+                    "net9.0",
+                    referencesAreApproximate: false),
+                CompilationFor(
+                    "netstandard2.0",
+                    netstandardReferencesAreApproximate),
+            ],
+            FormattingScope: [],
+            Universe: []);
+
+    // One (project, TFM) compilation parsing the shared FilePath under the given moniker + fidelity.
+    private static ProjectCompilation CompilationFor(
+        string moniker,
+        bool referencesAreApproximate)
+        => ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            CSharpSyntaxTree
+                                .ParseText(
+                                    Source,
+                                    path: FilePath)
+                        ]),
+                "/repo/P.csproj",
+                new TargetFramework(
+                    moniker),
+                referencesAreApproximate);
 }

@@ -33,14 +33,6 @@ public class IfStatementVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Bare_Body_If_Spanning_Conditional_Directive_Renders_Without_Braces()
     {
@@ -236,4 +228,12 @@ public class IfStatementVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

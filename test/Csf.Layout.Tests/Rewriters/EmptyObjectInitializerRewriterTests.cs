@@ -27,21 +27,6 @@ public sealed class EmptyObjectInitializerRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new EmptyObjectInitializerRewriter()
-            .Visit(
-                syntaxNode)
-            .ToFullString();
-    }
-
     [Fact]
     public void Drops_Empty_Initializer_After_Empty_Argument_List()
     {
@@ -116,5 +101,20 @@ public sealed class EmptyObjectInitializerRewriterTests
             .Contains(
                 "{ X = 2 }",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxNode
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new EmptyObjectInitializerRewriter()
+            .Visit(
+                syntaxNode)
+            .ToFullString();
     }
 }

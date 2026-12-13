@@ -35,12 +35,6 @@ public sealed class SemanticModelProviderApproximateTfmTests
                         BoundTree()));
     }
 
-    private static SyntaxTree BoundTree()
-        => CSharpSyntaxTree
-            .ParseText(
-                "class C { }",
-                path: FilePath);
-
     [Fact]
     public void False_When_The_Files_Only_Tfm_Has_Accurate_References()
     {
@@ -49,6 +43,24 @@ public sealed class SemanticModelProviderApproximateTfmTests
 
         Assert
             .False(
+                SemanticModelProvider
+                    .ProjectHasApproximateTfmReferences(
+                        BoundTree()));
+
+        ClearWorkspace();
+    }
+
+    [Fact]
+    public void True_When_Any_Tfm_Has_Approximate_Host_Fallback_References()
+    {
+        // The file's project has a host-fallback TFM (e.g. a netstandard2.0 modelled against
+        // net11's annotated TPA): the floor fires so the nullable-sensitive removal rules keep
+        // every `!` (the MoreLINQ fix).
+        PublishWorkspaceWith(
+            referencesAreApproximate: true);
+
+        Assert
+            .True(
                 SemanticModelProvider
                     .ProjectHasApproximateTfmReferences(
                         BoundTree()));
@@ -92,27 +104,15 @@ public sealed class SemanticModelProviderApproximateTfmTests
                 workspaceFingerprint: "fp");
     }
 
+    private static SyntaxTree BoundTree()
+        => CSharpSyntaxTree
+            .ParseText(
+                "class C { }",
+                path: FilePath);
+
     private static void ClearWorkspace()
         => SemanticModelProvider
             .SetActiveWorkspace(
                 workspace: null,
                 workspaceFingerprint: null);
-
-    [Fact]
-    public void True_When_Any_Tfm_Has_Approximate_Host_Fallback_References()
-    {
-        // The file's project has a host-fallback TFM (e.g. a netstandard2.0 modelled against
-        // net11's annotated TPA): the floor fires so the nullable-sensitive removal rules keep
-        // every `!` (the MoreLINQ fix).
-        PublishWorkspaceWith(
-            referencesAreApproximate: true);
-
-        Assert
-            .True(
-                SemanticModelProvider
-                    .ProjectHasApproximateTfmReferences(
-                        BoundTree()));
-
-        ClearWorkspace();
-    }
 }

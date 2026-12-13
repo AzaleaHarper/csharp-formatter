@@ -76,15 +76,6 @@ public sealed class TrailingCommaComplexInitializerTests
                 parseErrorCount);
     }
 
-    private static CompilationUnitSyntax Rewrite(
-        string source)
-        => (CompilationUnitSyntax)new TrailingCommaRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot());
-
     [Fact]
     public void Still_Adds_Comma_To_Ordinary_Collection_Initializer()
     {
@@ -100,4 +91,13 @@ public sealed class TrailingCommaComplexInitializerTests
                 "3,",
                 compilationUnitSyntax.ToFullString());
     }
+
+    private static CompilationUnitSyntax Rewrite(
+        string source)
+        => (CompilationUnitSyntax)new TrailingCommaRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
 }

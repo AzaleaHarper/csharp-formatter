@@ -15,6 +15,50 @@ namespace Csf.Layout.Rewriters;
 public sealed class AlphabetizeCallSiteRewriter
     : CSharpSyntaxRewriter
 {
+    public override SyntaxNode? VisitArgumentList(
+        ArgumentListSyntax node)
+    {
+        node
+            = (ArgumentListSyntax)base
+                .VisitArgumentList(
+                    node)!;
+
+        if (node.Arguments.Count < 2)
+        {
+            return node;
+        }
+
+        return node
+            .WithArguments(
+                SortNamedAroundPositionals(
+                    node.Arguments,
+                    argument =>
+                        argument
+                            .NameColon
+                            ?.Name
+                            .ToString()));
+    }
+
+    public override SyntaxNode? VisitAttributeArgumentList(
+        AttributeArgumentListSyntax node)
+    {
+        node
+            = (AttributeArgumentListSyntax)base
+                .VisitAttributeArgumentList(
+                    node)!;
+
+        if (node.Arguments.Count < 2)
+        {
+            return node;
+        }
+
+        return node
+            .WithArguments(
+                SortNamedAroundPositionals(
+                    node.Arguments,
+                    AttributeArgumentKey));
+    }
+
     // An attribute argument's sort key: a property-initialiser name (`Name = value`),
     // a named constructor argument (`name: value`), or null for a positional argument.
     private static string? AttributeArgumentKey(
@@ -28,45 +72,49 @@ public sealed class AlphabetizeCallSiteRewriter
                 ?.Name
                 .ToString();
 
-    // An object / `with` initializer is always a name = value assignment; its key is
-    // the assignment target. No positional form exists, so every element sorts.
-    private static string InitializerKey(
-        ExpressionSyntax expression)
-        => ((AssignmentExpressionSyntax)expression)
-            .Left
-            .ToString();
-
-    // A positional argument that FOLLOWS a named one is legal only because every named
-    // argument before it sits in its natural position; binding by slot still lands it on
-    // the right parameter. Sorting the named args destroys that in-position property, so
-    // the trailing positional ends up after an out-of-position named argument — CS8323.
-    // When any positional follows a named element, the list is left untouched.
-    private static bool PositionalFollowsNamed<T>(
-        Func<T, string?> keyOf,
-        T[] nodes)
-        where T : SyntaxNode
+    public override SyntaxNode? VisitInitializerExpression(
+        InitializerExpressionSyntax node)
     {
-        var seenNamed
-            = false;
+        node
+            = (InitializerExpressionSyntax)base
+                .VisitInitializerExpression(
+                    node)!;
 
-        foreach (T node in nodes)
+        if (!node
+                .IsKind(
+                    SyntaxKind.ObjectInitializerExpression)
+            && !node
+                .IsKind(
+                    SyntaxKind.WithInitializerExpression))
         {
-            if (keyOf(
-                    node) is not null)
-            {
-                seenNamed
-                    = true;
-
-                continue;
-            }
-
-            if (seenNamed)
-            {
-                return true;
-            }
+            return node;
         }
 
-        return false;
+        if (node.Expressions.Count < 2)
+        {
+            return node;
+        }
+
+        if (!node
+            .Expressions
+            .All(expression => expression is AssignmentExpressionSyntax))
+        {
+            return node;
+        }
+
+        // An initializer whose entries straddle a conditional directive (e.g. a
+        // `#if !NETSTANDARD2_0` block of map entries) must not be reordered, or an
+        // entry is hoisted out of its guard and compiled unconditionally (CS0246).
+        if (ConditionalDirectives.Spans(node))
+        {
+            return node;
+        }
+
+        return node
+            .WithExpressions(
+                SortNamedAroundPositionals(
+                    node.Expressions,
+                    InitializerKey));
     }
 
     /// <summary>
@@ -164,92 +212,44 @@ public sealed class AlphabetizeCallSiteRewriter
                 rebuilt);
     }
 
-    public override SyntaxNode? VisitArgumentList(
-        ArgumentListSyntax node)
+    // A positional argument that FOLLOWS a named one is legal only because every named
+    // argument before it sits in its natural position; binding by slot still lands it on
+    // the right parameter. Sorting the named args destroys that in-position property, so
+    // the trailing positional ends up after an out-of-position named argument — CS8323.
+    // When any positional follows a named element, the list is left untouched.
+    private static bool PositionalFollowsNamed<T>(
+        Func<T, string?> keyOf,
+        T[] nodes)
+        where T : SyntaxNode
     {
-        node
-            = (ArgumentListSyntax)base
-                .VisitArgumentList(
-                    node)!;
+        var seenNamed
+            = false;
 
-        if (node.Arguments.Count < 2)
+        foreach (T node in nodes)
         {
-            return node;
+            if (keyOf(
+                    node) is not null)
+            {
+                seenNamed
+                    = true;
+
+                continue;
+            }
+
+            if (seenNamed)
+            {
+                return true;
+            }
         }
 
-        return node
-            .WithArguments(
-                SortNamedAroundPositionals(
-                    node.Arguments,
-                    argument =>
-                        argument
-                            .NameColon
-                            ?.Name
-                            .ToString()));
+        return false;
     }
 
-    public override SyntaxNode? VisitAttributeArgumentList(
-        AttributeArgumentListSyntax node)
-    {
-        node
-            = (AttributeArgumentListSyntax)base
-                .VisitAttributeArgumentList(
-                    node)!;
-
-        if (node.Arguments.Count < 2)
-        {
-            return node;
-        }
-
-        return node
-            .WithArguments(
-                SortNamedAroundPositionals(
-                    node.Arguments,
-                    AttributeArgumentKey));
-    }
-
-    public override SyntaxNode? VisitInitializerExpression(
-        InitializerExpressionSyntax node)
-    {
-        node
-            = (InitializerExpressionSyntax)base
-                .VisitInitializerExpression(
-                    node)!;
-
-        if (!node
-                .IsKind(
-                    SyntaxKind.ObjectInitializerExpression)
-            && !node
-                .IsKind(
-                    SyntaxKind.WithInitializerExpression))
-        {
-            return node;
-        }
-
-        if (node.Expressions.Count < 2)
-        {
-            return node;
-        }
-
-        if (!node
-            .Expressions
-            .All(expression => expression is AssignmentExpressionSyntax))
-        {
-            return node;
-        }
-
-        // An initializer whose entries straddle a conditional directive (e.g. a
-        // `#if !NETSTANDARD2_0` block of map entries) must not be reordered, or an
-        // entry is hoisted out of its guard and compiled unconditionally (CS0246).
-        if (ConditionalDirectives.Spans(node))
-        {
-            return node;
-        }
-
-        return node
-            .WithExpressions(
-                SortNamedAroundPositionals(
-                    node.Expressions,
-                    InitializerKey));
-    }
+    // An object / `with` initializer is always a name = value assignment; its key is
+    // the assignment target. No positional form exists, so every element sorts.
+    private static string InitializerKey(
+        ExpressionSyntax expression)
+        => ((AssignmentExpressionSyntax)expression)
+            .Left
+            .ToString();
 }

@@ -26,14 +26,6 @@ public class DelegateVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Delegate_With_Multiple_Parameters_Chops_Each_To_Own_Line()
     {
@@ -86,4 +78,12 @@ public class DelegateVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

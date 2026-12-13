@@ -26,16 +26,6 @@ public sealed class FileScopedNamespaceRewriterTests
                         ' '));
     }
 
-    private static string Rewrite(
-        string source)
-        => new FileScopedNamespaceRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Leaves_Multi_Namespace_Files_Alone()
     {
@@ -147,4 +137,14 @@ public sealed class FileScopedNamespaceRewriterTests
                 "namespace Foo {",
                 output);
     }
+
+    private static string Rewrite(
+        string source)
+        => new FileScopedNamespaceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

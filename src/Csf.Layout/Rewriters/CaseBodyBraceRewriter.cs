@@ -37,50 +37,68 @@ namespace Csf.Layout.Rewriters;
 public sealed class CaseBodyBraceRewriter
     : CSharpSyntaxRewriter
 {
-    private static void AddDesignationNames(
-        VariableDesignationSyntax designation,
-        HashSet<string> names)
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
     {
-        switch (designation)
-        {
-            case SingleVariableDesignationSyntax single:
-            {
-                names
-                    .Add(
-                        single
-                            .Identifier
-                            .ValueText);
+        node
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
 
-                break;
-            }
-            case ParenthesizedVariableDesignationSyntax parenthesized:
-            {
-                foreach (var nested in parenthesized
-                        .Variables)
-                {
-                    AddDesignationNames(
-                        nested,
-                        names);
-                }
-
-                break;
-            }
-        }
+        return node
+            .WithStatements(
+                RewriteStatementList(
+                    node.Statements));
     }
 
-    private static void AddVariableNames(
-        VariableDeclarationSyntax declaration,
-        HashSet<string> names)
+    public override SyntaxNode? VisitSwitchSection(
+        SwitchSectionSyntax node)
     {
-        foreach (var variable in declaration
-                .Variables)
+        node
+            = (SwitchSectionSyntax)base
+                .VisitSwitchSection(
+                    node)!;
+
+        return node
+            .WithStatements(
+                RewriteStatementList(
+                    node.Statements));
+    }
+
+    /// <summary>
+    /// Rebuilds a statement list, replacing any child <see cref="SwitchStatementSyntax"/>
+    /// with its braced form — splicing in hoisted declarations as preceding siblings
+    /// when hybrid hoisting applies. Statement lists are the only place a switch can
+    /// legally sit alongside the siblings hoisting needs, so all switch handling
+    /// happens here rather than in <c>VisitSwitchStatement</c>.
+    /// </summary>
+    private static SyntaxList<StatementSyntax> RewriteStatementList(
+        SyntaxList<StatementSyntax> statements)
+    {
+        List<StatementSyntax> rebuilt
+            = new(
+                statements.Count);
+
+        foreach (StatementSyntax statement in statements)
         {
-            names
+            if (statement is SwitchStatementSyntax @switch)
+            {
+                rebuilt
+                    .AddRange(
+                        BraceSwitch(
+                            @switch));
+
+                continue;
+            }
+
+            rebuilt
                 .Add(
-                    variable
-                        .Identifier
-                        .ValueText);
+                    statement);
         }
+
+        return SyntaxFactory
+            .List(
+                rebuilt);
     }
 
     /// <summary>
@@ -127,6 +145,41 @@ public sealed class CaseBodyBraceRewriter
         => SharedCrossSectionNames(@switch).Count > 0;
 
     /// <summary>
+    /// The shared cross-section declarations of <paramref name="switch"/> when ALL of
+    /// them are hoistable; <c>null</c> when any is not (so the caller falls back to a
+    /// bare switch).
+    /// </summary>
+    private static List<LocalDeclarationStatementSyntax>? HoistableSharedDeclarations(
+        SwitchStatementSyntax @switch)
+    {
+        var sharedNames
+            = SharedCrossSectionNames(
+                @switch);
+
+        List<LocalDeclarationStatementSyntax> hoistable
+            = new();
+
+        foreach (string name in sharedNames)
+        {
+            var localDeclarationStatementSyntax
+                = HoistableDeclarationOf(
+                    name,
+                    @switch);
+
+            if (localDeclarationStatementSyntax is null)
+            {
+                return null;
+            }
+
+            hoistable
+                .Add(
+                    localDeclarationStatementSyntax);
+        }
+
+        return hoistable;
+    }
+
+    /// <summary>
     /// Names of locals declared in one section and referenced from another — the set
     /// hoisting must relocate to make per-section braces legal.
     /// </summary>
@@ -164,6 +217,87 @@ public sealed class CaseBodyBraceRewriter
         }
 
         return shared;
+    }
+
+    /// <summary>
+    /// Collects the names of locals declared directly in a section's statements:
+    /// <see cref="LocalDeclarationStatementSyntax"/> variables plus pattern-form
+    /// declarations (<c>is</c> patterns, <c>out var</c>, deconstruction) anywhere
+    /// in the section's expressions. Nested switch sections are excluded so their
+    /// locals aren't mistaken for this switch's.
+    /// </summary>
+    private static HashSet<string> DeclaredLocalNames(
+        SwitchSectionSyntax section)
+    {
+        HashSet<string> names
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var node in section
+                .Statements
+                .SelectMany(
+                    statement =>
+                        statement
+                            .DescendantNodesAndSelf(
+                                NotNestedSwitch)))
+        {
+            CollectDeclaredNames(
+                names,
+                node);
+        }
+
+        return names;
+    }
+
+    private static void CollectDeclaredNames(
+        HashSet<string> names,
+        SyntaxNode node)
+    {
+        switch (node)
+        {
+            case LocalDeclarationStatementSyntax local:
+            {
+                AddVariableNames(
+                    local.Declaration,
+                    names);
+
+                break;
+            }
+            case DeclarationPatternSyntax declarationPattern:
+            {
+                AddDesignationNames(
+                    declarationPattern.Designation,
+                    names);
+
+                break;
+            }
+            case VarPatternSyntax varPattern:
+            {
+                AddDesignationNames(
+                    varPattern.Designation,
+                    names);
+
+                break;
+            }
+            case DeclarationExpressionSyntax declarationExpression:
+            {
+                AddDesignationNames(
+                    declarationExpression.Designation,
+                    names);
+
+                break;
+            }
+            case ForEachStatementSyntax forEach:
+            {
+                names
+                    .Add(
+                        forEach
+                            .Identifier
+                            .ValueText);
+
+                break;
+            }
+        }
     }
 
     private static bool NameIsReferencedFromAnotherSection(
@@ -208,52 +342,6 @@ public sealed class CaseBodyBraceRewriter
             .SelectMany(statement => statement.DescendantNodes())
             .OfType<IdentifierNameSyntax>()
             .Any(identifier => names.Contains(identifier.Identifier.ValueText));
-
-    private static SwitchStatementSyntax WrapAllSections(
-        SwitchStatementSyntax @switch)
-        => @switch
-            .WithSections(
-                SyntaxFactory
-                    .List(
-                        @switch
-                            .Sections
-                            .Select(
-                                WrapSection)));
-
-    /// <summary>
-    /// The shared cross-section declarations of <paramref name="switch"/> when ALL of
-    /// them are hoistable; <c>null</c> when any is not (so the caller falls back to a
-    /// bare switch).
-    /// </summary>
-    private static List<LocalDeclarationStatementSyntax>? HoistableSharedDeclarations(
-        SwitchStatementSyntax @switch)
-    {
-        var sharedNames
-            = SharedCrossSectionNames(
-                @switch);
-
-        List<LocalDeclarationStatementSyntax> hoistable
-            = new();
-
-        foreach (string name in sharedNames)
-        {
-            var localDeclarationStatementSyntax
-                = HoistableDeclarationOf(
-                    name,
-                    @switch);
-
-            if (localDeclarationStatementSyntax is null)
-            {
-                return null;
-            }
-
-            hoistable
-                .Add(
-                    localDeclarationStatementSyntax);
-        }
-
-        return hoistable;
-    }
 
     /// <summary>
     /// The single explicitly-typed <see cref="LocalDeclarationStatementSyntax"/> that
@@ -300,6 +388,16 @@ public sealed class CaseBodyBraceRewriter
 
         return localDeclarationStatementSyntax;
     }
+
+    /// <summary>
+    /// Predicate for <c>DescendantNodesAndSelf</c>: do not descend into nested
+    /// switch statements. Their sections own a separate declaration space and are
+    /// rewritten independently by this rewriter's recursion, so their locals must
+    /// not be mistaken for this switch's.
+    /// </summary>
+    private static bool NotNestedSwitch(
+        SyntaxNode node)
+        => node is not SwitchStatementSyntax;
 
     /// <summary>
     /// True when <paramref name="node"/> introduces <paramref name="name"/> via a form
@@ -373,6 +471,21 @@ public sealed class CaseBodyBraceRewriter
         return names;
     }
 
+    private static void AddVariableNames(
+        VariableDeclarationSyntax declaration,
+        HashSet<string> names)
+    {
+        foreach (var variable in declaration
+                .Variables)
+        {
+            names
+                .Add(
+                    variable
+                        .Identifier
+                        .ValueText);
+        }
+    }
+
     private static HashSet<string> DesignationNames(
         VariableDesignationSyntax designation)
     {
@@ -385,6 +498,37 @@ public sealed class CaseBodyBraceRewriter
             names);
 
         return names;
+    }
+
+    private static void AddDesignationNames(
+        VariableDesignationSyntax designation,
+        HashSet<string> names)
+    {
+        switch (designation)
+        {
+            case SingleVariableDesignationSyntax single:
+            {
+                names
+                    .Add(
+                        single
+                            .Identifier
+                            .ValueText);
+
+                break;
+            }
+            case ParenthesizedVariableDesignationSyntax parenthesized:
+            {
+                foreach (var nested in parenthesized
+                        .Variables)
+                {
+                    AddDesignationNames(
+                        nested,
+                        names);
+                }
+
+                break;
+            }
+        }
     }
 
     private static bool IsHoistableDeclarationOf(
@@ -500,164 +644,16 @@ public sealed class CaseBodyBraceRewriter
                                             .WithoutTrivia()))));
     }
 
-    private static void CollectDeclaredNames(
-        HashSet<string> names,
-        SyntaxNode node)
-    {
-        switch (node)
-        {
-            case LocalDeclarationStatementSyntax local:
-            {
-                AddVariableNames(
-                    local.Declaration,
-                    names);
-
-                break;
-            }
-            case DeclarationPatternSyntax declarationPattern:
-            {
-                AddDesignationNames(
-                    declarationPattern.Designation,
-                    names);
-
-                break;
-            }
-            case VarPatternSyntax varPattern:
-            {
-                AddDesignationNames(
-                    varPattern.Designation,
-                    names);
-
-                break;
-            }
-            case DeclarationExpressionSyntax declarationExpression:
-            {
-                AddDesignationNames(
-                    declarationExpression.Designation,
-                    names);
-
-                break;
-            }
-            case ForEachStatementSyntax forEach:
-            {
-                names
-                    .Add(
-                        forEach
-                            .Identifier
-                            .ValueText);
-
-                break;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Collects the names of locals declared directly in a section's statements:
-    /// <see cref="LocalDeclarationStatementSyntax"/> variables plus pattern-form
-    /// declarations (<c>is</c> patterns, <c>out var</c>, deconstruction) anywhere
-    /// in the section's expressions. Nested switch sections are excluded so their
-    /// locals aren't mistaken for this switch's.
-    /// </summary>
-    private static HashSet<string> DeclaredLocalNames(
-        SwitchSectionSyntax section)
-    {
-        HashSet<string> names
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var node in section
-                .Statements
-                .SelectMany(
-                    statement =>
-                        statement
-                            .DescendantNodesAndSelf(
-                                NotNestedSwitch)))
-        {
-            CollectDeclaredNames(
-                names,
-                node);
-        }
-
-        return names;
-    }
-
-    private static bool IsAlreadySingleBlock(
-        SwitchSectionSyntax section)
-        => section.Statements is [BlockSyntax];
-
-    /// <summary>
-    /// Predicate for <c>DescendantNodesAndSelf</c>: do not descend into nested
-    /// switch statements. Their sections own a separate declaration space and are
-    /// rewritten independently by this rewriter's recursion, so their locals must
-    /// not be mistaken for this switch's.
-    /// </summary>
-    private static bool NotNestedSwitch(
-        SyntaxNode node)
-        => node is not SwitchStatementSyntax;
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        node
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    node.Statements));
-    }
-
-    public override SyntaxNode? VisitSwitchSection(
-        SwitchSectionSyntax node)
-    {
-        node
-            = (SwitchSectionSyntax)base
-                .VisitSwitchSection(
-                    node)!;
-
-        return node
-            .WithStatements(
-                RewriteStatementList(
-                    node.Statements));
-    }
-
-    /// <summary>
-    /// Rebuilds a statement list, replacing any child <see cref="SwitchStatementSyntax"/>
-    /// with its braced form — splicing in hoisted declarations as preceding siblings
-    /// when hybrid hoisting applies. Statement lists are the only place a switch can
-    /// legally sit alongside the siblings hoisting needs, so all switch handling
-    /// happens here rather than in <c>VisitSwitchStatement</c>.
-    /// </summary>
-    private static SyntaxList<StatementSyntax> RewriteStatementList(
-        SyntaxList<StatementSyntax> statements)
-    {
-        List<StatementSyntax> rebuilt
-            = new(
-                statements.Count);
-
-        foreach (StatementSyntax statement in statements)
-        {
-            if (statement is SwitchStatementSyntax @switch)
-            {
-                rebuilt
-                    .AddRange(
-                        BraceSwitch(
-                            @switch));
-
-                continue;
-            }
-
-            rebuilt
-                .Add(
-                    statement);
-        }
-
-        return SyntaxFactory
-            .List(
-                rebuilt);
-    }
+    private static SwitchStatementSyntax WrapAllSections(
+        SwitchStatementSyntax @switch)
+        => @switch
+            .WithSections(
+                SyntaxFactory
+                    .List(
+                        @switch
+                            .Sections
+                            .Select(
+                                WrapSection)));
 
     private static SwitchSectionSyntax WrapSection(
         SwitchSectionSyntax section)
@@ -687,4 +683,8 @@ public sealed class CaseBodyBraceRewriter
                             .Block(
                                 statements)));
     }
+
+    private static bool IsAlreadySingleBlock(
+        SwitchSectionSyntax section)
+        => section.Statements is [BlockSyntax];
 }
