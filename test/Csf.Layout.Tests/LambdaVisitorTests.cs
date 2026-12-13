@@ -19,6 +19,66 @@ public class LambdaVisitorTests
         = new();
 
     [Fact]
+    public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Parameters_Indent()
+    {
+        Assert
+            .Equal(
+                "async (\n    string trackingNumber,\n    string carrierCode,\n    CancellationToken cancellationToken) =>\n    {\n        await Track(\n            trackingNumber);\n    }",
+                Render(
+                    """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
+    }
+
+    private string Render(
+        string lambda)
+        => _renderer
+            .Render(
+                LambdaVisitor
+                    .Build(
+                        (LambdaExpressionSyntax)SyntaxFactory
+                            .ParseExpression(
+                                lambda)));
+
+    [Fact]
+    public void A_Lambdas_Attributes_Stay_On_Its_Line_And_Its_Parameters_Chop()
+    {
+        Assert
+            .Equal(
+                "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) =>\n    await store\n        .Save(\n            upload)",
+                Render(
+                    """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
+    }
+
+    [Fact]
+    public void A_Parameter_List_Holding_A_Comment_Stays_As_Written()
+    {
+        Assert
+            .Equal(
+                "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1",
+                Render(
+                    """(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"""));
+    }
+
+    [Fact]
+    public void A_Parameter_List_That_Fits_Stays_On_Its_Line()
+    {
+        Assert
+            .Equal(
+                "(int first, int second) =>\n    Compute(\n        first,\n        second,\n        \"a literal long enough to run past eighty\")",
+                Render(
+                    """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
+    }
+
+    [Fact]
+    public void A_Parameter_List_Too_Long_For_Its_Line_Puts_Each_Parameter_On_A_Line_Of_Its_Own()
+    {
+        Assert
+            .Equal(
+                "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) =>\n    await Track(\n        trackingNumber)",
+                Render(
+                    """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
+    }
+
+    [Fact]
     public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_One_Line_Form()
     {
         // The wrapped form would not place the comment, so the lambda is the plain inline
@@ -44,16 +104,6 @@ public class LambdaVisitorTests
                 Render(
                     "value => Compute(value, \"a literal that fits\")"));
     }
-
-    private string Render(
-        string lambda)
-        => _renderer
-            .Render(
-                LambdaVisitor
-                    .Build(
-                        (LambdaExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                lambda)));
 
     [Fact]
     public void An_Inline_Lambda_Too_Long_For_Its_Line_Puts_Its_Body_Below_The_Arrow()
@@ -164,6 +214,16 @@ public class LambdaVisitorTests
                         LambdaVisitor
                             .Build(
                                 simpleLambdaExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Implicitly_Typed_Parameters_Chop_As_Typed_Ones_Do()
+    {
+        Assert
+            .Equal(
+                "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) =>\n    firstOperandWithALongName",
+                Render(
+                    """(firstOperandWithALongName, secondOperandWithALongName, thirdOperandWithALongName) => firstOperandWithALongName"""));
     }
 
     [Fact]
