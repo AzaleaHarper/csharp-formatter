@@ -224,7 +224,7 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
 
     // One nullable-ENABLED (project, TFM) compilation that parses `file` under the given moniker +
     // reference fidelity. The two TFMs differ ONLY in their ReferencesAreApproximate flag — modelling
-    // a multi-target whose netstandard2.0 facade csf could not resolve and fell back on net9's
+    // a multi-target whose netstandard2.0 facade csf could not resolve and fell back on net11's
     // annotated TPA for. The bound tree carries the real file path so the workspace lookups (keyed on
     // FilePath) match the tree FormatRunner parses.
     private static ProjectCompilation ProjectCompilationFor(

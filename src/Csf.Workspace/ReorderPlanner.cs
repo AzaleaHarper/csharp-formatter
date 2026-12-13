@@ -1868,6 +1868,14 @@ internal sealed class ReorderPlanner
 
                 break;
             }
+            case WithElementSyntax withElement:
+            {
+                InspectWithElement(
+                    model,
+                    withElement);
+
+                break;
+            }
         }
     }
 
@@ -2074,13 +2082,17 @@ internal sealed class ReorderPlanner
 
     // The reorder plan is keyed on a method's own original definition; an indexer's
     // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
-    // extension method back to its declared form.
+    // extension method back to its declared form, and an extension-block implementation
+    // maps back to the member it implements.
     private static ISymbol ReorderTargetOf(
         IMethodSymbol method)
     {
         var iMethodSymbol
             = method
                 .ReducedFrom
+                ?? ExtensionImplementation
+                    .DeclaredMemberOf(
+                        method)
                 ?? method;
 
         if (iMethodSymbol
@@ -2466,6 +2478,37 @@ internal sealed class ReorderPlanner
         }
 
         return false;
+    }
+
+    // A `with(…)` names no type or builder method, so it is always inspected.
+    // A builder method's span parameter must stay last, so a builder is blocked, not rewritten.
+    private void InspectWithElement(
+        SemanticModel model,
+        WithElementSyntax withElement)
+    {
+        if (model
+                .GetSymbolInfo(
+                    withElement)
+                .Symbol is not IMethodSymbol method)
+        {
+            BlockIfNamesCandidate(
+                model,
+                withElement);
+
+            return;
+        }
+
+        if (method.MethodKind == MethodKind.Constructor)
+        {
+            ApprovedUnlessPositionalAccessorNearby(
+                withElement,
+                method);
+
+            return;
+        }
+
+        BlockIfCandidate(
+            method);
     }
 
     // Blocks every candidate a skipped file declares or reaches: a method, constructor,

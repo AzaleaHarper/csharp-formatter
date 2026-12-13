@@ -177,6 +177,49 @@ public sealed class UncommonStatementTests
                 formatted);
     }
 
+    [Theory]
+    [InlineData(
+        "while (true) { }",
+        "while")]
+    [InlineData(
+        "do { } while (true);",
+        "do")]
+    [InlineData(
+        "for (;;) { }",
+        "for")]
+    [InlineData(
+        "foreach (var x in xs) { }",
+        "foreach")]
+    [InlineData(
+        "foreach (var (x, y) in xs) { }",
+        "foreach")]
+    [InlineData(
+        "switch (n) { }",
+        "switch")]
+    [InlineData(
+        "inner: for (;;) { }",
+        "inner:")]
+    public void Label_Hugs_The_Loop_Or_Switch_It_Names(
+        string labeledStatement,
+        string expectedKeyword)
+    {
+        // C# 15 `break outer;` / `continue outer;` address the statement by this label.
+        var source
+            = $"class C {{ void F() {{ var before = 0; outer: {labeledStatement} }} }}";
+
+        var formatted
+            = new DocRenderer()
+                .Render(
+                    CSharpDocBuilder
+                        .BuildFromSource(
+                            source));
+
+        Assert
+            .Contains(
+                $"= 0;\n\n    outer:\n        {expectedKeyword}",
+                formatted);
+    }
+
     [Fact]
     public void Renders_Empty_Statement_As_Literal_Semicolon()
     {

@@ -6,8 +6,9 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Sorts member and type modifier lists into the canonical order from spec § 4.6:
-/// public, internal, protected, private, virtual, extern, override, abstract, new,
-/// static, async, sealed, unsafe, volatile, readonly, file, required.
+/// public, internal, protected, private, virtual, extern, override, abstract, closed,
+/// new, static, async, sealed, unsafe, volatile, readonly, file, required. C# 15
+/// <c>closed</c> sits with <c>abstract</c>, which it implies.
 /// Stable: unknown keywords (rare; e.g. <c>partial</c>) retain their relative position
 /// at the end of the list.
 /// </summary>
@@ -152,6 +153,15 @@ public sealed class ModifierOrderRewriter
                         Sort(
                             node.Modifiers)));
 
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+        => base
+            .VisitUnionDeclaration(
+                node
+                    .WithModifiers(
+                        Sort(
+                            node.Modifiers)));
+
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
         SyntaxKind[] order =
@@ -164,6 +174,7 @@ public sealed class ModifierOrderRewriter
             SyntaxKind.ExternKeyword,
             SyntaxKind.OverrideKeyword,
             SyntaxKind.AbstractKeyword,
+            SyntaxKind.ClosedKeyword,
             SyntaxKind.NewKeyword,
             SyntaxKind.StaticKeyword,
             SyntaxKind.AsyncKeyword,

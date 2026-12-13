@@ -69,7 +69,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// unnecessary-using span sets are INTERSECTED (a using ANY model
 /// binds against, or that ANY model could not soundly judge because it has errors, is KEPT).
 /// Unlike the nullable-sensitive rules, there is NO <c>referencesAreApproximate</c> gate: a using
-/// unused under net9's SUPERSET of APIs is necessarily unused under an older TFM's subset, and the
+/// unused under net11's SUPERSET of APIs is necessarily unused under an older TFM's subset, and the
 /// host-fallback floor errs toward "used" (its approximate references resolve MORE, not fewer,
 /// names) — which only ever KEEPS a using, so the fold is already host-fallback-safe. An earlier
 /// semantic pass may re-parent the file into a new tree, and only element 0 is rebound by the
@@ -132,7 +132,7 @@ public sealed class UnusedUsingRewriter
     /// A using is removed only when it is <c>CS8019</c> "unnecessary" under <em>every</em> model and
     /// the file binds error-free under <em>every</em> model — so a using needed only inside one TFM's
     /// <c>#if</c> branch is SEEN as used by that TFM and KEPT. There is no host-fallback gate: a
-    /// using unused under net9's API superset is unused under an older TFM's subset, and the
+    /// using unused under net11's API superset is unused under an older TFM's subset, and the
     /// approximate-references floor only ever resolves MORE names (keeping a using), so the fold is
     /// host-fallback-safe by construction. A 1-element list (single-TFM project / single-file mode)
     /// is byte-identical to the prior single-model behaviour.

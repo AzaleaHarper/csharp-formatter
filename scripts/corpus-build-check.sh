@@ -27,7 +27,7 @@ cp -r "$CORPUS_SRC/." "$WORK_DIR/"
 echo "==> building csf"
 dotnet build "$REPO_ROOT/src/Csf.Cli/Csf.Cli.csproj" -c Release -v quiet
 
-CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net9.0/csf.dll"
+CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net11.0/csf.dll"
 
 echo "==> restoring the corpus"
 dotnet restore "$WORK_DIR" -v quiet

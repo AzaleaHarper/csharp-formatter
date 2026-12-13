@@ -1902,6 +1902,42 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Rewrites_A_With_Element_Constructor_Call()
+    {
+        const string source
+            = """
+            using System.Collections.Generic;
+            class Bag : List<int>
+            {
+                public Bag(int z, int a) { }
+                static Bag Make() => [with(1, 2), 5];
+            }
+            """;
+
+        const string expected
+            = """
+            using System.Collections.Generic;
+            class Bag : List<int>
+            {
+                public Bag(int a, int z) { }
+                static Bag Make() => [with(2, 1), 5];
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
     public void Rewrites_An_Abstract_Indexer_And_Its_Override_Together()
     {
         // The override branch of the same family-root walk: an abstract indexer and its
@@ -2124,6 +2160,186 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Rewrites_Both_Call_Forms_Of_An_Extension_Block_Indexer()
+    {
+        const string source
+            = """
+            class Grid { }
+            static class Exts
+            {
+                extension(Grid grid)
+                {
+                    public int this[int row, int column] => row - column;
+                }
+            }
+            class C
+            {
+                static readonly Grid Shared = new();
+                static int Element() => Shared[1, 0];
+                static int Accessor() => Exts.get_Item(Shared, 1, 0);
+            }
+            """;
+
+        const string expected
+            = """
+            class Grid { }
+            static class Exts
+            {
+                extension(Grid grid)
+                {
+                    public int this[int column, int row] => row - column;
+                }
+            }
+            class C
+            {
+                static readonly Grid Shared = new();
+                static int Element() => Shared[0, 1];
+                static int Accessor() => Exts.get_Item(Shared, 0, 1);
+            }
+            """;
+
+        AssertCompiles(
+            source);
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Rewrites_Both_Call_Forms_Of_An_Extension_Block_Method()
+    {
+        const string source
+            = """
+            using System.Collections.Generic;
+            using System.Linq;
+            static class Exts
+            {
+                extension<T>(IEnumerable<T> source)
+                {
+                    public T Pick(int zeta, int alpha) => source.ElementAt(zeta + alpha);
+                }
+            }
+            class C
+            {
+                static int Reduced(int[] numbers) => numbers.Pick(2, 0);
+                static int Static(int[] numbers) => Exts.Pick(numbers, 2, 0);
+            }
+            """;
+
+        const string expected
+            = """
+            using System.Collections.Generic;
+            using System.Linq;
+            static class Exts
+            {
+                extension<T>(IEnumerable<T> source)
+                {
+                    public T Pick(int alpha, int zeta) => source.ElementAt(zeta + alpha);
+                }
+            }
+            class C
+            {
+                static int Reduced(int[] numbers) => numbers.Pick(0, 2);
+                static int Static(int[] numbers) => Exts.Pick(numbers, 0, 2);
+            }
+            """;
+
+        var output
+            = RunSingle(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                output);
+
+        AssertCompiles(
+            output);
+    }
+
+    [Fact]
+    public void Rewrites_Extension_Block_Calls_In_Another_File()
+    {
+        const string declaring
+            = """
+            class Grid { }
+            static class Exts
+            {
+                extension(Grid grid)
+                {
+                    public int Pick(int zeta, int alpha) => zeta - alpha;
+                    public int this[int row, int column] => row - column;
+                }
+            }
+            """;
+
+        const string calling
+            = """
+            class C
+            {
+                static readonly Grid Shared = new();
+                static int Reduced() => Shared.Pick(2, 0);
+                static int Static() => Exts.Pick(Shared, 2, 0);
+                static int Element() => Shared[1, 0];
+                static int Accessor() => Exts.get_Item(Shared, 1, 0);
+            }
+            """;
+
+        AssertCompiles(
+            declaring,
+            calling);
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenCalling)
+            = RunTwo(
+                declaring,
+                calling);
+
+        Assert
+            .Equal(
+                """
+                class Grid { }
+                static class Exts
+                {
+                    extension(Grid grid)
+                    {
+                        public int Pick(int alpha, int zeta) => zeta - alpha;
+                        public int this[int column, int row] => row - column;
+                    }
+                }
+                """,
+                rewrittenDeclaring);
+
+        Assert
+            .Equal(
+                """
+                class C
+                {
+                    static readonly Grid Shared = new();
+                    static int Reduced() => Shared.Pick(0, 2);
+                    static int Static() => Exts.Pick(Shared, 0, 2);
+                    static int Element() => Shared[0, 1];
+                    static int Accessor() => Exts.get_Item(Shared, 0, 1);
+                }
+                """,
+                rewrittenCalling);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenCalling);
+    }
+
+    [Fact]
     public void Rewrites_Interface_Call_With_Out_Argument_And_This_Receiver()
     {
         // CsvHelper TypeConverterCache: a call through an interface variable
@@ -2212,6 +2428,39 @@ public sealed class WholeSetParameterReorderTests
             .Contains(
                 "Lib.M(2, 1)",
                 rewrites[callerPath]);
+    }
+
+    [Fact]
+    public void Skips_A_Collection_Builder_Method_Called_Through_A_With_Element()
+    {
+        // The caller never names Create, and the builder's span parameter must stay last.
+        const string declaring
+            = """
+            using System;
+            using System.Collections.Generic;
+            using System.Runtime.CompilerServices;
+            [CollectionBuilder(typeof(Pile), "Create")]
+            public class Pile : List<int>
+            {
+                public static Pile Create(int z, int a, ReadOnlySpan<int> items) => new();
+            }
+            """;
+
+        const string calling
+            = "class D { static Pile Make() => [with(1, 2), 5]; }";
+
+        AssertCompiles(
+            declaring,
+            calling);
+
+        Assert
+            .Equal(
+                (
+                    declaring,
+                    calling),
+                RunTwo(
+                    declaring,
+                    calling));
     }
 
     [Fact]
@@ -2326,6 +2575,35 @@ public sealed class WholeSetParameterReorderTests
             .Contains(
                 "void F(int z, int a)",
                 output);
+    }
+
+    [Fact]
+    public void Skips_An_Extension_Block_Method_Used_As_A_Static_Method_Group()
+    {
+        const string source
+            = """
+            using System;
+            static class Exts
+            {
+                extension(int[] source)
+                {
+                    public int Pick(int zeta, int alpha) => source[zeta] - alpha;
+                }
+            }
+            class C
+            {
+                Func<int[], int, int, int> pick = Exts.Pick;
+            }
+            """;
+
+        AssertCompiles(
+            source);
+
+        Assert
+            .Equal(
+                source,
+                RunSingle(
+                    source));
     }
 
     [Fact]

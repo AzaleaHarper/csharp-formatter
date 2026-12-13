@@ -260,14 +260,24 @@ internal static class UnusedMemberSafety
     /// Structural exclusions: a member is a removable SHAPE only when it is <c>private</c>
     /// and not one of the structurally-special members removal must never touch — a
     /// constructor, EITHER part of a partial method, an explicit interface implementation, an
-    /// <c>extern</c>/<c>[DllImport]</c> method, an operator/conversion, or the program entry
-    /// point.
+    /// <c>extern</c>/<c>[DllImport]</c> method, an operator/conversion, the program entry
+    /// point, or any member of an extension block.
     /// </summary>
     public static bool IsRemovableShape(
         ISymbol member,
         SemanticModel? model)
     {
         if (member.DeclaredAccessibility != Accessibility.Private)
+        {
+            return false;
+        }
+
+        // The usage index misses a simple-name call to an extension block's static member.
+        if (member
+                .ContainingType is
+            {
+                IsExtension: true
+            })
         {
             return false;
         }

@@ -42,9 +42,9 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </para>
 /// <para>
 /// HOST-FALLBACK FLOOR (spec § 6), scoped to the REFERENCE-type path only. When the
-/// project has any TFM csf compiled against APPROXIMATE host-fallback references (net9's
+/// project has any TFM csf compiled against APPROXIMATE host-fallback references (net11's
 /// annotated TPA standing in for a <c>netstandard*</c>/<c>net4x</c> facade —
-/// <see cref="_isReferencesAreApproximate"/>), the per-TFM models carry net9's nullable
+/// <see cref="_isReferencesAreApproximate"/>), the per-TFM models carry net11's nullable
 /// annotations rather than the unmodelable TFM's real ones. Because reference-type
 /// cast-identity hinges on that annotation (<c>(string)s</c> vs <c>(string?)s</c>), csf
 /// cannot PROVE a reference-type cast is identity under the unmodelable TFM, so it KEEPS
@@ -61,8 +61,8 @@ public sealed class RedundantCastRewriter
 {
     // The conservative host-fallback FLOOR (spec § 6), scoped to REFERENCE-type casts. True when
     // the file's project has ANY TFM csf compiled against APPROXIMATE host-fallback references
-    // (net9's annotated TPA standing in for a netstandard*/net4x facade —
-    // ProjectCompilation.ReferencesAreApproximate). The per-TFM models then carry net9's nullable
+    // (net11's annotated TPA standing in for a netstandard*/net4x facade —
+    // ProjectCompilation.ReferencesAreApproximate). The per-TFM models then carry net11's nullable
     // annotations — a lie — so csf CANNOT prove a REFERENCE-type cast is an identity conversion
     // under the unmodelable TFM (reference-type identity includes the nullable annotation). The
     // rewriter therefore keeps every reference-type cast under the floor (POSITIVE-PROOF floor: a
@@ -248,7 +248,7 @@ public sealed class RedundantCastRewriter
         }
 
         // Host-fallback FLOOR (spec § 6), scoped to the REFERENCE-type path ONLY: the project has a
-        // TFM csf modelled against APPROXIMATE references (net9's annotated TPA, not the TFM's real
+        // TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's real
         // facade), so a reference-type identity cannot be PROVEN under the unmodelable TFM — keep
         // the cast. A value-type identity cast never trips this (it carries no reference
         // nullability), so it still folds under the floor.

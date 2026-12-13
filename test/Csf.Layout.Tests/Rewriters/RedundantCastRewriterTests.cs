@@ -232,7 +232,7 @@ public sealed class RedundantCastRewriterTests
         // The host-fallback FLOOR (spec § 6), scoped to REFERENCE-type casts. Both TFM models AGREE
         // `(string)Target.Get()` is an identity cast (both reference `string Get()`), so the fold
         // alone would STRIP it. But the project has a host-fallback TFM (a netstandard2.0 modelled
-        // against net9's annotated TPA, not its real facade) — reference-type cast-identity hinges
+        // against net11's annotated TPA, not its real facade) — reference-type cast-identity hinges
         // on the nullable annotation, which the approximate references mismodel, so csf cannot PROVE
         // identity under the unmodelable TFM. With the floor engaged the reference-type cast
         // SURVIVES: a kept-but-redundant cast is a safe false-negative; the stripped-but-narrowing
