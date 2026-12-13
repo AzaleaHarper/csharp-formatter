@@ -66,11 +66,6 @@ internal static class SplitTrivia
                 trivia);
     }
 
-    private static bool EndsLine(
-        SyntaxTriviaList trailingTrivia)
-        => trailingTrivia
-            .Any(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
-
     /// <summary>
     /// The leading trivia for the piece that starts with <paramref name="item"/> after
     /// <paramref name="separator"/>: the comma's inline label (when it does not end the
@@ -117,6 +112,24 @@ internal static class SplitTrivia
                 trivia);
     }
 
+    private static bool EndsLine(
+        SyntaxTriviaList trailingTrivia)
+        => trailingTrivia
+            .Any(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+
+    /// <summary>
+    /// A line or block comment: the kinds that can sit next to a comma. A doc comment
+    /// only ever starts a line, so it travels with an item's leading trivia.
+    /// </summary>
+    private static bool IsPlainComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
+
     /// <summary>
     /// <paramref name="node"/> with every comment removed from its trivia: a part shared by
     /// all the pieces (a declaration's type and modifiers, an attribute target) keeps its
@@ -148,17 +161,4 @@ internal static class SplitTrivia
                             !CommentVisitor
                                 .IsComment(
                                     trivia)));
-
-    /// <summary>
-    /// A line or block comment: the kinds that can sit next to a comma. A doc comment
-    /// only ever starts a line, so it travels with an item's leading trivia.
-    /// </summary>
-    private static bool IsPlainComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
 }

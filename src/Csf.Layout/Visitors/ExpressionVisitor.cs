@@ -49,6 +49,36 @@ internal static class ExpressionVisitor
             BuildLayout(
                 expression));
 
+    /// <summary>
+    /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
+    /// body — a <c>return</c> operand, a switch-arm result, etc. Plan 4 Task 24h: a
+    /// binary expression wraps (operator at line start) only when it has 2+ operators;
+    /// a single-operator binary renders inline. Every other kind routes through
+    /// <see cref="Build"/> unchanged.
+    /// </summary>
+    public static Doc BuildBodyLevel(
+        ExpressionSyntax expression)
+        => WithOwnedTrailingComment(expression, expression switch
+        {
+            BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.Build(binary),
+            _ => BuildLayout(expression),
+        });
+
+    /// <summary>
+    /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
+    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24h: a
+    /// binary expression with 2+ operators keeps its first operand on the keyword's line
+    /// and wraps only the 2nd-and-later operators below, each continuation line at a flat
+    /// one-level (+4) indent; a single-operator binary renders fully inline. Every other
+    /// kind routes through <see cref="Build"/> unchanged — it already renders inline-first.
+    /// </summary>
+    public static Doc BuildBodyLevelInline(
+        ExpressionSyntax expression)
+        => WithOwnedTrailingComment(
+            expression,
+            BuildBodyLevelInlineLayout(
+                expression));
+
     private static Doc WithOwnedTrailingComment(
         ExpressionSyntax expression,
         Doc layout)
@@ -61,6 +91,45 @@ internal static class ExpressionVisitor
                     comment,
                 ])
             : layout;
+
+    private static Doc BuildBodyLevelInlineLayout(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            BinaryExpressionSyntax binary
+                when ExpressionWrapping.Wraps(binary) =>
+                    BinaryExpressionVisitor
+                        .BuildBodyLevelInline(
+                            binary),
+            // chop-always sees through parens and `!` (#305 ruling, 2026-08-28):
+            // `return (!a || b);` / `x = !(a && b);` chop the inner compound with
+            // the wrapper preserved — layout only, the parens are never rewritten
+            // away.
+            ParenthesizedExpressionSyntax parenthesized
+                when ExpressionWrapping.Wraps(parenthesized.Expression) =>
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "("),
+                            BuildBodyLevelInline(
+                                parenthesized.Expression),
+                            new DocText(
+                                ")"),
+                        ]),
+            PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression
+            } logicalNot when ExpressionWrapping.Wraps(logicalNot.Operand) =>
+                new DocConcat(
+                    [
+                        new DocText(
+                            "!"),
+                        BuildBodyLevelInline(
+                            logicalNot.Operand),
+                    ]),
+            _ => BuildLayout(
+                expression),
+        };
 
     // The layout of each entry with no owned comment: an entry that falls back to another's
     // layout calls this, so the comment is added once.
@@ -235,73 +304,4 @@ internal static class ExpressionVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim());
-
-    /// <summary>
-    /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
-    /// body — a <c>return</c> operand, a switch-arm result, etc. Plan 4 Task 24h: a
-    /// binary expression wraps (operator at line start) only when it has 2+ operators;
-    /// a single-operator binary renders inline. Every other kind routes through
-    /// <see cref="Build"/> unchanged.
-    /// </summary>
-    public static Doc BuildBodyLevel(
-        ExpressionSyntax expression)
-        => WithOwnedTrailingComment(expression, expression switch
-        {
-            BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.Build(binary),
-            _ => BuildLayout(expression),
-        });
-
-    /// <summary>
-    /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
-    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24h: a
-    /// binary expression with 2+ operators keeps its first operand on the keyword's line
-    /// and wraps only the 2nd-and-later operators below, each continuation line at a flat
-    /// one-level (+4) indent; a single-operator binary renders fully inline. Every other
-    /// kind routes through <see cref="Build"/> unchanged — it already renders inline-first.
-    /// </summary>
-    public static Doc BuildBodyLevelInline(
-        ExpressionSyntax expression)
-        => WithOwnedTrailingComment(
-            expression,
-            BuildBodyLevelInlineLayout(
-                expression));
-
-    private static Doc BuildBodyLevelInlineLayout(
-        ExpressionSyntax expression)
-        => expression switch
-        {
-            BinaryExpressionSyntax binary
-                when ExpressionWrapping.Wraps(binary) =>
-                    BinaryExpressionVisitor
-                        .BuildBodyLevelInline(
-                            binary),
-            // chop-always sees through parens and `!` (#305 ruling, 2026-08-28):
-            // `return (!a || b);` / `x = !(a && b);` chop the inner compound with
-            // the wrapper preserved — layout only, the parens are never rewritten
-            // away.
-            ParenthesizedExpressionSyntax parenthesized
-                when ExpressionWrapping.Wraps(parenthesized.Expression) =>
-                    new DocConcat(
-                        [
-                            new DocText(
-                                "("),
-                            BuildBodyLevelInline(
-                                parenthesized.Expression),
-                            new DocText(
-                                ")"),
-                        ]),
-            PrefixUnaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.LogicalNotExpression
-            } logicalNot when ExpressionWrapping.Wraps(logicalNot.Operand) =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            "!"),
-                        BuildBodyLevelInline(
-                            logicalNot.Operand),
-                    ]),
-            _ => BuildLayout(
-                expression),
-        };
 }

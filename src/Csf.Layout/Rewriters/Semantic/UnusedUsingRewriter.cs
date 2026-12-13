@@ -158,181 +158,6 @@ public sealed class UnusedUsingRewriter
             = models[0];
     }
 
-    // True when any trivia anywhere in the directive's full span (the `using` keyword's
-    // leading trivia through the semicolon's trailing trivia) is a comment. DescendantTrivia
-    // spans exactly the directive's own tokens' trivia, so it catches the header comment, a
-    // mid-directive `/* */`, and a trailing line comment alike.
-    private static bool DirectiveTriviaHasComment(
-        UsingDirectiveSyntax usingDirective)
-        => usingDirective
-            .DescendantTrivia()
-            .Any(
-                IsComment);
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.SingleLineDocumentationCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineDocumentationCommentTrivia);
-
-    // The cheap, purely syntactic per-using vetoes — every test a directive must pass
-    // before its CS8019 verdict even matters. Shared by ShouldRemove and by
-    // VisitCompilationUnit's pre-bind gate: a file where NO directive passes these can
-    // skip the diagnostic bind entirely, because the removal set is empty whatever the
-    // compiler would say.
-    private static bool IsRemovalCandidate(
-        UsingDirectiveSyntax usingDirective)
-    {
-        // A `global using` serves the whole compilation, not just this file — CS8019 on it
-        // reflects only this file's needs, so removing it could break others. KEEP (v1).
-        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
-        {
-            return false;
-        }
-
-        // `using static T;` and `using X = …;` each need their own removal proof; v1 KEEPS.
-        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
-        {
-            return false;
-        }
-
-        if (usingDirective
-                .Alias is not null)
-        {
-            return false;
-        }
-
-        // A directive whose span contains preprocessor trivia straddles a configuration we
-        // cannot reason about wholesale — KEEP rather than risk unbalancing directives.
-        if (usingDirective.ContainsDirectives)
-        {
-            return false;
-        }
-
-        // A comment in the directive's trivia — most commonly a file-header / copyright
-        // comment that the parser attaches as the FIRST using's leading trivia, but also a
-        // trailing `// note` — would be silently dropped along with the directive. Mirroring
-        // RedundantElseRewriter's no-comment-loss veto, KEEP any commented using; v1 does not
-        // attempt to relocate the comment onto a surviving node.
-        if (DirectiveTriviaHasComment(usingDirective))
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private static bool ShouldRemove(
-        HashSet<TextSpan> unusedSpans,
-        UsingDirectiveSyntax usingDirective)
-    {
-        // The compiler did not flag this directive: it contributes a bound symbol, keep it.
-        if (!unusedSpans
-            .Contains(
-                usingDirective.Span))
-        {
-            return false;
-        }
-
-        // GUARD 2 (the disabled-`#if` blind spot) is a file-level veto applied in
-        // VisitCompilationUnit, not a per-using test here: a CS8019 using survives the
-        // per-using vetoes in IsRemovalCandidate, then the whole file is kept if any
-        // disabled branch carries an identifier (see the remarks).
-        return IsRemovalCandidate(
-            usingDirective);
-    }
-
-    // Binds each TFM model's diagnostics for the file ONCE and derives BOTH guards from that single
-    // list — GetDiagnostics is the rule's dominant cost, so it must not run twice (once for errors,
-    // once for CS8019). Returns FALSE on GUARD 1: any model reporting an ERROR means csf's
-    // best-effort per-file compilation diverges from the real build (an `internal` type used via
-    // InternalsVisibleTo surfaces as CS0122 when csf's compilation does not honour the IVT grant,
-    // which a fixed id list missed), so its CS8019 verdict cannot be trusted — veto every removal.
-    // (CS8019 is Hidden, so it never trips GUARD 1.) Otherwise returns TRUE with the spans flagged
-    // CS8019 ("Unnecessary using directive") under EVERY model — the INTERSECTION of each model's
-    // unnecessary set (spec § 6 multi-TFM fold): a using needed only inside one TFM's `#if` branch
-    // is NOT CS8019 in that TFM's model, so it drops out and is KEPT. For a 1-element list this is
-    // exactly the prior single-model set, so removal stays byte-identical.
-    //
-    // ROBUSTNESS (spec § 6, mirrors the cast fix). Removal keys CS8019 spans against the CURRENT
-    // tree's `node.Usings[i].Span`, but an extra TFM model's diagnostics are spans in its STALE
-    // parse-time tree (only element 0 is rebound by the pipeline). Usings sit at the file top and
-    // body rewrites do not move them, so the spans happen to coincide today — but to GUARANTEE the
-    // spans are comparable, each model is rebound onto the current `node` tree before its
-    // diagnostics are pulled. See SemanticModelRebind.
-    //
-    // PERF — the bind runs under a NULLABLE-DISABLED derivative of each model's compilation
-    // (OntoNodeTreeWithNullableDisabled), so GetDiagnostics skips Roslyn's nullable flow analysis
-    // of every method body — the dominant cost of this rule's full-tree bind. The verdict is
-    // byte-identical: CS8019's using-usage computation is symbolic (nullable context never changes
-    // which usings bind), and nullable context moves only WARNINGS (CS86xx under enable, CS8632
-    // under disable) — never error-severity diagnostics — so the error veto sees the same error
-    // set; see the helper's remarks for the full argument.
-    private bool TryUnnecessaryUsingSpans(
-        CompilationUnitSyntax node,
-        out HashSet<TextSpan> unusedSpans)
-    {
-        unusedSpans
-            = new();
-
-        var first
-            = true;
-
-        foreach (var model in _models)
-        {
-            var diagnostics
-                = SemanticModelRebind
-                    .OntoNodeTreeWithNullableDisabled(
-                        model,
-                        node)
-                    .GetDiagnostics();
-
-            if (diagnostics
-                .Any(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error))
-            {
-                return false;
-            }
-
-            var cs8019Spans
-                = diagnostics
-                    .Where(diagnostic => diagnostic.Id == "CS8019")
-                    .Select(
-                        diagnostic =>
-                            diagnostic
-                                .Location
-                                .SourceSpan)
-                    .ToHashSet();
-
-            if (first)
-            {
-                unusedSpans
-                    = cs8019Spans;
-
-                first
-                    = false;
-
-                continue;
-            }
-
-            unusedSpans
-                .IntersectWith(
-                    cs8019Spans);
-        }
-
-        return true;
-    }
-
     public override SyntaxNode? VisitCompilationUnit(
         CompilationUnitSyntax node)
     {
@@ -421,4 +246,179 @@ public sealed class UnusedUsingRewriter
                 List(
                     survivors));
     }
+
+    // Binds each TFM model's diagnostics for the file ONCE and derives BOTH guards from that single
+    // list — GetDiagnostics is the rule's dominant cost, so it must not run twice (once for errors,
+    // once for CS8019). Returns FALSE on GUARD 1: any model reporting an ERROR means csf's
+    // best-effort per-file compilation diverges from the real build (an `internal` type used via
+    // InternalsVisibleTo surfaces as CS0122 when csf's compilation does not honour the IVT grant,
+    // which a fixed id list missed), so its CS8019 verdict cannot be trusted — veto every removal.
+    // (CS8019 is Hidden, so it never trips GUARD 1.) Otherwise returns TRUE with the spans flagged
+    // CS8019 ("Unnecessary using directive") under EVERY model — the INTERSECTION of each model's
+    // unnecessary set (spec § 6 multi-TFM fold): a using needed only inside one TFM's `#if` branch
+    // is NOT CS8019 in that TFM's model, so it drops out and is KEPT. For a 1-element list this is
+    // exactly the prior single-model set, so removal stays byte-identical.
+    //
+    // ROBUSTNESS (spec § 6, mirrors the cast fix). Removal keys CS8019 spans against the CURRENT
+    // tree's `node.Usings[i].Span`, but an extra TFM model's diagnostics are spans in its STALE
+    // parse-time tree (only element 0 is rebound by the pipeline). Usings sit at the file top and
+    // body rewrites do not move them, so the spans happen to coincide today — but to GUARANTEE the
+    // spans are comparable, each model is rebound onto the current `node` tree before its
+    // diagnostics are pulled. See SemanticModelRebind.
+    //
+    // PERF — the bind runs under a NULLABLE-DISABLED derivative of each model's compilation
+    // (OntoNodeTreeWithNullableDisabled), so GetDiagnostics skips Roslyn's nullable flow analysis
+    // of every method body — the dominant cost of this rule's full-tree bind. The verdict is
+    // byte-identical: CS8019's using-usage computation is symbolic (nullable context never changes
+    // which usings bind), and nullable context moves only WARNINGS (CS86xx under enable, CS8632
+    // under disable) — never error-severity diagnostics — so the error veto sees the same error
+    // set; see the helper's remarks for the full argument.
+    private bool TryUnnecessaryUsingSpans(
+        CompilationUnitSyntax node,
+        out HashSet<TextSpan> unusedSpans)
+    {
+        unusedSpans
+            = new();
+
+        var first
+            = true;
+
+        foreach (var model in _models)
+        {
+            var diagnostics
+                = SemanticModelRebind
+                    .OntoNodeTreeWithNullableDisabled(
+                        model,
+                        node)
+                    .GetDiagnostics();
+
+            if (diagnostics
+                .Any(
+                    diagnostic =>
+                        diagnostic.Severity == DiagnosticSeverity.Error))
+            {
+                return false;
+            }
+
+            var cs8019Spans
+                = diagnostics
+                    .Where(diagnostic => diagnostic.Id == "CS8019")
+                    .Select(
+                        diagnostic =>
+                            diagnostic
+                                .Location
+                                .SourceSpan)
+                    .ToHashSet();
+
+            if (first)
+            {
+                unusedSpans
+                    = cs8019Spans;
+
+                first
+                    = false;
+
+                continue;
+            }
+
+            unusedSpans
+                .IntersectWith(
+                    cs8019Spans);
+        }
+
+        return true;
+    }
+
+    private static bool ShouldRemove(
+        HashSet<TextSpan> unusedSpans,
+        UsingDirectiveSyntax usingDirective)
+    {
+        // The compiler did not flag this directive: it contributes a bound symbol, keep it.
+        if (!unusedSpans
+            .Contains(
+                usingDirective.Span))
+        {
+            return false;
+        }
+
+        // GUARD 2 (the disabled-`#if` blind spot) is a file-level veto applied in
+        // VisitCompilationUnit, not a per-using test here: a CS8019 using survives the
+        // per-using vetoes in IsRemovalCandidate, then the whole file is kept if any
+        // disabled branch carries an identifier (see the remarks).
+        return IsRemovalCandidate(
+            usingDirective);
+    }
+
+    // The cheap, purely syntactic per-using vetoes — every test a directive must pass
+    // before its CS8019 verdict even matters. Shared by ShouldRemove and by
+    // VisitCompilationUnit's pre-bind gate: a file where NO directive passes these can
+    // skip the diagnostic bind entirely, because the removal set is empty whatever the
+    // compiler would say.
+    private static bool IsRemovalCandidate(
+        UsingDirectiveSyntax usingDirective)
+    {
+        // A `global using` serves the whole compilation, not just this file — CS8019 on it
+        // reflects only this file's needs, so removing it could break others. KEEP (v1).
+        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
+        {
+            return false;
+        }
+
+        // `using static T;` and `using X = …;` each need their own removal proof; v1 KEEPS.
+        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
+        {
+            return false;
+        }
+
+        if (usingDirective
+                .Alias is not null)
+        {
+            return false;
+        }
+
+        // A directive whose span contains preprocessor trivia straddles a configuration we
+        // cannot reason about wholesale — KEEP rather than risk unbalancing directives.
+        if (usingDirective.ContainsDirectives)
+        {
+            return false;
+        }
+
+        // A comment in the directive's trivia — most commonly a file-header / copyright
+        // comment that the parser attaches as the FIRST using's leading trivia, but also a
+        // trailing `// note` — would be silently dropped along with the directive. Mirroring
+        // RedundantElseRewriter's no-comment-loss veto, KEEP any commented using; v1 does not
+        // attempt to relocate the comment onto a surviving node.
+        if (DirectiveTriviaHasComment(usingDirective))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    // True when any trivia anywhere in the directive's full span (the `using` keyword's
+    // leading trivia through the semicolon's trailing trivia) is a comment. DescendantTrivia
+    // spans exactly the directive's own tokens' trivia, so it catches the header comment, a
+    // mid-directive `/* */`, and a trailing line comment alike.
+    private static bool DirectiveTriviaHasComment(
+        UsingDirectiveSyntax usingDirective)
+        => usingDirective
+            .DescendantTrivia()
+            .Any(
+                IsComment);
+
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.SingleLineDocumentationCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineDocumentationCommentTrivia);
 }

@@ -55,55 +55,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                 rewritten);
     }
 
-    private static string RewriteInSoundWorkspace(
-        string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: true);
-
-    private static string RewriteWithSoundness(
-        string source,
-        bool workspaceIsFullySound)
-    {
-        var semanticModel
-            = ModelFor(
-                source);
-
-        return new UnusedPrivateMemberRewriter(
-            semanticModel,
-            workspaceIsFullySound)
-            .Visit(
-                semanticModel
-                    .SyntaxTree
-                    .GetRoot())!
-            .ToFullString();
-    }
-
-    private static SemanticModel ModelFor(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        return CSharpCompilation
-            .Create(
-                assemblyName: "UnusedFieldProbe",
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary),
-                references: [
-                    MetadataReference
-                        .CreateFromFile(
-                            typeof(object)
-                                .Assembly
-                                .Location)
-                ],
-                syntaxTrees: [
-                    syntaxTree
-                ])
-            .GetSemanticModel(
-                syntaxTree);
-    }
-
     [Fact]
     public void Keeps_A_Called_Partial_Method_Implementation()
     {
@@ -154,18 +105,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                 RewriteInSoundWorkspace(
                     source));
     }
-
-    // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
-    // genuinely emits CS0414, so a "removed" assertion tests a real removal.
-    private static void AssertEmitsCs0414(
-        string source)
-        => Assert
-            .Contains(
-                ModelFor(
-                    source)
-                    .Compilation
-                    .GetDiagnostics(),
-                diagnostic => diagnostic.Id == "CS0414");
 
     [Fact]
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Braceless_If_Body()
@@ -308,69 +247,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                     .GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0414");
 
-    private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
-        string declaringSource,
-        string siblingSource)
-    {
-        var declaringTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    declaringSource,
-                    path: "/proj/Declaring.cs");
-
-        var siblingTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    siblingSource,
-                    path: "/proj/C.Other.cs");
-
-        return (
-            CSharpCompilation
-                .Create(
-                    assemblyName: "TwoTreeProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        declaringTree,
-                        siblingTree
-                    ]),
-            declaringTree);
-    }
-
-    // Runs the rewriter against the DECLARING tree of a two-tree compilation (the declaring file
-    // at "/proj/Declaring.cs", the sibling partial at "/proj/C.Other.cs"), as production does
-    // when formatting the file that declares the field. Returns the rewritten declaring file.
-    private static string RewriteDeclaringFileInTwoTreeWorkspace(
-        string declaringSource,
-        string siblingSource)
-    {
-        var (
-            compilation,
-            declaringTree)
-            = TwoTreeCompilation(
-                declaringSource,
-                siblingSource);
-
-        var semanticModel
-            = compilation
-                .GetSemanticModel(
-                    declaringTree);
-
-        return new UnusedPrivateMemberRewriter(
-            semanticModel,
-            workspaceFullySound: true)
-            .Visit(
-                declaringTree.GetRoot())!
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_A_Cs0414_Field_Assigned_In_A_Switch_Section()
     {
@@ -425,6 +301,38 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert
             .Contains(
                 "_seed",
+                output);
+    }
+
+    [Fact]
+    public void Keeps_A_Dead_Method_When_The_File_Has_An_Unrelated_Error()
+    {
+        // CS0246 (Undefined) trips HasErrors -> the whole file's removal is vetoed.
+        const string source
+            = "class C { private void Helper(){} Undefined _f; }";
+
+        Assert
+            .Contains(
+                "Helper",
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
+    public void Keeps_A_Dead_Method_When_The_Project_Is_Multi_Tfm()
+    {
+        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE for the METHOD path. `Helper` is
+        // private, uncalled anywhere, so reachability reports it dead under every TFM — the
+        // single-model path REMOVES it (see the single-model counterpart below). But a MULTI-TFM
+        // project (a 2-element model list) removes NOTHING — folding the whole-compilation
+        // reachability over every per-TFM model is prohibitive at scale — so `Helper` is KEPT.
+        var output
+            = RewriteMultiTfm(
+                "partial class C { private void Helper(){} public int Pub() => 0; }");
+
+        Assert
+            .Contains(
+                "Helper",
                 output);
     }
 
@@ -487,38 +395,6 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
-    public void Keeps_A_Dead_Method_When_The_File_Has_An_Unrelated_Error()
-    {
-        // CS0246 (Undefined) trips HasErrors -> the whole file's removal is vetoed.
-        const string source
-            = "class C { private void Helper(){} Undefined _f; }";
-
-        Assert
-            .Contains(
-                "Helper",
-                RewriteInSoundWorkspace(
-                    source));
-    }
-
-    [Fact]
-    public void Keeps_A_Dead_Method_When_The_Project_Is_Multi_Tfm()
-    {
-        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE for the METHOD path. `Helper` is
-        // private, uncalled anywhere, so reachability reports it dead under every TFM — the
-        // single-model path REMOVES it (see the single-model counterpart below). But a MULTI-TFM
-        // project (a 2-element model list) removes NOTHING — folding the whole-compilation
-        // reachability over every per-TFM model is prohibitive at scale — so `Helper` is KEPT.
-        var output
-            = RewriteMultiTfm(
-                "partial class C { private void Helper(){} public int Pub() => 0; }");
-
-        Assert
-            .Contains(
-                "Helper",
-                output);
-    }
-
-    [Fact]
     public void Keeps_A_Dead_Method_When_The_Workspace_Is_Not_Sound()
     {
         const string source
@@ -530,10 +406,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                 RewriteInUnsoundWorkspace(
                     source));
     }
-
-    private static string RewriteInUnsoundWorkspace(
-        string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
 
     [Fact]
     public void Keeps_A_Dead_Method_Whose_Trivia_Carries_Conditional_Directives()
@@ -674,20 +546,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                     source));
     }
 
-    // Pins non-vacuousness: the COMPILATION genuinely emits CS0169 for the dead field, so a
-    // "removed" assertion tests a real removal. CS0169 is a whole-compilation diagnostic
-    // (Compilation.GetDiagnostics), not a per-tree SemanticModel.GetDiagnostics one — the
-    // exact distinction the rewriter relies on.
-    private static void AssertEmitsCs0169(
-        string source)
-        => Assert
-            .Contains(
-                ModelFor(
-                    source)
-                    .Compilation
-                    .GetDiagnostics(),
-                diagnostic => diagnostic.Id == "CS0169");
-
     [Fact]
     public void Keeps_A_Field_With_A_Custom_Attribute()
     {
@@ -767,46 +625,6 @@ public sealed class UnusedPrivateMemberRewriterTests
                 "Helper",
                 RewriteWithDocComments(
                     source));
-    }
-
-    // The default ModelFor strips doc comments, so a <see cref="..."/> never binds. This parses
-    // with doc-comment mode on so the cref-keep test exercises a real cref binding.
-    private static string RewriteWithDocComments(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source,
-                    options: new CSharpParseOptions()
-                        .WithDocumentationMode(
-                            DocumentationMode.Parse));
-
-        var semanticModel
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "DocCommentProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        syntaxTree
-                    ])
-                .GetSemanticModel(
-                    syntaxTree);
-
-        return new UnusedPrivateMemberRewriter(
-            semanticModel,
-            workspaceFullySound: true)
-            .Visit(
-                syntaxTree.GetRoot())!
-            .ToFullString();
     }
 
     [Fact]
@@ -1087,6 +905,10 @@ public sealed class UnusedPrivateMemberRewriterTests
                     source));
     }
 
+    private static string RewriteInUnsoundWorkspace(
+        string source)
+        => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
+
     [Fact]
     public void Keeps_The_Field_When_The_File_Has_An_Unrelated_Error()
     {
@@ -1362,6 +1184,18 @@ public sealed class UnusedPrivateMemberRewriterTests
                 output);
     }
 
+    // Pins non-vacuousness for the CS0414 (assigned-but-unread) cases: the COMPILATION
+    // genuinely emits CS0414, so a "removed" assertion tests a real removal.
+    private static void AssertEmitsCs0414(
+        string source)
+        => Assert
+            .Contains(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0414");
+
     [Fact]
     public void Removes_A_Dead_Method_And_The_Private_Field_It_Read_Only_In_One_Run()
     {
@@ -1493,6 +1327,69 @@ public sealed class UnusedPrivateMemberRewriterTests
                 RewriteDeclaringFileInTwoTreeWorkspace(
                     declaringSource,
                     siblingSource));
+    }
+
+    // Runs the rewriter against the DECLARING tree of a two-tree compilation (the declaring file
+    // at "/proj/Declaring.cs", the sibling partial at "/proj/C.Other.cs"), as production does
+    // when formatting the file that declares the field. Returns the rewritten declaring file.
+    private static string RewriteDeclaringFileInTwoTreeWorkspace(
+        string declaringSource,
+        string siblingSource)
+    {
+        var (
+            compilation,
+            declaringTree)
+            = TwoTreeCompilation(
+                declaringSource,
+                siblingSource);
+
+        var semanticModel
+            = compilation
+                .GetSemanticModel(
+                    declaringTree);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceFullySound: true)
+            .Visit(
+                declaringTree.GetRoot())!
+            .ToFullString();
+    }
+
+    private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
+        string declaringSource,
+        string siblingSource)
+    {
+        var declaringTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    declaringSource,
+                    path: "/proj/Declaring.cs");
+
+        var siblingTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    siblingSource,
+                    path: "/proj/C.Other.cs");
+
+        return (
+            CSharpCompilation
+                .Create(
+                    assemblyName: "TwoTreeProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
+                    ],
+                    syntaxTrees: [
+                        declaringTree,
+                        siblingTree
+                    ]),
+            declaringTree);
     }
 
     [Fact]
@@ -1650,6 +1547,46 @@ public sealed class UnusedPrivateMemberRewriterTests
                 output);
     }
 
+    // The default ModelFor strips doc comments, so a <see cref="..."/> never binds. This parses
+    // with doc-comment mode on so the cref-keep test exercises a real cref binding.
+    private static string RewriteWithDocComments(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    options: new CSharpParseOptions()
+                        .WithDocumentationMode(
+                            DocumentationMode.Parse));
+
+        var semanticModel
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "DocCommentProbe",
+                    options: new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary),
+                    references: [
+                        MetadataReference
+                            .CreateFromFile(
+                                typeof(object)
+                                    .Assembly
+                                    .Location)
+                    ],
+                    syntaxTrees: [
+                        syntaxTree
+                    ])
+                .GetSemanticModel(
+                    syntaxTree);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceFullySound: true)
+            .Visit(
+                syntaxTree.GetRoot())!
+            .ToFullString();
+    }
+
     [Fact]
     public void Removing_Multiple_Dead_Fields_Is_Idempotent()
     {
@@ -1722,6 +1659,20 @@ public sealed class UnusedPrivateMemberRewriterTests
                 output);
     }
 
+    // Pins non-vacuousness: the COMPILATION genuinely emits CS0169 for the dead field, so a
+    // "removed" assertion tests a real removal. CS0169 is a whole-compilation diagnostic
+    // (Compilation.GetDiagnostics), not a per-tree SemanticModel.GetDiagnostics one — the
+    // exact distinction the rewriter relies on.
+    private static void AssertEmitsCs0169(
+        string source)
+        => Assert
+            .Contains(
+                ModelFor(
+                    source)
+                    .Compilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0169");
+
     [Fact]
     public void Single_Model_List_Removes_A_Genuinely_Dead_Method()
     {
@@ -1782,5 +1733,54 @@ public sealed class UnusedPrivateMemberRewriterTests
             .Contains(
                 "Dead",
                 rewritten);
+    }
+
+    private static string RewriteInSoundWorkspace(
+        string source)
+        => RewriteWithSoundness(source: source, workspaceIsFullySound: true);
+
+    private static string RewriteWithSoundness(
+        string source,
+        bool workspaceIsFullySound)
+    {
+        var semanticModel
+            = ModelFor(
+                source);
+
+        return new UnusedPrivateMemberRewriter(
+            semanticModel,
+            workspaceIsFullySound)
+            .Visit(
+                semanticModel
+                    .SyntaxTree
+                    .GetRoot())!
+            .ToFullString();
+    }
+
+    private static SemanticModel ModelFor(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        return CSharpCompilation
+            .Create(
+                assemblyName: "UnusedFieldProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference
+                        .CreateFromFile(
+                            typeof(object)
+                                .Assembly
+                                .Location)
+                ],
+                syntaxTrees: [
+                    syntaxTree
+                ])
+            .GetSemanticModel(
+                syntaxTree);
     }
 }

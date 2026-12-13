@@ -43,24 +43,6 @@ public class FormatRunnerTests
                 formatResult.Status);
     }
 
-    private string Write(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
     [Fact]
     public async Task Bare_Body_Lock_Is_Braced_And_Formatted()
     {
@@ -135,21 +117,6 @@ public class FormatRunnerTests
                         path));
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDir))
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-
-        GC
-            .SuppressFinalize(
-                this);
-    }
-
     [Fact]
     public async Task CheckOnly_Does_Not_Write()
     {
@@ -178,6 +145,21 @@ public class FormatRunnerTests
                 await File
                     .ReadAllTextAsync(
                         path));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
+        }
+
+        GC
+            .SuppressFinalize(
+                this);
     }
 
     [Fact]
@@ -362,5 +344,23 @@ public class FormatRunnerTests
             .Contains(
                 "parse error",
                 formatResult.ErrorMessage);
+    }
+
+    private string Write(
+        string content,
+        string name)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                content);
+
+        return path;
     }
 }

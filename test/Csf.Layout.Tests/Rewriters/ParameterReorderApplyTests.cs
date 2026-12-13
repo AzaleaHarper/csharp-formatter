@@ -32,10 +32,6 @@ public sealed class ParameterReorderApplyTests
                     .ToFullString());
     }
 
-    private static int[] Reversal(
-        int count)
-        => [..Enumerable.Range(0, count).Select(index => count - 1 - index)];
-
     [Theory]
     // No comments: each slot keeps its layout.
     [InlineData(
@@ -101,4 +97,8 @@ public sealed class ParameterReorderApplyTests
                                         .Count)))
                     .ToFullString());
     }
+
+    private static int[] Reversal(
+        int count)
+        => [..Enumerable.Range(0, count).Select(index => count - 1 - index)];
 }

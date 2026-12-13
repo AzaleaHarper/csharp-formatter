@@ -60,6 +60,55 @@ public static class SolutionLocator
                 DirectoryDepth)
             .FirstOrDefault();
 
+    private static string? SolutionInAncestor(
+        string startDirectory)
+        => DirectoryWalk
+            .Ancestors(
+                startDirectory)
+            .Select(
+                FirstSolutionIn)
+            .OfType<string>()
+            .FirstOrDefault();
+
+    // The nearest solution in a directory, preferring `.slnx` (the modern XML format) over a
+    // co-located `.sln` — a repo mid-migration may carry both, and the `.slnx` is the source of
+    // truth there. Matched on exact extension (Path.GetExtension), not a `*.sln` glob, because the
+    // glob would also match `.slnx` on some platforms.
+    private static string? FirstSolutionIn(
+        string directory)
+        => FirstSolutionWithExtension(
+            directory,
+            ".slnx")
+            ?? FirstSolutionWithExtension(
+                directory,
+                ".sln");
+
+    private static string? FirstSolutionWithExtension(
+        string directory,
+        string extension)
+        => Directory
+            .EnumerateFiles(
+                directory)
+            .Where(
+                path =>
+                    Path
+                        .GetExtension(
+                            path)
+                        .Equals(
+                            extension,
+                            StringComparison.OrdinalIgnoreCase))
+            .OrderBy(
+                path => path,
+                StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    private static int DirectoryDepth(
+        string path)
+        => Path
+            .GetDirectoryName(
+                path)!
+            .Count(character => character == Path.DirectorySeparatorChar);
+
     private static List<string> ReachableProjectGraph(
         IReadOnlyList<string> formattedFiles)
     {
@@ -127,6 +176,17 @@ public static class SolutionLocator
             .FirstOrDefault();
     }
 
+    private static string? FirstCsprojIn(
+        string directory)
+        => Directory
+            .EnumerateFiles(
+                directory,
+                "*.csproj")
+            .OrderBy(
+                path => path,
+                StringComparer.Ordinal)
+            .FirstOrDefault();
+
     private static void DrainProjectGraph(
         HashSet<string> graph,
         Queue<string> pending)
@@ -187,64 +247,4 @@ public static class SolutionLocator
             }
         }
     }
-
-    private static int DirectoryDepth(
-        string path)
-        => Path
-            .GetDirectoryName(
-                path)!
-            .Count(character => character == Path.DirectorySeparatorChar);
-
-    private static string? FirstCsprojIn(
-        string directory)
-        => Directory
-            .EnumerateFiles(
-                directory,
-                "*.csproj")
-            .OrderBy(
-                path => path,
-                StringComparer.Ordinal)
-            .FirstOrDefault();
-
-    // The nearest solution in a directory, preferring `.slnx` (the modern XML format) over a
-    // co-located `.sln` — a repo mid-migration may carry both, and the `.slnx` is the source of
-    // truth there. Matched on exact extension (Path.GetExtension), not a `*.sln` glob, because the
-    // glob would also match `.slnx` on some platforms.
-    private static string? FirstSolutionIn(
-        string directory)
-        => FirstSolutionWithExtension(
-            directory,
-            ".slnx")
-            ?? FirstSolutionWithExtension(
-                directory,
-                ".sln");
-
-    private static string? FirstSolutionWithExtension(
-        string directory,
-        string extension)
-        => Directory
-            .EnumerateFiles(
-                directory)
-            .Where(
-                path =>
-                    Path
-                        .GetExtension(
-                            path)
-                        .Equals(
-                            extension,
-                            StringComparison.OrdinalIgnoreCase))
-            .OrderBy(
-                path => path,
-                StringComparer.Ordinal)
-            .FirstOrDefault();
-
-    private static string? SolutionInAncestor(
-        string startDirectory)
-        => DirectoryWalk
-            .Ancestors(
-                startDirectory)
-            .Select(
-                FirstSolutionIn)
-            .OfType<string>()
-            .FirstOrDefault();
 }

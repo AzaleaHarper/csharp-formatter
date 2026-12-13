@@ -27,26 +27,6 @@ public sealed class ThisQualifierStripRewriterTests
                     source));
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new ThisQualifierStripRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_This_When_Parameter_Shadows_The_Field()
     {
@@ -186,5 +166,25 @@ public sealed class ThisQualifierStripRewriterTests
             .DoesNotContain(
                 "this.Value",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new ThisQualifierStripRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

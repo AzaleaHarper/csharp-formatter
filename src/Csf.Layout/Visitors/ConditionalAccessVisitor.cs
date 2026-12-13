@@ -108,6 +108,42 @@ internal static class ConditionalAccessVisitor
     }
 
     /// <summary>
+    /// The previous inline form: receiver, <c>?.</c>, and the whole
+    /// <c>WhenNotNull</c> branch as one normalized string.
+    /// </summary>
+    private static DocConcat BuildInline(
+        ConditionalAccessExpressionSyntax conditionalAccess)
+        => new DocConcat(
+            [
+                ExpressionVisitor
+                    .Build(
+                        conditionalAccess.Expression),
+                new DocText(
+                    conditionalAccess
+                        .OperatorToken
+                        .Text),
+                new DocText(
+                    NormalizedText
+                        .SafeNormalizedText(
+                            conditionalAccess.WhenNotNull)
+                        .Trim()),
+            ]);
+
+    /// <summary>
+    /// True when <paramref name="conditionalAccess"/> renders on multiple lines — the
+    /// wrapping-predicate mirror of <see cref="Build"/>, for
+    /// <see cref="ExpressionWrapping.Wraps"/>.
+    /// </summary>
+    public static bool WouldChop(
+        ConditionalAccessExpressionSyntax conditionalAccess)
+        => TryFlattenLinks(
+            conditionalAccess,
+            out _) is not null
+            && ReceiverClassifier
+                .ReceiverChops(
+                    conditionalAccess.Expression);
+
+    /// <summary>
     /// Flattens the chain hanging off <paramref name="conditionalAccess"/> into one
     /// rendered link text per line: <c>a?.b!.c[i](x)</c> becomes
     /// <c>["?.b!", ".c[i](x)"]</c>. Returns null when the shape holds a node kind the
@@ -303,42 +339,6 @@ internal static class ConditionalAccessVisitor
 
         return true;
     }
-
-    /// <summary>
-    /// The previous inline form: receiver, <c>?.</c>, and the whole
-    /// <c>WhenNotNull</c> branch as one normalized string.
-    /// </summary>
-    private static DocConcat BuildInline(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => new DocConcat(
-            [
-                ExpressionVisitor
-                    .Build(
-                        conditionalAccess.Expression),
-                new DocText(
-                    conditionalAccess
-                        .OperatorToken
-                        .Text),
-                new DocText(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            conditionalAccess.WhenNotNull)
-                        .Trim()),
-            ]);
-
-    /// <summary>
-    /// True when <paramref name="conditionalAccess"/> renders on multiple lines — the
-    /// wrapping-predicate mirror of <see cref="Build"/>, for
-    /// <see cref="ExpressionWrapping.Wraps"/>.
-    /// </summary>
-    public static bool WouldChop(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => TryFlattenLinks(
-            conditionalAccess,
-            out _) is not null
-            && ReceiverClassifier
-                .ReceiverChops(
-                    conditionalAccess.Expression);
 
     /// <summary>
     /// Carries the one piece of the chain that isn't a link: the trailing

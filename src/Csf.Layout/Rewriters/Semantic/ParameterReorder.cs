@@ -433,37 +433,11 @@ public static class ParameterReorder
         return SyntaxFactory.LineFeed;
     }
 
-    private static bool IsEndOfLine(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.EndOfLineTrivia);
-
     private static bool EndsLine(
         SyntaxTriviaList trivia)
         => trivia
             .Any(
                 IsEndOfLine);
-
-    private static List<SyntaxTrivia> SpacedComments(
-        IEnumerable<SyntaxTrivia> comments)
-    {
-        List<SyntaxTrivia> spaced
-            = [];
-
-        foreach (var comment in comments)
-        {
-            spaced
-                .Add(
-                    SyntaxFactory.Space);
-
-            spaced
-                .Add(
-                    comment);
-        }
-
-        return spaced;
-    }
 
     // Drops the comments from trivia within a line, keeping one space where a removed
     // comment leaves two side by side.
@@ -490,15 +464,6 @@ public static class ParameterReorder
             .TriviaList(
                 kept);
     }
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
 
     // Drops each comment with the whitespace before it, and with its line break when it
     // stands on a line of its own (leading trivia always starts a line).
@@ -548,6 +513,15 @@ public static class ParameterReorder
                 kept);
     }
 
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
+
     // The comma's line comments, then its line break: the list's own when the comma
     // ended a line before, else a new one.
     private static SyntaxToken WithLineComments(
@@ -579,6 +553,32 @@ public static class ParameterReorder
             .WithTrailingTrivia(
                 trailing);
     }
+
+    private static List<SyntaxTrivia> SpacedComments(
+        IEnumerable<SyntaxTrivia> comments)
+    {
+        List<SyntaxTrivia> spaced
+            = [];
+
+        foreach (var comment in comments)
+        {
+            spaced
+                .Add(
+                    SyntaxFactory.Space);
+
+            spaced
+                .Add(
+                    comment);
+        }
+
+        return spaced;
+    }
+
+    private static bool IsEndOfLine(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.EndOfLineTrivia);
 
     /// <summary>
     /// Walks up to the <em>family root</em> of <paramref name="methodSymbol"/> — the
@@ -618,14 +618,6 @@ public static class ParameterReorder
 
         return root;
     }
-
-    // A partial method's canonical symbol: the definition part when `method` is an
-    // implementation part, otherwise the method itself.
-    private static IMethodSymbol DefinitionPartOf(
-        IMethodSymbol method)
-        => method
-            .PartialDefinitionPart
-            ?? method;
 
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
@@ -957,6 +949,14 @@ public static class ParameterReorder
                     overridden);
         }
     }
+
+    // A partial method's canonical symbol: the definition part when `method` is an
+    // implementation part, otherwise the method itself.
+    private static IMethodSymbol DefinitionPartOf(
+        IMethodSymbol method)
+        => method
+            .PartialDefinitionPart
+            ?? method;
 
     // Every base-type method `method` HIDES: same name, same generic arity,
     // identical positional parameter types, and not overridden by `method`. A

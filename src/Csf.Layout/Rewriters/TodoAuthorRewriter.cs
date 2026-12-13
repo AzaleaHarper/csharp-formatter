@@ -60,6 +60,13 @@ public sealed class TodoAuthorRewriter
             .IsMatch(
                 source);
 
+    public override SyntaxTrivia VisitTrivia(
+        SyntaxTrivia trivia)
+        => CommentLineEditor
+            .Edit(
+                trivia,
+                TryTagLine);
+
     /// <summary>
     /// Returns the tagged form of <paramref name="line"/>, or null when the line
     /// carries no untagged real marker or no handle is known for
@@ -118,11 +125,4 @@ public sealed class TodoAuthorRewriter
                 .Value}(@{handle})"
             + rest;
     }
-
-    public override SyntaxTrivia VisitTrivia(
-        SyntaxTrivia trivia)
-        => CommentLineEditor
-            .Edit(
-                trivia,
-                TryTagLine);
 }

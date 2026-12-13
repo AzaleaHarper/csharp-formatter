@@ -28,14 +28,6 @@ public class TypeVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Bodyless_Record_With_Parameters_Chops_Param_List_Then_Semicolon()
     {
@@ -256,4 +248,12 @@ public class TypeVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

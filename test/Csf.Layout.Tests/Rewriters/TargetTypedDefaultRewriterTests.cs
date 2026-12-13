@@ -26,26 +26,6 @@ public sealed class TargetTypedDefaultRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new TargetTypedDefaultRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Folds_A_Generic_Local_When_The_Type_Matches()
     {
@@ -121,5 +101,25 @@ public sealed class TargetTypedDefaultRewriterTests
             .Contains(
                 "var x = default(int)",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new TargetTypedDefaultRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

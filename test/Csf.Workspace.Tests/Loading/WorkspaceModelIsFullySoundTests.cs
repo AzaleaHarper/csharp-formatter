@@ -41,24 +41,6 @@ public sealed class WorkspaceModelIsFullySoundTests
                 workspaceModel.IsFullySound);
     }
 
-    private static ProjectLoadOutcome OutcomeOf(
-        string projectFilePath,
-        ProjectSoundness soundness)
-        => new(
-            Detail: null,
-            Project: new ProjectFile(
-                CompileFiles: [],
-                ConditionalDefineConstants: [],
-                DefineConstants: [],
-                ImplicitUsingsEnabled: false,
-                InternalsVisibleToAssemblies: [],
-                LangVersion: null,
-                NullableContextOptions: NullableContextOptions.Disable,
-                ProjectFilePath: projectFilePath,
-                ProjectReferences: [],
-                TargetFrameworks: []),
-            Soundness: soundness);
-
     [Fact]
     public void IsFullySound_Is_False_When_Any_Outcome_Is_Failed()
     {
@@ -119,4 +101,22 @@ public sealed class WorkspaceModelIsFullySoundTests
             .True(
                 workspaceModel.IsFullySound);
     }
+
+    private static ProjectLoadOutcome OutcomeOf(
+        string projectFilePath,
+        ProjectSoundness soundness)
+        => new(
+            Detail: null,
+            Project: new ProjectFile(
+                CompileFiles: [],
+                ConditionalDefineConstants: [],
+                DefineConstants: [],
+                ImplicitUsingsEnabled: false,
+                InternalsVisibleToAssemblies: [],
+                LangVersion: null,
+                NullableContextOptions: NullableContextOptions.Disable,
+                ProjectFilePath: projectFilePath,
+                ProjectReferences: [],
+                TargetFrameworks: []),
+            Soundness: soundness);
 }

@@ -116,26 +116,6 @@ public sealed class RedundantElseRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new RedundantElseRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Folds_Break_Then_Inside_A_Loop()
     {
@@ -535,6 +515,26 @@ public sealed class RedundantElseRewriterTests
             .Contains(
                 "X();",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new RedundantElseRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 
     private static bool HasElseClause(

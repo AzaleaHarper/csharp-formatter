@@ -32,26 +32,6 @@ public sealed class StripRedundantParensRewriterTests
                 rewritten);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new StripRedundantParensRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_Parens_Around_An_Assignment_Used_As_A_Value()
     {
@@ -153,5 +133,25 @@ public sealed class StripRedundantParensRewriterTests
                 "return a + b;",
                 Rewrite(
                     "class C { int F(int a, int b) { return (a + b); } }"));
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new StripRedundantParensRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

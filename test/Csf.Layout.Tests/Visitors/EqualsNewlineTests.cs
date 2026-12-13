@@ -42,14 +42,6 @@ public sealed class EqualsNewlineTests
                 formatted);
     }
 
-    private static string Format(
-        string source)
-        => new DocRenderer()
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Assignment_Statement_With_Chained_Rhs_Wraps_Equals()
     {
@@ -412,4 +404,12 @@ public sealed class EqualsNewlineTests
                 "X = 5",
                 formatted);
     }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

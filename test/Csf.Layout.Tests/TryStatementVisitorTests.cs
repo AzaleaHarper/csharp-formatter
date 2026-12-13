@@ -30,14 +30,6 @@ public class TryStatementVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Multi_Catch_With_Finally_Renders()
     {
@@ -108,4 +100,12 @@ public class TryStatementVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

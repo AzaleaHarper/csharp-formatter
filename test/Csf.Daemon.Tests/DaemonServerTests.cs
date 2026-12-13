@@ -186,45 +186,6 @@ public class DaemonServerTests
                 daemonResponse.Text);
     }
 
-    // The server starts its accept loop asynchronously; poll until the socket
-    // file appears so tests don't race against server startup.
-    private async Task WaitForSocketAsync()
-    {
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
-
-        while (!File
-            .Exists(
-                _socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-    }
-
-    private string WriteFile(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
     [Fact]
     public async Task Format_Missing_Path_Returns_Errored()
     {
@@ -300,6 +261,24 @@ public class DaemonServerTests
                 await File
                     .ReadAllTextAsync(
                         filePath));
+    }
+
+    private string WriteFile(
+        string content,
+        string name)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                content);
+
+        return path;
     }
 
     [Fact]
@@ -749,25 +728,26 @@ public class DaemonServerTests
                 daemonResponse.Error ?? "");
     }
 
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
+    // The server starts its accept loop asynchronously; poll until the socket
+    // file appears so tests don't race against server startup.
+    private async Task WaitForSocketAsync()
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                _socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+    }
 
     /// <summary>
     /// Stateless format delegate: builds a fresh FormatRunner per call.
@@ -829,4 +809,24 @@ public class DaemonServerTests
                 Utf8Bom: null),
         };
     }
+
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
 }

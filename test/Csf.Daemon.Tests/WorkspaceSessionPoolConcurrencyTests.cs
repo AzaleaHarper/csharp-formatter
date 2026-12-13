@@ -115,35 +115,6 @@ public class WorkspaceSessionPoolConcurrencyTests
                     .SessionCount);
     }
 
-    private static async Task<DaemonFormatResult> FormatOnceAsync(
-        string absolutePath,
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            formatDelegate)
-        => await formatDelegate(
-            absolutePath,
-            false,
-            null,
-            CancellationToken.None);
-
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        try
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-        catch
-        {
-            // Best-effort.
-        }
-    }
-
     [Fact]
     public async Task Concurrent_SameWorkspace_With_Reload_Pressure()
     {
@@ -259,5 +230,34 @@ public class WorkspaceSessionPoolConcurrencyTests
                 workspaceSession.LoadCountForTesting,
                 2,
                 49);
+    }
+
+    private static async Task<DaemonFormatResult> FormatOnceAsync(
+        string absolutePath,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
+            formatDelegate)
+        => await formatDelegate(
+            absolutePath,
+            false,
+            null,
+            CancellationToken.None);
+
+    public void Dispose()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        try
+        {
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
+        }
+        catch
+        {
+            // Best-effort.
+        }
     }
 }

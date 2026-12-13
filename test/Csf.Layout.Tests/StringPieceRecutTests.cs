@@ -38,36 +38,6 @@ public sealed class StringPieceRecutTests
                 output);
     }
 
-    private static string Recut(
-        string statement)
-        => StringPieceRecut
-            .Apply(
-                lineLimit: Limit,
-                parseOptions: null,
-                text: Body(
-                    statement));
-
-    // Wraps a statement in a method two levels deep, as csf lays one out.
-    private static string Body(
-        string statement)
-        => $$"""
-            class C
-            {
-                string M(string name)
-                {
-            {{statement}}
-                }
-
-                static void Log(string message)
-                {
-                }
-            }
-
-            """
-            .Replace(
-                "\r\n",
-                "\n");
-
     [Fact]
     public void Counts_What_Follows_The_Chain_And_Moves_It_With_The_Last_Words()
     {
@@ -290,27 +260,6 @@ public sealed class StringPieceRecutTests
         }
     }
 
-    private static string LiteralValues(
-        string source)
-        => string
-            .Concat(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot()
-                    .DescendantNodes()
-                    .OfType<LiteralExpressionSyntax>()
-                    .Where(
-                        literal =>
-                            literal
-                                .IsKind(
-                                    SyntaxKind.StringLiteralExpression))
-                    .Select(
-                        literal =>
-                            literal
-                                .Token
-                                .ValueText));
-
     [Fact]
     public void Hands_The_Last_Pieces_Overflow_To_A_New_Piece_And_Keeps_The_First_Cut()
     {
@@ -389,6 +338,27 @@ public sealed class StringPieceRecutTests
                 LiteralValues(
                     output));
     }
+
+    private static string LiteralValues(
+        string source)
+        => string
+            .Concat(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<LiteralExpressionSyntax>()
+                    .Where(
+                        literal =>
+                            literal
+                                .IsKind(
+                                    SyntaxKind.StringLiteralExpression))
+                    .Select(
+                        literal =>
+                            literal
+                                .Token
+                                .ValueText));
 
     [Fact]
     public void Keeps_Escapes_As_Written()
@@ -768,4 +738,34 @@ public sealed class StringPieceRecutTests
                     """),
                 output);
     }
+
+    private static string Recut(
+        string statement)
+        => StringPieceRecut
+            .Apply(
+                lineLimit: Limit,
+                parseOptions: null,
+                text: Body(
+                    statement));
+
+    // Wraps a statement in a method two levels deep, as csf lays one out.
+    private static string Body(
+        string statement)
+        => $$"""
+            class C
+            {
+                string M(string name)
+                {
+            {{statement}}
+                }
+
+                static void Log(string message)
+                {
+                }
+            }
+
+            """
+            .Replace(
+                "\r\n",
+                "\n");
 }

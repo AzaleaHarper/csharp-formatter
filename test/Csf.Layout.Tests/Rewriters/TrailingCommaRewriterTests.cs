@@ -25,21 +25,6 @@ public sealed class TrailingCommaRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new TrailingCommaRewriter()
-            .Visit(
-                syntaxNode)
-            .ToFullString();
-    }
-
     [Fact]
     public void Adds_Comma_To_Enum_Members()
     {
@@ -128,5 +113,20 @@ public sealed class TrailingCommaRewriterTests
             .DoesNotContain(
                 "A = 1,",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxNode
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new TrailingCommaRewriter()
+            .Visit(
+                syntaxNode)
+            .ToFullString();
     }
 }

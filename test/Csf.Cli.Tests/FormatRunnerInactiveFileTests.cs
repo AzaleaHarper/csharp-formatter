@@ -49,40 +49,6 @@ public sealed class FormatRunnerInactiveFileTests
                             "left the #if branches on under NEVER as written"));
     }
 
-    private static async Task<FormatResult> FormatAsync(
-        string source)
-    {
-        var directory
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-inactive")
-                .FullName;
-
-        var file
-            = Path
-                .Combine(
-                    directory,
-                    "Wrapped.cs");
-
-        await File
-            .WriteAllTextAsync(
-                file,
-                source);
-
-        return await new FormatRunner(
-            cache: null,
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        file,
-                    ]))
-            .FormatAsync(
-                captureText: true,
-                checkOnly: true,
-                path: file,
-                useWorkspace: false);
-    }
-
     [Fact]
     public async Task An_Inactive_Branch_Is_Formatted_And_A_Second_Run_Changes_Nothing()
     {
@@ -173,5 +139,39 @@ public sealed class FormatRunnerInactiveFileTests
             .Contains(
                 result.Warnings,
                 warning => warning.Contains("entire body is inactive"));
+    }
+
+    private static async Task<FormatResult> FormatAsync(
+        string source)
+    {
+        var directory
+            = Directory
+                .CreateTempSubdirectory(
+                    "csf-inactive")
+                .FullName;
+
+        var file
+            = Path
+                .Combine(
+                    directory,
+                    "Wrapped.cs");
+
+        await File
+            .WriteAllTextAsync(
+                file,
+                source);
+
+        return await new FormatRunner(
+            cache: null,
+            resolver: CsfConfigResolver
+                .ForScope(
+                    [
+                        file,
+                    ]))
+            .FormatAsync(
+                captureText: true,
+                checkOnly: true,
+                path: file,
+                useWorkspace: false);
     }
 }

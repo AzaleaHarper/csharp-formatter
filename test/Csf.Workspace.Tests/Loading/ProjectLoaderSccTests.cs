@@ -122,14 +122,6 @@ public sealed class ProjectLoaderSccTests
                     "D"));
     }
 
-    // The component that contains <paramref name="node"/> (exactly one does — components
-    // partition the node set).
-    private static List<string> ComponentContaining(
-        List<List<string>> components,
-        string node)
-        => components
-            .Single(component => component.Contains(node));
-
     [Fact]
     public void A_Two_Cycle_Groups_Its_Members_And_Leaves_A_Standalone_Alone()
     {
@@ -184,6 +176,14 @@ public sealed class ProjectLoaderSccTests
                     components,
                     "C"));
     }
+
+    // The component that contains <paramref name="node"/> (exactly one does — components
+    // partition the node set).
+    private static List<string> ComponentContaining(
+        List<List<string>> components,
+        string node)
+        => components
+            .Single(component => component.Contains(node));
 
     [Fact]
     public void Components_Are_Emitted_In_Reverse_Topological_Order()

@@ -99,33 +99,6 @@ public sealed class RedundantCastRewriterTests
                     "class C { object M(int x) { return (object)x; } }"));
     }
 
-    // NOTE: the nullable-suppression case — (string)s where s is string?, which the
-    // rewriter KEEPS via SymbolEqualityComparer.IncludeNullability — is not unit-tested
-    // here. SemanticModelProvider.ForSingleTree binds against a nullable-DISABLED
-    // compilation, so string? and string compare equal and the cast would (correctly,
-    // for a nullable-disabled context) be removed. The IncludeNullability guard is
-    // effective in real nullable-enabled projects and is covered by the corpus build
-    // gate before this rule is wired into the pipeline.
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new RedundantCastRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_A_Cast_Identity_Under_The_Newest_Tfm_But_Type_Changing_Under_An_Older_Tfm()
     {
@@ -147,70 +120,6 @@ public sealed class RedundantCastRewriterTests
             .Contains(
                 "(int)Target.Get()",
                 output);
-    }
-
-    // Builds two compilations that SHARE the bound tree (the file under format) but reference
-    // DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the multi-model
-    // rewriter with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors
-    // a multi-TFM project where a referenced member's type differs per TFM.
-    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
-    private static string RewriteMultiTfm(
-        string boundSource,
-        string newestTfmTargetSource,
-        string olderTfmTargetSource,
-        bool referencesAreApproximate = false)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    boundSource,
-                    path: "C.cs");
-
-        var newestModel
-            = ModelForBoundTree(
-                syntaxTree,
-                newestTfmTargetSource);
-
-        var olderModel
-            = ModelForBoundTree(
-                syntaxTree,
-                olderTfmTargetSource);
-
-        return new RedundantCastRewriter(
-            new List<SemanticModel>
-            {
-                newestModel,
-                olderModel,
-            },
-            referencesAreApproximate)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
-    // A semantic model for boundTree inside a compilation that also holds the given `Target`
-    // definition — so boundTree's `Target.Get()` call binds to THIS TFM's signature.
-    private static SemanticModel ModelForBoundTree(
-        SyntaxTree boundTree,
-        string targetSource)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    targetSource,
-                    path: "Target.cs");
-
-        var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        boundTree,
-                        syntaxTree
-                    ]);
-
-        return cSharpCompilation
-            .GetSemanticModel(
-                boundTree);
     }
 
     [Fact]
@@ -305,6 +214,33 @@ public sealed class RedundantCastRewriterTests
                 output);
     }
 
+    // NOTE: the nullable-suppression case — (string)s where s is string?, which the
+    // rewriter KEEPS via SymbolEqualityComparer.IncludeNullability — is not unit-tested
+    // here. SemanticModelProvider.ForSingleTree binds against a nullable-DISABLED
+    // compilation, so string? and string compare equal and the cast would (correctly,
+    // for a nullable-disabled context) be removed. The IncludeNullability guard is
+    // effective in real nullable-enabled projects and is covered by the corpus build
+    // gate before this rule is wired into the pipeline.
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new RedundantCastRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
     [Fact]
     public void Removes_An_Identity_Cast_When_All_Tfms_Agree_It_Is_Identity()
     {
@@ -327,6 +263,70 @@ public sealed class RedundantCastRewriterTests
             .DoesNotContain(
                 "(int)Target.Get()",
                 output);
+    }
+
+    // Builds two compilations that SHARE the bound tree (the file under format) but reference
+    // DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the multi-model
+    // rewriter with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors
+    // a multi-TFM project where a referenced member's type differs per TFM.
+    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
+    private static string RewriteMultiTfm(
+        string boundSource,
+        string newestTfmTargetSource,
+        string olderTfmTargetSource,
+        bool referencesAreApproximate = false)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "C.cs");
+
+        var newestModel
+            = ModelForBoundTree(
+                syntaxTree,
+                newestTfmTargetSource);
+
+        var olderModel
+            = ModelForBoundTree(
+                syntaxTree,
+                olderTfmTargetSource);
+
+        return new RedundantCastRewriter(
+            new List<SemanticModel>
+            {
+                newestModel,
+                olderModel,
+            },
+            referencesAreApproximate)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
+    // A semantic model for boundTree inside a compilation that also holds the given `Target`
+    // definition — so boundTree's `Target.Get()` call binds to THIS TFM's signature.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string targetSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    targetSource,
+                    path: "Target.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation
+                .Create(
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
     }
 
     [Fact]

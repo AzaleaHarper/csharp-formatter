@@ -159,55 +159,6 @@ public sealed class CaseBodyBraceRewriterTests
             syntaxNode);
     }
 
-    private static SyntaxNode Rewrite(
-        string source)
-        => new CaseBodyBraceRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot());
-
-    /// <summary>
-    /// Asserts the rewritten tree compiles with no errors — in particular no CS0103
-    /// (name does not exist), which is exactly what an unsafe per-section brace
-    /// would produce for a cross-section local.
-    /// </summary>
-    private static void AssertCompiles(
-        SyntaxNode root)
-    {
-        var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    "CaseBodyBraceTests",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                root
-                                    .NormalizeWhitespace()
-                                    .ToFullString())
-                    ],
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        var errors
-            = cSharpCompilation
-                .GetDiagnostics()
-                .Where(d => d.Severity == DiagnosticSeverity.Error)
-                .ToList();
-
-        Assert
-            .True(
-                errors.Count == 0,
-                "rewritten code must compile; errors: "
-                    + string
-                        .Join(
-                            "; ",
-                            errors
-                                .Select(d => d.ToString())));
-    }
-
     [Fact]
     public void Leaves_Already_Braced_Case_Body_Alone()
     {
@@ -253,14 +204,6 @@ public sealed class CaseBodyBraceRewriterTests
                 blockSyntax
                     .Statements[0]);
     }
-
-    private static SwitchStatementSyntax RewriteAndGetSwitch(
-        string source)
-        => Rewrite(
-            source)
-            .DescendantNodes()
-            .OfType<SwitchStatementSyntax>()
-            .Single();
 
     [Fact]
     public void Leaves_Switch_With_Shared_Var_Local_Unwrapped()
@@ -333,6 +276,46 @@ public sealed class CaseBodyBraceRewriterTests
 
         AssertCompiles(
             syntaxNode);
+    }
+
+    /// <summary>
+    /// Asserts the rewritten tree compiles with no errors — in particular no CS0103
+    /// (name does not exist), which is exactly what an unsafe per-section brace
+    /// would produce for a cross-section local.
+    /// </summary>
+    private static void AssertCompiles(
+        SyntaxNode root)
+    {
+        var cSharpCompilation
+            = CSharpCompilation
+                .Create(
+                    "CaseBodyBraceTests",
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                root
+                                    .NormalizeWhitespace()
+                                    .ToFullString())
+                    ],
+                    PlatformReferences,
+                    new CSharpCompilationOptions(
+                        OutputKind.DynamicallyLinkedLibrary));
+
+        var errors
+            = cSharpCompilation
+                .GetDiagnostics()
+                .Where(d => d.Severity == DiagnosticSeverity.Error)
+                .ToList();
+
+        Assert
+            .True(
+                errors.Count == 0,
+                "rewritten code must compile; errors: "
+                    + string
+                        .Join(
+                            "; ",
+                            errors
+                                .Select(d => d.ToString())));
     }
 
     [Fact]
@@ -418,4 +401,21 @@ public sealed class CaseBodyBraceRewriterTests
                         .Statements[0]);
         }
     }
+
+    private static SwitchStatementSyntax RewriteAndGetSwitch(
+        string source)
+        => Rewrite(
+            source)
+            .DescendantNodes()
+            .OfType<SwitchStatementSyntax>()
+            .Single();
+
+    private static SyntaxNode Rewrite(
+        string source)
+        => new CaseBodyBraceRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot());
 }

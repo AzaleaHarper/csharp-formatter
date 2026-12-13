@@ -140,24 +140,6 @@ public class DaemonVerifyEndToEndTests
                         _verifyLogPath));
     }
 
-    private string WriteFixture(
-        string contents,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                contents);
-
-        return path;
-    }
-
     private static async Task<DaemonFormatResult> FreshFormatAsync(
         string absolutePath,
         bool checkOnly = true,
@@ -291,69 +273,6 @@ public class DaemonVerifyEndToEndTests
         }
     }
 
-    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, VerifyStats Stats)> StartServerAsync(
-        double verifyRate)
-    {
-        var socketPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "e2e.sock");
-
-        VerifyStats verifyStats
-            = new();
-
-        VerifyLog verifyLog
-            = new(
-                _verifyLogPath);
-
-        _workspaceSession
-            = new WorkspaceSession(
-                _tempDir);
-
-        var formatDelegate
-            = DaemonFormatter
-                .WarmWithVerify(
-                    verifyLog: verifyLog,
-                    verifyRate: verifyRate,
-                    verifyStats: verifyStats,
-                    workspaceSession: _workspaceSession);
-
-        DaemonServer daemonServer
-            = new(
-                formatDelegate: formatDelegate,
-                socketPath: socketPath,
-                verifyInfo: () => (verifyStats.Sampled, verifyStats.Mismatches),
-                workspaceRoot: _tempDir);
-
-        var task
-            = daemonServer
-                .RunAsync(
-                    _cts.Token);
-
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
-
-        while (!File
-            .Exists(
-                socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-
-        return (
-            daemonServer,
-            task,
-            socketPath,
-            verifyStats);
-    }
-
     [Fact]
     public async Task Verify_Rate_One_Over_Existing_Fixtures_Zero_Mismatches()
     {
@@ -435,5 +354,86 @@ public class DaemonVerifyEndToEndTests
                 // Best-effort cleanup.
             }
         }
+    }
+
+    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, VerifyStats Stats)> StartServerAsync(
+        double verifyRate)
+    {
+        var socketPath
+            = Path
+                .Combine(
+                    _tempDir,
+                    "e2e.sock");
+
+        VerifyStats verifyStats
+            = new();
+
+        VerifyLog verifyLog
+            = new(
+                _verifyLogPath);
+
+        _workspaceSession
+            = new WorkspaceSession(
+                _tempDir);
+
+        var formatDelegate
+            = DaemonFormatter
+                .WarmWithVerify(
+                    verifyLog: verifyLog,
+                    verifyRate: verifyRate,
+                    verifyStats: verifyStats,
+                    workspaceSession: _workspaceSession);
+
+        DaemonServer daemonServer
+            = new(
+                formatDelegate: formatDelegate,
+                socketPath: socketPath,
+                verifyInfo: () => (verifyStats.Sampled, verifyStats.Mismatches),
+                workspaceRoot: _tempDir);
+
+        var task
+            = daemonServer
+                .RunAsync(
+                    _cts.Token);
+
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+
+        return (
+            daemonServer,
+            task,
+            socketPath,
+            verifyStats);
+    }
+
+    private string WriteFixture(
+        string contents,
+        string name)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                contents);
+
+        return path;
     }
 }

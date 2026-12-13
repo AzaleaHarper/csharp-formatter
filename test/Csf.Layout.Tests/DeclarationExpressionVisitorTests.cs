@@ -35,24 +35,6 @@ public class DeclarationExpressionVisitorTests
                                 declarationExpressionSyntax)));
     }
 
-    private static DeclarationExpressionSyntax ParseDeclarationExpression(
-        string source)
-    {
-        // DeclarationExpressionSyntax doesn't surface as a top-level expression
-        // parse; we extract it by walking the parsed expression tree. Both forms
-        // tested here (`F(out var x)` and `var (a, b) = T()`) have the
-        // declaration as a descendant.
-        var expressionSyntax
-            = SyntaxFactory
-                .ParseExpression(
-                    source);
-
-        return expressionSyntax
-            .DescendantNodesAndSelf()
-            .OfType<DeclarationExpressionSyntax>()
-            .First();
-    }
-
     [Fact]
     public void Out_Var_Single_Variable_Renders_Inline()
     {
@@ -103,5 +85,23 @@ public class DeclarationExpressionVisitorTests
                         DeclarationExpressionVisitor
                             .Build(
                                 declarationExpressionSyntax)));
+    }
+
+    private static DeclarationExpressionSyntax ParseDeclarationExpression(
+        string source)
+    {
+        // DeclarationExpressionSyntax doesn't surface as a top-level expression
+        // parse; we extract it by walking the parsed expression tree. Both forms
+        // tested here (`F(out var x)` and `var (a, b) = T()`) have the
+        // declaration as a descendant.
+        var expressionSyntax
+            = SyntaxFactory
+                .ParseExpression(
+                    source);
+
+        return expressionSyntax
+            .DescendantNodesAndSelf()
+            .OfType<DeclarationExpressionSyntax>()
+            .First();
     }
 }

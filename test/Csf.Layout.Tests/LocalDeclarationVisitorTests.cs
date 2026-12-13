@@ -30,14 +30,6 @@ public class LocalDeclarationVisitorTests
                     "public class C { public void M() { OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite = Create(); } }"));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     // Her ruling 2026-12-13: "Locals with long names yes, that = should be indented to the
     // right more for the name": a local too long for its type and name on one line puts the
     // name below the type, as a field does, and its `=` one level deeper than the name.
@@ -224,4 +216,12 @@ public class LocalDeclarationVisitorTests
                 Render(
                     $"public class C {{ public void M() {{ var {name} = Create(); }} }}"));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

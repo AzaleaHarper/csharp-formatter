@@ -95,21 +95,6 @@ internal static class NamespaceVisitor
             items);
     }
 
-    /// <summary>
-    /// The namespace's name on one line, as a using directive's is (spec § 4.3): the
-    /// whitespace between its tokens normalized, so a name the source broke after a dot
-    /// (<c>namespace A.B.</c> above <c>    C;</c>) joins its line instead of keeping the
-    /// source's break, which <c>Name.ToString()</c> kept.
-    /// </summary>
-    private static string NameText(
-        BaseNamespaceDeclarationSyntax ns)
-        => ns
-            .Name
-            .WithoutTrivia()
-            .NormalizeSpacing()
-            .ToFullString()
-            .Trim();
-
     private static Doc BuildNamespaceMember(
         MemberDeclarationSyntax member)
         => member switch
@@ -174,6 +159,21 @@ internal static class NamespaceVisitor
         return new DocConcat(
             items);
     }
+
+    /// <summary>
+    /// The namespace's name on one line, as a using directive's is (spec § 4.3): the
+    /// whitespace between its tokens normalized, so a name the source broke after a dot
+    /// (<c>namespace A.B.</c> above <c>    C;</c>) joins its line instead of keeping the
+    /// source's break, which <c>Name.ToString()</c> kept.
+    /// </summary>
+    private static string NameText(
+        BaseNamespaceDeclarationSyntax ns)
+        => ns
+            .Name
+            .WithoutTrivia()
+            .NormalizeSpacing()
+            .ToFullString()
+            .Trim();
 
     private static DocConcat BuildIndentedMembers(
         NamespaceDeclarationSyntax ns)

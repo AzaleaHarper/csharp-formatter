@@ -34,18 +34,6 @@ public class InitializerVisitorTests
                                 initializerExpressionSyntax)));
     }
 
-    private static InitializerExpressionSyntax ParseInitializer(
-        string source)
-    {
-        var objectCreationExpressionSyntax
-            = (ObjectCreationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
-
-        return objectCreationExpressionSyntax
-            .Initializer!;
-    }
-
     [Fact]
     public void Empty_Initializer_Renders_Inline_Braces()
     {
@@ -132,5 +120,17 @@ public class InitializerVisitorTests
                         InitializerVisitor
                             .Build(
                                 initializerExpressionSyntax)));
+    }
+
+    private static InitializerExpressionSyntax ParseInitializer(
+        string source)
+    {
+        var objectCreationExpressionSyntax
+            = (ObjectCreationExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    source);
+
+        return objectCreationExpressionSyntax
+            .Initializer!;
     }
 }

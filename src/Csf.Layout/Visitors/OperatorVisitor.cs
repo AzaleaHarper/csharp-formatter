@@ -81,12 +81,6 @@ internal static class OperatorVisitor
         return $"{modifiers}{implicitOrExplicit} operator {targetType}";
     }
 
-    private static string ModifierPrefix(
-        SyntaxTokenList modifiers)
-        => modifiers.Count == 0
-            ? ""
-            : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
-
     private static string OperatorHeaderText(
         OperatorDeclarationSyntax @operator)
     {
@@ -107,4 +101,10 @@ internal static class OperatorVisitor
 
         return $"{modifiers}{returnType} operator {operatorToken}";
     }
+
+    private static string ModifierPrefix(
+        SyntaxTokenList modifiers)
+        => modifiers.Count == 0
+            ? ""
+            : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
 }

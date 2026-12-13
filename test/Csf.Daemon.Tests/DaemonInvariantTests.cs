@@ -124,23 +124,98 @@ public class DaemonInvariantTests
                 daemonResponse.InsertFinalNewline);
     }
 
-    private async Task WaitForSocketAsync()
+    /// <summary>
+    /// Whitespace invariant: <c>end_of_line = crlf</c> on an LF file. csf keeps the
+    /// file's LF (the setting decides only for a file with no line break yet), in the
+    /// daemon exactly as in the one-shot CLI.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_Editorconfig_On_Lf_File()
     {
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
+        await WaitForSocketAsync();
 
-        while (!File
-            .Exists(
-                _socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\nend_of_line = crlf\n",
+                fixtureName: "crlf-setting-lf-fixture",
+                source: "namespace Foo;\n\npublic class Bar  \n{\n}\n");
+
+        Assert
+            .Null(
+                daemonResponse.EndOfLine);
+    }
+
+    /// <summary>
+    /// Whitespace invariant: a CRLF file (a Windows checkout), no setting.
+    /// Daemon and direct FormatRunner must produce identical CRLF text, and the daemon
+    /// must report the CRLF it kept so the client writes the text verbatim.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_File()
+    {
+        await WaitForSocketAsync();
+
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\nindent_size = 4\n",
+                fixtureName: "crlf-fixture",
+                source: "namespace Foo;\r\n\r\n/// <summary>\r\n/// Two\r\n/// lines.\r\n/// </summary>\r\npublic class Bar  \r\n{\r\n}\r\n");
+
+        Assert
+            .Equal(
+                "crlf",
+                daemonResponse.EndOfLine);
+    }
+
+    /// <summary>
+    /// Whitespace invariant: <c>insert_final_newline = false</c>.
+    /// Daemon and direct FormatRunner must produce identical text without trailing newline.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_For_NoFinalNewline_Editorconfig()
+    {
+        await WaitForSocketAsync();
+
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\ninsert_final_newline = false\n",
+                fixtureName: "no-final-newline-fixture",
+                source: "namespace Foo;\n\npublic class Bar { }\n");
+
+        Assert
+            .Equal(
+                false,
+                daemonResponse.InsertFinalNewline);
+
+        Assert
+            .DoesNotContain(
+                "\n",
+                daemonResponse
+                    .Text!
+                    .Substring(
+                        daemonResponse.Text.Length - 1));
+    }
+
+    /// <summary>
+    /// Whitespace invariant: <c>charset = utf-8-bom</c>.
+    /// Daemon and direct FormatRunner must produce identical text (BOM is in encoding, not string).
+    /// The response must carry <c>utf8Bom = true</c> so the client writes the BOM.
+    /// </summary>
+    [Fact]
+    public async Task Daemon_Output_Is_Byte_Identical_For_Utf8Bom_Editorconfig()
+    {
+        await WaitForSocketAsync();
+
+        var daemonResponse
+            = await AssertWhitespaceInvariantAsync(
+                editorconfig: "[*.cs]\ncharset = utf-8-bom\n",
+                fixtureName: "bom-fixture",
+                source: "namespace Foo;\n\npublic class Bar { }\n");
+
+        Assert
+            .Equal(
+                true,
+                daemonResponse.Utf8Bom);
     }
 
     // Writes the fixture and .editorconfig into a fresh sub-directory (so the editorconfig
@@ -261,138 +336,6 @@ public class DaemonInvariantTests
     }
 
     /// <summary>
-    /// Whitespace invariant: <c>end_of_line = crlf</c> on an LF file. csf keeps the
-    /// file's LF (the setting decides only for a file with no line break yet), in the
-    /// daemon exactly as in the one-shot CLI.
-    /// </summary>
-    [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_Editorconfig_On_Lf_File()
-    {
-        await WaitForSocketAsync();
-
-        var daemonResponse
-            = await AssertWhitespaceInvariantAsync(
-                editorconfig: "[*.cs]\nend_of_line = crlf\n",
-                fixtureName: "crlf-setting-lf-fixture",
-                source: "namespace Foo;\n\npublic class Bar  \n{\n}\n");
-
-        Assert
-            .Null(
-                daemonResponse.EndOfLine);
-    }
-
-    /// <summary>
-    /// Whitespace invariant: a CRLF file (a Windows checkout), no setting.
-    /// Daemon and direct FormatRunner must produce identical CRLF text, and the daemon
-    /// must report the CRLF it kept so the client writes the text verbatim.
-    /// </summary>
-    [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_For_Crlf_File()
-    {
-        await WaitForSocketAsync();
-
-        var daemonResponse
-            = await AssertWhitespaceInvariantAsync(
-                editorconfig: "[*.cs]\nindent_size = 4\n",
-                fixtureName: "crlf-fixture",
-                source: "namespace Foo;\r\n\r\n/// <summary>\r\n/// Two\r\n/// lines.\r\n/// </summary>\r\npublic class Bar  \r\n{\r\n}\r\n");
-
-        Assert
-            .Equal(
-                "crlf",
-                daemonResponse.EndOfLine);
-    }
-
-    /// <summary>
-    /// Whitespace invariant: <c>insert_final_newline = false</c>.
-    /// Daemon and direct FormatRunner must produce identical text without trailing newline.
-    /// </summary>
-    [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_For_NoFinalNewline_Editorconfig()
-    {
-        await WaitForSocketAsync();
-
-        var daemonResponse
-            = await AssertWhitespaceInvariantAsync(
-                editorconfig: "[*.cs]\ninsert_final_newline = false\n",
-                fixtureName: "no-final-newline-fixture",
-                source: "namespace Foo;\n\npublic class Bar { }\n");
-
-        Assert
-            .Equal(
-                false,
-                daemonResponse.InsertFinalNewline);
-
-        Assert
-            .DoesNotContain(
-                "\n",
-                daemonResponse
-                    .Text!
-                    .Substring(
-                        daemonResponse.Text.Length - 1));
-    }
-
-    /// <summary>
-    /// Whitespace invariant: <c>charset = utf-8-bom</c>.
-    /// Daemon and direct FormatRunner must produce identical text (BOM is in encoding, not string).
-    /// The response must carry <c>utf8Bom = true</c> so the client writes the BOM.
-    /// </summary>
-    [Fact]
-    public async Task Daemon_Output_Is_Byte_Identical_For_Utf8Bom_Editorconfig()
-    {
-        await WaitForSocketAsync();
-
-        var daemonResponse
-            = await AssertWhitespaceInvariantAsync(
-                editorconfig: "[*.cs]\ncharset = utf-8-bom\n",
-                fixtureName: "bom-fixture",
-                source: "namespace Foo;\n\npublic class Bar { }\n");
-
-        Assert
-            .Equal(
-                true,
-                daemonResponse.Utf8Bom);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        await _cts
-            .CancelAsync();
-
-        try
-        {
-            await _serverTask
-                .WaitAsync(
-                    TimeSpan
-                        .FromSeconds(
-                            5));
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected.
-        }
-        catch (Exception)
-        {
-            // Best-effort cleanup.
-        }
-
-        _cts
-            .Dispose();
-
-        if (Directory.Exists(_tempDir))
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-    }
-
-    /// <summary>
     /// For each fixture: format via (a) the one-shot FormatRunner (captureText)
     /// and (b) the daemon, then assert the resulting texts are byte-identical.
     /// </summary>
@@ -477,6 +420,25 @@ public class DaemonInvariantTests
         }
     }
 
+    private async Task WaitForSocketAsync()
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                _socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+    }
+
     private string WriteFile(
         string content,
         string name)
@@ -495,25 +457,43 @@ public class DaemonInvariantTests
         return path;
     }
 
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
+    public async ValueTask DisposeAsync()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        await _cts
+            .CancelAsync();
+
+        try
+        {
+            await _serverTask
+                .WaitAsync(
+                    TimeSpan
+                        .FromSeconds(
+                            5));
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected.
+        }
+        catch (Exception)
+        {
+            // Best-effort cleanup.
+        }
+
+        _cts
+            .Dispose();
+
+        if (Directory.Exists(_tempDir))
+        {
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
+        }
+    }
 
     /// <summary>
     /// Stateless format delegate for DaemonServer: builds a fresh FormatRunner per call.
@@ -576,4 +556,24 @@ public class DaemonInvariantTests
                 Utf8Bom: null),
         };
     }
+
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
 }

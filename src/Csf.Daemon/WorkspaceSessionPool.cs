@@ -323,6 +323,28 @@ public sealed class WorkspaceSessionPool
         return pendingEvents;
     }
 
+    /// <summary>
+    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
+    /// Idempotent: re-adding an already-loaded workspace returns the existing
+    /// snapshot without reloading. Returns the captured
+    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
+    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
+    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
+    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
+    /// catches and turns them into an <c>errored</c> response.
+    /// </summary>
+    public WorkspaceSnapshot AddEagerly(
+        string workspaceRoot)
+    {
+        using var workspaceSessionLease
+            = Acquire(
+                workspaceRoot);
+
+        return workspaceSessionLease
+            .Session
+            .Snapshot();
+    }
+
     public void Dispose()
     {
         lock (_lock)
@@ -349,55 +371,6 @@ public sealed class WorkspaceSessionPool
             _lruOrder
                 .Clear();
         }
-    }
-
-    private void DispatchEvictionEvents(
-        IReadOnlyList<EvictionEvent>? events)
-    {
-        if (events is null
-            || _onEvict is null)
-        {
-            return;
-        }
-
-        foreach (var evictionEvent in events)
-        {
-            try
-            {
-                _onEvict(
-                    evictionEvent);
-            }
-            catch (Exception exception)
-            {
-                Console
-                    .Error
-                    .WriteLine(
-                        $"csf daemon: onEvict callback failed: {exception
-                            .Message}");
-            }
-        }
-    }
-
-    /// <summary>
-    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
-    /// Idempotent: re-adding an already-loaded workspace returns the existing
-    /// snapshot without reloading. Returns the captured
-    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
-    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
-    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
-    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
-    /// catches and turns them into an <c>errored</c> response.
-    /// </summary>
-    public WorkspaceSnapshot AddEagerly(
-        string workspaceRoot)
-    {
-        using var workspaceSessionLease
-            = Acquire(
-                workspaceRoot);
-
-        return workspaceSessionLease
-            .Session
-            .Snapshot();
     }
 
     internal WorkspaceSession? GetSessionForTesting(
@@ -689,6 +662,33 @@ public sealed class WorkspaceSessionPool
             MarkedForEviction: entry.MarkedForEviction,
             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
             WorkspaceRoot: workspaceRoot);
+    }
+
+    private void DispatchEvictionEvents(
+        IReadOnlyList<EvictionEvent>? events)
+    {
+        if (events is null
+            || _onEvict is null)
+        {
+            return;
+        }
+
+        foreach (var evictionEvent in events)
+        {
+            try
+            {
+                _onEvict(
+                    evictionEvent);
+            }
+            catch (Exception exception)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"csf daemon: onEvict callback failed: {exception
+                            .Message}");
+            }
+        }
     }
 
     public PoolSnapshot Snapshot()

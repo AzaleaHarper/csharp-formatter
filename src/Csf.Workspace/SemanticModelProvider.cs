@@ -183,44 +183,6 @@ public static class SemanticModelProvider
             ];
     }
 
-    // The active workspace's per-file compilations for the tree's file (newest-first), or null
-    // when no workspace is active, the tree has no file path, or no compilation contains the file.
-    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
-        SyntaxTree tree)
-        => WorkspaceCompilationsContaining(tree.FilePath);
-
-    // The active workspace's per-file compilations for <paramref name="filePath"/> (newest-first),
-    // or null when no workspace is active, the path is empty, or no compilation contains the file.
-    // Path-based core: the multi-TFM cache-key gate (FormatRunner Finding 1) calls this BEFORE the
-    // file is parsed, since multi-TFM-ness / host-fallback fidelity is a property of the file's path
-    // within the workspace, not of its content.
-    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
-        string? filePath)
-    {
-        var workspaceModel
-            = ActiveWorkspace
-                .Value;
-
-        if (workspaceModel is null)
-        {
-            return null;
-        }
-
-        if (string.IsNullOrEmpty(filePath))
-        {
-            return null;
-        }
-
-        var projectCompilations
-            = workspaceModel
-                .ProjectCompilationsContaining(
-                    filePath);
-
-        return projectCompilations.Count > 0
-            ? projectCompilations
-            : null;
-    }
-
     // Binds <paramref name="tree"/> in <paramref name="projectCompilation"/>, appending the
     // resulting model to <paramref name="models"/> when the compilation actually parses the file.
     private static void AddBoundModel(
@@ -241,42 +203,6 @@ public static class SemanticModelProvider
         models
             .Add(
                 semanticModel);
-    }
-
-    // The model for <paramref name="tree"/> in one TFM's compilation, or null when that
-    // compilation has no tree for the file. When the compilation's stored tree is the SAME
-    // identity as the caller's (no pre-pass rewrite) the model binds directly; otherwise the
-    // stored tree is swapped out for the caller's so the model binds to the NEW tree while
-    // keeping the compilation's full reference set.
-    private static SemanticModel? BindInProjectCompilation(
-        ProjectCompilation projectCompilation,
-        SyntaxTree tree)
-    {
-        var syntaxTree
-            = projectCompilation
-                .SyntaxTreeFor(
-                    tree.FilePath);
-
-        if (syntaxTree is null)
-        {
-            return null;
-        }
-
-        if (syntaxTree == tree)
-        {
-            return projectCompilation
-                .Compilation
-                .GetSemanticModel(
-                    tree);
-        }
-
-        return projectCompilation
-            .Compilation
-            .ReplaceSyntaxTree(
-                syntaxTree,
-                tree)
-            .GetSemanticModel(
-                tree);
     }
 
     /// <summary>
@@ -407,6 +333,42 @@ public static class SemanticModelProvider
             tree);
     }
 
+    // The model for <paramref name="tree"/> in one TFM's compilation, or null when that
+    // compilation has no tree for the file. When the compilation's stored tree is the SAME
+    // identity as the caller's (no pre-pass rewrite) the model binds directly; otherwise the
+    // stored tree is swapped out for the caller's so the model binds to the NEW tree while
+    // keeping the compilation's full reference set.
+    private static SemanticModel? BindInProjectCompilation(
+        ProjectCompilation projectCompilation,
+        SyntaxTree tree)
+    {
+        var syntaxTree
+            = projectCompilation
+                .SyntaxTreeFor(
+                    tree.FilePath);
+
+        if (syntaxTree is null)
+        {
+            return null;
+        }
+
+        if (syntaxTree == tree)
+        {
+            return projectCompilation
+                .Compilation
+                .GetSemanticModel(
+                    tree);
+        }
+
+        return projectCompilation
+            .Compilation
+            .ReplaceSyntaxTree(
+                syntaxTree,
+                tree)
+            .GetSemanticModel(
+                tree);
+    }
+
     /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree under an explicit
     /// <paramref name="nullableContextOptions"/>, bypassing both the active workspace and the
@@ -465,6 +427,44 @@ public static class SemanticModelProvider
                     projectCompilation =>
                         projectCompilation
                             .ReferencesAreApproximate);
+    }
+
+    // The active workspace's per-file compilations for the tree's file (newest-first), or null
+    // when no workspace is active, the tree has no file path, or no compilation contains the file.
+    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
+        SyntaxTree tree)
+        => WorkspaceCompilationsContaining(tree.FilePath);
+
+    // The active workspace's per-file compilations for <paramref name="filePath"/> (newest-first),
+    // or null when no workspace is active, the path is empty, or no compilation contains the file.
+    // Path-based core: the multi-TFM cache-key gate (FormatRunner Finding 1) calls this BEFORE the
+    // file is parsed, since multi-TFM-ness / host-fallback fidelity is a property of the file's path
+    // within the workspace, not of its content.
+    private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
+        string? filePath)
+    {
+        var workspaceModel
+            = ActiveWorkspace
+                .Value;
+
+        if (workspaceModel is null)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(filePath))
+        {
+            return null;
+        }
+
+        var projectCompilations
+            = workspaceModel
+                .ProjectCompilationsContaining(
+                    filePath);
+
+        return projectCompilations.Count > 0
+            ? projectCompilations
+            : null;
     }
 
     /// <summary>

@@ -31,16 +31,6 @@ public sealed class LongStringToRawRewriterTests
                     source));
     }
 
-    private static string Rewrite(
-        string source)
-        => new LongStringToRawRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Leaves_A_Long_String_Without_Escapes_Alone()
     {
@@ -226,29 +216,6 @@ public sealed class LongStringToRawRewriterTests
                     rewrittenTree));
     }
 
-    private static string LiteralValue(
-        SyntaxTree tree)
-    {
-        var syntaxToken
-            = tree
-                .GetRoot()
-                .DescendantTokens()
-                .First(
-                    t =>
-                        t
-                            .IsKind(
-                                SyntaxKind.StringLiteralToken)
-                        || t
-                            .IsKind(
-                                SyntaxKind.SingleLineRawStringLiteralToken)
-                        || t
-                            .IsKind(
-                                SyntaxKind.MultiLineRawStringLiteralToken));
-
-        return (string)syntaxToken
-            .Value!;
-    }
-
     [Fact]
     public void Raw_Literal_Preserves_The_Exact_Value()
     {
@@ -287,6 +254,29 @@ public sealed class LongStringToRawRewriterTests
                     rewrittenTree));
     }
 
+    private static string LiteralValue(
+        SyntaxTree tree)
+    {
+        var syntaxToken
+            = tree
+                .GetRoot()
+                .DescendantTokens()
+                .First(
+                    t =>
+                        t
+                            .IsKind(
+                                SyntaxKind.StringLiteralToken)
+                        || t
+                            .IsKind(
+                                SyntaxKind.SingleLineRawStringLiteralToken)
+                        || t
+                            .IsKind(
+                                SyntaxKind.MultiLineRawStringLiteralToken));
+
+        return (string)syntaxToken
+            .Value!;
+    }
+
     // Her ruling 2026-12-13: a long string turns raw only to drop its escapes.
     [Theory]
     [InlineData(
@@ -316,4 +306,14 @@ public sealed class LongStringToRawRewriterTests
                 $"\"\"\"{longText} {plain} end\"\"\"",
                 output);
     }
+
+    private static string Rewrite(
+        string source)
+        => new LongStringToRawRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

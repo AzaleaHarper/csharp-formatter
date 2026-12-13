@@ -21,63 +21,6 @@ public sealed class ExplicitAccessRewriter
         SyntaxKind.PrivateKeyword,
     ];
 
-    // The access keyword is inserted into Modifiers, which follows AttributeLists.
-    // Anchor on the first non-attribute token (first modifier, else the keyword /
-    // return-type token) so an attributed declaration keeps its attribute and doc
-    // comment in place — anchoring on GetFirstToken() would relocate the `[`'s
-    // leading trivia past the attribute.
-    private static SyntaxToken FirstNonAttributeToken(
-        MemberDeclarationSyntax node)
-        => node.AttributeLists.Count == 0
-            ? node
-                .GetFirstToken()
-            : node
-                .AttributeLists[^1]
-                .GetLastToken()
-                .GetNextToken();
-
-    // A `file`-local type cannot carry an accessibility modifier (CS9052), and a `partial`
-    // type may declare its accessibility on a sibling declaration in another file — adding
-    // one here risks conflicting with that sibling (CS0262). csf processes files
-    // independently, so it cannot coordinate partials; in both cases leave the access slot
-    // implicit.
-    private static bool ForbidsExplicitAccess(
-        SyntaxTokenList modifiers)
-        => modifiers
-            .Any(
-                t =>
-                    t
-                        .IsKind(
-                            SyntaxKind.FileKeyword)
-                    || t
-                        .IsKind(
-                            SyntaxKind.PartialKeyword));
-
-    private static bool HasAccessModifier(
-        SyntaxTokenList modifiers)
-        => modifiers
-            .Any(t => AccessKinds.Contains(t.Kind()));
-
-    private static bool HasExplicitInterfaceSpec(
-        MemberDeclarationSyntax member)
-        => member switch
-        {
-            EventDeclarationSyntax e => e
-                .ExplicitInterfaceSpecifier is not null,
-            IndexerDeclarationSyntax i => i
-                .ExplicitInterfaceSpecifier is not null,
-            MethodDeclarationSyntax m => m
-                .ExplicitInterfaceSpecifier is not null,
-            PropertyDeclarationSyntax p => p
-                .ExplicitInterfaceSpecifier is not null,
-            _ => false,
-        };
-
-    private static bool HasStaticModifier(
-        SyntaxTokenList modifiers)
-        => modifiers
-            .Any(t => t.IsKind(SyntaxKind.StaticKeyword));
-
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
         => base
@@ -98,6 +41,11 @@ public sealed class ExplicitAccessRewriter
                     WithExplicitAccess(
                         SyntaxKind.PrivateKeyword,
                         node));
+
+    private static bool HasStaticModifier(
+        SyntaxTokenList modifiers)
+        => modifiers
+            .Any(t => t.IsKind(SyntaxKind.StaticKeyword));
 
     public override SyntaxNode? VisitConversionOperatorDeclaration(
         ConversionOperatorDeclarationSyntax node)
@@ -199,6 +147,21 @@ public sealed class ExplicitAccessRewriter
                         SyntaxKind.PrivateKeyword,
                         node));
 
+    private static bool HasExplicitInterfaceSpec(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            EventDeclarationSyntax e => e
+                .ExplicitInterfaceSpecifier is not null,
+            IndexerDeclarationSyntax i => i
+                .ExplicitInterfaceSpecifier is not null,
+            MethodDeclarationSyntax m => m
+                .ExplicitInterfaceSpecifier is not null,
+            PropertyDeclarationSyntax p => p
+                .ExplicitInterfaceSpecifier is not null,
+            _ => false,
+        };
+
     public override SyntaxNode? VisitRecordDeclaration(
         RecordDeclarationSyntax node)
         => base
@@ -264,4 +227,41 @@ public sealed class ExplicitAccessRewriter
                         0,
                         accessToken));
     }
+
+    private static bool HasAccessModifier(
+        SyntaxTokenList modifiers)
+        => modifiers
+            .Any(t => AccessKinds.Contains(t.Kind()));
+
+    // A `file`-local type cannot carry an accessibility modifier (CS9052), and a `partial`
+    // type may declare its accessibility on a sibling declaration in another file — adding
+    // one here risks conflicting with that sibling (CS0262). csf processes files
+    // independently, so it cannot coordinate partials; in both cases leave the access slot
+    // implicit.
+    private static bool ForbidsExplicitAccess(
+        SyntaxTokenList modifiers)
+        => modifiers
+            .Any(
+                t =>
+                    t
+                        .IsKind(
+                            SyntaxKind.FileKeyword)
+                    || t
+                        .IsKind(
+                            SyntaxKind.PartialKeyword));
+
+    // The access keyword is inserted into Modifiers, which follows AttributeLists.
+    // Anchor on the first non-attribute token (first modifier, else the keyword /
+    // return-type token) so an attributed declaration keeps its attribute and doc
+    // comment in place — anchoring on GetFirstToken() would relocate the `[`'s
+    // leading trivia past the attribute.
+    private static SyntaxToken FirstNonAttributeToken(
+        MemberDeclarationSyntax node)
+        => node.AttributeLists.Count == 0
+            ? node
+                .GetFirstToken()
+            : node
+                .AttributeLists[^1]
+                .GetLastToken()
+                .GetNextToken();
 }

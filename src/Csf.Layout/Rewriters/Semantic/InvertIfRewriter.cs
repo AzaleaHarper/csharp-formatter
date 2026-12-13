@@ -57,6 +57,237 @@ public sealed class InvertIfRewriter
             = model;
     }
 
+    public override SyntaxNode? VisitBlock(
+        BlockSyntax node)
+    {
+        var blockSyntax
+            = (BlockSyntax)base
+                .VisitBlock(
+                    node)!;
+
+        if (!IsInvertibleMethodBody(
+            node))
+        {
+            return blockSyntax;
+        }
+
+        return Invert(
+            blockSyntax,
+            IsBooleanNot(
+                TrailingIf(node)!.Condition));
+    }
+
+    private bool IsInvertibleMethodBody(
+        BlockSyntax originalBlock)
+    {
+        if (!IsMethodOrLocalFunctionBody(
+            originalBlock))
+        {
+            return false;
+        }
+
+        if (TrailingIf(
+                originalBlock) is not IfStatementSyntax trailingIf)
+        {
+            return false;
+        }
+
+        if (!IsInvertibleIf(
+            trailingIf))
+        {
+            return false;
+        }
+
+        if (LiftedLocalScope
+            .LiftingCollides(
+                originalBlock,
+                trailingIf,
+                trailingIf.Statement))
+        {
+            return false;
+        }
+
+        return ReturnsVoid(
+            originalBlock.Parent);
+    }
+
+    private static bool IsMethodOrLocalFunctionBody(
+        BlockSyntax block)
+        => block
+            .Parent is MethodDeclarationSyntax
+                or LocalFunctionStatementSyntax;
+
+    private static IfStatementSyntax? TrailingIf(
+        BlockSyntax block)
+        => block.Statements.LastOrDefault() as IfStatementSyntax;
+
+    private static bool IsInvertibleIf(
+        IfStatementSyntax ifStatement)
+        => ifStatement
+            .Else is null
+            && HasNonEmptyBlockBody(
+                ifStatement)
+            && !ConditionHasSideEffects(
+                ifStatement.Condition)
+            && !DiscardsCommentOrDirective(
+                ifStatement);
+
+    /// <summary>
+    /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
+    /// "function remainder" to de-nest — inverting it would just produce a guard
+    /// with nothing after it, a pointless churn — so it is left alone.
+    /// </summary>
+    private static bool HasNonEmptyBlockBody(
+        IfStatementSyntax ifStatement)
+        => ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
+
+    private static bool ConditionHasSideEffects(
+        ExpressionSyntax condition)
+        => condition
+            .DescendantNodesAndSelf()
+            .Any(
+                IsSideEffectingNode);
+
+    private static bool IsSideEffectingNode(
+        SyntaxNode node)
+        => node is InvocationExpressionSyntax
+            or ObjectCreationExpressionSyntax
+            or AssignmentExpressionSyntax
+            or AwaitExpressionSyntax
+            or PostfixUnaryExpressionSyntax
+            || node is PrefixUnaryExpressionSyntax prefixUnary
+                && IsMutatingPrefix(
+                    prefixUnary);
+
+    private static bool IsMutatingPrefix(
+        PrefixUnaryExpressionSyntax prefixUnary)
+        => prefixUnary
+            .IsKind(
+                SyntaxKind.PreIncrementExpression)
+            || prefixUnary
+                .IsKind(
+                    SyntaxKind.PreDecrementExpression);
+
+    /// <summary>
+    /// The rewrite rebuilds the <c>if</c> header and dissolves the body's braces, so a
+    /// comment or directive on one of those tokens — <c>if (ready) // why</c>, a comment
+    /// between the <c>)</c> and the <c>{</c>, one closing the body — has no place in the
+    /// guard. Such an <c>if</c> is left as it is: lost, the comment made
+    /// <see cref="CommentConservation"/> refuse the whole file (2026-12-12).
+    /// </summary>
+    private static bool DiscardsCommentOrDirective(
+        IfStatementSyntax ifStatement)
+    {
+        var block
+            = (BlockSyntax)ifStatement
+                .Statement;
+
+        SyntaxToken[] rebuiltTokens =
+        [
+            ifStatement
+                .OpenParenToken,
+            ifStatement
+                .CloseParenToken,
+            block
+                .OpenBraceToken,
+            block
+                .CloseBraceToken,
+        ];
+
+        return ifStatement
+            .IfKeyword
+            .TrailingTrivia
+            .Any(
+                IsCommentOrDirective)
+            || ifStatement
+                .Condition
+                .GetLeadingTrivia()
+                .Any(
+                    IsCommentOrDirective)
+            || ifStatement
+                .Condition
+                .GetTrailingTrivia()
+                .Any(
+                    IsCommentOrDirective)
+            || rebuiltTokens
+                .Any(
+                    static token =>
+                        token
+                            .LeadingTrivia
+                            .Any(
+                                IsCommentOrDirective)
+                        || token
+                            .TrailingTrivia
+                            .Any(
+                                IsCommentOrDirective));
+    }
+
+    private static bool IsCommentOrDirective(
+        SyntaxTrivia syntaxTrivia)
+        => syntaxTrivia
+            .IsDirective
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.SingleLineCommentTrivia)
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
+
+    private bool ReturnsVoid(
+        SyntaxNode? methodOrLocalFunction)
+    {
+        if (methodOrLocalFunction is null)
+        {
+            return false;
+        }
+
+        var iSymbol
+            = _model
+                .GetDeclaredSymbol(
+                    methodOrLocalFunction);
+
+        return iSymbol is IMethodSymbol
+        {
+            ReturnsVoid: true
+        };
+    }
+
+    private static BlockSyntax Invert(
+        BlockSyntax block,
+        bool conditionIsBooleanNot)
+    {
+        var trailingIf
+            = (IfStatementSyntax)block
+                .Statements[^1];
+
+        var blockSyntax
+            = (BlockSyntax)trailingIf
+                .Statement;
+
+        var guard
+            = BuildGuard(
+                conditionIsBooleanNot,
+                trailingIf);
+
+        IEnumerable<StatementSyntax> liftedBody
+            = blockSyntax
+                .Statements;
+
+        var rewrittenStatements
+            = block
+                .Statements
+                .RemoveAt(
+                    block.Statements.Count - 1)
+                .Add(
+                    guard)
+                .AddRange(
+                    liftedBody);
+
+        return block
+            .WithStatements(
+                rewrittenStatements);
+    }
+
     private static IfStatementSyntax BuildGuard(
         bool conditionIsBooleanNot,
         IfStatementSyntax trailingIf)
@@ -150,112 +381,6 @@ public sealed class InvertIfRewriter
             or ThisExpressionSyntax
             or PrefixUnaryExpressionSyntax);
 
-    private static bool ConditionHasSideEffects(
-        ExpressionSyntax condition)
-        => condition
-            .DescendantNodesAndSelf()
-            .Any(
-                IsSideEffectingNode);
-
-    /// <summary>
-    /// The rewrite rebuilds the <c>if</c> header and dissolves the body's braces, so a
-    /// comment or directive on one of those tokens — <c>if (ready) // why</c>, a comment
-    /// between the <c>)</c> and the <c>{</c>, one closing the body — has no place in the
-    /// guard. Such an <c>if</c> is left as it is: lost, the comment made
-    /// <see cref="CommentConservation"/> refuse the whole file (2026-12-12).
-    /// </summary>
-    private static bool DiscardsCommentOrDirective(
-        IfStatementSyntax ifStatement)
-    {
-        var block
-            = (BlockSyntax)ifStatement
-                .Statement;
-
-        SyntaxToken[] rebuiltTokens =
-        [
-            ifStatement
-                .OpenParenToken,
-            ifStatement
-                .CloseParenToken,
-            block
-                .OpenBraceToken,
-            block
-                .CloseBraceToken,
-        ];
-
-        return ifStatement
-            .IfKeyword
-            .TrailingTrivia
-            .Any(
-                IsCommentOrDirective)
-            || ifStatement
-                .Condition
-                .GetLeadingTrivia()
-                .Any(
-                    IsCommentOrDirective)
-            || ifStatement
-                .Condition
-                .GetTrailingTrivia()
-                .Any(
-                    IsCommentOrDirective)
-            || rebuiltTokens
-                .Any(
-                    static token =>
-                        token
-                            .LeadingTrivia
-                            .Any(
-                                IsCommentOrDirective)
-                        || token
-                            .TrailingTrivia
-                            .Any(
-                                IsCommentOrDirective));
-    }
-
-    /// <summary>
-    /// The <c>if</c> body must be a non-empty block. An empty-body <c>if</c> has no
-    /// "function remainder" to de-nest — inverting it would just produce a guard
-    /// with nothing after it, a pointless churn — so it is left alone.
-    /// </summary>
-    private static bool HasNonEmptyBlockBody(
-        IfStatementSyntax ifStatement)
-        => ifStatement.Statement is BlockSyntax { Statements.Count: > 0 };
-
-    private static BlockSyntax Invert(
-        BlockSyntax block,
-        bool conditionIsBooleanNot)
-    {
-        var trailingIf
-            = (IfStatementSyntax)block
-                .Statements[^1];
-
-        var blockSyntax
-            = (BlockSyntax)trailingIf
-                .Statement;
-
-        var guard
-            = BuildGuard(
-                conditionIsBooleanNot,
-                trailingIf);
-
-        IEnumerable<StatementSyntax> liftedBody
-            = blockSyntax
-                .Statements;
-
-        var rewrittenStatements
-            = block
-                .Statements
-                .RemoveAt(
-                    block.Statements.Count - 1)
-                .Add(
-                    guard)
-                .AddRange(
-                    liftedBody);
-
-        return block
-            .WithStatements(
-                rewrittenStatements);
-    }
-
     /// <summary>
     /// True when the condition is <c>!x</c> over a <c>bool</c> <c>x</c>, whose guard is
     /// <c>x</c>. Only a <c>bool</c> operand: a type with its own <c>!</c> operator may have
@@ -274,129 +399,4 @@ public sealed class InvertIfRewriter
                 .Type
                 ?.SpecialType
                 == SpecialType.System_Boolean;
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsDirective
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
-
-    private static bool IsInvertibleIf(
-        IfStatementSyntax ifStatement)
-        => ifStatement
-            .Else is null
-            && HasNonEmptyBlockBody(
-                ifStatement)
-            && !ConditionHasSideEffects(
-                ifStatement.Condition)
-            && !DiscardsCommentOrDirective(
-                ifStatement);
-
-    private bool IsInvertibleMethodBody(
-        BlockSyntax originalBlock)
-    {
-        if (!IsMethodOrLocalFunctionBody(
-            originalBlock))
-        {
-            return false;
-        }
-
-        if (TrailingIf(
-                originalBlock) is not IfStatementSyntax trailingIf)
-        {
-            return false;
-        }
-
-        if (!IsInvertibleIf(
-            trailingIf))
-        {
-            return false;
-        }
-
-        if (LiftedLocalScope
-            .LiftingCollides(
-                originalBlock,
-                trailingIf,
-                trailingIf.Statement))
-        {
-            return false;
-        }
-
-        return ReturnsVoid(
-            originalBlock.Parent);
-    }
-
-    private static bool IsMethodOrLocalFunctionBody(
-        BlockSyntax block)
-        => block
-            .Parent is MethodDeclarationSyntax
-                or LocalFunctionStatementSyntax;
-
-    private static IfStatementSyntax? TrailingIf(
-        BlockSyntax block)
-        => block.Statements.LastOrDefault() as IfStatementSyntax;
-
-    private bool ReturnsVoid(
-        SyntaxNode? methodOrLocalFunction)
-    {
-        if (methodOrLocalFunction is null)
-        {
-            return false;
-        }
-
-        var iSymbol
-            = _model
-                .GetDeclaredSymbol(
-                    methodOrLocalFunction);
-
-        return iSymbol is IMethodSymbol
-        {
-            ReturnsVoid: true
-        };
-    }
-
-    private static bool IsMutatingPrefix(
-        PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary
-            .IsKind(
-                SyntaxKind.PreIncrementExpression)
-            || prefixUnary
-                .IsKind(
-                    SyntaxKind.PreDecrementExpression);
-
-    public override SyntaxNode? VisitBlock(
-        BlockSyntax node)
-    {
-        var blockSyntax
-            = (BlockSyntax)base
-                .VisitBlock(
-                    node)!;
-
-        if (!IsInvertibleMethodBody(
-            node))
-        {
-            return blockSyntax;
-        }
-
-        return Invert(
-            blockSyntax,
-            IsBooleanNot(
-                TrailingIf(node)!.Condition));
-    }
-
-    private static bool IsSideEffectingNode(
-        SyntaxNode node)
-        => node is InvocationExpressionSyntax
-            or ObjectCreationExpressionSyntax
-            or AssignmentExpressionSyntax
-            or AwaitExpressionSyntax
-            or PostfixUnaryExpressionSyntax
-            || node is PrefixUnaryExpressionSyntax prefixUnary
-                && IsMutatingPrefix(
-                    prefixUnary);
 }

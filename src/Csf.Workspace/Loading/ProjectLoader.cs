@@ -140,23 +140,6 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
-    // True when the DLL's immediate parent directory is the TFM (or base TFM)
-    // moniker — the SDK output layout bin/<Config>/<TFM>/.
-    private static bool TfmDirectoryMatches(
-        string dllPath,
-        TargetFramework targetFramework)
-    {
-        var parentName
-            = Path
-                .GetFileName(
-                    Path
-                        .GetDirectoryName(
-                            dllPath));
-
-        return parentName == targetFramework.Moniker
-            || parentName == targetFramework.BaseMoniker;
-    }
-
     // The generated `.cs` files on disk for one (project, TFM), from a SINGLE config.
     // A dual-config build leaves the SAME generated hint under both obj/Debug/<tfm>/
     // generated/** and obj/Release/<tfm>/generated/**; parsing both would add the same
@@ -244,6 +227,16 @@ public static class ProjectLoader
                 .Contains(
                     targetFramework.BaseMoniker);
     }
+
+    // True when `file` sits under a `Debug` config directory (obj/.../Debug/...),
+    // matching the `{sep}Debug{sep}` segment the SDK writes. Mirrors the
+    // Debug-preference idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
+    private static bool IsDebugConfigPath(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
 
     /// <summary>
     /// Loads the workspace for <paramref name="formattingScope"/> and returns a
@@ -1313,6 +1306,23 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
+    // True when the DLL's immediate parent directory is the TFM (or base TFM)
+    // moniker — the SDK output layout bin/<Config>/<TFM>/.
+    private static bool TfmDirectoryMatches(
+        string dllPath,
+        TargetFramework targetFramework)
+    {
+        var parentName
+            = Path
+                .GetFileName(
+                    Path
+                        .GetDirectoryName(
+                            dllPath));
+
+        return parentName == targetFramework.Moniker
+            || parentName == targetFramework.BaseMoniker;
+    }
+
     private static bool GrantsInternalsVisibility(
         LoadedProject loadedProject)
         => loadedProject.Project.InternalsVisibleToAssemblies.Count > 0;
@@ -1876,6 +1886,35 @@ public static class ProjectLoader
                             .Project
                             .ProjectFilePath)}");
 
+    // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
+    // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
+    // resolved via the TPA fallback only — an under-resolved model that misfires CS0246).
+    // Used as the PRIMARY ascending TFM sort key so a resolvable TFM always precedes an
+    // unresolvable one, making Compilations[0] — the TFM SemanticModelProvider binds every
+    // file against — the best-resolved one for the project (#240).
+    private static int NotResolvableTfmRank(
+        ProjectCompilation projectCompilation)
+        => projectCompilation
+            .TargetFramework
+            .NetVersion is null
+            ? 1
+            : 0;
+
+    // The compilation's net{N}.{M} version, or 0.0 for any other moniker shape
+    // (netstandard2.0, net48, net20 — which carry no parseable NetVersion). Used as a
+    // DESCENDING sort key so the highest .NET version among a project's resolvable TFMs
+    // lands first; the legacy/standard monikers all collapse to 0.0 and are ranked after
+    // every resolvable TFM by NotResolvableTfmRank, so their shared 0.0 here never
+    // competes with a resolvable one.
+    private static Version NetVersionOrZero(
+        ProjectCompilation projectCompilation)
+        => projectCompilation
+            .TargetFramework
+            .NetVersion
+            ?? new Version(
+                0,
+                0);
+
     private static bool IsUnderGeneratedDirectory(
         string file)
         => file
@@ -2176,45 +2215,6 @@ public static class ProjectLoader
                     lowLink[parentNode],
                     lowLink[childNode]);
     }
-
-    // True when `file` sits under a `Debug` config directory (obj/.../Debug/...),
-    // matching the `{sep}Debug{sep}` segment the SDK writes. Mirrors the
-    // Debug-preference idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
-    private static bool IsDebugConfigPath(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
-
-    // The compilation's net{N}.{M} version, or 0.0 for any other moniker shape
-    // (netstandard2.0, net48, net20 — which carry no parseable NetVersion). Used as a
-    // DESCENDING sort key so the highest .NET version among a project's resolvable TFMs
-    // lands first; the legacy/standard monikers all collapse to 0.0 and are ranked after
-    // every resolvable TFM by NotResolvableTfmRank, so their shared 0.0 here never
-    // competes with a resolvable one.
-    private static Version NetVersionOrZero(
-        ProjectCompilation projectCompilation)
-        => projectCompilation
-            .TargetFramework
-            .NetVersion
-            ?? new Version(
-                0,
-                0);
-
-    // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
-    // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
-    // resolved via the TPA fallback only — an under-resolved model that misfires CS0246).
-    // Used as the PRIMARY ascending TFM sort key so a resolvable TFM always precedes an
-    // unresolvable one, making Compilations[0] — the TFM SemanticModelProvider binds every
-    // file against — the best-resolved one for the project (#240).
-    private static int NotResolvableTfmRank(
-        ProjectCompilation projectCompilation)
-        => projectCompilation
-            .TargetFramework
-            .NetVersion is null
-            ? 1
-            : 0;
 
     /// <summary>
     /// A parsed project paired with its restored package-assets file. Pairing avoids

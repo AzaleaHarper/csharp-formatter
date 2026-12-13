@@ -13,48 +13,6 @@ namespace Csf.Layout.Rewriters;
 public sealed class TrailingCommaRewriter
     : CSharpSyntaxRewriter
 {
-    private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
-        SeparatedSyntaxList<T> list,
-        int minimumCount = 2)
-        where T : SyntaxNode
-    {
-        if (list.Count < minimumCount)
-        {
-            return list;
-        }
-
-        if (list.SeparatorCount >= list.Count)
-        {
-            return list; // already has trailing comma
-        }
-
-        // The comma must sit directly against the last element, before that
-        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
-        // element's trailing trivia onto the new comma instead.
-        var lastElement
-            = list[^1];
-
-        var syntaxToken
-            = SyntaxFactory
-                .Token(
-                    SyntaxKind.CommaToken)
-                .WithTrailingTrivia(
-                    lastElement.GetTrailingTrivia());
-
-        var syntaxNodeOrTokenList
-            = list
-                .Replace(
-                    lastElement,
-                    lastElement.WithTrailingTrivia())
-                .GetWithSeparators()
-                .Add(
-                    syntaxToken);
-
-        return SyntaxFactory
-            .SeparatedList<T>(
-                syntaxNodeOrTokenList);
-    }
-
     public override SyntaxNode? VisitAnonymousObjectCreationExpression(
         AnonymousObjectCreationExpressionSyntax node)
     {
@@ -123,5 +81,47 @@ public sealed class TrailingCommaRewriter
             .WithArms(
                 EnsureTrailingComma(
                     node.Arms));
+    }
+
+    private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
+        SeparatedSyntaxList<T> list,
+        int minimumCount = 2)
+        where T : SyntaxNode
+    {
+        if (list.Count < minimumCount)
+        {
+            return list;
+        }
+
+        if (list.SeparatorCount >= list.Count)
+        {
+            return list; // already has trailing comma
+        }
+
+        // The comma must sit directly against the last element, before that
+        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
+        // element's trailing trivia onto the new comma instead.
+        var lastElement
+            = list[^1];
+
+        var syntaxToken
+            = SyntaxFactory
+                .Token(
+                    SyntaxKind.CommaToken)
+                .WithTrailingTrivia(
+                    lastElement.GetTrailingTrivia());
+
+        var syntaxNodeOrTokenList
+            = list
+                .Replace(
+                    lastElement,
+                    lastElement.WithTrailingTrivia())
+                .GetWithSeparators()
+                .Add(
+                    syntaxToken);
+
+        return SyntaxFactory
+            .SeparatedList<T>(
+                syntaxNodeOrTokenList);
     }
 }

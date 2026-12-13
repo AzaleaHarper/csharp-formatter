@@ -31,42 +31,6 @@ public sealed class ReorderEligibilityTests
                 safe);
     }
 
-    private static ProjectLoadOutcome Outcome(
-        string path,
-        ProjectSoundness soundness,
-        params string[] references)
-        => new(
-            Project(
-                path,
-                references),
-            soundness,
-            soundness == ProjectSoundness.Sound
-                ? null
-                : "test");
-
-    // Builds a ProjectFile that depends on `references` (project paths), with the given path.
-    // Every dependency is created non-private — these tests predate PrivateAssets handling.
-    private static ProjectFile Project(
-        string path,
-        params string[] references)
-        => new(
-            CompileFiles: [],
-            ConditionalDefineConstants: [],
-            DefineConstants: [],
-            ImplicitUsingsEnabled: false,
-            InternalsVisibleToAssemblies: [],
-            LangVersion: null,
-            NullableContextOptions: NullableContextOptions.Disable,
-            ProjectFilePath: path,
-            ProjectReferences: references
-                .Select(
-                    reference =>
-                        new ProjectReferenceEntry(
-                            Path: reference,
-                            PrivateAssetsAll: false))
-                .ToList(),
-            TargetFrameworks: []);
-
     [Fact]
     public void A_Failed_Consumer_Freezes_Everything_It_Depends_On()
     {
@@ -141,6 +105,42 @@ public sealed class ReorderEligibilityTests
                 safe
                     .OrderBy(p => p));
     }
+
+    private static ProjectLoadOutcome Outcome(
+        string path,
+        ProjectSoundness soundness,
+        params string[] references)
+        => new(
+            Project(
+                path,
+                references),
+            soundness,
+            soundness == ProjectSoundness.Sound
+                ? null
+                : "test");
+
+    // Builds a ProjectFile that depends on `references` (project paths), with the given path.
+    // Every dependency is created non-private — these tests predate PrivateAssets handling.
+    private static ProjectFile Project(
+        string path,
+        params string[] references)
+        => new(
+            CompileFiles: [],
+            ConditionalDefineConstants: [],
+            DefineConstants: [],
+            ImplicitUsingsEnabled: false,
+            InternalsVisibleToAssemblies: [],
+            LangVersion: null,
+            NullableContextOptions: NullableContextOptions.Disable,
+            ProjectFilePath: path,
+            ProjectReferences: references
+                .Select(
+                    reference =>
+                        new ProjectReferenceEntry(
+                            Path: reference,
+                            PrivateAssetsAll: false))
+                .ToList(),
+            TargetFrameworks: []);
 
     [Fact]
     public void Prune_Drops_A_Family_Whose_Declaring_Project_Is_Unknown()

@@ -26,16 +26,6 @@ public sealed class AlphabetizeCallSiteRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-        => new AlphabetizeCallSiteRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Keeps_A_Leading_Positional_Pinned_When_Sorting_The_Named_Tail()
     {
@@ -185,4 +175,14 @@ public sealed class AlphabetizeCallSiteRewriterTests
                 "G(1, a: 3, z: 2)",
                 output);
     }
+
+    private static string Rewrite(
+        string source)
+        => new AlphabetizeCallSiteRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

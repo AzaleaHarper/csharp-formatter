@@ -28,16 +28,6 @@ public sealed class MemberReorderRewriterTests
                             StringComparison.Ordinal));
     }
 
-    private static string Rewrite(
-        string source)
-        => new MemberReorderRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Groups_All_Static_Fields_Together_Not_Just_Static_Readonly()
     {
@@ -368,4 +358,14 @@ public sealed class MemberReorderRewriterTests
                             "_a",
                             StringComparison.Ordinal));
     }
+
+    private static string Rewrite(
+        string source)
+        => new MemberReorderRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

@@ -59,25 +59,6 @@ public static class GitBlameProvider
         }
     }
 
-    // The output of a git that finished with exit code 0, else null.
-    private static string? RunGit(
-        string? workingDirectory,
-        params string[] arguments)
-        => GitProcess
-            .Run(
-                null,
-                TimeSpan
-                    .FromMilliseconds(
-                        TimeoutMilliseconds),
-                workingDirectory,
-                arguments) is
-        {
-            Succeeded: true
-        } result
-            ? result
-                .StandardOutput
-            : null;
-
     private static Dictionary<int, string?> Parse(
         string? currentUserHandle,
         string porcelain)
@@ -182,6 +163,44 @@ public static class GitBlameProvider
         return true;
     }
 
+    /// <summary>The current <c>git config user.email</c> as a handle, or null.</summary>
+    private static string? CurrentUserHandle(
+        string? workingDirectory)
+    {
+        var email
+            = RunGit(
+                workingDirectory,
+                "config",
+                "user.email")
+                ?.Trim();
+
+        return string
+            .IsNullOrEmpty(
+                email)
+            ? null
+            : EmailLocalPart(
+                email);
+    }
+
+    // The output of a git that finished with exit code 0, else null.
+    private static string? RunGit(
+        string? workingDirectory,
+        params string[] arguments)
+        => GitProcess
+            .Run(
+                null,
+                TimeSpan
+                    .FromMilliseconds(
+                        TimeoutMilliseconds),
+                workingDirectory,
+                arguments) is
+        {
+            Succeeded: true
+        } result
+            ? result
+                .StandardOutput
+            : null;
+
     /// <summary>The local-part of an <c>&lt;local@domain&gt;</c> / <c>local@domain</c>.</summary>
     private static string EmailLocalPart(
         string email)
@@ -201,24 +220,5 @@ public static class GitBlameProvider
         return atIndex > 0
             ? trimmed[..atIndex]
             : trimmed;
-    }
-
-    /// <summary>The current <c>git config user.email</c> as a handle, or null.</summary>
-    private static string? CurrentUserHandle(
-        string? workingDirectory)
-    {
-        var email
-            = RunGit(
-                workingDirectory,
-                "config",
-                "user.email")
-                ?.Trim();
-
-        return string
-            .IsNullOrEmpty(
-                email)
-            ? null
-            : EmailLocalPart(
-                email);
     }
 }

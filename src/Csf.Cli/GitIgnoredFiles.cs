@@ -234,26 +234,6 @@ internal static class GitIgnoredFiles
         return collection;
     }
 
-    // A path as git takes it from the repository's root: relative, with `/` between names
-    // (on Windows git reads a backslash as a separator only in some places).
-    private static string Relative(
-        string path,
-        string root)
-    {
-        var relative
-            = Path
-                .GetRelativePath(
-                    root,
-                    path);
-
-        return Path.DirectorySeparatorChar == '\\'
-            ? relative
-                .Replace(
-                    '\\',
-                    '/')
-            : relative;
-    }
-
     // True when `directory` lies below `ancestor`, not at it.
     private static bool IsBelow(
         string ancestor,
@@ -370,6 +350,26 @@ internal static class GitIgnoredFiles
         }
 
         return false;
+    }
+
+    // A path as git takes it from the repository's root: relative, with `/` between names
+    // (on Windows git reads a backslash as a separator only in some places).
+    private static string Relative(
+        string path,
+        string root)
+    {
+        var relative
+            = Path
+                .GetRelativePath(
+                    root,
+                    path);
+
+        return Path.DirectorySeparatorChar == '\\'
+            ? relative
+                .Replace(
+                    '\\',
+                    '/')
+            : relative;
     }
 
     // The root of the nearest work tree at or above a directory: the nearest directory holding

@@ -328,6 +328,35 @@ internal static class Program
         return 0;
     }
 
+    // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
+    // gives operators a visible trail of which workspaces were dropped, when they were
+    // first loaded, and why — without forcing a separate logging dependency.
+    private static void WriteEvictionToStderr(
+        EvictionEvent evictionEvent)
+        => Console
+            .Error
+            .WriteLine(
+                $"csf daemon: evicted "
+                    + $"workspace={evictionEvent.WorkspaceRoot} "
+                    + $"loadedAt={evictionEvent.LoadedAt} "
+                    + $"reason={evictionEvent.Reason}");
+
+    // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
+    // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;
+    // WorkspaceSessionInfo is the public-facing protocol record.
+    private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
+        WorkspaceSessionSnapshot workspaceSessionSnapshot)
+        => new(
+            LastAcquiredAt: workspaceSessionSnapshot
+                .LastAcquiredAt
+                .ToString(
+                    "o"),
+            LeaseCount: workspaceSessionSnapshot.LeaseCount,
+            LoadedAt: workspaceSessionSnapshot.LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+
     /// <summary>
     /// Runs the daemon client path — now the DEFAULT for <c>csf &lt;path&gt;</c>
     /// (the in-process formatter survives only as the <c>--no-daemon</c> opt-out).
@@ -532,13 +561,6 @@ internal static class Program
             && daemonResponse
                 .Utf8Bom is null
                     or false;
-
-    // 1c: extracted exit-code condition per rule 2.
-    private static bool CheckModeFoundChanges(
-        int changedCount,
-        bool checkOnly)
-        => checkOnly
-            && changedCount > 0;
 
     // The composition root for workspace idle eviction (slice 4 lifecycle): the parsed
     // SessionIdle (default 1h for an unspecified --session-idle) maps to the pool's
@@ -907,6 +929,13 @@ internal static class Program
                 $"rewrote caller: {path}");
     }
 
+    // 1c: extracted exit-code condition per rule 2.
+    private static bool CheckModeFoundChanges(
+        int changedCount,
+        bool checkOnly)
+        => checkOnly
+            && changedCount > 0;
+
     // The routing decision (spec § 1): the daemon is the default execution path;
     // formatting runs in-process only when the user opts out via --no-daemon (or
     // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
@@ -916,33 +945,4 @@ internal static class Program
         CommandLineOptions commandLineOptions)
         => !commandLineOptions
             .NoDaemon;
-
-    // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
-    // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;
-    // WorkspaceSessionInfo is the public-facing protocol record.
-    private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
-        WorkspaceSessionSnapshot workspaceSessionSnapshot)
-        => new(
-            LastAcquiredAt: workspaceSessionSnapshot
-                .LastAcquiredAt
-                .ToString(
-                    "o"),
-            LeaseCount: workspaceSessionSnapshot.LeaseCount,
-            LoadedAt: workspaceSessionSnapshot.LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
-
-    // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
-    // gives operators a visible trail of which workspaces were dropped, when they were
-    // first loaded, and why — without forcing a separate logging dependency.
-    private static void WriteEvictionToStderr(
-        EvictionEvent evictionEvent)
-        => Console
-            .Error
-            .WriteLine(
-                $"csf daemon: evicted "
-                    + $"workspace={evictionEvent.WorkspaceRoot} "
-                    + $"loadedAt={evictionEvent.LoadedAt} "
-                    + $"reason={evictionEvent.Reason}");
 }

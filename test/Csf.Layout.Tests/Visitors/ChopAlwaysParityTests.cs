@@ -40,14 +40,6 @@ public sealed class ChopAlwaysParityTests
                 formatted);
     }
 
-    private static string Format(
-        string source)
-        => new DocRenderer()
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Coalesce_In_Initializer_Member_Assignment_Chops()
     {
@@ -577,4 +569,12 @@ public sealed class ChopAlwaysParityTests
                 "for (\n            var i = 0;",
                 formatted);
     }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

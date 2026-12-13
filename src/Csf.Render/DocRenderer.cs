@@ -480,20 +480,6 @@ public sealed class DocRenderer
                 .Length;
     }
 
-    /// <summary>
-    /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
-    /// choice when it has one (flat while that group is not yet rendered, as Prettier's
-    /// fit test reads one), else by the mode it is walked or measured in.
-    /// </summary>
-    private static bool BranchIsFlat(
-        DocIfBreak docIfBreak,
-        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
-        bool isFlat)
-        => docIfBreak
-            .GroupId is { } id
-            ? !groupIsFlat.TryGetValue(id, out var groupFlat) || groupFlat
-            : isFlat;
-
     private void EmitGroup(
         DocGroup docGroup,
         bool parentIsFlat,
@@ -686,6 +672,173 @@ public sealed class DocRenderer
                         .Name}");
             }
         }
+    }
+
+    /// <summary>
+    /// A <see cref="DocBreakBeforeTail"/>: the head, a space and the tail on one line while it
+    /// fits (in a flat line, always); else the tail on the next line when its first line fits
+    /// there, the head walked with that line break after it, so its groups see the line end
+    /// at the head, and the tail one level deeper still when the head broke; else one line,
+    /// the head flat, then the fallback when there is one, else the tail. Each is tried read
+    /// flat first, its choices taking their first options
+    /// (a parameter's default kept on the name's line), then read as this breaking line
+    /// renders it, a choice not yet judged taking its broken option (the default below):
+    /// the type and name stay together while they fit, whatever the default does.
+    /// </summary>
+    private void WalkBreakBeforeTail(
+        DocBreakBeforeTail docBreakBeforeTail,
+        bool isFlat,
+        RenderState renderState)
+    {
+        DocConcat oneLine
+            = new(
+                [
+                    docBreakBeforeTail
+                        .Head,
+                    new DocText(
+                        " "),
+                    docBreakBeforeTail
+                        .Tail,
+                ]);
+
+        if (isFlat
+            || FitsFirstLine(oneLine, renderState))
+        {
+            Walk(
+                oneLine,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        var tailColumn
+            = IndentStringFor(
+                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
+                .Length;
+
+        if (FitsFirstLineFrom(tailColumn, docBreakBeforeTail.Tail, renderState))
+        {
+            WalkTailBelowHead(
+                docBreakBeforeTail,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        if (FitsFirstLine(oneLine, renderState, isFlat: false))
+        {
+            Walk(
+                oneLine,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        if (FitsFirstLineFrom(
+            tailColumn,
+            docBreakBeforeTail.Tail,
+            renderState,
+            isFlat: false))
+        {
+            WalkTailBelowHead(
+                docBreakBeforeTail,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        // The tail's line would be too long even on a line of its own (a test method's long
+        // name): breaking gains nothing, so the line stays whole, its head flat, the fallback
+        // in place of the tail when there is one.
+        Walk(
+            docBreakBeforeTail.Head,
+            isFlat: true,
+            renderState);
+
+        Walk(
+            new DocText(
+                " "),
+            isFlat,
+            renderState);
+
+        Walk(
+            docBreakBeforeTail.Fallback ?? docBreakBeforeTail.Tail,
+            isFlat,
+            renderState);
+    }
+
+    /// <summary>
+    /// True when the first line of <paramref name="doc"/>, read as a flat group reads it,
+    /// and what follows it on that line fit in the width from the current column. A line
+    /// break in the doc, a hard line or the soft line of a group forced to break, ends the
+    /// measure as it ends the line; a group not forced is read flat, as in
+    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged. With
+    /// <paramref name="isFlat"/> false, the doc is read as a breaking line reads it: a
+    /// <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// </summary>
+    private bool FitsFirstLine(
+        Doc doc,
+        RenderState renderState,
+        bool isFlat = true)
+    {
+        var budget
+            = _maxLineLength - renderState.CurrentColumn;
+
+        var pendingSpaces
+            = 0;
+
+        return MeasureRest(
+            ref budget,
+            doc,
+            renderState.GroupIsFlat,
+            isFlat: isFlat,
+            ref pendingSpaces) switch
+        {
+            RestMeasure.LineEnds => true,
+            RestMeasure.Overflows => false,
+            _ => RestFits(
+                ref budget,
+                ref pendingSpaces,
+                renderState),
+        };
+    }
+
+    /// <summary>
+    /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
+    /// starting at that indent would put <paramref name="doc"/> at, rather than the current
+    /// one. With <paramref name="isFlat"/> false, the doc is read as a breaking line reads
+    /// it: a <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// </summary>
+    private bool FitsFirstLineFrom(
+        int column,
+        Doc doc,
+        RenderState renderState,
+        bool isFlat = true)
+    {
+        var budget
+            = _maxLineLength - column;
+
+        var pendingSpaces
+            = 0;
+
+        return MeasureRest(
+            ref budget,
+            doc,
+            renderState.GroupIsFlat,
+            isFlat: isFlat,
+            ref pendingSpaces) switch
+        {
+            RestMeasure.LineEnds => true,
+            RestMeasure.Overflows => false,
+            _ => RestFits(
+                ref budget,
+                ref pendingSpaces,
+                renderState),
+        };
     }
 
     // True when what follows the measured doc on its line, up to the next line break,
@@ -957,171 +1110,18 @@ public sealed class DocRenderer
     }
 
     /// <summary>
-    /// A <see cref="DocBreakBeforeTail"/>: the head, a space and the tail on one line while it
-    /// fits (in a flat line, always); else the tail on the next line when its first line fits
-    /// there, the head walked with that line break after it, so its groups see the line end
-    /// at the head, and the tail one level deeper still when the head broke; else one line,
-    /// the head flat, then the fallback when there is one, else the tail. Each is tried read
-    /// flat first, its choices taking their first options
-    /// (a parameter's default kept on the name's line), then read as this breaking line
-    /// renders it, a choice not yet judged taking its broken option (the default below):
-    /// the type and name stay together while they fit, whatever the default does.
+    /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
+    /// choice when it has one (flat while that group is not yet rendered, as Prettier's
+    /// fit test reads one), else by the mode it is walked or measured in.
     /// </summary>
-    private void WalkBreakBeforeTail(
-        DocBreakBeforeTail docBreakBeforeTail,
-        bool isFlat,
-        RenderState renderState)
-    {
-        DocConcat oneLine
-            = new(
-                [
-                    docBreakBeforeTail
-                        .Head,
-                    new DocText(
-                        " "),
-                    docBreakBeforeTail
-                        .Tail,
-                ]);
-
-        if (isFlat
-            || FitsFirstLine(oneLine, renderState))
-        {
-            Walk(
-                oneLine,
-                isFlat,
-                renderState);
-
-            return;
-        }
-
-        var tailColumn
-            = IndentStringFor(
-                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
-                .Length;
-
-        if (FitsFirstLineFrom(tailColumn, docBreakBeforeTail.Tail, renderState))
-        {
-            WalkTailBelowHead(
-                docBreakBeforeTail,
-                isFlat,
-                renderState);
-
-            return;
-        }
-
-        if (FitsFirstLine(oneLine, renderState, isFlat: false))
-        {
-            Walk(
-                oneLine,
-                isFlat,
-                renderState);
-
-            return;
-        }
-
-        if (FitsFirstLineFrom(
-            tailColumn,
-            docBreakBeforeTail.Tail,
-            renderState,
-            isFlat: false))
-        {
-            WalkTailBelowHead(
-                docBreakBeforeTail,
-                isFlat,
-                renderState);
-
-            return;
-        }
-
-        // The tail's line would be too long even on a line of its own (a test method's long
-        // name): breaking gains nothing, so the line stays whole, its head flat, the fallback
-        // in place of the tail when there is one.
-        Walk(
-            docBreakBeforeTail.Head,
-            isFlat: true,
-            renderState);
-
-        Walk(
-            new DocText(
-                " "),
-            isFlat,
-            renderState);
-
-        Walk(
-            docBreakBeforeTail.Fallback ?? docBreakBeforeTail.Tail,
-            isFlat,
-            renderState);
-    }
-
-    /// <summary>
-    /// True when the first line of <paramref name="doc"/>, read as a flat group reads it,
-    /// and what follows it on that line fit in the width from the current column. A line
-    /// break in the doc, a hard line or the soft line of a group forced to break, ends the
-    /// measure as it ends the line; a group not forced is read flat, as in
-    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged. With
-    /// <paramref name="isFlat"/> false, the doc is read as a breaking line reads it: a
-    /// <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
-    /// </summary>
-    private bool FitsFirstLine(
-        Doc doc,
-        RenderState renderState,
-        bool isFlat = true)
-    {
-        var budget
-            = _maxLineLength - renderState.CurrentColumn;
-
-        var pendingSpaces
-            = 0;
-
-        return MeasureRest(
-            ref budget,
-            doc,
-            renderState.GroupIsFlat,
-            isFlat: isFlat,
-            ref pendingSpaces) switch
-        {
-            RestMeasure.LineEnds => true,
-            RestMeasure.Overflows => false,
-            _ => RestFits(
-                ref budget,
-                ref pendingSpaces,
-                renderState),
-        };
-    }
-
-    /// <summary>
-    /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
-    /// starting at that indent would put <paramref name="doc"/> at, rather than the current
-    /// one. With <paramref name="isFlat"/> false, the doc is read as a breaking line reads
-    /// it: a <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
-    /// </summary>
-    private bool FitsFirstLineFrom(
-        int column,
-        Doc doc,
-        RenderState renderState,
-        bool isFlat = true)
-    {
-        var budget
-            = _maxLineLength - column;
-
-        var pendingSpaces
-            = 0;
-
-        return MeasureRest(
-            ref budget,
-            doc,
-            renderState.GroupIsFlat,
-            isFlat: isFlat,
-            ref pendingSpaces) switch
-        {
-            RestMeasure.LineEnds => true,
-            RestMeasure.Overflows => false,
-            _ => RestFits(
-                ref budget,
-                ref pendingSpaces,
-                renderState),
-        };
-    }
+    private static bool BranchIsFlat(
+        DocIfBreak docIfBreak,
+        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
+        bool isFlat)
+        => docIfBreak
+            .GroupId is { } id
+            ? !groupIsFlat.TryGetValue(id, out var groupFlat) || groupFlat
+            : isFlat;
 
     /// <summary>
     /// The head, its groups seeing the line end after it, then the tail on the next line,

@@ -83,6 +83,29 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
         }
     }
 
+    [Fact]
+    public async Task Rewriter_Parity_For_Unused_Usings_With_No_Csproj()
+    {
+        // Canary fixture from #203 / #206 — unused usings whose namespaces bind
+        // clean against BCL fallback. UnusedUsingRewriter removes both under
+        // semantic-aware mode; both sides MUST produce identical output post-fix.
+        var fixturePath
+            = await WriteFixtureAsync(
+                "rewriter.cs",
+                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
+
+        var (
+            workspaceText,
+            noWorkspaceText)
+            = await FormatBothModesAsync(
+                fixturePath);
+
+        Assert
+            .Equal(
+                workspaceText,
+                noWorkspaceText);
+    }
+
     private async Task<string> WriteFixtureAsync(
         string name,
         string source)
@@ -146,28 +169,5 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
                 .FormattedText,
             noWorkspaceResult
                 .FormattedText);
-    }
-
-    [Fact]
-    public async Task Rewriter_Parity_For_Unused_Usings_With_No_Csproj()
-    {
-        // Canary fixture from #203 / #206 — unused usings whose namespaces bind
-        // clean against BCL fallback. UnusedUsingRewriter removes both under
-        // semantic-aware mode; both sides MUST produce identical output post-fix.
-        var fixturePath
-            = await WriteFixtureAsync(
-                "rewriter.cs",
-                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n");
-
-        var (
-            workspaceText,
-            noWorkspaceText)
-            = await FormatBothModesAsync(
-                fixturePath);
-
-        Assert
-            .Equal(
-                workspaceText,
-                noWorkspaceText);
     }
 }

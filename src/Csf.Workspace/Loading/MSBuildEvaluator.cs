@@ -168,6 +168,143 @@ public static class MSBuildEvaluator
             targetFrameworks);
     }
 
+    // The resolved TFM list: the semicolon-split `TargetFrameworks` for a multi-TFM
+    // project, else the single `TargetFramework`. MSBuild has already evaluated the
+    // conditions, so no `$(...)` phantom survives — but a defensive split-and-filter on
+    // empties keeps an unexpected shape from yielding a blank moniker.
+    private static List<string> TargetFrameworkList(
+        MSBuildResult msBuildResult)
+    {
+        var properties
+            = msBuildResult
+                .Properties;
+
+        if (properties is null)
+        {
+            return [];
+        }
+
+        var targetFrameworks
+            = PropertyOrNull(
+                "TargetFrameworks",
+                properties);
+
+        if (targetFrameworks is not null)
+        {
+            return SplitList(
+                targetFrameworks);
+        }
+
+        var targetFramework
+            = PropertyOrNull(
+                "TargetFramework",
+                properties);
+
+        return targetFramework is null
+            ? []
+            : [
+                targetFramework
+            ];
+    }
+
+    private static List<string> SplitList(
+        string value)
+        => value
+            .Split(
+                ';',
+                StringSplitOptions.RemoveEmptyEntries
+                    | StringSplitOptions.TrimEntries)
+            .ToList();
+
+    // The per-TFM loop: one MSBuild call per TFM (the `-p:TargetFramework=T` is mandatory —
+    // see the class remarks). Any single TFM failing fails the whole evaluation, so the
+    // caller never sees a half-populated model.
+    private static EvaluationResult EvaluateEachTargetFramework(
+        string fullProjectPath,
+        IReadOnlyList<string> targetFrameworks)
+    {
+        Dictionary<string, TfmEvaluation> tfmEvaluations
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (string targetFramework in targetFrameworks)
+        {
+            var tfmEvaluationResult
+                = EvaluateTargetFramework(
+                    fullProjectPath,
+                    targetFramework);
+
+            if (tfmEvaluationResult
+                    .Reason is { } reason)
+            {
+                return EvaluationResult
+                    .Failure(
+                        reason);
+            }
+
+            tfmEvaluations
+                .Add(
+                    targetFramework,
+                    tfmEvaluationResult
+                        .Evaluation!);
+        }
+
+        return EvaluationResult
+            .Success(
+                new ProjectEvaluation(
+                    ProjectFilePath: fullProjectPath,
+                    TargetFrameworks: targetFrameworks,
+                    TfmEvaluations: tfmEvaluations));
+    }
+
+    private static (string? Reason, TfmEvaluation? Evaluation) EvaluateTargetFramework(
+        string fullProjectPath,
+        string targetFramework)
+    {
+        var msBuildOutput
+            = RunMSBuild(
+                fullProjectPath: fullProjectPath,
+                items: [
+                    "Compile",
+                    "ProjectReference"
+                ],
+                properties: [
+                    "AssemblyName",
+                    "DefineConstants",
+                    "ImplicitUsings",
+                    "LangVersion",
+                    "Nullable",
+                    "OutputType",
+                    "RootNamespace",
+                ],
+                targetFramework: targetFramework);
+
+        if (msBuildOutput
+                .Reason is { } reason)
+        {
+            return (
+                reason,
+                null);
+        }
+
+        var msBuildResult
+            = ParseMSBuildResult(
+                msBuildOutput
+                    .StandardOutput!);
+
+        if (msBuildResult is null)
+        {
+            return (
+                $"MSBuild produced unparseable output for target framework '{targetFramework}'.",
+                null);
+        }
+
+        return (
+            null,
+            ToTfmEvaluation(
+                msBuildResult));
+    }
+
     // Mirrors RestoreInvoker.Restore: a bounded `dotnet` subprocess with both pipes drained
     // concurrently (a full OS pipe buffer otherwise deadlocks WaitForExit). Returns the
     // stdout on a clean exit, else a failure reason — `dotnet` not on PATH, a non-zero exit,
@@ -405,154 +542,6 @@ public static class MSBuildEvaluator
         }
     }
 
-    // The resolved TFM list: the semicolon-split `TargetFrameworks` for a multi-TFM
-    // project, else the single `TargetFramework`. MSBuild has already evaluated the
-    // conditions, so no `$(...)` phantom survives — but a defensive split-and-filter on
-    // empties keeps an unexpected shape from yielding a blank moniker.
-    private static List<string> TargetFrameworkList(
-        MSBuildResult msBuildResult)
-    {
-        var properties
-            = msBuildResult
-                .Properties;
-
-        if (properties is null)
-        {
-            return [];
-        }
-
-        var targetFrameworks
-            = PropertyOrNull(
-                "TargetFrameworks",
-                properties);
-
-        if (targetFrameworks is not null)
-        {
-            return SplitList(
-                targetFrameworks);
-        }
-
-        var targetFramework
-            = PropertyOrNull(
-                "TargetFramework",
-                properties);
-
-        return targetFramework is null
-            ? []
-            : [
-                targetFramework
-            ];
-    }
-
-    private static string? PropertyOrNull(
-        string name,
-        Dictionary<string, string> properties)
-        => properties
-            .TryGetValue(
-                name,
-                out var value)
-            && value.Length > 0
-            ? value
-            : null;
-
-    private static List<string> SplitList(
-        string value)
-        => value
-            .Split(
-                ';',
-                StringSplitOptions.RemoveEmptyEntries
-                    | StringSplitOptions.TrimEntries)
-            .ToList();
-
-    // The per-TFM loop: one MSBuild call per TFM (the `-p:TargetFramework=T` is mandatory —
-    // see the class remarks). Any single TFM failing fails the whole evaluation, so the
-    // caller never sees a half-populated model.
-    private static EvaluationResult EvaluateEachTargetFramework(
-        string fullProjectPath,
-        IReadOnlyList<string> targetFrameworks)
-    {
-        Dictionary<string, TfmEvaluation> tfmEvaluations
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (string targetFramework in targetFrameworks)
-        {
-            var tfmEvaluationResult
-                = EvaluateTargetFramework(
-                    fullProjectPath,
-                    targetFramework);
-
-            if (tfmEvaluationResult
-                    .Reason is { } reason)
-            {
-                return EvaluationResult
-                    .Failure(
-                        reason);
-            }
-
-            tfmEvaluations
-                .Add(
-                    targetFramework,
-                    tfmEvaluationResult
-                        .Evaluation!);
-        }
-
-        return EvaluationResult
-            .Success(
-                new ProjectEvaluation(
-                    ProjectFilePath: fullProjectPath,
-                    TargetFrameworks: targetFrameworks,
-                    TfmEvaluations: tfmEvaluations));
-    }
-
-    private static (string? Reason, TfmEvaluation? Evaluation) EvaluateTargetFramework(
-        string fullProjectPath,
-        string targetFramework)
-    {
-        var msBuildOutput
-            = RunMSBuild(
-                fullProjectPath: fullProjectPath,
-                items: [
-                    "Compile",
-                    "ProjectReference"
-                ],
-                properties: [
-                    "AssemblyName",
-                    "DefineConstants",
-                    "ImplicitUsings",
-                    "LangVersion",
-                    "Nullable",
-                    "OutputType",
-                    "RootNamespace",
-                ],
-                targetFramework: targetFramework);
-
-        if (msBuildOutput
-                .Reason is { } reason)
-        {
-            return (
-                reason,
-                null);
-        }
-
-        var msBuildResult
-            = ParseMSBuildResult(
-                msBuildOutput
-                    .StandardOutput!);
-
-        if (msBuildResult is null)
-        {
-            return (
-                $"MSBuild produced unparseable output for target framework '{targetFramework}'.",
-                null);
-        }
-
-        return (
-            null,
-            ToTfmEvaluation(
-                msBuildResult));
-    }
-
     // Maps the parsed JSON DTO to the domain record. MSBuild omits an unset property
     // entirely (so Properties[...] is absent → null here) and emits ImplicitUsings as the
     // string "enable"/"true"/"disable"/"false"; csf normalizes the former two to true.
@@ -596,6 +585,17 @@ public static class MSBuildEvaluator
                 properties));
     }
 
+    private static string? PropertyOrNull(
+        string name,
+        Dictionary<string, string> properties)
+        => properties
+            .TryGetValue(
+                name,
+                out var value)
+            && value.Length > 0
+            ? value
+            : null;
+
     private static List<string> ItemFullPaths(
         string itemType,
         MSBuildResult msBuildResult)
@@ -610,19 +610,6 @@ public static class MSBuildEvaluator
                             fullPath))
             .Select(fullPath => fullPath!)
             .ToList();
-
-    private static List<MSBuildItem> Items(
-        string itemType,
-        MSBuildResult msBuildResult)
-        => msBuildResult
-            .Items is { } items
-            && items
-                .TryGetValue(
-                    itemType,
-                    out var typedItems)
-            && typedItems is not null
-            ? typedItems
-            : [];
 
     // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
     // case-insensitively); enable/true → on. Matches ProjectFile.ImplicitUsingsEnabledValue.
@@ -658,6 +645,19 @@ public static class MSBuildEvaluator
 
         return entries;
     }
+
+    private static List<MSBuildItem> Items(
+        string itemType,
+        MSBuildResult msBuildResult)
+        => msBuildResult
+            .Items is { } items
+            && items
+                .TryGetValue(
+                    itemType,
+                    out var typedItems)
+            && typedItems is not null
+            ? typedItems
+            : [];
 
     private static void AddProjectReferenceEntry(
         List<ProjectReferenceEntry> entries,

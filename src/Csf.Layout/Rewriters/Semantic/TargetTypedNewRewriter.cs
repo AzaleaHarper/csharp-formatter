@@ -63,90 +63,46 @@ public sealed class TargetTypedNewRewriter
             = model;
     }
 
-    // Builds the `new(args) { init }` replacement, carrying over the original creation's
-    // argument list (an empty `()` when the original had only a brace initializer), its
-    // brace initializer, and its OUTER trivia (leading on the `new` keyword, trailing on
-    // the whole node) so surrounding spacing and comments survive. The `new` keyword's
-    // OWN trailing trivia is dropped: in the explicit form it was the space before the
-    // type (`new List`), but the implicit form glues the keyword straight to `(`
-    // (`new(args)`). The Doc renderer re-derives internal layout regardless.
-    private static ImplicitObjectCreationExpressionSyntax BuildImplicitCreation(
-        ObjectCreationExpressionSyntax objectCreation)
+    public override SyntaxNode? VisitVariableDeclaration(
+        VariableDeclarationSyntax node)
     {
-        var argumentListSyntax
-            = objectCreation
-                .ArgumentList
-                ?? ArgumentList();
+        var variableDeclarationSyntax
+            = (VariableDeclarationSyntax)base
+                .VisitVariableDeclaration(
+                    node)!;
 
-        return ImplicitObjectCreationExpression(
-            Token(
-                SyntaxKind.NewKeyword),
-            argumentListSyntax,
-            objectCreation.Initializer)
-            .WithTriviaFrom(
-                objectCreation);
-    }
-
-    // The fold is sound only when the created type EXACTLY equals the declared type — see
-    // the type-equality crux in the class remarks. Both types are resolved through the
-    // SemanticModel; an unresolved (null) type on either side KEEPS the creation.
-    private bool CreatedTypeEqualsDeclaredType(
-        TypeSyntax declaredType,
-        ObjectCreationExpressionSyntax objectCreation)
-    {
-        var createdType
-            = _model
-                .GetTypeInfo(
-                    objectCreation)
-                .Type;
-
-        var declaredTypeSymbol
-            = _model
-                .GetTypeInfo(
-                    declaredType)
-                .Type;
-
-        if (createdType is null
-            || declaredTypeSymbol is null)
+        // `var x = new T()` is normalised to `T x = new()`: the created type is moved onto
+        // the declaration so the creation can drop it. (The SemanticModel is bound to the
+        // pre-pass tree, so type queries read `node`.)
+        if (node.Type.IsVar)
         {
-            return false;
+            return FoldVarDeclaration(
+                node,
+                variableDeclarationSyntax);
         }
 
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                createdType,
-                declaredTypeSymbol);
-    }
+        // Each variator is checked independently against the shared declared type: only the
+        // initializers whose `new T()` matches the type are folded. The original `node` is
+        // read for type queries (the visited copy is detached from the SemanticModel); the
+        // folded value is spliced into the visited declarator so any inner rewrites survive.
+        var variableDeclaratorSyntaxes
+            = variableDeclarationSyntax
+                .Variables
+                .Select(
+                    (visitedDeclarator, index) =>
+                        FoldDeclarator(
+                            node.Type,
+                            node
+                                .Variables[index],
+                            visitedDeclarator));
 
-    private VariableDeclaratorSyntax FoldDeclarator(
-        TypeSyntax declaredType,
-        VariableDeclaratorSyntax originalDeclarator,
-        VariableDeclaratorSyntax visitedDeclarator)
-    {
-        if (originalDeclarator
-                .Initializer is not
-            {
-                Value: ObjectCreationExpressionSyntax objectCreation
-            })
-        {
-            return visitedDeclarator;
-        }
-
-        if (!CreatedTypeEqualsDeclaredType(
-            declaredType,
-            objectCreation))
-        {
-            return visitedDeclarator;
-        }
-
-        return visitedDeclarator
-            .WithInitializer(
-                visitedDeclarator
-                    .Initializer!
-                    .WithValue(
-                        BuildImplicitCreation(
-                            objectCreation)));
+        return variableDeclarationSyntax
+            .WithVariables(
+                SeparatedList(
+                    variableDeclaratorSyntaxes,
+                    variableDeclarationSyntax
+                        .Variables
+                        .GetSeparators()));
     }
 
     // `var x = new T(args)` → `T x = new(args)`: `var` infers EXACTLY the created type, so
@@ -198,45 +154,89 @@ public sealed class TargetTypedNewRewriter
                                         objectCreation)))));
     }
 
-    public override SyntaxNode? VisitVariableDeclaration(
-        VariableDeclarationSyntax node)
+    private VariableDeclaratorSyntax FoldDeclarator(
+        TypeSyntax declaredType,
+        VariableDeclaratorSyntax originalDeclarator,
+        VariableDeclaratorSyntax visitedDeclarator)
     {
-        var variableDeclarationSyntax
-            = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(
-                    node)!;
-
-        // `var x = new T()` is normalised to `T x = new()`: the created type is moved onto
-        // the declaration so the creation can drop it. (The SemanticModel is bound to the
-        // pre-pass tree, so type queries read `node`.)
-        if (node.Type.IsVar)
+        if (originalDeclarator
+                .Initializer is not
+            {
+                Value: ObjectCreationExpressionSyntax objectCreation
+            })
         {
-            return FoldVarDeclaration(
-                node,
-                variableDeclarationSyntax);
+            return visitedDeclarator;
         }
 
-        // Each variator is checked independently against the shared declared type: only the
-        // initializers whose `new T()` matches the type are folded. The original `node` is
-        // read for type queries (the visited copy is detached from the SemanticModel); the
-        // folded value is spliced into the visited declarator so any inner rewrites survive.
-        var variableDeclaratorSyntaxes
-            = variableDeclarationSyntax
-                .Variables
-                .Select(
-                    (visitedDeclarator, index) =>
-                        FoldDeclarator(
-                            node.Type,
-                            node
-                                .Variables[index],
-                            visitedDeclarator));
+        if (!CreatedTypeEqualsDeclaredType(
+            declaredType,
+            objectCreation))
+        {
+            return visitedDeclarator;
+        }
 
-        return variableDeclarationSyntax
-            .WithVariables(
-                SeparatedList(
-                    variableDeclaratorSyntaxes,
-                    variableDeclarationSyntax
-                        .Variables
-                        .GetSeparators()));
+        return visitedDeclarator
+            .WithInitializer(
+                visitedDeclarator
+                    .Initializer!
+                    .WithValue(
+                        BuildImplicitCreation(
+                            objectCreation)));
+    }
+
+    // The fold is sound only when the created type EXACTLY equals the declared type — see
+    // the type-equality crux in the class remarks. Both types are resolved through the
+    // SemanticModel; an unresolved (null) type on either side KEEPS the creation.
+    private bool CreatedTypeEqualsDeclaredType(
+        TypeSyntax declaredType,
+        ObjectCreationExpressionSyntax objectCreation)
+    {
+        var createdType
+            = _model
+                .GetTypeInfo(
+                    objectCreation)
+                .Type;
+
+        var declaredTypeSymbol
+            = _model
+                .GetTypeInfo(
+                    declaredType)
+                .Type;
+
+        if (createdType is null
+            || declaredTypeSymbol is null)
+        {
+            return false;
+        }
+
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                createdType,
+                declaredTypeSymbol);
+    }
+
+    // Builds the `new(args) { init }` replacement, carrying over the original creation's
+    // argument list (an empty `()` when the original had only a brace initializer), its
+    // brace initializer, and its OUTER trivia (leading on the `new` keyword, trailing on
+    // the whole node) so surrounding spacing and comments survive. The `new` keyword's
+    // OWN trailing trivia is dropped: in the explicit form it was the space before the
+    // type (`new List`), but the implicit form glues the keyword straight to `(`
+    // (`new(args)`). The Doc renderer re-derives internal layout regardless.
+    private static ImplicitObjectCreationExpressionSyntax BuildImplicitCreation(
+        ObjectCreationExpressionSyntax objectCreation)
+    {
+        var argumentListSyntax
+            = objectCreation
+                .ArgumentList
+                ?? ArgumentList();
+
+        return ImplicitObjectCreationExpression(
+            Token(
+                SyntaxKind.NewKeyword),
+            argumentListSyntax,
+            objectCreation.Initializer)
+            .WithTriviaFrom(
+                objectCreation);
     }
 }

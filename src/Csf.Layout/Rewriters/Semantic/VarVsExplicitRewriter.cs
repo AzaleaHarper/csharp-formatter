@@ -77,15 +77,70 @@ public sealed class VarVsExplicitRewriter
             = model;
     }
 
-    private static IdentifierNameSyntax BuildVarType(
-        TypeSyntax existingType)
-        => IdentifierName(
-            Identifier(
-                "var")
-                .WithLeadingTrivia(
-                    existingType.GetLeadingTrivia())
-                .WithTrailingTrivia(
-                    existingType.GetTrailingTrivia()));
+    public override SyntaxNode? VisitVariableDeclaration(
+        VariableDeclarationSyntax node)
+    {
+        var variableDeclarationSyntax
+            = (VariableDeclarationSyntax)base
+                .VisitVariableDeclaration(
+                    node)!;
+
+        if (!IsConvertibleLocalDeclaration(
+            node))
+        {
+            return variableDeclarationSyntax;
+        }
+
+        return ConvertToVarIfTypeMatches(
+            node,
+            variableDeclarationSyntax);
+    }
+
+    private static bool IsConvertibleLocalDeclaration(
+        VariableDeclarationSyntax variableDeclaration)
+    {
+        if (variableDeclaration
+                .Parent is not LocalDeclarationStatementSyntax localDeclaration)
+        {
+            return false;
+        }
+
+        if (localDeclaration.Parent is SwitchSectionSyntax)
+        {
+            return false;
+        }
+
+        if (IsConstDeclaration(localDeclaration))
+        {
+            return false;
+        }
+
+        if (variableDeclaration.Variables.Count != 1)
+        {
+            return false;
+        }
+
+        if (variableDeclaration.Type.IsKind(SyntaxKind.RefType))
+        {
+            return false;
+        }
+
+        return variableDeclaration
+            .Variables[0]
+            .Initializer is not null;
+    }
+
+    /// <summary>
+    /// Reports whether the local declaration carries the <c>const</c> modifier.
+    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
+    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
+    /// </summary>
+    private static bool IsConstDeclaration(
+        LocalDeclarationStatementSyntax localDeclaration)
+        => localDeclaration
+            .Modifiers
+            .Any(
+                SyntaxKind.ConstKeyword);
 
     private VariableDeclarationSyntax ConvertToVarIfTypeMatches(
         VariableDeclarationSyntax originalDeclaration,
@@ -221,68 +276,13 @@ public sealed class VarVsExplicitRewriter
                 .IsKind(
                     SyntaxKind.StackAllocArrayCreationExpression);
 
-    /// <summary>
-    /// Reports whether the local declaration carries the <c>const</c> modifier.
-    /// A <c>const</c> local must keep its explicit type — <c>const var</c> is
-    /// invalid C# (CS0822: implicitly-typed variables cannot be constant).
-    /// </summary>
-    private static bool IsConstDeclaration(
-        LocalDeclarationStatementSyntax localDeclaration)
-        => localDeclaration
-            .Modifiers
-            .Any(
-                SyntaxKind.ConstKeyword);
-
-    private static bool IsConvertibleLocalDeclaration(
-        VariableDeclarationSyntax variableDeclaration)
-    {
-        if (variableDeclaration
-                .Parent is not LocalDeclarationStatementSyntax localDeclaration)
-        {
-            return false;
-        }
-
-        if (localDeclaration.Parent is SwitchSectionSyntax)
-        {
-            return false;
-        }
-
-        if (IsConstDeclaration(localDeclaration))
-        {
-            return false;
-        }
-
-        if (variableDeclaration.Variables.Count != 1)
-        {
-            return false;
-        }
-
-        if (variableDeclaration.Type.IsKind(SyntaxKind.RefType))
-        {
-            return false;
-        }
-
-        return variableDeclaration
-            .Variables[0]
-            .Initializer is not null;
-    }
-
-    public override SyntaxNode? VisitVariableDeclaration(
-        VariableDeclarationSyntax node)
-    {
-        var variableDeclarationSyntax
-            = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(
-                    node)!;
-
-        if (!IsConvertibleLocalDeclaration(
-            node))
-        {
-            return variableDeclarationSyntax;
-        }
-
-        return ConvertToVarIfTypeMatches(
-            node,
-            variableDeclarationSyntax);
-    }
+    private static IdentifierNameSyntax BuildVarType(
+        TypeSyntax existingType)
+        => IdentifierName(
+            Identifier(
+                "var")
+                .WithLeadingTrivia(
+                    existingType.GetLeadingTrivia())
+                .WithTrailingTrivia(
+                    existingType.GetTrailingTrivia()));
 }

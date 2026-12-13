@@ -49,23 +49,65 @@ public sealed class RedundantBaseQualifierRewriter
             = model;
     }
 
-    // The bare name as a standalone expression, preserving an explicit type-argument list
-    // (`base.Foo<int>` → `Foo<int>`) by reusing the original GenericNameSyntax; a plain
-    // member uses a fresh IdentifierName carrying just the name token.
-    private static SimpleNameSyntax BareNameOf(
+    public override SyntaxNode? VisitMemberAccessExpression(
         MemberAccessExpressionSyntax node)
     {
-        if (node
-                .Name is GenericNameSyntax genericName)
+        var memberAccessExpressionSyntax
+            = (MemberAccessExpressionSyntax)base
+                .VisitMemberAccessExpression(
+                    node)!;
+
+        // Only `base.X` is in scope; `this.X` / `expr.X` are left to other rewriters.
+        if (!(node.Expression is BaseExpressionSyntax))
         {
-            return genericName;
+            return memberAccessExpressionSyntax;
         }
 
-        return SyntaxFactory
-            .IdentifierName(
-                node
-                    .Name
-                    .Identifier);
+        // UnqualifiedFormBindsToSameMember reads `node` (the ORIGINAL), because the
+        // SemanticModel is bound to the pre-pass tree; the rewritten copy is detached. The
+        // bare name carries the whole member access's outer trivia so layout is preserved.
+        if (!UnqualifiedFormBindsToSameMember(
+            node))
+        {
+            return memberAccessExpressionSyntax;
+        }
+
+        return BareNameOf(
+            memberAccessExpressionSyntax)
+            .WithLeadingTrivia(
+                memberAccessExpressionSyntax.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                memberAccessExpressionSyntax.GetTrailingTrivia());
+    }
+
+    private bool UnqualifiedFormBindsToSameMember(
+        MemberAccessExpressionSyntax node)
+    {
+        var baseMember
+            = _model
+                .GetSymbolInfo(
+                    node)
+                .Symbol;
+
+        if (baseMember is null)
+        {
+            return false;
+        }
+
+        var unqualifiedSymbol
+            = SpeculativeUnqualifiedSymbol(
+                node);
+
+        if (unqualifiedSymbol is null)
+        {
+            return false;
+        }
+
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                unqualifiedSymbol,
+                baseMember);
     }
 
     // What the unqualified form would bind to at this position. A method call speculates
@@ -99,64 +141,22 @@ public sealed class RedundantBaseQualifierRewriter
             .Symbol;
     }
 
-    private bool UnqualifiedFormBindsToSameMember(
+    // The bare name as a standalone expression, preserving an explicit type-argument list
+    // (`base.Foo<int>` → `Foo<int>`) by reusing the original GenericNameSyntax; a plain
+    // member uses a fresh IdentifierName carrying just the name token.
+    private static SimpleNameSyntax BareNameOf(
         MemberAccessExpressionSyntax node)
     {
-        var baseMember
-            = _model
-                .GetSymbolInfo(
-                    node)
-                .Symbol;
-
-        if (baseMember is null)
+        if (node
+                .Name is GenericNameSyntax genericName)
         {
-            return false;
+            return genericName;
         }
 
-        var unqualifiedSymbol
-            = SpeculativeUnqualifiedSymbol(
-                node);
-
-        if (unqualifiedSymbol is null)
-        {
-            return false;
-        }
-
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                unqualifiedSymbol,
-                baseMember);
-    }
-
-    public override SyntaxNode? VisitMemberAccessExpression(
-        MemberAccessExpressionSyntax node)
-    {
-        var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)base
-                .VisitMemberAccessExpression(
-                    node)!;
-
-        // Only `base.X` is in scope; `this.X` / `expr.X` are left to other rewriters.
-        if (!(node.Expression is BaseExpressionSyntax))
-        {
-            return memberAccessExpressionSyntax;
-        }
-
-        // UnqualifiedFormBindsToSameMember reads `node` (the ORIGINAL), because the
-        // SemanticModel is bound to the pre-pass tree; the rewritten copy is detached. The
-        // bare name carries the whole member access's outer trivia so layout is preserved.
-        if (!UnqualifiedFormBindsToSameMember(
-            node))
-        {
-            return memberAccessExpressionSyntax;
-        }
-
-        return BareNameOf(
-            memberAccessExpressionSyntax)
-            .WithLeadingTrivia(
-                memberAccessExpressionSyntax.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                memberAccessExpressionSyntax.GetTrailingTrivia());
+        return SyntaxFactory
+            .IdentifierName(
+                node
+                    .Name
+                    .Identifier);
     }
 }

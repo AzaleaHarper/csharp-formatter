@@ -48,42 +48,6 @@ public sealed class RuleFactoryPrefilterTests
                 createCount);
     }
 
-    private static void RunPipelineOver(
-        RuleFactory ruleFactory,
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "RuleFactoryPrefilterTests",
-                    syntaxTrees: [
-                        syntaxTree
-                    ]);
-
-        var semanticModel
-            = cSharpCompilation
-                .GetSemanticModel(
-                    syntaxTree);
-
-        SemanticRewriterPipeline semanticRewriterPipeline
-            = new(
-                semanticModel,
-                [
-                    ruleFactory
-                ]);
-
-        semanticRewriterPipeline
-            .Run(
-                (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(),
-                out _);
-    }
-
     [Fact]
     public void Rule_Skipped_When_PrefilterKind_Absent_From_Tree()
     {
@@ -139,6 +103,42 @@ public sealed class RuleFactoryPrefilterTests
             .Equal(
                 1,
                 createCount);
+    }
+
+    private static void RunPipelineOver(
+        RuleFactory ruleFactory,
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var cSharpCompilation
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "RuleFactoryPrefilterTests",
+                    syntaxTrees: [
+                        syntaxTree
+                    ]);
+
+        var semanticModel
+            = cSharpCompilation
+                .GetSemanticModel(
+                    syntaxTree);
+
+        SemanticRewriterPipeline semanticRewriterPipeline
+            = new(
+                semanticModel,
+                [
+                    ruleFactory
+                ]);
+
+        semanticRewriterPipeline
+            .Run(
+                (CompilationUnitSyntax)syntaxTree
+                    .GetRoot(),
+                out _);
     }
 
     private sealed class NoopRewriter

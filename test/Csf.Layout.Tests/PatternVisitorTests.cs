@@ -38,22 +38,6 @@ public class PatternVisitorTests
                                 patternSyntax)));
     }
 
-    private static PatternSyntax ParsePattern(
-        string source)
-    {
-        // `x is <pattern>` is the simplest way to coerce Roslyn into parsing a
-        // pattern in isolation; we extract the pattern from the resulting
-        // IsPatternExpressionSyntax. Some patterns (bare type, discard) only
-        // parse in switch-arm position — see ParseSwitchArmPattern.
-        var isPatternExpressionSyntax
-            = (IsPatternExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    $"x is {source}");
-
-        return isPatternExpressionSyntax
-            .Pattern;
-    }
-
     [Fact]
     public void Binary_Or_Pattern_Wraps_Combinator_To_Continuation_Line()
     {
@@ -195,23 +179,6 @@ public class PatternVisitorTests
                         PatternVisitor
                             .Build(
                                 patternSyntax)));
-    }
-
-    private static PatternSyntax ParseSwitchArmPattern(
-        string source)
-    {
-        // Bare type patterns (`string`) and the discard pattern (`_`) only parse
-        // in switch-arm position; in `x is <p>` Roslyn coerces them into
-        // DeclarationPattern / VarPattern. The first arm of a synthetic switch
-        // expression gives us the canonical pattern node.
-        var switchExpressionSyntax
-            = (SwitchExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    $"x switch {{ {source} => 0 }}");
-
-        return switchExpressionSyntax
-            .Arms[0]
-            .Pattern;
     }
 
     [Fact]
@@ -412,6 +379,23 @@ public class PatternVisitorTests
                                 patternSyntax)));
     }
 
+    private static PatternSyntax ParseSwitchArmPattern(
+        string source)
+    {
+        // Bare type patterns (`string`) and the discard pattern (`_`) only parse
+        // in switch-arm position; in `x is <p>` Roslyn coerces them into
+        // DeclarationPattern / VarPattern. The first arm of a synthetic switch
+        // expression gives us the canonical pattern node.
+        var switchExpressionSyntax
+            = (SwitchExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    $"x switch {{ {source} => 0 }}");
+
+        return switchExpressionSyntax
+            .Arms[0]
+            .Pattern;
+    }
+
     [Fact]
     public void Unary_Not_Pattern_Renders_Inline_With_Space()
     {
@@ -444,5 +428,21 @@ public class PatternVisitorTests
                         PatternVisitor
                             .Build(
                                 patternSyntax)));
+    }
+
+    private static PatternSyntax ParsePattern(
+        string source)
+    {
+        // `x is <pattern>` is the simplest way to coerce Roslyn into parsing a
+        // pattern in isolation; we extract the pattern from the resulting
+        // IsPatternExpressionSyntax. Some patterns (bare type, discard) only
+        // parse in switch-arm position — see ParseSwitchArmPattern.
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory
+                .ParseExpression(
+                    $"x is {source}");
+
+        return isPatternExpressionSyntax
+            .Pattern;
     }
 }

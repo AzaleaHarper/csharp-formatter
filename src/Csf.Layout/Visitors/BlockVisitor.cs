@@ -52,6 +52,225 @@ internal static class BlockVisitor
             ]);
 
     /// <summary>
+    /// Renders a bare statement list — no surrounding braces — at +1 indent, each
+    /// statement on its own line. Used by <see cref="SwitchStatementVisitor"/> for
+    /// the rare un-braceable case body (cross-section-scope switch); the caller
+    /// emits the <c>case X:</c> label, this lays the statements one level beneath.
+    /// </summary>
+    public static Doc BuildBareStatementList(
+        SyntaxList<StatementSyntax> statements)
+        => new DocIndent(
+            1,
+            BuildStatementList(
+                statements));
+
+    /// <summary>
+    /// Builds the Doc for a single statement (leading trivia, body, trailing trivia),
+    /// the same way a statement inside a block is rendered. Used to render a bare
+    /// (non-block) control-flow body that <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>
+    /// could not brace because it straddles a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c>.
+    /// </summary>
+    public static Doc BuildEmbedded(
+        StatementSyntax statement)
+        => BuildStatement(statement);
+
+    /// <summary>
+    /// Renders a function body block (method / constructor / destructor / operator /
+    /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
+    /// the header — spec § 4.5 / Plan 4 Task 24e rule 1; a populated body keeps the
+    /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
+    /// stays Allman so the comments survive on their own line.
+    /// </summary>
+    public static Doc BuildFunctionBody(
+        BlockSyntax block)
+    {
+        if (IsCollapsibleEmptyBody(block))
+        {
+            return new DocText(
+                " { }");
+        }
+
+        return Build(
+            block);
+    }
+
+    // A header ending in a line comment (`where T : class // note`) keeps the Allman
+    // shape too: an inline ` { }` after the comment would become part of it.
+    private static bool IsCollapsibleEmptyBody(
+        BlockSyntax block)
+        => block.Statements.Count == 0
+            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
+            && CommentVisitor.BuildLeading(block.OpenBraceToken) is DocEmpty
+            && !CommentVisitor
+                .EndsWithLineComment(
+                    block
+                        .OpenBraceToken
+                        .GetPreviousToken());
+
+    /// <summary>
+    /// Renders a single statement (with its own leading/trailing comments) at the
+    /// caller's current indent — no braces, no surrounding lines. Used by
+    /// <see cref="GlobalStatementVisitor"/> for top-level statements, which sit at
+    /// column 0 of the compilation unit; every statement kind is already supported
+    /// by the shared dispatch.
+    /// </summary>
+    public static Doc BuildTopLevelStatement(
+        StatementSyntax statement)
+        => BuildStatement(statement);
+
+    /// <summary>
+    /// True when a blank line must separate a top-level statement from the one before
+    /// it — the same spec § 4.8 rule a block uses, exposed for the compilation-unit
+    /// level where <see cref="GlobalStatementVisitor"/> emits statements one per
+    /// member rather than through <see cref="BuildStatementList"/>.
+    /// </summary>
+    public static bool TopLevelBoundaryRequiresBlankLine(
+        StatementSyntax current,
+        StatementSyntax? previous)
+        => BoundaryRequiresBlankLine(
+            current,
+            BuildStatement(
+                current),
+            previous,
+            previous is null
+                ? null
+                : BuildStatement(
+                    previous));
+
+    private static bool BoundaryRequiresBlankLine(
+        StatementSyntax current,
+        Doc currentDoc,
+        StatementSyntax? previous,
+        Doc? previousDoc)
+    {
+        if (previous is null)
+        {
+            return false;
+        }
+
+        _
+            = currentDoc;
+
+        // Top-level statements (spec § 4.8): a blank line falls before / after any
+        // block or jump statement, and after a multi-line local declaration or local
+        // function. A simple expression statement or a single-line declaration never
+        // triggers a blank. Block bodies use the stronger Task 24i rule above.
+        return IsBlockOrJump(
+            previous)
+            || IsBlockOrJump(
+                current)
+            || IsMultiLineLocalDeclaration(
+                previous,
+                previousDoc!);
+    }
+
+    private static bool IsBlockOrJump(
+        StatementSyntax statement)
+        => IsBlockStatement(
+            statement)
+            || JumpStatementVisitor
+                .IsJumpStatement(
+                    statement);
+
+    /// <summary>
+    /// True for "block statements" — control-flow statements that introduce their own
+    /// braced body. Used by the top-level (compilation-unit) blank-line rule; block
+    /// bodies blank between every statement pair (Plan 4 Task 24i).
+    /// </summary>
+    private static bool IsBlockStatement(
+        StatementSyntax statement)
+        => statement is IfStatementSyntax
+            or SwitchStatementSyntax
+            or TryStatementSyntax
+            or UsingStatementSyntax
+            or CheckedStatementSyntax
+            || LockFixedUnsafeStatementVisitor
+                .IsLockFixedUnsafe(
+                    statement)
+            || LoopStatementVisitor
+                .IsLoop(
+                    statement);
+
+    private static bool IsMultiLineLocalDeclaration(
+        StatementSyntax statement,
+        Doc statementDoc)
+        => statement is LocalDeclarationStatementSyntax
+            or LocalFunctionStatementSyntax
+            && DocShape
+                .IsMultiLine(
+                    statementDoc);
+
+    private static DocConcat BuildStatement(
+        StatementSyntax statement)
+        => new(
+            [
+                CommentVisitor
+                    .BuildLeading(
+                        statement),
+                BuildStatementBody(
+                    statement),
+                CommentVisitor
+                    .BuildTrailing(
+                        statement),
+            ]);
+
+    private static Doc BuildStatementBody(
+        StatementSyntax statement)
+        => statement switch
+        {
+            BlockSyntax block => BuildBraced(
+                block),
+            ExpressionStatementSyntax expressionStatement =>
+                BuildExpressionStatement(
+                    expressionStatement),
+            IfStatementSyntax @if =>
+                IfStatementVisitor
+                    .Build(
+                        @if),
+            LocalDeclarationStatementSyntax local =>
+                LocalDeclarationVisitor
+                    .Build(
+                        local),
+            LocalFunctionStatementSyntax localFunction =>
+                LocalFunctionVisitor
+                    .Build(
+                        localFunction),
+            SwitchStatementSyntax @switch =>
+                SwitchStatementVisitor
+                    .Build(
+                        @switch),
+            TryStatementSyntax @try =>
+                TryStatementVisitor
+                    .Build(
+                        @try),
+            UsingStatementSyntax @using =>
+                UsingStatementVisitor
+                    .Build(
+                        @using),
+            _ when JumpStatementVisitor.IsJumpStatement(statement) =>
+                JumpStatementVisitor
+                    .Build(
+                        statement),
+            _ when LockFixedUnsafeStatementVisitor
+                .IsLockFixedUnsafe(
+                    statement) =>
+                LockFixedUnsafeStatementVisitor
+                    .Build(
+                        statement),
+            _ when LoopStatementVisitor.IsLoop(statement) =>
+                LoopStatementVisitor
+                    .Build(
+                        statement),
+            _ when UncommonStatementVisitor.IsUncommon(statement) =>
+                UncommonStatementVisitor
+                    .Build(
+                        statement),
+            _ =>
+                throw new NotImplementedException(
+                    $"statement kind {statement.GetType().Name} has no dispatch arm"),
+        };
+
+    /// <summary>
     /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
     /// caller has already emitted a line break before the open brace (e.g. a nested
     /// block statement, where <see cref="AppendStatementSeparator"/> places the line).
@@ -217,76 +436,6 @@ internal static class BlockVisitor
                     : docLine);
     }
 
-    private static DocConcat BuildStatement(
-        StatementSyntax statement)
-        => new(
-            [
-                CommentVisitor
-                    .BuildLeading(
-                        statement),
-                BuildStatementBody(
-                    statement),
-                CommentVisitor
-                    .BuildTrailing(
-                        statement),
-            ]);
-
-    private static Doc BuildStatementBody(
-        StatementSyntax statement)
-        => statement switch
-        {
-            BlockSyntax block => BuildBraced(
-                block),
-            ExpressionStatementSyntax expressionStatement =>
-                BuildExpressionStatement(
-                    expressionStatement),
-            IfStatementSyntax @if =>
-                IfStatementVisitor
-                    .Build(
-                        @if),
-            LocalDeclarationStatementSyntax local =>
-                LocalDeclarationVisitor
-                    .Build(
-                        local),
-            LocalFunctionStatementSyntax localFunction =>
-                LocalFunctionVisitor
-                    .Build(
-                        localFunction),
-            SwitchStatementSyntax @switch =>
-                SwitchStatementVisitor
-                    .Build(
-                        @switch),
-            TryStatementSyntax @try =>
-                TryStatementVisitor
-                    .Build(
-                        @try),
-            UsingStatementSyntax @using =>
-                UsingStatementVisitor
-                    .Build(
-                        @using),
-            _ when JumpStatementVisitor.IsJumpStatement(statement) =>
-                JumpStatementVisitor
-                    .Build(
-                        statement),
-            _ when LockFixedUnsafeStatementVisitor
-                .IsLockFixedUnsafe(
-                    statement) =>
-                LockFixedUnsafeStatementVisitor
-                    .Build(
-                        statement),
-            _ when LoopStatementVisitor.IsLoop(statement) =>
-                LoopStatementVisitor
-                    .Build(
-                        statement),
-            _ when UncommonStatementVisitor.IsUncommon(statement) =>
-                UncommonStatementVisitor
-                    .Build(
-                        statement),
-            _ =>
-                throw new NotImplementedException(
-                    $"statement kind {statement.GetType().Name} has no dispatch arm"),
-        };
-
     private static DocConcat BuildExpressionStatement(
         ExpressionStatementSyntax expressionStatement)
         // The expression visitor doesn't see (or render) the trailing
@@ -315,153 +464,4 @@ internal static class BlockVisitor
                     .Build(
                         expression),
         };
-
-    /// <summary>
-    /// Renders a bare statement list — no surrounding braces — at +1 indent, each
-    /// statement on its own line. Used by <see cref="SwitchStatementVisitor"/> for
-    /// the rare un-braceable case body (cross-section-scope switch); the caller
-    /// emits the <c>case X:</c> label, this lays the statements one level beneath.
-    /// </summary>
-    public static Doc BuildBareStatementList(
-        SyntaxList<StatementSyntax> statements)
-        => new DocIndent(
-            1,
-            BuildStatementList(
-                statements));
-
-    /// <summary>
-    /// Builds the Doc for a single statement (leading trivia, body, trailing trivia),
-    /// the same way a statement inside a block is rendered. Used to render a bare
-    /// (non-block) control-flow body that <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>
-    /// could not brace because it straddles a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c>.
-    /// </summary>
-    public static Doc BuildEmbedded(
-        StatementSyntax statement)
-        => BuildStatement(statement);
-
-    /// <summary>
-    /// Renders a function body block (method / constructor / destructor / operator /
-    /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
-    /// the header — spec § 4.5 / Plan 4 Task 24e rule 1; a populated body keeps the
-    /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
-    /// stays Allman so the comments survive on their own line.
-    /// </summary>
-    public static Doc BuildFunctionBody(
-        BlockSyntax block)
-    {
-        if (IsCollapsibleEmptyBody(block))
-        {
-            return new DocText(
-                " { }");
-        }
-
-        return Build(
-            block);
-    }
-
-    // A header ending in a line comment (`where T : class // note`) keeps the Allman
-    // shape too: an inline ` { }` after the comment would become part of it.
-    private static bool IsCollapsibleEmptyBody(
-        BlockSyntax block)
-        => block.Statements.Count == 0
-            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
-            && CommentVisitor.BuildLeading(block.OpenBraceToken) is DocEmpty
-            && !CommentVisitor
-                .EndsWithLineComment(
-                    block
-                        .OpenBraceToken
-                        .GetPreviousToken());
-
-    /// <summary>
-    /// Renders a single statement (with its own leading/trailing comments) at the
-    /// caller's current indent — no braces, no surrounding lines. Used by
-    /// <see cref="GlobalStatementVisitor"/> for top-level statements, which sit at
-    /// column 0 of the compilation unit; every statement kind is already supported
-    /// by the shared dispatch.
-    /// </summary>
-    public static Doc BuildTopLevelStatement(
-        StatementSyntax statement)
-        => BuildStatement(statement);
-
-    /// <summary>
-    /// True when a blank line must separate a top-level statement from the one before
-    /// it — the same spec § 4.8 rule a block uses, exposed for the compilation-unit
-    /// level where <see cref="GlobalStatementVisitor"/> emits statements one per
-    /// member rather than through <see cref="BuildStatementList"/>.
-    /// </summary>
-    public static bool TopLevelBoundaryRequiresBlankLine(
-        StatementSyntax current,
-        StatementSyntax? previous)
-        => BoundaryRequiresBlankLine(
-            current,
-            BuildStatement(
-                current),
-            previous,
-            previous is null
-                ? null
-                : BuildStatement(
-                    previous));
-
-    private static bool BoundaryRequiresBlankLine(
-        StatementSyntax current,
-        Doc currentDoc,
-        StatementSyntax? previous,
-        Doc? previousDoc)
-    {
-        if (previous is null)
-        {
-            return false;
-        }
-
-        _
-            = currentDoc;
-
-        // Top-level statements (spec § 4.8): a blank line falls before / after any
-        // block or jump statement, and after a multi-line local declaration or local
-        // function. A simple expression statement or a single-line declaration never
-        // triggers a blank. Block bodies use the stronger Task 24i rule above.
-        return IsBlockOrJump(
-            previous)
-            || IsBlockOrJump(
-                current)
-            || IsMultiLineLocalDeclaration(
-                previous,
-                previousDoc!);
-    }
-
-    private static bool IsBlockOrJump(
-        StatementSyntax statement)
-        => IsBlockStatement(
-            statement)
-            || JumpStatementVisitor
-                .IsJumpStatement(
-                    statement);
-
-    /// <summary>
-    /// True for "block statements" — control-flow statements that introduce their own
-    /// braced body. Used by the top-level (compilation-unit) blank-line rule; block
-    /// bodies blank between every statement pair (Plan 4 Task 24i).
-    /// </summary>
-    private static bool IsBlockStatement(
-        StatementSyntax statement)
-        => statement is IfStatementSyntax
-            or SwitchStatementSyntax
-            or TryStatementSyntax
-            or UsingStatementSyntax
-            or CheckedStatementSyntax
-            || LockFixedUnsafeStatementVisitor
-                .IsLockFixedUnsafe(
-                    statement)
-            || LoopStatementVisitor
-                .IsLoop(
-                    statement);
-
-    private static bool IsMultiLineLocalDeclaration(
-        StatementSyntax statement,
-        Doc statementDoc)
-        => statement is LocalDeclarationStatementSyntax
-            or LocalFunctionStatementSyntax
-            && DocShape
-                .IsMultiLine(
-                    statementDoc);
 }

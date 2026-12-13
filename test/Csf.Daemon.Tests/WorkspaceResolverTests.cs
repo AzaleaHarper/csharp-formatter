@@ -71,40 +71,6 @@ public class WorkspaceResolverTests
                         filePath));
     }
 
-    private string MakeDir(
-        string relativePath)
-    {
-        var directoryPath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    relativePath);
-
-        Directory
-            .CreateDirectory(
-                directoryPath);
-
-        return directoryPath;
-    }
-
-    private static string Touch(
-        string directoryPath,
-        string fileName)
-    {
-        var filePath
-            = Path
-                .Combine(
-                    directoryPath,
-                    fileName);
-
-        File
-            .WriteAllText(
-                filePath,
-                "");
-
-        return filePath;
-    }
-
     [Fact]
     public void WalkUp_Finds_Slnx_In_Parent()
     {
@@ -287,5 +253,39 @@ public class WorkspaceResolverTests
                 WorkspaceResolver
                     .WalkUp(
                         filePath));
+    }
+
+    private string MakeDir(
+        string relativePath)
+    {
+        var directoryPath
+            = Path
+                .Combine(
+                    _tempRoot,
+                    relativePath);
+
+        Directory
+            .CreateDirectory(
+                directoryPath);
+
+        return directoryPath;
+    }
+
+    private static string Touch(
+        string directoryPath,
+        string fileName)
+    {
+        var filePath
+            = Path
+                .Combine(
+                    directoryPath,
+                    fileName);
+
+        File
+            .WriteAllText(
+                filePath,
+                "");
+
+        return filePath;
     }
 }

@@ -26,29 +26,6 @@ public sealed class UsingsSeparateGroupsTests
                 output);
     }
 
-    private static string Render(
-        bool separateImportDirectiveGroups,
-        string source)
-    {
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        var doc
-            = CSharpDocBuilder
-                .Build(
-                    compilationUnitSyntax,
-                    model: null,
-                    newlinesInInterpolationsAllowed: true,
-                    separateImportDirectiveGroups: separateImportDirectiveGroups);
-
-        return new DocRenderer()
-            .Render(
-                doc);
-    }
-
     [Fact]
     public void Blank_Line_Separates_Kinds_Even_With_The_Same_Root_Segment()
     {
@@ -77,5 +54,28 @@ public sealed class UsingsSeparateGroupsTests
             .Contains(
                 "using System;\nusing System.Text;\nusing Zebra;",
                 output);
+    }
+
+    private static string Render(
+        bool separateImportDirectiveGroups,
+        string source)
+    {
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var doc
+            = CSharpDocBuilder
+                .Build(
+                    compilationUnitSyntax,
+                    model: null,
+                    newlinesInInterpolationsAllowed: true,
+                    separateImportDirectiveGroups: separateImportDirectiveGroups);
+
+        return new DocRenderer()
+            .Render(
+                doc);
     }
 }

@@ -322,6 +322,19 @@ internal static class PlanVerifier
             .ToHashSet(
                 StringComparer.Ordinal);
 
+    // Errors always block. Three WARNINGS block too: CS0108 / CS0109 / CS0114
+    // fire exactly when a reorder CHANGES a hiding relationship between a base
+    // and a derived member — the compile still succeeds, but existing call
+    // sites can silently rebind across the hierarchy (#276). A pre-existing
+    // occurrence is in the baseline fingerprint set and never blocks; a
+    // suppressed one (#pragma / NoWarn) never surfaces on either side.
+    private static bool IsError(
+        Diagnostic diagnostic)
+        => diagnostic.Severity == DiagnosticSeverity.Error
+            || HidingWarningIds
+                .Contains(
+                    diagnostic.Id);
+
     // A position-stable fingerprint: file + error code + message. Line/col are
     // stripped because the rewrites shift them — the SAME logical error
     // (e.g. a pre-existing CS0103 in the corpus) appears at different
@@ -504,6 +517,37 @@ internal static class PlanVerifier
         }
     }
 
+    // Every plan family key the Symbol or CandidateSymbols of this binding
+    // could name. Both the resolved symbol and the unresolved candidates count
+    // because Roslyn lists the candidate overloads when an ambiguity arises;
+    // one of those candidates is always the reordered method.
+    private static IEnumerable<string> FamilyKeysIn(
+        ILookup<string, string> planKeysByInsensitiveKey,
+        SymbolInfo symbolInfo)
+    {
+        if (symbolInfo
+                .Symbol is { } resolvedSymbol)
+        {
+            foreach (var familyKey in FamilyKeysOf(
+                    planKeysByInsensitiveKey,
+                    resolvedSymbol))
+            {
+                yield return familyKey;
+            }
+        }
+
+        foreach (var candidate in symbolInfo
+                .CandidateSymbols)
+        {
+            foreach (var familyKey in FamilyKeysOf(
+                    planKeysByInsensitiveKey,
+                    candidate))
+            {
+                yield return familyKey;
+            }
+        }
+    }
+
     // The plan families `symbol` implicates. A method / indexer implicates its
     // own family. A NAMED TYPE implicates every plan family declared by the
     // type, its interfaces, or its base types: a declaration-level regression
@@ -671,48 +715,4 @@ internal static class PlanVerifier
             }
         }
     }
-
-    // Every plan family key the Symbol or CandidateSymbols of this binding
-    // could name. Both the resolved symbol and the unresolved candidates count
-    // because Roslyn lists the candidate overloads when an ambiguity arises;
-    // one of those candidates is always the reordered method.
-    private static IEnumerable<string> FamilyKeysIn(
-        ILookup<string, string> planKeysByInsensitiveKey,
-        SymbolInfo symbolInfo)
-    {
-        if (symbolInfo
-                .Symbol is { } resolvedSymbol)
-        {
-            foreach (var familyKey in FamilyKeysOf(
-                    planKeysByInsensitiveKey,
-                    resolvedSymbol))
-            {
-                yield return familyKey;
-            }
-        }
-
-        foreach (var candidate in symbolInfo
-                .CandidateSymbols)
-        {
-            foreach (var familyKey in FamilyKeysOf(
-                    planKeysByInsensitiveKey,
-                    candidate))
-            {
-                yield return familyKey;
-            }
-        }
-    }
-
-    // Errors always block. Three WARNINGS block too: CS0108 / CS0109 / CS0114
-    // fire exactly when a reorder CHANGES a hiding relationship between a base
-    // and a derived member — the compile still succeeds, but existing call
-    // sites can silently rebind across the hierarchy (#276). A pre-existing
-    // occurrence is in the baseline fingerprint set and never blocks; a
-    // suppressed one (#pragma / NoWarn) never surfaces on either side.
-    private static bool IsError(
-        Diagnostic diagnostic)
-        => diagnostic.Severity == DiagnosticSeverity.Error
-            || HidingWarningIds
-                .Contains(
-                    diagnostic.Id);
 }

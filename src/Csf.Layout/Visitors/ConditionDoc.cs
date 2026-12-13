@@ -199,21 +199,6 @@ internal static class ConditionDoc
                         ]));
     }
 
-    private static bool IsCompoundLogical(
-        ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary
-            && IsLogicalOperator(
-                binary);
-
-    private static bool IsLogicalOperator(
-        BinaryExpressionSyntax binary)
-        => binary
-            .IsKind(
-                SyntaxKind.LogicalAndExpression)
-            || binary
-                .IsKind(
-                    SyntaxKind.LogicalOrExpression);
-
     private static DocIndent BuildChoppedCondition(
         ExpressionSyntax condition)
     {
@@ -424,4 +409,19 @@ internal static class ConditionDoc
             || condition is ParenthesizedExpressionSyntax parenthesized
                 && IsCompoundLogical(
                     parenthesized.Expression);
+
+    private static bool IsCompoundLogical(
+        ExpressionSyntax expression)
+        => expression is BinaryExpressionSyntax binary
+            && IsLogicalOperator(
+                binary);
+
+    private static bool IsLogicalOperator(
+        BinaryExpressionSyntax binary)
+        => binary
+            .IsKind(
+                SyntaxKind.LogicalAndExpression)
+            || binary
+                .IsKind(
+                    SyntaxKind.LogicalOrExpression);
 }

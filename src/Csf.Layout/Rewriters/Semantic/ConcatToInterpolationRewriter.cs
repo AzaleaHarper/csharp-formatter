@@ -75,6 +75,114 @@ public sealed class ConcatToInterpolationRewriter
             = ledger;
     }
 
+    public override SyntaxNode? VisitBinaryExpression(
+        BinaryExpressionSyntax node)
+    {
+        // A nested `+` is handled as part of its outermost chain, not on its own.
+        if (IsInsideAnotherConcatChain(node))
+        {
+            return base
+                .VisitBinaryExpression(
+                    node);
+        }
+
+        if (!IsRewritableConcatChain(
+            node))
+        {
+            return base
+                .VisitBinaryExpression(
+                    node);
+        }
+
+        var interpolated
+            = BuildInterpolatedString(
+                node);
+
+        // A merged string must fit on its line (spec § 4.12). FormatRunner excludes a merge
+        // whose line came out past the limit and formats the pass again, and the
+        // concatenation then stays as written.
+        var merged
+            = interpolated
+                .WithoutTrivia()
+                .ToString();
+
+        if (_ledger is not null)
+        {
+            if (_ledger.IsExcluded(merged))
+            {
+                return base
+                    .VisitBinaryExpression(
+                        node);
+            }
+
+            _ledger
+                .Record(
+                    merged);
+        }
+
+        return interpolated;
+    }
+
+    private static bool IsInsideAnotherConcatChain(
+        BinaryExpressionSyntax binaryExpression)
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.AddExpression)
+            && binaryExpression
+                .Parent is BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            };
+
+    private bool IsRewritableConcatChain(
+        BinaryExpressionSyntax chainRoot)
+    {
+        if (!chainRoot
+            .IsKind(
+                SyntaxKind.AddExpression))
+        {
+            return false;
+        }
+
+        if (!ChainIsStringTyped(
+            chainRoot))
+        {
+            return false;
+        }
+
+        if (!AllOperatorsAndOperandsAreSafe(
+            chainRoot))
+        {
+            return false;
+        }
+
+        // A literal holding `{` or `}` would have to double it in the interpolated string
+        // (`Count:{count}` becomes `{{count}}`), which reads worse than the concatenation,
+        // a structured-logging template above all: such a chain stays as written.
+        if (AnyLiteralHoldsABrace(chainRoot))
+        {
+            return false;
+        }
+
+        // A chain of only string literals has no interpolation holes: converting it
+        // to $"..." gains nothing and produces a CONSTANT interpolated string (a C# 10
+        // feature) that fails in a constant context — attribute argument / const
+        // initializer — under an older language version (CS8370, Stateless's
+        // InternalsVisibleTo). Convert only a chain with a real hole.
+        return HasNonLiteralOperand(
+            chainRoot);
+    }
+
+    private bool ChainIsStringTyped(
+        BinaryExpressionSyntax chainRoot)
+        => _model
+            .GetTypeInfo(
+                chainRoot)
+            .Type is
+        {
+            SpecialType: SpecialType.System_String
+        };
+
     private bool AllOperatorsAndOperandsAreSafe(
         ExpressionSyntax expression)
     {
@@ -115,13 +223,6 @@ public sealed class ConcatToInterpolationRewriter
                 && CommentVisitor
                     .HasNothingButWhitespaceInside(
                         operand);
-
-    private static bool IsStringLiteral(
-        ExpressionSyntax operand)
-        => operand is LiteralExpressionSyntax
-        {
-            RawKind: (int)SyntaxKind.StringLiteralExpression
-        };
 
     private static bool IsSimpleReference(
         ExpressionSyntax operand)
@@ -181,6 +282,47 @@ public sealed class ConcatToInterpolationRewriter
             } literal
                 && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
 
+    private static bool HasNonLiteralOperand(
+        ExpressionSyntax expression)
+    {
+        if (expression is BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.AddExpression
+            } addExpression)
+        {
+            return HasNonLiteralOperand(
+                addExpression.Left)
+                || HasNonLiteralOperand(
+                    addExpression.Right);
+        }
+
+        return !IsStringLiteral(
+            expression);
+    }
+
+    private static InterpolatedStringExpressionSyntax BuildInterpolatedString(
+        BinaryExpressionSyntax chainRoot)
+    {
+        List<InterpolatedStringContentSyntax> contents
+            = [];
+
+        AppendChain(
+            contents,
+            chainRoot);
+
+        return InterpolatedStringExpression(
+            Token(
+                SyntaxKind.InterpolatedStringStartToken),
+            List(
+                contents),
+            Token(
+                SyntaxKind.InterpolatedStringEndToken))
+            .WithLeadingTrivia(
+                chainRoot.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                chainRoot.GetTrailingTrivia());
+    }
+
     /// <summary>
     /// Flattens the left-associative <c>+</c> chain in source order, appending each
     /// operand as interpolation text (string literals) or a hole (everything else).
@@ -236,6 +378,13 @@ public sealed class ConcatToInterpolationRewriter
                         .WithoutTrivia()
                         .NormalizeSpacing()));
     }
+
+    private static bool IsStringLiteral(
+        ExpressionSyntax operand)
+        => operand is LiteralExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.StringLiteralExpression
+        };
 
     /// <summary>
     /// Appends a string literal's value as interpolation text. Consecutive literals
@@ -345,155 +494,6 @@ public sealed class ConcatToInterpolationRewriter
             text,
             value,
             default);
-
-    private static InterpolatedStringExpressionSyntax BuildInterpolatedString(
-        BinaryExpressionSyntax chainRoot)
-    {
-        List<InterpolatedStringContentSyntax> contents
-            = [];
-
-        AppendChain(
-            contents,
-            chainRoot);
-
-        return InterpolatedStringExpression(
-            Token(
-                SyntaxKind.InterpolatedStringStartToken),
-            List(
-                contents),
-            Token(
-                SyntaxKind.InterpolatedStringEndToken))
-            .WithLeadingTrivia(
-                chainRoot.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                chainRoot.GetTrailingTrivia());
-    }
-
-    private bool ChainIsStringTyped(
-        BinaryExpressionSyntax chainRoot)
-        => _model
-            .GetTypeInfo(
-                chainRoot)
-            .Type is
-        {
-            SpecialType: SpecialType.System_String
-        };
-
-    private static bool HasNonLiteralOperand(
-        ExpressionSyntax expression)
-    {
-        if (expression is BinaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.AddExpression
-            } addExpression)
-        {
-            return HasNonLiteralOperand(
-                addExpression.Left)
-                || HasNonLiteralOperand(
-                    addExpression.Right);
-        }
-
-        return !IsStringLiteral(
-            expression);
-    }
-
-    private static bool IsInsideAnotherConcatChain(
-        BinaryExpressionSyntax binaryExpression)
-        => binaryExpression
-            .IsKind(
-                SyntaxKind.AddExpression)
-            && binaryExpression
-                .Parent is BinaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.AddExpression
-            };
-
-    private bool IsRewritableConcatChain(
-        BinaryExpressionSyntax chainRoot)
-    {
-        if (!chainRoot
-            .IsKind(
-                SyntaxKind.AddExpression))
-        {
-            return false;
-        }
-
-        if (!ChainIsStringTyped(
-            chainRoot))
-        {
-            return false;
-        }
-
-        if (!AllOperatorsAndOperandsAreSafe(
-            chainRoot))
-        {
-            return false;
-        }
-
-        // A literal holding `{` or `}` would have to double it in the interpolated string
-        // (`Count:{count}` becomes `{{count}}`), which reads worse than the concatenation,
-        // a structured-logging template above all: such a chain stays as written.
-        if (AnyLiteralHoldsABrace(chainRoot))
-        {
-            return false;
-        }
-
-        // A chain of only string literals has no interpolation holes: converting it
-        // to $"..." gains nothing and produces a CONSTANT interpolated string (a C# 10
-        // feature) that fails in a constant context — attribute argument / const
-        // initializer — under an older language version (CS8370, Stateless's
-        // InternalsVisibleTo). Convert only a chain with a real hole.
-        return HasNonLiteralOperand(
-            chainRoot);
-    }
-
-    public override SyntaxNode? VisitBinaryExpression(
-        BinaryExpressionSyntax node)
-    {
-        // A nested `+` is handled as part of its outermost chain, not on its own.
-        if (IsInsideAnotherConcatChain(node))
-        {
-            return base
-                .VisitBinaryExpression(
-                    node);
-        }
-
-        if (!IsRewritableConcatChain(
-            node))
-        {
-            return base
-                .VisitBinaryExpression(
-                    node);
-        }
-
-        var interpolated
-            = BuildInterpolatedString(
-                node);
-
-        // A merged string must fit on its line (spec § 4.12). FormatRunner excludes a merge
-        // whose line came out past the limit and formats the pass again, and the
-        // concatenation then stays as written.
-        var merged
-            = interpolated
-                .WithoutTrivia()
-                .ToString();
-
-        if (_ledger is not null)
-        {
-            if (_ledger.IsExcluded(merged))
-            {
-                return base
-                    .VisitBinaryExpression(
-                        node);
-            }
-
-            _ledger
-                .Record(
-                    merged);
-        }
-
-        return interpolated;
-    }
 
     // Drops parens made redundant BY the conversion (#284): `("a" + b)`
     // becomes `($"a{b}")`, but an interpolated string is a primary
