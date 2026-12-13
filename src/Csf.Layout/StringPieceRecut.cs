@@ -31,14 +31,19 @@ namespace Csf.Layout;
 /// nothing but closing punctuation, so no comment or directive is ever moved.
 /// </para>
 /// <para>
-/// A piece is cut where its own text breaks: after one of its line breaks (a <c>\n</c>
+/// A piece is cut where its own text breaks: at one of its line breaks (a <c>\n</c>
 /// escape) when one is within reach, so text of several lines keeps a line to a piece, and
 /// otherwise after a space that ends a word (never in the indent that opens a text line).
-/// Words handed to the next piece are cut as late as the line allows, so the source's cuts
-/// move least; words that need a new piece are cut near an even share instead, so no piece
-/// is left with a word or two. Text that ends at a line break opens a piece of its own
-/// rather than joining the line the next piece begins. A piece with no cut within reach (a
-/// long URL) is left as it is, and the run is kept only when fewer of its lines run past
+/// A line break stays on the side of a cut the source keeps its breaks: at the start of a
+/// piece when its pieces open with them, else at the end, and no piece is left holding
+/// nothing but a line break. The words that no longer fit go to the start of the next piece
+/// only when the source cut the two between words, with a space on either side of the cut,
+/// and the next piece goes on with the same text line. A cut the source made inside a word
+/// (between two tags, before a path's next part) or at a line break stays where it is, and
+/// the words go to a new piece after this one. Words handed to the next piece are cut as
+/// late as the line allows, so the source's cuts move least; words that need a new piece
+/// are cut near an even share instead, so no piece is left with a word or two. A piece with
+/// no cut within reach (a long URL) is left as it is, and the run is kept only when fewer of its lines run past
 /// the limit and none further. The cut is made in the literal's source text, so escapes
 /// stay as written, and a run is left alone unless the new pieces' values, joined, equal
 /// the old ones.
@@ -264,9 +269,33 @@ public static class StringPieceRecut
             ..original
         ];
 
+        // A line break stays on the side of a cut the source keeps its breaks: at the start of
+        // a piece when its pieces open with them, else at the end.
+        var leadingLineBreaks
+            = original
+                .Skip(
+                    1)
+                .Any(
+                    piece =>
+                        piece
+                            .Regular
+                        && StartsWithLineBreak(
+                            piece.Text))
+                && !original
+                    .SkipLast(
+                        1)
+                    .Any(
+                        piece =>
+                            piece
+                                .Regular
+                            && EndsWithLineBreak(
+                                piece.Text));
+
         // Each regular piece in turn: one past the limit keeps what fits and hands the rest on,
-        // to the start of the next piece when that is regular and continues the same text line,
-        // or else to a new piece after it.
+        // to the start of the next piece when that is regular, goes on with the same text line
+        // and was cut from this one between two words (a space on either side of the cut), or
+        // else to a new piece after it. So a cut the source made inside a word or at a line
+        // break stays where it is.
         for (
             var index = 0;
             index < pieces.Count;
@@ -286,17 +315,29 @@ public static class StringPieceRecut
                 continue;
             }
 
+            var next
+                = index + 1
+                    < pieces
+                        .Count
+                    ? pieces[index + 1]
+                    : null;
+
             var newPiece
-                = index + 1 >= pieces.Count
-                    || !pieces[index + 1]
-                        .Regular
+                = next is not
+                {
+                    Regular: true
+                }
                     || EndsWithLineBreak(
-                        piece.Text);
+                        piece.Text)
+                    || StartsWithLineBreak(
+                        next.Text)
+                    || !(piece.Text.EndsWith(' ') || next.Text.StartsWith(' '));
 
             // The suffix moves on with the rest, so the kept part has the line to itself.
             var cut
                 = CutWithin(
                     balanced: newPiece,
+                    leadingLineBreaks: leadingLineBreaks,
                     room: lineLimit - piece.Prefix.Length - 2,
                     roomAfter: lineLimit
                         - newPrefix
@@ -507,22 +548,16 @@ public static class StringPieceRecut
                         ..
                     ];
 
-    // The length of piece `index`'s line: its prefix, the literal and, on the run's last
-    // piece, what follows the chain on its line.
-    private static int LineLength(
-        int index,
-        List<Piece> pieces,
-        int suffixLength)
-        => pieces[index]
-            .Prefix
-            .Length
-            + pieces[index]
-                .Literal
-                .Length
-            + (index
-                == pieces.Count - 1
-                ? suffixLength
-                : 0);
+    private static bool StartsWithLineBreak(
+        string text)
+        => text
+            .StartsWith(
+                "\\n",
+                StringComparison.Ordinal)
+            || text
+                .StartsWith(
+                    "\\r\\n",
+                    StringComparison.Ordinal);
 
     private static bool EndsWithLineBreak(
         string text)
@@ -553,12 +588,30 @@ public static class StringPieceRecut
         return endsWithLineBreak;
     }
 
-    // Where to cut `text` so its first part fits in `room`: after the last of its own line
-    // breaks that fits, else after a word, the last that fits or, `balanced`, the one nearest
-    // an even share of the parts the text needs (later parts having `roomAfter`); 0 when
-    // nothing fits.
+    // The length of piece `index`'s line: its prefix, the literal and, on the run's last
+    // piece, what follows the chain on its line.
+    private static int LineLength(
+        int index,
+        List<Piece> pieces,
+        int suffixLength)
+        => pieces[index]
+            .Prefix
+            .Length
+            + pieces[index]
+                .Literal
+                .Length
+            + (index
+                == pieces.Count - 1
+                ? suffixLength
+                : 0);
+
+    // Where to cut `text` so its first part fits in `room`: at the last of its own line
+    // breaks that fits (before it when `leadingLineBreaks`, else after it), else after a
+    // word, the last that fits or, `balanced`, the one nearest an even share of the parts
+    // the text needs (later parts having `roomAfter`); 0 when nothing fits.
     private static int CutWithin(
         bool balanced,
+        bool leadingLineBreaks,
         int room,
         int roomAfter,
         string text)
@@ -567,7 +620,8 @@ public static class StringPieceRecut
             lineCuts,
             wordCuts)
             = CutsOf(
-                text);
+                leadingLineBreaks: leadingLineBreaks,
+                text: text);
 
         var lineCut
             = lineCuts
@@ -606,10 +660,12 @@ public static class StringPieceRecut
             .MinBy(cut => Math.Abs(cut - share));
     }
 
-    // The places `text` may be cut: after one of its own line breaks (a `\n` escape) and
-    // after a space that ends a word, not in the indent that opens a text line; never at
-    // its very end.
+    // The places `text` may be cut: at one of its own line breaks (a `\n` escape, with the
+    // `\r` before it), after it or, `leadingLineBreaks`, before it, where neither part is
+    // left with nothing but line breaks; and after a space that ends a word, not in the
+    // indent that opens a text line, never at its very end.
     private static (List<int> LineCuts, List<int> WordCuts) CutsOf(
+        bool leadingLineBreaks,
         string text)
     {
         List<int> lineCuts
@@ -621,6 +677,10 @@ public static class StringPieceRecut
         var wordOnLine
             = false;
 
+        // Where a `\r` escape that ends just here began, so `\r\n` is cut as one break.
+        var carriageReturnStart
+            = -1;
+
         for (
             var index = 0;
             index < text.Length;
@@ -630,6 +690,9 @@ public static class StringPieceRecut
             {
                 case '\\' when index + 1 < text.Length:
                 {
+                    var escapeStart
+                        = index;
+
                     var lineBreak
                         = text[index + 1] == 'n';
 
@@ -638,15 +701,21 @@ public static class StringPieceRecut
                     // nor end a word.
                     index++;
 
-                    if (lineBreak
-                        && index + 1
-                            < text
-                                .Length)
+                    if (lineBreak)
                     {
                         lineCuts
                             .Add(
-                                index + 1);
+                                !leadingLineBreaks
+                                    ? index + 1
+                                    : carriageReturnStart >= 0
+                                        ? carriageReturnStart
+                                        : escapeStart);
                     }
+
+                    carriageReturnStart
+                        = text[index] == 'r'
+                            ? escapeStart
+                            : -1;
 
                     wordOnLine
                         = !lineBreak;
@@ -655,6 +724,9 @@ public static class StringPieceRecut
                 }
                 case ' ':
                 {
+                    carriageReturnStart
+                        = -1;
+
                     if (wordOnLine
                         && index + 1
                             < text
@@ -669,6 +741,9 @@ public static class StringPieceRecut
                 }
                 default:
                 {
+                    carriageReturnStart
+                        = -1;
+
                     wordOnLine
                         = true;
 
@@ -677,9 +752,41 @@ public static class StringPieceRecut
             }
         }
 
+        lineCuts
+            .RemoveAll(
+                cut =>
+                    !HasTextBesidesLineBreaks(
+                        text[..cut])
+                    || !HasTextBesidesLineBreaks(
+                        text[cut..]));
+
         return (
             lineCuts,
             wordCuts);
+    }
+
+    // Whether `text` holds anything but line breaks (`\n` and `\r` escapes).
+    private static bool HasTextBesidesLineBreaks(
+        string text)
+    {
+        for (
+            var index = 0;
+            index < text.Length;
+            index++)
+        {
+            if (text[index] != '\\'
+                || index + 1
+                    >= text
+                        .Length
+                || text[index + 1] is not ('n' or 'r'))
+            {
+                return true;
+            }
+
+            index++;
+        }
+
+        return false;
     }
 
     // How many parts `length` characters need, cut after words as late as each part
