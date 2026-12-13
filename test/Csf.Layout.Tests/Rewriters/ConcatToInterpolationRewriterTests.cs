@@ -65,6 +65,52 @@ public sealed class ConcatToInterpolationRewriterTests
     }
 
     [Fact]
+    public void An_Exclusion_Holds_However_The_Operand_Was_Laid_Out()
+    {
+        // The pass that merged the chain flat found its line past the limit; the next pass
+        // sees the concatenation laid out, its operand broken below the receiver, and must
+        // not make the same merge.
+        ConcatMergeLedger ledger
+            = new();
+
+        Rewrite(
+            "class C { string Name; string F() => \"long \" + this.Name; }",
+            ledger);
+
+        Assert
+            .True(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        $"    string F() => $\"long {{this.Name}}\";{new string(' ', 70)}\n",
+                        80));
+
+        var again
+            = Rewrite(
+                "class C { string Name; string F()\n        => \"long \"\n            + this\n                .Name; }",
+                ledger);
+
+        Assert
+            .DoesNotContain(
+                "$\"",
+                again);
+    }
+
+    [Fact]
+    public void Builds_A_Hole_On_One_Line_Whatever_Breaks_Its_Operand_Held()
+    {
+        // csf's own layout of a kept concatenation breaks a value's member below it; a
+        // later pass that merges the chain writes the hole on one line.
+        var output
+            = Rewrite(
+                "class C { string Name; string F() { return \"hi \" + this\n            .Name + \"!\"; } }");
+
+        Assert
+            .Contains(
+                "$\"hi {this.Name}!\"",
+                output);
+    }
+
+    [Fact]
     public void Drops_An_Empty_Literal_From_The_Interpolation()
     {
         // `s + ""` is `$"{s}"`: an empty text token in the rewritten tree is not in its
@@ -211,6 +257,19 @@ public sealed class ConcatToInterpolationRewriterTests
                     .ExcludeMergesPastTheLimit(
                         "        var y = $\"short {b}\";\n",
                         80));
+    }
+
+    [Fact]
+    public void Keeps_A_Chain_Whose_Operand_Holds_A_Comment()
+    {
+        var output
+            = Rewrite(
+                "class C { string Name; string F() { return \"hi \" + this // note\n            .Name; } }");
+
+        Assert
+            .Contains(
+                "\"hi \" + this // note",
+                output);
     }
 
     [Fact]
