@@ -783,25 +783,47 @@ internal static class CommentVisitor
     /// </summary>
     internal static bool HasNothingButWhitespaceInside(
         SyntaxNode pattern)
+        => HasNothingButWhitespaceInside(except: null, node: pattern);
+
+    /// <summary>
+    /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, what sits inside
+    /// <paramref name="except"/> aside: a node within <paramref name="node"/> whose layout
+    /// places its own comments and directives (a lambda's parameter list). Its first token's
+    /// leading trivia and last token's trailing trivia lie outside it, and count.
+    /// </summary>
+    internal static bool HasNothingButWhitespaceInside(
+        SyntaxNode? except,
+        SyntaxNode node)
     {
         var first
-            = pattern
+            = node
                 .GetFirstToken();
 
         var last
-            = pattern
+            = node
                 .GetLastToken();
 
-        foreach (var token in pattern
+        foreach (var token in node
                 .DescendantTokens())
         {
+            var inside
+                = except is not null
+                    && except
+                        .Span
+                        .Contains(
+                            token.Span);
+
             if (token != first
+                && !(inside
+                    && token != except!.GetFirstToken())
                 && !OnlyWhitespace(token.LeadingTrivia))
             {
                 return false;
             }
 
             if (token != last
+                && !(inside
+                    && token != except!.GetLastToken())
                 && !OnlyWhitespace(token.TrailingTrivia))
             {
                 return false;
