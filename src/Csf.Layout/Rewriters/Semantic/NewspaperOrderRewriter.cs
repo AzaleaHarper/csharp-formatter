@@ -17,8 +17,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// protected internal) are the newspaper "entry points"; they are ordered
 /// <em>alphabetically</em>. Walking the entry points in that alphabetical order,
 /// each is emitted, then — depth-first, in <em>first-use order</em> (the order
-/// calls appear in the body) — every <c>private</c> method it transitively calls
-/// that has not yet been emitted. So each public method is immediately followed
+/// uses appear in the body) — every <c>private</c> method it transitively uses (calls,
+/// or passes as a method group) that has not yet been emitted. So each public method is immediately followed
 /// by the private helper(s) it uses, caller-before-callee. A private helper
 /// reachable from several entry points is emitted under the <em>first</em>
 /// (alphabetically-first) entry point that reaches it. Private methods reachable
@@ -256,8 +256,8 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// Maps each method symbol to the private helper symbols it directly invokes,
-    /// in the first-use order those calls appear in the method body.
+    /// Maps each method symbol to the private helper symbols it directly uses (calls
+    /// or passes as a method group), in the first-use order they appear in the method.
     /// </summary>
     private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
         List<MethodDeclarationSyntax> methods,
@@ -268,11 +268,10 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        // The simple names of the private sibling helpers. An invocation can only
-        // resolve to one of them when its invoked name is in this set — pre-filtering
-        // on that cheap string check skips the costly per-invocation GetSymbolInfo
-        // (which binds the whole call, doing overload resolution) for every call to
-        // anything other than a private sibling.
+        // The simple names of the private sibling helpers. A name can only refer to
+        // one of them when it is in this set — checking that cheap string first skips
+        // the costly GetSymbolInfo (which binds the whole call around the name, doing
+        // overload resolution) for every other name.
         HashSet<string> privateNames
             = new(
                 StringComparer.Ordinal);
@@ -304,8 +303,14 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// The private helpers <paramref name="method"/> directly invokes, in the
-    /// document order the calls appear in the body — i.e. first-use order.
+    /// The private helpers <paramref name="method"/> uses, in the document order they
+    /// first appear in it: first-use order. A helper is used when the method names it,
+    /// whether it calls it (<c>Foo()</c>, <c>this.Foo()</c>, <c>x?.Foo()</c>) or passes it as
+    /// a method group (<c>items.Where(IsValid)</c>, <c>Changed += OnChanged</c>); a name
+    /// inside <c>nameof</c> is not a use. A name the compiler cannot bind to one method (a
+    /// call whose argument has a type that does not resolve, or a compilation without
+    /// references) counts for each private method it could be, so what the compilation
+    /// can resolve does not decide where a helper goes.
     /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
@@ -320,39 +325,40 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        foreach (InvocationExpressionSyntax invocation in method
+        foreach (SimpleNameSyntax name in method
                 .DescendantNodes()
-                .OfType<InvocationExpressionSyntax>())
+                .OfType<SimpleNameSyntax>())
         {
-            if (!InvokedNameCouldBePrivate(
-                invocation,
-                privateNames))
+            if (!privateNames
+                    .Contains(
+                        name
+                            .Identifier
+                            .ValueText)
+                || IsInsideNameOf(name))
             {
                 continue;
             }
 
-            if (_model
-                    .GetSymbolInfo(
-                        invocation)
-                    .Symbol is not IMethodSymbol invoked)
+            foreach (IMethodSymbol used in MethodsNamed(
+                    _model
+                        .GetSymbolInfo(
+                            name)))
             {
-                continue;
-            }
+                var iMethodSymbol
+                    = used
+                        .OriginalDefinition;
 
-            var iMethodSymbol
-                = invoked
-                    .OriginalDefinition;
-
-            if (privateBySymbol
-                    .ContainsKey(
-                        iMethodSymbol)
-                && seen
-                    .Add(
-                        iMethodSymbol))
-            {
-                callees
-                    .Add(
-                        iMethodSymbol);
+                if (privateBySymbol
+                        .ContainsKey(
+                            iMethodSymbol)
+                    && seen
+                        .Add(
+                            iMethodSymbol))
+                {
+                    callees
+                        .Add(
+                            iMethodSymbol);
+                }
             }
         }
 
@@ -360,72 +366,36 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// True when the invoked call <em>could</em> resolve to one of the private
-    /// sibling helpers — the cheap syntactic pre-check that gates the semantic
-    /// <c>GetSymbolInfo</c>. This is a deliberate strict <em>superset</em> of the
-    /// real condition: it may only ever let through a call the semantic check
-    /// would also process, never exclude one. So the only calls it filters out
-    /// are those whose invoked simple name is <em>definitely known</em> and
-    /// definitely not a private sibling. When the invoked simple name cannot be
-    /// determined from syntax (an unusual receiver shape), the call is kept and
-    /// <c>GetSymbolInfo</c> still runs — correctness over the prefilter speedup.
-    /// A private sibling helper may be invoked bare (<c>Foo()</c>), instance-
-    /// qualified (<c>this.Foo()</c>, <c>a.b.Foo()</c>) or — for a
-    /// <c>private static</c> helper — type-qualified (<c>C.Foo()</c>,
-    /// <c>X.Y.Foo()</c>); every one of those carries the simple name in a
-    /// determinable position.
+    /// True when <paramref name="name"/> is inside a <c>nameof</c>, which names a method
+    /// without using it.
     /// </summary>
-    private static bool InvokedNameCouldBePrivate(
-        InvocationExpressionSyntax invocation,
-        HashSet<string> privateNames)
-    {
-        var simpleName
-            = InvokedSimpleName(
-                invocation.Expression);
-
-        // Undeterminable name → keep the call (conservative); a definite name
-        // not among the private siblings → safe to skip GetSymbolInfo.
-        return simpleName is null
-            || privateNames
-                .Contains(
-                    simpleName);
-    }
+    private static bool IsInsideNameOf(
+        SimpleNameSyntax name)
+        => name
+            .Ancestors()
+            .OfType<InvocationExpressionSyntax>()
+            .Any(
+                invocation =>
+                    invocation
+                        .Expression is IdentifierNameSyntax
+                    {
+                        Identifier.ValueText: "nameof"
+                    });
 
     /// <summary>
-    /// The simple (unqualified) method name an invocation expression names, when
-    /// it can be determined from syntax alone — the identifier of a bare call
-    /// (<c>Foo()</c> / <c>Foo&lt;T&gt;()</c>), the trailing <c>.Name</c> segment
-    /// of any member access (<c>a.b.Foo</c>, <c>this.Foo</c>, <c>C.Foo</c>,
-    /// <c>X.Y.Foo</c>) regardless of receiver shape, or the <c>.Name</c> of a
-    /// conditional-access member binding (<c>?.Foo()</c>). Returns
-    /// <see langword="null"/> only when the invoked name cannot be determined —
-    /// e.g. a parenthesized or invocation-result receiver, or a delegate value —
-    /// in which case the caller must fall back to the semantic check.
+    /// The method a name binds to or, when the compiler cannot bind it to one, each
+    /// method it could be.
     /// </summary>
-    private static string? InvokedSimpleName(
-        ExpressionSyntax expression)
-        => expression switch
-        {
-            SimpleNameSyntax simpleName =>
-                simpleName
-                    .Identifier
-                    .ValueText,
-            MemberAccessExpressionSyntax
-            {
-                Name: SimpleNameSyntax memberAccessName
-            } =>
-                memberAccessName
-                    .Identifier
-                    .ValueText,
-            MemberBindingExpressionSyntax
-            {
-                Name: SimpleNameSyntax memberBindingName
-            } =>
-                memberBindingName
-                    .Identifier
-                    .ValueText,
-            _ => null,
-        };
+    private static IEnumerable<IMethodSymbol> MethodsNamed(
+        SymbolInfo symbolInfo)
+        => symbolInfo
+            .Symbol is IMethodSymbol method
+            ? [
+                method
+            ]
+            : symbolInfo
+                .CandidateSymbols
+                .OfType<IMethodSymbol>();
 
     /// <summary>
     /// Mirrors <c>MemberReorderRewriter.HasCrossReferencingInitializer</c>: true
