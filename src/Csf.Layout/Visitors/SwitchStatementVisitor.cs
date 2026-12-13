@@ -161,7 +161,10 @@ internal static class SwitchStatementVisitor
 
     /// <summary>
     /// A label: a <c>case pattern when condition:</c> label stays on one line while the line
-    /// fits, and otherwise its condition breaks where the visitors break it (wrap to 80).
+    /// fits, and otherwise its when clause is laid out as a switch arm's is
+    /// (<see cref="WhenClauseLayout"/>, her ruling 2026-12-13): on the next line one level in
+    /// while that line fits, else on the pattern's line with its condition broken there; a
+    /// compound condition stays on the pattern's line while its first operand fits there.
     /// </summary>
     private static Doc LabelDoc(
         SwitchLabelSyntax label)
@@ -179,12 +182,13 @@ internal static class SwitchStatementVisitor
                         new DocConcat(
                             [
                                 new DocText(
-                                    $"case {NormalizedText.SafeNormalizedText(casePattern.Pattern).Trim()} when "),
-                                ExpressionVisitor
-                                    .BuildBodyLevelInline(
-                                        whenClause.Condition),
-                                new DocText(
-                                    ":")
+                                    $"case {NormalizedText.SafeNormalizedText(casePattern.Pattern).Trim()}"),
+                                WhenClauseLayout
+                                    .Build(
+                                        new DocText(
+                                            ":"),
+                                        () => new DocText(":"),
+                                        whenClause),
                             ]))
             : new DocText(
                 LabelText(
