@@ -83,22 +83,6 @@ public class WorkspaceSessionPoolTests
                 orderAfterReTouch);
     }
 
-    private string MakeDir(
-        string relativePath)
-    {
-        var directoryPath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    relativePath);
-
-        Directory
-            .CreateDirectory(
-                directoryPath);
-
-        return directoryPath;
-    }
-
     [Fact]
     public void Acquire_Returns_Different_Sessions_For_Different_Roots()
     {
@@ -196,21 +180,6 @@ public class WorkspaceSessionPoolTests
                     .SessionCount);
     }
 
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        if (Directory.Exists(_tempRoot))
-        {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
-        }
-    }
-
     [Fact]
     public void Deferred_Dispose_Fires_When_Marked_Lease_Releases()
     {
@@ -269,21 +238,18 @@ public class WorkspaceSessionPoolTests
                 poolSnapshot.Evictions);
     }
 
-    private static bool IsSessionDisposed(
-        WorkspaceSession session)
+    public void Dispose()
     {
-        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
-        // on a disposed session — use it as the "is this session disposed?" probe.
-        try
-        {
-            session
-                .Snapshot();
+        GC
+            .SuppressFinalize(
+                this);
 
-            return false;
-        }
-        catch (ObjectDisposedException)
+        if (Directory.Exists(_tempRoot))
         {
-            return true;
+            Directory
+                .Delete(
+                    _tempRoot,
+                    recursive: true);
         }
     }
 
@@ -848,6 +814,24 @@ public class WorkspaceSessionPoolTests
                 workspaceSessionPool
                     .Snapshot()
                     .Evictions);
+    }
+
+    private static bool IsSessionDisposed(
+        WorkspaceSession session)
+    {
+        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
+        // on a disposed session — use it as the "is this session disposed?" probe.
+        try
+        {
+            session
+                .Snapshot();
+
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
     }
 
     [Fact]
@@ -1476,6 +1460,22 @@ public class WorkspaceSessionPoolTests
         Assert
             .Null(
                 workspaceSession.LastLoadedAtOrNull);
+    }
+
+    private string MakeDir(
+        string relativePath)
+    {
+        var directoryPath
+            = Path
+                .Combine(
+                    _tempRoot,
+                    relativePath);
+
+        Directory
+            .CreateDirectory(
+                directoryPath);
+
+        return directoryPath;
     }
 
     // The pool's clock in the idle tests: time moves only when a test moves it, so a busy

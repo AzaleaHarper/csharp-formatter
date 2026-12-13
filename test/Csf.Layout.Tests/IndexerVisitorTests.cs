@@ -30,14 +30,6 @@ public class IndexerVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Expression_Bodied_Indexer_Wraps_With_Arrow_At_Line_Start()
     {
@@ -105,4 +97,12 @@ public class IndexerVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

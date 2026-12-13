@@ -119,56 +119,6 @@ internal static class AssignmentVisitor
                 assignment.Right);
     }
 
-    // An own-line comment parked in the operator token's LEADING trivia
-    // (`node.Children[i]` / `// why` / `??= new Node()`) keeps its own line above the
-    // operator, as the `=` of a declaration does (#238). Dropped, it failed the round-trip
-    // check and the whole file went unformatted.
-    private static Doc OperatorComment(
-        AssignmentExpressionSyntax assignment)
-        => CommentVisitor
-            .BuildLeading(
-                assignment.OperatorToken);
-
-    // A collection value keeps `target = [` inline with the block below, unless a comment
-    // must keep its own line above the operator: then the wrapped shape, as
-    // EqualsClauseDoc.BuildClause does for a declaration.
-    private static Doc BuildCollectionValue(
-        CollectionExpressionSyntax collectionExpression,
-        Doc operatorComment,
-        SyntaxToken operatorToken,
-        Doc target)
-    {
-        DocConcat collectionBlock
-            = new(
-                [
-                    CollectionExpressionVisitor
-                        .BuildBlock(
-                            collectionExpression),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            collectionExpression),
-                ]);
-
-        return operatorComment is DocEmpty
-            ? EqualsClauseDoc
-                .BuildInline(
-                    operatorText: operatorToken.Text,
-                    operatorToken: operatorToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true)
-            : EqualsClauseDoc
-                .BuildWrapped(
-                    leadingComment: operatorComment,
-                    operatorText: operatorToken.Text,
-                    operatorToken: operatorToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true);
-    }
-
     /// <summary>
     /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
     /// operator moves onto its own indented continuation line iff the right-hand side
@@ -229,4 +179,54 @@ internal static class AssignmentVisitor
         => assignment
             .OperatorToken
             .Text;
+
+    // An own-line comment parked in the operator token's LEADING trivia
+    // (`node.Children[i]` / `// why` / `??= new Node()`) keeps its own line above the
+    // operator, as the `=` of a declaration does (#238). Dropped, it failed the round-trip
+    // check and the whole file went unformatted.
+    private static Doc OperatorComment(
+        AssignmentExpressionSyntax assignment)
+        => CommentVisitor
+            .BuildLeading(
+                assignment.OperatorToken);
+
+    // A collection value keeps `target = [` inline with the block below, unless a comment
+    // must keep its own line above the operator: then the wrapped shape, as
+    // EqualsClauseDoc.BuildClause does for a declaration.
+    private static Doc BuildCollectionValue(
+        CollectionExpressionSyntax collectionExpression,
+        Doc operatorComment,
+        SyntaxToken operatorToken,
+        Doc target)
+    {
+        DocConcat collectionBlock
+            = new(
+                [
+                    CollectionExpressionVisitor
+                        .BuildBlock(
+                            collectionExpression),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            collectionExpression),
+                ]);
+
+        return operatorComment is DocEmpty
+            ? EqualsClauseDoc
+                .BuildInline(
+                    operatorText: operatorToken.Text,
+                    operatorToken: operatorToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true)
+            : EqualsClauseDoc
+                .BuildWrapped(
+                    leadingComment: operatorComment,
+                    operatorText: operatorToken.Text,
+                    operatorToken: operatorToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true);
+    }
 }

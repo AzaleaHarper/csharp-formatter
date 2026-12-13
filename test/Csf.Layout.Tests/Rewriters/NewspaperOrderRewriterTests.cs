@@ -38,46 +38,6 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
-    private static string[] MethodOrder(
-        string output)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    output);
-
-        return syntaxTree
-            .GetRoot()
-            .DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Select(
-                method =>
-                    method
-                        .Identifier
-                        .ValueText)
-            .ToArray();
-    }
-
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new NewspaperOrderRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Emits_Private_Callees_In_First_Use_Order()
     {
@@ -99,6 +59,88 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Second",
                     "First"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ping and Pong use each other and nothing reaches them: no method is dropped, they
+    // close the methods alphabetically.
+    [Fact]
+    public void Keeps_A_Cycle_No_Method_Reaches_At_The_End()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Pong() { Ping(); }
+                public void Zed() { }
+                private void Ping() { Pong(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Ping",
+                    "Pong"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Only exposed callers place a helper (spec § 4.7): Format stays under Run although
+    // the orphan Unused, at the end, uses it too.
+    [Fact]
+    public void Keeps_A_Helper_Under_Its_Exposed_Caller_Though_An_Orphan_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Format(); }
+                public void Zed() { }
+                private void Format() { }
+                private void Unused() { Format(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Format",
+                    "Zed",
+                    "Unused"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Walk calls itself and Check: calling itself does not make it used by another, so it
+    // stays an orphan, emitted once, with Check after it.
+    [Fact]
+    public void Keeps_A_Recursive_Orphan_Once_With_Its_Helper_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Walk(3); }
+                private bool Check(int n) => n > 0;
+                private void Walk(int n) { if (Check(n)) Walk(n - 1); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Walk",
+                    "Check"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -135,30 +177,452 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // nameof names a method without using it: the helper stays with the orphans.
     [Fact]
-    public void Leaves_A_Family_Method_In_Place_When_The_Family_Is_External()
+    public void Leaves_A_Helper_Named_Only_In_Nameof_With_The_Orphans()
     {
-        // ToString overrides System.Object.ToString — the family root lives in
-        // metadata, not the formatted set. The override is pinned to its
-        // original method slot; only the freely-owned methods reorder around it.
         const string source
             = """
             class C
             {
                 public void Zed() { }
-                public override string ToString() => "c";
+                private void Helper() { }
+                public string Abc() => nameof(Helper);
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "Zed",
+                    "Helper"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // The order is the same whether the interface a method implements resolves or not:
+    // it used to differ with the references at hand (the runtime csf ran on, a loaded
+    // project), so one file could be ordered two ways.
+    [Theory]
+    [InlineData("System.IDisposable")]
+    [InlineData("IUnresolvableDisposable")]
+    public void Orders_An_Interface_Method_The_Same_Whether_Or_Not_The_Interface_Resolves(
+        string interfaceName)
+    {
+        var source
+            = $$"""
+            class C : {{interfaceName}}
+            {
+                public void Zed() { }
+                private void Release() { }
+                public void Dispose() => Release();
                 public void Abc() { }
             }
             """;
 
-        // ToString is pinned at slot 1; Abc and Zed (owned) fill slots 0 and 2
-        // alphabetically => Abc, ToString, Zed.
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "Dispose",
+                    "Release",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
+    // like any other exposed method, its helper after it.
+    [Fact]
+    public void Orders_An_Override_Like_Any_Method_With_Its_Helper_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Zed() { }
+                private string Describe() => "c";
+                public override string ToString() => Describe();
+                public void Abc() { }
+            }
+            """;
+
         Assert
             .Equal(
                 [
                     "Abc",
                     "ToString",
+                    "Describe",
                     "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ca and Cb form a cycle that calls into the cycle of Aping and Bpong: only the first
+    // reaches the second, so it comes first although Aping sorts before it.
+    [Fact]
+    public void Places_A_Cycle_Another_Cycle_Calls_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Aping() { Bpong(); }
+                private void Bpong() { Aping(); }
+                private void Ca() { Cb(); Aping(); }
+                private void Cb() { Ca(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Ca",
+                    "Cb",
+                    "Aping",
+                    "Bpong"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ping and Pong call each other and nothing else reaches them: Ping, the first, is the
+    // orphan, followed in first-use order by Aid, which it uses, and by Pong, although Aid
+    // sorts first.
+    [Fact]
+    public void Places_A_Cycles_Helper_After_The_Member_That_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Zed() { }
+                private void Pong() { Ping(); }
+                private void Ping() { Aid(); Pong(); }
+                private void Aid() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Ping",
+                    "Aid",
+                    "Pong"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A generic helper is used whatever type arguments the use gives it, written or inferred.
+    [Theory]
+    [InlineData("First<int>(xs)")]
+    [InlineData("First(xs)")]
+    public void Places_A_Generic_Helper_After_The_Method_That_Uses_It(
+        string use)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                private T First<T>(T[] items) => items[0];
+                public int Abc(int[] xs) => {{use}};
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "First",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Ping and Pong call each other and both use Aid: neither waits for the other, and Aid
+    // follows them both, under Run, before Zed.
+    [Fact]
+    public void Places_A_Helper_A_Cycle_Shares_After_The_Cycle()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Ping(); }
+                public void Zed() { }
+                private void Aid() { }
+                private void Ping() { Pong(); Aid(); }
+                private void Pong() { Ping(); Aid(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Ping",
+                    "Pong",
+                    "Aid",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Check uses Format before Load does: Format still follows Load, which uses it too.
+    [Fact]
+    public void Places_A_Helper_A_Method_And_Its_Own_Helper_Share_After_The_Latter()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Check(); }
+                private void Format() { }
+                private void Check() { Format(); Load(); }
+                private void Load() { Format(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Check",
+                    "Load",
+                    "Format"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // An argument whose type does not resolve leaves the call unbound; the helper it names
+    // is still used, and so is each overload it could be.
+    [Theory]
+    [InlineData(
+        "private void Log(int x) { }",
+        "Log(u.Value)",
+        new[]
+        {
+            "Abc",
+            "Log",
+            "Zed",
+        })]
+    [InlineData(
+        "private void Log(int x) { } private void Log(string x) { }",
+        "Log(u.Value)",
+        new[]
+        {
+            "Abc",
+            "Log",
+            "Log",
+            "Zed",
+        })]
+    public void Places_A_Helper_After_A_Call_The_Compiler_Cannot_Bind(
+        string helpers,
+        string call,
+        string[] expected)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                {{helpers}}
+                public void Abc(Unresolvable u) { {{call}}; }
+            }
+            """;
+
+        Assert
+            .Equal(
+                expected,
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A calls Shared, B reaches it through Helper: both go under B, Helper before the Shared
+    // it calls.
+    [Fact]
+    public void Places_A_Helper_Chain_Under_The_Last_Method_That_Reaches_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Shared() { }
+                public void A() { Shared(); }
+                private void Helper() { Shared(); }
+                public void B() { Helper(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "B",
+                    "Helper",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A helper passed as a method group is used by the method that passes it, whether the
+    // call it is passed to resolves or not, and however it is named.
+    [Theory]
+    [InlineData("System.Array.Exists(xs, IsEven)")]
+    [InlineData("Unresolvable.Exists(xs, IsEven)")]
+    [InlineData("System.Array.Exists(xs, this.IsEven)")]
+    public void Places_A_Helper_Passed_As_A_Method_Group_After_The_Method_That_Passes_It(
+        string use)
+    {
+        var source
+            = $$"""
+            class C
+            {
+                public void Zed() { }
+                private bool IsEven(int x) => x % 2 == 0;
+                public bool Abc(int[] xs) => {{use}};
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "IsEven",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A reaches Shared through First, B calls it: Shared goes under B, the last to reach it,
+    // below First and below B; First, reached by A alone, stays under A.
+    [Fact]
+    public void Places_A_Helper_Reached_Through_Another_Under_The_Last_Method_That_Reaches_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void B() { Shared(); }
+                public void A() { First(); }
+                private void Shared() { }
+                private void First() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "First",
+                    "B",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // First and Second both use Shared: it waits for Second, the last of them, rather
+    // than sitting under First above Second.
+    [Fact]
+    public void Places_A_Helper_Two_Helpers_Share_After_The_Last_Of_Them()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { First(); Second(); }
+                private void Shared() { }
+                private void First() { Shared(); }
+                private void Second() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "First",
+                    "Second",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Two orphans share Shared: it goes after the last of them, as with entry points.
+    [Fact]
+    public void Places_A_Helper_Two_Orphans_Share_After_The_Last_Of_Them()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Build(); Apply(); }
+                private void Shared() { }
+                private void Build() { Shared(); }
+                private void Apply() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Apply",
+                    "Build",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Helper is called by both A and B: it goes after the last of them, so both sit above it
+    // (spec § 4.7: "after the lexically last exposed caller").
+    [Fact]
+    public void Places_A_Shared_Helper_After_The_Last_Method_That_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void A() { Helper(); }
+                public void B() { Helper(); }
+                private void Helper() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "B",
+                    "Helper"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -184,6 +648,32 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Helper",
                     "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    [Fact]
+    public void Places_An_Event_Handler_After_The_Method_That_Subscribes_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public event System.Action? Ticked;
+                public void Zed() { }
+                private void OnTicked() { }
+                public void Abc() { Ticked += OnTicked; }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "OnTicked",
+                    "Zed"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -218,6 +708,34 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // Rules is used only by the constructor, so it is an orphan; Check, which Rules uses,
+    // follows it although it sorts first.
+    [Fact]
+    public void Places_An_Orphans_Helper_After_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public C() { Rules(); }
+                public void Zed() { }
+                private bool Check() => true;
+                private void Rules() { Check(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Zed",
+                    "Rules",
+                    "Check"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     [Fact]
     public void Places_Orphan_Private_Helpers_Alphabetical_At_The_End()
     {
@@ -237,34 +755,6 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Alpha",
                     "Zeta"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
-    }
-
-    [Fact]
-    public void Places_Shared_Helper_Under_The_Alphabetically_First_Caller()
-    {
-        // Helper is called by both A and B — the newspaper rule emits a shared
-        // helper under the FIRST (alphabetically-first) entry point that reaches
-        // it, so it follows A, ahead of B.
-        const string source
-            = """
-            class C
-            {
-                public void A() { Helper(); }
-                public void B() { Helper(); }
-                private void Helper() { }
-            }
-            """;
-
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "B"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -379,5 +869,45 @@ public sealed class NewspaperOrderRewriterTests
                 MethodOrder(
                     Rewrite(
                         source)));
+    }
+
+    private static string[] MethodOrder(
+        string output)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    output);
+
+        return syntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Select(
+                method =>
+                    method
+                        .Identifier
+                        .ValueText)
+            .ToArray();
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new NewspaperOrderRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

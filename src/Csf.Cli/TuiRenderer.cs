@@ -360,25 +360,6 @@ internal static class TuiRenderer
                 "Event log");
     }
 
-    private static Markup BuildKeyHints(
-        TuiSnapshot snapshot)
-    {
-        if (snapshot.HelpVisible)
-        {
-            return new Markup(
-                TuiTheme
-                    .Themed(
-                        TuiTheme.Dim,
-                        """j/k select · g/G top/bot · a add · d remove · r reload · ? toggle help · q quit"""));
-        }
-
-        return new Markup(
-            TuiTheme
-                .Themed(
-                    TuiTheme.Dim,
-                    """[[j/k]]select [[a]]add [[d]]remove [[r]]reload [[g/G]]top/bot [[?]]help [[q]]quit"""));
-    }
-
     private static string BuildEventLogLine(
         TuiEventEntry entry)
     {
@@ -432,4 +413,23 @@ internal static class TuiRenderer
             "skipped" => TuiTheme.Warning,
             _ => TuiTheme.Dim,
         };
+
+    private static Markup BuildKeyHints(
+        TuiSnapshot snapshot)
+    {
+        if (snapshot.HelpVisible)
+        {
+            return new Markup(
+                TuiTheme
+                    .Themed(
+                        TuiTheme.Dim,
+                        """j/k select · g/G top/bot · a add · d remove · r reload · ? toggle help · q quit"""));
+        }
+
+        return new Markup(
+            TuiTheme
+                .Themed(
+                    TuiTheme.Dim,
+                    """[[j/k]]select [[a]]add [[d]]remove [[r]]reload [[g/G]]top/bot [[?]]help [[q]]quit"""));
+    }
 }

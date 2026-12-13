@@ -29,17 +29,12 @@ public sealed class CanonicalTodoRewriter
         : base(
             visitIntoStructuredTrivia: false) { }
 
-    /// <summary>
-    /// Exactly one space between the comment-syntax prefix and the marker;
-    /// a prefix-less line (a bare marker inside a block comment) is left as-is.
-    /// </summary>
-    private static string NormalisePrefix(
-        string prefix)
-        => string
-            .IsNullOrWhiteSpace(
-                prefix)
-            ? prefix
-            : prefix.TrimEnd() + " ";
+    public override SyntaxTrivia VisitTrivia(
+        SyntaxTrivia trivia)
+        => CommentLineEditor
+            .Edit(
+                trivia,
+                (_, line) => TryCanonicaliseLine(line));
 
     /// <summary>
     /// Returns the canonical form of <paramref name="line"/>, or null when it
@@ -75,10 +70,15 @@ public sealed class CanonicalTodoRewriter
             : canonical;
     }
 
-    public override SyntaxTrivia VisitTrivia(
-        SyntaxTrivia trivia)
-        => CommentLineEditor
-            .Edit(
-                trivia,
-                (_, line) => TryCanonicaliseLine(line));
+    /// <summary>
+    /// Exactly one space between the comment-syntax prefix and the marker;
+    /// a prefix-less line (a bare marker inside a block comment) is left as-is.
+    /// </summary>
+    private static string NormalisePrefix(
+        string prefix)
+        => string
+            .IsNullOrWhiteSpace(
+                prefix)
+            ? prefix
+            : prefix.TrimEnd() + " ";
 }

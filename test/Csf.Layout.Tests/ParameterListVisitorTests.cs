@@ -29,14 +29,6 @@ public class ParameterListVisitorTests
                 Render(
                     "public class C { public void Run([Required] /* every role */ CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Theory]
     [InlineData(
         "a default value that fits stays after its name",
@@ -313,4 +305,12 @@ public class ParameterListVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

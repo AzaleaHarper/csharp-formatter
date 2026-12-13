@@ -26,69 +26,6 @@ namespace Csf.Layout.Rewriters;
 public sealed class RedundantEmptyStatementRewriter
     : CSharpSyntaxRewriter
 {
-    private static bool HasComment(
-        SyntaxTriviaList triviaList)
-        => triviaList
-            .Any(
-                IsComment);
-
-    private static bool IsComment(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia syntaxTrivia)
-        => IsComment(
-            syntaxTrivia)
-            || syntaxTrivia
-                .IsDirective;
-
-    /// <summary>
-    /// True when the empty statement is a free-standing entry in a block and carries no
-    /// comment trivia — the only shape from which it can be dropped without changing
-    /// syntax or losing a comment.
-    /// </summary>
-    private static bool IsRemovable(
-        EmptyStatementSyntax node)
-        => node.Parent is BlockSyntax
-            && !HasComment(
-                node.GetLeadingTrivia())
-            && !HasComment(
-                node.GetTrailingTrivia());
-
-    /// <summary>
-    /// The <c>;</c> after a type's, enum's or block namespace's <c>}</c>
-    /// (<c>record R { … };</c>) is as redundant as an empty statement. Removed unless it
-    /// carries a comment or directive; a bodyless declaration (<c>record R(int X);</c>,
-    /// <c>class C;</c>) has no braces, and its semicolon is the terminator, so it stays.
-    /// </summary>
-    private static bool IsStrayBodySemicolon(
-        SyntaxToken openBrace,
-        SyntaxToken semicolon)
-        => openBrace
-            .IsKind(
-                SyntaxKind.OpenBraceToken)
-            && !openBrace
-                .IsMissing
-            && semicolon
-                .IsKind(
-                    SyntaxKind.SemicolonToken)
-            && !semicolon
-                .IsMissing
-            && !semicolon
-                .LeadingTrivia
-                .Any(
-                    IsCommentOrDirective)
-            && !semicolon
-                .TrailingTrivia
-                .Any(
-                    IsCommentOrDirective);
-
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
         => WithoutStraySemicolon(
@@ -106,6 +43,25 @@ public sealed class RedundantEmptyStatementRewriter
 
         return node;
     }
+
+    /// <summary>
+    /// True when the empty statement is a free-standing entry in a block and carries no
+    /// comment trivia — the only shape from which it can be dropped without changing
+    /// syntax or losing a comment.
+    /// </summary>
+    private static bool IsRemovable(
+        EmptyStatementSyntax node)
+        => node.Parent is BlockSyntax
+            && !HasComment(
+                node.GetLeadingTrivia())
+            && !HasComment(
+                node.GetTrailingTrivia());
+
+    private static bool HasComment(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .Any(
+                IsComment);
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
@@ -162,4 +118,48 @@ public sealed class RedundantEmptyStatementRewriter
                 .WithSemicolonToken(
                     default)
             : node;
+
+    /// <summary>
+    /// The <c>;</c> after a type's, enum's or block namespace's <c>}</c>
+    /// (<c>record R { … };</c>) is as redundant as an empty statement. Removed unless it
+    /// carries a comment or directive; a bodyless declaration (<c>record R(int X);</c>,
+    /// <c>class C;</c>) has no braces, and its semicolon is the terminator, so it stays.
+    /// </summary>
+    private static bool IsStrayBodySemicolon(
+        SyntaxToken openBrace,
+        SyntaxToken semicolon)
+        => openBrace
+            .IsKind(
+                SyntaxKind.OpenBraceToken)
+            && !openBrace
+                .IsMissing
+            && semicolon
+                .IsKind(
+                    SyntaxKind.SemicolonToken)
+            && !semicolon
+                .IsMissing
+            && !semicolon
+                .LeadingTrivia
+                .Any(
+                    IsCommentOrDirective)
+            && !semicolon
+                .TrailingTrivia
+                .Any(
+                    IsCommentOrDirective);
+
+    private static bool IsCommentOrDirective(
+        SyntaxTrivia syntaxTrivia)
+        => IsComment(
+            syntaxTrivia)
+            || syntaxTrivia
+                .IsDirective;
+
+    private static bool IsComment(
+        SyntaxTrivia syntaxTrivia)
+        => syntaxTrivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || syntaxTrivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
 }

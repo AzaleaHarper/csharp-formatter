@@ -23,26 +23,6 @@ public sealed class UnusedUsingRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new UnusedUsingRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_A_Used_Using()
     {
@@ -91,31 +71,6 @@ public sealed class UnusedUsingRewriterTests
                 output);
     }
 
-    // Like Rewrite, but the model's compilation is built nullable-ENABLED — the shape a
-    // <Nullable>enable</Nullable> project loads with — so the rewriter's nullable-DISABLED
-    // diagnostics derivation (SemanticModelRebind.OntoNodeTreeWithNullableDisabled) is a real
-    // options change, not the fallback path's no-op.
-    private static string RewriteNullableEnabled(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    NullableContextOptions.Enable,
-                    syntaxTree);
-
-        return new UnusedUsingRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Keeps_A_Using_Needed_Only_Under_One_Tfm()
     {
@@ -137,71 +92,6 @@ public sealed class UnusedUsingRewriterTests
             .Contains(
                 "using N;",
                 output);
-    }
-
-    // Builds two compilations that SHARE the bound tree (the file under format) but reference
-    // DIFFERENT `Target` / namespace `N` definitions — so the bound file's `using N;` is necessary
-    // under one TFM and unnecessary (CS8019) under the other — then runs the multi-model rewriter
-    // with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors a
-    // multi-TFM project where a referenced API shape differs per TFM (the fold the rule applies in
-    // workspace mode, where SemanticModelProvider.AllModelsForTree binds the same bound tree in each
-    // per-TFM compilation).
-    private static string RewriteMultiTfm(
-        string boundSource,
-        string newestTfmTargetSource,
-        string olderTfmTargetSource)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    boundSource,
-                    path: "C.cs");
-
-        var newestModel
-            = ModelForBoundTree(
-                syntaxTree,
-                newestTfmTargetSource);
-
-        var olderModel
-            = ModelForBoundTree(
-                syntaxTree,
-                olderTfmTargetSource);
-
-        return new UnusedUsingRewriter(
-            new List<SemanticModel>
-            {
-                newestModel,
-                olderModel,
-            })
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
-    // A semantic model for boundTree inside a compilation that also holds the given support source
-    // (the `Target` type and namespace `N`) — so boundTree's `using N;` / `t.Do()` bind to THIS
-    // TFM's API shape.
-    private static SemanticModel ModelForBoundTree(
-        SyntaxTree boundTree,
-        string supportSource)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    supportSource,
-                    path: "Support.cs");
-
-        var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        boundTree,
-                        syntaxTree
-                    ]);
-
-        return cSharpCompilation
-            .GetSemanticModel(
-                boundTree);
     }
 
     [Fact]
@@ -365,6 +255,71 @@ public sealed class UnusedUsingRewriterTests
                 output);
     }
 
+    // Builds two compilations that SHARE the bound tree (the file under format) but reference
+    // DIFFERENT `Target` / namespace `N` definitions — so the bound file's `using N;` is necessary
+    // under one TFM and unnecessary (CS8019) under the other — then runs the multi-model rewriter
+    // with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors a
+    // multi-TFM project where a referenced API shape differs per TFM (the fold the rule applies in
+    // workspace mode, where SemanticModelProvider.AllModelsForTree binds the same bound tree in each
+    // per-TFM compilation).
+    private static string RewriteMultiTfm(
+        string boundSource,
+        string newestTfmTargetSource,
+        string olderTfmTargetSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    boundSource,
+                    path: "C.cs");
+
+        var newestModel
+            = ModelForBoundTree(
+                syntaxTree,
+                newestTfmTargetSource);
+
+        var olderModel
+            = ModelForBoundTree(
+                syntaxTree,
+                olderTfmTargetSource);
+
+        return new UnusedUsingRewriter(
+            new List<SemanticModel>
+            {
+                newestModel,
+                olderModel,
+            })
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
+    // A semantic model for boundTree inside a compilation that also holds the given support source
+    // (the `Target` type and namespace `N`) — so boundTree's `using N;` / `t.Do()` bind to THIS
+    // TFM's API shape.
+    private static SemanticModel ModelForBoundTree(
+        SyntaxTree boundTree,
+        string supportSource)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    supportSource,
+                    path: "Support.cs");
+
+        var cSharpCompilation
+            = FileSetCompilation
+                .Create(
+                    [
+                        boundTree,
+                        syntaxTree
+                    ]);
+
+        return cSharpCompilation
+            .GetSemanticModel(
+                boundTree);
+    }
+
     [Fact]
     public void Removes_An_Unused_Using_In_A_File_With_A_Nullable_Enable_Directive()
     {
@@ -405,6 +360,31 @@ public sealed class UnusedUsingRewriterTests
                 output);
     }
 
+    // Like Rewrite, but the model's compilation is built nullable-ENABLED — the shape a
+    // <Nullable>enable</Nullable> project loads with — so the rewriter's nullable-DISABLED
+    // diagnostics derivation (SemanticModelRebind.OntoNodeTreeWithNullableDisabled) is a real
+    // options change, not the fallback path's no-op.
+    private static string RewriteNullableEnabled(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    NullableContextOptions.Enable,
+                    syntaxTree);
+
+        return new UnusedUsingRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
     [Fact]
     public void Removes_An_Unused_Using_When_Disabled_Text_Has_No_Identifiers()
     {
@@ -431,6 +411,26 @@ public sealed class UnusedUsingRewriterTests
             .DoesNotContain(
                 "using System.Text;",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new UnusedUsingRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 
     [Fact]

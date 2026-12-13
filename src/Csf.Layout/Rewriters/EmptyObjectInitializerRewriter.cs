@@ -20,20 +20,6 @@ namespace Csf.Layout.Rewriters;
 public sealed class EmptyObjectInitializerRewriter
     : CSharpSyntaxRewriter
 {
-    /// <summary>
-    /// True when the creation has both an argument list and an empty initializer —
-    /// the only shape from which the initializer can be safely dropped.
-    /// </summary>
-    private static bool HasRedundantEmptyInitializer(
-        ArgumentListSyntax? argumentList,
-        InitializerExpressionSyntax? initializer)
-        => argumentList is not null
-            && initializer is not null
-            && initializer
-                .IsKind(
-                    SyntaxKind.ObjectInitializerExpression)
-            && initializer.Expressions.Count == 0;
-
     public override SyntaxNode? VisitImplicitObjectCreationExpression(
         ImplicitObjectCreationExpressionSyntax node)
     {
@@ -83,4 +69,18 @@ public sealed class EmptyObjectInitializerRewriter
                     .WithTrailingTrivia(
                         node.GetTrailingTrivia()));
     }
+
+    /// <summary>
+    /// True when the creation has both an argument list and an empty initializer —
+    /// the only shape from which the initializer can be safely dropped.
+    /// </summary>
+    private static bool HasRedundantEmptyInitializer(
+        ArgumentListSyntax? argumentList,
+        InitializerExpressionSyntax? initializer)
+        => argumentList is not null
+            && initializer is not null
+            && initializer
+                .IsKind(
+                    SyntaxKind.ObjectInitializerExpression)
+            && initializer.Expressions.Count == 0;
 }

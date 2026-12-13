@@ -22,28 +22,6 @@ public sealed class NullCheckToPatternRewriterTests
                     .Ordinal);
     }
 
-    private static string Rewrite(
-        bool notPatternAllowed,
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new NullCheckToPatternRewriter(
-            semanticModel,
-            notPatternAllowed)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Leaves_User_Defined_Equality_Operator_Alone()
     {
@@ -69,10 +47,6 @@ public sealed class NullCheckToPatternRewriterTests
                     .StringComparison
                     .Ordinal);
     }
-
-    private static string Rewrite(
-        string source)
-        => Rewrite(notPatternAllowed: true, source: source);
 
     [Fact]
     public void Not_Equals_Null_Stays_When_Not_Pattern_Disallowed()
@@ -127,5 +101,31 @@ public sealed class NullCheckToPatternRewriterTests
                 System
                     .StringComparison
                     .Ordinal);
+    }
+
+    private static string Rewrite(
+        string source)
+        => Rewrite(notPatternAllowed: true, source: source);
+
+    private static string Rewrite(
+        bool notPatternAllowed,
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new NullCheckToPatternRewriter(
+            semanticModel,
+            notPatternAllowed)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

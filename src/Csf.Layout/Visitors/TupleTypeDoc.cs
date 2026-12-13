@@ -53,18 +53,6 @@ internal static class TupleTypeDoc
                             tuple))));
     }
 
-    /// <summary>
-    /// True when <paramref name="tuple"/> may be rebuilt from its elements: nothing but
-    /// whitespace between its tokens (a comment would have no place in a rebuilt list), and
-    /// not in an interpolation hole. Any other tuple type stays the one-line text it was.
-    /// </summary>
-    public static bool CanChop(
-        TupleTypeSyntax tuple)
-        => !SemanticContext.InFlatInterpolationHole
-            && CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    tuple);
-
     // An element: its type, built so a list in it may chop, then its name when it has one, as
     // written (`@class` keeps its `@`).
     private static Doc ElementDoc(
@@ -84,4 +72,16 @@ internal static class TupleTypeDoc
                     new DocText(
                         $" {element.Identifier.Text}"),
                 ]);
+
+    /// <summary>
+    /// True when <paramref name="tuple"/> may be rebuilt from its elements: nothing but
+    /// whitespace between its tokens (a comment would have no place in a rebuilt list), and
+    /// not in an interpolation hole. Any other tuple type stays the one-line text it was.
+    /// </summary>
+    public static bool CanChop(
+        TupleTypeSyntax tuple)
+        => !SemanticContext.InFlatInterpolationHole
+            && CommentVisitor
+                .HasNothingButWhitespaceInside(
+                    tuple);
 }

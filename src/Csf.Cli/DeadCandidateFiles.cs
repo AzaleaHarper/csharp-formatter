@@ -238,23 +238,6 @@ internal static class DeadCandidateFiles
                 incrementalHash.GetHashAndReset());
     }
 
-    private static void AppendText(
-        IncrementalHash incrementalHash,
-        string text)
-    {
-        incrementalHash
-            .AppendData(
-                Encoding
-                    .UTF8
-                    .GetBytes(
-                        text));
-
-        // Length-free separator so adjacent fields can never alias across a boundary.
-        incrementalHash
-            .AppendData(
-                "\n"u8);
-    }
-
     private static void AppendPreprocessorSymbols(
         CSharpCompilation compilation,
         IncrementalHash incrementalHash)
@@ -305,6 +288,23 @@ internal static class DeadCandidateFiles
                 ReferenceStamp(
                     referencePath!));
         }
+    }
+
+    private static void AppendText(
+        IncrementalHash incrementalHash,
+        string text)
+    {
+        incrementalHash
+            .AppendData(
+                Encoding
+                    .UTF8
+                    .GetBytes(
+                        text));
+
+        // Length-free separator so adjacent fields can never alias across a boundary.
+        incrementalHash
+            .AppendData(
+                "\n"u8);
     }
 
     // The (mtime-ticks, length) stamp identifying a reference file's content at its

@@ -81,36 +81,6 @@ public class DaemonFormatterVerifyTests
                 observedFreshToken);
     }
 
-    private static DaemonFormatResult WarmResult(
-        string text)
-        => ResultWith(DaemonFormatStatus.Changed, text);
-
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        if (Directory.Exists(_tempStateDirectory))
-        {
-            Directory
-                .Delete(
-                    _tempStateDirectory,
-                    recursive: true);
-        }
-    }
-
-    private static DaemonFormatResult ResultWith(
-        DaemonFormatStatus status,
-        string text)
-        => new(
-            EndOfLine: null,
-            ErrorMessage: null,
-            FormattedText: text,
-            InsertFinalNewline: null,
-            Status: status,
-            Utf8Bom: null);
-
     [Fact]
     public async Task Cancellation_Forwarded_To_Warm_Path()
     {
@@ -158,6 +128,21 @@ public class DaemonFormatterVerifyTests
             .Equal(
                 cancellationTokenSource.Token,
                 observedToken);
+    }
+
+    public void Dispose()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        if (Directory.Exists(_tempStateDirectory))
+        {
+            Directory
+                .Delete(
+                    _tempStateDirectory,
+                    recursive: true);
+        }
     }
 
     [Fact]
@@ -561,4 +546,19 @@ public class DaemonFormatterVerifyTests
                 0,
                 verifyStats.Mismatches);
     }
+
+    private static DaemonFormatResult WarmResult(
+        string text)
+        => ResultWith(DaemonFormatStatus.Changed, text);
+
+    private static DaemonFormatResult ResultWith(
+        DaemonFormatStatus status,
+        string text)
+        => new(
+            EndOfLine: null,
+            ErrorMessage: null,
+            FormattedText: text,
+            InsertFinalNewline: null,
+            Status: status,
+            Utf8Bom: null);
 }

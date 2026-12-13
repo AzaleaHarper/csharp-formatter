@@ -57,25 +57,6 @@ internal static class ParameterListVisitor
             ]);
     }
 
-    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
-        BaseParameterListSyntax parameterList)
-        => parameterList switch
-        {
-            BracketedParameterListSyntax bracketed => (
-                Open: bracketed
-                    .OpenBracketToken,
-                Close: bracketed
-                    .CloseBracketToken),
-            ParameterListSyntax parenthesized => (
-                Open: parenthesized
-                    .OpenParenToken,
-                Close: parenthesized
-                    .CloseParenToken),
-            _ =>
-                throw new NotImplementedException(
-                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
-        };
-
     private static Doc BuildList(
         BaseParameterListSyntax parameterList)
     {
@@ -192,59 +173,44 @@ internal static class ParameterListVisitor
             docList);
     }
 
-    // The attribute lists as attributesText writes them, glued as Roslyn writes a parameter's
-    // (`[A][B]`), a space after the last: each list's text, and between two a line break that
-    // is nothing while they fit. Null when attributesText is anything else.
-    private static List<Doc>? ListDocs(
-        string attributesText,
-        SyntaxList<AttributeListSyntax> lists)
-    {
-        List<Doc> docs
-            = [];
-
-        var position
-            = 0;
-
-        foreach (var list in lists)
+    private static (SyntaxToken Open, SyntaxToken Close) BracketTokens(
+        BaseParameterListSyntax parameterList)
+        => parameterList switch
         {
-            if (docs.Count > 0)
-            {
-                docs
-                    .Add(
-                        new DocLine(
-                            LineMode.SoftLine));
-            }
+            BracketedParameterListSyntax bracketed => (
+                Open: bracketed
+                    .OpenBracketToken,
+                Close: bracketed
+                    .CloseBracketToken),
+            ParameterListSyntax parenthesized => (
+                Open: parenthesized
+                    .OpenParenToken,
+                Close: parenthesized
+                    .CloseParenToken),
+            _ =>
+                throw new NotImplementedException(
+                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
+        };
 
-            var listText
-                = NormalizedText
-                    .SafeNormalizedText(
-                        list)
-                    .Trim();
-
-            if (!attributesText
-                .AsSpan(
-                    position)
-                .StartsWith(
-                    listText,
-                    StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            position
-                += listText
-                    .Length;
-
-            docs
-                .Add(
-                    new DocText(
-                        listText));
-        }
-
-        return attributesText[position..] == " "
-            ? docs
-            : null;
-    }
+    /// <summary>
+    /// One parameter: its own-line comments above it and an inline <c>/* label */</c>
+    /// before it (<see cref="CommentVisitor.BuildArgumentLeading"/>), then its canonical
+    /// text. NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
+    /// type, identifier, and default-value clause; a constant verbatim escaped-quote
+    /// interpolated default value is kept intact (issue #241), and a line comment inside
+    /// the parameter (<c>[Attr] // note</c>) keeps the next line at the parameter's indent
+    /// (<see cref="NormalizedText.SafeNormalizedDoc"/>).
+    /// </summary>
+    private static DocConcat RenderParameter(
+        ParameterSyntax parameter)
+        => new(
+            [
+                CommentVisitor
+                    .BuildArgumentLeading(
+                        parameter),
+                ParameterDoc(
+                    parameter),
+            ]);
 
     /// <summary>
     /// A parameter's canonical text, its name (and default value) below a long type
@@ -399,23 +365,57 @@ internal static class ParameterListVisitor
                 ]));
     }
 
-    /// <summary>
-    /// One parameter: its own-line comments above it and an inline <c>/* label */</c>
-    /// before it (<see cref="CommentVisitor.BuildArgumentLeading"/>), then its canonical
-    /// text. NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
-    /// type, identifier, and default-value clause; a constant verbatim escaped-quote
-    /// interpolated default value is kept intact (issue #241), and a line comment inside
-    /// the parameter (<c>[Attr] // note</c>) keeps the next line at the parameter's indent
-    /// (<see cref="NormalizedText.SafeNormalizedDoc"/>).
-    /// </summary>
-    private static DocConcat RenderParameter(
-        ParameterSyntax parameter)
-        => new(
-            [
-                CommentVisitor
-                    .BuildArgumentLeading(
-                        parameter),
-                ParameterDoc(
-                    parameter),
-            ]);
+    // The attribute lists as attributesText writes them, glued as Roslyn writes a parameter's
+    // (`[A][B]`), a space after the last: each list's text, and between two a line break that
+    // is nothing while they fit. Null when attributesText is anything else.
+    private static List<Doc>? ListDocs(
+        string attributesText,
+        SyntaxList<AttributeListSyntax> lists)
+    {
+        List<Doc> docs
+            = [];
+
+        var position
+            = 0;
+
+        foreach (var list in lists)
+        {
+            if (docs.Count > 0)
+            {
+                docs
+                    .Add(
+                        new DocLine(
+                            LineMode.SoftLine));
+            }
+
+            var listText
+                = NormalizedText
+                    .SafeNormalizedText(
+                        list)
+                    .Trim();
+
+            if (!attributesText
+                .AsSpan(
+                    position)
+                .StartsWith(
+                    listText,
+                    StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            position
+                += listText
+                    .Length;
+
+            docs
+                .Add(
+                    new DocText(
+                        listText));
+        }
+
+        return attributesText[position..] == " "
+            ? docs
+            : null;
+    }
 }

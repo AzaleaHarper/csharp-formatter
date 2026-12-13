@@ -29,26 +29,6 @@ public sealed class VarVsExplicitRewriterTests
                     source));
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new VarVsExplicitRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void DoesNotConvertSpanInitializedByImplicitStackallocToVar()
     {
@@ -269,5 +249,25 @@ public sealed class VarVsExplicitRewriterTests
                 "var s = new string(' ', 1);",
                 Rewrite(
                     "class C { void F() { string s = new string(' ', 1); } }"));
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new VarVsExplicitRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
     }
 }

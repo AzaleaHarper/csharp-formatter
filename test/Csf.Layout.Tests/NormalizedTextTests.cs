@@ -47,6 +47,24 @@ public class NormalizedTextTests
             """int    x =  1 +2 ;""");
     }
 
+    [Fact]
+    public void SafeNormalizedText_Identical_To_Plain_For_Node_With_Non_Corrupting_Interpolation()
+    {
+        // A normal `$"..."` string (no verbatim escaped quote) normalizes correctly, so the
+        // helper must produce exactly what the plain idiom does — including any hole tightening.
+        AssertIdenticalToPlain(
+            """return Wrap($"{ a }-{b }");""");
+    }
+
+    [Fact]
+    public void SafeNormalizedText_Identical_To_Plain_For_Verbatim_Interpolation_Without_Escaped_Quote()
+    {
+        // A verbatim interpolated string with NO escaped quote normalizes correctly and so
+        // stays on the plain path, byte-for-byte.
+        AssertIdenticalToPlain(
+            """return @$"{key}-{val}";""");
+    }
+
     private static void AssertIdenticalToPlain(
         string source)
     {
@@ -67,24 +85,6 @@ public class NormalizedTextTests
                 NormalizedText
                     .SafeNormalizedText(
                         statementSyntax));
-    }
-
-    [Fact]
-    public void SafeNormalizedText_Identical_To_Plain_For_Node_With_Non_Corrupting_Interpolation()
-    {
-        // A normal `$"..."` string (no verbatim escaped quote) normalizes correctly, so the
-        // helper must produce exactly what the plain idiom does — including any hole tightening.
-        AssertIdenticalToPlain(
-            """return Wrap($"{ a }-{b }");""");
-    }
-
-    [Fact]
-    public void SafeNormalizedText_Identical_To_Plain_For_Verbatim_Interpolation_Without_Escaped_Quote()
-    {
-        // A verbatim interpolated string with NO escaped quote normalizes correctly and so
-        // stays on the plain path, byte-for-byte.
-        AssertIdenticalToPlain(
-            """return @$"{key}-{val}";""");
     }
 
     [Fact]

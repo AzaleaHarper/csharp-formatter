@@ -131,15 +131,6 @@ public static class DaemonTuiCommand
                     });
     }
 
-    private static void RefreshDisplay(
-        LiveDisplayContext liveDisplayContext,
-        TuiState tuiState)
-        => liveDisplayContext
-            .UpdateTarget(
-                TuiRenderer
-                    .BuildLayout(
-                        tuiState.Snapshot()));
-
     private static async Task RunPollLoopAsync(
         DaemonClient daemonClient,
         LiveDisplayContext liveDisplayContext,
@@ -281,4 +272,13 @@ public static class DaemonTuiCommand
 
         return 0;
     }
+
+    private static void RefreshDisplay(
+        LiveDisplayContext liveDisplayContext,
+        TuiState tuiState)
+        => liveDisplayContext
+            .UpdateTarget(
+                TuiRenderer
+                    .BuildLayout(
+                        tuiState.Snapshot()));
 }

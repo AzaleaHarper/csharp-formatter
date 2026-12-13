@@ -42,26 +42,6 @@ public sealed class SwitchToExpressionRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new SwitchToExpressionRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
     public void Leaves_Assignment_Switch_With_Different_Lvalues_Alone()
     {
@@ -414,6 +394,26 @@ public sealed class SwitchToExpressionRewriterTests
                 output);
     }
 
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new SwitchToExpressionRewriter(
+            semanticModel)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
     [Fact]
     public void Switch_Statement_Converts_When_Switch_Expression_Allowed()
     {
@@ -444,32 +444,6 @@ public sealed class SwitchToExpressionRewriterTests
             .Contains(
                 "=>",
                 rewrittenRoot);
-    }
-
-    private static string RewriteWithGate(
-        string source,
-        bool switchExpressionAllowed)
-    {
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    compilationUnitSyntax.SyntaxTree);
-
-        return CSharpDocBuilder
-            .Rewrite(
-                compilationUnit: compilationUnitSyntax,
-                disabledRuleIds: FrozenSet<string>.Empty,
-                finalModel: out _,
-                model: semanticModel,
-                switchExpressionAllowed: switchExpressionAllowed,
-                warnings: out _)
-            .ToFullString();
     }
 
     [Fact]
@@ -509,5 +483,31 @@ public sealed class SwitchToExpressionRewriterTests
             .Contains(
                 "case 1:",
                 rewrittenRoot);
+    }
+
+    private static string RewriteWithGate(
+        string source,
+        bool switchExpressionAllowed)
+    {
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    compilationUnitSyntax.SyntaxTree);
+
+        return CSharpDocBuilder
+            .Rewrite(
+                compilationUnit: compilationUnitSyntax,
+                disabledRuleIds: FrozenSet<string>.Empty,
+                finalModel: out _,
+                model: semanticModel,
+                switchExpressionAllowed: switchExpressionAllowed,
+                warnings: out _)
+            .ToFullString();
     }
 }

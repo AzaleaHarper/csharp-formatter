@@ -28,21 +28,6 @@ public class TupleTypeDocTests
                     "Task<(ShipmentEventType EventTypeOfTheShipment, NotificationKind NotificationKind)>"));
     }
 
-    private string Render(
-        string type)
-        => _renderer
-            .Render(
-                new DocConcat(
-                    [
-                        TypeReferenceVisitor
-                            .Build(
-                                SyntaxFactory
-                                    .ParseTypeName(
-                                        type)),
-                        new DocText(
-                            " name;"),
-                    ]));
-
     [Fact]
     public void A_Tuple_Type_Holding_A_Comment_Stays_As_Written()
     {
@@ -109,4 +94,19 @@ public class TupleTypeDocTests
                 Render(
                     "(IReadOnlyDictionary<ShipmentEventTypeKey, ShipmentEventTypeValueWithALongName> Events, NotificationKind Notification)"));
     }
+
+    private string Render(
+        string type)
+        => _renderer
+            .Render(
+                new DocConcat(
+                    [
+                        TypeReferenceVisitor
+                            .Build(
+                                SyntaxFactory
+                                    .ParseTypeName(
+                                        type)),
+                        new DocText(
+                            " name;"),
+                    ]));
 }

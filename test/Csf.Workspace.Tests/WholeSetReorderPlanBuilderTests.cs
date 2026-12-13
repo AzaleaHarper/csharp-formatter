@@ -88,28 +88,6 @@ public sealed class WholeSetReorderPlanBuilderTests
                 wholeSetReorderPlan.IsEmpty);
     }
 
-    private static ProjectCompilation ProjectCompilationOf(
-        string moniker,
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source,
-                    path: $"/repo/{moniker}.cs");
-
-        return ProjectCompilationFactory
-            .Of(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]),
-                $"/repo/Test.{moniker}.csproj",
-                new TargetFramework(
-                    moniker));
-    }
-
     [Fact]
     public void Build_Drops_A_Family_Blocked_In_Any_Tfm()
     {
@@ -401,36 +379,6 @@ public sealed class WholeSetReorderPlanBuilderTests
                 "Degraded project: family should be dropped");
     }
 
-    private static ProjectLoadOutcome SoundOutcome(
-        string projectFilePath)
-        => new(
-            Project(
-                projectFilePath),
-            ProjectSoundness.Sound,
-            Detail: null);
-
-    private static ProjectFile Project(
-        string projectFilePath)
-        => new(
-            CompileFiles: [],
-            ConditionalDefineConstants: [],
-            DefineConstants: [],
-            ImplicitUsingsEnabled: false,
-            InternalsVisibleToAssemblies: [],
-            LangVersion: null,
-            NullableContextOptions: NullableContextOptions.Disable,
-            ProjectFilePath: projectFilePath,
-            ProjectReferences: [],
-            TargetFrameworks: []);
-
-    private static ProjectLoadOutcome DegradedOutcome(
-        string projectFilePath)
-        => new(
-            Project(
-                projectFilePath),
-            ProjectSoundness.Degraded,
-            Detail: "test");
-
     [Fact]
     public void Build_Drops_Family_When_Its_Assembly_Name_Is_Ambiguous_Across_Projects()
     {
@@ -533,6 +481,14 @@ public sealed class WholeSetReorderPlanBuilderTests
                 wholeSetReorderPlan.IsEmpty,
                 "Ambiguous assembly name on partial workspace: family should be dropped");
     }
+
+    private static ProjectLoadOutcome DegradedOutcome(
+        string projectFilePath)
+        => new(
+            Project(
+                projectFilePath),
+            ProjectSoundness.Degraded,
+            Detail: "test");
 
     [Fact]
     public void Build_Keeps_A_Cross_Project_Family_With_A_Plain_Override()
@@ -730,6 +686,28 @@ public sealed class WholeSetReorderPlanBuilderTests
                 wholeSetReorderPlan.IsEmpty);
     }
 
+    private static ProjectCompilation ProjectCompilationOf(
+        string moniker,
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    path: $"/repo/{moniker}.cs");
+
+        return ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]),
+                $"/repo/Test.{moniker}.csproj",
+                new TargetFramework(
+                    moniker));
+    }
+
     [Fact]
     public void Build_Keeps_A_Generic_Overload_Whose_Reorder_Stays_Unambiguous()
     {
@@ -764,37 +742,6 @@ public sealed class WholeSetReorderPlanBuilderTests
                         .Contains(
                             "Mixer.Mix",
                             StringComparison.Ordinal));
-    }
-
-    private static WholeSetReorderPlan BuildPlanFor(
-        string source)
-        => WholeSetReorderPlanBuilder
-            .Build(
-                [
-                    CompilationOf(
-                        source)
-                ],
-                []);
-
-    private static ProjectCompilation CompilationOf(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source,
-                    path: "/repo/Fixture.cs");
-
-        return ProjectCompilationFactory
-            .Of(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]),
-                "/repo/Fixture.net9.0.csproj",
-                new TargetFramework(
-                    "net9.0"));
     }
 
     [Fact]
@@ -871,6 +818,28 @@ public sealed class WholeSetReorderPlanBuilderTests
                 "All-Sound workspace: fast-path fires and keeps the ambiguous family");
     }
 
+    private static ProjectLoadOutcome SoundOutcome(
+        string projectFilePath)
+        => new(
+            Project(
+                projectFilePath),
+            ProjectSoundness.Sound,
+            Detail: null);
+
+    private static ProjectFile Project(
+        string projectFilePath)
+        => new(
+            CompileFiles: [],
+            ConditionalDefineConstants: [],
+            DefineConstants: [],
+            ImplicitUsingsEnabled: false,
+            InternalsVisibleToAssemblies: [],
+            LangVersion: null,
+            NullableContextOptions: NullableContextOptions.Disable,
+            ProjectFilePath: projectFilePath,
+            ProjectReferences: [],
+            TargetFrameworks: []);
+
     [Fact]
     public void Build_Rewrites_Explicit_Parameter_Crefs_For_A_Reordered_Family()
     {
@@ -921,47 +890,6 @@ public sealed class WholeSetReorderPlanBuilderTests
             .Contains(
                 "cref=\"this[string, int]\"",
                 rewritten);
-    }
-
-    private static string ApplyPlanAndRewrite(
-        string source)
-    {
-        var projectCompilation
-            = CompilationOf(
-                source);
-
-        var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder
-                .Build(
-                    [
-                        projectCompilation
-                    ],
-                    []);
-
-        WorkspaceModel workspaceModel
-            = new(
-                [
-                    projectCompilation
-                ],
-                FormattingScope: [
-                    "/repo/Fixture.cs"
-                ],
-                Universe: [
-                    "/repo/Fixture.cs"
-                ]);
-
-        var rewrites
-            = ReorderEditExtractor
-                .Extract(
-                    wholeSetReorderPlan,
-                    workspaceModel);
-
-        return rewrites
-            .TryGetValue(
-                "/repo/Fixture.cs",
-                out var rewritten)
-            ? rewritten
-            : source;
     }
 
     [Fact]
@@ -1160,6 +1088,16 @@ public sealed class WholeSetReorderPlanBuilderTests
                             StringComparison.Ordinal));
     }
 
+    private static WholeSetReorderPlan BuildPlanFor(
+        string source)
+        => WholeSetReorderPlanBuilder
+            .Build(
+                [
+                    CompilationOf(
+                        source)
+                ],
+                []);
+
     [Fact]
     public void Build_Still_Reorders_A_Non_Overloaded_Method_While_Skipping_The_Ambiguous_Overload()
     {
@@ -1189,6 +1127,68 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         AssertCompiles(
             rewritten);
+    }
+
+    private static string ApplyPlanAndRewrite(
+        string source)
+    {
+        var projectCompilation
+            = CompilationOf(
+                source);
+
+        var wholeSetReorderPlan
+            = WholeSetReorderPlanBuilder
+                .Build(
+                    [
+                        projectCompilation
+                    ],
+                    []);
+
+        WorkspaceModel workspaceModel
+            = new(
+                [
+                    projectCompilation
+                ],
+                FormattingScope: [
+                    "/repo/Fixture.cs"
+                ],
+                Universe: [
+                    "/repo/Fixture.cs"
+                ]);
+
+        var rewrites
+            = ReorderEditExtractor
+                .Extract(
+                    wholeSetReorderPlan,
+                    workspaceModel);
+
+        return rewrites
+            .TryGetValue(
+                "/repo/Fixture.cs",
+                out var rewritten)
+            ? rewritten
+            : source;
+    }
+
+    private static ProjectCompilation CompilationOf(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    path: "/repo/Fixture.cs");
+
+        return ProjectCompilationFactory
+            .Of(
+                FileSetCompilation
+                    .Create(
+                        [
+                            syntaxTree
+                        ]),
+                "/repo/Fixture.net9.0.csproj",
+                new TargetFramework(
+                    "net9.0"));
     }
 
     private static void AssertCompiles(

@@ -62,31 +62,6 @@ public class FileDiscoveryTests
                         ]));
     }
 
-    private string WriteSource(
-        string relativePath)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    relativePath);
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
-
-        File
-            .WriteAllText(
-                path,
-                "class C { }");
-
-        return Path
-            .GetFullPath(
-                path);
-    }
-
     [Fact]
     public void A_File_Named_Through_A_Link_And_Through_Its_Real_Path_Is_Kept_Once_By_Its_First_Path()
     {
@@ -127,28 +102,6 @@ public class FileDiscoveryTests
                             real
                         ])
                     .ToList());
-    }
-
-    private void LinkDirectory(
-        string relativeLink,
-        string target)
-    {
-        var link
-            = Path
-                .Combine(
-                    _tempDir,
-                    relativeLink);
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        link)!);
-
-        Directory
-            .CreateSymbolicLink(
-                link,
-                target);
     }
 
     [Fact]
@@ -366,6 +319,28 @@ public class FileDiscoveryTests
                     .ToList());
     }
 
+    private void LinkDirectory(
+        string relativeLink,
+        string target)
+    {
+        var link
+            = Path
+                .Combine(
+                    _tempDir,
+                    relativeLink);
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        link)!);
+
+        Directory
+            .CreateSymbolicLink(
+                link,
+                target);
+    }
+
     [Fact]
     public void A_Walk_Does_Not_Follow_A_Link_To_A_File()
     {
@@ -559,21 +534,6 @@ public class FileDiscoveryTests
                 result);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDir))
-        {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
-        }
-
-        GC
-            .SuppressFinalize(
-                this);
-    }
-
     // Feature #150 read-only guard: csf reads pre-emitted source-generated files
     // (obj/<cfg>/<tfm>/generated/**/*.cs) into the compilation as semantic context, but
     // they must never enter the format/write set. FileDiscovery excludes obj/ entirely,
@@ -707,6 +667,21 @@ public class FileDiscoveryTests
                     .GetFullPath(
                         b),
                 result);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory
+                .Delete(
+                    _tempDir,
+                    recursive: true);
+        }
+
+        GC
+            .SuppressFinalize(
+                this);
     }
 
     [Fact]
@@ -846,6 +821,31 @@ public class FileDiscoveryTests
             .Contains(
                 inner,
                 result);
+    }
+
+    private string WriteSource(
+        string relativePath)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    relativePath);
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        path)!);
+
+        File
+            .WriteAllText(
+                path,
+                "class C { }");
+
+        return Path
+            .GetFullPath(
+                path);
     }
 
     [Fact]

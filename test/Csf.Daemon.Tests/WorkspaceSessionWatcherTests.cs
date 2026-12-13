@@ -105,26 +105,6 @@ public sealed class WorkspaceSessionWatcherTests
                 _session.LastLoadedAtOrNull);
     }
 
-    private async Task WaitForLoadedAsync()
-    {
-        // Wait until LastLoadedAtOrNull has settled to a non-null value. File-only
-        // mode sets a real LoadedAt even though WorkspaceModel is null, so this is
-        // robust across both real-project and tempdir paths. Peek-only — Snapshot
-        // would force a load and short-circuit the test's observation window.
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                WatcherSettleTimeout);
-
-        while (_session
-                .LastLoadedAtOrNull is null)
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-    }
-
     [Fact]
     public async Task Watcher_Does_Not_Reload_On_Cs_Write_Storm()
     {
@@ -205,31 +185,6 @@ public sealed class WorkspaceSessionWatcherTests
                             _tempDir,
                             $"Formatted{i}.cs"),
                     $"namespace N{i};\n\npublic class C{i} {{ }}\n");
-        }
-    }
-
-    private async Task<bool> WaitForInvalidationAsync()
-    {
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                WatcherSettleTimeout);
-
-        try
-        {
-            while (_session
-                    .LastLoadedAtOrNull is not null)
-            {
-                await Task
-                    .Delay(
-                        25,
-                        cancellationTokenSource.Token);
-            }
-
-            return true;
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
         }
     }
 
@@ -316,5 +271,50 @@ public sealed class WorkspaceSessionWatcherTests
             .True(
                 observed,
                 """Adding a .editorconfig did not trigger eager invalidation — this is the case the warm-path resolver-staleness limitation covers, and the slice of #154 the watcher closes.""");
+    }
+
+    private async Task WaitForLoadedAsync()
+    {
+        // Wait until LastLoadedAtOrNull has settled to a non-null value. File-only
+        // mode sets a real LoadedAt even though WorkspaceModel is null, so this is
+        // robust across both real-project and tempdir paths. Peek-only — Snapshot
+        // would force a load and short-circuit the test's observation window.
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                WatcherSettleTimeout);
+
+        while (_session
+                .LastLoadedAtOrNull is null)
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+    }
+
+    private async Task<bool> WaitForInvalidationAsync()
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                WatcherSettleTimeout);
+
+        try
+        {
+            while (_session
+                    .LastLoadedAtOrNull is not null)
+            {
+                await Task
+                    .Delay(
+                        25,
+                        cancellationTokenSource.Token);
+            }
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
     }
 }

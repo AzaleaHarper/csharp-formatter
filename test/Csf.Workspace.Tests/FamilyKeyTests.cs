@@ -17,6 +17,20 @@ public sealed class FamilyKeyTests
                     "class C { void M(string a) { } }"));
     }
 
+    [Fact]
+    public void Of_Is_Equal_For_The_Same_Method_In_Two_Separate_Compilations()
+    {
+        const string source
+            = "class C { void M(int a, string b) { } }";
+
+        Assert
+            .Equal(
+                KeyOfFirstMethod(
+                    source),
+                KeyOfFirstMethod(
+                    source));
+    }
+
     private static string KeyOfFirstMethod(
         string source)
     {
@@ -46,19 +60,5 @@ public sealed class FamilyKeyTests
         return FamilyKey
             .Of(
                 iMethodSymbol);
-    }
-
-    [Fact]
-    public void Of_Is_Equal_For_The_Same_Method_In_Two_Separate_Compilations()
-    {
-        const string source
-            = "class C { void M(int a, string b) { } }";
-
-        Assert
-            .Equal(
-                KeyOfFirstMethod(
-                    source),
-                KeyOfFirstMethod(
-                    source));
     }
 }

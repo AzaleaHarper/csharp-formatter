@@ -101,41 +101,27 @@ public sealed class CompoundAssignmentRewriter
             = model;
     }
 
-    private static AssignmentExpressionSyntax BuildCompoundAssignment(
-        AssignmentExpressionSyntax assignment,
-        BinaryExpressionSyntax binary)
+    public override SyntaxNode? VisitAssignmentExpression(
+        AssignmentExpressionSyntax node)
     {
-        var (
-            expressionKind,
-            operatorTokenKind)
-            = CompoundByBinary[binary.Kind()];
+        var assignmentExpressionSyntax
+            = (AssignmentExpressionSyntax)base
+                .VisitAssignmentExpression(
+                    node)!;
 
-        // The `OP=` token carries its own single-space padding so the raw output is already
-        // well-spaced (`x += 1`); the renderer re-derives spacing either way. The operands
-        // are reduced to their bare text and the statement's OUTER trivia — the assignment's
-        // leading trivia (on its left operand) and trailing trivia (on the binary's right
-        // operand) — is reattached so comments and blank lines around the statement survive.
-        var syntaxToken
-            = Token(
-                operatorTokenKind)
-                .WithLeadingTrivia(
-                    Space)
-                .WithTrailingTrivia(
-                    Space);
+        // IsFoldable reads `node` (the ORIGINAL), because the SemanticModel is bound to the
+        // pre-pass tree; the rewritten copy is detached. The compound assignment is built
+        // from the visited copy so any inner rewrites are preserved.
+        if (!IsFoldable(
+            node))
+        {
+            return assignmentExpressionSyntax;
+        }
 
-        return AssignmentExpression(
-            expressionKind,
-            assignment
-                .Left
-                .WithLeadingTrivia(
-                    assignment.GetLeadingTrivia())
-                .WithTrailingTrivia(),
-            syntaxToken,
-            binary
-                .Right
-                .WithoutLeadingTrivia()
-                .WithTrailingTrivia(
-                    assignment.GetTrailingTrivia()));
+        return BuildCompoundAssignment(
+            assignmentExpressionSyntax,
+            (BinaryExpressionSyntax)assignmentExpressionSyntax
+                .Right);
     }
 
     private bool IsFoldable(
@@ -249,26 +235,40 @@ public sealed class CompoundAssignmentRewriter
                 binarySymbol);
     }
 
-    public override SyntaxNode? VisitAssignmentExpression(
-        AssignmentExpressionSyntax node)
+    private static AssignmentExpressionSyntax BuildCompoundAssignment(
+        AssignmentExpressionSyntax assignment,
+        BinaryExpressionSyntax binary)
     {
-        var assignmentExpressionSyntax
-            = (AssignmentExpressionSyntax)base
-                .VisitAssignmentExpression(
-                    node)!;
+        var (
+            expressionKind,
+            operatorTokenKind)
+            = CompoundByBinary[binary.Kind()];
 
-        // IsFoldable reads `node` (the ORIGINAL), because the SemanticModel is bound to the
-        // pre-pass tree; the rewritten copy is detached. The compound assignment is built
-        // from the visited copy so any inner rewrites are preserved.
-        if (!IsFoldable(
-            node))
-        {
-            return assignmentExpressionSyntax;
-        }
+        // The `OP=` token carries its own single-space padding so the raw output is already
+        // well-spaced (`x += 1`); the renderer re-derives spacing either way. The operands
+        // are reduced to their bare text and the statement's OUTER trivia — the assignment's
+        // leading trivia (on its left operand) and trailing trivia (on the binary's right
+        // operand) — is reattached so comments and blank lines around the statement survive.
+        var syntaxToken
+            = Token(
+                operatorTokenKind)
+                .WithLeadingTrivia(
+                    Space)
+                .WithTrailingTrivia(
+                    Space);
 
-        return BuildCompoundAssignment(
-            assignmentExpressionSyntax,
-            (BinaryExpressionSyntax)assignmentExpressionSyntax
-                .Right);
+        return AssignmentExpression(
+            expressionKind,
+            assignment
+                .Left
+                .WithLeadingTrivia(
+                    assignment.GetLeadingTrivia())
+                .WithTrailingTrivia(),
+            syntaxToken,
+            binary
+                .Right
+                .WithoutLeadingTrivia()
+                .WithTrailingTrivia(
+                    assignment.GetTrailingTrivia()));
     }
 }

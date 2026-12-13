@@ -51,21 +51,6 @@ public class DocRendererTests
                             ])));
     }
 
-    private static DocBreakBeforeTail BreakBeforeTail(
-        Doc head,
-        Doc tail)
-        => new(
-            Head: head,
-            Tail: tail);
-
-    private static DocText Text(
-        char character,
-        int count)
-        => new(
-            new string(
-                character,
-                count));
-
     [Fact]
     public void A_Break_Before_Tail_Breaks_When_What_Follows_Runs_The_Line_Long()
     {
@@ -373,6 +358,21 @@ public class DocRendererTests
                             ])));
     }
 
+    private static DocText Text(
+        char character,
+        int count)
+        => new(
+            new string(
+                character,
+                count));
+
+    private static DocBreakBeforeTail BreakBeforeTail(
+        Doc head,
+        Doc tail)
+        => new(
+            Head: head,
+            Tail: tail);
+
     [Fact]
     public void A_Group_In_The_Option_A_First_Line_Choice_Takes_Decides_For_Itself()
     {
@@ -429,30 +429,6 @@ public class DocRendererTests
                                     "// a note that runs well past the width"),
                             ])));
     }
-
-    /// <summary>
-    /// A 75-column group (70 x's, a soft line, "abcd") followed in the same concat by
-    /// <paramref name="after"/>.
-    /// </summary>
-    private static DocConcat GroupThen(
-        string after)
-        => new(
-            [
-                new DocGroup(
-                    new DocConcat(
-                        [
-                            new DocText(
-                                new string(
-                                    'x',
-                                    70)),
-                            new DocLine(
-                                LineMode.Soft),
-                            new DocText(
-                                "abcd"),
-                        ])),
-                new DocText(
-                    after),
-            ]);
 
     [Theory]
     [InlineData("\"\"\"\n# Title\n\nSome text.\n\n## Section\n\"\"\"")]
@@ -1050,6 +1026,30 @@ public class DocRendererTests
                                         90)),
                             ])));
     }
+
+    /// <summary>
+    /// A 75-column group (70 x's, a soft line, "abcd") followed in the same concat by
+    /// <paramref name="after"/>.
+    /// </summary>
+    private static DocConcat GroupThen(
+        string after)
+        => new(
+            [
+                new DocGroup(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                new string(
+                                    'x',
+                                    70)),
+                            new DocLine(
+                                LineMode.Soft),
+                            new DocText(
+                                "abcd"),
+                        ])),
+                new DocText(
+                    after),
+            ]);
 
     [Fact]
     public void Text_Passes_Still_Apply_Around_A_Literal()

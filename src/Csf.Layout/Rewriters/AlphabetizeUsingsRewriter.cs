@@ -38,110 +38,32 @@ public sealed class AlphabetizeUsingsRewriter(
         return 1;
     }
 
-    // Reordering usings that are interleaved with #if/#elif/#else/#endif is
-    // unsafe: the conditional directives ride along as leading/trailing trivia
-    // on the using nodes, so sorting re-pairs them — silently moving whatever
-    // follows (a namespace, a class) into the wrong branch. #246: it buried
-    // ExpressionValueProvider in a dead !HAVE_LINQ branch on netstandard2.0,
-    // yielding CS0246. Alphabetising is cosmetic; correctness wins, so a block
-    // carrying any conditional directive is left exactly as written.
-    private static bool BlockCarriesConditionalDirective(
-        SyntaxList<UsingDirectiveSyntax> usings)
-        => usings
-            .Any(
-                usingDirective =>
-                    usingDirective
-                        .ContainsDirectives
-                    && usingDirective
-                        .GetLeadingTrivia()
-                        .Concat(
-                            usingDirective.GetTrailingTrivia())
-                        .Any(
-                            IsConditionalDirective));
+    public override SyntaxNode? VisitCompilationUnit(
+        CompilationUnitSyntax node)
+        => base
+            .VisitCompilationUnit(
+                node
+                    .WithUsings(
+                        SortUsings(
+                            node.Usings)));
 
-    private static bool IsConditionalDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.IfDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.ElifDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.ElseDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.EndIfDirectiveTrivia);
+    public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
+        FileScopedNamespaceDeclarationSyntax node)
+        => base
+            .VisitFileScopedNamespaceDeclaration(
+                node
+                    .WithUsings(
+                        SortUsings(
+                            node.Usings)));
 
-    private static bool IsSystemNamespace(
-        UsingDirectiveSyntax usingDirective)
-    {
-        var name
-            = usingDirective
-                .Name
-                ?.ToString()
-                ?? string.Empty;
-
-        return name == "System"
-            || name
-                .StartsWith(
-                    "System.",
-                    StringComparison.Ordinal);
-    }
-
-    private IEnumerable<UsingDirectiveSyntax> SortBlock(
-        IGrouping<int, UsingDirectiveSyntax> block)
-    {
-        // System.* sorts first only in the global-using and plain-using blocks
-        // when sortSystemDirectivesFirst is enabled; the static and alias blocks
-        // are always pure alphabetical (spec § 4.6).
-        var hoistSystem
-            = sortSystemDirectivesFirst
-                && block
-                    .Key is 0
-                        or 1;
-
-        return block
-            .OrderByDescending(
-                usingDirective =>
-                    hoistSystem
-                    && IsSystemNamespace(
-                        usingDirective))
-            .ThenBy(
-                SortKeyOf,
-                StringComparer.Ordinal);
-    }
-
-    // Aliases sort by the alias identifier; every other directive by its
-    // namespace/type. A directive's name can be wrapped across lines in the
-    // source, so its node text carries the wrap trivia — a newline (which sorts
-    // before every letter) plus indentation. All whitespace is stripped so the
-    // key is the name alone; otherwise a wrapped using sorts to the front, and
-    // once the formatter un-wraps it the next pass sorts differently (the sort
-    // would not be idempotent).
-    private static string SortKeyOf(
-        UsingDirectiveSyntax usingDirective)
-    {
-        var name
-            = usingDirective
-                .Alias
-                ?.Name
-                .ToString()
-                ?? usingDirective
-                    .Name
-                    ?.ToString()
-                ?? string.Empty;
-
-        return string
-            .Concat(
-                name
-                    .Where(
-                        character =>
-                            !char
-                                .IsWhiteSpace(
-                                    character)));
-    }
+    public override SyntaxNode? VisitNamespaceDeclaration(
+        NamespaceDeclarationSyntax node)
+        => base
+            .VisitNamespaceDeclaration(
+                node
+                    .WithUsings(
+                        SortUsings(
+                            node.Usings)));
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
@@ -198,30 +120,108 @@ public sealed class AlphabetizeUsingsRewriter(
                 sorted);
     }
 
-    public override SyntaxNode? VisitCompilationUnit(
-        CompilationUnitSyntax node)
-        => base
-            .VisitCompilationUnit(
-                node
-                    .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+    // Reordering usings that are interleaved with #if/#elif/#else/#endif is
+    // unsafe: the conditional directives ride along as leading/trailing trivia
+    // on the using nodes, so sorting re-pairs them — silently moving whatever
+    // follows (a namespace, a class) into the wrong branch. #246: it buried
+    // ExpressionValueProvider in a dead !HAVE_LINQ branch on netstandard2.0,
+    // yielding CS0246. Alphabetising is cosmetic; correctness wins, so a block
+    // carrying any conditional directive is left exactly as written.
+    private static bool BlockCarriesConditionalDirective(
+        SyntaxList<UsingDirectiveSyntax> usings)
+        => usings
+            .Any(
+                usingDirective =>
+                    usingDirective
+                        .ContainsDirectives
+                    && usingDirective
+                        .GetLeadingTrivia()
+                        .Concat(
+                            usingDirective.GetTrailingTrivia())
+                        .Any(
+                            IsConditionalDirective));
 
-    public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
-        FileScopedNamespaceDeclarationSyntax node)
-        => base
-            .VisitFileScopedNamespaceDeclaration(
-                node
-                    .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+    private static bool IsConditionalDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.IfDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.ElifDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.ElseDirectiveTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.EndIfDirectiveTrivia);
 
-    public override SyntaxNode? VisitNamespaceDeclaration(
-        NamespaceDeclarationSyntax node)
-        => base
-            .VisitNamespaceDeclaration(
-                node
-                    .WithUsings(
-                        SortUsings(
-                            node.Usings)));
+    private IEnumerable<UsingDirectiveSyntax> SortBlock(
+        IGrouping<int, UsingDirectiveSyntax> block)
+    {
+        // System.* sorts first only in the global-using and plain-using blocks
+        // when sortSystemDirectivesFirst is enabled; the static and alias blocks
+        // are always pure alphabetical (spec § 4.6).
+        var hoistSystem
+            = sortSystemDirectivesFirst
+                && block
+                    .Key is 0
+                        or 1;
+
+        return block
+            .OrderByDescending(
+                usingDirective =>
+                    hoistSystem
+                    && IsSystemNamespace(
+                        usingDirective))
+            .ThenBy(
+                SortKeyOf,
+                StringComparer.Ordinal);
+    }
+
+    private static bool IsSystemNamespace(
+        UsingDirectiveSyntax usingDirective)
+    {
+        var name
+            = usingDirective
+                .Name
+                ?.ToString()
+                ?? string.Empty;
+
+        return name == "System"
+            || name
+                .StartsWith(
+                    "System.",
+                    StringComparison.Ordinal);
+    }
+
+    // Aliases sort by the alias identifier; every other directive by its
+    // namespace/type. A directive's name can be wrapped across lines in the
+    // source, so its node text carries the wrap trivia — a newline (which sorts
+    // before every letter) plus indentation. All whitespace is stripped so the
+    // key is the name alone; otherwise a wrapped using sorts to the front, and
+    // once the formatter un-wraps it the next pass sorts differently (the sort
+    // would not be idempotent).
+    private static string SortKeyOf(
+        UsingDirectiveSyntax usingDirective)
+    {
+        var name
+            = usingDirective
+                .Alias
+                ?.Name
+                .ToString()
+                ?? usingDirective
+                    .Name
+                    ?.ToString()
+                ?? string.Empty;
+
+        return string
+            .Concat(
+                name
+                    .Where(
+                        character =>
+                            !char
+                                .IsWhiteSpace(
+                                    character)));
+    }
 }

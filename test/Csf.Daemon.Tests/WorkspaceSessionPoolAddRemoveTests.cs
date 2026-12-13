@@ -68,32 +68,6 @@ public class WorkspaceSessionPoolAddRemoveTests
                 workspaceSession!.LoadCountForTesting);
     }
 
-    private string MakeWorkspace(
-        string name)
-    {
-        var workspaceRoot
-            = Path
-                .Combine(
-                    _tempRoot,
-                    name);
-
-        Directory
-            .CreateDirectory(
-                workspaceRoot);
-
-        // Drop an empty .sln so AddEagerly's downstream WalkUp/load doesn't
-        // file-only-mode itself out — and so LoadCountForTesting actually fires.
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        workspaceRoot,
-                        "All.sln"),
-                string.Empty);
-
-        return workspaceRoot;
-    }
-
     [Fact]
     public void AddEagerly_OnFreshPool_LoadsAndRegisters()
     {
@@ -133,25 +107,6 @@ public class WorkspaceSessionPoolAddRemoveTests
             .Equal(
                 1,
                 workspaceSession.LoadCountForTesting);
-    }
-
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        try
-        {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
-        }
-        catch
-        {
-            // Best-effort cleanup.
-        }
     }
 
     [Fact]
@@ -205,6 +160,25 @@ public class WorkspaceSessionPoolAddRemoveTests
                 workspaceSessionPool
                     .Snapshot()
                     .SessionCount);
+    }
+
+    public void Dispose()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        try
+        {
+            Directory
+                .Delete(
+                    _tempRoot,
+                    recursive: true);
+        }
+        catch
+        {
+            // Best-effort cleanup.
+        }
     }
 
     [Fact]
@@ -494,5 +468,31 @@ public class WorkspaceSessionPoolAddRemoveTests
             .Equal(
                 "manual",
                 evictionEvents[0].Reason);
+    }
+
+    private string MakeWorkspace(
+        string name)
+    {
+        var workspaceRoot
+            = Path
+                .Combine(
+                    _tempRoot,
+                    name);
+
+        Directory
+            .CreateDirectory(
+                workspaceRoot);
+
+        // Drop an empty .sln so AddEagerly's downstream WalkUp/load doesn't
+        // file-only-mode itself out — and so LoadCountForTesting actually fires.
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        workspaceRoot,
+                        "All.sln"),
+                string.Empty);
+
+        return workspaceRoot;
     }
 }

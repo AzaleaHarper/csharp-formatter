@@ -28,16 +28,6 @@ public sealed class AlphabetizeUsingsRewriterTests
                             StringComparison.Ordinal));
     }
 
-    private static string Rewrite(
-        string source)
-        => new AlphabetizeUsingsRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Sorts_By_Name_When_A_Using_Is_Wrapped_Across_Lines()
     {
@@ -114,4 +104,14 @@ public sealed class AlphabetizeUsingsRewriterTests
             .True(
                 idxSystemText < idxFoo);
     }
+
+    private static string Rewrite(
+        string source)
+        => new AlphabetizeUsingsRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

@@ -200,71 +200,6 @@ public class WorkspaceSessionTests
                 secondResponse.Text);
     }
 
-    private string WriteFile(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
-    private void StartServer()
-    {
-        _session
-            = new WorkspaceSession(
-                _tempDir);
-
-        _server
-            = new DaemonServer(
-                DaemonFormatter
-                    .Warm(
-                        _session),
-                _socketPath,
-                _tempDir);
-
-        _serverTask
-            = _server
-                .RunAsync(
-                    _cts.Token);
-    }
-
-    private async Task WaitForSocketAsync()
-    {
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
-
-        while (!File
-            .Exists(
-                _socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-    }
-
-    private static DaemonRequest FormatRequest(
-        string filePath)
-        => new(
-            Check: true,
-            Op: DaemonOp.Format,
-            Path: filePath,
-            Workspace: null);
-
     [Fact]
     public void LastLoadedAtOrNull_AfterSnapshot_ReturnsLoadInstant()
     {
@@ -487,4 +422,69 @@ public class WorkspaceSessionTests
                 1,
                 _session.LoadCountForTesting);
     }
+
+    private string WriteFile(
+        string content,
+        string name)
+    {
+        var path
+            = Path
+                .Combine(
+                    _tempDir,
+                    name);
+
+        File
+            .WriteAllText(
+                path,
+                content);
+
+        return path;
+    }
+
+    private void StartServer()
+    {
+        _session
+            = new WorkspaceSession(
+                _tempDir);
+
+        _server
+            = new DaemonServer(
+                DaemonFormatter
+                    .Warm(
+                        _session),
+                _socketPath,
+                _tempDir);
+
+        _serverTask
+            = _server
+                .RunAsync(
+                    _cts.Token);
+    }
+
+    private async Task WaitForSocketAsync()
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                _socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+    }
+
+    private static DaemonRequest FormatRequest(
+        string filePath)
+        => new(
+            Check: true,
+            Op: DaemonOp.Format,
+            Path: filePath,
+            Workspace: null);
 }

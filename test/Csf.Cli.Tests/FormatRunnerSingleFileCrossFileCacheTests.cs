@@ -136,55 +136,6 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
         }
     }
 
-    // A repo-root temp dir with a .git marker so FormatCache is live (it writes .csf-cache at the
-    // repo root and is INERT outside a repo — without this the hit/miss probe is vacuous).
-    private static string NewRepoDir()
-    {
-        var dir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    "csf-single-xfile-cache-" + Guid.NewGuid().ToString("N"));
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        dir,
-                        ".git"));
-
-        return dir;
-    }
-
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        FormatRunner.RefuseToCacheAdvisorySink
-            = _originalSink;
-
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
-
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
-    }
-
-    // Turns the default-off CrossFile rule ON for the scope, so HasCrossFileRules is true and the
-    // pre-FIX-2 refuse-to-cache / advisory branch would fire even in single-file mode.
-    private static void WriteRuleEnablingEditorConfig(
-        string repo)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        repo,
-                        ".editorconfig"),
-                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
-
     [Fact]
     public async Task A_Workspace_Mode_Run_With_A_Null_Fingerprint_Still_Advises()
     {
@@ -244,5 +195,54 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
                     repo,
                     recursive: true);
         }
+    }
+
+    // A repo-root temp dir with a .git marker so FormatCache is live (it writes .csf-cache at the
+    // repo root and is INERT outside a repo — without this the hit/miss probe is vacuous).
+    private static string NewRepoDir()
+    {
+        var dir
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-single-xfile-cache-" + Guid.NewGuid().ToString("N"));
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
+
+        return dir;
+    }
+
+    // Turns the default-off CrossFile rule ON for the scope, so HasCrossFileRules is true and the
+    // pre-FIX-2 refuse-to-cache / advisory branch would fire even in single-file mode.
+    private static void WriteRuleEnablingEditorConfig(
+        string repo)
+        => File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        repo,
+                        ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+
+    public void Dispose()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        FormatRunner.RefuseToCacheAdvisorySink
+            = _originalSink;
+
+        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
+
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
     }
 }

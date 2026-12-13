@@ -496,20 +496,6 @@ internal sealed class ReorderPlanner
                     TypeInteropAttributeNames,
                     containingType);
 
-    private static bool HasInteropAttribute(
-        HashSet<string> names,
-        ISymbol symbol)
-        => symbol
-            .GetAttributes()
-            .Any(
-                attributeData =>
-                    attributeData
-                        .AttributeClass
-                        ?.Name is { } name
-                    && names
-                        .Contains(
-                            name));
-
     // Attributes on a partial method's two halves are MERGED in metadata, and
     // [LibraryImport] in particular always sits on the user-written definition
     // half — check the other half so either half is recognized as interop.
@@ -526,6 +512,31 @@ internal sealed class ReorderPlanner
             && HasInteropAttribute(
                 MethodInteropAttributeNames,
                 otherHalf);
+    }
+
+    // True when the other half of a partial method carries a data-driven-test
+    // attribute. Attributes on the two halves are merged in metadata, so an
+    // [InlineData] on the implementation half binds rows positionally to the
+    // definition half's parameters just the same.
+    private static bool OtherPartialHalfHasPositionalDataAttribute(
+        IMethodSymbol method)
+    {
+        var otherHalf
+            = method
+                .PartialImplementationPart
+                ?? method
+                    .PartialDefinitionPart;
+
+        if (otherHalf is null)
+        {
+            return false;
+        }
+
+        return otherHalf
+            .DeclaringSyntaxReferences
+            .Select(syntaxReference => syntaxReference.GetSyntax())
+            .Any(
+                HasPositionalDataAttribute);
     }
 
     // True when the declaration carries any data-driven-test attribute. Matches by
@@ -595,31 +606,6 @@ internal sealed class ReorderPlanner
         return name;
     }
 
-    // True when the other half of a partial method carries a data-driven-test
-    // attribute. Attributes on the two halves are merged in metadata, so an
-    // [InlineData] on the implementation half binds rows positionally to the
-    // definition half's parameters just the same.
-    private static bool OtherPartialHalfHasPositionalDataAttribute(
-        IMethodSymbol method)
-    {
-        var otherHalf
-            = method
-                .PartialImplementationPart
-                ?? method
-                    .PartialDefinitionPart;
-
-        if (otherHalf is null)
-        {
-            return false;
-        }
-
-        return otherHalf
-            .DeclaringSyntaxReferences
-            .Select(syntaxReference => syntaxReference.GetSyntax())
-            .Any(
-                HasPositionalDataAttribute);
-    }
-
     // True when the method could be an override or interface implementation of a
     // member csf cannot see — its declaring type has an unresolved base type or
     // interface (a type from an unreferenced assembly). Constructors and local
@@ -634,26 +620,6 @@ internal sealed class ReorderPlanner
                 .InheritanceIsResolved(
                     method.ContainingType);
 
-    // True when #300 diagnosis is on and this symbol's own or containing type's name
-    // matches any filter substring. Ordinal, case-sensitive.
-    private static bool DiagMatches(
-        ISymbol? symbol)
-        => symbol is not null
-            && (DiagMatchesText(
-                symbol.Name)
-                || symbol
-                    .ContainingType is { } containingType
-                    && DiagMatchesText(
-                        containingType.Name));
-
-    private void Diag(
-        string message)
-        => Console
-            .Error
-            .WriteLine(
-                $"[reorder-diag] {_compilation
-                    .AssemblyName}: {message}");
-
     // True when the method is syntactically marked `override` but Roslyn cannot
     // bind its base — OverriddenMethod is null. This happens when a duplicate-
     // assembly-name conflict (e.g. a netstandard facade colliding with the
@@ -664,28 +630,6 @@ internal sealed class ReorderPlanner
             .IsOverride
             && method
                 .OverriddenMethod is null;
-
-    // Blocks every family a fused method links, so no linked family reorders
-    // half-consistently. `_blocked` drops the families this compilation owns; the
-    // unrewritable-reference keys carry the block to whichever other compilation
-    // owns a linked root (the fusion is only visible from the implementing
-    // class's compilation).
-    private void BlockFusedFamilies(
-        IReadOnlyList<ISymbol> linkedFamilyRoots)
-    {
-        foreach (var familyRoot in linkedFamilyRoots)
-        {
-            _blocked
-                .Add(
-                    familyRoot.OriginalDefinition);
-
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    FamilyKey
-                        .Of(
-                            familyRoot));
-        }
-    }
 
     // True when applying `permutation` to `method`'s parameters would produce a
     // signature that matches another overload of the same name on the same
@@ -831,72 +775,6 @@ internal sealed class ReorderPlanner
         }
 
         return true;
-    }
-
-    // Type identity for cross-overload signature comparison. Two distinct
-    // generic methods declare DIFFERENT type-parameter symbols, so a
-    // symbol-identity comparison treats `M<T>(T)` and a sibling `M<T>(T)` as
-    // unrelated — exactly the CS0111 / CS0121 shapes these guards exist to
-    // block (#252). The compiler compares such signatures by type-parameter
-    // POSITION; mirror that here: method type parameters are identical iff
-    // their ordinals agree, recursing through constructed generics and arrays
-    // so `List<T>` and `T[]` positions match too. Cross-arity ordinal matches
-    // over-approximate identity, which can only over-block — never corrupt.
-    private static bool TypesIdenticalUnderTypeParameterPositions(
-        ITypeSymbol first,
-        ITypeSymbol second)
-    {
-        if (first is ITypeParameterSymbol
-            {
-                TypeParameterKind: TypeParameterKind.Method
-            } firstTypeParameter
-            && second is ITypeParameterSymbol
-            {
-                TypeParameterKind: TypeParameterKind.Method
-            } secondTypeParameter)
-        {
-            return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
-        }
-
-        if (first is INamedTypeSymbol { IsGenericType: true } firstNamed
-            && second is INamedTypeSymbol { IsGenericType: true } secondNamed)
-        {
-            return SymbolEqualityComparer
-                .Default
-                .Equals(
-                    firstNamed.OriginalDefinition,
-                    secondNamed.OriginalDefinition)
-                && firstNamed
-                    .TypeArguments
-                    .Length
-                    == secondNamed
-                        .TypeArguments
-                        .Length
-                && firstNamed
-                    .TypeArguments
-                    .Zip(
-                        secondNamed.TypeArguments)
-                    .All(
-                        pair =>
-                            TypesIdenticalUnderTypeParameterPositions(
-                                pair.First,
-                                pair.Second));
-        }
-
-        if (first is IArrayTypeSymbol firstArray
-            && second is IArrayTypeSymbol secondArray)
-        {
-            return firstArray.Rank == secondArray.Rank
-                && TypesIdenticalUnderTypeParameterPositions(
-                    firstArray.ElementType,
-                    secondArray.ElementType);
-        }
-
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                first,
-                second);
     }
 
     // Detects subtle ambiguities the same-type-exactly check misses: an
@@ -1063,6 +941,30 @@ internal sealed class ReorderPlanner
                 a);
     }
 
+    // True when `candidate` is strictly more specific than `baseline` for the
+    // purposes of C# better-conversion: `candidate` is a proper subtype
+    // (subclass or interface implementation) of `baseline`, OR `baseline` is
+    // `object` and `candidate` isn't.
+    private static bool IsStrictlyMoreSpecific(
+        ITypeSymbol baseline,
+        ITypeSymbol candidate)
+    {
+        if (TypesIdenticalUnderTypeParameterPositions(candidate, baseline))
+        {
+            return false;
+        }
+
+        if (baseline.SpecialType == SpecialType.System_Object
+            && candidate.SpecialType != SpecialType.System_Object)
+        {
+            return true;
+        }
+
+        return IsBaseOrInterfaceOf(
+            candidate,
+            baseline);
+    }
+
     // True when `parent` appears anywhere in `child`'s base-class chain or
     // implemented-interface set — the directional half of the symmetric
     // shared-type check.
@@ -1093,30 +995,6 @@ internal sealed class ReorderPlanner
         }
 
         return false;
-    }
-
-    // True when `candidate` is strictly more specific than `baseline` for the
-    // purposes of C# better-conversion: `candidate` is a proper subtype
-    // (subclass or interface implementation) of `baseline`, OR `baseline` is
-    // `object` and `candidate` isn't.
-    private static bool IsStrictlyMoreSpecific(
-        ITypeSymbol baseline,
-        ITypeSymbol candidate)
-    {
-        if (TypesIdenticalUnderTypeParameterPositions(candidate, baseline))
-        {
-            return false;
-        }
-
-        if (baseline.SpecialType == SpecialType.System_Object
-            && candidate.SpecialType != SpecialType.System_Object)
-        {
-            return true;
-        }
-
-        return IsBaseOrInterfaceOf(
-            candidate,
-            baseline);
     }
 
     // Detects the OVERLOADED-with-optionals ambiguity the type-only checks miss:
@@ -1286,6 +1164,72 @@ internal sealed class ReorderPlanner
         return true;
     }
 
+    // Type identity for cross-overload signature comparison. Two distinct
+    // generic methods declare DIFFERENT type-parameter symbols, so a
+    // symbol-identity comparison treats `M<T>(T)` and a sibling `M<T>(T)` as
+    // unrelated — exactly the CS0111 / CS0121 shapes these guards exist to
+    // block (#252). The compiler compares such signatures by type-parameter
+    // POSITION; mirror that here: method type parameters are identical iff
+    // their ordinals agree, recursing through constructed generics and arrays
+    // so `List<T>` and `T[]` positions match too. Cross-arity ordinal matches
+    // over-approximate identity, which can only over-block — never corrupt.
+    private static bool TypesIdenticalUnderTypeParameterPositions(
+        ITypeSymbol first,
+        ITypeSymbol second)
+    {
+        if (first is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method
+            } firstTypeParameter
+            && second is ITypeParameterSymbol
+            {
+                TypeParameterKind: TypeParameterKind.Method
+            } secondTypeParameter)
+        {
+            return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
+        }
+
+        if (first is INamedTypeSymbol { IsGenericType: true } firstNamed
+            && second is INamedTypeSymbol { IsGenericType: true } secondNamed)
+        {
+            return SymbolEqualityComparer
+                .Default
+                .Equals(
+                    firstNamed.OriginalDefinition,
+                    secondNamed.OriginalDefinition)
+                && firstNamed
+                    .TypeArguments
+                    .Length
+                    == secondNamed
+                        .TypeArguments
+                        .Length
+                && firstNamed
+                    .TypeArguments
+                    .Zip(
+                        secondNamed.TypeArguments)
+                    .All(
+                        pair =>
+                            TypesIdenticalUnderTypeParameterPositions(
+                                pair.First,
+                                pair.Second));
+        }
+
+        if (first is IArrayTypeSymbol firstArray
+            && second is IArrayTypeSymbol secondArray)
+        {
+            return firstArray.Rank == secondArray.Rank
+                && TypesIdenticalUnderTypeParameterPositions(
+                    firstArray.ElementType,
+                    secondArray.ElementType);
+        }
+
+        return SymbolEqualityComparer
+            .Default
+            .Equals(
+                first,
+                second);
+    }
+
     private void ConsiderIndexer(
         IndexerDeclarationSyntax indexer,
         SemanticModel model)
@@ -1396,6 +1340,42 @@ internal sealed class ReorderPlanner
                 .IndexerFamilyRootOf(
                     indexerSymbol)
                 .OriginalDefinition;
+    }
+
+    private static bool HasInteropAttribute(
+        HashSet<string> names,
+        ISymbol symbol)
+        => symbol
+            .GetAttributes()
+            .Any(
+                attributeData =>
+                    attributeData
+                        .AttributeClass
+                        ?.Name is { } name
+                    && names
+                        .Contains(
+                            name));
+
+    // Blocks every family a fused method links, so no linked family reorders
+    // half-consistently. `_blocked` drops the families this compilation owns; the
+    // unrewritable-reference keys carry the block to whichever other compilation
+    // owns a linked root (the fusion is only visible from the implementing
+    // class's compilation).
+    private void BlockFusedFamilies(
+        IReadOnlyList<ISymbol> linkedFamilyRoots)
+    {
+        foreach (var familyRoot in linkedFamilyRoots)
+        {
+            _blocked
+                .Add(
+                    familyRoot.OriginalDefinition);
+
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey
+                        .Of(
+                            familyRoot));
+        }
     }
 
     // --- Phase 2 (workspace step 2): safety gate + plan finalisation -------------------
@@ -1879,40 +1859,6 @@ internal sealed class ReorderPlanner
         }
     }
 
-    // True when this `new …(…)` could construct a candidate constructor's type. A
-    // target-typed `new(…)` names no type syntactically, so it can never be ruled out —
-    // it is always inspected. A `using`-alias creation (`new Alias(…)` where the type's
-    // own name differs) compares the alias's simple name, not the underlying type's, so it
-    // is skipped — but that only diverges for an UNRESOLVABLE creation (a resolved one
-    // never blocks; the gate returns early on a bound constructor), i.e. code that already
-    // fails to compile and that the rewriter likewise leaves untouched. So no compiling
-    // call site is ever wrongly left unblocked.
-    private bool CouldNameCandidateConstructor(
-        BaseObjectCreationExpressionSyntax objectCreation)
-        => objectCreation is not ObjectCreationExpressionSyntax explicitCreation
-            || TypeSimpleName(
-                explicitCreation.Type) is not { } typeSimpleName
-            || _candidateNames
-                .MatchesConstructedTypeName(
-                    typeSimpleName);
-
-    // The trailing simple name of a type reference — `T` / `T<X>` from `T`, `N.T`, `N.T<X>`,
-    // `global::N.T`. Null for an unusual type shape, which the caller treats as "inspect".
-    private static string? TypeSimpleName(
-        TypeSyntax type)
-        => type switch
-        {
-            SimpleNameSyntax simpleName =>
-                simpleName
-                    .Identifier
-                    .ValueText,
-            QualifiedNameSyntax qualifiedName => TypeSimpleName(
-                qualifiedName.Right),
-            AliasQualifiedNameSyntax aliasQualifiedName => TypeSimpleName(
-                aliasQualifiedName.Name),
-            _ => null,
-        };
-
     private void InspectObjectCreation(
         SemanticModel model,
         BaseObjectCreationExpressionSyntax objectCreation)
@@ -1939,311 +1885,6 @@ internal sealed class ReorderPlanner
             model,
             objectCreation);
     }
-
-    // --- Phase 2: positional-accessor veto (#285) ---------------------------------------
-    // A cleanly-resolved candidate call site — invocation, object creation, or element
-    // access — is rewritable and stays in the plan, UNLESS a positional CallInfo
-    // accessor nearby binds its slot ORDER (#285), which vetoes the candidate. The one
-    // decision shared by all three resolved call-site kinds; `resolvedSymbol` is the
-    // bound target (a method, a constructor, or an indexer property).
-    private void ApprovedUnlessPositionalAccessorNearby(
-        SyntaxNode callSite,
-        ISymbol resolvedSymbol)
-    {
-        if (!HasPositionalAccessorNearby(
-            callSite))
-        {
-            return;
-        }
-
-        BlockIfCandidate(
-            resolvedSymbol);
-    }
-
-    // True when the statement around `callSite` contains a positional-accessor
-    // invocation (`x.ArgAt<T>(0)`-shaped) on a callback parameter. The scan is purely
-    // SYNTACTIC and scoped to one statement, so a rewritable candidate call site
-    // pays only a small tree walk on top of the resolution it already did — the
-    // #270 name pre-filter guarantees only candidate-naming call sites get here.
-    private static bool HasPositionalAccessorNearby(
-        SyntaxNode callSite)
-        => PositionalAccessorScopeOf(
-            callSite)
-            .DescendantNodes()
-            .Any(
-                IsPositionalAccessorOnCallbackParameter);
-
-    // The subtree the veto scans: the statement (or initializer / expression-body
-    // clause, for a call site outside any statement) enclosing the OUTERMOST
-    // anonymous function around the call site. Walking past every enclosing lambda
-    // covers three hazard shapes with one rule: the accessor in the call's own
-    // argument list, the accessor in another statement of the same callback lambda,
-    // and the accessor in a sibling lambda of the mock-setup expression the call is
-    // chained into (`mock.M(…).Returns(x => …ArgAt…)` — only `mock.M(…)` names the
-    // candidate). Two shapes are KNOWN RESIDUALS the one-statement syntactic scope
-    // cannot reach without dataflow / interprocedural analysis (#285 round 2): a
-    // split-statement setup (`var s = mock.M(a, b); s.Returns(ci => ci.ArgAt…);`) and
-    // a helper-wrapped accessor (`Returns(ci => Helper(ci))` where `Helper` does the
-    // positional read). Both are accepted; see the issue thread.
-    private static SyntaxNode PositionalAccessorScopeOf(
-        SyntaxNode callSite)
-    {
-        var origin
-            = OutermostCallbackOrigin(
-                callSite);
-
-        if (origin
-                .FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
-        {
-            return enclosingStatement;
-        }
-
-        if (origin
-                .FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
-        {
-            return arrowExpressionClause;
-        }
-
-        if (origin
-                .FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
-        {
-            return equalsValueClause;
-        }
-
-        return origin;
-    }
-
-    // The call site itself, or the OUTERMOST anonymous function enclosing it — the
-    // point from which the veto widens to a whole statement, so a callback body's
-    // accessor is scanned alongside the setup call it is chained onto.
-    private static SyntaxNode OutermostCallbackOrigin(
-        SyntaxNode callSite)
-        => callSite
-            .Ancestors()
-            .OfType<AnonymousFunctionExpressionSyntax>()
-            .LastOrDefault()
-            ?? callSite;
-
-    private void BlockIfCandidate(
-        ISymbol? symbol,
-        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
-    {
-        if (ReorderTargetOf(
-                symbol) is not { } reorderTarget)
-        {
-            return;
-        }
-
-        if (DiagMatches(reorderTarget))
-        {
-            Diag(
-                $"unrewritable-reference key for {reorderTarget
-                    .Name} via {caller}; locally-blocked={_candidates
-                    .ContainsKey(
-                        reorderTarget)}");
-        }
-
-        // Always record the family key of the unrewritable reference; the
-        // intersection builder uses it for cross-(project, TFM) gating against
-        // candidates this compilation does not own.
-        _unrewritableReferenceFamilyKeys
-            .Add(
-                FamilyKey
-                    .Of(
-                        reorderTarget));
-
-        if (_candidates.ContainsKey(reorderTarget))
-        {
-            // Block the whole signature family, not just this member.
-            _blocked
-                .Add(
-                    _familyRootOf[reorderTarget]);
-        }
-    }
-
-    // The reorder-plan key for a referenced symbol, or null when the symbol is not a
-    // reorderable member kind. A method keys on its own original definition (an indexer
-    // ACCESSOR method keys on the owning indexer); an indexer referenced directly via
-    // element access is already that owning property.
-    private static ISymbol? ReorderTargetOf(
-        ISymbol? symbol)
-        => symbol switch
-        {
-            IMethodSymbol method => ReorderTargetOf(
-                method),
-            IPropertySymbol
-            {
-                IsIndexer: true
-            } indexer =>
-                indexer
-                    .OriginalDefinition,
-            _ => null,
-        };
-
-    // The reorder plan is keyed on a method's own original definition; an indexer's
-    // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
-    // extension method back to its declared form, and an extension-block implementation
-    // maps back to the member it implements.
-    private static ISymbol ReorderTargetOf(
-        IMethodSymbol method)
-    {
-        var iMethodSymbol
-            = method
-                .ReducedFrom
-                ?? ExtensionImplementation
-                    .DeclaredMemberOf(
-                        method)
-                ?? method;
-
-        if (iMethodSymbol
-                .AssociatedSymbol is IPropertySymbol indexerProperty)
-        {
-            return indexerProperty
-                .OriginalDefinition;
-        }
-
-        return iMethodSymbol
-            .OriginalDefinition;
-    }
-
-    private void BlockIfNamesCandidate(
-        SemanticModel model,
-        SyntaxNode reference)
-    {
-        var symbolInfo
-            = model
-                .GetSymbolInfo(
-                    reference);
-
-        // Confirm a TOTALLY empty answer before trusting it (#300, mirror direction of
-        // InspectInvocation's retry): this path blocks based on what the reference
-        // names, so an empty answer blocks NOTHING — a transient concurrent-bind
-        // failure here would SKIP a block, the unsafe direction. Re-bind on fresh
-        // models; a genuinely unbindable reference stays empty and still blocks
-        // nothing, exactly as before.
-        for (
-            var retry = 0;
-            symbolInfo
-                .Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
-        {
-            model
-                = _compilation
-                    .GetSemanticModel(
-                        reference.SyntaxTree);
-
-            symbolInfo
-                = model
-                    .GetSymbolInfo(
-                        reference);
-        }
-
-        BlockIfCandidate(
-            symbolInfo.Symbol);
-
-        foreach (ISymbol candidate in symbolInfo
-                .CandidateSymbols)
-        {
-            BlockIfCandidate(
-                candidate);
-        }
-
-        if (!(symbolInfo.Symbol is null
-            && symbolInfo
-                .CandidateSymbols
-                .IsEmpty))
-        {
-            return;
-        }
-
-        // NAME-LEVEL block (#307): a reference that NAMES a candidate but
-        // binds to a totally empty answer cannot block by symbol — in a
-        // compilation with missing metadata references (the id preview ran
-        // before its NuGet restore) every call to a candidate resolved to
-        // nothing, blocked nothing, and the declaration reordered while the
-        // callers stayed: 101 compile errors. An empty answer on a matching
-        // name now blocks every family that name could reach. Correctness
-        // over coverage — a genuinely-broken call site costs at most a
-        // skipped reorder.
-        BlockAllFamiliesNamedBy(
-            reference);
-    }
-
-    private void BlockAllFamiliesNamedBy(
-        SyntaxNode reference)
-    {
-        var simpleName
-            = reference switch
-            {
-                ExpressionSyntax expression
-                    when CalleeSimpleName(expression) is { } calleeName =>
-                        calleeName,
-                ObjectCreationExpressionSyntax explicitCreation =>
-                    TypeSimpleName(
-                        explicitCreation.Type),
-                _ => null,
-            };
-
-        if (simpleName is null)
-        {
-            // A nameless shape (target-typed new). Block EVERY constructor
-            // family — the reference could construct any of them.
-            foreach (var familyKey in _candidateNames
-                    .AllConstructorFamilyKeys)
-            {
-                _unrewritableReferenceFamilyKeys
-                    .Add(
-                        familyKey);
-            }
-
-            return;
-        }
-
-        foreach (var familyKey in _candidateNames
-                .FamilyKeysForMethodName(
-                    simpleName))
-        {
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    familyKey);
-        }
-
-        foreach (var familyKey in _candidateNames
-                .FamilyKeysForConstructedTypeName(
-                    simpleName))
-        {
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    familyKey);
-        }
-    }
-
-    // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
-    // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
-    private static string? CalleeSimpleName(
-        ExpressionSyntax callee)
-        => callee switch
-        {
-            SimpleNameSyntax simpleName =>
-                simpleName
-                    .Identifier
-                    .ValueText,
-            MemberAccessExpressionSyntax memberAccess =>
-                memberAccess
-                    .Name
-                    .Identifier
-                    .ValueText,
-            MemberBindingExpressionSyntax memberBinding =>
-                memberBinding
-                    .Name
-                    .Identifier
-                    .ValueText,
-            _ => null,
-        };
 
     // A `mock[a, b]` element access binding a MULTI-PARAMETER indexer is a rewritable
     // call site — exactly like a resolved invocation or object creation — UNLESS a
@@ -2512,6 +2153,416 @@ internal sealed class ReorderPlanner
             method);
     }
 
+    private void BlockIfNamesCandidate(
+        SemanticModel model,
+        SyntaxNode reference)
+    {
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    reference);
+
+        // Confirm a TOTALLY empty answer before trusting it (#300, mirror direction of
+        // InspectInvocation's retry): this path blocks based on what the reference
+        // names, so an empty answer blocks NOTHING — a transient concurrent-bind
+        // failure here would SKIP a block, the unsafe direction. Re-bind on fresh
+        // models; a genuinely unbindable reference stays empty and still blocks
+        // nothing, exactly as before.
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        reference.SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        reference);
+        }
+
+        BlockIfCandidate(
+            symbolInfo.Symbol);
+
+        foreach (ISymbol candidate in symbolInfo
+                .CandidateSymbols)
+        {
+            BlockIfCandidate(
+                candidate);
+        }
+
+        if (!(symbolInfo.Symbol is null
+            && symbolInfo
+                .CandidateSymbols
+                .IsEmpty))
+        {
+            return;
+        }
+
+        // NAME-LEVEL block (#307): a reference that NAMES a candidate but
+        // binds to a totally empty answer cannot block by symbol — in a
+        // compilation with missing metadata references (the id preview ran
+        // before its NuGet restore) every call to a candidate resolved to
+        // nothing, blocked nothing, and the declaration reordered while the
+        // callers stayed: 101 compile errors. An empty answer on a matching
+        // name now blocks every family that name could reach. Correctness
+        // over coverage — a genuinely-broken call site costs at most a
+        // skipped reorder.
+        BlockAllFamiliesNamedBy(
+            reference);
+    }
+
+    private void BlockAllFamiliesNamedBy(
+        SyntaxNode reference)
+    {
+        var simpleName
+            = reference switch
+            {
+                ExpressionSyntax expression
+                    when CalleeSimpleName(expression) is { } calleeName =>
+                        calleeName,
+                ObjectCreationExpressionSyntax explicitCreation =>
+                    TypeSimpleName(
+                        explicitCreation.Type),
+                _ => null,
+            };
+
+        if (simpleName is null)
+        {
+            // A nameless shape (target-typed new). Block EVERY constructor
+            // family — the reference could construct any of them.
+            foreach (var familyKey in _candidateNames
+                    .AllConstructorFamilyKeys)
+            {
+                _unrewritableReferenceFamilyKeys
+                    .Add(
+                        familyKey);
+            }
+
+            return;
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForMethodName(
+                    simpleName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForConstructedTypeName(
+                    simpleName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+    }
+
+    // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
+    // `x.Foo(…)`, `x?.Foo(…)`. Null for a callee that is not a (member-)named expression.
+    private static string? CalleeSimpleName(
+        ExpressionSyntax callee)
+        => callee switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax memberAccess =>
+                memberAccess
+                    .Name
+                    .Identifier
+                    .ValueText,
+            MemberBindingExpressionSyntax memberBinding =>
+                memberBinding
+                    .Name
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
+
+    // --- Phase 2: positional-accessor veto (#285) ---------------------------------------
+    // A cleanly-resolved candidate call site — invocation, object creation, or element
+    // access — is rewritable and stays in the plan, UNLESS a positional CallInfo
+    // accessor nearby binds its slot ORDER (#285), which vetoes the candidate. The one
+    // decision shared by all three resolved call-site kinds; `resolvedSymbol` is the
+    // bound target (a method, a constructor, or an indexer property).
+    private void ApprovedUnlessPositionalAccessorNearby(
+        SyntaxNode callSite,
+        ISymbol resolvedSymbol)
+    {
+        if (!HasPositionalAccessorNearby(
+            callSite))
+        {
+            return;
+        }
+
+        BlockIfCandidate(
+            resolvedSymbol);
+    }
+
+    // True when the statement around `callSite` contains a positional-accessor
+    // invocation (`x.ArgAt<T>(0)`-shaped) on a callback parameter. The scan is purely
+    // SYNTACTIC and scoped to one statement, so a rewritable candidate call site
+    // pays only a small tree walk on top of the resolution it already did — the
+    // #270 name pre-filter guarantees only candidate-naming call sites get here.
+    private static bool HasPositionalAccessorNearby(
+        SyntaxNode callSite)
+        => PositionalAccessorScopeOf(
+            callSite)
+            .DescendantNodes()
+            .Any(
+                IsPositionalAccessorOnCallbackParameter);
+
+    // The subtree the veto scans: the statement (or initializer / expression-body
+    // clause, for a call site outside any statement) enclosing the OUTERMOST
+    // anonymous function around the call site. Walking past every enclosing lambda
+    // covers three hazard shapes with one rule: the accessor in the call's own
+    // argument list, the accessor in another statement of the same callback lambda,
+    // and the accessor in a sibling lambda of the mock-setup expression the call is
+    // chained into (`mock.M(…).Returns(x => …ArgAt…)` — only `mock.M(…)` names the
+    // candidate). Two shapes are KNOWN RESIDUALS the one-statement syntactic scope
+    // cannot reach without dataflow / interprocedural analysis (#285 round 2): a
+    // split-statement setup (`var s = mock.M(a, b); s.Returns(ci => ci.ArgAt…);`) and
+    // a helper-wrapped accessor (`Returns(ci => Helper(ci))` where `Helper` does the
+    // positional read). Both are accepted; see the issue thread.
+    private static SyntaxNode PositionalAccessorScopeOf(
+        SyntaxNode callSite)
+    {
+        var origin
+            = OutermostCallbackOrigin(
+                callSite);
+
+        if (origin
+                .FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
+        {
+            return enclosingStatement;
+        }
+
+        if (origin
+                .FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
+        {
+            return arrowExpressionClause;
+        }
+
+        if (origin
+                .FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
+        {
+            return equalsValueClause;
+        }
+
+        return origin;
+    }
+
+    // The call site itself, or the OUTERMOST anonymous function enclosing it — the
+    // point from which the veto widens to a whole statement, so a callback body's
+    // accessor is scanned alongside the setup call it is chained onto.
+    private static SyntaxNode OutermostCallbackOrigin(
+        SyntaxNode callSite)
+        => callSite
+            .Ancestors()
+            .OfType<AnonymousFunctionExpressionSyntax>()
+            .LastOrDefault()
+            ?? callSite;
+
+    // True for a positional-index READ of a mocked call's arguments off a callback
+    // parameter: either an invocation of a positional-accessor METHOD
+    // (`x.ArgAt<int>(0)`, FakeItEasy's `call.GetArgument<int>(0)`) or an ELEMENT
+    // ACCESS on that parameter — directly, or one hop off it (`ci[0]`,
+    // `mock[a, b]`, `call.Arguments[0]`, `ci.Args()[0]`) — the shape NSubstitute
+    // and FakeItEasy use to expose positional CallInfo reads as an indexer rather
+    // than a named method (#285 round 3).
+    private static bool IsPositionalAccessorOnCallbackParameter(
+        SyntaxNode node)
+        => node switch
+        {
+            InvocationExpressionSyntax invocation =>
+                IsPositionalAccessorInvocation(
+                    invocation),
+            ElementAccessExpressionSyntax elementAccess =>
+                IsPositionalElementAccess(
+                    elementAccess),
+            _ => false,
+        };
+
+    // NSubstitute's `x.ArgAt<int>(0)` / FakeItEasy's `call.GetArgument<int>(0)` shape.
+    private static bool IsPositionalAccessorInvocation(
+        InvocationExpressionSyntax invocation)
+    {
+        if (invocation
+                .Expression is not MemberAccessExpressionSyntax memberAccess)
+        {
+            return false;
+        }
+
+        if (!PositionalAccessorNames
+            .Contains(
+                memberAccess
+                    .Name
+                    .Identifier
+                    .ValueText))
+        {
+            return false;
+        }
+
+        return IsCallbackParameterReceiver(
+            memberAccess.Expression);
+    }
+
+    // An element access on a callback parameter directly (`ci[0]`, `mock[a, b]`),
+    // or ONE HOP off it through a member access or a parameterless invocation
+    // (`call.Arguments[0]`, `ci.Args()[0]`) — the two shapes NSubstitute and
+    // FakeItEasy use (#285 round 3). Kept syntactic and bounded to one hop — no
+    // unbounded chain walking — so a further-wrapped shape
+    // (`ci.Args().ToArray()[0]`) is an accepted residual; see #285. Same class:
+    // FakeItEasy's `call.Arguments.Get<T>(0)` — a method named Get, two receiver
+    // hops off the callback param — is deliberately NOT vetoed (adding "Get" to
+    // PositionalAccessorNames would over-block any `x.Get(0)`); and LINQ's
+    // `.ElementAt(i)` on an args collection (`ci.Args().ElementAt(0)`) is a
+    // further method call past the one-hop bound, not a plain element access.
+    private static bool IsPositionalElementAccess(
+        ElementAccessExpressionSyntax elementAccess)
+    {
+        var receiver
+            = PositionalAccessorReceiver(
+                elementAccess.Expression);
+
+        if (IsCallbackParameterReceiver(receiver))
+        {
+            return true;
+        }
+
+        return OneHopReceiver(
+            receiver) is { } oneHopReceiver
+            && IsCallbackParameterReceiver(
+                oneHopReceiver);
+    }
+
+    // True when the receiver — after unwrapping trivial parenthesization/casts — is
+    // a bare identifier naming a parameter declared by any enclosing callback
+    // container. NOT matched: a conditional-access receiver (`ci?.ArgAt…`,
+    // `ci?[0]`) parses as a MemberBindingExpression / ElementBindingExpression
+    // under a ConditionalAccessExpression rather than the shapes handled here —
+    // an accepted residual, vanishingly rare on a CallInfo.
+    private static bool IsCallbackParameterReceiver(
+        ExpressionSyntax receiver)
+        => receiver is IdentifierNameSyntax identifier
+            && NamesAnEnclosingCallbackParameter(
+                identifier);
+
+    // True when the identifier matches a parameter declared by any enclosing callback
+    // container — an anonymous function, a named method, or a local function. The
+    // syntactic stand-in for "this is the callback's CallInfo parameter" (the veto
+    // never binds symbols; it must stay cheap and must fire on the SHAPE, not on the
+    // real mocking-library types).
+    private static bool NamesAnEnclosingCallbackParameter(
+        IdentifierNameSyntax identifier)
+    {
+        var name
+            = identifier
+                .Identifier
+                .ValueText;
+
+        return identifier
+            .Ancestors()
+            .Any(ancestor => DeclaresParameterNamed(name, ancestor));
+    }
+
+    // True when a callback container — an anonymous function, a named method, or a
+    // local function — declares a parameter with this name. The three shapes a
+    // forwarding callback can take; a named method or local function passed as the
+    // callback (`Returns(Forward)`) reads the CallInfo off an ordinary method
+    // parameter, so those must count too (#285 round 2, escape 2).
+    private static bool DeclaresParameterNamed(
+        string name,
+        SyntaxNode node)
+        => node switch
+        {
+            AnonymousFunctionExpressionSyntax anonymousFunction =>
+                DeclaresParameterNamed(
+                    anonymousFunction,
+                    name),
+            BaseMethodDeclarationSyntax baseMethodDeclaration =>
+                DeclaresParameterNamed(
+                    name,
+                    baseMethodDeclaration.ParameterList),
+            LocalFunctionStatementSyntax localFunction =>
+                DeclaresParameterNamed(
+                    name,
+                    localFunction.ParameterList),
+            _ => false,
+        };
+
+    private static bool DeclaresParameterNamed(
+        AnonymousFunctionExpressionSyntax anonymousFunction,
+        string name)
+        => anonymousFunction switch
+        {
+            SimpleLambdaExpressionSyntax simpleLambda =>
+                simpleLambda.Parameter.Identifier.ValueText == name,
+            ParenthesizedLambdaExpressionSyntax parenthesizedLambda =>
+                DeclaresParameterNamed(
+                    name,
+                    parenthesizedLambda.ParameterList),
+            AnonymousMethodExpressionSyntax anonymousMethod =>
+                DeclaresParameterNamed(
+                    name,
+                    anonymousMethod.ParameterList),
+            _ => false,
+        };
+
+    private static bool DeclaresParameterNamed(
+        string name,
+        ParameterListSyntax? parameterList)
+        => parameterList
+            ?.Parameters
+            .Any(parameter => parameter.Identifier.ValueText == name)
+            ?? false;
+
+    // The receiver one member-access or parameterless-invocation hop back —
+    // `call` from `call.Arguments`, `ci` from `ci.Args()`. Null for any other
+    // shape (the one-hop bound #285 round 3 stops at).
+    private static ExpressionSyntax? OneHopReceiver(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            MemberAccessExpressionSyntax memberAccess =>
+                PositionalAccessorReceiver(
+                    memberAccess.Expression),
+            InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax memberAccess
+            } => PositionalAccessorReceiver(
+                memberAccess.Expression),
+            _ => null,
+        };
+
+    // The inner identifier of a positional-accessor receiver, unwrapping trivial
+    // parenthesization and casts (`(ci)`, `((CallInfo)ci)`). Returns the receiver
+    // itself for any other shape.
+    private static ExpressionSyntax PositionalAccessorReceiver(
+        ExpressionSyntax receiver)
+        => receiver switch
+        {
+            ParenthesizedExpressionSyntax parenthesized =>
+                PositionalAccessorReceiver(
+                    parenthesized.Expression),
+            CastExpressionSyntax cast => PositionalAccessorReceiver(
+                cast.Expression),
+            _ => receiver,
+        };
+
     // Blocks every candidate a skipped file declares or reaches: a method, constructor,
     // indexer or local function declared there (either half of a partial one); whatever
     // a name, object creation, constructor initializer, primary-constructor base call,
@@ -2660,6 +2711,40 @@ internal sealed class ReorderPlanner
         }
     }
 
+    // True when this `new …(…)` could construct a candidate constructor's type. A
+    // target-typed `new(…)` names no type syntactically, so it can never be ruled out —
+    // it is always inspected. A `using`-alias creation (`new Alias(…)` where the type's
+    // own name differs) compares the alias's simple name, not the underlying type's, so it
+    // is skipped — but that only diverges for an UNRESOLVABLE creation (a resolved one
+    // never blocks; the gate returns early on a bound constructor), i.e. code that already
+    // fails to compile and that the rewriter likewise leaves untouched. So no compiling
+    // call site is ever wrongly left unblocked.
+    private bool CouldNameCandidateConstructor(
+        BaseObjectCreationExpressionSyntax objectCreation)
+        => objectCreation is not ObjectCreationExpressionSyntax explicitCreation
+            || TypeSimpleName(
+                explicitCreation.Type) is not { } typeSimpleName
+            || _candidateNames
+                .MatchesConstructedTypeName(
+                    typeSimpleName);
+
+    // The trailing simple name of a type reference — `T` / `T<X>` from `T`, `N.T`, `N.T<X>`,
+    // `global::N.T`. Null for an unusual type shape, which the caller treats as "inspect".
+    private static string? TypeSimpleName(
+        TypeSyntax type)
+        => type switch
+        {
+            SimpleNameSyntax simpleName =>
+                simpleName
+                    .Identifier
+                    .ValueText,
+            QualifiedNameSyntax qualifiedName => TypeSimpleName(
+                qualifiedName.Right),
+            AliasQualifiedNameSyntax aliasQualifiedName => TypeSimpleName(
+                aliasQualifiedName.Name),
+            _ => null,
+        };
+
     // Blocks what `bind` answers and every candidate it lists. An empty answer is
     // confirmed on fresh models before it is believed (#300, unsafe direction: it would
     // skip a block), as at the gate's own binds.
@@ -2698,6 +2783,108 @@ internal sealed class ReorderPlanner
                 candidateSymbol);
         }
     }
+
+    private void BlockIfCandidate(
+        ISymbol? symbol,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    {
+        if (ReorderTargetOf(
+                symbol) is not { } reorderTarget)
+        {
+            return;
+        }
+
+        if (DiagMatches(reorderTarget))
+        {
+            Diag(
+                $"unrewritable-reference key for {reorderTarget
+                    .Name} via {caller}; locally-blocked={_candidates
+                    .ContainsKey(
+                        reorderTarget)}");
+        }
+
+        // Always record the family key of the unrewritable reference; the
+        // intersection builder uses it for cross-(project, TFM) gating against
+        // candidates this compilation does not own.
+        _unrewritableReferenceFamilyKeys
+            .Add(
+                FamilyKey
+                    .Of(
+                        reorderTarget));
+
+        if (_candidates.ContainsKey(reorderTarget))
+        {
+            // Block the whole signature family, not just this member.
+            _blocked
+                .Add(
+                    _familyRootOf[reorderTarget]);
+        }
+    }
+
+    // The reorder-plan key for a referenced symbol, or null when the symbol is not a
+    // reorderable member kind. A method keys on its own original definition (an indexer
+    // ACCESSOR method keys on the owning indexer); an indexer referenced directly via
+    // element access is already that owning property.
+    private static ISymbol? ReorderTargetOf(
+        ISymbol? symbol)
+        => symbol switch
+        {
+            IMethodSymbol method => ReorderTargetOf(
+                method),
+            IPropertySymbol
+            {
+                IsIndexer: true
+            } indexer =>
+                indexer
+                    .OriginalDefinition,
+            _ => null,
+        };
+
+    // The reorder plan is keyed on a method's own original definition; an indexer's
+    // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
+    // extension method back to its declared form, and an extension-block implementation
+    // maps back to the member it implements.
+    private static ISymbol ReorderTargetOf(
+        IMethodSymbol method)
+    {
+        var iMethodSymbol
+            = method
+                .ReducedFrom
+                ?? ExtensionImplementation
+                    .DeclaredMemberOf(
+                        method)
+                ?? method;
+
+        if (iMethodSymbol
+                .AssociatedSymbol is IPropertySymbol indexerProperty)
+        {
+            return indexerProperty
+                .OriginalDefinition;
+        }
+
+        return iMethodSymbol
+            .OriginalDefinition;
+    }
+
+    // True when #300 diagnosis is on and this symbol's own or containing type's name
+    // matches any filter substring. Ordinal, case-sensitive.
+    private static bool DiagMatches(
+        ISymbol? symbol)
+        => symbol is not null
+            && (DiagMatchesText(
+                symbol.Name)
+                || symbol
+                    .ContainingType is { } containingType
+                    && DiagMatchesText(
+                        containingType.Name));
+
+    private void Diag(
+        string message)
+        => Console
+            .Error
+            .WriteLine(
+                $"[reorder-diag] {_compilation
+                    .AssemblyName}: {message}");
 
     // True when a cref names its member with a parameter list (`M(string, int)`), the
     // shape the call-site rewriter permutes; a list-less one (`M`) survives any reorder.
@@ -2880,191 +3067,4 @@ internal sealed class ReorderPlanner
             }
         }
     }
-
-    private static bool DeclaresParameterNamed(
-        AnonymousFunctionExpressionSyntax anonymousFunction,
-        string name)
-        => anonymousFunction switch
-        {
-            SimpleLambdaExpressionSyntax simpleLambda =>
-                simpleLambda.Parameter.Identifier.ValueText == name,
-            ParenthesizedLambdaExpressionSyntax parenthesizedLambda =>
-                DeclaresParameterNamed(
-                    name,
-                    parenthesizedLambda.ParameterList),
-            AnonymousMethodExpressionSyntax anonymousMethod =>
-                DeclaresParameterNamed(
-                    name,
-                    anonymousMethod.ParameterList),
-            _ => false,
-        };
-
-    private static bool DeclaresParameterNamed(
-        string name,
-        ParameterListSyntax? parameterList)
-        => parameterList
-            ?.Parameters
-            .Any(parameter => parameter.Identifier.ValueText == name)
-            ?? false;
-
-    // True when a callback container — an anonymous function, a named method, or a
-    // local function — declares a parameter with this name. The three shapes a
-    // forwarding callback can take; a named method or local function passed as the
-    // callback (`Returns(Forward)`) reads the CallInfo off an ordinary method
-    // parameter, so those must count too (#285 round 2, escape 2).
-    private static bool DeclaresParameterNamed(
-        string name,
-        SyntaxNode node)
-        => node switch
-        {
-            AnonymousFunctionExpressionSyntax anonymousFunction =>
-                DeclaresParameterNamed(
-                    anonymousFunction,
-                    name),
-            BaseMethodDeclarationSyntax baseMethodDeclaration =>
-                DeclaresParameterNamed(
-                    name,
-                    baseMethodDeclaration.ParameterList),
-            LocalFunctionStatementSyntax localFunction =>
-                DeclaresParameterNamed(
-                    name,
-                    localFunction.ParameterList),
-            _ => false,
-        };
-
-    // True when the receiver — after unwrapping trivial parenthesization/casts — is
-    // a bare identifier naming a parameter declared by any enclosing callback
-    // container. NOT matched: a conditional-access receiver (`ci?.ArgAt…`,
-    // `ci?[0]`) parses as a MemberBindingExpression / ElementBindingExpression
-    // under a ConditionalAccessExpression rather than the shapes handled here —
-    // an accepted residual, vanishingly rare on a CallInfo.
-    private static bool IsCallbackParameterReceiver(
-        ExpressionSyntax receiver)
-        => receiver is IdentifierNameSyntax identifier
-            && NamesAnEnclosingCallbackParameter(
-                identifier);
-
-    // True when the identifier matches a parameter declared by any enclosing callback
-    // container — an anonymous function, a named method, or a local function. The
-    // syntactic stand-in for "this is the callback's CallInfo parameter" (the veto
-    // never binds symbols; it must stay cheap and must fire on the SHAPE, not on the
-    // real mocking-library types).
-    private static bool NamesAnEnclosingCallbackParameter(
-        IdentifierNameSyntax identifier)
-    {
-        var name
-            = identifier
-                .Identifier
-                .ValueText;
-
-        return identifier
-            .Ancestors()
-            .Any(ancestor => DeclaresParameterNamed(name, ancestor));
-    }
-
-    // NSubstitute's `x.ArgAt<int>(0)` / FakeItEasy's `call.GetArgument<int>(0)` shape.
-    private static bool IsPositionalAccessorInvocation(
-        InvocationExpressionSyntax invocation)
-    {
-        if (invocation
-                .Expression is not MemberAccessExpressionSyntax memberAccess)
-        {
-            return false;
-        }
-
-        if (!PositionalAccessorNames
-            .Contains(
-                memberAccess
-                    .Name
-                    .Identifier
-                    .ValueText))
-        {
-            return false;
-        }
-
-        return IsCallbackParameterReceiver(
-            memberAccess.Expression);
-    }
-
-    // True for a positional-index READ of a mocked call's arguments off a callback
-    // parameter: either an invocation of a positional-accessor METHOD
-    // (`x.ArgAt<int>(0)`, FakeItEasy's `call.GetArgument<int>(0)`) or an ELEMENT
-    // ACCESS on that parameter — directly, or one hop off it (`ci[0]`,
-    // `mock[a, b]`, `call.Arguments[0]`, `ci.Args()[0]`) — the shape NSubstitute
-    // and FakeItEasy use to expose positional CallInfo reads as an indexer rather
-    // than a named method (#285 round 3).
-    private static bool IsPositionalAccessorOnCallbackParameter(
-        SyntaxNode node)
-        => node switch
-        {
-            InvocationExpressionSyntax invocation =>
-                IsPositionalAccessorInvocation(
-                    invocation),
-            ElementAccessExpressionSyntax elementAccess =>
-                IsPositionalElementAccess(
-                    elementAccess),
-            _ => false,
-        };
-
-    // An element access on a callback parameter directly (`ci[0]`, `mock[a, b]`),
-    // or ONE HOP off it through a member access or a parameterless invocation
-    // (`call.Arguments[0]`, `ci.Args()[0]`) — the two shapes NSubstitute and
-    // FakeItEasy use (#285 round 3). Kept syntactic and bounded to one hop — no
-    // unbounded chain walking — so a further-wrapped shape
-    // (`ci.Args().ToArray()[0]`) is an accepted residual; see #285. Same class:
-    // FakeItEasy's `call.Arguments.Get<T>(0)` — a method named Get, two receiver
-    // hops off the callback param — is deliberately NOT vetoed (adding "Get" to
-    // PositionalAccessorNames would over-block any `x.Get(0)`); and LINQ's
-    // `.ElementAt(i)` on an args collection (`ci.Args().ElementAt(0)`) is a
-    // further method call past the one-hop bound, not a plain element access.
-    private static bool IsPositionalElementAccess(
-        ElementAccessExpressionSyntax elementAccess)
-    {
-        var receiver
-            = PositionalAccessorReceiver(
-                elementAccess.Expression);
-
-        if (IsCallbackParameterReceiver(receiver))
-        {
-            return true;
-        }
-
-        return OneHopReceiver(
-            receiver) is { } oneHopReceiver
-            && IsCallbackParameterReceiver(
-                oneHopReceiver);
-    }
-
-    // The inner identifier of a positional-accessor receiver, unwrapping trivial
-    // parenthesization and casts (`(ci)`, `((CallInfo)ci)`). Returns the receiver
-    // itself for any other shape.
-    private static ExpressionSyntax PositionalAccessorReceiver(
-        ExpressionSyntax receiver)
-        => receiver switch
-        {
-            ParenthesizedExpressionSyntax parenthesized =>
-                PositionalAccessorReceiver(
-                    parenthesized.Expression),
-            CastExpressionSyntax cast => PositionalAccessorReceiver(
-                cast.Expression),
-            _ => receiver,
-        };
-
-    // The receiver one member-access or parameterless-invocation hop back —
-    // `call` from `call.Arguments`, `ci` from `ci.Args()`. Null for any other
-    // shape (the one-hop bound #285 round 3 stops at).
-    private static ExpressionSyntax? OneHopReceiver(
-        ExpressionSyntax expression)
-        => expression switch
-        {
-            MemberAccessExpressionSyntax memberAccess =>
-                PositionalAccessorReceiver(
-                    memberAccess.Expression),
-            InvocationExpressionSyntax
-            {
-                Expression: MemberAccessExpressionSyntax memberAccess
-            } => PositionalAccessorReceiver(
-                memberAccess.Expression),
-            _ => null,
-        };
 }

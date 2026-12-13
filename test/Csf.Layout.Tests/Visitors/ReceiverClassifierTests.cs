@@ -47,55 +47,6 @@ public sealed class ReceiverClassifierTests
                     == chops,
                 because);
 
-    private static bool ReceiverChops(
-        string marked,
-        string otherFile = "")
-    {
-        var at
-            = marked
-                .IndexOf(
-                    '^');
-
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    marked
-                        .Remove(
-                            at,
-                            1));
-
-        var receiver
-            = syntaxTree.GetRoot().FindToken(at).Parent as IdentifierNameSyntax;
-
-        Assert
-            .True(
-                receiver is
-                {
-                    Parent: MemberAccessExpressionSyntax access
-                }
-                    && access.Expression == receiver,
-                "the marked name is a member access's receiver");
-
-        using var scope
-            = SemanticContext
-                .Enter(
-                    CSharpCompilation
-                        .Create(
-                            "probe",
-                            [
-                                syntaxTree,
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        otherFile),
-                            ])
-                        .GetSemanticModel(
-                            syntaxTree));
-
-        return ReceiverClassifier
-            .ReceiverChops(
-                receiver);
-    }
-
     // Elsewhere both meanings are open, and the model's answer, the variable, stands.
     [Theory]
     [InlineData(
@@ -248,4 +199,53 @@ public sealed class ReceiverClassifierTests
                 ReceiverChops(
                     "public class R { " + members + " }"),
                 because);
+
+    private static bool ReceiverChops(
+        string marked,
+        string otherFile = "")
+    {
+        var at
+            = marked
+                .IndexOf(
+                    '^');
+
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    marked
+                        .Remove(
+                            at,
+                            1));
+
+        var receiver
+            = syntaxTree.GetRoot().FindToken(at).Parent as IdentifierNameSyntax;
+
+        Assert
+            .True(
+                receiver is
+                {
+                    Parent: MemberAccessExpressionSyntax access
+                }
+                    && access.Expression == receiver,
+                "the marked name is a member access's receiver");
+
+        using var scope
+            = SemanticContext
+                .Enter(
+                    CSharpCompilation
+                        .Create(
+                            "probe",
+                            [
+                                syntaxTree,
+                                CSharpSyntaxTree
+                                    .ParseText(
+                                        otherFile),
+                            ])
+                        .GetSemanticModel(
+                            syntaxTree));
+
+        return ReceiverClassifier
+            .ReceiverChops(
+                receiver);
+    }
 }

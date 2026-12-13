@@ -111,26 +111,6 @@ public class FormatCacheTests
         }
     }
 
-    // A repo is just a directory with a `.git` entry — discovery only looks for
-    // that, it never invokes git.
-    private static string NewRepoDir()
-    {
-        var dir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    "csf-cache-repo-" + Guid.NewGuid().ToString("N"));
-
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        dir,
-                        ".git"));
-
-        return dir;
-    }
-
     [Fact]
     public void Clear_Deletes_The_Cache_Directory_Given_The_Repo_Root_Directory()
     {
@@ -556,6 +536,26 @@ public class FormatCacheTests
                     repo,
                     recursive: true);
         }
+    }
+
+    // A repo is just a directory with a `.git` entry — discovery only looks for
+    // that, it never invokes git.
+    private static string NewRepoDir()
+    {
+        var dir
+            = Path
+                .Combine(
+                    Path.GetTempPath(),
+                    "csf-cache-repo-" + Guid.NewGuid().ToString("N"));
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        dir,
+                        ".git"));
+
+        return dir;
     }
 
     [Fact]

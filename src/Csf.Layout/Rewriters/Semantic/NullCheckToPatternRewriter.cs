@@ -49,67 +49,67 @@ public sealed class NullCheckToPatternRewriter
             = notPatternAllowed;
     }
 
-    private static IsPatternExpressionSyntax BuildNullPattern(
-        BinaryExpressionSyntax binaryExpression)
+    public override SyntaxNode? VisitBinaryExpression(
+        BinaryExpressionSyntax node)
     {
-        var expressionSyntax
-            = IsNullLiteral(
-                binaryExpression.Left)
-                ? binaryExpression
-                    .Right
-                : binaryExpression
-                    .Left;
+        var binaryExpressionSyntax
+            = (BinaryExpressionSyntax)base
+                .VisitBinaryExpression(
+                    node)!;
 
-        var patternSyntax
-            = BuildPattern(
-                negated: binaryExpression
-                    .IsKind(
-                        SyntaxKind.NotEqualsExpression));
-
-        var syntaxToken
-            = Token(
-                SyntaxKind.IsKeyword)
-                .WithLeadingTrivia(
-                    Space)
-                .WithTrailingTrivia(
-                    Space);
-
-        return IsPatternExpression(
-            expressionSyntax.WithoutTrivia(),
-            syntaxToken,
-            patternSyntax)
-            .WithLeadingTrivia(
-                binaryExpression.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                binaryExpression.GetTrailingTrivia());
-    }
-
-    private static bool IsNullLiteral(
-        ExpressionSyntax expression)
-        => expression
-            .IsKind(
-                SyntaxKind.NullLiteralExpression);
-
-    private static PatternSyntax BuildPattern(
-        bool negated)
-    {
-        var constantPatternSyntax
-            = ConstantPattern(
-                LiteralExpression(
-                    SyntaxKind.NullLiteralExpression));
-
-        if (!negated)
+        if (!IsRewritableNullComparison(
+            node))
         {
-            return constantPatternSyntax;
+            return binaryExpressionSyntax;
         }
 
-        return UnaryPattern(
-            Token(
-                SyntaxKind.NotKeyword)
-                .WithTrailingTrivia(
-                    Space),
-            constantPatternSyntax);
+        // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
+        // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
+        // `x is null` (the constant pattern, C# 7) is always emitted.
+        if (node
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression)
+            && !_isNotPatternAllowed)
+        {
+            return binaryExpressionSyntax;
+        }
+
+        return BuildNullPattern(
+            binaryExpressionSyntax);
     }
+
+    private bool IsRewritableNullComparison(
+        BinaryExpressionSyntax binaryExpression)
+    {
+        if (!IsEqualityComparison(
+            binaryExpression))
+        {
+            return false;
+        }
+
+        if (!HasNullOperand(
+            binaryExpression))
+        {
+            return false;
+        }
+
+        if (IsInsideExpressionTree(binaryExpression))
+        {
+            return false;
+        }
+
+        return ResolvesToBuiltinOperator(
+            binaryExpression);
+    }
+
+    private static bool IsEqualityComparison(
+        BinaryExpressionSyntax binaryExpression)
+        => binaryExpression
+            .IsKind(
+                SyntaxKind.EqualsExpression)
+            || binaryExpression
+                .IsKind(
+                    SyntaxKind.NotEqualsExpression);
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
@@ -117,6 +117,28 @@ public sealed class NullCheckToPatternRewriter
             binaryExpression.Left)
             || IsNullLiteral(
                 binaryExpression.Right);
+
+    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
+    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
+    // `x is not null` would compile in a regular delegate but break inside an
+    // Expression tree — so the rewriter must skip such positions.
+    private bool IsInsideExpressionTree(
+        SyntaxNode node)
+    {
+        for (
+            SyntaxNode? syntaxNode = node;
+            syntaxNode is not null;
+            syntaxNode = syntaxNode.Parent)
+        {
+            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
+                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsConvertedToExpressionTree(
         LambdaExpressionSyntax lambda)
@@ -218,61 +240,6 @@ public sealed class NullCheckToPatternRewriter
         return false;
     }
 
-    private static bool IsEqualityComparison(
-        BinaryExpressionSyntax binaryExpression)
-        => binaryExpression
-            .IsKind(
-                SyntaxKind.EqualsExpression)
-            || binaryExpression
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression);
-
-    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
-    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
-    // `x is not null` would compile in a regular delegate but break inside an
-    // Expression tree — so the rewriter must skip such positions.
-    private bool IsInsideExpressionTree(
-        SyntaxNode node)
-    {
-        for (
-            SyntaxNode? syntaxNode = node;
-            syntaxNode is not null;
-            syntaxNode = syntaxNode.Parent)
-        {
-            if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
-                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool IsRewritableNullComparison(
-        BinaryExpressionSyntax binaryExpression)
-    {
-        if (!IsEqualityComparison(
-            binaryExpression))
-        {
-            return false;
-        }
-
-        if (!HasNullOperand(
-            binaryExpression))
-        {
-            return false;
-        }
-
-        if (IsInsideExpressionTree(binaryExpression))
-        {
-            return false;
-        }
-
-        return ResolvesToBuiltinOperator(
-            binaryExpression);
-    }
-
     private bool ResolvesToBuiltinOperator(
         BinaryExpressionSyntax binaryExpression)
     {
@@ -295,32 +262,65 @@ public sealed class NullCheckToPatternRewriter
         };
     }
 
-    public override SyntaxNode? VisitBinaryExpression(
-        BinaryExpressionSyntax node)
+    private static IsPatternExpressionSyntax BuildNullPattern(
+        BinaryExpressionSyntax binaryExpression)
     {
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)base
-                .VisitBinaryExpression(
-                    node)!;
+        var expressionSyntax
+            = IsNullLiteral(
+                binaryExpression.Left)
+                ? binaryExpression
+                    .Right
+                : binaryExpression
+                    .Left;
 
-        if (!IsRewritableNullComparison(
-            node))
+        var patternSyntax
+            = BuildPattern(
+                negated: binaryExpression
+                    .IsKind(
+                        SyntaxKind.NotEqualsExpression));
+
+        var syntaxToken
+            = Token(
+                SyntaxKind.IsKeyword)
+                .WithLeadingTrivia(
+                    Space)
+                .WithTrailingTrivia(
+                    Space);
+
+        return IsPatternExpression(
+            expressionSyntax.WithoutTrivia(),
+            syntaxToken,
+            patternSyntax)
+            .WithLeadingTrivia(
+                binaryExpression.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                binaryExpression.GetTrailingTrivia());
+    }
+
+    private static bool IsNullLiteral(
+        ExpressionSyntax expression)
+        => expression
+            .IsKind(
+                SyntaxKind.NullLiteralExpression);
+
+    private static PatternSyntax BuildPattern(
+        bool negated)
+    {
+        var constantPatternSyntax
+            = ConstantPattern(
+                LiteralExpression(
+                    SyntaxKind.NullLiteralExpression));
+
+        if (!negated)
         {
-            return binaryExpressionSyntax;
+            return constantPatternSyntax;
         }
 
-        // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
-        // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
-        // `x is null` (the constant pattern, C# 7) is always emitted.
-        if (node
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression)
-            && !_isNotPatternAllowed)
-        {
-            return binaryExpressionSyntax;
-        }
-
-        return BuildNullPattern(
-            binaryExpressionSyntax);
+        return UnaryPattern(
+            Token(
+                SyntaxKind.NotKeyword)
+                .WithTrailingTrivia(
+                    Space),
+            constantPatternSyntax);
     }
 }

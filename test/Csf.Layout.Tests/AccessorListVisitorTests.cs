@@ -38,14 +38,6 @@ public class AccessorListVisitorTests
                     source));
     }
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Auto_Property_Modifiers_On_Set_Accessor_Are_Preserved()
     {
@@ -116,4 +108,12 @@ public class AccessorListVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

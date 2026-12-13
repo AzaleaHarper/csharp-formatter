@@ -118,6 +118,21 @@ public sealed class DaemonStopCommandTests
                 cancellationTokenSource.IsCancellationRequested);
     }
 
+    private static Task<DaemonFormatResult> NoopFormatDelegateAsync(
+        string absolutePath,
+        bool checkOnly,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+        => Task
+            .FromResult(
+                new DaemonFormatResult(
+                    EndOfLine: null,
+                    ErrorMessage: null,
+                    FormattedText: null,
+                    InsertFinalNewline: null,
+                    Status: DaemonFormatStatus.NoChange,
+                    Utf8Bom: null));
+
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
@@ -163,19 +178,4 @@ public sealed class DaemonStopCommandTests
                 0,
                 exitCode);
     }
-
-    private static Task<DaemonFormatResult> NoopFormatDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 }

@@ -86,17 +86,6 @@ public class VerifyLogTests
                 firstEntry!.FilePath);
     }
 
-    private static VerifyMismatchEntry NewEntry(
-        string filePath)
-        => new(
-            FilePath: filePath,
-            FirstDiffOffset: 13,
-            FreshStatus: "changed",
-            FreshTextLength: 251,
-            TimestampUtc: "2026-05-30T09:42:11.4837Z",
-            WarmStatus: "changed",
-            WarmTextLength: 247);
-
     [Fact]
     public async Task WriteAsync_Creates_State_Directory_If_Missing()
     {
@@ -197,6 +186,17 @@ public class VerifyLogTests
                     "/foo.cs"),
                 CancellationToken.None);
     }
+
+    private static VerifyMismatchEntry NewEntry(
+        string filePath)
+        => new(
+            FilePath: filePath,
+            FirstDiffOffset: 13,
+            FreshStatus: "changed",
+            FreshTextLength: 251,
+            TimestampUtc: "2026-05-30T09:42:11.4837Z",
+            WarmStatus: "changed",
+            WarmTextLength: 247);
 
     [Fact]
     public async Task WriteAsync_Throws_On_Null_Entry()

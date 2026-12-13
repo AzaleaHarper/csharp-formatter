@@ -51,6 +51,14 @@ internal static class NormalizedText
                 .Any(
                     HasEscapedQuote);
 
+    private static bool HasEscapedQuote(
+        InterpolatedStringTextSyntax text)
+        => text
+            .TextToken
+            .Text
+            .Contains(
+                "\"\"");
+
     /// <summary>
     /// <see cref="SafeNormalizedText"/> as a <see cref="Doc"/> that keeps a line comment
     /// inside the node from pulling the next line out of place. A node with a
@@ -162,13 +170,6 @@ internal static class NormalizedText
             node);
     }
 
-    private static string PlainNormalizedText(
-        SyntaxNode node)
-        => node
-            .WithoutTrivia()
-            .NormalizeSpacing()
-            .ToFullString();
-
     private static string RestoredNormalizedText(
         List<InterpolatedStringExpressionSyntax> corrupting,
         SyntaxNode node)
@@ -266,11 +267,10 @@ internal static class NormalizedText
                 original);
     }
 
-    private static bool HasEscapedQuote(
-        InterpolatedStringTextSyntax text)
-        => text
-            .TextToken
-            .Text
-            .Contains(
-                "\"\"");
+    private static string PlainNormalizedText(
+        SyntaxNode node)
+        => node
+            .WithoutTrivia()
+            .NormalizeSpacing()
+            .ToFullString();
 }

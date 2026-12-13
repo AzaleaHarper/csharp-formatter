@@ -15,6 +15,34 @@ namespace Csf.Layout.Rewriters;
 public sealed class FileScopedNamespaceRewriter
     : CSharpSyntaxRewriter
 {
+    public override SyntaxNode? VisitCompilationUnit(
+        CompilationUnitSyntax node)
+    {
+        if (!NamespaceShape
+            .IsSoleTopLevelNamespace(
+                node,
+                out NamespaceDeclarationSyntax? namespaceDecl))
+        {
+            return base
+                .VisitCompilationUnit(
+                    node);
+        }
+
+        if (BraceTriviaWouldBeLost(namespaceDecl!))
+        {
+            return base
+                .VisitCompilationUnit(
+                    node);
+        }
+
+        return node
+            .WithMembers(
+                SyntaxFactory
+                    .SingletonList<MemberDeclarationSyntax>(
+                        BuildFileScoped(
+                            namespaceDecl!)));
+    }
+
     // Dropping the braces also drops their trivia. A directive or comment stranded on
     // either brace — e.g. an `#endregion` between the last type and the namespace's `}`,
     // or a `#pragma` between the header and the `{` — has no home in the brace-less
@@ -37,6 +65,15 @@ public sealed class FileScopedNamespaceRewriter
                 token.TrailingTrivia)
             .Any(
                 IsMeaningful);
+
+    private static bool IsMeaningful(
+        SyntaxTrivia trivia)
+        => !trivia
+            .IsKind(
+                SyntaxKind.WhitespaceTrivia)
+            && !trivia
+                .IsKind(
+                    SyntaxKind.EndOfLineTrivia);
 
     // The minimal SyntaxFactory.FileScopedNamespaceDeclaration overload emits a
     // bare `namespace` keyword (no trailing space) and keeps the name's original
@@ -73,41 +110,4 @@ public sealed class FileScopedNamespaceRewriter
                 source.Usings)
             .WithLeadingTrivia(
                 source.GetLeadingTrivia());
-
-    private static bool IsMeaningful(
-        SyntaxTrivia trivia)
-        => !trivia
-            .IsKind(
-                SyntaxKind.WhitespaceTrivia)
-            && !trivia
-                .IsKind(
-                    SyntaxKind.EndOfLineTrivia);
-
-    public override SyntaxNode? VisitCompilationUnit(
-        CompilationUnitSyntax node)
-    {
-        if (!NamespaceShape
-            .IsSoleTopLevelNamespace(
-                node,
-                out NamespaceDeclarationSyntax? namespaceDecl))
-        {
-            return base
-                .VisitCompilationUnit(
-                    node);
-        }
-
-        if (BraceTriviaWouldBeLost(namespaceDecl!))
-        {
-            return base
-                .VisitCompilationUnit(
-                    node);
-        }
-
-        return node
-            .WithMembers(
-                SyntaxFactory
-                    .SingletonList<MemberDeclarationSyntax>(
-                        BuildFileScoped(
-                            namespaceDecl!)));
-    }
 }

@@ -48,6 +48,15 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
     public FormatRunnerMultiTfmRemovalSafetyCacheTests()
         => ClearWorkspace();
 
+    public void Dispose()
+    {
+        GC
+            .SuppressFinalize(
+                this);
+
+        ClearWorkspace();
+    }
+
     [Fact]
     public async Task The_Accurate_Environments_Stripped_Output_Is_Not_Served_For_The_Floor_Environment()
     {
@@ -140,15 +149,6 @@ public sealed class FormatRunnerMultiTfmRemovalSafetyCacheTests
                     repo,
                     recursive: true);
         }
-    }
-
-    public void Dispose()
-    {
-        GC
-            .SuppressFinalize(
-                this);
-
-        ClearWorkspace();
     }
 
     // A repo-root temp dir with a .git marker so FormatCache is live (it writes .csf-cache at the

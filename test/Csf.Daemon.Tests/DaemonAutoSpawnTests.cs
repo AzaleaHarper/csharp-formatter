@@ -163,26 +163,6 @@ public sealed class DaemonAutoSpawnTests
         }
     }
 
-    private static async Task WaitForSocketAsync(
-        string socketPath)
-    {
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
-
-        while (!File
-            .Exists(
-                socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-    }
-
     [Fact]
     public async Task TryConnectOrSpawnAsync_Shuts_Down_And_Respawns_On_Identity_Mismatch()
     {
@@ -271,6 +251,41 @@ public sealed class DaemonAutoSpawnTests
         }
     }
 
+    private static Task<DaemonFormatResult> NoopDelegateAsync(
+        string absolutePath,
+        bool checkOnly,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+        => Task
+            .FromResult(
+                new DaemonFormatResult(
+                    EndOfLine: null,
+                    ErrorMessage: null,
+                    FormattedText: null,
+                    InsertFinalNewline: null,
+                    Status: DaemonFormatStatus.NoChange,
+                    Utf8Bom: null));
+
+    private static async Task WaitForSocketAsync(
+        string socketPath)
+    {
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+    }
+
     [Fact]
     public async Task TryConnectOrSpawnAsync_Throws_When_Socket_Never_Appears()
     {
@@ -303,19 +318,4 @@ public sealed class DaemonAutoSpawnTests
                 "/bin/true",
                 invalidOperationException.Message);
     }
-
-    private static Task<DaemonFormatResult> NoopDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 }

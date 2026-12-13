@@ -39,14 +39,6 @@ public sealed class ExpressionWrappingTests
                 formatted);
     }
 
-    private static string Format(
-        string source)
-        => new DocRenderer()
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Fact]
     public void Binary_Expression_Keeps_First_Operand_On_Return_Line()
     {
@@ -649,4 +641,12 @@ public sealed class ExpressionWrappingTests
                 "            + z;",
                 formatted);
     }
+
+    private static string Format(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

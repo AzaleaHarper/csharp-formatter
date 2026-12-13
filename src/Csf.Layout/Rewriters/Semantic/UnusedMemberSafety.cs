@@ -448,6 +448,20 @@ internal static class UnusedMemberSafety
             Identifier.ValueText: "nameof"
         };
 
+    // A member access `receiver.Name` is pure only when the receiver is itself pure AND the bound
+    // member is a side-effect-free read (field / const / method-group / type) — never a property
+    // (getter) or event. The bound symbol, not the syntax, decides: `a.Field` (pure) and `a.Prop`
+    // (impure) share the same shape.
+    private static bool MemberAccessIsSideEffectFree(
+        MemberAccessExpressionSyntax memberAccess,
+        SemanticModel model)
+        => IsSideEffectFree(
+            memberAccess.Expression,
+            model)
+            && IsPureSymbolReference(
+                model,
+                memberAccess.Name);
+
     // True when the simple name resolves (via the model) to a side-effect-free READ: a field, a
     // local, a parameter, a constant, OR a non-invoked method group (referencing a method runs
     // nothing). A PROPERTY is impure (the getter may have side effects); an unresolved symbol is
@@ -473,20 +487,6 @@ internal static class UnusedMemberSafety
                 or SymbolKind.NamedType
                 or SymbolKind.Namespace
                 or SymbolKind.TypeParameter;
-
-    // A member access `receiver.Name` is pure only when the receiver is itself pure AND the bound
-    // member is a side-effect-free read (field / const / method-group / type) — never a property
-    // (getter) or event. The bound symbol, not the syntax, decides: `a.Field` (pure) and `a.Prop`
-    // (impure) share the same shape.
-    private static bool MemberAccessIsSideEffectFree(
-        MemberAccessExpressionSyntax memberAccess,
-        SemanticModel model)
-        => IsSideEffectFree(
-            memberAccess.Expression,
-            model)
-            && IsPureSymbolReference(
-                model,
-                memberAccess.Name);
 
     // The prefix unary operators that merely transform a value without an observable effect:
     // `!`, unary `-`/`+`, and bitwise `~`. (`++`/`--` are SyntaxKind.PreIncrement/Decrement —

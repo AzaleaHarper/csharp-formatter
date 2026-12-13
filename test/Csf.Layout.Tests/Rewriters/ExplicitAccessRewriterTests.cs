@@ -16,16 +16,6 @@ public sealed class ExplicitAccessRewriterTests
                     "class C { }"));
     }
 
-    private static string Rewrite(
-        string source)
-        => new ExplicitAccessRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
-
     [Fact]
     public void Adds_Internal_To_Bare_Union_And_Private_To_Its_Members()
     {
@@ -208,4 +198,14 @@ public sealed class ExplicitAccessRewriterTests
                 Rewrite(
                     """class C { protected int _x; }"""));
     }
+
+    private static string Rewrite(
+        string source)
+        => new ExplicitAccessRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
 }

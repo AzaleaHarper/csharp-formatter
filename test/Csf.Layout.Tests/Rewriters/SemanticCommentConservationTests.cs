@@ -30,41 +30,6 @@ public sealed class SemanticCommentConservationTests
                 rewritten.ToFullString());
     }
 
-    private static CompilationUnitSyntax Run(
-        CSharpSyntaxRewriter rewriter,
-        string ruleId)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    Source);
-
-        var compilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "SemanticCommentConservationTests",
-                    syntaxTrees: [
-                        syntaxTree,
-                    ]);
-
-        SemanticRewriterPipeline pipeline
-            = new(
-                compilation
-                    .GetSemanticModel(
-                        syntaxTree),
-                [
-                    new RuleFactory(
-                        Create: _ => rewriter,
-                        Id: ruleId),
-                ]);
-
-        return pipeline
-            .Run(
-                (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(),
-                out _);
-    }
-
     [Fact]
     public void Run_Refuses_A_Code_Removing_Rule_That_Copies_A_Comment()
     {
@@ -114,6 +79,41 @@ public sealed class SemanticCommentConservationTests
             .Contains(
                 "the comment_dropper rewrite would drop 1 ('// keep me')",
                 exception.Message);
+    }
+
+    private static CompilationUnitSyntax Run(
+        CSharpSyntaxRewriter rewriter,
+        string ruleId)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    Source);
+
+        var compilation
+            = CSharpCompilation
+                .Create(
+                    assemblyName: "SemanticCommentConservationTests",
+                    syntaxTrees: [
+                        syntaxTree,
+                    ]);
+
+        SemanticRewriterPipeline pipeline
+            = new(
+                compilation
+                    .GetSemanticModel(
+                        syntaxTree),
+                [
+                    new RuleFactory(
+                        Create: _ => rewriter,
+                        Id: ruleId),
+                ]);
+
+        return pipeline
+            .Run(
+                (CompilationUnitSyntax)syntaxTree
+                    .GetRoot(),
+                out _);
     }
 
     private sealed class CommentCopyingRewriter

@@ -55,106 +55,99 @@ public sealed class SwitchToExpressionRewriter
             = model;
     }
 
-    /// <summary>
-    /// An assignment section is <c>lvalue = expr; break;</c> — exactly a simple
-    /// assignment statement followed by a bare <c>break</c>.
-    /// </summary>
-    private static AssignmentExpressionSyntax? AssignedValue(
+    public override SyntaxNode? VisitSwitchStatement(
+        SwitchStatementSyntax node)
+    {
+        var switchStatementSyntax
+            = (SwitchStatementSyntax)base
+                .VisitSwitchStatement(
+                    node)!;
+
+        if (ConvertToReturn(
+                switchStatementSyntax) is ReturnStatementSyntax returnStatement)
+        {
+            return returnStatement;
+        }
+
+        if (ConvertToAssignment(
+                switchStatementSyntax) is ExpressionStatementSyntax assignmentStatement)
+        {
+            return assignmentStatement;
+        }
+
+        return switchStatementSyntax;
+    }
+
+    // --- return form -------------------------------------------------------
+    private ReturnStatementSyntax? ConvertToReturn(
+        SwitchStatementSyntax switchStatement)
+    {
+        if (!IsConvertibleShell(
+            switchStatement))
+        {
+            return null;
+        }
+
+        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
+            = [];
+
+        foreach (SwitchSectionSyntax section in switchStatement
+                .Sections)
+        {
+            if (ReturnedExpression(
+                    section) is not ExpressionSyntax expression)
+            {
+                return null;
+            }
+
+            arms
+                .Add(
+                    (
+                        section,
+                        expression));
+        }
+
+        var switchExpressionSyntax
+            = BuildSwitchExpression(
+                arms,
+                switchStatement);
+
+        return ReturnStatement(
+            switchExpressionSyntax)
+            .WithLeadingTrivia(
+                switchStatement.GetLeadingTrivia())
+            .WithTrailingTrivia(
+                switchStatement.GetTrailingTrivia());
+    }
+
+    private static ExpressionSyntax? ReturnedExpression(
         SwitchSectionSyntax section)
     {
-        // A C# 15 `break label;` may leave an enclosing loop, and no arm can carry the label.
-        if (section
-                .Statements is not [
-                ExpressionStatementSyntax expressionStatement,
-                BreakStatementSyntax
-                {
-                    Name: null
-                }
-            ])
-        {
-            return null;
-        }
-
-        if (expressionStatement
-                .Expression is not AssignmentExpressionSyntax
+        if (SoleStatement(
+                section) is not ReturnStatementSyntax
             {
-                RawKind: (int)SyntaxKind.SimpleAssignmentExpression,
-            } assignment)
+                Expression: { } expression
+            })
         {
             return null;
         }
 
-        return assignment;
+        return expression;
     }
 
-    private static SwitchExpressionArmSyntax BuildArm(
-        SwitchSectionSyntax section,
-        ExpressionSyntax value)
-    {
-        var switchLabelSyntax
-            = section
-                .Labels[0];
-
-        return SwitchExpressionArm(
-            PatternFor(
-                switchLabelSyntax)
-                .WithLeadingTrivia(
-                    switchLabelSyntax.GetLeadingTrivia()),
-            WhenClauseFor(
-                switchLabelSyntax),
-            value.WithoutTrivia());
-    }
-
-    private static PatternSyntax PatternFor(
-        SwitchLabelSyntax label)
-        => label switch
-        {
-            CasePatternSwitchLabelSyntax patternLabel =>
-                patternLabel
-                    .Pattern,
-            CaseSwitchLabelSyntax constantLabel => ConstantPattern(
-                constantLabel
-                    .Value
-                    .WithoutTrivia()),
-            _ => DiscardPattern(),
-        };
-
-    private static WhenClauseSyntax? WhenClauseFor(
-        SwitchLabelSyntax label)
-        => label is CasePatternSwitchLabelSyntax
-        {
-            WhenClause: { } whenClause
-        }
-            ? whenClause
-                .WithoutTrivia()
+    /// <summary>
+    /// The lone statement of a section, ignoring a trailing <c>break</c> — a
+    /// <c>return</c> section is <c>{ return expr; }</c>; the <c>return</c> ends control
+    /// flow so a following <c>break</c> would be unreachable and is not expected.
+    /// </summary>
+    private static StatementSyntax? SoleStatement(
+        SwitchSectionSyntax section)
+        => section
+            .Statements is [
+            StatementSyntax statement
+        ]
+            ? statement
             : null;
-
-    // --- switch-expression construction -----------------------------------
-    private static SwitchExpressionSyntax BuildSwitchExpression(
-        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)>
-            arms,
-        SwitchStatementSyntax switchStatement)
-    {
-        var expressionArms
-            = arms
-                .Select(arm => BuildArm(arm.Section, arm.Value));
-
-        return SwitchExpression(
-            switchStatement
-                .Expression
-                .WithoutTrivia(),
-            SeparatedList(
-                expressionArms));
-    }
-
-    private static bool ContainsGotoCase(
-        SwitchStatementSyntax switchStatement)
-        => switchStatement
-            .Sections
-            .SelectMany(section => section.Statements)
-            .SelectMany(statement => statement.DescendantNodesAndSelf())
-            .Any(
-                IsGotoCaseOrDefault);
 
     // --- assignment form ---------------------------------------------------
     private ExpressionStatementSyntax? ConvertToAssignment(
@@ -244,6 +237,29 @@ public sealed class SwitchToExpressionRewriter
             && IsExhaustive(
                 switchStatement);
 
+    private static bool IsSingleLabelSection(
+        SwitchSectionSyntax section)
+        => section.Labels.Count == 1;
+
+    private static bool ContainsGotoCase(
+        SwitchStatementSyntax switchStatement)
+        => switchStatement
+            .Sections
+            .SelectMany(section => section.Statements)
+            .SelectMany(statement => statement.DescendantNodesAndSelf())
+            .Any(
+                IsGotoCaseOrDefault);
+
+    private static bool IsGotoCaseOrDefault(
+        SyntaxNode node)
+        => node is GotoStatementSyntax
+            && (node
+                .IsKind(
+                    SyntaxKind.GotoCaseStatement)
+                || node
+                    .IsKind(
+                        SyntaxKind.GotoDefaultStatement));
+
     private bool IsExhaustive(
         SwitchStatementSyntax switchStatement)
     {
@@ -320,6 +336,38 @@ public sealed class SwitchToExpressionRewriter
             .SelectMany(section => section.Labels)
             .OfType<CaseSwitchLabelSyntax>();
 
+    /// <summary>
+    /// An assignment section is <c>lvalue = expr; break;</c> — exactly a simple
+    /// assignment statement followed by a bare <c>break</c>.
+    /// </summary>
+    private static AssignmentExpressionSyntax? AssignedValue(
+        SwitchSectionSyntax section)
+    {
+        // A C# 15 `break label;` may leave an enclosing loop, and no arm can carry the label.
+        if (section
+                .Statements is not [
+                ExpressionStatementSyntax expressionStatement,
+                BreakStatementSyntax
+                {
+                    Name: null
+                }
+            ])
+        {
+            return null;
+        }
+
+        if (expressionStatement
+                .Expression is not AssignmentExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.SimpleAssignmentExpression,
+            } assignment)
+        {
+            return null;
+        }
+
+        return assignment;
+    }
+
     private static bool SameLvalue(
         ExpressionSyntax first,
         ExpressionSyntax second)
@@ -328,111 +376,63 @@ public sealed class SwitchToExpressionRewriter
                 first.WithoutTrivia(),
                 second.WithoutTrivia());
 
-    // --- return form -------------------------------------------------------
-    private ReturnStatementSyntax? ConvertToReturn(
+    // --- switch-expression construction -----------------------------------
+    private static SwitchExpressionSyntax BuildSwitchExpression(
+        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)>
+            arms,
         SwitchStatementSyntax switchStatement)
     {
-        if (!IsConvertibleShell(
-            switchStatement))
-        {
-            return null;
-        }
+        var expressionArms
+            = arms
+                .Select(arm => BuildArm(arm.Section, arm.Value));
 
-        List<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms
-            = [];
-
-        foreach (SwitchSectionSyntax section in switchStatement
-                .Sections)
-        {
-            if (ReturnedExpression(
-                    section) is not ExpressionSyntax expression)
-            {
-                return null;
-            }
-
-            arms
-                .Add(
-                    (
-                        section,
-                        expression));
-        }
-
-        var switchExpressionSyntax
-            = BuildSwitchExpression(
-                arms,
-                switchStatement);
-
-        return ReturnStatement(
-            switchExpressionSyntax)
-            .WithLeadingTrivia(
-                switchStatement.GetLeadingTrivia())
-            .WithTrailingTrivia(
-                switchStatement.GetTrailingTrivia());
+        return SwitchExpression(
+            switchStatement
+                .Expression
+                .WithoutTrivia(),
+            SeparatedList(
+                expressionArms));
     }
 
-    private static ExpressionSyntax? ReturnedExpression(
-        SwitchSectionSyntax section)
+    private static SwitchExpressionArmSyntax BuildArm(
+        SwitchSectionSyntax section,
+        ExpressionSyntax value)
     {
-        if (SoleStatement(
-                section) is not ReturnStatementSyntax
-            {
-                Expression: { } expression
-            })
-        {
-            return null;
-        }
+        var switchLabelSyntax
+            = section
+                .Labels[0];
 
-        return expression;
+        return SwitchExpressionArm(
+            PatternFor(
+                switchLabelSyntax)
+                .WithLeadingTrivia(
+                    switchLabelSyntax.GetLeadingTrivia()),
+            WhenClauseFor(
+                switchLabelSyntax),
+            value.WithoutTrivia());
     }
 
-    /// <summary>
-    /// The lone statement of a section, ignoring a trailing <c>break</c> — a
-    /// <c>return</c> section is <c>{ return expr; }</c>; the <c>return</c> ends control
-    /// flow so a following <c>break</c> would be unreachable and is not expected.
-    /// </summary>
-    private static StatementSyntax? SoleStatement(
-        SwitchSectionSyntax section)
-        => section
-            .Statements is [
-            StatementSyntax statement
-        ]
-            ? statement
+    private static PatternSyntax PatternFor(
+        SwitchLabelSyntax label)
+        => label switch
+        {
+            CasePatternSwitchLabelSyntax patternLabel =>
+                patternLabel
+                    .Pattern,
+            CaseSwitchLabelSyntax constantLabel => ConstantPattern(
+                constantLabel
+                    .Value
+                    .WithoutTrivia()),
+            _ => DiscardPattern(),
+        };
+
+    private static WhenClauseSyntax? WhenClauseFor(
+        SwitchLabelSyntax label)
+        => label is CasePatternSwitchLabelSyntax
+        {
+            WhenClause: { } whenClause
+        }
+            ? whenClause
+                .WithoutTrivia()
             : null;
-
-    private static bool IsGotoCaseOrDefault(
-        SyntaxNode node)
-        => node is GotoStatementSyntax
-            && (node
-                .IsKind(
-                    SyntaxKind.GotoCaseStatement)
-                || node
-                    .IsKind(
-                        SyntaxKind.GotoDefaultStatement));
-
-    public override SyntaxNode? VisitSwitchStatement(
-        SwitchStatementSyntax node)
-    {
-        var switchStatementSyntax
-            = (SwitchStatementSyntax)base
-                .VisitSwitchStatement(
-                    node)!;
-
-        if (ConvertToReturn(
-                switchStatementSyntax) is ReturnStatementSyntax returnStatement)
-        {
-            return returnStatement;
-        }
-
-        if (ConvertToAssignment(
-                switchStatementSyntax) is ExpressionStatementSyntax assignmentStatement)
-        {
-            return assignmentStatement;
-        }
-
-        return switchStatementSyntax;
-    }
-
-    private static bool IsSingleLabelSection(
-        SwitchSectionSyntax section)
-        => section.Labels.Count == 1;
 }

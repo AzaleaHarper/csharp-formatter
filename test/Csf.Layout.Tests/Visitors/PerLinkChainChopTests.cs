@@ -65,40 +65,6 @@ public sealed class PerLinkChainChopTests
                 formatted);
     }
 
-    /// <summary>
-    /// Formats <paramref name="source"/> with a semantic model bound to its rewritten
-    /// tree — the same path the CLI takes in workspace mode.
-    /// </summary>
-    private static string FormatWithModel(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var root
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
-
-        var rewritten
-            = CSharpDocBuilder
-                .Rewrite(
-                    root);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    rewritten.SyntaxTree);
-
-        return new DocRenderer()
-            .Render(
-                CSharpDocBuilder
-                    .Build(
-                        rewritten,
-                        semanticModel));
-    }
-
     [Fact]
     public void Console_WriteLine_With_Args_Splits_After_The_Type()
     {
@@ -496,5 +462,39 @@ public sealed class PerLinkChainChopTests
             .DoesNotContain(
                 "Guid.NewGuid()",
                 formatted);
+    }
+
+    /// <summary>
+    /// Formats <paramref name="source"/> with a semantic model bound to its rewritten
+    /// tree — the same path the CLI takes in workspace mode.
+    /// </summary>
+    private static string FormatWithModel(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var root
+            = (CompilationUnitSyntax)syntaxTree
+                .GetRoot();
+
+        var rewritten
+            = CSharpDocBuilder
+                .Rewrite(
+                    root);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    rewritten.SyntaxTree);
+
+        return new DocRenderer()
+            .Render(
+                CSharpDocBuilder
+                    .Build(
+                        rewritten,
+                        semanticModel));
     }
 }

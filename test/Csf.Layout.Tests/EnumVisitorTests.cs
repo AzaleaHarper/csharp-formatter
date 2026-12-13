@@ -23,14 +23,6 @@ public class EnumVisitorTests
                 Render(
                     """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
 
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
-
     [Theory]
     [InlineData(
         "a member value that fits stays on its line",
@@ -145,4 +137,12 @@ public class EnumVisitorTests
                 Render(
                     source));
     }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
 }

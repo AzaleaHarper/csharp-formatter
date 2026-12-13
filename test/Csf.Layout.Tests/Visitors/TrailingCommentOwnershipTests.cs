@@ -42,12 +42,6 @@ public sealed class TrailingCommentOwnershipTests
                 formatted);
     }
 
-    private static string Format(
-        string member)
-        => RoundTripRendering
-            .RenderKeepingEveryTokenAndComment(
-                $"class C\n{{\n{Members}    {member}\n}}\n");
-
     [Fact]
     public void A_Condition_Comment_Moves_The_Parenthesis_One_Level_In()
     {
@@ -432,6 +426,12 @@ public sealed class TrailingCommentOwnershipTests
                 "\\[System\\.Obsolete\\(\"first\" // note\n {8}\\)\\]",
                 formatted);
     }
+
+    private static string Format(
+        string member)
+        => RoundTripRendering
+            .RenderKeepingEveryTokenAndComment(
+                $"class C\n{{\n{Members}    {member}\n}}\n");
 
     [Fact]
     public void The_Last_Enum_Member_Keeps_Its_Comment_After_The_Added_Comma()

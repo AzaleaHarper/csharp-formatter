@@ -85,6 +85,20 @@ public sealed class NamedPipeDaemonListener
         return namedPipeServerStream;
     }
 
+    /// <inheritdoc/>
+    public void Dispose()
+        => _pendingInstance
+            ?.Dispose();
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The first instance claims the pipe name (on Unix it binds the listening socket),
+    /// so a client can connect as soon as the daemon starts, before its accept loop runs,
+    /// as with the Unix transport's eager bind.
+    /// </remarks>
+    public void Start()
+        => _pendingInstance ??= CreateInstance();
+
     private NamedPipeServerStream CreateInstance()
     {
         // PipeOptions.Asynchronous is required for WaitForConnectionAsync to complete
@@ -138,20 +152,6 @@ public sealed class NamedPipeDaemonListener
                 outBufferSize: 0,
                 pipeSecurity);
     }
-
-    /// <inheritdoc/>
-    public void Dispose()
-        => _pendingInstance
-            ?.Dispose();
-
-    /// <inheritdoc/>
-    /// <remarks>
-    /// The first instance claims the pipe name (on Unix it binds the listening socket),
-    /// so a client can connect as soon as the daemon starts, before its accept loop runs,
-    /// as with the Unix transport's eager bind.
-    /// </remarks>
-    public void Start()
-        => _pendingInstance ??= CreateInstance();
 }
 
 /// <summary>

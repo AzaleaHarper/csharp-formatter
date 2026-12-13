@@ -59,6 +59,23 @@ internal static class ArrayCreationVisitor
             explicitCreation.Initializer);
     }
 
+    private static Doc BuildImplicit(
+        ImplicitArrayCreationExpressionSyntax implicitCreation)
+    {
+        // `new[]` — or `new[,]` for a multi-rank implicit array, where each comma
+        // adds a rank. The implicit creation always carries an initializer.
+        var headerText
+            = $"new[{new string(
+                ',',
+                implicitCreation
+                    .Commas
+                    .Count)}]";
+
+        return BuildWithHeader(
+            headerText,
+            implicitCreation.Initializer);
+    }
+
     private static Doc BuildWithHeader(
         string headerText,
         InitializerExpressionSyntax? initializer)
@@ -77,22 +94,5 @@ internal static class ArrayCreationVisitor
                     .Build(
                         initializer),
             ]);
-    }
-
-    private static Doc BuildImplicit(
-        ImplicitArrayCreationExpressionSyntax implicitCreation)
-    {
-        // `new[]` — or `new[,]` for a multi-rank implicit array, where each comma
-        // adds a rank. The implicit creation always carries an initializer.
-        var headerText
-            = $"new[{new string(
-                ',',
-                implicitCreation
-                    .Commas
-                    .Count)}]";
-
-        return BuildWithHeader(
-            headerText,
-            implicitCreation.Initializer);
     }
 }

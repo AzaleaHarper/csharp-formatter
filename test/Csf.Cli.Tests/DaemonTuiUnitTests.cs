@@ -259,12 +259,6 @@ public class DaemonTuiUnitTests
                 testConsole.Output);
     }
 
-    private static string AnsiForeground(
-        byte b,
-        byte g,
-        byte r)
-        => $"\x1b[38;2;{r};{g};{b}m";
-
     [Fact]
     public void TuiRenderer_EmptyState_RendersNoWarmSessions()
     {
@@ -416,6 +410,12 @@ public class DaemonTuiUnitTests
                 output);
     }
 
+    private static string AnsiForeground(
+        byte b,
+        byte g,
+        byte r)
+        => $"\x1b[38;2;{r};{g};{b}m";
+
     [Fact]
     public void TuiState_OpenAddModal_SetsVisibleAndEmptyInput()
     {
@@ -486,16 +486,6 @@ public class DaemonTuiUnitTests
                     .SelectionIndex);
     }
 
-    private static WorkspaceSessionInfo MakeInfo(
-        string workspaceRoot)
-        => new(
-            LastAcquiredAt: null,
-            LeaseCount: 0,
-            LoadedAt: "2026-05-31T00:00:00+00:00",
-            MarkedForEviction: false,
-            TrackedFileCount: 0,
-            WorkspaceRoot: workspaceRoot);
-
     [Fact]
     public void TuiState_SelectionMovesWithinBounds()
     {
@@ -547,6 +537,16 @@ public class DaemonTuiUnitTests
                     .Snapshot()
                     .SelectionIndex);
     }
+
+    private static WorkspaceSessionInfo MakeInfo(
+        string workspaceRoot)
+        => new(
+            LastAcquiredAt: null,
+            LeaseCount: 0,
+            LoadedAt: "2026-05-31T00:00:00+00:00",
+            MarkedForEviction: false,
+            TrackedFileCount: 0,
+            WorkspaceRoot: workspaceRoot);
 
     [Fact]
     public void TuiState_SetAddModalInput_UpdatesSnapshot()

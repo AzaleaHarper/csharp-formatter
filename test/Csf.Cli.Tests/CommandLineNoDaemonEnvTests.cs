@@ -30,33 +30,6 @@ public sealed class CommandLineNoDaemonEnvTests
             () => Assert.False(CommandLineOptions.Parse(["x.cs"]).NoDaemon),
             value);
 
-    private static void WithEnv(
-        Action action,
-        string? value)
-    {
-        var original
-            = Environment
-                .GetEnvironmentVariable(
-                    EnvName);
-
-        Environment
-            .SetEnvironmentVariable(
-                EnvName,
-                value);
-
-        try
-        {
-            action();
-        }
-        finally
-        {
-            Environment
-                .SetEnvironmentVariable(
-                    EnvName,
-                    original);
-        }
-    }
-
     [Fact]
     public void Csf_No_Daemon_Env_Sets_No_Daemon()
         => WithEnv(
@@ -95,6 +68,33 @@ public sealed class CommandLineNoDaemonEnvTests
                                 ])
                             .NoDaemon),
             null);
+
+    private static void WithEnv(
+        Action action,
+        string? value)
+    {
+        var original
+            = Environment
+                .GetEnvironmentVariable(
+                    EnvName);
+
+        Environment
+            .SetEnvironmentVariable(
+                EnvName,
+                value);
+
+        try
+        {
+            action();
+        }
+        finally
+        {
+            Environment
+                .SetEnvironmentVariable(
+                    EnvName,
+                    original);
+        }
+    }
 }
 
 /// <summary>

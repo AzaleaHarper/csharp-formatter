@@ -59,6 +59,36 @@ internal static class EnumVisitor
                         @enum)} {{ }}"),
             ]);
 
+    private static DocConcat BuildEnumWithMembers(
+        EnumDeclarationSyntax @enum)
+        => new DocConcat(
+            [
+                CommentVisitor
+                    .BuildLeading(
+                        @enum),
+                AttributeVisitor
+                    .Build(
+                        @enum.AttributeLists),
+                new DocText(
+                    HeaderText(
+                        @enum)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "{"),
+                new DocIndent(
+                    1,
+                    BuildMemberList(
+                        @enum.Members)),
+                new DocLine(
+                    LineMode.Hard),
+                new DocText(
+                    "}"),
+                TypeVisitor
+                    .StraySemicolon(
+                        @enum.SemicolonToken),
+            ]);
+
     private static string HeaderText(
         EnumDeclarationSyntax @enum)
     {
@@ -93,36 +123,6 @@ internal static class EnumVisitor
 
         return $"{modifiers}enum {identifier}{baseList}";
     }
-
-    private static DocConcat BuildEnumWithMembers(
-        EnumDeclarationSyntax @enum)
-        => new DocConcat(
-            [
-                CommentVisitor
-                    .BuildLeading(
-                        @enum),
-                AttributeVisitor
-                    .Build(
-                        @enum.AttributeLists),
-                new DocText(
-                    HeaderText(
-                        @enum)),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "{"),
-                new DocIndent(
-                    1,
-                    BuildMemberList(
-                        @enum.Members)),
-                new DocLine(
-                    LineMode.Hard),
-                new DocText(
-                    "}"),
-                TypeVisitor
-                    .StraySemicolon(
-                        @enum.SemicolonToken),
-            ]);
 
     private static DocConcat BuildMemberList(
         SeparatedSyntaxList<EnumMemberDeclarationSyntax> members)

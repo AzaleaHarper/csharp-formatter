@@ -54,26 +54,6 @@ internal static class AccessorListVisitor
                     fragments)} }}");
     }
 
-    private static string AccessorPrefix(
-        AccessorDeclarationSyntax accessor)
-    {
-        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
-        var modifiers
-            = accessor.Modifiers.Count == 0
-                ? ""
-                : string
-                    .Join(
-                        " ",
-                        accessor
-                            .Modifiers
-                            .Select(m => m.ValueText))
-                    + """ """;
-
-        return $"{modifiers}{accessor
-            .Keyword
-            .ValueText}";
-    }
-
     private static DocConcat BuildMultiLine(
         AccessorListSyntax accessorList)
         // Allman braces around the accessor list, each accessor indented +1 from the
@@ -180,6 +160,26 @@ internal static class AccessorListVisitor
             prefix);
     }
 
+    private static string AccessorPrefix(
+        AccessorDeclarationSyntax accessor)
+    {
+        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
+        var modifiers
+            = accessor.Modifiers.Count == 0
+                ? ""
+                : string
+                    .Join(
+                        " ",
+                        accessor
+                            .Modifiers
+                            .Select(m => m.ValueText))
+                    + """ """;
+
+        return $"{modifiers}{accessor
+            .Keyword
+            .ValueText}";
+    }
+
     private static bool HasExpressionBody(
         AccessorDeclarationSyntax accessor)
         => accessor.ExpressionBody is not null;
@@ -198,13 +198,6 @@ internal static class AccessorListVisitor
                             .ExpressionBody!),
             ]);
     }
-
-    private static bool IsAutoAccessor(
-        AccessorDeclarationSyntax accessor)
-        => accessor
-            .Body is null
-            && accessor
-                .ExpressionBody is null;
 
     private static DocConcat BuildAutoAccessor(
         string prefix)
@@ -250,6 +243,13 @@ internal static class AccessorListVisitor
                         a.AttributeLists.Count == 0)
             && !HasCommentOrDirectiveInside(
                 accessorList);
+
+    private static bool IsAutoAccessor(
+        AccessorDeclarationSyntax accessor)
+        => accessor
+            .Body is null
+            && accessor
+                .ExpressionBody is null;
 
     // A comment or directive between the braces: after `{`, anywhere in an accessor, or
     // before `}`. The braces' outer trivia is the property's.

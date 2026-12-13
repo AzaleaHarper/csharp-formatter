@@ -65,6 +65,44 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                 output);
     }
 
+    [Fact]
+    public void Keeps_The_Load_Bearing_Forgiving_When_The_Workspace_Is_Folded_Post_Reorder()
+    {
+        // The ROOT-CAUSE fix path: the published workspace has the reorder rewrites folded in
+        // (WorkspaceModel.WithRewrittenFiles), the call binds cleanly, and the strip-diff SEES
+        // the CS8604 that stripping `key!` would introduce — the `!` survives on the merits.
+        var output
+            = RewriteUnderPublishedWorkspace(
+                publishedCalleeSource: CalleeReorderedSource);
+
+        Assert
+            .Contains(
+                "key!",
+                output);
+    }
+
+    [Fact]
+    public void Still_Strips_A_Genuinely_Redundant_Forgiving_Under_The_Folded_Workspace()
+    {
+        // No over-conservatism: with the post-reorder workspace folded in, the file binds
+        // cleanly (the error veto stays quiet) and a `!` that IS redundant — the parameter is
+        // `string?`, so stripping adds no warning — is still removed.
+        var output
+            = RewriteUnderPublishedWorkspace(
+                callerSource: "#nullable enable\nclass Caller { void M(string? key) { Callee.Accept(key!, 1); } }",
+                publishedCalleeSource: "#nullable enable\nclass Callee { public static void Accept(string? value, int n) { } }");
+
+        Assert
+            .Contains(
+                "Callee.Accept(key, 1);",
+                output);
+
+        Assert
+            .DoesNotContain(
+                "key!",
+                output);
+    }
+
     // Publishes a one-project workspace whose compilation parses the given callee source (and
     // the pre-reorder caller), then — mirroring FormatRunner on a pre-pass-rewritten file —
     // parses the POST-reorder caller text fresh, binds it via ForSingleTree (the workspace swap
@@ -153,43 +191,5 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             ],
             FormattingScope: [],
             Universe: []);
-    }
-
-    [Fact]
-    public void Keeps_The_Load_Bearing_Forgiving_When_The_Workspace_Is_Folded_Post_Reorder()
-    {
-        // The ROOT-CAUSE fix path: the published workspace has the reorder rewrites folded in
-        // (WorkspaceModel.WithRewrittenFiles), the call binds cleanly, and the strip-diff SEES
-        // the CS8604 that stripping `key!` would introduce — the `!` survives on the merits.
-        var output
-            = RewriteUnderPublishedWorkspace(
-                publishedCalleeSource: CalleeReorderedSource);
-
-        Assert
-            .Contains(
-                "key!",
-                output);
-    }
-
-    [Fact]
-    public void Still_Strips_A_Genuinely_Redundant_Forgiving_Under_The_Folded_Workspace()
-    {
-        // No over-conservatism: with the post-reorder workspace folded in, the file binds
-        // cleanly (the error veto stays quiet) and a `!` that IS redundant — the parameter is
-        // `string?`, so stripping adds no warning — is still removed.
-        var output
-            = RewriteUnderPublishedWorkspace(
-                callerSource: "#nullable enable\nclass Caller { void M(string? key) { Callee.Accept(key!, 1); } }",
-                publishedCalleeSource: "#nullable enable\nclass Callee { public static void Accept(string? value, int n) { } }");
-
-        Assert
-            .Contains(
-                "Callee.Accept(key, 1);",
-                output);
-
-        Assert
-            .DoesNotContain(
-                "key!",
-                output);
     }
 }

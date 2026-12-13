@@ -160,146 +160,6 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
-    private string MakeWorkspace(
-        string relativeName)
-    {
-        var workspacePath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    relativeName);
-
-        Directory
-            .CreateDirectory(
-                workspacePath);
-
-        // Drop a .sln so WorkspaceResolver.WalkUp finds this as the workspace root.
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        workspacePath,
-                        "All.sln"),
-                "");
-
-        return workspacePath;
-    }
-
-    private static string WriteFixture(
-        string content,
-        string directoryPath,
-        string fileName)
-    {
-        Directory
-            .CreateDirectory(
-                directoryPath);
-
-        var filePath
-            = Path
-                .Combine(
-                    directoryPath,
-                    fileName);
-
-        File
-            .WriteAllText(
-                filePath,
-                content);
-
-        return filePath;
-    }
-
-    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, WorkspaceSessionPool Pool)> StartServerAsync(
-        int maxSessions = 0,
-        IReadOnlyList<string>? preWarmedWorkspaces = null)
-    {
-        var socketPath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    "multiws.sock");
-
-        WorkspaceSessionPool workspaceSessionPool
-            = new(
-                maxSessions: maxSessions,
-                onEvict: null);
-
-        foreach (var root in preWarmedWorkspaces
-                ?? Array.Empty<string>())
-        {
-            workspaceSessionPool
-                .Acquire(
-                    root)
-                .Dispose();
-        }
-
-        var formatDelegate
-            = DaemonFormatter
-                .MultiWorkspaceWarm(
-                    workspaceSessionPool);
-
-        // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
-        // + sessionList are wired to the pool — mirrors the Program.cs composition
-        // so the aggregate-ping + reload + list-sessions tests observe production
-        // behavior.
-        DaemonServer daemonServer
-            = new(
-                formatDelegate: formatDelegate,
-                globalSocketPath: socketPath,
-                sessionInfo: () => workspaceSessionPool.Snapshot(),
-                sessionInvalidate: workspaceSessionPool.InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool.Invalidate,
-                sessionList: () =>
-                    workspaceSessionPool
-                        .SnapshotSessions()
-                        .Select(
-                            SnapshotToInfo)
-                        .ToList());
-
-        var task
-            = daemonServer
-                .RunAsync(
-                    _cts.Token);
-
-        using CancellationTokenSource cancellationTokenSource
-            = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
-
-        while (!File
-            .Exists(
-                socketPath))
-        {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource.Token);
-        }
-
-        return (
-            daemonServer,
-            task,
-            socketPath,
-            workspaceSessionPool);
-    }
-
-    private static async Task SafelyAwaitAsync(
-        Task serverTask)
-    {
-        try
-        {
-            await serverTask
-                .WaitAsync(
-                    TimeSpan
-                        .FromSeconds(
-                            5));
-        }
-        catch
-        {
-            // Best-effort cleanup — server may have already cancelled.
-        }
-    }
-
     [Fact]
     public async Task Explicit_Workspace_Hint_Used_When_Provided()
     {
@@ -398,16 +258,6 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
-    private static async Task<DaemonResponse> SendListSessionsAsync(
-        DaemonClient client)
-        => await client
-            .SendAsync(
-                new DaemonRequest(
-                    Check: false,
-                    Op: DaemonOp.ListSessions,
-                    Path: null,
-                    Workspace: null));
-
     [Fact]
     public async Task ListSessions_Returns_All_Warm_Sessions()
     {
@@ -492,6 +342,16 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
+    private static async Task<DaemonResponse> SendListSessionsAsync(
+        DaemonClient client)
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: false,
+                    Op: DaemonOp.ListSessions,
+                    Path: null,
+                    Workspace: null));
+
     [Fact]
     public async Task Marker_Less_Path_Pools_Its_Own_Directory()
     {
@@ -548,17 +408,6 @@ public class DaemonMultiWorkspaceE2ETests
                 serverTask);
         }
     }
-
-    private static async Task<DaemonResponse> SendFormatAsync(
-        DaemonClient client,
-        string filePath)
-        => await client
-            .SendAsync(
-                new DaemonRequest(
-                    Check: true,
-                    Op: DaemonOp.Format,
-                    Path: filePath,
-                    Workspace: null));
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()
@@ -989,17 +838,6 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
-    private static async Task<DaemonResponse> SendReloadAsync(
-        DaemonClient client,
-        string? workspaceHint)
-        => await client
-            .SendAsync(
-                new DaemonRequest(
-                    Check: false,
-                    Op: DaemonOp.Reload,
-                    Path: null,
-                    Workspace: workspaceHint));
-
     [Fact]
     public async Task Targeted_OpReload_Invalidates_Only_Specified_Workspace()
     {
@@ -1114,6 +952,17 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
+    private static async Task<DaemonResponse> SendReloadAsync(
+        DaemonClient client,
+        string? workspaceHint)
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: false,
+                    Op: DaemonOp.Reload,
+                    Path: null,
+                    Workspace: workspaceHint));
+
     [Fact]
     public async Task Two_Workspaces_Routed_Correctly_By_Walk_Up()
     {
@@ -1178,6 +1027,129 @@ public class DaemonMultiWorkspaceE2ETests
         }
     }
 
+    private string MakeWorkspace(
+        string relativeName)
+    {
+        var workspacePath
+            = Path
+                .Combine(
+                    _tempRoot,
+                    relativeName);
+
+        Directory
+            .CreateDirectory(
+                workspacePath);
+
+        // Drop a .sln so WorkspaceResolver.WalkUp finds this as the workspace root.
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        workspacePath,
+                        "All.sln"),
+                "");
+
+        return workspacePath;
+    }
+
+    private static string WriteFixture(
+        string content,
+        string directoryPath,
+        string fileName)
+    {
+        Directory
+            .CreateDirectory(
+                directoryPath);
+
+        var filePath
+            = Path
+                .Combine(
+                    directoryPath,
+                    fileName);
+
+        File
+            .WriteAllText(
+                filePath,
+                content);
+
+        return filePath;
+    }
+
+    private async Task<(DaemonServer Server, Task ServerTask, string SocketPath, WorkspaceSessionPool Pool)> StartServerAsync(
+        int maxSessions = 0,
+        IReadOnlyList<string>? preWarmedWorkspaces = null)
+    {
+        var socketPath
+            = Path
+                .Combine(
+                    _tempRoot,
+                    "multiws.sock");
+
+        WorkspaceSessionPool workspaceSessionPool
+            = new(
+                maxSessions: maxSessions,
+                onEvict: null);
+
+        foreach (var root in preWarmedWorkspaces
+                ?? Array.Empty<string>())
+        {
+            workspaceSessionPool
+                .Acquire(
+                    root)
+                .Dispose();
+        }
+
+        var formatDelegate
+            = DaemonFormatter
+                .MultiWorkspaceWarm(
+                    workspaceSessionPool);
+
+        // Use the public multi-workspace ctor so sessionInfo + sessionInvalidate
+        // + sessionList are wired to the pool — mirrors the Program.cs composition
+        // so the aggregate-ping + reload + list-sessions tests observe production
+        // behavior.
+        DaemonServer daemonServer
+            = new(
+                formatDelegate: formatDelegate,
+                globalSocketPath: socketPath,
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
+                sessionInvalidate: workspaceSessionPool.InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool.Invalidate,
+                sessionList: () =>
+                    workspaceSessionPool
+                        .SnapshotSessions()
+                        .Select(
+                            SnapshotToInfo)
+                        .ToList());
+
+        var task
+            = daemonServer
+                .RunAsync(
+                    _cts.Token);
+
+        using CancellationTokenSource cancellationTokenSource
+            = new(
+                TimeSpan
+                    .FromSeconds(
+                        10));
+
+        while (!File
+            .Exists(
+                socketPath))
+        {
+            await Task
+                .Delay(
+                    10,
+                    cancellationTokenSource.Token);
+        }
+
+        return (
+            daemonServer,
+            task,
+            socketPath,
+            workspaceSessionPool);
+    }
+
     private static WorkspaceSessionInfo SnapshotToInfo(
         WorkspaceSessionSnapshot workspaceSessionSnapshot)
         => new(
@@ -1190,4 +1162,32 @@ public class DaemonMultiWorkspaceE2ETests
             MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
             TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
             WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+
+    private static async Task<DaemonResponse> SendFormatAsync(
+        DaemonClient client,
+        string filePath)
+        => await client
+            .SendAsync(
+                new DaemonRequest(
+                    Check: true,
+                    Op: DaemonOp.Format,
+                    Path: filePath,
+                    Workspace: null));
+
+    private static async Task SafelyAwaitAsync(
+        Task serverTask)
+    {
+        try
+        {
+            await serverTask
+                .WaitAsync(
+                    TimeSpan
+                        .FromSeconds(
+                            5));
+        }
+        catch
+        {
+            // Best-effort cleanup — server may have already cancelled.
+        }
+    }
 }

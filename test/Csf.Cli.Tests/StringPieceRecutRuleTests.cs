@@ -73,20 +73,6 @@ public sealed class StringPieceRecutRuleTests
                 (await FormatAsync(file)).Status);
     }
 
-    private static async Task<FormatResult> FormatAsync(
-        string file)
-        => await new FormatRunner(
-            cache: null,
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        file,
-                    ]))
-            .FormatAsync(
-                checkOnly: false,
-                path: file,
-                useWorkspace: false);
-
     [Fact]
     public async Task The_Rule_Switched_Off_Leaves_The_Pieces_As_Cut()
     {
@@ -114,6 +100,20 @@ public sealed class StringPieceRecutRuleTests
                     .ReadAllTextAsync(
                         file));
     }
+
+    private static async Task<FormatResult> FormatAsync(
+        string file)
+        => await new FormatRunner(
+            cache: null,
+            resolver: CsfConfigResolver
+                .ForScope(
+                    [
+                        file,
+                    ]))
+            .FormatAsync(
+                checkOnly: false,
+                path: file,
+                useWorkspace: false);
 
     private sealed class TempDirectory
         : IDisposable

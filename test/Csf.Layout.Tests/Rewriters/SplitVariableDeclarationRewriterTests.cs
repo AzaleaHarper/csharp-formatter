@@ -37,26 +37,6 @@ public sealed class SplitVariableDeclarationRewriterTests
                     "[A]"));
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        return new SplitVariableDeclarationRewriter()
-            .Visit(
-                syntaxNode)
-            .ToFullString();
-    }
-
-    private static int Occurrences(
-        string text,
-        string value)
-        => (text.Length - text.Replace(value, "").Length) / value.Length;
-
     [Fact]
     public void Keeps_Every_Comment_Once_When_Splitting_A_Local()
     {
@@ -88,6 +68,11 @@ public sealed class SplitVariableDeclarationRewriterTests
                 @"// above\s+int a = 1;\s+/\* mid \*/ int b = 2; // after\s+int c = 3; // c note\s+// about d\s+int d = 4; // d note",
                 output);
     }
+
+    private static int Occurrences(
+        string text,
+        string value)
+        => (text.Length - text.Replace(value, "").Length) / value.Length;
 
     [Fact]
     public void Keeps_Initializers_With_Their_Own_Variable()
@@ -404,5 +389,20 @@ public sealed class SplitVariableDeclarationRewriterTests
             .DoesNotContain(
                 ",",
                 output);
+    }
+
+    private static string Rewrite(
+        string source)
+    {
+        var syntaxNode
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        return new SplitVariableDeclarationRewriter()
+            .Visit(
+                syntaxNode)
+            .ToFullString();
     }
 }

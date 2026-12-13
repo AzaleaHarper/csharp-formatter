@@ -1364,18 +1364,6 @@ public sealed class FormatRunner
                 cancellationToken);
     }
 
-    // True when a file wants csf's existing serialization — LF, a final newline, and the
-    // canonical (non-overridden) encoding. Such files take the unchanged WriteAsync path,
-    // keeping the default write byte-identical to today; any override routes to
-    // WriteFinalizedAsync, which writes the finalized text verbatim.
-    private static bool UsesDefaultSerialization(
-        WhitespaceOptions whitespace)
-        => whitespace
-            .InsertFinalNewline
-            && whitespace.LineEnding == LineEnding.Lf
-            && !whitespace
-                .Utf8Bom;
-
     private static FormatResult ParseErrorResult(
         List<Diagnostic> parseErrors,
         string path,
@@ -1703,6 +1691,18 @@ public sealed class FormatRunner
                     "\r\n")
             : withFinalNewline;
     }
+
+    // True when a file wants csf's existing serialization — LF, a final newline, and the
+    // canonical (non-overridden) encoding. Such files take the unchanged WriteAsync path,
+    // keeping the default write byte-identical to today; any override routes to
+    // WriteFinalizedAsync, which writes the finalized text verbatim.
+    private static bool UsesDefaultSerialization(
+        WhitespaceOptions whitespace)
+        => whitespace
+            .InsertFinalNewline
+            && whitespace.LineEnding == LineEnding.Lf
+            && !whitespace
+                .Utf8Bom;
 
     /// <summary>
     /// Resets the process-scope "advisory already fired" flag so the next refuse-to-cache

@@ -199,53 +199,6 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
-    // treats it as already restored.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        string projectName,
-        string projectXml)
-    {
-        var projectPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    $"{projectName}.csproj");
-
-        File
-            .WriteAllText(
-                projectPath,
-                projectXml);
-
-        var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj"));
-
-        var assetsPath
-            = Path
-                .Combine(
-                    directoryInfo.FullName,
-                    "project.assets.json");
-
-        File
-            .WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
-    }
-
     [Fact]
     public void Load_Builds_One_Compilation_Per_Project_With_In_Set_References_Resolved()
     {
@@ -1778,6 +1731,38 @@ public sealed class ProjectLoaderTests
         }
     }
 
+    [Fact]
+    public void Load_Without_InternalsVisibleTo_Leaves_The_Internal_Inaccessible()
+    {
+        // The negative control for the test above: identical two-project layout, but
+        // `Lib` omits the `<InternalsVisibleTo>` grant. The internal `Lib.Secret` is
+        // then genuinely inaccessible from `LibTests`, so the SemanticModel reports
+        // CS0122 — confirming the positive test passes because of the synthesized grant
+        // and not because the internal was somehow visible regardless.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var libTestsSource
+                = WriteInternalsVisibleToProjectPair(
+                    grantInternalsVisibility: false,
+                    rootDirectory: directoryInfo.FullName);
+
+            Assert
+                .Contains(
+                    ConsumingProjectDiagnostics(
+                        libTestsSource),
+                    diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     // Lays out a two-project set under <paramref name="rootDirectory"/>: a library
     // `Lib` with an `internal class Secret`, and a `LibTests` project that references
     // `Lib` and uses `Lib.Secret`. When <paramref name="grantInternalsVisibility"/> is
@@ -1855,6 +1840,53 @@ public sealed class ProjectLoaderTests
         return libTestsSource;
     }
 
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader
+    // treats it as already restored.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        string projectName,
+        string projectXml)
+    {
+        var projectPath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    $"{projectName}.csproj");
+
+        File
+            .WriteAllText(
+                projectPath,
+                projectXml);
+
+        var directoryInfo
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
+
+        var assetsPath
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
+
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+    }
+
     // Builds and binds the `LibTests` source file in the loaded set and returns the
     // SemanticModel diagnostics for its tree — the place a CS0122 on `Lib.Secret`
     // surfaces when the internal is inaccessible.
@@ -1914,36 +1946,4 @@ public sealed class ProjectLoaderTests
                 .Contains(
                     "'Secret'",
                     StringComparison.Ordinal);
-
-    [Fact]
-    public void Load_Without_InternalsVisibleTo_Leaves_The_Internal_Inaccessible()
-    {
-        // The negative control for the test above: identical two-project layout, but
-        // `Lib` omits the `<InternalsVisibleTo>` grant. The internal `Lib.Secret` is
-        // then genuinely inaccessible from `LibTests`, so the SemanticModel reports
-        // CS0122 — confirming the positive test passes because of the synthesized grant
-        // and not because the internal was somehow visible regardless.
-        var directoryInfo
-            = Directory.CreateTempSubdirectory();
-
-        try
-        {
-            var libTestsSource
-                = WriteInternalsVisibleToProjectPair(
-                    grantInternalsVisibility: false,
-                    rootDirectory: directoryInfo.FullName);
-
-            Assert
-                .Contains(
-                    ConsumingProjectDiagnostics(
-                        libTestsSource),
-                    diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
-        }
-        finally
-        {
-            directoryInfo
-                .Delete(
-                    recursive: true);
-        }
-    }
 }

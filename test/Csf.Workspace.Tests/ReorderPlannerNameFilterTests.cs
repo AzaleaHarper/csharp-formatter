@@ -34,18 +34,6 @@ public sealed class ReorderPlannerNameFilterTests
                 reorderPlan.Permutations);
     }
 
-    private static ReorderPlan PlanFor(
-        string source)
-        => new ReorderPlanner(
-            FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source)
-                    ]))
-            .BuildPlan();
-
     [Fact]
     public void Gate_Still_Blocks_A_Constructor_Reached_By_An_Unrewritable_Target_Typed_New()
     {
@@ -96,4 +84,16 @@ public sealed class ReorderPlannerNameFilterTests
             .Empty(
                 reorderPlan.Permutations);
     }
+
+    private static ReorderPlan PlanFor(
+        string source)
+        => new ReorderPlanner(
+            FileSetCompilation
+                .Create(
+                    [
+                        CSharpSyntaxTree
+                            .ParseText(
+                                source)
+                    ]))
+            .BuildPlan();
 }

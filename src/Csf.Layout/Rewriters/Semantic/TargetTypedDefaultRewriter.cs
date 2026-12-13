@@ -63,17 +63,75 @@ public sealed class TargetTypedDefaultRewriter
             = model;
     }
 
-    // The bare `default` literal, carrying over the original `default(T)` expression's
-    // trivia so surrounding spacing and comments survive. The Doc renderer re-derives
-    // internal layout regardless.
-    private static LiteralExpressionSyntax BuildDefaultLiteral(
-        DefaultExpressionSyntax defaultExpression)
-        => LiteralExpression(
-            SyntaxKind.DefaultLiteralExpression,
-            Token(
-                SyntaxKind.DefaultKeyword))
-            .WithTriviaFrom(
-                defaultExpression);
+    public override SyntaxNode? VisitVariableDeclaration(
+        VariableDeclarationSyntax node)
+    {
+        var variableDeclarationSyntax
+            = (VariableDeclarationSyntax)base
+                .VisitVariableDeclaration(
+                    node)!;
+
+        // `var x = default(T)` is left alone: `var` is not a type to prove equality
+        // against, and `var x = default` would not even compile (CS8716).
+        if (node.Type.IsVar)
+        {
+            return variableDeclarationSyntax;
+        }
+
+        // Each declarator is checked independently against the shared declared type: only
+        // the initializers whose `default(T)` matches the type are folded. The original
+        // `node` is read for type queries (the visited copy is detached from the
+        // SemanticModel); the folded value is spliced into the visited declarator so any
+        // inner rewrites survive.
+        var variableDeclaratorSyntaxes
+            = variableDeclarationSyntax
+                .Variables
+                .Select(
+                    (visitedDeclarator, index) =>
+                        FoldDeclarator(
+                            node.Type,
+                            node
+                                .Variables[index],
+                            visitedDeclarator));
+
+        return variableDeclarationSyntax
+            .WithVariables(
+                SeparatedList(
+                    variableDeclaratorSyntaxes,
+                    variableDeclarationSyntax
+                        .Variables
+                        .GetSeparators()));
+    }
+
+    private VariableDeclaratorSyntax FoldDeclarator(
+        TypeSyntax declaredType,
+        VariableDeclaratorSyntax originalDeclarator,
+        VariableDeclaratorSyntax visitedDeclarator)
+    {
+        if (originalDeclarator
+                .Initializer is not
+            {
+                Value: DefaultExpressionSyntax defaultExpression
+            })
+        {
+            return visitedDeclarator;
+        }
+
+        if (!DefaultTypeEqualsDeclaredType(
+            declaredType,
+            defaultExpression))
+        {
+            return visitedDeclarator;
+        }
+
+        return visitedDeclarator
+            .WithInitializer(
+                visitedDeclarator
+                    .Initializer!
+                    .WithValue(
+                        BuildDefaultLiteral(
+                            defaultExpression)));
+    }
 
     // The fold is sound only when the type inside `default(T)` EXACTLY equals the declared
     // type — see the type-equality crux in the class remarks. Both types are resolved
@@ -116,73 +174,15 @@ public sealed class TargetTypedDefaultRewriter
                 defaultType);
     }
 
-    private VariableDeclaratorSyntax FoldDeclarator(
-        TypeSyntax declaredType,
-        VariableDeclaratorSyntax originalDeclarator,
-        VariableDeclaratorSyntax visitedDeclarator)
-    {
-        if (originalDeclarator
-                .Initializer is not
-            {
-                Value: DefaultExpressionSyntax defaultExpression
-            })
-        {
-            return visitedDeclarator;
-        }
-
-        if (!DefaultTypeEqualsDeclaredType(
-            declaredType,
-            defaultExpression))
-        {
-            return visitedDeclarator;
-        }
-
-        return visitedDeclarator
-            .WithInitializer(
-                visitedDeclarator
-                    .Initializer!
-                    .WithValue(
-                        BuildDefaultLiteral(
-                            defaultExpression)));
-    }
-
-    public override SyntaxNode? VisitVariableDeclaration(
-        VariableDeclarationSyntax node)
-    {
-        var variableDeclarationSyntax
-            = (VariableDeclarationSyntax)base
-                .VisitVariableDeclaration(
-                    node)!;
-
-        // `var x = default(T)` is left alone: `var` is not a type to prove equality
-        // against, and `var x = default` would not even compile (CS8716).
-        if (node.Type.IsVar)
-        {
-            return variableDeclarationSyntax;
-        }
-
-        // Each declarator is checked independently against the shared declared type: only
-        // the initializers whose `default(T)` matches the type are folded. The original
-        // `node` is read for type queries (the visited copy is detached from the
-        // SemanticModel); the folded value is spliced into the visited declarator so any
-        // inner rewrites survive.
-        var variableDeclaratorSyntaxes
-            = variableDeclarationSyntax
-                .Variables
-                .Select(
-                    (visitedDeclarator, index) =>
-                        FoldDeclarator(
-                            node.Type,
-                            node
-                                .Variables[index],
-                            visitedDeclarator));
-
-        return variableDeclarationSyntax
-            .WithVariables(
-                SeparatedList(
-                    variableDeclaratorSyntaxes,
-                    variableDeclarationSyntax
-                        .Variables
-                        .GetSeparators()));
-    }
+    // The bare `default` literal, carrying over the original `default(T)` expression's
+    // trivia so surrounding spacing and comments survive. The Doc renderer re-derives
+    // internal layout regardless.
+    private static LiteralExpressionSyntax BuildDefaultLiteral(
+        DefaultExpressionSyntax defaultExpression)
+        => LiteralExpression(
+            SyntaxKind.DefaultLiteralExpression,
+            Token(
+                SyntaxKind.DefaultKeyword))
+            .WithTriviaFrom(
+                defaultExpression);
 }

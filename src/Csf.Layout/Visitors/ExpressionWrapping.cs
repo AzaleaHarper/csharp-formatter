@@ -171,26 +171,6 @@ internal static class ExpressionWrapping
             or SyntaxKind.CoalesceExpression;
 
     /// <summary>
-    /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
-    /// single-operator binary (<c>a + b</c>) returns 1; <c>a + b + c</c> and
-    /// <c>a + b - c</c> both return 2.
-    /// </summary>
-    private static int CountBinaryOperators(
-        ExpressionSyntax expression)
-    {
-        if (expression is not BinaryExpressionSyntax binary)
-        {
-            return 0;
-        }
-
-        return 1
-            + CountBinaryOperators(
-                binary.Left)
-            + CountBinaryOperators(
-                binary.Right);
-    }
-
-    /// <summary>
     /// True when any operand of the same-kind chain rooted at <paramref name="binary"/>
     /// carries a same-line trailing comment (<c>a // why</c>, <c>a /* mid */ + b</c>).
     /// The flat path cannot render such a comment — a line comment either swallows the
@@ -244,44 +224,6 @@ internal static class ExpressionWrapping
         => ChainChop.TryBuild(expression) is not null;
 
     /// <summary>
-    /// True when any argument's expression is structurally complex — an invocation
-    /// that itself takes arguments, an object creation, a collection expression, or
-    /// a block-bodied lambda (#305 ruling, 2026-08-28): such a list chops one
-    /// argument per line even in a flat-preferring position (an <c>=</c> clause, a
-    /// <c>return</c>), where a type-receiver call would otherwise render fully
-    /// inline at any width. A list of simple arguments (identifiers, literals,
-    /// shallow member access, argument-free calls) keeps the flat render.
-    /// </summary>
-    private static bool HasComplexArgument(
-        BaseArgumentListSyntax? argumentList)
-        => argumentList is not null
-            && argumentList
-                .Arguments
-                .Any(
-                    argument =>
-                        argument
-                            .Expression switch
-                        {
-                            // nameof(x) is an atom, not a call (#305
-                            // ruling 2026-08-28) — never a complexity
-                            // trigger
-                            InvocationExpressionSyntax nameOf when InvocationVisitor
-                                .IsCompileTimeOperator(
-                                    nameOf) => false,
-                            InvocationExpressionSyntax
-                            {
-                                ArgumentList.Arguments.Count: > 0
-                            } => true,
-                            BaseObjectCreationExpressionSyntax => true,
-                            CollectionExpressionSyntax => true,
-                            LambdaExpressionSyntax
-                            {
-                                Body: BlockSyntax
-                            } => true,
-                            _ => false,
-                        });
-
-    /// <summary>
     /// True when <paramref name="lambda"/>'s body forces the lambda onto multiple lines —
     /// a block body, or an expression body that itself wraps. A 1-call-chain /
     /// single-access / single-operator-binary / nested-lambda body keeps the lambda inline.
@@ -320,6 +262,44 @@ internal static class ExpressionWrapping
         };
 
     /// <summary>
+    /// True when any argument's expression is structurally complex — an invocation
+    /// that itself takes arguments, an object creation, a collection expression, or
+    /// a block-bodied lambda (#305 ruling, 2026-08-28): such a list chops one
+    /// argument per line even in a flat-preferring position (an <c>=</c> clause, a
+    /// <c>return</c>), where a type-receiver call would otherwise render fully
+    /// inline at any width. A list of simple arguments (identifiers, literals,
+    /// shallow member access, argument-free calls) keeps the flat render.
+    /// </summary>
+    private static bool HasComplexArgument(
+        BaseArgumentListSyntax? argumentList)
+        => argumentList is not null
+            && argumentList
+                .Arguments
+                .Any(
+                    argument =>
+                        argument
+                            .Expression switch
+                        {
+                            // nameof(x) is an atom, not a call (#305
+                            // ruling 2026-08-28) — never a complexity
+                            // trigger
+                            InvocationExpressionSyntax nameOf when InvocationVisitor
+                                .IsCompileTimeOperator(
+                                    nameOf) => false,
+                            InvocationExpressionSyntax
+                            {
+                                ArgumentList.Arguments.Count: > 0
+                            } => true,
+                            BaseObjectCreationExpressionSyntax => true,
+                            CollectionExpressionSyntax => true,
+                            LambdaExpressionSyntax
+                            {
+                                Body: BlockSyntax
+                            } => true,
+                            _ => false,
+                        });
+
+    /// <summary>
     /// The small-lambda body (#303, ruled 2026-08-27): exactly ONE binary operator
     /// whose two sides are each a shallow atom — an identifier, a literal, or a member
     /// access at most one property deep off an identifier / <c>this</c> receiver.
@@ -334,6 +314,26 @@ internal static class ExpressionWrapping
                 binary.Left)
             && IsShallowOperand(
                 binary.Right);
+
+    /// <summary>
+    /// Counts the binary operators anywhere in <paramref name="expression"/>'s tree. A
+    /// single-operator binary (<c>a + b</c>) returns 1; <c>a + b + c</c> and
+    /// <c>a + b - c</c> both return 2.
+    /// </summary>
+    private static int CountBinaryOperators(
+        ExpressionSyntax expression)
+    {
+        if (expression is not BinaryExpressionSyntax binary)
+        {
+            return 0;
+        }
+
+        return 1
+            + CountBinaryOperators(
+                binary.Left)
+            + CountBinaryOperators(
+                binary.Right);
+    }
 
     private static bool IsShallowOperand(
         ExpressionSyntax expression)

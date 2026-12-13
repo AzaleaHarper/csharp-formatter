@@ -114,183 +114,6 @@ public sealed class UnusedPrivateMemberCrossFileTests
         }
     }
 
-    // Mirrors FormatRunnerGeneratedCacheTests.WriteRestoredProject, plus an .editorconfig that
-    // turns the default-off rule ON. <paramref name="danglingProjectReference"/> Degrades the
-    // project (the reference resolves to nothing) so IsFullySound is false.
-    private static void WriteRestoredProject(
-        string projectDirectory,
-        bool danglingProjectReference = false)
-    {
-        var projectPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    "App.csproj");
-
-        var projectReferenceItem
-            = danglingProjectReference
-                ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
-                : "";
-
-        File
-            .WriteAllText(
-                projectPath,
-                $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFramework>net9.0</TargetFramework>
-                <Nullable>enable</Nullable>
-              </PropertyGroup>
-              {projectReferenceItem}
-            </Project>
-            """);
-
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        projectDirectory,
-                        ".editorconfig"),
-                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
-
-        // .git marker so FormatCache is live (it writes .csf-cache at the repo root and is inert
-        // outside a repo — without this the hit/miss probe would be vacuous).
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        projectDirectory,
-                        ".git"));
-
-        var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj"));
-
-        var assetsPath
-            = Path
-                .Combine(
-                    directoryInfo.FullName,
-                    "project.assets.json");
-
-        File
-            .WriteAllText(
-                assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
-
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
-    }
-
-    private static string WriteFile(
-        string name,
-        string projectDirectory,
-        string source)
-    {
-        var filePath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    name);
-
-        File
-            .WriteAllText(
-                filePath,
-                source);
-
-        return filePath;
-    }
-
-    // Loads the workspace via the real pre-pass, publishes it sound IN THIS context, and runs the
-    // full FormatRunner with the rule enabled (resolver picks up the .editorconfig), capturing the
-    // formatted text instead of writing it.
-    private static async Task<string> FormatViaFullPipelineAsync(
-        string handWrittenPath)
-    {
-        Publish(
-            await LoadWorkspaceAsync(
-                handWrittenPath));
-
-        var formatResult
-            = await RunnerFor(
-                cache: null,
-                handWrittenPath: handWrittenPath)
-                .FormatAsync(
-                    captureText: true,
-                    checkOnly: false,
-                    path: handWrittenPath,
-                    useWorkspace: true);
-
-        Assert
-            .NotNull(
-                formatResult.FormattedText);
-
-        return formatResult
-            .FormattedText;
-    }
-
-    // Publishes the loaded workspace (model + fingerprint + has-generated-trees + IS-FULLY-SOUND)
-    // the way Program.cs does post-await. The soundness flag is what authorises the rule to remove.
-    private static void Publish(
-        ParameterReorderPrePass.PrePassResult prePassResult)
-        => SemanticModelProvider
-            .SetActiveWorkspace(
-                hasGeneratedTrees: prePassResult
-                    .WorkspaceModel
-                    ?.HasGeneratedTrees
-                    ?? false,
-                isFullySound: prePassResult
-                    .WorkspaceModel
-                    ?.IsFullySound
-                    ?? false,
-                workspace: prePassResult.WorkspaceModel,
-                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
-
-    private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
-        string handWrittenPath)
-        => await ParameterReorderPrePass
-            .RunAsync(
-                [
-                    handWrittenPath
-                ],
-                memberReorderEnabled: true,
-                parameterReorderEnabled: true);
-
-    // A FormatRunner whose resolver enables unused_private_member for this scope (the .editorconfig
-    // written by WriteRestoredProject sets csf_rule_unused_private_member = true).
-    private static FormatRunner RunnerFor(
-        FormatCache? cache,
-        string handWrittenPath)
-        => new(
-            cache: cache,
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        handWrittenPath
-                    ]));
-
-    private static void ClearWorkspace(
-        DirectoryInfo directoryInfo)
-    {
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
-
-        directoryInfo
-            .Delete(
-                recursive: true);
-    }
-
     [Fact]
     public async Task A_Dead_Method_In_A_Partial_With_No_Cross_File_User_Is_Removed()
     {
@@ -491,38 +314,6 @@ public sealed class UnusedPrivateMemberCrossFileTests
         }
     }
 
-    private static void WriteGeneratedSourceFile(
-        string projectDirectory,
-        string source)
-    {
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        GeneratedFilePath(
-                            projectDirectory))!);
-
-        File
-            .WriteAllText(
-                GeneratedFilePath(
-                    projectDirectory),
-                source);
-    }
-
-    // The obj path the generated partial lives at (the real SDK EmitCompilerGeneratedFiles layout).
-    private static string GeneratedFilePath(
-        string projectDirectory)
-        => Path
-            .Combine(
-                projectDirectory,
-                "obj",
-                "Debug",
-                "net9.0",
-                "generated",
-                "App.Generators",
-                "App.Generators",
-                "C.g.cs");
-
     [Fact]
     public async Task A_Field_Used_Only_By_A_Hand_Written_Sibling_Partial_Is_Kept()
     {
@@ -700,6 +491,34 @@ public sealed class UnusedPrivateMemberCrossFileTests
         }
     }
 
+    // Loads the workspace via the real pre-pass, publishes it sound IN THIS context, and runs the
+    // full FormatRunner with the rule enabled (resolver picks up the .editorconfig), capturing the
+    // formatted text instead of writing it.
+    private static async Task<string> FormatViaFullPipelineAsync(
+        string handWrittenPath)
+    {
+        Publish(
+            await LoadWorkspaceAsync(
+                handWrittenPath));
+
+        var formatResult
+            = await RunnerFor(
+                cache: null,
+                handWrittenPath: handWrittenPath)
+                .FormatAsync(
+                    captureText: true,
+                    checkOnly: false,
+                    path: handWrittenPath,
+                    useWorkspace: true);
+
+        Assert
+            .NotNull(
+                formatResult.FormattedText);
+
+        return formatResult
+            .FormattedText;
+    }
+
     [Fact]
     public async Task Editing_The_Cross_File_User_Busts_File_Cs_Cache_And_Removes_The_Field()
     {
@@ -784,6 +603,161 @@ public sealed class UnusedPrivateMemberCrossFileTests
         }
     }
 
+    // Mirrors FormatRunnerGeneratedCacheTests.WriteRestoredProject, plus an .editorconfig that
+    // turns the default-off rule ON. <paramref name="danglingProjectReference"/> Degrades the
+    // project (the reference resolves to nothing) so IsFullySound is false.
+    private static void WriteRestoredProject(
+        string projectDirectory,
+        bool danglingProjectReference = false)
+    {
+        var projectPath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    "App.csproj");
+
+        var projectReferenceItem
+            = danglingProjectReference
+                ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
+                : "";
+
+        File
+            .WriteAllText(
+                projectPath,
+                $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              {projectReferenceItem}
+            </Project>
+            """);
+
+        File
+            .WriteAllText(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+
+        // .git marker so FormatCache is live (it writes .csf-cache at the repo root and is inert
+        // outside a repo — without this the hit/miss probe would be vacuous).
+        Directory
+            .CreateDirectory(
+                Path
+                    .Combine(
+                        projectDirectory,
+                        ".git"));
+
+        var directoryInfo
+            = Directory
+                .CreateDirectory(
+                    Path
+                        .Combine(
+                            projectDirectory,
+                            "obj"));
+
+        var assetsPath
+            = Path
+                .Combine(
+                    directoryInfo.FullName,
+                    "project.assets.json");
+
+        File
+            .WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+        File
+            .SetLastWriteTimeUtc(
+                assetsPath,
+                File
+                    .GetLastWriteTimeUtc(
+                        projectPath)
+                    .AddMinutes(
+                        1));
+    }
+
+    private static void WriteGeneratedSourceFile(
+        string projectDirectory,
+        string source)
+    {
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        GeneratedFilePath(
+                            projectDirectory))!);
+
+        File
+            .WriteAllText(
+                GeneratedFilePath(
+                    projectDirectory),
+                source);
+    }
+
+    // The obj path the generated partial lives at (the real SDK EmitCompilerGeneratedFiles layout).
+    private static string GeneratedFilePath(
+        string projectDirectory)
+        => Path
+            .Combine(
+                projectDirectory,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators",
+                "C.g.cs");
+
+    private static string WriteFile(
+        string name,
+        string projectDirectory,
+        string source)
+    {
+        var filePath
+            = Path
+                .Combine(
+                    projectDirectory,
+                    name);
+
+        File
+            .WriteAllText(
+                filePath,
+                source);
+
+        return filePath;
+    }
+
+    // Publishes the loaded workspace (model + fingerprint + has-generated-trees + IS-FULLY-SOUND)
+    // the way Program.cs does post-await. The soundness flag is what authorises the rule to remove.
+    private static void Publish(
+        ParameterReorderPrePass.PrePassResult prePassResult)
+        => SemanticModelProvider
+            .SetActiveWorkspace(
+                hasGeneratedTrees: prePassResult
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
+                isFullySound: prePassResult
+                    .WorkspaceModel
+                    ?.IsFullySound
+                    ?? false,
+                workspace: prePassResult.WorkspaceModel,
+                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+
+    private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
+        string handWrittenPath)
+        => await ParameterReorderPrePass
+            .RunAsync(
+                [
+                    handWrittenPath
+                ],
+                memberReorderEnabled: true,
+                parameterReorderEnabled: true);
+
     // Runs the cached path (writes to disk) the way the CLI does — same resolver-enabled runner,
     // sharing the supplied cache across calls so the hit/miss is real.
     private static async Task FormatWithCacheAsync(
@@ -796,4 +770,30 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 checkOnly: false,
                 path: handWrittenPath,
                 useWorkspace: true);
+
+    // A FormatRunner whose resolver enables unused_private_member for this scope (the .editorconfig
+    // written by WriteRestoredProject sets csf_rule_unused_private_member = true).
+    private static FormatRunner RunnerFor(
+        FormatCache? cache,
+        string handWrittenPath)
+        => new(
+            cache: cache,
+            resolver: CsfConfigResolver
+                .ForScope(
+                    [
+                        handWrittenPath
+                    ]));
+
+    private static void ClearWorkspace(
+        DirectoryInfo directoryInfo)
+    {
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                workspace: null,
+                workspaceFingerprint: null);
+
+        directoryInfo
+            .Delete(
+                recursive: true);
+    }
 }

@@ -60,121 +60,6 @@ public static class DaemonFormatter
             cancellationToken);
     }
 
-    private static async Task<DaemonFormatResult> FormatFileWarmAsync(
-        string absolutePath,
-        bool checkOnly,
-        WorkspaceSession workspaceSession,
-        CancellationToken cancellationToken)
-    {
-        var workspaceSnapshot
-            = workspaceSession
-                .Snapshot();
-
-        var csfOptions
-            = workspaceSnapshot
-                .CsfConfigResolver
-                .For(
-                    absolutePath);
-
-        // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
-        // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
-        // DeadCandidateFiles.For memoizes on the (warm, reused) WorkspaceModel, so the
-        // unused_private_member dead-candidate analysis is paid once per session load — not
-        // per request — letting clean files short-circuit the rule's whole-compilation work.
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                deadCandidateFiles: DeadCandidateFiles
-                    .For(
-                        workspaceSnapshot.WorkspaceModel),
-                hasGeneratedTrees: workspaceSnapshot
-                    .WorkspaceModel
-                    ?.HasGeneratedTrees
-                    ?? false,
-                isFullySound: workspaceSnapshot
-                    .WorkspaceModel
-                    ?.IsFullySound
-                    ?? false,
-                workspace: workspaceSnapshot.WorkspaceModel,
-                workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
-
-        try
-        {
-            FormatRunner formatRunner
-                = new(
-                    memberReorderEnabled: csfOptions.ReorderMembers,
-                    resolver: workspaceSnapshot.CsfConfigResolver);
-
-            // useWorkspace stays true even when WorkspaceModel is null: csf's
-            // semantic rewriters use the BCL-only SemanticModelProvider fallback in
-            // that case, matching the one-shot CLI's behavior byte-identically (the
-            // csf-daemon spec §1 non-negotiable invariant).
-            var formatResult
-                = await formatRunner
-                    .FormatAsync(
-                        cancellationToken: cancellationToken,
-                        captureText: true,
-                        checkOnly: checkOnly,
-                        path: absolutePath,
-                        useWorkspace: true);
-
-            // The runner's whitespace carries the line ending it actually wrote (the
-            // file's own, see LineEndings), which can differ from the configured one.
-            return ToFormatResult(
-                formatResult,
-                formatResult.Whitespace ?? csfOptions.Whitespace);
-        }
-        finally
-        {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
-        }
-    }
-
-    private static DaemonFormatResult ToFormatResult(
-        FormatResult formatResult,
-        WhitespaceOptions whitespace)
-        => formatResult
-            .Status switch
-        {
-            FormatStatus.Changed => FormatSuccess(
-                DaemonFormatStatus.Changed,
-                formatResult.FormattedText,
-                whitespace),
-            FormatStatus.NoChange => FormatSuccess(
-                DaemonFormatStatus.NoChange,
-                formatResult.FormattedText,
-                whitespace),
-            _ => new DaemonFormatResult(
-                EndOfLine: null,
-                ErrorMessage: formatResult.ErrorMessage,
-                FormattedText: null,
-                InsertFinalNewline: null,
-                Status: DaemonFormatStatus.Errored,
-                Utf8Bom: null),
-        };
-
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
-
     /// <summary>
     /// Multi-workspace warm factory with verify-mode wrapper. Same workspace
     /// resolution as <see cref="MultiWorkspaceWarm"/>, plus the sampled
@@ -253,6 +138,78 @@ public static class DaemonFormatter
                 workspaceSession,
                 cancellationToken);
 
+    private static async Task<DaemonFormatResult> FormatFileWarmAsync(
+        string absolutePath,
+        bool checkOnly,
+        WorkspaceSession workspaceSession,
+        CancellationToken cancellationToken)
+    {
+        var workspaceSnapshot
+            = workspaceSession
+                .Snapshot();
+
+        var csfOptions
+            = workspaceSnapshot
+                .CsfConfigResolver
+                .For(
+                    absolutePath);
+
+        // Publish the warm workspace so SemanticModelProvider.ForSingleTree uses
+        // project-scoped compilations. AsyncLocal scope (M1) keeps this per-request.
+        // DeadCandidateFiles.For memoizes on the (warm, reused) WorkspaceModel, so the
+        // unused_private_member dead-candidate analysis is paid once per session load — not
+        // per request — letting clean files short-circuit the rule's whole-compilation work.
+        SemanticModelProvider
+            .SetActiveWorkspace(
+                deadCandidateFiles: DeadCandidateFiles
+                    .For(
+                        workspaceSnapshot.WorkspaceModel),
+                hasGeneratedTrees: workspaceSnapshot
+                    .WorkspaceModel
+                    ?.HasGeneratedTrees
+                    ?? false,
+                isFullySound: workspaceSnapshot
+                    .WorkspaceModel
+                    ?.IsFullySound
+                    ?? false,
+                workspace: workspaceSnapshot.WorkspaceModel,
+                workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
+
+        try
+        {
+            FormatRunner formatRunner
+                = new(
+                    memberReorderEnabled: csfOptions.ReorderMembers,
+                    resolver: workspaceSnapshot.CsfConfigResolver);
+
+            // useWorkspace stays true even when WorkspaceModel is null: csf's
+            // semantic rewriters use the BCL-only SemanticModelProvider fallback in
+            // that case, matching the one-shot CLI's behavior byte-identically (the
+            // csf-daemon spec §1 non-negotiable invariant).
+            var formatResult
+                = await formatRunner
+                    .FormatAsync(
+                        cancellationToken: cancellationToken,
+                        captureText: true,
+                        checkOnly: checkOnly,
+                        path: absolutePath,
+                        useWorkspace: true);
+
+            // The runner's whitespace carries the line ending it actually wrote (the
+            // file's own, see LineEndings), which can differ from the configured one.
+            return ToFormatResult(
+                formatResult,
+                formatResult.Whitespace ?? csfOptions.Whitespace);
+        }
+        finally
+        {
+            SemanticModelProvider
+                .SetActiveWorkspace(
+                    workspace: null,
+                    workspaceFingerprint: null);
+        }
+    }
+
     /// <summary>
     /// Returns a verify-mode wrapped format delegate. On each request, runs
     /// the warm path; samples per <paramref name="verifyRate"/> and on a
@@ -276,6 +233,97 @@ public static class DaemonFormatter
             verifyStats: verifyStats,
             warmDelegate: Warm(
                 workspaceSession));
+
+    private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
+        string absolutePath,
+        bool checkOnly,
+        string? workspaceHint,
+        CancellationToken cancellationToken)
+    {
+        // workspaceHint ignored — the stateless path is also the verify-mode fresh
+        // delegate and intentionally does not consult any workspace. The parameter
+        // is present only to match the daemon's extended format-delegate signature.
+        _
+            = workspaceHint;
+
+        var csfConfigResolver
+            = CsfConfigResolver
+                .ForScope(
+                    [
+                        absolutePath
+                    ]);
+
+        var csfOptions
+            = csfConfigResolver
+                .For(
+                    absolutePath);
+
+        // No cache: this method is also used as the verify-mode fresh delegate
+        // (DaemonFormatter.WarmWithVerify → WarmWithVerifyCore freshDelegate). Adding
+        // a FormatCache here would let a cached entry satisfy the fresh side of the
+        // verify comparison, silently disarming mismatch detection. Keep cache = null
+        // unconditionally. See spec §1 cache discipline.
+        FormatRunner formatRunner
+            = new(
+                memberReorderEnabled: csfOptions.ReorderMembers,
+                resolver: csfConfigResolver);
+
+        var formatResult
+            = await formatRunner
+                .FormatAsync(
+                    cancellationToken: cancellationToken,
+                    captureText: true,
+                    checkOnly: checkOnly,
+                    path: absolutePath,
+                    useWorkspace: true);
+
+        return ToFormatResult(
+            formatResult,
+            formatResult.Whitespace ?? csfOptions.Whitespace);
+    }
+
+    private static DaemonFormatResult ToFormatResult(
+        FormatResult formatResult,
+        WhitespaceOptions whitespace)
+        => formatResult
+            .Status switch
+        {
+            FormatStatus.Changed => FormatSuccess(
+                DaemonFormatStatus.Changed,
+                formatResult.FormattedText,
+                whitespace),
+            FormatStatus.NoChange => FormatSuccess(
+                DaemonFormatStatus.NoChange,
+                formatResult.FormattedText,
+                whitespace),
+            _ => new DaemonFormatResult(
+                EndOfLine: null,
+                ErrorMessage: formatResult.ErrorMessage,
+                FormattedText: null,
+                InsertFinalNewline: null,
+                Status: DaemonFormatStatus.Errored,
+                Utf8Bom: null),
+        };
+
+    private static DaemonFormatResult FormatSuccess(
+        DaemonFormatStatus daemonFormatStatus,
+        string? formattedText,
+        WhitespaceOptions whitespace)
+        => new(
+            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
+                ? "crlf"
+                : null,
+            ErrorMessage: null,
+            FormattedText: formattedText,
+            InsertFinalNewline: whitespace
+                .InsertFinalNewline
+                ? null
+                : false,
+            Status: daemonFormatStatus,
+            Utf8Bom: whitespace
+                .Utf8Bom
+                ? true
+                : null);
 
     /// <summary>
     /// Testable core of <see cref="WarmWithVerify"/>: takes the warm and
@@ -454,53 +502,5 @@ public static class DaemonFormatter
         }
 
         return commonLength;
-    }
-
-    private static async Task<DaemonFormatResult> FormatFileStatelessAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-    {
-        // workspaceHint ignored — the stateless path is also the verify-mode fresh
-        // delegate and intentionally does not consult any workspace. The parameter
-        // is present only to match the daemon's extended format-delegate signature.
-        _
-            = workspaceHint;
-
-        var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        absolutePath
-                    ]);
-
-        var csfOptions
-            = csfConfigResolver
-                .For(
-                    absolutePath);
-
-        // No cache: this method is also used as the verify-mode fresh delegate
-        // (DaemonFormatter.WarmWithVerify → WarmWithVerifyCore freshDelegate). Adding
-        // a FormatCache here would let a cached entry satisfy the fresh side of the
-        // verify comparison, silently disarming mismatch detection. Keep cache = null
-        // unconditionally. See spec §1 cache discipline.
-        FormatRunner formatRunner
-            = new(
-                memberReorderEnabled: csfOptions.ReorderMembers,
-                resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    cancellationToken: cancellationToken,
-                    captureText: true,
-                    checkOnly: checkOnly,
-                    path: absolutePath,
-                    useWorkspace: true);
-
-        return ToFormatResult(
-            formatResult,
-            formatResult.Whitespace ?? csfOptions.Whitespace);
     }
 }
