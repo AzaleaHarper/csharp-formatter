@@ -144,7 +144,12 @@ internal static class Program
             files
                 = FileDiscovery
                     .Discover(
-                        commandLineOptions.Paths)
+                        commandLineOptions.Paths,
+                        warning =>
+                            Console
+                                .Error
+                                .WriteLine(
+                                    warning))
                     .ToList();
         }
         catch (Exception ex)

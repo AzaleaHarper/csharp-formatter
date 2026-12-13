@@ -15,6 +15,10 @@ namespace Csf.Cli;
 /// the original text was written over the parameter reorder made through the real path,
 /// breaking the build (an interface and its implementation left in different orders, calls
 /// in the old one).
+/// <para>
+/// A walk skips the files git ignores (<see cref="GitIgnoredFiles"/>), as git would leave
+/// them out of the repository, and never enters git's own <c>.git</c> folder.
+/// </para>
 /// </remarks>
 public static class FileDiscovery
 {
@@ -27,12 +31,21 @@ public static class FileDiscovery
     // the same reason. node_modules: npm's dependency tree, other people's code (some
     // packages ship C#), and where an npm workspace links the repository's own folders. The
     // directory a walk starts from is not checked: `csf ~/bin/project` finds its files.
+    // .git: git's own store, never source.
     private static readonly string[] ExcludedDirectoryNames =
     [
+        ".git",
         "bin",
         "node_modules",
         "obj",
     ];
+
+    // How the file system compares paths: case ignored on Windows and macOS.
+    internal static readonly StringComparer PathComparer
+        = OperatingSystem.IsWindows()
+            || OperatingSystem.IsMacOS()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal;
 
     // The platform's rule, as the walk's "*.cs" pattern applied it before: case ignored on
     // Windows and macOS, kept elsewhere (MSBuild's globs on Linux take no Foo.CS either).
@@ -55,8 +68,13 @@ public static class FileDiscovery
             RecurseSubdirectories = true,
         };
 
+    /// <summary>
+    /// The files <paramref name="paths"/> name or a walk of them finds, each once;
+    /// <paramref name="warn"/> hears of each repository git could not say it ignores files in.
+    /// </summary>
     public static IEnumerable<string> Discover(
-        IReadOnlyList<string> paths)
+        IReadOnlyList<string> paths,
+        Action<string>? warn = null)
     {
         if (paths.Count == 0)
         {
@@ -68,7 +86,7 @@ public static class FileDiscovery
 
         foreach (var path in paths)
         {
-            foreach (var file in FilesFor(path))
+            foreach (var file in FilesFor(path, warn))
             {
                 if (realPaths.IsFirst(file))
                 {
@@ -79,7 +97,8 @@ public static class FileDiscovery
     }
 
     private static IEnumerable<string> FilesFor(
-        string path)
+        string path,
+        Action<string>? warn)
     {
         if (File.Exists(path))
         {
@@ -95,9 +114,26 @@ public static class FileDiscovery
 
         if (Directory.Exists(path))
         {
-            foreach (var found in SupportedFilesUnder(path))
+            var found
+                = SupportedFilesUnder(
+                    path)
+                    .ToList();
+
+            var ignored
+                = GitIgnoredFiles
+                    .Among(
+                        found,
+                        path,
+                        warn);
+
+            foreach (var file in found)
             {
-                yield return found;
+                if (!ignored
+                    .Contains(
+                        file))
+                {
+                    yield return file;
+                }
             }
 
             yield break;
@@ -185,12 +221,6 @@ public static class FileDiscovery
         // Links resolved within links: past this many, a path is taken as written.
         private const int MaxLinkDepth
             = 40;
-
-        private static readonly StringComparer PathComparer
-            = OperatingSystem.IsWindows()
-                || OperatingSystem.IsMacOS()
-                ? StringComparer.OrdinalIgnoreCase
-                : StringComparer.Ordinal;
 
         private readonly Dictionary<string, string> _realDirectories
             = new(
