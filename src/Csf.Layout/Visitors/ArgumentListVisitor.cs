@@ -388,12 +388,22 @@ internal static class ArgumentListVisitor
             // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
             // lines carried no information — the chop_always >= 1 rule keeps
             // to attribute lists with 2+ arguments.
-            return new DocText(
-                $"({NormalizedText
-                    .SafeNormalizedText(
-                        argumentList
-                            .Arguments[0])
-                    .Trim()})");
+            // The argument's own same-line comment goes before the `)`, which a `//` comment
+            // moves to the next line.
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"({NormalizedText
+                            .SafeNormalizedText(
+                                argumentList
+                                    .Arguments[0])
+                            .Trim()}"),
+                    CommentVisitor
+                        .TrailingCommentsBeforeCloser(
+                            argumentList.Arguments[0].GetLastToken()),
+                    new DocText(
+                        ")"),
+                ]);
         }
 
         return BuildChopped(

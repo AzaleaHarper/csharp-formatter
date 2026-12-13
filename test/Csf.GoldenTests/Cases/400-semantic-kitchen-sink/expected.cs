@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 public class SemanticKitchenSink
 {
     public string Banner
-        = """this is a deliberately very long banner string that comfortably exceeds eighty columns""";
+        = "this is a deliberately very long banner string that comfortably exceeds eighty columns";
 
     public int Value { get; set; }
 

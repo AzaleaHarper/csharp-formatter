@@ -126,7 +126,7 @@ public sealed class FullSample
 {
     // a deliberately long string constant (over 80 columns)
     public const string Banner
-        = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
+        = "this is a deliberately long banner string literal that comfortably exceeds the eighty column budget";
 
     // === TYPE MEMBERS (all kinds — exercises member ordering) ===
     // const, static field, instance field, multi-variable field

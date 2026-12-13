@@ -37,7 +37,34 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ExpressionVisitor
 {
+    /// <summary>
+    /// Builds Doc IR for <paramref name="expression"/> by its kind, ending with the same-line
+    /// comment after its last token when the expression owns it
+    /// (<see cref="CommentVisitor.OwnedTrailingComment"/>), as every entry here does.
+    /// </summary>
     public static Doc Build(
+        ExpressionSyntax expression)
+        => WithOwnedTrailingComment(
+            expression,
+            BuildLayout(
+                expression));
+
+    private static Doc WithOwnedTrailingComment(
+        ExpressionSyntax expression,
+        Doc layout)
+        => CommentVisitor
+            .OwnedTrailingComment(
+                expression) is DocConcat comment
+            ? new DocConcat(
+                [
+                    layout,
+                    comment,
+                ])
+            : layout;
+
+    // The layout of each entry with no owned comment: an entry that falls back to another's
+    // layout calls this, so the comment is added once.
+    private static Doc BuildLayout(
         ExpressionSyntax expression)
         => expression switch
         {
@@ -218,17 +245,11 @@ internal static class ExpressionVisitor
     /// </summary>
     public static Doc BuildBodyLevel(
         ExpressionSyntax expression)
-        => expression switch
+        => WithOwnedTrailingComment(expression, expression switch
         {
-            BinaryExpressionSyntax binary when ExpressionWrapping
-                .Wraps(
-                    binary) =>
-                BinaryExpressionVisitor
-                    .Build(
-                        binary),
-            _ => Build(
-                expression),
-        };
+            BinaryExpressionSyntax binary when ExpressionWrapping.Wraps(binary) => BinaryExpressionVisitor.Build(binary),
+            _ => BuildLayout(expression),
+        });
 
     /// <summary>
     /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
@@ -239,6 +260,13 @@ internal static class ExpressionVisitor
     /// kind routes through <see cref="Build"/> unchanged — it already renders inline-first.
     /// </summary>
     public static Doc BuildBodyLevelInline(
+        ExpressionSyntax expression)
+        => WithOwnedTrailingComment(
+            expression,
+            BuildBodyLevelInlineLayout(
+                expression));
+
+    private static Doc BuildBodyLevelInlineLayout(
         ExpressionSyntax expression)
         => expression switch
         {
@@ -277,7 +305,7 @@ internal static class ExpressionVisitor
                         BuildBodyLevelInline(
                             logicalNot.Operand),
                     ]),
-            _ => Build(
+            _ => BuildLayout(
                 expression),
         };
 }

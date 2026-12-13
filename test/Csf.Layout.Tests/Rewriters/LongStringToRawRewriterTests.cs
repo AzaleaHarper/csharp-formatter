@@ -7,6 +7,58 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class LongStringToRawRewriterTests
 {
+    // The raw form would write the character itself, which may be invisible.
+    [Theory]
+    [InlineData("no\\u00A0break")]
+    [InlineData("smile \\U0001F600")]
+    [InlineData("letter \\x41")]
+    [InlineData("\\\"caf\\u00e9\\\"")]
+    public void Leaves_A_Long_String_With_A_Character_Escape_Alone(
+        string escaped)
+    {
+        string longText
+            = new(
+                'x',
+                90);
+
+        var source
+            = $"class C {{ string S = \"{longText} {escaped} end\"; }}";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    private static string Rewrite(
+        string source)
+        => new LongStringToRawRewriter()
+            .Visit(
+                CSharpSyntaxTree
+                    .ParseText(
+                        source)
+                    .GetRoot())
+            .ToFullString();
+
+    [Fact]
+    public void Leaves_A_Long_String_Without_Escapes_Alone()
+    {
+        string longText
+            = new(
+                'x',
+                100);
+
+        var source
+            = $"class C {{ string S = \"{longText}\"; }}";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
     [Fact]
     public void Leaves_Already_Raw_String_Alone()
     {
@@ -28,16 +80,6 @@ public sealed class LongStringToRawRewriterTests
                 source,
                 output);
     }
-
-    private static string Rewrite(
-        string source)
-        => new LongStringToRawRewriter()
-            .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot())
-            .ToFullString();
 
     [Fact]
     public void Leaves_Interpolated_String_Alone()
@@ -212,7 +254,7 @@ public sealed class LongStringToRawRewriterTests
     {
         // A long escape-heavy string: the raw form must hold the same value.
         var longText
-            = new string ('a', 90) + "\\t\\\"quoted\\\"";
+            = new string ('a', 90) + " \\\"quoted\\\" C:\\\\dir\\\\file end";
 
         var source
             = $"class C {{ string S = \"{longText}\"; }}";
@@ -220,6 +262,11 @@ public sealed class LongStringToRawRewriterTests
         var output
             = Rewrite(
                 source);
+
+        Assert
+            .Contains(
+                "\"\"\"",
+                output);
 
         // Round-trip: re-parse the rewritten code and compare the literal value.
         var rewrittenTree
@@ -240,26 +287,33 @@ public sealed class LongStringToRawRewriterTests
                     rewrittenTree));
     }
 
-    [Fact]
-    public void Rewrites_Over_Length_String_To_Raw_Literal()
+    // Her ruling 2026-12-13: a long string turns raw only to drop its escapes.
+    [Theory]
+    [InlineData(
+        "\\\"quoted\\\"",
+        "\"quoted\"")]
+    [InlineData(
+        "C:\\\\dir\\\\file",
+        "C:\\dir\\file")]
+    [InlineData(
+        "it\\'s",
+        "it's")]
+    public void Rewrites_A_Long_String_Whose_Escapes_The_Raw_Form_Drops(
+        string escaped,
+        string plain)
     {
         string longText
             = new(
                 'x',
-                100);
+                90);
 
         var output
             = Rewrite(
-                $"class C {{ string S = \"{longText}\"; }}");
+                $"class C {{ string S = \"{longText} {escaped} end\"; }}");
 
         Assert
             .Contains(
-                "\"\"\"",
-                output);
-
-        Assert
-            .Contains(
-                longText,
+                $"\"\"\"{longText} {plain} end\"\"\"",
                 output);
     }
 }

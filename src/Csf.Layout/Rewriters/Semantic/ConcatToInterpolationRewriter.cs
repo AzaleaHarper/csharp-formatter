@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Csf.Layout.Visitors;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -36,6 +37,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 ///     a member access. A method call or indexer could carry a side effect; folding
 ///     it into an interpolation hole is still order-preserving here, but keeping the
 ///     conservative bar matches the plan and avoids surprising rewrites.
+///   </item>
+///   <item>
+///     No such operand holds a comment or directive between its tokens: its hole is
+///     written on one line, whatever line breaks the operand held.
 ///   </item>
 /// </list>
 /// <para>
@@ -96,16 +101,20 @@ public sealed class ConcatToInterpolationRewriter
 
     /// <summary>
     /// An operand is safe to fold into an interpolation when it is a string literal
-    /// (becomes text) or a simple, side-effect-free reference (becomes a hole). An
-    /// already-interpolated string, a method call, or anything more complex KEEPS the
-    /// concatenation.
+    /// (becomes text) or a simple, side-effect-free reference (becomes a hole) with no
+    /// comment or directive between its tokens: a hole is written on one line (see
+    /// <see cref="AppendOperand"/>). An already-interpolated string, a method call, or
+    /// anything more complex KEEPS the concatenation.
     /// </summary>
     private static bool OperandIsSafe(
         ExpressionSyntax operand)
         => IsStringLiteral(
             operand)
             || IsSimpleReference(
-                operand);
+                operand)
+                && CommentVisitor
+                    .HasNothingButWhitespaceInside(
+                        operand);
 
     private static bool IsStringLiteral(
         ExpressionSyntax operand)
@@ -214,10 +223,18 @@ public sealed class ConcatToInterpolationRewriter
             return;
         }
 
+        // The hole holds the operand on one line. csf's own layout of the concatenation may
+        // have broken it in an earlier pass (a value's member chops below it: `row` then
+        // `.Name`), and a hole carrying that break would be laid out across lines, splitting
+        // the string; the merged text, which names the merge in the ledger, would then
+        // change with the layout, so a merge excluded for running past the line would be
+        // made in the next pass after all.
         contents
             .Add(
                 Interpolation(
-                    operand.WithoutTrivia()));
+                    operand
+                        .WithoutTrivia()
+                        .NormalizeSpacing()));
     }
 
     /// <summary>
