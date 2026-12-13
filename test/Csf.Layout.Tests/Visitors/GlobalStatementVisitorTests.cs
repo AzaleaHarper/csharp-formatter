@@ -12,6 +12,21 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class GlobalStatementVisitorTests
 {
     [Fact]
+    public void A_Top_Level_Local_Whose_Name_Went_Below_Its_Type_Is_Followed_By_A_Blank_Line()
+    {
+        // The `=` goes with the name (her ruling 2026-12-13); the local still reads as
+        // multi-line, so the blank line after it stays.
+        Assert
+            .Equal(
+                "OrchardHarvestPredictionCompositeContainer\n    expectedOrchardHarvestPredictionCompositeContainer\n        = Create();\n\ncount++;\n",
+                new DocRenderer()
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                "OrchardHarvestPredictionCompositeContainer expectedOrchardHarvestPredictionCompositeContainer = Create();\ncount++;")));
+    }
+
+    [Fact]
     public void Formats_Single_Top_Level_Statement()
     {
         // A single-identifier invocation has no member-access callee, so the

@@ -13,6 +13,46 @@ public class EnumVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    // Flat-island parity (2026-12-13): a member value too long for its line goes after `=` on
+    // the next line, laid out as an initialized declaration's value is.
+    [Fact]
+    public void A_Long_Member_Value_Goes_Below_Its_Name_And_Chops()
+        => Assert
+            .Equal(
+                "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering\n        = Sprinkle\n            | DripEmitters\n            | SubsurfaceSoaking\n            | FloodFurrows\n            | HandWatering,\n    [Description(\"A long flags member with an attribute\")]\n    SprinkleSubsurfaceSoakingFloodFurrows\n        = Sprinkle\n            | SubsurfaceSoaking\n            | FloodFurrows,\n}\n",
+                Render(
+                    """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
+
+    [Theory]
+    [InlineData(
+        "a member value that fits stays on its line",
+        "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }",
+        "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX = R | W | X,\n}\n")]
+    [InlineData(
+        "a member value with a comment inside keeps its one line",
+        "public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters /* the lot */ | SubsurfaceSoaking | FloodFurrows, }",
+        "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters /* the lot */ | SubsurfaceSoaking | FloodFurrows,\n}\n")]
+    [InlineData(
+        "a member with a comment before its = keeps its one line",
+        "public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering /* all */ = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows, }",
+        "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering /* all */ = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows,\n}\n")]
+    public void A_Member_Value_Keeps_Its_Line_Where_It_Did(
+        string because,
+        string source,
+        string expected)
+        => Assert
+            .True(
+                expected == Render(source),
+                because);
+
     [Fact]
     public void Empty_Enum_Renders_Inline_Braces()
     {
@@ -25,14 +65,6 @@ public class EnumVisitorTests
                 Render(
                     source));
     }
-
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
 
     [Fact]
     public void Enum_Member_With_Explicit_Value_Preserves_Equals_Initializer()

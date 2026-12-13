@@ -12,12 +12,12 @@ internal static class Program
 
     private static readonly ParameterReorderPrePass.PrePassResult
         EmptyPrePassResult
-        = new(
-            InScope: new Dictionary<string, string>(),
-            OutOfScope: new Dictionary<string, string>(),
-            ReorderDisabledReason: null,
-            WorkspaceFingerprint: null,
-            WorkspaceModel: null);
+            = new(
+                InScope: new Dictionary<string, string>(),
+                OutOfScope: new Dictionary<string, string>(),
+                ReorderDisabledReason: null,
+                WorkspaceFingerprint: null,
+                WorkspaceModel: null);
 
     public static async Task<int> Main(
         string[] args)

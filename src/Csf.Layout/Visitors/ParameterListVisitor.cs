@@ -195,7 +195,8 @@ internal static class ParameterListVisitor
     /// <summary>
     /// A parameter's canonical text, its name (and default value) below a long type
     /// (<see cref="DeclarationHeadDoc"/>) when the text is one line that its pieces give back
-    /// exactly: attributes and modifiers, the type, a space, the name and default value.
+    /// exactly: attributes and modifiers, the type, a space, the name and default value. A
+    /// default value too long for its line goes on the next line, after <c>=</c>.
     /// Anything else (no type, a comment inside, a verbatim default) stays as it was.
     /// </summary>
     private static Doc ParameterDoc(
@@ -241,10 +242,39 @@ internal static class ParameterListVisitor
             return doc;
         }
 
+        if (parameter
+                .Default is not { } equalsValueClause)
+        {
+            return DeclarationHeadDoc
+                .Build(
+                    afterName: DocEmpty.Instance,
+                    name: tail,
+                    prefix: text[..^typeAndTail.Length],
+                    type: parameter.Type);
+        }
+
+        // The default value on the name's line while it fits there, as before; otherwise on the
+        // next line one level in, laid out as an initialized declaration's value is (flat-island
+        // parity, 2026-12-13). Read flat, the tail is the text it was, so the type and name
+        // break where they did.
         return DeclarationHeadDoc
             .Build(
-                afterName: DocEmpty.Instance,
-                name: tail,
+                afterName: FlatWhileItFits
+                    .Build(
+                        code: equalsValueClause,
+                        flat: new DocText(
+                            tail[parameter.Identifier.ValueText.Length..]),
+                        wrapped: () =>
+                            EqualsClauseDoc
+                                .BuildWrapped(
+                                    "=",
+                                    DocEmpty.Instance,
+                                    ExpressionVisitor
+                                        .BuildBodyLevelInline(
+                                            equalsValueClause.Value))),
+                name: parameter
+                    .Identifier
+                    .ValueText,
                 prefix: text[..^typeAndTail.Length],
                 type: parameter.Type);
     }
