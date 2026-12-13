@@ -10,33 +10,127 @@ namespace Csf.Layout.Rewriters;
 /// ("always wrap case body in { }"). A section that is already exactly one block
 /// is left untouched.
 /// <para>
-/// CORRECTNESS GUARD: C# switch sections share ONE declaration space — a local
-/// declared in one section is legally visible in every later section. Wrapping
-/// each section in its own <c>{ }</c> would make such a local section-private and
-/// produce CS0103 (uncompilable).
+/// CORRECTNESS GUARD: the sections of a switch statement share ONE scope, the
+/// switch block. A name that a section's statements declare into it is visible
+/// to every other section and to every case label, <c>when</c> clauses included:
+/// a local (<c>const</c> included), a local function, a label, and an expression
+/// variable (a pattern or <c>out var</c> designation) at the top level of an
+/// expression statement, a local's initializer, an <c>if</c> condition, a
+/// <c>return</c>, <c>throw</c>, <c>yield return</c> or <c>lock</c> expression or a
+/// nested switch's own expression. Bracing the section would make such a name
+/// section-private: the code stops compiling (CS0103, CS0159), or, worse, the
+/// other use now binds to a field or method of the same name and the program
+/// silently does something else. A name declared in a nested block, a loop, a
+/// <c>using</c>, <c>fixed</c> or <c>catch</c> header, an embedded statement, a
+/// lambda or a switch-expression arm has a scope of its own, which the braces do
+/// not touch. Each rule was measured against the compiler; the tests hold one
+/// case per rule.
 /// </para>
 /// <para>
-/// HYBRID HOISTING: when a switch DOES have cross-section scope, this rewriter
-/// first tries to lift the shared declarations above the switch so every section
-/// can still be braced. A shared local is <em>hoistable</em> only when it is
-/// declared by a single-variable, explicitly-typed
-/// <see cref="LocalDeclarationStatementSyntax"/> (never <c>var</c>, never a
-/// multi-variable declaration, never a pattern / out-var / <c>foreach</c>
-/// designation). If EVERY shared local is hoistable, each is emitted as a bare
-/// <c>Type name;</c> statement immediately before the switch and its origin
-/// declaration is rewritten to a plain assignment (or deleted when it had no
-/// initializer); the switch then no longer has cross-section scope and every
-/// section is braced. Moving only the declaration — not the initializer —
-/// preserves side-effect ordering and definite-assignment, so the result still
-/// compiles. If ANY shared local is not hoistable, the whole switch is left
-/// untouched (bare case bodies); <see cref="Visitors.SwitchStatementVisitor"/>
-/// renders the rare bare body directly — a documented, correctness-driven
-/// exception to spec § 4.3.
+/// HYBRID HOISTING: when a switch DOES need its shared scope, the rewriter lifts
+/// the shared locals above the switch so every section can still be braced, but
+/// only where syntax alone proves the split sound: each shared name is declared
+/// by one single-variable local declaration directly in a section, whose explicit
+/// type cannot be a ref struct (a predefined, array, pointer, function-pointer,
+/// nullable or tuple type, or a named type that binding cleared: see
+/// <see cref="NotRefStructAnnotationKind"/>; a ref struct such as
+/// <c>Span&lt;int&gt;</c> changes its escape scope when split), with no modifier (<c>const</c>,
+/// <c>scoped</c>), no array initializer and no <c>stackalloc</c>; the switch sits in
+/// a block; and the name appears nowhere else in that block nor in the switch's
+/// own expression and labels, so the wider scope captures nothing. The local then
+/// becomes a bare <c>Type name;</c> immediately before the switch and its origin a
+/// plain assignment (or nothing, when it had no initializer). Moving only the
+/// declaration keeps side-effect order and definite assignment. Otherwise the
+/// whole switch is left untouched (bare case bodies);
+/// <see cref="Visitors.SwitchStatementVisitor"/> renders the rare bare body
+/// directly, a documented, correctness-driven exception to spec § 4.3.
 /// </para>
 /// </summary>
 public sealed class CaseBodyBraceRewriter
     : CSharpSyntaxRewriter
 {
+    /// <summary>
+    /// The annotation the semantic pipeline puts on a local declared directly in a
+    /// switch section when binding proves that its named type is not a ref struct.
+    /// Such a declaration splits into <c>Type name;</c> plus an assignment without
+    /// changing what compiles, so the hoist may take it. Without the annotation (no
+    /// semantic model, an unresolved type, a type parameter, a ref struct) a named
+    /// type never splits: a ref struct's split declaration takes a wider escape scope,
+    /// and a narrower value then no longer fits (CS8352).
+    /// </summary>
+    public const string NotRefStructAnnotationKind
+        = "csf:not-ref-struct";
+
+    /// <summary>
+    /// True when <paramref name="root"/> holds a local declared directly in a switch
+    /// section whose named type only binding can clear for a split — the cheap,
+    /// syntactic test that decides whether <see cref="MarkLocalsSafeToSplit"/> is worth
+    /// a semantic model.
+    /// </summary>
+    public static bool HasLocalsToProve(
+        SyntaxNode root)
+        => LocalsToProve(
+            root)
+            .Any();
+
+    /// <summary>
+    /// Marks every local from <see cref="HasLocalsToProve"/> whose type
+    /// <paramref name="model"/> binds to something that is not a ref struct with
+    /// <see cref="NotRefStructAnnotationKind"/>. <paramref name="model"/> must be bound
+    /// to <paramref name="root"/>'s tree.
+    /// </summary>
+    public static SyntaxNode MarkLocalsSafeToSplit(
+        SemanticModel model,
+        SyntaxNode root)
+    {
+        var provablyNotRefStruct
+            = LocalsToProve(
+                root)
+                .Where(
+                    local =>
+                        model
+                            .GetTypeInfo(
+                                local
+                                    .Declaration
+                                    .Type)
+                            .Type is
+                        {
+                            IsRefLikeType: false,
+                            TypeKind: not (TypeKind.Error
+                                or TypeKind.TypeParameter)
+                        })
+                .ToList();
+
+        return provablyNotRefStruct.Count == 0
+            ? root
+            : root
+                .ReplaceNodes(
+                    provablyNotRefStruct,
+                    (_, rewritten) =>
+                        rewritten
+                            .WithAdditionalAnnotations(
+                                new SyntaxAnnotation(
+                                    NotRefStructAnnotationKind)));
+    }
+
+    private static IEnumerable<LocalDeclarationStatementSyntax> LocalsToProve(
+        SyntaxNode root)
+        => root
+            .DescendantNodes()
+            .OfType<SwitchSectionSyntax>()
+            .SelectMany(section => section.Statements)
+            .OfType<LocalDeclarationStatementSyntax>()
+            .Where(
+                local =>
+                    !local
+                        .Declaration
+                        .Type
+                        .IsVar
+                    && !CannotBeRefStruct(
+                        local
+                            .Declaration
+                            .Type));
+
     public override SyntaxNode? VisitBlock(
         BlockSyntax node)
     {
@@ -48,6 +142,7 @@ public sealed class CaseBodyBraceRewriter
         return node
             .WithStatements(
                 RewriteStatementList(
+                    true,
                     node.Statements));
     }
 
@@ -59,9 +154,12 @@ public sealed class CaseBodyBraceRewriter
                 .VisitSwitchSection(
                     node)!;
 
+        // A local hoisted into a section would join the OUTER switch's shared scope,
+        // which reaches sections this rewriter cannot see from here: never hoist into one.
         return node
             .WithStatements(
                 RewriteStatementList(
+                    false,
                     node.Statements));
     }
 
@@ -73,19 +171,28 @@ public sealed class CaseBodyBraceRewriter
     /// happens here rather than in <c>VisitSwitchStatement</c>.
     /// </summary>
     private static SyntaxList<StatementSyntax> RewriteStatementList(
+        bool hoistingAllowed,
         SyntaxList<StatementSyntax> statements)
     {
         List<StatementSyntax> rebuilt
             = new(
                 statements.Count);
 
-        foreach (StatementSyntax statement in statements)
+        for (
+            var index = 0;
+            index < statements.Count;
+            index++)
         {
-            if (statement is SwitchStatementSyntax @switch)
+            if (statements[index] is SwitchStatementSyntax @switch)
             {
                 rebuilt
                     .AddRange(
                         BraceSwitch(
+                            hoistingAllowed
+                                ? statements
+                                    .RemoveAt(
+                                        index)
+                                : null,
                             @switch));
 
                 continue;
@@ -93,7 +200,7 @@ public sealed class CaseBodyBraceRewriter
 
             rebuilt
                 .Add(
-                    statement);
+                    statements[index]);
         }
 
         return SyntaxFactory
@@ -105,12 +212,18 @@ public sealed class CaseBodyBraceRewriter
     /// Produces the statements that replace <paramref name="switch"/>: either the
     /// switch alone (braced, or left bare when hoisting can't save it), or a run of
     /// hoisted declarations followed by the fully-braced switch.
+    /// <paramref name="siblings"/> is the rest of the enclosing block, or
+    /// <c>null</c> where hoisting is not allowed.
     /// </summary>
     private static IEnumerable<StatementSyntax> BraceSwitch(
+        SyntaxList<StatementSyntax>? siblings,
         SwitchStatementSyntax @switch)
     {
-        if (!HasCrossSectionScope(
-            @switch))
+        var sharedNames
+            = SharedNames(
+                @switch);
+
+        if (sharedNames.Count == 0)
         {
             return [
                 WrapAllSections(
@@ -119,12 +232,16 @@ public sealed class CaseBodyBraceRewriter
         }
 
         var hoistable
-            = HoistableSharedDeclarations(
-                @switch);
+            = siblings is { } enclosing
+                ? HoistableDeclarations(
+                    sharedNames,
+                    enclosing,
+                    @switch)
+                : null;
 
         if (hoistable is null)
         {
-            // A shared local is not hoistable — leave the switch bare.
+            // A shared name cannot move — leave the switch bare.
             return [
                 @switch
             ];
@@ -136,78 +253,44 @@ public sealed class CaseBodyBraceRewriter
     }
 
     /// <summary>
-    /// True when a local variable declared in one switch section is referenced from
-    /// a different section — meaning the switch relies on the shared declaration
-    /// space and per-section braces would break it. Purely syntactic.
+    /// The names that a section's statements declare into the switch block and that
+    /// something outside those statements uses: another section, or any case label
+    /// (the declaring section's own labels included). Braces would hide them.
+    /// Purely syntactic: a use is any simple name with the same text, so a member
+    /// access of that name counts as well, which only ever errs towards caution.
     /// </summary>
-    private static bool HasCrossSectionScope(
-        SwitchStatementSyntax @switch)
-        => SharedCrossSectionNames(@switch).Count > 0;
-
-    /// <summary>
-    /// The shared cross-section declarations of <paramref name="switch"/> when ALL of
-    /// them are hoistable; <c>null</c> when any is not (so the caller falls back to a
-    /// bare switch).
-    /// </summary>
-    private static List<LocalDeclarationStatementSyntax>? HoistableSharedDeclarations(
+    private static List<string> SharedNames(
         SwitchStatementSyntax @switch)
     {
-        var sharedNames
-            = SharedCrossSectionNames(
-                @switch);
-
-        List<LocalDeclarationStatementSyntax> hoistable
-            = new();
-
-        foreach (string name in sharedNames)
-        {
-            var localDeclarationStatementSyntax
-                = HoistableDeclarationOf(
-                    name,
-                    @switch);
-
-            if (localDeclarationStatementSyntax is null)
-            {
-                return null;
-            }
-
-            hoistable
-                .Add(
-                    localDeclarationStatementSyntax);
-        }
-
-        return hoistable;
-    }
-
-    /// <summary>
-    /// Names of locals declared in one section and referenced from another — the set
-    /// hoisting must relocate to make per-section braces legal.
-    /// </summary>
-    private static HashSet<string> SharedCrossSectionNames(
-        SwitchStatementSyntax @switch)
-    {
-        var sectionLocals
-            = @switch
-                .Sections
-                .Select(
-                    DeclaredLocalNames)
-                .ToList();
-
-        HashSet<string> shared
-            = new(
-                StringComparer.Ordinal);
+        List<string> shared
+            = [];
 
         for (
             var declaringIndex = 0;
-            declaringIndex < sectionLocals.Count;
+            declaringIndex < @switch.Sections.Count;
             declaringIndex++)
         {
-            foreach (string name in sectionLocals[declaringIndex])
+            var declaringSection
+                = @switch
+                    .Sections[declaringIndex];
+
+            foreach (var name in SwitchScopeNames(declaringSection))
             {
-                if (NameIsReferencedFromAnotherSection(
-                    declaringIndex,
-                    name,
-                    @switch))
+                if (shared.Contains(name))
+                {
+                    continue;
+                }
+
+                var usedOutside
+                    = declaringSection
+                        .Labels
+                        .Any(label => Mentions(name, label))
+                        || @switch
+                            .Sections
+                            .Where((_, index) => index != declaringIndex)
+                            .Any(section => Mentions(name, section));
+
+                if (usedOutside)
                 {
                     shared
                         .Add(
@@ -220,330 +303,343 @@ public sealed class CaseBodyBraceRewriter
     }
 
     /// <summary>
-    /// Collects the names of locals declared directly in a section's statements:
-    /// <see cref="LocalDeclarationStatementSyntax"/> variables plus pattern-form
-    /// declarations (<c>is</c> patterns, <c>out var</c>, deconstruction) anywhere
-    /// in the section's expressions. Nested switch sections are excluded so their
-    /// locals aren't mistaken for this switch's.
+    /// The names a section's statements declare into the switch block, in source
+    /// order. See the class summary for the forms; nothing nested deeper counts.
     /// </summary>
-    private static HashSet<string> DeclaredLocalNames(
+    private static List<string> SwitchScopeNames(
         SwitchSectionSyntax section)
     {
-        HashSet<string> names
-            = new(
-                StringComparer.Ordinal);
+        List<string> names
+            = [];
 
-        foreach (var node in section
-                .Statements
-                .SelectMany(
-                    statement =>
-                        statement
-                            .DescendantNodesAndSelf(
-                                NotNestedSwitch)))
+        foreach (var statement in section
+                .Statements)
         {
-            CollectDeclaredNames(
+            AddSwitchScopeNames(
                 names,
-                node);
+                statement);
         }
 
         return names;
     }
 
-    private static void CollectDeclaredNames(
-        HashSet<string> names,
+    private static bool Mentions(
+        string name,
         SyntaxNode node)
-    {
-        switch (node)
-        {
-            case LocalDeclarationStatementSyntax local:
-            {
-                AddVariableNames(
-                    local.Declaration,
-                    names);
+        => node
+            .DescendantNodesAndSelf()
+            .OfType<SimpleNameSyntax>()
+            .Any(
+                simpleName =>
+                    simpleName.Identifier.ValueText == name);
 
-                break;
-            }
-            case DeclarationPatternSyntax declarationPattern:
-            {
-                AddDesignationNames(
-                    declarationPattern.Designation,
-                    names);
-
-                break;
-            }
-            case VarPatternSyntax varPattern:
-            {
-                AddDesignationNames(
-                    varPattern.Designation,
-                    names);
-
-                break;
-            }
-            case DeclarationExpressionSyntax declarationExpression:
-            {
-                AddDesignationNames(
-                    declarationExpression.Designation,
-                    names);
-
-                break;
-            }
-            case ForEachStatementSyntax forEach:
-            {
-                names
-                    .Add(
-                        forEach
-                            .Identifier
-                            .ValueText);
-
-                break;
-            }
-        }
-    }
-
-    private static bool NameIsReferencedFromAnotherSection(
-        int declaringIndex,
-        string name,
+    /// <summary>
+    /// The local declarations to hoist for <paramref name="sharedNames"/> when every
+    /// one of them can move; <c>null</c> when any cannot (so the caller leaves the
+    /// switch bare).
+    /// </summary>
+    private static List<LocalDeclarationStatementSyntax>? HoistableDeclarations(
+        List<string> sharedNames,
+        SyntaxList<StatementSyntax> siblings,
         SwitchStatementSyntax @switch)
     {
-        for (
-            var referencingIndex = 0;
-            referencingIndex < @switch.Sections.Count;
-            referencingIndex++)
+        List<LocalDeclarationStatementSyntax> declarations
+            = [];
+
+        foreach (var name in sharedNames)
         {
-            if (referencingIndex == declaringIndex)
+            if (AppearsOutsideSwitchBlock(name, siblings, @switch))
             {
-                continue;
+                return null; // the wider scope would capture what that name means there
             }
 
-            if (SectionReferencesAnyName(
-                [
-                    name
-                ],
+            var declaration
+                = SoleDeclarationOf(
+                    name,
+                    @switch);
+
+            if (declaration is null
+                || !CanSplit(declaration))
+            {
+                return null;
+            }
+
+            declarations
+                .Add(
+                    declaration);
+        }
+
+        return declarations;
+    }
+
+    /// <summary>
+    /// True when <paramref name="name"/> occurs, as any identifier (a use or a
+    /// declaration), where a hoisted local of that name would newly be in scope: the
+    /// rest of the enclosing block, the switch's own expression or a case label.
+    /// </summary>
+    private static bool AppearsOutsideSwitchBlock(
+        string name,
+        SyntaxList<StatementSyntax> siblings,
+        SwitchStatementSyntax @switch)
+        => siblings
+            .Cast<SyntaxNode>()
+            .Append(
+                @switch.Expression)
+            .Concat(
                 @switch
-                    .Sections[referencingIndex]))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// True when any <see cref="IdentifierNameSyntax"/> anywhere in the section
-    /// (including nested switches — a reference is a reference wherever it sits)
-    /// matches one of <paramref name="names"/>.
-    /// </summary>
-    private static bool SectionReferencesAnyName(
-        HashSet<string> names,
-        SwitchSectionSyntax section)
-        => section
-            .Statements
-            .SelectMany(statement => statement.DescendantNodes())
-            .OfType<IdentifierNameSyntax>()
-            .Any(identifier => names.Contains(identifier.Identifier.ValueText));
+                    .Sections
+                    .SelectMany(section => section.Labels))
+            .SelectMany(node => node.DescendantTokens())
+            .Any(
+                token =>
+                    token
+                        .IsKind(
+                            SyntaxKind.IdentifierToken)
+                    && token.ValueText == name);
 
     /// <summary>
-    /// The single explicitly-typed <see cref="LocalDeclarationStatementSyntax"/> that
-    /// declares <paramref name="name"/>, or <c>null</c> when the name is declared by a
-    /// non-hoistable form (<c>var</c>, multi-variable declaration, pattern / out-var /
-    /// <c>foreach</c> designation) or by more than one statement.
+    /// The one local declaration statement, directly in a section, that declares
+    /// <paramref name="name"/>; <c>null</c> when the name comes from anything else in
+    /// the switch block (a local function, a label, an expression variable) or from
+    /// more than one place.
     /// </summary>
-    private static LocalDeclarationStatementSyntax? HoistableDeclarationOf(
+    private static LocalDeclarationStatementSyntax? SoleDeclarationOf(
         string name,
         SwitchStatementSyntax @switch)
     {
-        LocalDeclarationStatementSyntax? localDeclarationStatementSyntax
+        LocalDeclarationStatementSyntax? found
             = null;
 
-        foreach (SwitchSectionSyntax section in @switch
-                .Sections)
+        foreach (var statement in @switch
+                .Sections
+                .SelectMany(section => section.Statements))
         {
-            foreach (SyntaxNode node in section
-                    .Statements
-                    .SelectMany(
-                        statement =>
-                            statement
-                                .DescendantNodesAndSelf(
-                                    NotNestedSwitch)))
+            if (statement is LocalDeclarationStatementSyntax local
+                && local
+                    .Declaration
+                    .Variables
+                    .Any(
+                        variable =>
+                            variable.Identifier.ValueText == name))
             {
-                if (DeclaresNameNonHoistably(name, node))
+                if (found is not null)
                 {
                     return null;
                 }
 
-                if (node is LocalDeclarationStatementSyntax local
-                    && IsHoistableDeclarationOf(local, name))
-                {
-                    if (localDeclarationStatementSyntax is not null)
-                    {
-                        return null; // declared in two places — not a clean single hoist
-                    }
+                found
+                    = local;
 
-                    localDeclarationStatementSyntax
-                        = local;
-                }
+                continue;
+            }
+
+            List<string> declared
+                = [];
+
+            AddSwitchScopeNames(
+                declared,
+                statement);
+
+            if (declared.Contains(name))
+            {
+                return null;
             }
         }
 
-        return localDeclarationStatementSyntax;
+        return found;
     }
 
-    /// <summary>
-    /// Predicate for <c>DescendantNodesAndSelf</c>: do not descend into nested
-    /// switch statements. Their sections own a separate declaration space and are
-    /// rewritten independently by this rewriter's recursion, so their locals must
-    /// not be mistaken for this switch's.
-    /// </summary>
-    private static bool NotNestedSwitch(
-        SyntaxNode node)
-        => node is not SwitchStatementSyntax;
-
-    /// <summary>
-    /// True when <paramref name="node"/> introduces <paramref name="name"/> via a form
-    /// that cannot be hoisted: a pattern designation, an out-var, a <c>foreach</c>
-    /// identifier, or a <c>var</c> / multi-variable local declaration.
-    /// </summary>
-    private static bool DeclaresNameNonHoistably(
-        string name,
-        SyntaxNode node)
+    private static void AddSwitchScopeNames(
+        List<string> names,
+        StatementSyntax statement)
     {
-        switch (node)
+        switch (statement)
         {
-            case LocalDeclarationStatementSyntax local:
-            {
-                var isMultiOrVar
-                    = local.Declaration.Variables.Count > 1
-                        || local
-                            .Declaration
-                            .Type
-                            .IsVar;
-
-                return isMultiOrVar
-                    && DeclarationNames(
-                        local.Declaration)
-                        .Contains(
-                            name);
-            }
-            case DeclarationPatternSyntax declarationPattern:
-            {
-                return DesignationNames(
-                    declarationPattern.Designation)
-                    .Contains(
-                        name);
-            }
-            case VarPatternSyntax varPattern:
-            {
-                return DesignationNames(
-                    varPattern.Designation)
-                    .Contains(
-                        name);
-            }
-            case DeclarationExpressionSyntax declarationExpression:
-            {
-                return DesignationNames(
-                    declarationExpression.Designation)
-                    .Contains(
-                        name);
-            }
-            case ForEachStatementSyntax forEach:
-            {
-                return forEach.Identifier.ValueText == name;
-            }
-            default:
-            {
-                return false;
-            }
-        }
-    }
-
-    private static HashSet<string> DeclarationNames(
-        VariableDeclarationSyntax declaration)
-    {
-        HashSet<string> names
-            = new(
-                StringComparer.Ordinal);
-
-        AddVariableNames(
-            declaration,
-            names);
-
-        return names;
-    }
-
-    private static void AddVariableNames(
-        VariableDeclarationSyntax declaration,
-        HashSet<string> names)
-    {
-        foreach (var variable in declaration
-                .Variables)
-        {
-            names
-                .Add(
-                    variable
-                        .Identifier
-                        .ValueText);
-        }
-    }
-
-    private static HashSet<string> DesignationNames(
-        VariableDesignationSyntax designation)
-    {
-        HashSet<string> names
-            = new(
-                StringComparer.Ordinal);
-
-        AddDesignationNames(
-            designation,
-            names);
-
-        return names;
-    }
-
-    private static void AddDesignationNames(
-        VariableDesignationSyntax designation,
-        HashSet<string> names)
-    {
-        switch (designation)
-        {
-            case SingleVariableDesignationSyntax single:
+            case LabeledStatementSyntax labeled:
             {
                 names
                     .Add(
-                        single
+                        labeled
                             .Identifier
                             .ValueText);
 
+                AddSwitchScopeNames(
+                    names,
+                    labeled.Statement);
+
                 break;
             }
-            case ParenthesizedVariableDesignationSyntax parenthesized:
+            case LocalDeclarationStatementSyntax local:
             {
-                foreach (var nested in parenthesized
+                foreach (var variable in local
+                        .Declaration
                         .Variables)
                 {
-                    AddDesignationNames(
-                        nested,
+                    names
+                        .Add(
+                            variable
+                                .Identifier
+                                .ValueText);
+
+                    AddExpressionVariables(
+                        variable
+                            .Initializer
+                            ?.Value,
                         names);
                 }
 
                 break;
             }
+            case LocalFunctionStatementSyntax localFunction:
+            {
+                names
+                    .Add(
+                        localFunction
+                            .Identifier
+                            .ValueText);
+
+                break;
+            }
+            case ExpressionStatementSyntax expressionStatement:
+            {
+                AddExpressionVariables(
+                    expressionStatement.Expression,
+                    names);
+
+                break;
+            }
+            case ReturnStatementSyntax returnStatement:
+            {
+                AddExpressionVariables(
+                    returnStatement.Expression,
+                    names);
+
+                break;
+            }
+            case ThrowStatementSyntax throwStatement:
+            {
+                AddExpressionVariables(
+                    throwStatement.Expression,
+                    names);
+
+                break;
+            }
+            case YieldStatementSyntax yieldStatement:
+            {
+                AddExpressionVariables(
+                    yieldStatement.Expression,
+                    names);
+
+                break;
+            }
+            case IfStatementSyntax ifStatement:
+            {
+                AddExpressionVariables(
+                    ifStatement.Condition,
+                    names);
+
+                break;
+            }
+            case LockStatementSyntax lockStatement:
+            {
+                AddExpressionVariables(
+                    lockStatement.Expression,
+                    names);
+
+                break;
+            }
+            case SwitchStatementSyntax switchStatement:
+            {
+                AddExpressionVariables(
+                    switchStatement.Expression,
+                    names);
+
+                break;
+            }
         }
     }
 
-    private static bool IsHoistableDeclarationOf(
-        LocalDeclarationStatementSyntax local,
-        string name)
-        => local
-            .Declaration
-            .Variables is [
-            { } declarator
-        ]
-            && declarator.Identifier.ValueText == name
-            && !local
+    /// <summary>
+    /// The pattern and <c>out var</c> designations of an expression, skipping
+    /// lambdas, anonymous methods and switch-expression arms, whose own scopes keep
+    /// them. Every other designation counts, which errs towards caution: a
+    /// designation is never hoisted, so a name too many only leaves a switch bare.
+    /// </summary>
+    private static void AddExpressionVariables(
+        ExpressionSyntax? expression,
+        List<string> names)
+    {
+        if (expression is null)
+        {
+            return;
+        }
+
+        names
+            .AddRange(
+                expression
+                    .DescendantNodesAndSelf(
+                        node =>
+                            node is not (AnonymousFunctionExpressionSyntax
+                                or SwitchExpressionArmSyntax))
+                    .OfType<SingleVariableDesignationSyntax>()
+                    .Select(
+                        designation =>
+                            designation
+                                .Identifier
+                                .ValueText));
+    }
+
+    /// <summary>
+    /// True when a local declaration can become <c>Type name;</c> plus an assignment
+    /// without changing what compiles: one variable, no modifier (<c>const</c>,
+    /// <c>scoped</c>), no <c>using</c>, a type that cannot be a ref struct (by its
+    /// syntax, or by binding: <see cref="NotRefStructAnnotationKind"/>), and an
+    /// initializer that is neither an array initializer (not an expression) nor holds
+    /// a <c>stackalloc</c> (allowed only in a declaration).
+    /// </summary>
+    private static bool CanSplit(
+        LocalDeclarationStatementSyntax declaration)
+        => declaration.Modifiers.Count == 0
+            && declaration
+                .UsingKeyword
+                .IsKind(
+                    SyntaxKind.None)
+            && declaration
                 .Declaration
-                .Type
-                .IsVar;
+                .Variables is [
+                { } variable
+            ]
+            && (CannotBeRefStruct(
+                declaration
+                    .Declaration
+                    .Type)
+                || declaration
+                    .HasAnnotations(
+                        NotRefStructAnnotationKind))
+            && variable
+                .Initializer
+                ?.Value is not InitializerExpressionSyntax
+            && !variable
+                .DescendantNodes()
+                .Any(
+                    node =>
+                        node is StackAllocArrayCreationExpressionSyntax
+                            or ImplicitStackAllocArrayCreationExpressionSyntax);
+
+    /// <summary>
+    /// True for type syntax that cannot name a ref struct: the predefined types and
+    /// the array, pointer, function-pointer, nullable and tuple forms. A plain name
+    /// may be one (<c>Span&lt;int&gt;</c>), and <c>var</c> and <c>ref</c> types never
+    /// split.
+    /// </summary>
+    private static bool CannotBeRefStruct(
+        TypeSyntax type)
+        => type is PredefinedTypeSyntax
+            or ArrayTypeSyntax
+            or PointerTypeSyntax
+            or FunctionPointerTypeSyntax
+            or NullableTypeSyntax
+            or TupleTypeSyntax;
 
     /// <summary>
     /// Lifts each hoistable shared declaration to a bare <c>Type name;</c> statement
@@ -555,14 +651,10 @@ public sealed class CaseBodyBraceRewriter
         List<LocalDeclarationStatementSyntax> hoistable,
         SwitchStatementSyntax @switch)
     {
-        HashSet<LocalDeclarationStatementSyntax> origins
-            = new(
-                hoistable);
-
         var switchStatementSyntax
             = @switch
                 .ReplaceNodes(
-                    origins,
+                    hoistable,
                     (original, _) => DemoteOrigin(original));
 
         foreach (LocalDeclarationStatementSyntax declaration in hoistable)
