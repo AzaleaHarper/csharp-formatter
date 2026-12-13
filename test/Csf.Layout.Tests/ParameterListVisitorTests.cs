@@ -20,6 +20,63 @@ public class ParameterListVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    // A comment outside the default value does not keep it on its line.
+    [Fact]
+    public void A_Comment_Before_The_Type_Does_Not_Keep_A_Long_Default_On_Its_Line()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void Run(\n        [Required] /* every role */ CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+                Render(
+                    "public class C { public void Run([Required] /* every role */ CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
+
+    [Theory]
+    [InlineData(
+        "a default value that fits stays after its name",
+        "public class C { public void Run(E two = E.R | E.W, E three = E.R | E.W | E.X) { } }",
+        "public class C\n{\n    public void Run(\n        E two = E.R | E.W,\n        E three = E.R | E.W | E.X) { }\n}\n")]
+    [InlineData(
+        "a name and default that fit below a long type go there together",
+        "public class C { public void Run(IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue> states = null) { } }",
+        "public class C\n{\n    public void Run(\n        IReadOnlyDictionary<\n            CustomerStateDefinitionKey,\n            CustomerStateDefinitionValue>\n                states = null) { }\n}\n")]
+    [InlineData(
+        "a default value with a comment inside keeps its one line",
+        "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { } }",
+        "public class C\n{\n    public void Run(\n        CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { }\n}\n")]
+    public void A_Default_Value_Keeps_Its_Line_Where_It_Did(
+        string because,
+        string source,
+        string expected)
+        => Assert
+            .True(
+                expected == Render(source),
+                because);
+
+    // Flat-island parity (2026-12-13): a default value too long for its line goes after `=`
+    // on the next line, laid out as an initialized declaration's value is.
+    [Fact]
+    public void A_Default_Value_Too_Long_For_Its_Line_Goes_Below_After_Its_Equals()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void Run(\n        MigrationGreenhouseLeaseRenewalAt greenhouseLeaseRenewalAt\n            = MigrationGreenhouseLeaseRenewalAt.Immediately) { }\n}\n",
+                Render(
+                    "public class C { public void Run(MigrationGreenhouseLeaseRenewalAt greenhouseLeaseRenewalAt = MigrationGreenhouseLeaseRenewalAt.Immediately) { } }"));
+
+    [Fact]
+    public void A_Long_Default_Value_Chops_As_A_Declarations_Value_Does()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+                Render(
+                    "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
+
     [Fact]
     public void Cancellation_Token_Last_Is_Preserved()
     {
@@ -32,14 +89,6 @@ public class ParameterListVisitorTests
                 Render(
                     source));
     }
-
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
 
     [Fact]
     public void Comment_Before_The_Arrow_Is_Rendered_Once()

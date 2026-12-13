@@ -177,10 +177,49 @@ internal static class EnumVisitor
                 AttributeVisitor
                     .Build(
                         member.AttributeLists),
+                MemberDoc(
+                    member),
                 new DocText(
-                    $"{MemberBodyText(
-                        member)},"),
+                    ","),
             ]);
+
+    /// <summary>
+    /// The member's name and its <c>= value</c>, on one line while the line fits, as csf has
+    /// always written it; otherwise the value goes on the next line one level in and is laid out
+    /// as an initialized declaration's value is, so a long <c>A | B | C</c> chops (flat-island
+    /// parity, spec § 4.3, 2026-12-13). A member holding a comment keeps its one line
+    /// (<see cref="FlatWhileItFits"/>).
+    /// </summary>
+    private static Doc MemberDoc(
+        EnumMemberDeclarationSyntax member)
+    {
+        DocText flat
+            = new(
+                MemberBodyText(
+                    member));
+
+        if (member
+                .EqualsValue is not { } equalsValueClause)
+        {
+            return flat;
+        }
+
+        return FlatWhileItFits
+            .Build(
+                code: member,
+                flat: flat,
+                wrapped: () =>
+                    EqualsClauseDoc
+                        .BuildWrapped(
+                            "=",
+                            new DocText(
+                                member
+                                    .Identifier
+                                    .ValueText),
+                            ExpressionVisitor
+                                .BuildBodyLevelInline(
+                                    equalsValueClause.Value)));
+    }
 
     private static string MemberBodyText(
         EnumMemberDeclarationSyntax member)
