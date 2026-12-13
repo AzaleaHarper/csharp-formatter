@@ -57,7 +57,7 @@ public sealed class AccountService : IAccountService
         return LocalFilterOverTheTransactionsOfAccount(accountId);
     }
 
-    public async Task GetVirtualCardAuthorizationCompositeAsync_By_UniqueId_NotFound()
+    public async Task GetOrchardHarvestPredictionCompositeAsync_By_UniqueId_NotFound()
     {
     }
 

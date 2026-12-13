@@ -656,8 +656,11 @@ public static class ProjectLoader
         // thread-safe; MetadataReferenceCache.Get is already documented
         // thread-safe. Cross-level dependencies are honoured by the outer
         // sequential loop.
-        ConcurrentDictionary<(string ProjectFilePath, string Moniker), CSharpCompilation> alreadyBuilt
-            = new();
+        ConcurrentDictionary<
+            (string ProjectFilePath, string Moniker),
+            CSharpCompilation>
+                alreadyBuilt
+                    = new();
 
         ConcurrentBag<ProjectCompilation> projectCompilations
             = new();

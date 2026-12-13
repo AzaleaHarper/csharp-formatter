@@ -27,7 +27,13 @@ internal static class DocShape
     /// projection (a <see cref="DocIfBreak"/> inside resolves to its
     /// <see cref="DocIfBreak.WhenFlat"/> arm) — the common, fits case — so a short
     /// may-break group (issue #297's lambda-argument list) keeps the same answer the
-    /// old always-flat rendering gave. A forced group reports its broken content.
+    /// old always-flat rendering gave. A forced group reports its broken content. Like
+    /// <see cref="LastLineIndent"/>, it reads a <see cref="DocBreakBeforeTail"/> as its
+    /// one-line form and a <see cref="DocFirstLineChoice"/> as its first option, the layouts
+    /// they prefer; a <see cref="DocColumnZeroLine"/> is a line break as any other. Read as
+    /// nothing, a local whose <c>=</c> went with its name into a
+    /// <see cref="DocBreakBeforeTail"/> lost the blank line after it at the top level
+    /// (2026-12-13).
     /// </remarks>
     public static bool IsMultiLine(
         Doc doc)
@@ -38,8 +44,19 @@ internal static class DocShape
         Doc doc)
         => doc switch
         {
-            DocBlankLine => true,
+            DocBlankLine
+                or DocColumnZeroLine => true,
             DocLine line => line.Mode == LineMode.Hard,
+            DocBreakBeforeTail breakBeforeTail =>
+                IsMultiLine(
+                    assumeFlat,
+                    breakBeforeTail.Head)
+                || IsMultiLine(
+                    assumeFlat,
+                    breakBeforeTail.Tail),
+            DocFirstLineChoice firstLineChoice => IsMultiLine(
+                assumeFlat,
+                firstLineChoice.WhenFirstLineFits),
             DocConcat concat =>
                 concat
                     .Items

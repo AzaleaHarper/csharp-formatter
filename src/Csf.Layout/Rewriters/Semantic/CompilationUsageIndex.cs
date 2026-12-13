@@ -55,7 +55,7 @@ internal sealed class CompilationUsageIndex
         Compilation,
         CompilationUsageIndex>
             Cache
-        = new();
+                = new();
 
     // The transitive closure of the anchors over the encloser → referenced edges: every private
     // method reachable from a live reference. A candidate private method ABSENT from this set is

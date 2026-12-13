@@ -778,9 +778,10 @@ public sealed class NewspaperOrderRewriter
                 .Where(method => !IsExposed(method))
                 .ToList();
 
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol
-            = IndexBySymbol(
-                privates);
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol
+                = IndexBySymbol(
+                    privates);
 
         var calleesOf
             = BuildCallGraph(

@@ -13,8 +13,8 @@ public static class MetadataReferenceCache
 {
     private static readonly ConcurrentDictionary<string, MetadataReference>
         Cache
-        = new(
-            StringComparer.Ordinal);
+            = new(
+                StringComparer.Ordinal);
 
     /// <summary>The cached metadata reference for <paramref name="dllPath"/>.</summary>
     public static MetadataReference Get(

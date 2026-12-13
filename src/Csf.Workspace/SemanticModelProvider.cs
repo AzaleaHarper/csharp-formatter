@@ -29,7 +29,7 @@ public static class SemanticModelProvider
     // null so the clear call and any non-workspace caller leave the rule on its full path.
     private static readonly AsyncLocal<IReadOnlySet<string>?>
         ActiveWorkspaceDeadCandidateFiles
-        = new();
+            = new();
 
     // The fingerprint of the workspace's input file set, captured at the same moment
     // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
