@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# End-to-end tests of the two pre-commit hooks: .githooks/pre-commit (this repo's) and scripts/id-pre-commit.sh
+# (the work-repo hook). Each scenario commits in a fresh sandbox repo, then checks what the commit, the index and
+# the working tree hold.
+#
+# usage: scripts/test-hooks.sh [<csf build output dir>]
+#   The default is src/Csf.Cli/bin/Release/net11.0, so build src/Csf.Cli -c Release first. Needs git and the
+#   dotnet SDK. csf runs in-process (CSF_NO_DAEMON=1): no daemon is started.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+out_dir=$(cd "${1:-$repo/src/Csf.Cli/bin/Release/net11.0}" && pwd)
+if [[ ! -f "$out_dir/csf.dll" ]]; then
+  echo "test-hooks: no csf.dll in $out_dir: build src/Csf.Cli -c Release first" >&2
+  exit 2
+fi
+real_dotnet=$(command -v dotnet)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# The work-repo hook finds csf on PATH. The in-repo hook builds csf, then runs it from
+# src/Csf.Cli/bin/Release/net11.0: in a sandbox there is nothing to build, so the dotnet shim skips exactly that
+# `dotnet build src/Csf.Cli`, and that folder links to the real build output.
+mkdir "$work/bin"
+printf '#!/usr/bin/env bash\nexec "%s" "%s/csf.dll" "$@"\n' "$real_dotnet" "$out_dir" > "$work/bin/csf"
+printf '#!/usr/bin/env bash\nif [[ "${1:-} ${2:-}" == "build src/Csf.Cli" ]]; then exit 0; fi\nexec "%s" "$@"\n' "$real_dotnet" > "$work/bin/dotnet"
+chmod +x "$work/bin/csf" "$work/bin/dotnet"
+export PATH="$work/bin:$PATH" CSF_NO_DAEMON=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+
+failures=0
+check() {
+  local what=$1
+  shift
+  if "$@"; then
+    echo "  ok    $what"
+  else
+    echo "  FAIL  $what"
+    failures=$((failures + 1))
+  fi
+}
+
+# sandbox <hook> <name>: cd into a fresh repo holding a small library, committed without the hook. csf reorders
+# Calc.Sub(int minuend, int a), so a change to Calc.cs rewrites the caller in Use.cs.
+sandbox() {
+  local hook=$1 dir="$work/$2"
+  mkdir -p "$dir/Lib"
+  cd "$dir"
+  git init -q -b main
+  git config user.email hooks@example.invalid
+  git config user.name hooks
+  git config commit.gpgsign false
+  printf 'bin/\nobj/\n.csf-cache/\n' > .gitignore
+  printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n' > Lib/Lib.csproj
+  printf 'namespace Lib;\n\ninternal static class Calc\n{\n    internal static int Sub(int minuend, int a) => minuend - a;\n}\n' > Lib/Calc.cs
+  printf 'namespace Lib;\n\ninternal static class Use\n{\n    internal static int Run() => Calc.Sub(5, 3);\n}\n' > Lib/Use.cs
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n}\n' > Lib/Extra.cs
+  if [[ $hook == repo ]]; then
+    mkdir -p .githooks src/Csf.Cli/bin/Release
+    cp "$repo/.githooks/pre-commit" .githooks/pre-commit
+    ln -s "$out_dir" src/Csf.Cli/bin/Release/net11.0
+    git config core.hooksPath .githooks
+  else
+    cp "$repo/scripts/id-pre-commit.sh" .git/hooks/pre-commit
+  fi
+  "$real_dotnet" restore Lib/Lib.csproj > "$work/restore.log" 2>&1
+  git add -A
+  git commit -q --no-verify -m base
+}
+
+commit() {  # commit <message>: runs the hook; the exit code goes to $rc, the output to $work/commit.log
+  rc=0
+  git commit -q -m "$1" > "$work/commit.log" 2>&1 || rc=$?
+}
+
+is_clean() { [[ -z "$(git status --porcelain)" ]]; }
+committed_differs() { ! git diff --quiet HEAD~1 HEAD -- "$1"; }
+reordered() {
+  git show HEAD:Lib/Calc.cs > "$work/calc.cs"
+  ! grep -qF 'Sub(int minuend, int a)' "$work/calc.cs"
+}
+formatted() { csf --check "$1" > "$work/check.log" 2>&1; }
+log_names() { grep -qF "$1" "$work/commit.log"; }
+
+for hook in repo id; do
+  echo "== $hook hook: the caller of a reordered method is committed with it"
+  sandbox "$hook" "$hook-ripple"
+  printf '// Arithmetic helpers.\n' | cat - Lib/Calc.cs > "$work/calc.new"
+  cat "$work/calc.new" > Lib/Calc.cs
+  git add Lib/Calc.cs
+  commit ripple
+  check "the commit succeeds" test "$rc" -eq 0
+  check "csf reordered Sub's parameters (the scenario's precondition)" reordered
+  check "the commit holds the rewritten caller" committed_differs Lib/Use.cs
+  check "nothing is left unstaged" is_clean
+
+  echo "== $hook hook: a caller with your own unstaged changes aborts, index untouched"
+  sandbox "$hook" "$hook-dirty-caller"
+  printf '// my unstaged note\n' >> Lib/Use.cs
+  printf '// Arithmetic helpers.\n' | cat - Lib/Calc.cs > "$work/calc.new"
+  cat "$work/calc.new" > Lib/Calc.cs
+  git add Lib/Calc.cs
+  head_before=$(git rev-parse HEAD)
+  index_before=$(git write-tree)
+  commit dirty-caller
+  check "the commit is refused" test "$rc" -ne 0
+  check "the message names the caller" log_names Lib/Use.cs
+  check "HEAD is unchanged" test "$(git rev-parse HEAD)" = "$head_before"
+  check "the index is unchanged" test "$(git write-tree)" = "$index_before"
+
+  echo "== $hook hook: a partially staged file aborts, index untouched"
+  sandbox "$hook" "$hook-partial"
+  printf '// staged\n' >> Lib/Extra.cs
+  git add Lib/Extra.cs
+  printf '// not staged\n' >> Lib/Extra.cs
+  head_before=$(git rev-parse HEAD)
+  index_before=$(git write-tree)
+  commit partial
+  check "the commit is refused" test "$rc" -ne 0
+  check "the message names the file" log_names Lib/Extra.cs
+  check "HEAD is unchanged" test "$(git rev-parse HEAD)" = "$head_before"
+  check "the index is unchanged" test "$(git write-tree)" = "$index_before"
+
+  echo "== $hook hook: a renamed file is formatted"
+  sandbox "$hook" "$hook-rename"
+  git mv Lib/Extra.cs Lib/Renamed.cs
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n    internal static int Five(int x){return x*5;}\n}\n' > Lib/Renamed.cs
+  git add Lib/Renamed.cs
+  git diff --cached --name-status -M > "$work/status.txt"
+  check "git sees a rename (the scenario's precondition)" grep -q '^R' "$work/status.txt"
+  commit rename
+  check "the commit succeeds" test "$rc" -eq 0
+  check "nothing is left unstaged" is_clean
+  check "the committed file is formatted" formatted Lib/Renamed.cs
+
+  echo "== $hook hook: a file with a non-ASCII name is formatted"
+  sandbox "$hook" "$hook-non-ascii"
+  printf 'namespace Lib;\n\ninternal static class Umlaut\n{\n    internal static int Two(){return 2;}\n}\n' > "Lib/Ümlaut.cs"
+  git add "Lib/Ümlaut.cs"
+  commit non-ascii
+  check "the commit succeeds" test "$rc" -eq 0
+  check "nothing is left unstaged" is_clean
+  check "the committed file is formatted" formatted "Lib/Ümlaut.cs"
+done
+
+cd "$repo"
+if [[ $failures -ne 0 ]]; then
+  echo "test-hooks: $failures check(s) failed"
+  exit 1
+fi
+echo "test-hooks: all checks passed"
