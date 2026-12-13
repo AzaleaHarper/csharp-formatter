@@ -80,6 +80,12 @@ internal sealed class ReorderCandidateNames
     public bool HasAddCandidate { get; private set; }
 
     /// <summary>
+    /// True when any candidate could be a collection builder method, which a collection
+    /// expression's <c>with(…)</c> calls without naming it.
+    /// </summary>
+    public bool HasCollectionBuilderShapedCandidate { get; private set; }
+
+    /// <summary>
     /// True when any candidate is an indexer — an element access then references it
     /// implicitly, so the gate cannot name-filter element accesses away (the #285 veto).
     /// </summary>
@@ -89,16 +95,18 @@ internal sealed class ReorderCandidateNames
     /// The candidate method names to use as a per-TREE text pre-filter in the safety gate,
     /// or null when tree-level filtering is unsound or unprofitable. Non-null ONLY when
     /// every candidate is a named method / local function — no <c>Add</c> candidate (a
-    /// collection initializer references it with no token), no indexer (element accesses
-    /// are nameless), no constructor (a target-typed <c>new(...)</c> names no type) — and
-    /// the name count is small. A tree whose source text contains NONE of these names
-    /// cannot reference any candidate in any bindable shape (every remaining reference
-    /// form — invocation callee, bare method group, <c>nameof</c> — carries the name as an
-    /// identifier token, and an identifier's text always appears in the source), so the
-    /// gate skips the tree without walking or binding it.
+    /// collection initializer references it with no token), no collection builder (nor does
+    /// <c>with(…)</c>), no indexer (element accesses are nameless), no constructor (a
+    /// target-typed <c>new(...)</c> names no type) — and the name count is small. A tree
+    /// whose source text contains NONE of these names cannot reference any candidate in any
+    /// bindable shape (every remaining reference form — invocation callee, bare method
+    /// group, <c>nameof</c> — carries the name as an identifier token, and an identifier's
+    /// text always appears in the source), so the gate skips the tree without walking or
+    /// binding it.
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
         => !HasAddCandidate
+            && !HasCollectionBuilderShapedCandidate
             && !HasIndexerCandidate
             && _constructedTypeNames.Count == 0
             && _methodNames.Count >= 1
@@ -137,6 +145,10 @@ internal sealed class ReorderCandidateNames
         _methodNames
             .Add(
                 method.Name);
+
+        HasCollectionBuilderShapedCandidate
+            |= IsCollectionBuilderShaped(
+                method);
 
         RecordFamilyKey(
             method,
@@ -195,6 +207,20 @@ internal sealed class ReorderCandidateNames
                     .Of(
                         candidate));
     }
+
+    // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
+    private static bool IsCollectionBuilderShaped(
+        IMethodSymbol method)
+        => method
+            .IsStatic
+            && method
+                .Parameters
+                .LastOrDefault()
+                ?.Type is INamedTypeSymbol
+            {
+                Name: "ReadOnlySpan",
+                Arity: 1
+            };
 
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
     public IReadOnlyCollection<string> FamilyKeysForConstructedTypeName(

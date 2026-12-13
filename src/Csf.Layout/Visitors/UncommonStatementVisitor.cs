@@ -67,24 +67,40 @@ internal static class UncommonStatementVisitor
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)
-        // `Label:` on its own line, then a blank line, then the labeled statement
-        // (Plan 4 Task 24f gap 2). The label de-indents one level out from the
-        // surrounding statements (Plan 4 Task 24e rule 6) — the outdent of the label's
-        // leading line break is applied by BlockVisitor.AppendStatementSeparator; the
-        // hard line here returns the inner statement to the block indent.
+        // `Label:`, a blank line unless it names a loop/switch, then the statement (Plan 4 Task 24f).
+        // BlockVisitor.AppendStatementSeparator outdents the label (Plan 4 Task 24e rule 6).
         => new DocConcat(
             [
                 new DocText(
                     $"{labeled
                         .Identifier
                         .ValueText}:"),
-                LayoutConstants.BlankLine(),
+                NamesItsStatement(
+                    labeled)
+                    ? DocEmpty.Instance
+                    : LayoutConstants.BlankLine(),
                 new DocLine(
                     LineMode.Hard),
                 BlockVisitor
                     .BuildTopLevelStatement(
                         labeled.Statement),
             ]);
+
+    // A label on a loop or switch is the name `break`/`continue` address, so it hugs it.
+    private static bool NamesItsStatement(
+        LabeledStatementSyntax labeled)
+        => labeled
+            .Statement switch
+        {
+            LabeledStatementSyntax innerLabeled => NamesItsStatement(
+                innerLabeled),
+            CommonForEachStatementSyntax
+                or DoStatementSyntax
+                or ForStatementSyntax
+                or SwitchStatementSyntax
+                or WhileStatementSyntax => true,
+            _ => false,
+        };
 
     /// <summary>
     /// True for the four statement kinds this visitor handles. Used by

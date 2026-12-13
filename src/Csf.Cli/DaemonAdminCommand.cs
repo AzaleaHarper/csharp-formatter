@@ -46,7 +46,8 @@ public static class DaemonAdminCommand
                 .Error
                 .WriteLineAsync(
                     $"csf: daemon not running and auto-spawn failed: {exception
-                        .Message}");
+                        .Message}",
+                    cancellationToken);
 
             return 1;
         }
@@ -69,7 +70,8 @@ public static class DaemonAdminCommand
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}");
+                    $"csf: daemon error: {daemonResponse.Error ?? "(no error message)"}",
+                    cancellationToken);
 
             return 1;
         }

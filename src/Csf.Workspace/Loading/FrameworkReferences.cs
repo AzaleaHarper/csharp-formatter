@@ -93,7 +93,7 @@ public static class FrameworkReferences
     /// <c>net{N}.{M}</c> whose ref pack is not installed) rather than a real annotated ref pack.
     /// </summary>
     /// <remarks>
-    /// The host-TPA fallback returns net9's fully-annotated BCL for a TFM whose true reference
+    /// The host-TPA fallback returns net11's fully-annotated BCL for a TFM whose true reference
     /// facade is different (e.g. <c>netstandard2.0</c>'s unannotated BCL), so the nullable
     /// annotations on the resulting compilation are APPROXIMATE — a lie csf cannot prove against.
     /// The nullable-sensitive removal rules read this signal (via

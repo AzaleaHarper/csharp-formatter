@@ -217,7 +217,7 @@ public sealed class SemanticRewriterPipeline
                 // extraTfmModels is empty/null for a single-TFM project or the no-workspace path → a
                 // 1-element list → byte-identical. projectHasApproximateTfmReferences is the
                 // conservative FLOOR (reference-type casts only): when the project has any
-                // host-fallback TFM the per-TFM models carry net9's nullable annotations (a lie csf
+                // host-fallback TFM the per-TFM models carry net11's nullable annotations (a lie csf
                 // can't prove against), so the rewriter keeps every reference-type cast; a value-type
                 // identity cast is nullable-insensitive and still folds.
                 Create: semanticModel =>
@@ -241,7 +241,7 @@ public sealed class SemanticRewriterPipeline
                 // load-bearing under an older one is KEPT. extraTfmModels is empty/null for a
                 // single-TFM project or the no-workspace path → a 1-element list → byte-identical.
                 // projectHasApproximateTfmReferences is the conservative FLOOR: when the project has
-                // any host-fallback TFM the per-TFM models carry net9's annotations (a lie csf can't
+                // any host-fallback TFM the per-TFM models carry net11's annotations (a lie csf can't
                 // prove against), so the rewriter skips the strip entirely and keeps every `!`.
                 Create: semanticModel =>
                     new RedundantNullForgivingRewriter(
@@ -292,7 +292,7 @@ public sealed class SemanticRewriterPipeline
                 // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
                 // this file's models in the project's OTHER TFM compilations, so a using needed only
                 // inside one TFM's `#if` branch is SEEN as used by that TFM and KEPT. FOLD-ONLY — NO
-                // projectHasApproximateTfmReferences gate: a using unused under net9's API superset is
+                // projectHasApproximateTfmReferences gate: a using unused under net11's API superset is
                 // unused under an older TFM's subset, and the host-fallback floor only ever resolves
                 // MORE names (keeping a using), so the intersection fold is host-fallback-safe.
                 // extraTfmModels empty/null (single-TFM project / no-workspace) → 1-element list →

@@ -1795,8 +1795,8 @@ internal sealed class ReorderPlanner
     {
         switch (node)
         {
-            case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
-                objectCreation):
+            case BaseObjectCreationExpressionSyntax objectCreation
+                when CouldNameCandidateConstructor(objectCreation):
             {
                 InspectObjectCreation(
                     model,
@@ -1804,8 +1804,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementAccessExpressionSyntax elementAccess when _candidateNames
-                .HasIndexerCandidate:
+            case ElementAccessExpressionSyntax elementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 InspectIndexerReference(
                     elementAccess,
@@ -1813,8 +1813,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementBindingExpressionSyntax elementBinding when _candidateNames
-                .HasIndexerCandidate:
+            case ElementBindingExpressionSyntax elementBinding
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `g?[1, "x"]` — the element access of a conditional-access chain
                 // (#275 shape 2). Same implicit indexer reference as x[a, b].
@@ -1824,8 +1824,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames
-                .HasIndexerCandidate:
+            case ImplicitElementAccessSyntax implicitElementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `new T { [1, "x"] = 5 }` — an object-initializer indexer
                 // assignment (#275 shape 3).
@@ -1835,8 +1835,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InitializerExpressionSyntax initializer when _candidateNames
-                .HasAddCandidate:
+            case InitializerExpressionSyntax initializer
+                when _candidateNames.HasAddCandidate:
             {
                 InspectCollectionInitializerElements(
                     initializer,
@@ -1844,8 +1844,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InvocationExpressionSyntax invocation when CouldNameCandidateMethod(
-                invocation.Expression):
+            case InvocationExpressionSyntax invocation
+                when CouldNameCandidateMethod(invocation.Expression):
             {
                 InspectInvocation(
                     invocation,
@@ -1865,6 +1865,14 @@ internal sealed class ReorderPlanner
                 InspectBareName(
                     simpleName,
                     model);
+
+                break;
+            }
+            case WithElementSyntax withElement:
+            {
+                InspectWithElement(
+                    model,
+                    withElement);
 
                 break;
             }
@@ -2074,13 +2082,17 @@ internal sealed class ReorderPlanner
 
     // The reorder plan is keyed on a method's own original definition; an indexer's
     // accessor is keyed on the owning indexer property. ReducedFrom unwraps a reduced
-    // extension method back to its declared form.
+    // extension method back to its declared form, and an extension-block implementation
+    // maps back to the member it implements.
     private static ISymbol ReorderTargetOf(
         IMethodSymbol method)
     {
         var iMethodSymbol
             = method
                 .ReducedFrom
+                ?? ExtensionImplementation
+                    .DeclaredMemberOf(
+                        method)
                 ?? method;
 
         if (iMethodSymbol
@@ -2167,8 +2179,9 @@ internal sealed class ReorderPlanner
         var simpleName
             = reference switch
             {
-                ExpressionSyntax expression when CalleeSimpleName(
-                    expression) is { } calleeName => calleeName,
+                ExpressionSyntax expression
+                    when CalleeSimpleName(expression) is { } calleeName =>
+                        calleeName,
                 ObjectCreationExpressionSyntax explicitCreation =>
                     TypeSimpleName(
                         explicitCreation.Type),
@@ -2468,6 +2481,37 @@ internal sealed class ReorderPlanner
         return false;
     }
 
+    // A `with(…)` names no type or builder method, so it is always inspected.
+    // A builder method's span parameter must stay last, so a builder is blocked, not rewritten.
+    private void InspectWithElement(
+        SemanticModel model,
+        WithElementSyntax withElement)
+    {
+        if (model
+                .GetSymbolInfo(
+                    withElement)
+                .Symbol is not IMethodSymbol method)
+        {
+            BlockIfNamesCandidate(
+                model,
+                withElement);
+
+            return;
+        }
+
+        if (method.MethodKind == MethodKind.Constructor)
+        {
+            ApprovedUnlessPositionalAccessorNearby(
+                withElement,
+                method);
+
+            return;
+        }
+
+        BlockIfCandidate(
+            method);
+    }
+
     // Blocks every candidate a skipped file declares or reaches: a method, constructor,
     // indexer or local function declared there (either half of a partial one); whatever
     // a name, object creation, constructor initializer, primary-constructor base call,
@@ -2527,8 +2571,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
-                    objectCreation):
+                case BaseObjectCreationExpressionSyntax objectCreation
+                    when CouldNameCandidateConstructor(objectCreation):
                 {
                     BlockEach(
                         semanticModel =>
@@ -2569,8 +2613,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax when _candidateNames
-                    .HasIndexerCandidate:
+                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax
+                    when _candidateNames.HasIndexerCandidate:
                 {
                     BlockEach(
                         semanticModel =>

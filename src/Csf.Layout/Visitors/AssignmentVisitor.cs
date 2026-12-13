@@ -1,4 +1,5 @@
 ﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -73,20 +74,22 @@ internal static class AssignmentVisitor
             return FlatWhileItFits
                 .Build(
                     assignment,
-                    new DocConcat(
-                        [
+                    EqualsClauseDoc
+                        .BuildInline(
+                            operatorText,
+                            assignment.OperatorToken,
                             target,
-                            new DocText(
-                                $" {operatorText} "),
-                            atom
-                        ]),
+                            atom,
+                            assignment.Right),
                     () =>
                         EqualsClauseDoc
                             .BuildWrapped(
                                 DocEmpty.Instance,
                                 operatorText,
+                                assignment.OperatorToken,
                                 target,
-                                atom));
+                                atom,
+                                assignment.Right));
         }
 
         if (assignment
@@ -98,9 +101,7 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                assignment
-                    .OperatorToken
-                    .Text,
+                assignment.OperatorToken,
                 target);
         }
 
@@ -110,10 +111,12 @@ internal static class AssignmentVisitor
                 assignment
                     .OperatorToken
                     .Text,
+                assignment.OperatorToken,
                 target,
                 ExpressionVisitor
                     .BuildBodyLevelInline(
-                        assignment.Right));
+                        assignment.Right),
+                assignment.Right);
     }
 
     // An own-line comment parked in the operator token's LEADING trivia
@@ -132,7 +135,7 @@ internal static class AssignmentVisitor
     private static Doc BuildCollectionValue(
         CollectionExpressionSyntax collectionExpression,
         Doc operatorComment,
-        string operatorText,
+        SyntaxToken operatorToken,
         Doc target)
     {
         DocConcat collectionBlock
@@ -149,15 +152,21 @@ internal static class AssignmentVisitor
         return operatorComment is DocEmpty
             ? EqualsClauseDoc
                 .BuildInline(
-                    operatorText,
-                    target,
-                    collectionBlock)
+                    operatorText: operatorToken.Text,
+                    operatorToken: operatorToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true)
             : EqualsClauseDoc
                 .BuildWrapped(
-                    operatorComment,
-                    operatorText,
-                    target,
-                    collectionBlock);
+                    leadingComment: operatorComment,
+                    operatorText: operatorToken.Text,
+                    operatorToken: operatorToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true);
     }
 
     /// <summary>
@@ -194,7 +203,7 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                operatorText,
+                assignment.OperatorToken,
                 target);
         }
 
@@ -209,8 +218,10 @@ internal static class AssignmentVisitor
             .BuildWrapped(
                 operatorComment,
                 operatorText,
+                assignment.OperatorToken,
                 target,
-                wrappedValue);
+                wrappedValue,
+                assignment.Right);
     }
 
     private static string OperatorText(

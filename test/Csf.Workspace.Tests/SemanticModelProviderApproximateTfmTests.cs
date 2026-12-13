@@ -102,7 +102,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
     public void True_When_Any_Tfm_Has_Approximate_Host_Fallback_References()
     {
         // The file's project has a host-fallback TFM (e.g. a netstandard2.0 modelled against
-        // net9's annotated TPA): the floor fires so the nullable-sensitive removal rules keep
+        // net11's annotated TPA): the floor fires so the nullable-sensitive removal rules keep
         // every `!` (the MoreLINQ fix).
         PublishWorkspaceWith(
             referencesAreApproximate: true);

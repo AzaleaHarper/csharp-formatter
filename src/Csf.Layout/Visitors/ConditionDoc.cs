@@ -403,4 +403,25 @@ internal static class ConditionDoc
             && ArrayTypeListPatternVisitor
                 .IsArrayTypeListPattern(
                     type);
+
+    /// <summary>
+    /// True for a condition chopped by its shape whatever the width: a compound
+    /// <c>&amp;&amp;</c>/<c>||</c>, seen through a redundant pair of parentheses and through a
+    /// negation's (<c>!(a &amp;&amp; b)</c>), the three forms <see cref="Build"/> chops. A
+    /// <c>when</c> clause's condition is judged the same way (<see cref="WhenClauseLayout"/>).
+    /// </summary>
+    public static bool IsCompound(
+        ExpressionSyntax condition)
+        => IsCompoundLogical(
+            condition)
+            || condition is PrefixUnaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.LogicalNotExpression,
+                Operand: ParenthesizedExpressionSyntax negatedParenthesized
+            }
+                && IsCompoundLogical(
+                    negatedParenthesized.Expression)
+            || condition is ParenthesizedExpressionSyntax parenthesized
+                && IsCompoundLogical(
+                    parenthesized.Expression);
 }

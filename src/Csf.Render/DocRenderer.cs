@@ -961,7 +961,8 @@ public sealed class DocRenderer
     /// fits (in a flat line, always); else the tail on the next line when its first line fits
     /// there, the head walked with that line break after it, so its groups see the line end
     /// at the head, and the tail one level deeper still when the head broke; else one line,
-    /// the head flat. Each is tried read flat first, its choices taking their first options
+    /// the head flat, then the fallback when there is one, else the tail. Each is tried read
+    /// flat first, its choices taking their first options
     /// (a parameter's default kept on the name's line), then read as this breaking line
     /// renders it, a choice not yet judged taking its broken option (the default below):
     /// the type and name stay together while they fit, whatever the default does.
@@ -1033,7 +1034,8 @@ public sealed class DocRenderer
         }
 
         // The tail's line would be too long even on a line of its own (a test method's long
-        // name): breaking gains nothing, so the line stays whole, its head flat.
+        // name): breaking gains nothing, so the line stays whole, its head flat, the fallback
+        // in place of the tail when there is one.
         Walk(
             docBreakBeforeTail.Head,
             isFlat: true,
@@ -1046,7 +1048,7 @@ public sealed class DocRenderer
             renderState);
 
         Walk(
-            docBreakBeforeTail.Tail,
+            docBreakBeforeTail.Fallback ?? docBreakBeforeTail.Tail,
             isFlat,
             renderState);
     }

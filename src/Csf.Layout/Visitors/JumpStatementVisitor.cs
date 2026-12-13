@@ -117,11 +117,14 @@ internal static class JumpStatementVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    ReturnKeyword),
-                ExpressionVisitor
-                    .BuildBodyLevelInline(
-                        expressionSyntax),
+                CommentVisitor
+                    .OperatorThen(
+                        ReturnKeyword.TrimEnd(),
+                        @return.ReturnKeyword,
+                        expressionSyntax,
+                        ExpressionVisitor
+                            .BuildBodyLevelInline(
+                                expressionSyntax)),
                 new DocText(
                     ";"),
             ]);
@@ -139,11 +142,14 @@ internal static class JumpStatementVisitor
 
         return new DocConcat(
             [
-                new DocText(
-                    ThrowKeyword),
-                ExpressionVisitor
-                    .BuildBodyLevelInline(
-                        expressionSyntax),
+                CommentVisitor
+                    .OperatorThen(
+                        ThrowKeyword.TrimEnd(),
+                        @throw.ThrowKeyword,
+                        expressionSyntax,
+                        ExpressionVisitor
+                            .BuildBodyLevelInline(
+                                expressionSyntax)),
                 new DocText(
                     ";"),
             ]);

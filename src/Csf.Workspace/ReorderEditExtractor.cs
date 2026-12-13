@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using Csf.Workspace.Loading;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Csf.Workspace;

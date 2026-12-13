@@ -166,6 +166,59 @@ public sealed class NewspaperOrderRewriterTests
     }
 
     [Fact]
+    public void Places_A_Union_Helper_Immediately_After_Its_Caller()
+    {
+        const string source
+            = """
+            union Pet(int, string)
+            {
+                public int A() => Helper();
+                public int B() => 0;
+                private int Helper() => 1;
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    [Fact]
+    public void Places_An_Extension_Block_Helper_Immediately_After_Its_Caller()
+    {
+        const string source
+            = """
+            static class E
+            {
+                extension(int[] source)
+                {
+                    public int A() => source.Helper();
+                    public int B() => 0;
+                    private int Helper() => source.Length;
+                }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "Helper",
+                    "B"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    [Fact]
     public void Places_Orphan_Private_Helpers_Alphabetical_At_The_End()
     {
         const string source

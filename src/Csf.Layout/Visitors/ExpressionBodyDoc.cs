@@ -30,10 +30,13 @@ internal static class ExpressionBodyDoc
                     CommentVisitor
                         .BuildGapBefore(
                             expressionBody.ArrowToken),
-                    new DocText(
-                        ArrowText),
-                    BuildExpression(
-                        expressionBody.Expression),
+                    CommentVisitor
+                        .OperatorThen(
+                            ArrowText.TrimEnd(),
+                            expressionBody.ArrowToken,
+                            expressionBody.Expression,
+                            BuildExpression(
+                                expressionBody.Expression)),
                     new DocText(
                         ";"),
                 ]));

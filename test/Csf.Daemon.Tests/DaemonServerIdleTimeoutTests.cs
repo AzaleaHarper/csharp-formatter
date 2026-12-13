@@ -85,20 +85,14 @@ public sealed class DaemonServerIdleTimeoutTests
                     _cts.Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
-        var completed
-            = await Task
-                .WhenAny(
-                    runTask,
-                    Task
-                        .Delay(
+        await Assert
+            .ThrowsAsync<TimeoutException>(
+                () =>
+                    runTask
+                        .WaitAsync(
                             TimeSpan
                                 .FromMilliseconds(
                                     500)));
-
-        Assert
-            .NotSame(
-                runTask,
-                completed);
 
         // Tear it down explicitly via cancellation; runTask should then complete.
         _cts
@@ -130,22 +124,11 @@ public sealed class DaemonServerIdleTimeoutTests
                 .RunAsync(
                     _cts.Token);
 
-        var completed
-            = await Task
-                .WhenAny(
-                    runTask,
-                    Task
-                        .Delay(
-                            TimeSpan
-                                .FromSeconds(
-                                    5)));
-
-        Assert
-            .Same(
-                runTask,
-                completed);
-
-        await runTask;
+        await runTask
+            .WaitAsync(
+                TimeSpan
+                    .FromSeconds(
+                        5));
 
         // The server exited on its own; we never touched _cts.
         Assert
