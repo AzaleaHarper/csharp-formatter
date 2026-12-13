@@ -197,7 +197,8 @@ internal static class LambdaVisitor
     /// (<see cref="ParameterListVisitor"/>), what comes before it (attributes, modifiers, a
     /// return type) kept on the first line. A list with comments chops as a method's does,
     /// each comment kept where it was; one with a line comment never stays on one line. A
-    /// list with a directive in it, or in an interpolation hole, stays the text.
+    /// list with a directive in it is kept exactly as written, as a method's is, and one in an
+    /// interpolation hole stays the text.
     /// </summary>
     private static Doc HeaderDoc(
         LambdaExpressionSyntax lambda)
@@ -213,9 +214,7 @@ internal static class LambdaVisitor
                     Parameters.Count: > 0
                 } parameterList
             }
-            || SemanticContext.InFlatInterpolationHole
-            || parameterList
-                .ContainsDirectives)
+            || SemanticContext.InFlatInterpolationHole)
         {
             return new DocText(
                 headerText);
@@ -237,8 +236,9 @@ internal static class LambdaVisitor
                 headerText);
         }
 
-        // A list whose text holds a line break (a line comment) cannot be one line: it takes
-        // the chopped form, which keeps each comment where it was.
+        // A list whose text holds a line break (a line comment, a directive) cannot be one
+        // line: it takes the chopped form, which keeps each comment where it was and a list
+        // with a directive exactly as written.
         return new DocGroup(
             new DocIfBreak(
                 WhenBroken: new DocConcat(
