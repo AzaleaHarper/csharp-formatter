@@ -290,6 +290,7 @@ public static class CSharpDocBuilder
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
         bool codeMovesAllowed = true,
+        ConcatMergeLedger? concatMergeLedger = null,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool fileScopedNamespacesAllowed = true,
@@ -363,6 +364,7 @@ public static class CSharpDocBuilder
         var semanticRewriterPipeline
             = SemanticRewriterPipeline
                 .Build(
+                    concatMergeLedger: concatMergeLedger,
                     disabledRuleIds: disabledRuleIds,
                     extraTfmModels: extraTfmModels,
                     fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,

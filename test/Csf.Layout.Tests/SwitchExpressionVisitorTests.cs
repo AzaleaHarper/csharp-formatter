@@ -24,7 +24,8 @@ public class SwitchExpressionVisitorTests
         Assert
             .Equal(
                 "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
-                    + "        Reason.DeclinedForSomeReason,\n        Flag.SomeOtherFlag) => Result.Declined\n}",
+                    + "        Reason.DeclinedForSomeReason,\n"
+                    + "        Flag.SomeOtherFlag) => Result.Declined\n}",
                 Render(
                     """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
                         + " => Result.Declined }"));
@@ -48,7 +49,8 @@ public class SwitchExpressionVisitorTests
         Assert
             .Equal(
                 "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
-                    + "        Reason.DeclinedForSomeReason,\n        Flag.SomeOtherFlag) =>\n"
+                    + "        Reason.DeclinedForSomeReason,\n"
+                    + "        Flag.SomeOtherFlag) =>\n"
                     + "            Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow\n}",
                 Render(
                     """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
@@ -60,10 +62,13 @@ public class SwitchExpressionVisitorTests
     {
         Assert
             .Equal(
-                "x switch\n{\n    1 => 2, // a note that runs this line well past the width of eighty\n"
+                "x switch\n{\n"
+                    + "    1 => 2, // a note that runs this "
+                    + "line well past the width of eighty\n"
                     + "    _ => 0\n}",
                 Render(
-                    "x switch { 1 => 2, // a note that runs this line well past the width of eighty\n"
+                    "x switch { 1 => 2, // a note that runs "
+                        + "this line well past the width of eighty\n"
                         + "_ => 0 }"));
     }
 
@@ -75,10 +80,12 @@ public class SwitchExpressionVisitorTests
         Assert
             .Equal(
                 "x switch\n{\n    SomeLongPatternValue =>\n        "
-                    + "AnotherQuiteLongResultValue + \" with text that runs the line long\"\n}",
+                    + "AnotherQuiteLongResultValue + \" "
+                    + "with text that runs the line long\"\n}",
                 Render(
                     "x switch { SomeLongPatternValue => "
-                        + "AnotherQuiteLongResultValue + \" with text that runs the line long\" }"));
+                        + "AnotherQuiteLongResultValue + \" "
+                        + "with text that runs the line long\" }"));
     }
 
     [Fact]
