@@ -34,8 +34,8 @@ public static class FileSetCompilation
     /// </summary>
     private static readonly Lazy<ImmutableArray<MetadataReference>>
         PlatformReferences
-        = new(
-            LoadPlatformReferences);
+            = new(
+                LoadPlatformReferences);
 
     /// <summary>Builds a compilation containing exactly the given syntax trees.</summary>
     public static CSharpCompilation Create(

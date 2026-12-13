@@ -961,7 +961,10 @@ public sealed class DocRenderer
     /// fits (in a flat line, always); else the tail on the next line when its first line fits
     /// there, the head walked with that line break after it, so its groups see the line end
     /// at the head, and the tail one level deeper still when the head broke; else one line,
-    /// the head flat.
+    /// the head flat. Each is tried read flat first, its choices taking their first options
+    /// (a parameter's default kept on the name's line), then read as this breaking line
+    /// renders it, a choice not yet judged taking its broken option (the default below):
+    /// the type and name stay together while they fit, whatever the default does.
     /// </summary>
     private void WalkBreakBeforeTail(
         DocBreakBeforeTail docBreakBeforeTail,
@@ -997,54 +1000,32 @@ public sealed class DocRenderer
 
         if (FitsFirstLineFrom(tailColumn, docBreakBeforeTail.Tail, renderState))
         {
-            // The head first, its groups seeing the line end after it: the break before the
-            // tail is what follows it.
-            var headStart
-                = renderState
-                    .Output
-                    .Length;
-
-            renderState
-                .Rest
-                .Add(
-                    new RestFrame(
-                        isFlat: false,
-                        items: [
-                            new DocLine(
-                                LineMode.Hard),
-                        ]));
-
-            Walk(
-                docBreakBeforeTail.Head,
+            WalkTailBelowHead(
+                docBreakBeforeTail,
                 isFlat,
                 renderState);
 
-            renderState
-                .Rest
-                .RemoveAt(
-                    renderState.Rest.Count - 1);
+            return;
+        }
 
-            // A head that broke (a type chopped inside its <...>) has its items one level
-            // in: the tail goes one level deeper still, so it does not read as one more item.
-            var levels
-                = docBreakBeforeTail
-                    .Levels
-                    + (HasLineBreakFrom(
-                        renderState,
-                        headStart)
-                        ? 1
-                        : 0);
-
+        if (FitsFirstLine(oneLine, renderState, isFlat: false))
+        {
             Walk(
-                new DocIndent(
-                    levels,
-                    new DocConcat(
-                        [
-                            new DocLine(
-                                LineMode.Hard),
-                            docBreakBeforeTail
-                                .Tail,
-                        ])),
+                oneLine,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
+        if (FitsFirstLineFrom(
+            tailColumn,
+            docBreakBeforeTail.Tail,
+            renderState,
+            isFlat: false))
+        {
+            WalkTailBelowHead(
+                docBreakBeforeTail,
                 isFlat,
                 renderState);
 
@@ -1075,11 +1056,14 @@ public sealed class DocRenderer
     /// and what follows it on that line fit in the width from the current column. A line
     /// break in the doc, a hard line or the soft line of a group forced to break, ends the
     /// measure as it ends the line; a group not forced is read flat, as in
-    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged.
+    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged. With
+    /// <paramref name="isFlat"/> false, the doc is read as a breaking line reads it: a
+    /// <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
     /// </summary>
     private bool FitsFirstLine(
         Doc doc,
-        RenderState renderState)
+        RenderState renderState,
+        bool isFlat = true)
     {
         var budget
             = _maxLineLength - renderState.CurrentColumn;
@@ -1091,7 +1075,7 @@ public sealed class DocRenderer
             ref budget,
             doc,
             renderState.GroupIsFlat,
-            isFlat: true,
+            isFlat: isFlat,
             ref pendingSpaces) switch
         {
             RestMeasure.LineEnds => true,
@@ -1106,12 +1090,14 @@ public sealed class DocRenderer
     /// <summary>
     /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
     /// starting at that indent would put <paramref name="doc"/> at, rather than the current
-    /// one.
+    /// one. With <paramref name="isFlat"/> false, the doc is read as a breaking line reads
+    /// it: a <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
     /// </summary>
     private bool FitsFirstLineFrom(
         int column,
         Doc doc,
-        RenderState renderState)
+        RenderState renderState,
+        bool isFlat = true)
     {
         var budget
             = _maxLineLength - column;
@@ -1123,7 +1109,7 @@ public sealed class DocRenderer
             ref budget,
             doc,
             renderState.GroupIsFlat,
-            isFlat: true,
+            isFlat: isFlat,
             ref pendingSpaces) switch
         {
             RestMeasure.LineEnds => true,
@@ -1133,6 +1119,68 @@ public sealed class DocRenderer
                 ref pendingSpaces,
                 renderState),
         };
+    }
+
+    /// <summary>
+    /// The head, its groups seeing the line end after it, then the tail on the next line,
+    /// <see cref="DocBreakBeforeTail.Levels"/> deeper, one level deeper still when the head
+    /// broke.
+    /// </summary>
+    private void WalkTailBelowHead(
+        DocBreakBeforeTail docBreakBeforeTail,
+        bool isFlat,
+        RenderState renderState)
+    {
+        // The head first, its groups seeing the line end after it: the break before the
+        // tail is what follows it.
+        var headStart
+            = renderState
+                .Output
+                .Length;
+
+        renderState
+            .Rest
+            .Add(
+                new RestFrame(
+                    isFlat: false,
+                    items: [
+                        new DocLine(
+                            LineMode.Hard),
+                    ]));
+
+        Walk(
+            docBreakBeforeTail.Head,
+            isFlat,
+            renderState);
+
+        renderState
+            .Rest
+            .RemoveAt(
+                renderState.Rest.Count - 1);
+
+        // A head that broke (a type chopped inside its <...>) has its items one level
+        // in: the tail goes one level deeper still, so it does not read as one more item.
+        var levels
+            = docBreakBeforeTail
+                .Levels
+                + (HasLineBreakFrom(
+                    renderState,
+                    headStart)
+                    ? 1
+                    : 0);
+
+        Walk(
+            new DocIndent(
+                levels,
+                new DocConcat(
+                    [
+                        new DocLine(
+                            LineMode.Hard),
+                        docBreakBeforeTail
+                            .Tail,
+                    ])),
+            isFlat,
+            renderState);
     }
 
     /// <summary>True when the output from <paramref name="start"/> on holds a line break.</summary>

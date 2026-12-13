@@ -50,8 +50,8 @@ internal sealed class ReorderCandidateNames
 
     private readonly Dictionary<string, HashSet<string>>
         _familyKeysByConstructedTypeName
-        = new(
-            StringComparer.Ordinal);
+            = new(
+                StringComparer.Ordinal);
 
     private readonly Dictionary<string, HashSet<string>> _familyKeysByMethodName
         = new(

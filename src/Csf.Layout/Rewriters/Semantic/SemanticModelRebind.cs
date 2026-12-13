@@ -36,7 +36,7 @@ internal static class SemanticModelRebind
     // longer than the workspace's compilation itself.
     private static readonly ConditionalWeakTable<Compilation, CSharpCompilation>
         NullableDisabledDerivatives
-        = new();
+            = new();
 
     public static SemanticModel OntoNodeTree(
         SemanticModel model,

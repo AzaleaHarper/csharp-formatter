@@ -33,8 +33,8 @@ internal sealed class CallSiteAndDeclarationRewriter
     // re-scans the parameter list linearly.
     private readonly Dictionary<IMethodSymbol, Dictionary<string, int>>
         _paramIndexByName
-        = new(
-            SymbolEqualityComparer.Default);
+            = new(
+                SymbolEqualityComparer.Default);
 
     private readonly WholeSetReorderPlan _plan;
 
@@ -1196,9 +1196,10 @@ internal sealed class CallSiteAndDeclarationRewriter
             return arguments;
         }
 
-        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)> reorderable
-            = new(
-                constructorCount);
+        List<(AttributeArgumentSyntax Argument, int ParameterIndex, int NewIndex)>
+            reorderable
+                = new(
+                    constructorCount);
 
         for (
             int argIndex = 0;
