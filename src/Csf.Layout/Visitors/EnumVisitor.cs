@@ -146,9 +146,16 @@ internal static class EnumVisitor
                     BuildMember(
                         members[index]));
 
-            // A `// note` trailing the member sits on the SEPARATOR comma's trailing
-            // trivia (`Missing, // note`), not on the member node itself — route it
-            // here so it survives on the same line as the emitted `,`.
+            // A comment between the member and its comma (`A = 1 // note` with the comma on
+            // the next line) is the member's own trailing trivia, and a `// note` after the
+            // comma (`Missing, // note`) the SEPARATOR's: both go after the emitted `,`, the
+            // member's first, as an argument list's do.
+            docList
+                .Add(
+                    CommentVisitor
+                        .SameLineTrailingComments(
+                            members[index].GetLastToken()));
+
             docList
                 .Add(
                     TrailingSeparatorComment(

@@ -42,7 +42,12 @@ internal static class SwitchStatementVisitor
             [
                 new DocText(
                     $"switch ({HeaderExpressionText(
-                        @switch.Expression)})"),
+                        @switch.Expression)}"),
+                CommentVisitor
+                    .OwnedTrailingComment(
+                        @switch.Expression),
+                new DocText(
+                    ")"),
                 BuildBody(
                     @switch.Sections),
             ]);
