@@ -135,29 +135,61 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
-    [Fact]
-    public void Leaves_A_Family_Method_In_Place_When_The_Family_Is_External()
+    // The order is the same whether the interface a method implements resolves or not:
+    // it used to differ with the references at hand (the runtime csf ran on, a loaded
+    // project), so one file could be ordered two ways.
+    [Theory]
+    [InlineData("System.IDisposable")]
+    [InlineData("IUnresolvableDisposable")]
+    public void Orders_An_Interface_Method_The_Same_Whether_Or_Not_The_Interface_Resolves(
+        string interfaceName)
     {
-        // ToString overrides System.Object.ToString — the family root lives in
-        // metadata, not the formatted set. The override is pinned to its
-        // original method slot; only the freely-owned methods reorder around it.
+        var source
+            = $$"""
+            class C : {{interfaceName}}
+            {
+                public void Zed() { }
+                private void Release() { }
+                public void Dispose() => Release();
+                public void Abc() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Abc",
+                    "Dispose",
+                    "Release",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
+    // like any other exposed method, its helper after it.
+    [Fact]
+    public void Orders_An_Override_Like_Any_Method_With_Its_Helper_After_It()
+    {
         const string source
             = """
             class C
             {
                 public void Zed() { }
-                public override string ToString() => "c";
+                private string Describe() => "c";
+                public override string ToString() => Describe();
                 public void Abc() { }
             }
             """;
 
-        // ToString is pinned at slot 1; Abc and Zed (owned) fill slots 0 and 2
-        // alphabetically => Abc, ToString, Zed.
         Assert
             .Equal(
                 [
                     "Abc",
                     "ToString",
+                    "Describe",
                     "Zed"
                 ],
                 MethodOrder(

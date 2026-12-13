@@ -14,14 +14,12 @@ namespace Csf.Workspace;
 /// </summary>
 /// <remarks>
 /// <para>
-/// WHY WHOLE-SET. The newspaper rule's family handling — "reorder a signature
-/// family only when we own its whole source" — needs to see the entire file set:
-/// an interface and its implementer, or a base method and its overrides, often
-/// live in different files. Building one <see cref="CSharpCompilation"/> over all
-/// the trees (<see cref="FileSetCompilation"/>) lets <see cref="NewspaperOrderRewriter"/>
-/// resolve a family root that lives in a sibling file as in-source, so the family
-/// is reordered; a family root in metadata stays external and its members are
-/// pinned. It runs once per invocation, before the per-file pipeline.
+/// WHY WHOLE-SET. The newspaper rule finds each method's private helpers by binding
+/// its calls, and a call binds as it does in the project only when the types its
+/// arguments use resolve, which are often declared in other files of the set.
+/// Building one <see cref="CSharpCompilation"/> over all the trees
+/// (<see cref="FileSetCompilation"/>) lets <see cref="NewspaperOrderRewriter"/> bind
+/// them. It runs once per invocation, before the per-file pipeline.
 /// </para>
 /// <para>
 /// SAFETY. Member reordering does not touch call sites — members are independent
@@ -54,8 +52,8 @@ public static class WholeSetMemberReorder
 
         // The member reorder is two passes: a SYNTACTIC kind-grouping
         // (MemberReorderRewriter) then a SEMANTIC newspaper pass
-        // (NewspaperOrderRewriter, which resolves family roots whole-set and
-        // so needs a SemanticModel bound to the post-kind-grouping tree).
+        // (NewspaperOrderRewriter, which binds calls whole-set and so needs a
+        // SemanticModel bound to the post-kind-grouping tree).
         //
         // The naive shape rebuilds the compilation per file via
         // ReplaceSyntaxTree — O(file count) each, O(file count²) overall, the

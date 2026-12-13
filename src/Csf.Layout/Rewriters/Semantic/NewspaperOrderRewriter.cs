@@ -26,13 +26,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// alphabetically (each still trailed by its own not-yet-emitted callees).
 /// </para>
 /// <para>
-/// FAMILY AWARENESS. A method that overrides / implements / is virtual /
-/// abstract — i.e. a signature-family member — is reordered only when the family
-/// is <em>owned</em>: its family root is itself in the formatted source set. A
-/// method whose family root lives in metadata (e.g. an <c>override</c> of
-/// <see cref="object.ToString"/>) is <em>pinned</em> to its original method slot;
-/// the freely-owned methods are newspaper-ordered around it. A <c>partial</c>
-/// method is always owned — <c>partial</c> is a source-only concept.
+/// FAMILIES DO NOT MATTER. A method that overrides or implements another (an
+/// <c>override</c> of <see cref="object.ToString"/>, an interface method) is ordered
+/// like any other method: moving a declaration within its type changes no call and no
+/// override. Such methods used to keep their slot whenever the compilation could
+/// resolve the member they override or implement, which made the order depend on the
+/// references at hand: the same class came out in one order on .NET 9 and in another on
+/// .NET 11, whose shared framework carries the Microsoft.Extensions abstractions, and
+/// the private helpers of a method kept in its slot lost their place after it. Only a
+/// method whose own symbol cannot be resolved keeps its original slot.
 /// </para>
 /// <para>
 /// INITIALIZER GUARD. The syntactic <see cref="MemberReorderRewriter"/> skips any
@@ -456,41 +458,6 @@ public sealed class NewspaperOrderRewriter
                                 .ValueText));
     }
 
-    private static bool ImplementsAnInterfaceMember(
-        IMethodSymbol method)
-    {
-        var iNamedTypeSymbol
-            = method
-                .ContainingType;
-
-        foreach (INamedTypeSymbol interfaceType in iNamedTypeSymbol
-                .AllInterfaces)
-        {
-            // Only an interface member of the SAME NAME can be implicitly
-            // implemented by this method — pre-filtering on the cheap name check
-            // avoids the costly FindImplementationForInterfaceMember call for the
-            // overwhelming majority of interface members.
-            foreach (ISymbol interfaceMember in interfaceType
-                    .GetMembers(
-                        method.Name))
-            {
-                if (interfaceMember is IMethodSymbol interfaceMethod
-                    && SymbolEqualityComparer
-                        .Default
-                        .Equals(
-                            iNamedTypeSymbol
-                                .FindImplementationForInterfaceMember(
-                                    interfaceMethod),
-                            method))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
         List<MethodDeclarationSyntax> methods)
     {
@@ -537,54 +504,6 @@ public sealed class NewspaperOrderRewriter
         => !method
             .Modifiers
             .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
-
-    // A signature-family member: it overrides, is overridable (virtual/abstract),
-    // or implements an interface member (implicitly or explicitly).
-    private static bool IsFamilyMember(
-        IMethodSymbol method)
-        => method
-            .IsOverride
-            || method
-                .IsVirtual
-            || method
-                .IsAbstract
-            || method.ExplicitInterfaceImplementations.Length > 0
-            || ImplementsAnInterfaceMember(
-                method);
-
-    /// <summary>
-    /// True when <paramref name="method"/> belongs to a signature family the
-    /// formatted set does not fully own — its family root lives in metadata.
-    /// Such a method is pinned to its original slot. A <c>partial</c> method is
-    /// never pinned (<c>partial</c> is a source-only concept, so both parts are
-    /// always in the set).
-    /// </summary>
-    private bool IsFamilyPinned(
-        MethodDeclarationSyntax method)
-    {
-        if (SymbolOf(
-                method) is not { } symbol)
-        {
-            // An unresolved symbol cannot be reasoned about — pin it, the safe
-            // choice (correctness over coverage).
-            return true;
-        }
-
-        if (!IsFamilyMember(
-            symbol))
-        {
-            return false;
-        }
-
-        var iMethodSymbol
-            = ParameterReorder
-                .FamilyRootOf(
-                    symbol);
-
-        return !ParameterReorder
-            .IsInSource(
-                iMethodSymbol);
-    }
 
     private static IEnumerable<string> MemberNames(
         MemberDeclarationSyntax member)
@@ -686,11 +605,11 @@ public sealed class NewspaperOrderRewriter
     }
 
     /// <summary>
-    /// Produces the newspaper-ordered method sequence. Family-pinned methods (a
-    /// signature family the formatted set does not fully own) stay at their
-    /// original method-slot index; the freely-owned methods are newspaper-ordered
-    /// — exposed methods alphabetically, each trailed by its private helper
-    /// sub-tree in first-use order — and fill the remaining slots in that order.
+    /// Produces the newspaper-ordered method sequence. A method whose symbol cannot be
+    /// resolved stays at its original method-slot index; every other method is
+    /// newspaper-ordered — exposed methods alphabetically, each trailed by its private
+    /// helper sub-tree in first-use order — and they fill the remaining slots in that
+    /// order.
     /// </summary>
     private List<MethodDeclarationSyntax> NewspaperOrder(
         List<MethodDeclarationSyntax> methods)
@@ -706,7 +625,8 @@ public sealed class NewspaperOrderRewriter
             slot < methods.Count;
             slot++)
         {
-            if (IsFamilyPinned(methods[slot]))
+            if (SymbolOf(
+                    methods[slot]) is null)
             {
                 pinnedAt[slot]
                     = methods[slot];
