@@ -297,6 +297,35 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // A calls Shared, B reaches it through Helper: both go under B, Helper before the Shared
+    // it calls.
+    [Fact]
+    public void Places_A_Helper_Chain_Under_The_Last_Method_That_Reaches_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Shared() { }
+                public void A() { Shared(); }
+                private void Helper() { Shared(); }
+                public void B() { Helper(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "B",
+                    "Helper",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // A helper passed as a method group is used by the method that passes it, whether the
     // call it is passed to resolves or not, and however it is named.
     [Theory]
@@ -322,6 +351,62 @@ public sealed class NewspaperOrderRewriterTests
                     "Abc",
                     "IsEven",
                     "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A reaches Shared through First, B calls it: Shared goes under B, the last to reach it,
+    // below First and below B; First, reached by A alone, stays under A.
+    [Fact]
+    public void Places_A_Helper_Reached_Through_Another_Under_The_Last_Method_That_Reaches_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void B() { Shared(); }
+                public void A() { First(); }
+                private void Shared() { }
+                private void First() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "First",
+                    "B",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Helper is called by both A and B: it goes after the last of them, so both sit above it
+    // (spec § 4.7: "after the lexically last exposed caller").
+    [Fact]
+    public void Places_A_Shared_Helper_After_The_Last_Method_That_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void A() { Helper(); }
+                public void B() { Helper(); }
+                private void Helper() { }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "A",
+                    "B",
+                    "Helper"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -426,34 +511,6 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "Alpha",
                     "Zeta"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
-    }
-
-    [Fact]
-    public void Places_Shared_Helper_Under_The_Alphabetically_First_Caller()
-    {
-        // Helper is called by both A and B — the newspaper rule emits a shared
-        // helper under the FIRST (alphabetically-first) entry point that reaches
-        // it, so it follows A, ahead of B.
-        const string source
-            = """
-            class C
-            {
-                public void A() { Helper(); }
-                public void B() { Helper(); }
-                private void Helper() { }
-            }
-            """;
-
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "B"
                 ],
                 MethodOrder(
                     Rewrite(
