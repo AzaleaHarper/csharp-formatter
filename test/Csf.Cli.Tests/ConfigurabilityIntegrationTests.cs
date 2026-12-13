@@ -71,10 +71,12 @@ public sealed class ConfigurabilityIntegrationTests
     // must survive unchanged; the syntactic brace rewriter must still add the missing braces.
     // Used by All_Semantic_Rules_Disabled_Still_Formats_Syntactically.
     private const string NullCheckWithBareIfSource
-        = "namespace Demo;\n\npublic class FastPath\n{\n    private object _x;\n\n"
+        = "namespace Demo;\n\npublic class FastPath\n{\n"
+            + "    private object _x;\n\n"
             + "    public void M()\n    {\n        if (_x == null) { }\n\n"
             + "        if (IsCondition())\n            DoWork();\n    }\n\n"
-            + "    private bool IsCondition() => true;\n\n    private void DoWork() { }\n}\n";
+            + "    private bool IsCondition() => true;\n\n"
+            + "    private void DoWork() { }\n}\n";
 
     // A field accessed twice through `this.` in an arithmetic expression.
     // Self-contained (one tree), so a BCL-only model resolves the member.

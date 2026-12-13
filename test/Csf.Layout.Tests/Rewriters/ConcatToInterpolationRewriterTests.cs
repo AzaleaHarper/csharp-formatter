@@ -9,6 +9,62 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class ConcatToInterpolationRewriterTests
 {
     [Fact]
+    public void A_Line_Of_Exactly_The_Limit_Is_Not_Past_It()
+    {
+        ConcatMergeLedger ledger
+            = new();
+
+        Rewrite(
+            "class C { string F(string a) => \"x \" + a; }",
+            ledger);
+
+        var line
+            = "$\"x {a}\";"
+                .PadLeft(
+                    80);
+
+        Assert
+            .False(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        $"{line}\n",
+                        80));
+
+        Rewrite(
+            "class C { string F(string a) => \"x \" + a; }",
+            ledger);
+
+        Assert
+            .True(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        $" {line}\n",
+                        80));
+    }
+
+    private static string Rewrite(
+        string source,
+        ConcatMergeLedger? ledger = null)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        var semanticModel
+            = SemanticModelProvider
+                .ForSingleTree(
+                    syntaxTree);
+
+        return new ConcatToInterpolationRewriter(
+            semanticModel,
+            ledger)
+            .Visit(
+                syntaxTree.GetRoot())
+            .ToFullString();
+    }
+
+    [Fact]
     public void Drops_An_Empty_Literal_From_The_Interpolation()
     {
         // `s + ""` is `$"{s}"`: an empty text token in the rewritten tree is not in its
@@ -75,38 +131,86 @@ public sealed class ConcatToInterpolationRewriterTests
                 output);
     }
 
-    private static string Rewrite(
-        string source)
-    {
-        var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
-
-        var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
-
-        return new ConcatToInterpolationRewriter(
-            semanticModel)
-            .Visit(
-                syntaxTree.GetRoot())
-            .ToFullString();
-    }
-
     [Fact]
-    public void Escapes_Braces_And_Quotes_In_Literal_Text()
+    public void Escapes_Quotes_And_Backslashes_In_Literal_Text()
     {
-        // A literal containing { } " \ must be escaped inside the interpolation.
+        // A literal containing " or \ must be escaped inside the interpolation.
         var output
             = Rewrite(
-                "class C { string F(string x) { return \"a{b}\\\"c\\\\d\" + x; } }");
+                "class C { string F(string x) { return \"a\\\"c\\\\d\" + x; } }");
 
         Assert
             .Contains(
-                "$\"a{{b}}\\\"c\\\\d{x}\"",
+                "$\"a\\\"c\\\\d{x}\"",
                 output);
+    }
+
+    [Fact]
+    public void Keeps_A_Chain_Whose_Merge_Came_Out_Past_The_Limit()
+    {
+        // FormatRunner hands the ledger the rendered pass: a merge whose line is past the
+        // limit is excluded, and the same pass formatted again keeps that concatenation and
+        // merges the rest.
+        const string source
+            = """class C { string F(string a, string b) { var x = "long " + a; var y = "short " + b; return x + y; } }""";
+
+        ConcatMergeLedger ledger
+            = new();
+
+        var merged
+            = Rewrite(
+                source,
+                ledger);
+
+        Assert
+            .Contains(
+                "$\"long {a}\"",
+                merged);
+
+        var rendered
+            = $"        var x = $\"long {{a}}\";{new string(' ', 60)}\n        var y = $\"short {{b}}\";\n";
+
+        Assert
+            .True(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        rendered,
+                        80));
+
+        Assert
+            .True(
+                ledger
+                    .IsExcluded(
+                        "$\"long {a}\""));
+
+        Assert
+            .False(
+                ledger
+                    .IsExcluded(
+                        "$\"short {b}\""));
+
+        var again
+            = Rewrite(
+                source,
+                ledger);
+
+        Assert
+            .Contains(
+                "\"long \" + a",
+                again);
+
+        Assert
+            .Contains(
+                "$\"short {b}\"",
+                again);
+
+        // Nothing more past the limit: the pass is done.
+        Assert
+            .False(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        "        var y = $\"short {b}\";\n",
+                        80));
     }
 
     [Fact]
@@ -121,6 +225,26 @@ public sealed class ConcatToInterpolationRewriterTests
         Assert
             .Contains(
                 "M(($\"test@{domain}\"))",
+                output);
+    }
+
+    [Theory]
+    [InlineData("\"Processed {Count} items for \" + count")]
+    [InlineData("\"{\" + count + \"}\"")]
+    [InlineData("count + \" }\"")]
+    public void Leaves_A_Chain_Alone_When_A_Literal_Holds_A_Brace(
+        string chain)
+    {
+        // `{` and `}` would double in the interpolated string (`{Count}` becomes
+        // `{{Count}}`), which reads worse than the concatenation, a logging template above
+        // all.
+        var output
+            = Rewrite(
+                $"class C {{ string F(string count) {{ return {chain}; }} }}");
+
+        Assert
+            .Contains(
+                $"return {chain};",
                 output);
     }
 
@@ -217,6 +341,33 @@ public sealed class ConcatToInterpolationRewriterTests
             .Contains(
                 "x += \"!\"",
                 output);
+    }
+
+    [Fact]
+    public void Measures_Only_The_Merges_Made_Since_The_Last_Check()
+    {
+        ConcatMergeLedger ledger
+            = new();
+
+        Rewrite(
+            "class C { string F(string a) => \"x \" + a; }",
+            ledger);
+
+        Assert
+            .False(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        "    $\"x {a}\";\n",
+                        80));
+
+        // The merge was measured and fit: a later check with no merge since has nothing to
+        // measure, however long the line now is.
+        Assert
+            .False(
+                ledger
+                    .ExcludeMergesPastTheLimit(
+                        $"{new string(' ', 80)}$\"x {{a}}\";\n",
+                        80));
     }
 
     [Fact]
