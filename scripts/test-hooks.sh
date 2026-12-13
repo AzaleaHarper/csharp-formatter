@@ -81,7 +81,7 @@ reordered() {
 formatted() { csf --check "$1" > "$work/check.log" 2>&1; }
 log_names() { grep -qF "$1" "$work/commit.log"; }
 
-for hook in repo id; do
+for hook in repo work-repo; do
   echo "== $hook hook: the caller of a reordered method is committed with it"
   sandbox "$hook" "$hook-ripple"
   printf '// Arithmetic helpers.\n' | cat - Lib/Calc.cs > "$work/calc.new"
