@@ -1,4 +1,8 @@
-﻿using Csf.Render;
+﻿using Csf.Domain;
+using Csf.Layout.Visitors;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests;
@@ -15,6 +19,68 @@ public class LocalDeclarationVisitorTests
         = new();
 
     [Fact]
+    public void A_Comment_Between_The_Type_And_The_Name_Keeps_The_Initializer()
+    {
+        // The pieces do not give back the header's text, so the header stays as written,
+        // its `=` line after it.
+        Assert
+            .Contains(
+                "        OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite\n            = Create();\n",
+                Render(
+                    "public class C { public void M() { OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite = Create(); } }"));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
+
+    // Her ruling 2026-12-13: "Locals with long names yes, that = should be indented to the
+    // right more for the name": a local too long for its type and name on one line puts the
+    // name below the type, as a field does, and its `=` one level deeper than the name.
+    [Theory]
+    [InlineData(
+        "an initializer",
+        "OrchardHarvestPredictionComposite expectedOrchardHarvestPredictionComposite = Create();",
+        "        OrchardHarvestPredictionComposite\n            expectedOrchardHarvestPredictionComposite\n                = Create();\n")]
+    [InlineData(
+        "no initializer",
+        "OrchardHarvestPredictionComposite expectedOrchardHarvestPredictionComposite;",
+        "        OrchardHarvestPredictionComposite\n            expectedOrchardHarvestPredictionComposite;\n")]
+    [InlineData(
+        "a using declaration",
+        "using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext> benchmarkRunner = Create();",
+        "        using GreenhouseClimateBenchmarkRunner<GerminationBenchmarkContext>\n            benchmarkRunner\n                = Create();\n")]
+    [InlineData(
+        "an awaited using declaration",
+        "await using GreenhouseClimateBenchmarkRunner<GerminationContext> benchmarkRunner = Create();",
+        "        await using GreenhouseClimateBenchmarkRunner<GerminationContext>\n            benchmarkRunner\n                = Create();\n")]
+    [InlineData(
+        "a constant",
+        "const OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real;",
+        "        const OrchardHarvestPredictionCompositeKind\n            expectedOrchardHarvestPredictionKind\n                = OrchardHarvestPredictionCompositeKind.Real;\n")]
+    [InlineData(
+        "a type too long by itself",
+        "IReadOnlyDictionary<CustomerStateDefinitionKey, IReadOnlyList<CustomerStateValue>> statesByKey = Create();",
+        "        IReadOnlyDictionary<\n            CustomerStateDefinitionKey,\n            IReadOnlyList<CustomerStateValue>>\n                statesByKey\n                    = Create();\n")]
+    public void A_Long_Local_Puts_Its_Name_Below_The_Type_And_Its_Equals_Deeper(
+        string because,
+        string statement,
+        string expected)
+        => Assert
+            .True(
+                Render(
+                    "public class C { public async Task M() { "
+                        + statement
+                        + " } }")
+                    .Contains(
+                        expected),
+                because);
+
+    [Fact]
     public void Collection_Expression_Initializer_Renders_Block_Form()
     {
         // A collection-expression initializer value renders block form: the `=`
@@ -29,14 +95,6 @@ public class LocalDeclarationVisitorTests
                 Render(
                     source));
     }
-
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
 
     [Fact]
     public void Comment_Before_Equals_Initializer_Is_Preserved()
@@ -112,6 +170,32 @@ public class LocalDeclarationVisitorTests
     }
 
     [Fact]
+    public void Several_Declarators_Keep_Their_Text()
+    {
+        // A statement of several declarators is split before layout unless a repo turns that
+        // rewrite off; then the pieces of its first declarator never give it back, so it stays
+        // as written, past 80 or not, and no name moves away from its siblings.
+        var local
+            = CSharpSyntaxTree
+                .ParseText(
+                    "class C { void M() { OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest; } }")
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<LocalDeclarationStatementSyntax>()
+                .Single();
+
+        Assert
+            .Equal(
+                "OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest;",
+                Assert
+                    .IsType<DocText>(
+                        LocalDeclarationVisitor
+                            .Build(
+                                local))
+                    .Value);
+    }
+
+    [Fact]
     public void Var_Is_Preserved()
     {
         // The `=` of a local declaration always breaks onto its own continuation line.
@@ -123,5 +207,21 @@ public class LocalDeclarationVisitorTests
                 "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
                 Render(
                     source));
+    }
+
+    [Fact]
+    public void Var_Keeps_The_Name_On_Its_Line()
+    {
+        // Below `var` the name would start where it starts beside it: moving gains nothing.
+        string name
+            = new(
+                'x',
+                70);
+
+        Assert
+            .Contains(
+                $"        var {name}\n            = Create();\n",
+                Render(
+                    $"public class C {{ public void M() {{ var {name} = Create(); }} }}"));
     }
 }

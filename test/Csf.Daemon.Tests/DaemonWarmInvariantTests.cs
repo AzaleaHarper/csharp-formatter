@@ -36,32 +36,32 @@ public class DaemonWarmInvariantTests
     /// </summary>
     private static readonly IReadOnlyList<(string Name, string Source)>
         Fixtures =
-    [
-        (
-            "trailing-whitespace",
-            "namespace Foo;\n\npublic class Bar  \n{\n}\n"),
-        (
-            "using-sort",
-            "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n"),
-        (
-            "expanded-braces",
-            "namespace Foo;\n\npublic class Bar\n{\n}\n"),
-        (
-            "already-formatted-class",
-            "namespace Foo;\n\npublic class Bar { }\n"),
-        (
-            "method",
-            "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n"),
-        (
-            "property",
-            "namespace Foo;\n\npublic class Bar\n{\n    public int X { get; set; }\n}\n"),
-        (
-            "field",
-            "namespace Foo;\n\npublic class Bar\n{\n    private int _x;\n}\n"),
-        (
-            "single-statement-method",
-            "namespace Foo;\n\npublic class Bar\n{\n    public int Compute() => 42;\n}\n"),
-    ];
+        [
+            (
+                "trailing-whitespace",
+                "namespace Foo;\n\npublic class Bar  \n{\n}\n"),
+            (
+                "using-sort",
+                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n"),
+            (
+                "expanded-braces",
+                "namespace Foo;\n\npublic class Bar\n{\n}\n"),
+            (
+                "already-formatted-class",
+                "namespace Foo;\n\npublic class Bar { }\n"),
+            (
+                "method",
+                "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n"),
+            (
+                "property",
+                "namespace Foo;\n\npublic class Bar\n{\n    public int X { get; set; }\n}\n"),
+            (
+                "field",
+                "namespace Foo;\n\npublic class Bar\n{\n    private int _x;\n}\n"),
+            (
+                "single-statement-method",
+                "namespace Foo;\n\npublic class Bar\n{\n    public int Compute() => 42;\n}\n"),
+        ];
 
     private readonly CancellationTokenSource _cts
         = new();

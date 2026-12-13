@@ -36,47 +36,6 @@ internal static class AccessorListVisitor
             accessorList);
     }
 
-    private static bool IsInlineableAutoPropertyList(
-        AccessorListSyntax accessorList)
-        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
-        // an attribute — an accessor attribute renders on its own line above the
-        // keyword (rule 5), which the inline form cannot express — and no comment or
-        // directive sits between the braces, which the inline form would drop.
-        => accessorList
-            .Accessors
-            .All(
-                IsAutoAccessor)
-            && accessorList
-                .Accessors
-                .All(
-                    a =>
-                        a.AttributeLists.Count == 0)
-            && !HasCommentOrDirectiveInside(
-                accessorList);
-
-    // A comment or directive between the braces: after `{`, anywhere in an accessor, or
-    // before `}`. The braces' outer trivia is the property's.
-    private static bool HasCommentOrDirectiveInside(
-        AccessorListSyntax accessorList)
-        => accessorList
-            .OpenBraceToken
-            .TrailingTrivia
-            .Any(
-                IsCommentOrDirective)
-            || accessorList
-                .Accessors
-                .Any(
-                    accessor =>
-                        accessor
-                            .DescendantTrivia()
-                            .Any(
-                                IsCommentOrDirective))
-            || accessorList
-                .CloseBraceToken
-                .LeadingTrivia
-                .Any(
-                    IsCommentOrDirective);
-
     private static DocText BuildAutoInline(
         AccessorListSyntax accessorList)
     {
@@ -273,6 +232,47 @@ internal static class AccessorListVisitor
                         accessor
                             .Body!),
             ]);
+
+    internal static bool IsInlineableAutoPropertyList(
+        AccessorListSyntax accessorList)
+        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
+        // an attribute — an accessor attribute renders on its own line above the
+        // keyword (rule 5), which the inline form cannot express — and no comment or
+        // directive sits between the braces, which the inline form would drop.
+        => accessorList
+            .Accessors
+            .All(
+                IsAutoAccessor)
+            && accessorList
+                .Accessors
+                .All(
+                    a =>
+                        a.AttributeLists.Count == 0)
+            && !HasCommentOrDirectiveInside(
+                accessorList);
+
+    // A comment or directive between the braces: after `{`, anywhere in an accessor, or
+    // before `}`. The braces' outer trivia is the property's.
+    private static bool HasCommentOrDirectiveInside(
+        AccessorListSyntax accessorList)
+        => accessorList
+            .OpenBraceToken
+            .TrailingTrivia
+            .Any(
+                IsCommentOrDirective)
+            || accessorList
+                .Accessors
+                .Any(
+                    accessor =>
+                        accessor
+                            .DescendantTrivia()
+                            .Any(
+                                IsCommentOrDirective))
+            || accessorList
+                .CloseBraceToken
+                .LeadingTrivia
+                .Any(
+                    IsCommentOrDirective);
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia trivia)

@@ -40,6 +40,33 @@ internal static class LocalDeclarationVisitor
                     local)
                 .Trim();
 
+        // No initializer: `Type name;`, the name below a long type (DeclarationHeadDoc, her
+        // ruling 2026-12-13) when the pieces of its first declarator give back exactly the
+        // text it had, which a statement of several declarators never does.
+        if (local
+                .Declaration
+                .Variables[0] is
+            {
+                Initializer: null,
+                ArgumentList: null,
+            } variable
+            && declarationText
+                .EndsWith(
+                    ';')
+            && HeadDoc(
+                afterName: DocEmpty.Instance,
+                declarator: variable,
+                headerText: declarationText[..^1],
+                local: local) is DocBreakBeforeTail headDoc)
+        {
+            return new DocConcat(
+                [
+                    headDoc,
+                    new DocText(
+                        ";"),
+                ]);
+        }
+
         return new DocText(
             declarationText);
     }
@@ -66,16 +93,21 @@ internal static class LocalDeclarationVisitor
         // Plan 4 / Task 24c: a local declaration with an initializer wraps the `=`
         // onto its own indented continuation line — EXCEPT a lambda initializer
         // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
-        // lets the lambda's own layout wrap any chain body below.
+        // lets the lambda's own layout wrap any chain body below. The clause goes with
+        // the name, so a name below a long type takes it one level deeper (her ruling
+        // 2026-12-13).
         var doc
-            = EqualsClauseDoc
-                .BuildClause(
-                    variableDeclaratorSyntax.Initializer,
-                    "=",
-                    new DocText(
-                        HeaderText(
-                            variableDeclaratorSyntax,
-                            local)));
+            = HeadDoc(
+                afterName: EqualsClauseDoc
+                    .BuildClause(
+                        variableDeclaratorSyntax.Initializer,
+                        "=",
+                        DocEmpty.Instance),
+                declarator: variableDeclaratorSyntax,
+                headerText: HeaderText(
+                    variableDeclaratorSyntax,
+                    local),
+                local: local);
 
         return new DocConcat(
             [
@@ -84,6 +116,46 @@ internal static class LocalDeclarationVisitor
                     ";"),
             ]);
     }
+
+    /// <summary>
+    /// <paramref name="headerText"/>, the declaration's <c>[await ][using ][modifiers ]Type
+    /// name</c>, then <paramref name="afterName"/>, as <see cref="DeclarationHeadDoc"/> builds
+    /// them (the name below a long type) when its pieces give back exactly that text;
+    /// otherwise the text as it is (a comment between the pieces, say).
+    /// </summary>
+    private static Doc HeadDoc(
+        Doc afterName,
+        VariableDeclaratorSyntax declarator,
+        string headerText,
+        LocalDeclarationStatementSyntax local)
+        => DeclarationHeadDoc
+            .BuildWhenItIsTheText(
+                afterName: afterName,
+                headerText: headerText,
+                name: declarator
+                    .Identifier
+                    .ValueText,
+                prefix: string
+                    .Concat(
+                        new[]
+                        {
+                            local
+                                .AwaitKeyword,
+                            local
+                                .UsingKeyword,
+                        }
+                            .Where(
+                                keyword =>
+                                    !keyword
+                                        .IsKind(
+                                            SyntaxKind.None))
+                            .Select(keyword => $"{keyword.ValueText} "))
+                    + DeclarationHeadDoc
+                        .ModifiersText(
+                            local.Modifiers),
+                type: local
+                    .Declaration
+                    .Type);
 
     private static string HeaderText(
         VariableDeclaratorSyntax declarator,
