@@ -46,8 +46,16 @@ internal static class ForEachVariableStatementVisitor
                 FlatWhileItFits
                     .Build(
                         statement.Expression,
-                        new DocText(
-                            $"{await}foreach ({variable} in {collection})"),
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    $"{await}foreach ({variable} in {collection}"),
+                                CommentVisitor
+                                    .OwnedTrailingComment(
+                                        statement.Expression),
+                                new DocText(
+                                    ")"),
+                            ]),
                         () =>
                             new DocConcat(
                                 [

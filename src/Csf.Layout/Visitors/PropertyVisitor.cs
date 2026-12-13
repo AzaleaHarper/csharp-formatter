@@ -161,8 +161,16 @@ internal static class PropertyVisitor
                     FlatWhileItFits
                         .Build(
                             property.Initializer,
-                            new DocText(
-                                initializerText),
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        initializerText),
+                                    CommentVisitor
+                                        .OwnedTrailingComment(
+                                            property
+                                                .Initializer
+                                                .Value),
+                                ]),
                             () =>
                                 new DocConcat(
                                     [

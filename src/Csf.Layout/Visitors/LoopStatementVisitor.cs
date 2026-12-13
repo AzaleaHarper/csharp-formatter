@@ -109,9 +109,17 @@ internal static class LoopStatementVisitor
                 FlatWhileItFits
                     .Build(
                         @foreach.Expression,
-                        new DocText(
-                            ForEachHeaderText(
-                                @foreach)),
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    ForEachHeaderText(
+                                        @foreach)[..^1]),
+                                CommentVisitor
+                                    .OwnedTrailingComment(
+                                        @foreach.Expression),
+                                new DocText(
+                                    ")"),
+                            ]),
                         () =>
                             new DocConcat(
                                 [
@@ -247,9 +255,8 @@ internal static class LoopStatementVisitor
         // initializers with something to say, not loop counters.
         if (ForInitializerIsTrivial(@for))
         {
-            return new DocText(
-                ForInitializerText(
-                    @for));
+            return ForInitializerTextDoc(
+                @for);
         }
 
         // `int i = Compute(n)` — a single-declarator declaration splits at `=`
@@ -296,9 +303,8 @@ internal static class LoopStatementVisitor
                     assignment);
         }
 
-        return new DocText(
-            ForInitializerText(
-                @for));
+        return ForInitializerTextDoc(
+            @for);
     }
 
     /// <summary>
@@ -339,6 +345,34 @@ internal static class LoopStatementVisitor
             {
                 Operand: LiteralExpressionSyntax
             };
+    }
+
+    // The initializer as text, with the comment its last value owns, before the `;`.
+    private static DocConcat ForInitializerTextDoc(
+        ForStatementSyntax @for)
+    {
+        var lastValue
+            = @for
+                .Declaration
+                ?.Variables
+                .LastOrDefault()
+                ?.Initializer
+                ?.Value
+                ?? @for
+                    .Initializers
+                    .LastOrDefault();
+
+        return new DocConcat(
+            [
+                new DocText(
+                    ForInitializerText(
+                        @for)),
+                lastValue is null
+                    ? DocEmpty.Instance
+                    : CommentVisitor
+                        .OwnedTrailingCommentOfText(
+                            lastValue),
+            ]);
     }
 
     private static string ForInitializerText(
@@ -389,9 +423,19 @@ internal static class LoopStatementVisitor
             ? ExpressionVisitor
                 .Build(
                     incrementor)
-            : new DocText(
-                ForIncrementorText(
-                    @for));
+            : new DocConcat(
+                [
+                    new DocText(
+                        ForIncrementorText(
+                            @for)),
+                    @for
+                        .Incrementors
+                        .LastOrDefault() is { } last
+                        ? CommentVisitor
+                            .OwnedTrailingCommentOfText(
+                                last)
+                        : DocEmpty.Instance,
+                ]);
 
     private static string ForIncrementorText(
         ForStatementSyntax @for)

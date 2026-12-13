@@ -93,7 +93,7 @@ public sealed class FullSample
 {
     // TODO: review this banner constant
     public const string Banner
-        = """this is a deliberately long banner string literal that comfortably exceeds the eighty column budget""";
+        = "this is a deliberately long banner string literal that comfortably exceeds the eighty column budget";
 
     private const int Pi
         = 3;

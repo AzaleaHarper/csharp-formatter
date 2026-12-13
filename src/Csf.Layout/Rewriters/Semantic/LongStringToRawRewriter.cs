@@ -9,7 +9,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// Rewrites a "long" regular string literal — one whose own source text exceeds the
 /// 80-column budget — into the equivalent single-line raw string literal
 /// <c>"""…"""</c> (spec § 4.12). A raw literal carries no backslash escapes, so an
-/// escape-heavy value reads as its literal characters.
+/// escape-heavy value reads as its literal characters. Only a literal with such escapes
+/// converts (her ruling 2026-12-13): a plain one would gain four quotes and nothing else.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -45,6 +46,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 ///   <item>
 ///     The literal's own source text is longer than <see cref="ColumnBudget"/>
 ///     columns — a string that cannot fit the budget even at column zero.
+///   </item>
+///   <item>
+///     It holds an escape the raw form drops (<c>\"</c>, <c>\\</c>, <c>\'</c>) and no
+///     other escape (see <see cref="HoldsOnlyEscapesTheRawFormDrops"/>).
 ///   </item>
 ///   <item>
 ///     The value contains no line-ending or other control character. A value with a
@@ -151,6 +156,54 @@ public sealed class LongStringToRawRewriter
         SyntaxToken token)
         => token.Text.Length > ColumnBudget;
 
+    /// <summary>
+    /// True when the literal holds an escape the raw form spells as the plain character
+    /// (<c>\"</c>, <c>\\</c>, <c>\'</c>) and no other (her ruling 2026-12-13: a long string
+    /// turns raw only to drop its escapes). A <c>\u</c>, <c>\U</c> or <c>\x</c> escape keeps
+    /// the string as written: the raw form would write the character itself, which may be
+    /// invisible (a no-break or zero-width space) or one its author chose not to type. A
+    /// control character's escape cannot be written raw at all
+    /// (<see cref="ValueIsRawRepresentable"/>).
+    /// </summary>
+    private static bool HoldsOnlyEscapesTheRawFormDrops(
+        SyntaxToken token)
+    {
+        var text
+            = token
+                .Text;
+
+        var dropsAny
+            = false;
+
+        // The text is the literal with its quotes. An escape is a backslash and the
+        // character after it, which the loop then steps over.
+        for (
+            var index = 1;
+            index
+                < text.Length - 1;
+            index++)
+        {
+            if (text[index] != '\\')
+            {
+                continue;
+            }
+
+            index++;
+
+            if (text[index] is not ('"'
+                or '\\'
+                or '\''))
+            {
+                return false;
+            }
+
+            dropsAny
+                = true;
+        }
+
+        return dropsAny;
+    }
+
     private static bool IsConvertibleStringLiteral(
         LiteralExpressionSyntax literal)
     {
@@ -179,6 +232,12 @@ public sealed class LongStringToRawRewriter
         }
 
         if (!ExceedsColumnBudget(
+            syntaxToken))
+        {
+            return false;
+        }
+
+        if (!HoldsOnlyEscapesTheRawFormDrops(
             syntaxToken))
         {
             return false;
