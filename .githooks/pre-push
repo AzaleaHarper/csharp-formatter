@@ -22,7 +22,7 @@ note "building Release csf…"
 if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null 2>&1; then
   warn "could not build csf — skipping the whole-repo format check"
 else
-  csf_dll="src/Csf.Cli/bin/Release/net9.0/csf.dll"
+  csf_dll="src/Csf.Cli/bin/Release/net11.0/csf.dll"
 
   # 2. Whole-repo format check — EXACTLY the CI Format-Check find-set, so a quiet
   #    pre-push means CI's Format Check will pass too.

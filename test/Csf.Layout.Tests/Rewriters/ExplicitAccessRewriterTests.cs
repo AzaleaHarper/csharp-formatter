@@ -27,6 +27,16 @@ public sealed class ExplicitAccessRewriterTests
             .ToFullString();
 
     [Fact]
+    public void Adds_Internal_To_Bare_Union_And_Private_To_Its_Members()
+    {
+        Assert
+            .Equal(
+                "internal union Pet(Dog, Cat) { private bool F() => true; }",
+                Rewrite(
+                    "union Pet(Dog, Cat) { bool F() => true; }"));
+    }
+
+    [Fact]
     public void Adds_Private_Before_Existing_Non_Access_Modifier()
     {
         // A member with a non-access modifier must gain `private` without
@@ -170,6 +180,17 @@ public sealed class ExplicitAccessRewriterTests
                 "private static C",
                 Rewrite(
                     """class C { static C() { } }"""));
+    }
+
+    [Fact]
+    public void Extension_Block_Takes_No_Access_But_Its_Members_Do()
+    {
+        // `extension` has no modifier slot (CS0106); its members default to private like any other.
+        Assert
+            .Equal(
+                "internal static class E { extension(string text) { private int F() => 0; } }",
+                Rewrite(
+                    """static class E { extension(string text) { int F() => 0; } }"""));
     }
 
     [Fact]

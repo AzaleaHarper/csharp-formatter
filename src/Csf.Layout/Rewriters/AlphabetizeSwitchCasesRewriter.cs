@@ -8,8 +8,8 @@ namespace Csf.Layout.Rewriters;
 /// Alphabetises switch case labels / switch-expression arms, with <c>default:</c>
 /// and the <c>_</c> discard arm pinned last. Spec § 4.12. Reordering is only safe
 /// when every case is a mutually-exclusive constant — a switch containing pattern
-/// labels, <c>when</c> guards, or <c>goto case</c> / <c>goto default</c> is left
-/// alone, since first-match order would otherwise be observable.
+/// labels, <c>when</c> guards, <c>goto case</c> / <c>goto default</c>, or a bare-name
+/// label is left alone, since first-match order would otherwise be observable.
 /// </summary>
 public sealed class AlphabetizeSwitchCasesRewriter
     : CSharpSyntaxRewriter
@@ -23,8 +23,19 @@ public sealed class AlphabetizeSwitchCasesRewriter
                         arm
                             .WhenClause is null
                         && arm
-                            .Pattern is ConstantPatternSyntax
-                                or DiscardPatternSyntax);
+                            .Pattern switch
+                        {
+                            ConstantPatternSyntax constantPattern =>
+                                IsOrderIndependent(
+                                    constantPattern.Expression),
+                            DiscardPatternSyntax => true,
+                            _ => false,
+                        });
+
+    // A bare name may be a type, and a base type sorted ahead of its subtype subsumes it (CS8510).
+    private static bool IsOrderIndependent(
+        ExpressionSyntax constant)
+        => constant is not SimpleNameSyntax;
 
     private static bool CanReorderSections(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -39,7 +50,12 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 section =>
                     section
                         .Labels
-                        .All(label => label is not CasePatternSwitchLabelSyntax)
+                        .All(
+                            label =>
+                                label is DefaultSwitchLabelSyntax
+                                || label is CaseSwitchLabelSyntax caseLabel
+                                    && IsOrderIndependent(
+                                        caseLabel.Value))
                     && !HasGotoCaseOrDefault(
                         section));
     }

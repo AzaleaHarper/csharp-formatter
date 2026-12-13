@@ -62,10 +62,14 @@ public sealed class SwitchToExpressionRewriter
     private static AssignmentExpressionSyntax? AssignedValue(
         SwitchSectionSyntax section)
     {
+        // A C# 15 `break label;` may leave an enclosing loop, and no arm can carry the label.
         if (section
                 .Statements is not [
                 ExpressionStatementSyntax expressionStatement,
                 BreakStatementSyntax
+                {
+                    Name: null
+                }
             ])
         {
             return null;

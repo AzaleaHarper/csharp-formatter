@@ -434,7 +434,7 @@ public static class SemanticModelProvider
 
     /// <summary>
     /// Whether ANY of <paramref name="boundTree"/>'s project's per-TFM compilations was built
-    /// against APPROXIMATE host-fallback references (net9's annotated TPA standing in for the
+    /// against APPROXIMATE host-fallback references (net11's annotated TPA standing in for the
     /// TFM's real facade — see <see cref="ProjectCompilation.ReferencesAreApproximate"/>). When
     /// <c>true</c>, csf cannot prove a nullable-sensitive node is redundant under the unmodelable
     /// TFM, so the nullable-sensitive removal rules (<c>RedundantNullForgiving</c> now;

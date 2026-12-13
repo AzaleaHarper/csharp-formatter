@@ -56,10 +56,8 @@ public class C
                 Result.DeclinedWithAVeryLongResultNameThatOverflows,
             (Kind.Short, Reason.DeclinedForSomeReason, _) =>
                 Result.ShortResultValueThatIsLongEnoughToOverflowTheLine,
-            (
-                Kind.StandardValidationKind,
-                Reason.DeclinedForSomeReason,
-                _) when flag
+            (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, _)
+                when flag
                     && kind == Kind.Short => Result.Other,
             _ => Result.None, // a trailing note long enough to run this line well past eighty columns
         };

@@ -467,8 +467,8 @@ public sealed class FormatRunner
                     useWorkspace);
 
             // Multi-TFM removal-safety FLOOR (spec § 6): true when the file's project has any TFM
-            // csf compiled against APPROXIMATE host-fallback references (net9's annotated TPA
-            // standing in for a netstandard*/net4x facade). The per-TFM models then carry net9's
+            // csf compiled against APPROXIMATE host-fallback references (net11's annotated TPA
+            // standing in for a netstandard*/net4x facade). The per-TFM models then carry net11's
             // nullable annotations — a lie — so the nullable-sensitive removal rules cannot prove a
             // `!` redundant under the unmodelable TFM and must KEEP it (the MoreLINQ fix). Read here
             // in Csf.Cli (Csf.Layout cannot see SemanticModelProvider) and threaded down as a single

@@ -18,8 +18,7 @@ public class Bar
                 .CurrentStep is Bar step
                 && model
                     .IsPeerDelete => 2,
-            2 when model
-                .Ready => 3,
+            2 when model.Ready => 3,
             _ => 0,
         };
     }

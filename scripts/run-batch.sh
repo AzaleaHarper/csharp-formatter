@@ -20,7 +20,7 @@ if [[ ! -f "$REPOS_LIST" ]]; then
 fi
 
 # Build csf once up front so each per-repo check can skip the build step.
-CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net9.0/csf.dll"
+CSF_DLL="$REPO_ROOT/src/Csf.Cli/bin/Release/net11.0/csf.dll"
 if [[ ! -f "$CSF_DLL" ]]; then
   echo "==> building csf"
   dotnet build "$REPO_ROOT/src/Csf.Cli/Csf.Cli.csproj" -c Release -v quiet

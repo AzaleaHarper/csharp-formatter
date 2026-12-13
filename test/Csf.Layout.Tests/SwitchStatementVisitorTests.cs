@@ -22,6 +22,74 @@ public class SwitchStatementVisitorTests
         = new();
 
     [Fact]
+    public void A_Case_Label_That_Fits_Stays_On_One_Line_Even_With_A_Compound_Condition()
+    {
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n"
+                    + "        switch (x)\n        {\n"
+                    + "            case 1 when b && c:\n"
+                    + "            {\n                D();\n\n"
+                    + "                break;\n            }\n        }\n"
+                    + "    }\n}\n",
+                Render(
+                    "public class C { public void M() { switch (x) { case 1 when b && c: { D(); break; } } } }"));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                CSharpDocBuilder
+                    .BuildFromSource(
+                        source));
+
+    // Her ruling 2026-12-13: a case label too long for its line breaks before `when`.
+    [Fact]
+    public void A_Case_Label_Too_Long_For_Its_Line_Puts_When_On_The_Next_Line()
+    {
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n"
+                    + "        switch (shipment.State)\n        {\n"
+                    + "            case ShipmentState.Delayed\n"
+                    + "                when "
+                    + "shipment.EstimatedArrivalAtTheDepot "
+                    + "< today.AddDays(-3):\n"
+                    + "            {\n                D();\n\n"
+                    + "                break;\n            }\n        }\n"
+                    + "    }\n}\n",
+                Render(
+                    "public class C { public void M() { switch "
+                        + "(shipment.State) { case ShipmentState.Delayed "
+                        + "when shipment.EstimatedArrivalAtTheDepot "
+                        + "< today.AddDays(-3): { D(); break; } } } }"));
+    }
+
+    [Fact]
+    public void A_Long_Compound_Case_Label_Moves_When_With_Its_Operators_One_Level_Deeper()
+    {
+        Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    {\n"
+                    + "        switch (shipment.State)\n        {\n"
+                    + "            case ShipmentState.Delayed\n"
+                    + "                when "
+                    + "shipment.EstimatedArrivalAtTheDepot "
+                    + "< today.AddDays(-3)\n"
+                    + "                    && shipment.Priority > 2:\n"
+                    + "            {\n                D();\n\n"
+                    + "                break;\n            }\n        }\n"
+                    + "    }\n}\n",
+                Render(
+                    "public class C { public void M() { switch "
+                        + "(shipment.State) { case ShipmentState.Delayed when "
+                        + "shipment.EstimatedArrivalAtTheDepot "
+                        + "< today.AddDays(-3) && shipment.Priority "
+                        + "> 2: { D(); break; } } } }"));
+    }
+
+    [Fact]
     public void Bare_Case_Body_Is_Wrapped_In_Braces()
     {
         // Spec § 4.3 mandates braces around every case body. CaseBodyBraceRewriter
@@ -36,14 +104,6 @@ public class SwitchStatementVisitorTests
                 Render(
                     source));
     }
-
-    private string Render(
-        string source)
-        => _renderer
-            .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
 
     [Fact]
     public void Default_Label_With_Braced_Body_Renders()

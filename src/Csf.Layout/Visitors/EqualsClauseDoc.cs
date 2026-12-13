@@ -1,4 +1,5 @@
 ﻿using Csf.Domain;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -81,14 +82,20 @@ internal static class EqualsClauseDoc
             // collection shape, unchanged.
             return doc is DocEmpty
                 ? BuildInline(
-                    operatorText,
-                    target,
-                    collectionBlock)
+                    operatorText: operatorText,
+                    operatorToken: equalsValueClause.EqualsToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true)
                 : BuildWrapped(
-                    doc,
-                    operatorText,
-                    target,
-                    collectionBlock);
+                    leadingComment: doc,
+                    operatorText: operatorText,
+                    operatorToken: equalsValueClause.EqualsToken,
+                    target: target,
+                    value: collectionBlock,
+                    valueNode: collectionExpression,
+                    valueOpensItsOwnLine: true);
         }
 
         // Every initialized declaration / assignment statement puts `=` on its own
@@ -98,27 +105,13 @@ internal static class EqualsClauseDoc
         return BuildWrapped(
             doc,
             operatorText,
-            target,
-            expressionSyntax);
-    }
-
-    /// <summary>
-    /// Broken form for an initialized declaration. Plan 4 Task 24f gap 1: a binary
-    /// right-hand side keeps its first operand on the <c>= </c> line and wraps only the
-    /// later operators below; every other expression renders below <c>= </c> as before.
-    /// </summary>
-    private static DocConcat BuildWrapped(
-        Doc leadingComment,
-        string operatorText,
-        Doc target,
-        ExpressionSyntax value)
-        => BuildWrapped(
-            leadingComment,
-            operatorText,
+            equalsValueClause.EqualsToken,
             target,
             ExpressionVisitor
                 .BuildBodyLevelInline(
-                    value));
+                    expressionSyntax),
+            expressionSyntax);
+    }
 
     /// <summary>Flat form: <c>target = value</c> on a single line.</summary>
     public static Doc BuildInline(
@@ -134,6 +127,32 @@ internal static class EqualsClauseDoc
             ]);
 
     /// <summary>
+    /// <see cref="BuildInline(string, Doc, Doc)"/> where the comments between
+    /// <paramref name="operatorToken"/> and <paramref name="valueNode"/> stay where they were
+    /// written (<see cref="CommentVisitor.OperatorThen"/>): a <c>//</c> one ends the line.
+    /// </summary>
+    public static Doc BuildInline(
+        string operatorText,
+        SyntaxToken operatorToken,
+        Doc target,
+        Doc value,
+        SyntaxNode valueNode,
+        bool valueOpensItsOwnLine = false)
+        => new DocConcat(
+            [
+                target,
+                new DocText(
+                    " "),
+                CommentVisitor
+                    .OperatorThen(
+                        operatorText,
+                        operatorToken,
+                        valueNode,
+                        value,
+                        valueOpensItsOwnLine),
+            ]);
+
+    /// <summary>
     /// Broken form with an own-line <paramref name="leadingComment"/> rendered on its own
     /// line between <paramref name="target"/> and the <c>= value</c> continuation — the
     /// comment Roslyn parks in the <c>=</c> token's leading trivia. <paramref name="leadingComment"/>
@@ -145,6 +164,20 @@ internal static class EqualsClauseDoc
         string operatorText,
         Doc target,
         Doc value)
+        => BuildWrapped(
+            leadingComment,
+            new DocConcat(
+                [
+                    new DocText(
+                        $"{operatorText} "),
+                    value,
+                ]),
+            target);
+
+    private static DocConcat BuildWrapped(
+        Doc leadingComment,
+        Doc operatorAndValue,
+        Doc target)
         => new DocConcat(
             [
                 target,
@@ -155,11 +188,34 @@ internal static class EqualsClauseDoc
                             new DocLine(
                                 LineMode.Hard),
                             leadingComment,
-                            new DocText(
-                                $"{operatorText} "),
-                            value,
+                            operatorAndValue,
                         ])),
             ]);
+
+    /// <summary>
+    /// <see cref="BuildWrapped(Doc, string, Doc, Doc)"/> where the comments between
+    /// <paramref name="operatorToken"/> and <paramref name="valueNode"/> stay where they were
+    /// written (<see cref="CommentVisitor.OperatorThen"/>): <c>= /* why */ value</c>, or after
+    /// <c>= // why</c> the value on the next line, one level deeper.
+    /// </summary>
+    public static DocConcat BuildWrapped(
+        Doc leadingComment,
+        string operatorText,
+        SyntaxToken operatorToken,
+        Doc target,
+        Doc value,
+        SyntaxNode valueNode,
+        bool valueOpensItsOwnLine = false)
+        => BuildWrapped(
+            leadingComment,
+            CommentVisitor
+                .OperatorThen(
+                    operatorText,
+                    operatorToken,
+                    valueNode,
+                    value,
+                    valueOpensItsOwnLine),
+            target);
 
     /// <summary>
     /// Broken form: <c>target</c> on its line, <c>= value</c> one indent level deeper.

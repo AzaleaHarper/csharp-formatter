@@ -24,6 +24,9 @@ namespace Csf.Layout.Rewriters;
 /// member is left untouched — reordering could change initialiser evaluation
 /// order (static and instance field-initializer order is semantically
 /// significant). Enum members are a positional contract and are never visited.
+/// A C# 14 extension block sorts as a nameless nested type and its own members are
+/// ordered within it. A C# 15 union's members are ordered like a struct's; its case
+/// types are a positional list and stay as written.
 /// </summary>
 public sealed class MemberReorderRewriter
     : CSharpSyntaxRewriter
@@ -44,12 +47,10 @@ public sealed class MemberReorderRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field when HasModifier(
-                field,
-                SyntaxKind.ConstKeyword) => 1,
-            FieldDeclarationSyntax field when HasModifier(
-                field,
-                SyntaxKind.StaticKeyword) => 2,
+            FieldDeclarationSyntax field
+                when HasModifier(field, SyntaxKind.ConstKeyword) => 1,
+            FieldDeclarationSyntax field
+                when HasModifier(field, SyntaxKind.StaticKeyword) => 2,
             FieldDeclarationSyntax => 3,
             ConstructorDeclarationSyntax => 4,
             PropertyDeclarationSyntax
@@ -269,6 +270,21 @@ public sealed class MemberReorderRewriter
                     node.Members));
     }
 
+    // Sorts within the block only: a member's receiver is its block, so it never crosses one.
+    public override SyntaxNode? VisitExtensionBlockDeclaration(
+        ExtensionBlockDeclarationSyntax node)
+    {
+        node
+            = (ExtensionBlockDeclarationSyntax)base
+                .VisitExtensionBlockDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                    node.Members));
+    }
+
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
     {
@@ -303,6 +319,20 @@ public sealed class MemberReorderRewriter
         node
             = (StructDeclarationSyntax)base
                 .VisitStructDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                ReorderMembers(
+                    node.Members));
+    }
+
+    public override SyntaxNode? VisitUnionDeclaration(
+        UnionDeclarationSyntax node)
+    {
+        node
+            = (UnionDeclarationSyntax)base
+                .VisitUnionDeclaration(
                     node)!;
 
         return node

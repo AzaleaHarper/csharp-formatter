@@ -98,14 +98,12 @@ internal static class LiftedLocalScope
         SyntaxNode node)
         => node switch
         {
-            CatchDeclarationSyntax catchDeclaration when !catchDeclaration
-                .Identifier
-                .IsKind(
-                    SyntaxKind.None) => [
-                catchDeclaration
-                    .Identifier
-                    .ValueText
-            ],
+            CatchDeclarationSyntax catchDeclaration
+                when !catchDeclaration.Identifier.IsKind(SyntaxKind.None) => [
+                    catchDeclaration
+                        .Identifier
+                        .ValueText
+                ],
             ForEachStatementSyntax forEach => [
                 forEach
                     .Identifier

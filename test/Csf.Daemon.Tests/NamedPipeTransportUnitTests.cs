@@ -255,22 +255,11 @@ public sealed class NamedPipeTransportUnitTests
                     .RunAsync(
                         cancellationTokenSource.Token);
 
-            var completed
-                = await Task
-                    .WhenAny(
-                        runTask,
-                        Task
-                            .Delay(
-                                TimeSpan
-                                    .FromSeconds(
-                                        5)));
-
-            Assert
-                .Same(
-                    runTask,
-                    completed);
-
-            await runTask;
+            await runTask
+                .WaitAsync(
+                    TimeSpan
+                        .FromSeconds(
+                            5));
 
             Assert
                 .False(
