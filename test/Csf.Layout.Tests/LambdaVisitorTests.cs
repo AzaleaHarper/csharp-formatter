@@ -285,6 +285,24 @@ public class LambdaVisitorTests
                                 simpleLambdaExpressionSyntax)));
     }
 
+    // The header ends at the lambda's own arrow, not at an `=>` before it in a default value
+    // or an attribute's string; the cut there broke the lambda and the file was refused.
+    [Theory]
+    [InlineData(
+        "(string separator = \" => \") => separator",
+        "(string separator = \" => \") => separator")]
+    [InlineData(
+        "[Description(\"a => b\")] (int x) => x",
+        "[Description(\"a => b\")] (int x) => x")]
+    public void The_Header_Ends_At_The_Lambdas_Own_Arrow(
+        string lambda,
+        string expected)
+        => Assert
+            .Equal(
+                expected,
+                Render(
+                    lambda));
+
     [Fact]
     public void Two_Operator_Binary_Body_Chops_Per_Operand()
     {
