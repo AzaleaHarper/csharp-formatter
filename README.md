@@ -53,8 +53,10 @@ csf tui                     Open the interactive dashboard
 ```
 
 `PATH` arguments are files, directories (formatted recursively), or globs.
-A directory walk skips `bin`, `obj` and `node_modules` and follows no symbolic
-link; each file is formatted once, however many of the paths reach it.
+A directory walk skips `bin`, `obj`, `node_modules` and `.git`, skips the files
+git ignores (never a file git tracks), and follows no symbolic link; each file is
+formatted once, however many of the paths reach it. A file named on the command
+line is always formatted, and a walk of a folder git ignores takes its files.
 Multiple paths are accepted. Formatting runs via the background server by
 default (see [Advanced: the daemon](#advanced-the-daemon)); `--no-daemon` opts
 out to in-process formatting.
