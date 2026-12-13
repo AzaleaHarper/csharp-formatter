@@ -75,9 +75,10 @@ internal static class FieldVisitor
                 .EndsWith(
                     ';')
             && HeadDoc(
-                variable,
-                field,
-                bodyText[..^1]) is DocBreakBeforeTail headDoc)
+                afterName: DocEmpty.Instance,
+                declarator: variable,
+                field: field,
+                headerText: bodyText[..^1]) is DocBreakBeforeTail headDoc)
         {
             return new DocConcat(
                 [
@@ -112,18 +113,20 @@ internal static class FieldVisitor
 
         // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
         // onto its own indented continuation line — except a lambda initializer
-        // (Plan 4 Task 24f gap 5), which stays inline.
+        // (Plan 4 Task 24f gap 5), which stays inline. The clause goes with the name, so
+        // a name below a long type takes it one level deeper (her ruling 2026-12-13).
         var doc
-            = EqualsClauseDoc
-                .BuildClause(
-                    variableDeclaratorSyntax.Initializer,
-                    "=",
-                    HeadDoc(
-                        variableDeclaratorSyntax,
-                        field,
-                        HeaderText(
-                            variableDeclaratorSyntax,
-                            field)));
+            = HeadDoc(
+                afterName: EqualsClauseDoc
+                    .BuildClause(
+                        variableDeclaratorSyntax.Initializer,
+                        "=",
+                        DocEmpty.Instance),
+                declarator: variableDeclaratorSyntax,
+                field: field,
+                headerText: HeaderText(
+                    variableDeclaratorSyntax,
+                    field));
 
         return new DocConcat(
             [
@@ -134,12 +137,13 @@ internal static class FieldVisitor
     }
 
     /// <summary>
-    /// <paramref name="headerText"/>, the declaration's <c>modifiers Type name</c>, as
-    /// <see cref="DeclarationHeadDoc"/> builds it (the name below a long type) when its
-    /// pieces give back exactly that text; otherwise the text as it is (a comment between
-    /// the pieces, say).
+    /// <paramref name="headerText"/>, the declaration's <c>modifiers Type name</c>, then
+    /// <paramref name="afterName"/>, as <see cref="DeclarationHeadDoc"/> builds them (the
+    /// name below a long type) when its pieces give back exactly that text; otherwise the
+    /// text as it is (a comment between the pieces, say).
     /// </summary>
     private static Doc HeadDoc(
+        Doc afterName,
         VariableDeclaratorSyntax declarator,
         BaseFieldDeclarationSyntax field,
         string headerText)
@@ -157,22 +161,15 @@ internal static class FieldVisitor
                 .Identifier
                 .ValueText;
 
-        return headerText
-            == $"{prefix}{TypeReferenceVisitor
-                .Render(
-                    field
-                        .Declaration
-                        .Type)} {name}"
-            ? DeclarationHeadDoc
-                .Build(
-                    afterName: DocEmpty.Instance,
-                    name: name,
-                    prefix: prefix,
-                    type: field
-                        .Declaration
-                        .Type)
-            : new DocText(
-                headerText);
+        return DeclarationHeadDoc
+            .BuildWhenItIsTheText(
+                afterName: afterName,
+                headerText: headerText,
+                name: name,
+                prefix: prefix,
+                type: field
+                    .Declaration
+                    .Type);
     }
 
     private static string HeaderText(

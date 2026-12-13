@@ -16,7 +16,7 @@ public sealed class AccountService
 {
     private static readonly IReadOnlyDictionary<string, int>
         SomeQuiteLongStaticLookupTableName
-        = new Dictionary<string, int>();
+            = new Dictionary<string, int>();
 
     private readonly IMappingDefinition<CustomerStateDefinition>
         _customerStateMappingDefinition;
@@ -61,7 +61,7 @@ public sealed class AccountService
 
     public IReadOnlyCollection<AccountTransaction>
         RecentTransactionsOfTheAccount
-        => _recent;
+            => _recent;
 
     IReadOnlyCollection<AccountTransaction>
         IAccountService.TransactionsForTheAccount { get; }
@@ -105,6 +105,8 @@ public sealed class AccountService
             accountId);
     }
 
+    public async Task GetOrchardHarvestPredictionCompositeAsync_By_UniqueId_NotFound() { }
+
     public async Task<IReadOnlyCollection<AccountTransaction>> GetTransactionsForAccountAsync(
         Guid accountId)
     {
@@ -112,8 +114,6 @@ public sealed class AccountService
             .GetAsync(
                 accountId);
     }
-
-    public async Task GetVirtualCardAuthorizationCompositeAsync_By_UniqueId_NotFound() { }
 
     public void Record(
         [FromServices] IReadOnlyDictionary<string, AccountTransaction>

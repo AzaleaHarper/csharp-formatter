@@ -17,6 +17,85 @@ public class MemberAccessVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    // C# "Color Color": a property or field named as its type, read in static code. Without its
+    // project loaded the type does not resolve, and `CrewPositions.Pilot` (the enum's member)
+    // must not read as the instance variable's, which static code cannot reach, and break
+    // `CrewPositions` above `.Pilot` (2026-12-13; every case: ReceiverClassifierTests).
+    [Theory]
+    [InlineData(
+        "a property, its type unresolved",
+        "public class R { public CrewPositions CrewPositions { get; } public static CrewPositions All() { RET } }")]
+    [InlineData(
+        "a property, its type resolved",
+        "public enum CrewPositions { Pilot = 1, Steward = 2, Quartermaster = 4, } public class R { public CrewPositions CrewPositions { get; } public static CrewPositions All() { RET } }")]
+    [InlineData(
+        "a field, its type unresolved",
+        "public class R { public CrewPositions CrewPositions; public static CrewPositions All() { RET } }")]
+    public void A_Name_Its_Type_Shares_Keeps_The_Types_Member_With_It(
+        string because,
+        string source)
+        => Assert
+            .True(
+                RenderWithModel(
+                    source
+                        .Replace(
+                            "RET",
+                            "return CrewPositions.Pilot | CrewPositions.Steward | CrewPositions.Quartermaster;"))
+                    .Contains(
+                        "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
+                because);
+
+    /// <summary>Renders <paramref name="source"/> with a model of it alone, as csf has for a file outside a loaded project.</summary>
+    private string RenderWithModel(
+        string source)
+    {
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source);
+
+        using var scope
+            = SemanticContext
+                .Enter(
+                    CSharpCompilation
+                        .Create(
+                            "probe",
+                            [
+                                syntaxTree
+                            ])
+                        .GetSemanticModel(
+                            syntaxTree));
+
+        return _renderer
+            .Render(
+                CSharpDocBuilder
+                    .Build(
+                        (CompilationUnitSyntax)syntaxTree
+                            .GetRoot()));
+    }
+
+    // A member access, not a call: a call with arguments breaks after any receiver.
+    [Theory]
+    [InlineData(
+        "a resolved type: the model says the property's member, which chops",
+        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public int Get() { return Holder.Count; } }",
+        "        return Holder\n            .Count;\n")]
+    [InlineData(
+        "an unresolved type of another name: the name is a value, which chops",
+        "public class R { public Holder Current { get; } public int Get() { return Current.Count; } }",
+        "        return Current\n            .Count;\n")]
+    public void A_Value_Receiver_Still_Chops(
+        string because,
+        string source,
+        string expected)
+        => Assert
+            .True(
+                RenderWithModel(
+                    source)
+                    .Contains(
+                        expected),
+                because);
+
     [Fact]
     public void Mixed_Property_And_Call_Chain_Chops()
     {

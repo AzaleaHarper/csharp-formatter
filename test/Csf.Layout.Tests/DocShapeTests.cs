@@ -15,6 +15,61 @@ public class DocShapeTests
             LineMode.Hard);
 
     [Fact]
+    public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Head_Is()
+        => Assert
+            .True(
+                DocShape
+                    .IsMultiLine(
+                        new DocBreakBeforeTail(
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "Type<"),
+                                    HardLine,
+                                    new DocText(
+                                        "Item>"),
+                                ]),
+                            new DocText(
+                                "name"))));
+
+    // IsMultiLine reads a break before a tail as its one-line form, a first-line choice as its
+    // first option, and a column-zero line as a line break, as LastLineIndent does (2026-12-13).
+    [Fact]
+    public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Tail_Is()
+        => Assert
+            .True(
+                DocShape
+                    .IsMultiLine(
+                        new DocBreakBeforeTail(
+                            new DocText(
+                                "Type"),
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "name"),
+                                    new DocIndent(
+                                        1,
+                                        new DocConcat(
+                                            [
+                                                HardLine,
+                                                new DocText(
+                                                    "= value"),
+                                            ])),
+                                ]))));
+
+    [Fact]
+    public void A_Break_Before_A_Tail_Of_Text_Is_One_Line()
+        => Assert
+            .False(
+                DocShape
+                    .IsMultiLine(
+                        new DocBreakBeforeTail(
+                            new DocText(
+                                "Type"),
+                            new DocText(
+                                "name"))));
+
+    [Fact]
     public void A_Chopped_Chain_Ends_One_Level_In()
     {
         // `node` / `    .Kind`: the last line is the indented segment.
@@ -39,6 +94,21 @@ public class DocShapeTests
     }
 
     [Fact]
+    public void A_Column_Zero_Line_Is_A_Line_Break()
+        => Assert
+            .True(
+                DocShape
+                    .IsMultiLine(
+                        new DocConcat(
+                            [
+                                new DocText(
+                                    "code"),
+                                DocColumnZeroLine.Instance,
+                                new DocText(
+                                    "#endregion"),
+                            ])));
+
+    [Fact]
     public void A_Doc_With_No_Line_Break_Ends_On_Its_First_Line()
     {
         Assert
@@ -52,6 +122,40 @@ public class DocShapeTests
                                 new DocText(
                                     ".Kind"),
                             ])));
+    }
+
+    [Fact]
+    public void A_First_Line_Choice_Reads_As_Its_First_Option()
+    {
+        Assert
+            .False(
+                DocShape
+                    .IsMultiLine(
+                        new DocFirstLineChoice(
+                            new DocText(
+                                "flat"),
+                            new DocConcat(
+                                [
+                                    HardLine,
+                                    new DocText(
+                                        "broken"),
+                                ]))));
+
+        Assert
+            .True(
+                DocShape
+                    .IsMultiLine(
+                        new DocFirstLineChoice(
+                            new DocConcat(
+                                [
+                                    new DocText(
+                                        "head("),
+                                    HardLine,
+                                    new DocText(
+                                        "argument)"),
+                                ]),
+                            new DocText(
+                                "other"))));
     }
 
     [Fact]
