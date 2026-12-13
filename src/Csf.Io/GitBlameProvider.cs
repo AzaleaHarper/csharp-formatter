@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-
-namespace Csf.Io;
+﻿namespace Csf.Io;
 
 /// <summary>
 /// Resolves, via <c>git blame --porcelain</c>, which author last touched each line
@@ -61,58 +59,24 @@ public static class GitBlameProvider
         }
     }
 
+    // The output of a git that finished with exit code 0, else null.
     private static string? RunGit(
         string? workingDirectory,
         params string[] arguments)
-    {
-        ProcessStartInfo processStartInfo
-            = new(
-                "git")
-            {
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                WorkingDirectory = workingDirectory,
-            };
-
-        foreach (var argument in arguments)
+        => GitProcess
+            .Run(
+                null,
+                TimeSpan
+                    .FromMilliseconds(
+                        TimeoutMilliseconds),
+                workingDirectory,
+                arguments) is
         {
-            processStartInfo
-                .ArgumentList
-                .Add(
-                    argument);
-        }
-
-        using var process
-            = Process
-                .Start(
-                    processStartInfo);
-
-        if (process is null)
-        {
-            return null;
-        }
-
-        var standardOutput
-            = process
+            Succeeded: true
+        } result
+            ? result
                 .StandardOutput
-                .ReadToEnd();
-
-        if (!process
-            .WaitForExit(
-                TimeoutMilliseconds))
-        {
-            process
-                .Kill(
-                    entireProcessTree: true);
-
-            return null;
-        }
-
-        return process.ExitCode == 0
-            ? standardOutput
             : null;
-    }
 
     private static Dictionary<int, string?> Parse(
         string? currentUserHandle,
