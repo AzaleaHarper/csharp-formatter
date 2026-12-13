@@ -46,19 +46,18 @@ internal static class TypeReferenceVisitor
         TypeSyntax type)
         => type switch
         {
-            GenericNameSyntax generic when TypeArgumentListDoc
-                .HoldsAChop(
-                    generic.TypeArgumentList) =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            generic
-                                .Identifier
-                                .Text),
-                        TypeArgumentListDoc
-                            .Build(
-                                generic.TypeArgumentList),
-                    ]),
+            GenericNameSyntax generic
+                when TypeArgumentListDoc.HoldsAChop(generic.TypeArgumentList) =>
+                    new DocConcat(
+                        [
+                            new DocText(
+                                generic
+                                    .Identifier
+                                    .Text),
+                            TypeArgumentListDoc
+                                .Build(
+                                    generic.TypeArgumentList),
+                        ]),
             QualifiedNameSyntax qualified =>
                 new DocConcat(
                     [

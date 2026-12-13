@@ -47,12 +47,10 @@ public sealed class MemberReorderRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field when HasModifier(
-                field,
-                SyntaxKind.ConstKeyword) => 1,
-            FieldDeclarationSyntax field when HasModifier(
-                field,
-                SyntaxKind.StaticKeyword) => 2,
+            FieldDeclarationSyntax field
+                when HasModifier(field, SyntaxKind.ConstKeyword) => 1,
+            FieldDeclarationSyntax field
+                when HasModifier(field, SyntaxKind.StaticKeyword) => 2,
             FieldDeclarationSyntax => 3,
             ConstructorDeclarationSyntax => 4,
             PropertyDeclarationSyntax

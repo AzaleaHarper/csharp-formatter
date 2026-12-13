@@ -270,34 +270,30 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            BinaryExpressionSyntax binary when ExpressionWrapping
-                .Wraps(
-                    binary) =>
-                BinaryExpressionVisitor
-                    .BuildBodyLevelInline(
-                        binary),
+            BinaryExpressionSyntax binary
+                when ExpressionWrapping.Wraps(binary) =>
+                    BinaryExpressionVisitor
+                        .BuildBodyLevelInline(
+                            binary),
             // chop-always sees through parens and `!` (#305 ruling, 2026-08-28):
             // `return (!a || b);` / `x = !(a && b);` chop the inner compound with
             // the wrapper preserved — layout only, the parens are never rewritten
             // away.
-            ParenthesizedExpressionSyntax parenthesized when ExpressionWrapping
-                .Wraps(
-                    parenthesized.Expression) =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            "("),
-                        BuildBodyLevelInline(
-                            parenthesized.Expression),
-                        new DocText(
-                            ")"),
-                    ]),
+            ParenthesizedExpressionSyntax parenthesized
+                when ExpressionWrapping.Wraps(parenthesized.Expression) =>
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "("),
+                            BuildBodyLevelInline(
+                                parenthesized.Expression),
+                            new DocText(
+                                ")"),
+                        ]),
             PrefixUnaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.LogicalNotExpression
-            } logicalNot when ExpressionWrapping
-                .Wraps(
-                    logicalNot.Operand) =>
+            } logicalNot when ExpressionWrapping.Wraps(logicalNot.Operand) =>
                 new DocConcat(
                     [
                         new DocText(

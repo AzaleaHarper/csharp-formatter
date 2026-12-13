@@ -1795,8 +1795,8 @@ internal sealed class ReorderPlanner
     {
         switch (node)
         {
-            case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
-                objectCreation):
+            case BaseObjectCreationExpressionSyntax objectCreation
+                when CouldNameCandidateConstructor(objectCreation):
             {
                 InspectObjectCreation(
                     model,
@@ -1804,8 +1804,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementAccessExpressionSyntax elementAccess when _candidateNames
-                .HasIndexerCandidate:
+            case ElementAccessExpressionSyntax elementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 InspectIndexerReference(
                     elementAccess,
@@ -1813,8 +1813,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ElementBindingExpressionSyntax elementBinding when _candidateNames
-                .HasIndexerCandidate:
+            case ElementBindingExpressionSyntax elementBinding
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `g?[1, "x"]` — the element access of a conditional-access chain
                 // (#275 shape 2). Same implicit indexer reference as x[a, b].
@@ -1824,8 +1824,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case ImplicitElementAccessSyntax implicitElementAccess when _candidateNames
-                .HasIndexerCandidate:
+            case ImplicitElementAccessSyntax implicitElementAccess
+                when _candidateNames.HasIndexerCandidate:
             {
                 // `new T { [1, "x"] = 5 }` — an object-initializer indexer
                 // assignment (#275 shape 3).
@@ -1835,8 +1835,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InitializerExpressionSyntax initializer when _candidateNames
-                .HasAddCandidate:
+            case InitializerExpressionSyntax initializer
+                when _candidateNames.HasAddCandidate:
             {
                 InspectCollectionInitializerElements(
                     initializer,
@@ -1844,8 +1844,8 @@ internal sealed class ReorderPlanner
 
                 break;
             }
-            case InvocationExpressionSyntax invocation when CouldNameCandidateMethod(
-                invocation.Expression):
+            case InvocationExpressionSyntax invocation
+                when CouldNameCandidateMethod(invocation.Expression):
             {
                 InspectInvocation(
                     invocation,
@@ -2179,8 +2179,9 @@ internal sealed class ReorderPlanner
         var simpleName
             = reference switch
             {
-                ExpressionSyntax expression when CalleeSimpleName(
-                    expression) is { } calleeName => calleeName,
+                ExpressionSyntax expression
+                    when CalleeSimpleName(expression) is { } calleeName =>
+                        calleeName,
                 ObjectCreationExpressionSyntax explicitCreation =>
                     TypeSimpleName(
                         explicitCreation.Type),
@@ -2570,8 +2571,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case BaseObjectCreationExpressionSyntax objectCreation when CouldNameCandidateConstructor(
-                    objectCreation):
+                case BaseObjectCreationExpressionSyntax objectCreation
+                    when CouldNameCandidateConstructor(objectCreation):
                 {
                     BlockEach(
                         semanticModel =>
@@ -2612,8 +2613,8 @@ internal sealed class ReorderPlanner
 
                     break;
                 }
-                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax when _candidateNames
-                    .HasIndexerCandidate:
+                case ElementAccessExpressionSyntax or ElementBindingExpressionSyntax or ImplicitElementAccessSyntax
+                    when _candidateNames.HasIndexerCandidate:
                 {
                     BlockEach(
                         semanticModel =>

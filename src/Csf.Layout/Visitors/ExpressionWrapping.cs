@@ -64,9 +64,9 @@ internal static class ExpressionWrapping
                     or InvocationExpressionSyntax
                     or ConditionalAccessExpressionSyntax)
             } => true,
-            InvocationExpressionSyntax invocation when InvocationVisitor
-                .IsCompileTimeOperator(
-                    invocation) => true,
+            InvocationExpressionSyntax invocation
+                when InvocationVisitor.IsCompileTimeOperator(invocation) =>
+                    true,
             InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax
