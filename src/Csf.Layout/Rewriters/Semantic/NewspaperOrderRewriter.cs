@@ -22,7 +22,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// caller before callee. A helper several entry points reach is emitted under the
 /// <em>last</em> of them, so every method that uses it sits above it (spec § 4.7:
 /// "after the lexically last exposed caller"; one that reaches it through other
-/// helpers counts as a caller). The private methods no entry point reaches and no
+/// helpers counts as a caller). Below an entry point the same holds for the helpers
+/// themselves: one that several of them use waits for the last of them, so it follows
+/// every method that uses it, not only the first (spec § 4.7: "a helper's own private
+/// helpers follow it"). The private methods no entry point reaches and no
 /// other of them reaches are the orphans (with the first member of a cycle nothing
 /// outside it reaches): they close the methods group alphabetically, each followed by
 /// its own helpers in the same way.
@@ -220,7 +223,9 @@ public sealed class NewspaperOrderRewriter
     /// Emits each of <paramref name="entryPoints"/> in turn, each followed by the
     /// private helpers it is the last of them to reach, depth-first in first-use
     /// order. Every helper on a path from an entry point to one it owns is owned by
-    /// it too, so the walk passes by none of its own.
+    /// it too, so the walk passes by none of its own. A helper that several of those
+    /// helpers use waits for the last of them: the walk reaches it again from each,
+    /// and emits it from the last, so no method that uses it sits below it.
     /// </summary>
     private void EmitEachWithItsHelpers(
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
@@ -237,8 +242,20 @@ public sealed class NewspaperOrderRewriter
                 entryPoints,
                 privateBySymbol);
 
+        var usersOf
+            = UsersOf(
+                calleesOf);
+
         foreach (MethodDeclarationSyntax entryPoint in entryPoints)
         {
+            Func<IMethodSymbol, bool> ownedHere
+                = helper =>
+                    lastReacherOf
+                        .TryGetValue(
+                            helper,
+                            out MethodDeclarationSyntax? reacher)
+                    && reacher == entryPoint;
+
             if (SymbolOf(
                     entryPoint) is { } entrySymbol)
             {
@@ -253,17 +270,113 @@ public sealed class NewspaperOrderRewriter
 
             EmitHelperSubtree(
                 helper =>
-                    lastReacherOf
-                        .TryGetValue(
-                            helper,
-                            out MethodDeclarationSyntax? reacher)
-                    && reacher == entryPoint,
+                    ownedHere(
+                        helper)
+                    && !HasUserStillToCome(
+                        calleesOf,
+                        emitted,
+                        helper,
+                        ownedHere,
+                        privateBySymbol,
+                        usersOf),
                 calleesOf,
                 entryPoint,
                 emitted,
                 ordered,
                 privateBySymbol);
         }
+    }
+
+    /// <summary>
+    /// Whether a method that uses <paramref name="helper"/> and that
+    /// <paramref name="ownedHere"/> accepts is not emitted yet: the helper then waits for
+    /// the last of them, which reaches it again. Only helpers are owned, so an exposed
+    /// caller is never waited for: it is the entry point that owns the helper or one
+    /// emitted before it. A user that <paramref name="helper"/> itself reaches (they
+    /// share a cycle) is not waited for either, so a cycle never waits on itself.
+    /// </summary>
+    private static bool HasUserStillToCome(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        HashSet<IMethodSymbol> emitted,
+        IMethodSymbol helper,
+        Func<IMethodSymbol, bool> ownedHere,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol,
+        Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf)
+    {
+        if (!usersOf
+            .TryGetValue(
+                helper,
+                out List<IMethodSymbol>? users))
+        {
+            return false;
+        }
+
+        var stillToCome
+            = users
+                .Where(
+                    user =>
+                        !emitted
+                            .Contains(
+                                user)
+                        && ownedHere(
+                            user))
+                .ToList();
+
+        if (stillToCome.Count == 0)
+        {
+            return false;
+        }
+
+        var reachedFromHelper
+            = Reached(
+                calleesOf,
+                helper,
+                privateBySymbol);
+
+        return stillToCome
+            .Any(
+                user =>
+                    !reachedFromHelper
+                        .Contains(
+                            user));
+    }
+
+    /// <summary>
+    /// Maps each method to the methods that use it.
+    /// </summary>
+    private static Dictionary<IMethodSymbol, List<IMethodSymbol>> UsersOf(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf)
+    {
+        Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (var (caller, callees) in calleesOf)
+        {
+            foreach (IMethodSymbol callee in callees)
+            {
+                if (!usersOf
+                    .TryGetValue(
+                        callee,
+                        out List<IMethodSymbol>? users))
+                {
+                    users
+                        = new();
+
+                    usersOf[callee]
+                        = users;
+                }
+
+                users
+                    .Add(
+                        caller);
+            }
+        }
+
+        return usersOf;
     }
 
     /// <summary>

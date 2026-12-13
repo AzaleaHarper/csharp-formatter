@@ -132,6 +132,35 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // Only exposed callers place a helper (spec § 4.7): Format stays under Run although
+    // the orphan Unused, at the end, uses it too.
+    [Fact]
+    public void Keeps_A_Helper_Under_Its_Exposed_Caller_Though_An_Orphan_Uses_It()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Format(); }
+                public void Zed() { }
+                private void Format() { }
+                private void Unused() { Format(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Format",
+                    "Zed",
+                    "Unused"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // Walk calls itself and Check: calling itself does not make it used by another, so it
     // stays an orphan, emitted once, with Check after it.
     [Fact]
@@ -364,6 +393,65 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // Ping and Pong call each other and both use Aid: neither waits for the other, and Aid
+    // follows them both, under Run, before Zed.
+    [Fact]
+    public void Places_A_Helper_A_Cycle_Shares_After_The_Cycle()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Ping(); }
+                public void Zed() { }
+                private void Aid() { }
+                private void Ping() { Pong(); Aid(); }
+                private void Pong() { Ping(); Aid(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Ping",
+                    "Pong",
+                    "Aid",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // Check uses Format before Load does: Format still follows Load, which uses it too.
+    [Fact]
+    public void Places_A_Helper_A_Method_And_Its_Own_Helper_Share_After_The_Latter()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { Check(); }
+                private void Format() { }
+                private void Check() { Format(); Load(); }
+                private void Load() { Format(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Check",
+                    "Load",
+                    "Format"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // An argument whose type does not resolve leaves the call unbound; the helper it names
     // is still used, and so is each overload it could be.
     [Theory]
@@ -491,6 +579,35 @@ public sealed class NewspaperOrderRewriterTests
                     "A",
                     "First",
                     "B",
+                    "Shared"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // First and Second both use Shared: it waits for Second, the last of them, rather
+    // than sitting under First above Second.
+    [Fact]
+    public void Places_A_Helper_Two_Helpers_Share_After_The_Last_Of_Them()
+    {
+        const string source
+            = """
+            class C
+            {
+                public void Run() { First(); Second(); }
+                private void Shared() { }
+                private void First() { Shared(); }
+                private void Second() { Shared(); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "First",
+                    "Second",
                     "Shared"
                 ],
                 MethodOrder(
