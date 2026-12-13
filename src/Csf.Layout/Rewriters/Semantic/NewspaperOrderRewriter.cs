@@ -20,8 +20,9 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// uses appear in the body) — every <c>private</c> method it transitively uses (calls,
 /// or passes as a method group) that has not yet been emitted. So each public method is immediately followed
 /// by the private helper(s) it uses, caller-before-callee. A private helper
-/// reachable from several entry points is emitted under the <em>first</em>
-/// (alphabetically-first) entry point that reaches it. Private methods reachable
+/// reachable from several entry points is emitted under the <em>last</em> of them,
+/// so every method that uses it sits above it (spec § 4.7: "after the lexically last
+/// exposed caller"; one that reaches it through other helpers counts as a caller). Private methods reachable
 /// from no entry point are emitted at the end of the methods group,
 /// alphabetically (each still trailed by its own not-yet-emitted callees).
 /// </para>
@@ -102,6 +103,7 @@ public sealed class NewspaperOrderRewriter
                     orphan);
 
             EmitHelperSubtree(
+                _ => true,
                 calleesOf,
                 orphan,
                 emitted,
@@ -118,10 +120,11 @@ public sealed class NewspaperOrderRewriter
 
     /// <summary>
     /// Depth-first emits the not-yet-emitted private helpers <paramref name="caller"/>
-    /// reaches, in the first-use order they appear in <paramref name="caller"/>'s
-    /// body, so a helper's own helpers trail it.
+    /// reaches that <paramref name="belongsHere"/> accepts, in the first-use order they
+    /// appear in <paramref name="caller"/>'s body, so a helper's own helpers trail it.
     /// </summary>
     private void EmitHelperSubtree(
+        Func<IMethodSymbol, bool> belongsHere,
         IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
             calleesOf,
         MethodDeclarationSyntax caller,
@@ -141,9 +144,10 @@ public sealed class NewspaperOrderRewriter
                 callerSymbol))
         {
             if (!privateBySymbol
-                .TryGetValue(
-                    calleeSymbol,
-                    out MethodDeclarationSyntax? helper))
+                    .TryGetValue(
+                        calleeSymbol,
+                        out MethodDeclarationSyntax? helper)
+                || !belongsHere(calleeSymbol))
             {
                 continue;
             }
@@ -160,6 +164,7 @@ public sealed class NewspaperOrderRewriter
                     helper);
 
             EmitHelperSubtree(
+                belongsHere,
                 calleesOf,
                 helper,
                 emitted,
@@ -475,6 +480,67 @@ public sealed class NewspaperOrderRewriter
             .Modifiers
             .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
 
+    /// <summary>
+    /// Maps each private helper an entry point reaches, directly or through other
+    /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
+    /// </summary>
+    private Dictionary<IMethodSymbol, MethodDeclarationSyntax> LastReacherOf(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            calleesOf,
+        List<MethodDeclarationSyntax> entryPoints,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
+            privateBySymbol)
+    {
+        Dictionary<IMethodSymbol, MethodDeclarationSyntax> lastReacherOf
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (MethodDeclarationSyntax entryPoint in entryPoints)
+        {
+            if (SymbolOf(
+                    entryPoint) is not { } entrySymbol)
+            {
+                continue;
+            }
+
+            HashSet<IMethodSymbol> reached
+                = new(
+                    SymbolEqualityComparer.Default);
+
+            Stack<IMethodSymbol> pending
+                = new();
+
+            pending
+                .Push(
+                    entrySymbol);
+
+            while (pending.TryPop(out IMethodSymbol? method))
+            {
+                foreach (IMethodSymbol callee in CalleesOrEmpty(
+                        calleesOf,
+                        method))
+                {
+                    if (privateBySymbol
+                            .ContainsKey(
+                                callee)
+                        && reached
+                            .Add(
+                                callee))
+                    {
+                        lastReacherOf[callee]
+                            = entryPoint;
+
+                        pending
+                            .Push(
+                                callee);
+                    }
+                }
+            }
+        }
+
+        return lastReacherOf;
+    }
+
     private static IEnumerable<string> MemberNames(
         MemberDeclarationSyntax member)
         => member switch
@@ -686,9 +752,16 @@ public sealed class NewspaperOrderRewriter
             = new(
                 SymbolEqualityComparer.Default);
 
-        // Walk entry points alphabetically; each is emitted, then the not-yet-
-        // emitted private helpers it transitively reaches, depth-first in
-        // first-use order. The first entry point to reach a helper claims it.
+        // Walk entry points alphabetically; each is emitted, then the private
+        // helpers it is the last entry point to reach, depth-first in first-use
+        // order. Every helper on a path from an entry point to one it owns is
+        // owned by it too, so the walk passes by no helper of its own.
+        var lastReacherOf
+            = LastReacherOf(
+                calleesOf,
+                exposed,
+                privateBySymbol);
+
         foreach (MethodDeclarationSyntax entryPoint in exposed)
         {
             ordered
@@ -696,6 +769,12 @@ public sealed class NewspaperOrderRewriter
                     entryPoint);
 
             EmitHelperSubtree(
+                helper =>
+                    lastReacherOf
+                        .TryGetValue(
+                            helper,
+                            out MethodDeclarationSyntax? reacher)
+                    && reacher == entryPoint,
                 calleesOf,
                 entryPoint,
                 emitted,
