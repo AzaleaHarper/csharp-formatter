@@ -90,6 +90,48 @@ public class ParameterListVisitorTests
                     "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
     }
 
+    [Theory]
+    [InlineData(
+        "an attribute that pushes the parameter past its line goes above it",
+        """public class C { public void Run([FromKeyedServices("thermal-label-printer")] IPrinterConnection printerConnection) { } }""",
+        "public class C\n{\n    public void Run(\n        [FromKeyedServices(\"thermal-label-printer\")]\n        IPrinterConnection printerConnection) { }\n}\n")]
+    [InlineData(
+        "a parameter that fits keeps its attribute beside it",
+        "public class C { public void Run([FromRoute] int id) { } }",
+        "public class C\n{\n    public void Run(\n        [FromRoute] int id) { }\n}\n")]
+    [InlineData(
+        "attribute lists too long together go one per line",
+        """public class C { public void Run([FromQuery(Name = "carrier-code-for-the-shipment")] [Required] [StringLength(12, MinimumLength = 2)] string carrierCode) { } }""",
+        "public class C\n{\n    public void Run(\n        [FromQuery(Name = \"carrier-code-for-the-shipment\")]\n        [Required]\n        [StringLength(12, MinimumLength = 2)]\n        string carrierCode) { }\n}\n")]
+    [InlineData(
+        "attribute lists that fit together share the line above",
+        "public class C { public void Run([FromQuery] [Required] string carrierCodeForTheShipmentThatIsBeingTracked) { } }",
+        "public class C\n{\n    public void Run(\n        [FromQuery][Required]\n        string carrierCodeForTheShipmentThatIsBeingTracked) { }\n}\n")]
+    [InlineData(
+        "a type still too long below the attribute puts the name below it",
+        """public class C { public void Run([FromKeyedServices("thermal")] IReadOnlyDictionary<CarrierCode, IPrinterConnection> printerConnectionsByCarrierCode) { } }""",
+        "public class C\n{\n    public void Run(\n        [FromKeyedServices(\"thermal\")]\n        IReadOnlyDictionary<CarrierCode, IPrinterConnection>\n            printerConnectionsByCarrierCode) { }\n}\n")]
+    [InlineData(
+        "a default value stays beside the name below the attribute",
+        """public class C { public void Run([CallerMemberName] string callerMemberNameOfTheMethodThatLoggedTheLabel = "") { } }""",
+        "public class C\n{\n    public void Run(\n        [CallerMemberName]\n        string callerMemberNameOfTheMethodThatLoggedTheLabel = \"\") { }\n}\n")]
+    [InlineData(
+        "a comment between the attribute and the type keeps the parameter as it was",
+        """public class C { public void Run([FromQuery(Name = "carrier-code-for-the-shipment")] /* kept */ string carrierCode) { } }""",
+        "public class C\n{\n    public void Run(\n        [FromQuery(Name = \"carrier-code-for-the-shipment\")] /* kept */ string\n            carrierCode) { }\n}\n")]
+    [InlineData(
+        "modifiers stay with the type below the attribute",
+        "public static class C { public static void Use([NotNull] this IServiceCollection servicesOfTheApplicationHostBuilderForLabels) { } }",
+        "public static class C\n{\n    public static void Use(\n        [NotNull]\n        this IServiceCollection\n            servicesOfTheApplicationHostBuilderForLabels) { }\n}\n")]
+    public void An_Attribute_Goes_On_The_Line_Above_A_Parameter_It_Pushes_Past_Its_Line(
+        string because,
+        string source,
+        string expected)
+        => Assert
+            .True(
+                expected == Render(source),
+                because);
+
     [Fact]
     public void Cancellation_Token_Last_Is_Preserved()
     {

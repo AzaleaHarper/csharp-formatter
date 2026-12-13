@@ -116,6 +116,7 @@ public sealed class AccountService
     }
 
     public void Record(
-        [FromServices] IReadOnlyDictionary<string, AccountTransaction>
+        [FromServices]
+        IReadOnlyDictionary<string, AccountTransaction>
             transactionsByIdentifier) { }
 }

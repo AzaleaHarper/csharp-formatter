@@ -192,12 +192,68 @@ internal static class ParameterListVisitor
             docList);
     }
 
+    // The attribute lists as attributesText writes them, glued as Roslyn writes a parameter's
+    // (`[A][B]`), a space after the last: each list's text, and between two a line break that
+    // is nothing while they fit. Null when attributesText is anything else.
+    private static List<Doc>? ListDocs(
+        string attributesText,
+        SyntaxList<AttributeListSyntax> lists)
+    {
+        List<Doc> docs
+            = [];
+
+        var position
+            = 0;
+
+        foreach (var list in lists)
+        {
+            if (docs.Count > 0)
+            {
+                docs
+                    .Add(
+                        new DocLine(
+                            LineMode.SoftLine));
+            }
+
+            var listText
+                = NormalizedText
+                    .SafeNormalizedText(
+                        list)
+                    .Trim();
+
+            if (!attributesText
+                .AsSpan(
+                    position)
+                .StartsWith(
+                    listText,
+                    StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            position
+                += listText
+                    .Length;
+
+            docs
+                .Add(
+                    new DocText(
+                        listText));
+        }
+
+        return attributesText[position..] == " "
+            ? docs
+            : null;
+    }
+
     /// <summary>
     /// A parameter's canonical text, its name (and default value) below a long type
     /// (<see cref="DeclarationHeadDoc"/>) when the text is one line that its pieces give back
     /// exactly: attributes and modifiers, the type, a space, the name and default value. A
-    /// default value too long for its line goes on the next line, after <c>=</c>.
-    /// Anything else (no type, a comment inside, a verbatim default) stays as it was.
+    /// default value too long for its line goes on the next line, after <c>=</c>, and
+    /// attributes that push the parameter past its line go on a line of their own above it
+    /// (<see cref="WithAttributesAbove"/>). Anything else (no type, a comment inside, a
+    /// verbatim default) stays as it was.
     /// </summary>
     private static Doc ParameterDoc(
         ParameterSyntax parameter)
@@ -242,41 +298,105 @@ internal static class ParameterListVisitor
             return doc;
         }
 
+        var prefix
+            = text[..^typeAndTail.Length];
+
         if (parameter
                 .Default is not { } equalsValueClause)
         {
-            return DeclarationHeadDoc
-                .Build(
-                    afterName: DocEmpty.Instance,
-                    name: tail,
-                    prefix: text[..^typeAndTail.Length],
-                    type: parameter.Type);
+            return WithAttributesAbove(
+                head: modifiers =>
+                    DeclarationHeadDoc
+                        .Build(
+                            afterName: DocEmpty.Instance,
+                            name: tail,
+                            prefix: modifiers,
+                            type: parameter.Type),
+                parameter,
+                prefix);
         }
 
         // The default value on the name's line while it fits there, as before; otherwise on the
         // next line one level in, laid out as an initialized declaration's value is (flat-island
         // parity, 2026-12-13). Read flat, the tail is the text it was, so the type and name
         // break where they did.
-        return DeclarationHeadDoc
-            .Build(
-                afterName: FlatWhileItFits
+        return WithAttributesAbove(
+            head: modifiers =>
+                DeclarationHeadDoc
                     .Build(
-                        code: equalsValueClause,
-                        flat: new DocText(
-                            tail[parameter.Identifier.ValueText.Length..]),
-                        wrapped: () =>
-                            EqualsClauseDoc
-                                .BuildWrapped(
-                                    "=",
-                                    DocEmpty.Instance,
-                                    ExpressionVisitor
-                                        .BuildBodyLevelInline(
-                                            equalsValueClause.Value))),
-                name: parameter
-                    .Identifier
-                    .ValueText,
-                prefix: text[..^typeAndTail.Length],
-                type: parameter.Type);
+                        afterName: FlatWhileItFits
+                            .Build(
+                                code: equalsValueClause,
+                                flat: new DocText(
+                                    tail[parameter.Identifier.ValueText.Length..]),
+                                wrapped: () =>
+                                    EqualsClauseDoc
+                                        .BuildWrapped(
+                                            "=",
+                                            DocEmpty.Instance,
+                                            ExpressionVisitor
+                                                .BuildBodyLevelInline(
+                                                    equalsValueClause.Value))),
+                        name: parameter
+                            .Identifier
+                            .ValueText,
+                        prefix: modifiers,
+                        type: parameter.Type),
+            parameter,
+            prefix);
+    }
+
+    /// <summary>
+    /// The parameter's head, given its modifiers, after its attribute lists: on one line while
+    /// the parameter fits there; otherwise the lists on a line of their own above the rest, at
+    /// the parameter's indent, one list per line if they are too long together (her ruling
+    /// 2026-12-13: an inline attribute that pushes a parameter past 80 goes on its own line
+    /// above it). When <paramref name="prefix"/> is not exactly the lists and the modifiers (a
+    /// comment between them, say), the head takes it all, as before.
+    /// <code>
+    /// public sealed class LabelPrinter(
+    ///     [FromKeyedServices("thermal-label-printer")]
+    ///     IPrinterConnection printerConnection)
+    /// </code>
+    /// </summary>
+    private static Doc WithAttributesAbove(
+        Func<string, Doc> head,
+        ParameterSyntax parameter,
+        string prefix)
+    {
+        var modifiers
+            = DeclarationHeadDoc
+                .ModifiersText(
+                    parameter.Modifiers);
+
+        var listDocs
+            = parameter.AttributeLists.Count > 0
+                && prefix
+                    .EndsWith(
+                        modifiers,
+                        StringComparison.Ordinal)
+                ? ListDocs(
+                    attributesText: prefix[..^modifiers.Length],
+                    lists: parameter.AttributeLists)
+                : null;
+
+        if (listDocs is null)
+        {
+            return head(
+                prefix);
+        }
+
+        return new DocGroup(
+            new DocConcat(
+                [
+                    new DocGroup(
+                        new DocConcat(
+                            listDocs)),
+                    new DocLine(
+                        LineMode.Soft),
+                    head(
+                        modifiers),
+                ]));
     }
 
     /// <summary>
