@@ -862,6 +862,115 @@ internal static class CommentVisitor
                     SyntaxKind.MultiLineDocumentationCommentTrivia);
 
     /// <summary>
+    /// <paramref name="operatorText"/> (an <c>=</c>, an assignment operator, <c>=&gt;</c>,
+    /// <c>return</c>, <c>throw</c>), then the comments between <paramref name="operatorToken"/>
+    /// and <paramref name="value"/>, then <paramref name="valueDoc"/>: each comment stays where
+    /// it was written. One on the operator's line stays there, a block comment inline
+    /// (<c>= /* why */ 42</c>); after a <c>//</c> comment, or when a comment has a line of its
+    /// own above the value, the value goes below, one level deeper than the operator's line,
+    /// the own-line comment on its line above it. A value that opens its own line
+    /// (<paramref name="valueOpensItsOwnLine"/>: a <c>[ … ]</c> block) follows the comments as
+    /// it follows the operator, an own-line comment on its line before it. Without such
+    /// comments: <c>operatorText valueDoc</c>. These comments belong to neither the operator's
+    /// layout nor the value's, and one dropped there failed the round-trip check, which left
+    /// the whole file unformatted.
+    /// </summary>
+    public static Doc OperatorThen(
+        string operatorText,
+        SyntaxToken operatorToken,
+        SyntaxNode value,
+        Doc valueDoc,
+        bool valueOpensItsOwnLine = false)
+    {
+        List<Doc> parts =
+        [
+            new DocText(
+                operatorText),
+        ];
+
+        var breaksAfter
+            = false;
+
+        foreach (var trivia in operatorToken
+                .TrailingTrivia)
+        {
+            if (!IsComment(
+                trivia))
+            {
+                continue;
+            }
+
+            parts
+                .Add(
+                    new DocText(
+                        " " + trivia.ToFullString().TrimEnd('\r', '\n')));
+
+            breaksAfter
+                = trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia)
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.SingleLineDocumentationCommentTrivia);
+        }
+
+        var ownLine
+            = value
+                .GetLeadingTrivia()
+                .Any(
+                    IsComment)
+                ? BuildLeading(
+                    value)
+                : DocEmpty.Instance;
+
+        if (!breaksAfter
+            && ownLine is DocEmpty)
+        {
+            parts
+                .Add(
+                    new DocText(
+                        " "));
+
+            parts
+                .Add(
+                    valueDoc);
+
+            return new DocConcat(
+                parts);
+        }
+
+        if (valueOpensItsOwnLine)
+        {
+            parts
+                .Add(
+                    BuildLeadingAsPreceding(
+                        value.GetFirstToken()));
+
+            parts
+                .Add(
+                    valueDoc);
+
+            return new DocConcat(
+                parts);
+        }
+
+        parts
+            .Add(
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            ownLine,
+                            valueDoc,
+                        ])));
+
+        return new DocConcat(
+            parts);
+    }
+
+    /// <summary>
     /// The same-line comments after <paramref name="expression"/>'s last token when the
     /// expression owns them (<see cref="OwnsTrailingComment"/>), for the end of its layout: a
     /// space before each, and after a <c>//</c> comment a line break one level in, so what
