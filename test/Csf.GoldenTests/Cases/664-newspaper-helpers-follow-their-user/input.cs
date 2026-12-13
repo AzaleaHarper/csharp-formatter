@@ -21,6 +21,8 @@ public sealed class Inventory : IDisposable
 
     private static bool IsEmpty(int count) => count == 0;
 
+    private static string Plural(int count) => count == 1 ? "1 item" : $"{count} items";
+
     public void Dispose() => Release();
 
     public override string ToString() => Describe();
@@ -29,13 +31,17 @@ public sealed class Inventory : IDisposable
 
     public int CountEmpty() => _counts.Count(IsEmpty);
 
-    private string Describe() => $"{_counts.Count} items";
+    private string Describe() => $"{Header()}, {Footer()}";
 
     public void Watch() => Emptied += OnEmptied;
 
     private void Unused() => _counts.Clear();
 
     private void Release() => _counts.Clear();
+
+    private string Footer() => Plural(_counts.Sum());
+
+    private string Header() => Plural(_counts.Count);
 
     public string Name() => nameof(Unused);
 

@@ -50,7 +50,19 @@ public sealed class Inventory
         => Describe();
 
     private string Describe()
-        => $"{_counts.Count} items";
+        => $"{Header()}, {Footer()}";
+
+    private string Header()
+        => Plural(_counts.Count);
+
+    private string Footer()
+        => Plural(_counts.Sum());
+
+    private static string Plural(
+        int count)
+        => count == 1
+            ? "1 item"
+            : $"{count} items";
 
     public void Watch()
         => Emptied += OnEmptied;
