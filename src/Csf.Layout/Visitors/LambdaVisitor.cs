@@ -69,22 +69,56 @@ internal static class LambdaVisitor
 
         // An inline lambda stays on one line when the line fits in the width; when it
         // does not, its body goes on the next line one level in, the shape a lambda whose
-        // body wraps takes (spec 4.2, 4.10). A comment or directive inside keeps the
-        // inline form, which the wrapped form would not place, and so does an inline
-        // form that already spans lines (a verbatim string's own line break): the fit
-        // test cannot pass over it, so a group would always break.
+        // body wraps takes (spec 4.2, 4.10). A comment or directive in its parameter list
+        // alone is placed by the list's own layout (HeaderDoc), as a method's is: a list
+        // that cannot be one line (a line comment, a directive) puts the body below. Any
+        // other comment or directive inside keeps the inline form, which the wrapped form
+        // would not place, and so does an inline form that already spans lines (a verbatim
+        // string's own line break): the fit test cannot pass over it, so a group would
+        // always break.
         var inline
             = BuildInline(
                 lambda);
 
-        if (SemanticContext.InFlatInterpolationHole
-            || inline
+        if (SemanticContext.InFlatInterpolationHole)
+        {
+            return inline;
+        }
+
+        var listBreaks
+            = false;
+
+        if (!CommentVisitor
+            .HasNothingButWhitespaceInside(
+                lambda))
+        {
+            var parameterList
+                = ListTheHeaderLaysOut(
+                    HeaderText(
+                        lambda),
+                    lambda);
+
+            if (parameterList is null
+                || !CommentVisitor
+                    .HasNothingButWhitespaceInside(
+                        except: parameterList,
+                        node: lambda))
+            {
+                return inline;
+            }
+
+            listBreaks
+                = ListText(
+                    parameterList)
+                    .Contains(
+                        '\n');
+        }
+
+        if (!listBreaks
+            && inline
                 .Value
                 .Contains(
-                    '\n')
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    lambda))
+                    '\n'))
         {
             return inline;
         }
@@ -94,7 +128,8 @@ internal static class LambdaVisitor
                 WhenBroken: BuildExpressionBodied(
                     expression,
                     header),
-                WhenFlat: inline));
+                WhenFlat: inline),
+            ShouldBreak: listBreaks);
     }
 
     private static DocConcat BuildBlockBodied(
@@ -192,6 +227,55 @@ internal static class LambdaVisitor
                 .Trim());
 
     /// <summary>
+    /// The parameter list the header lays out with <see cref="ParameterListVisitor"/>: a
+    /// parenthesized lambda's list of one or more parameters whose text ends the header's.
+    /// Null for any other lambda, whose header stays its text.
+    /// </summary>
+    private static ParameterListSyntax? ListTheHeaderLaysOut(
+        string headerText,
+        LambdaExpressionSyntax lambda)
+        => lambda is ParenthesizedLambdaExpressionSyntax
+        {
+            ParameterList:
+            {
+                Parameters.Count: > 0
+            } parameterList
+        }
+            && headerText
+                .EndsWith(
+                    ListText(
+                        parameterList),
+                    StringComparison.Ordinal)
+            ? parameterList
+            : null;
+
+    private static string ListText(
+        ParameterListSyntax parameterList)
+        => parameterList
+            .WithoutTrivia()
+            .NormalizeSpacing()
+            .ToFullString()
+            .Trim();
+
+    private static string HeaderText(
+        LambdaExpressionSyntax lambda)
+    {
+        // Normalize the whole lambda, then cut at its own arrow token. Not at the first `=>` in
+        // the text: a default value or an attribute's string before the arrow may hold one
+        // (`(string separator = " => ") => ...`), and the cut there broke the lambda. One cut
+        // serves every lambda kind (simple / parenthesized) and every optional component
+        // (attributes / modifiers / return type / param list).
+        var normalized
+            = lambda
+                .WithoutTrivia()
+                .NormalizeSpacing();
+
+        return normalized
+            .ToFullString()[..(normalized.ArrowToken.SpanStart - normalized.FullSpan.Start)]
+            .Trim();
+    }
+
+    /// <summary>
     /// The header, everything before <c>=&gt;</c>: the text it always was while its line fits;
     /// a parenthesized lambda's parameter list too long for that line chops as a method's does
     /// (<see cref="ParameterListVisitor"/>), what comes before it (attributes, modifiers, a
@@ -207,34 +291,22 @@ internal static class LambdaVisitor
             = HeaderText(
                 lambda);
 
-        if (lambda is not ParenthesizedLambdaExpressionSyntax
-            {
-                ParameterList:
-                {
-                    Parameters.Count: > 0
-                } parameterList
-            }
-            || SemanticContext.InFlatInterpolationHole)
+        var parameterList
+            = SemanticContext.InFlatInterpolationHole
+                ? null
+                : ListTheHeaderLaysOut(
+                    headerText,
+                    lambda);
+
+        if (parameterList is null)
         {
             return new DocText(
                 headerText);
         }
 
         var listText
-            = parameterList
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
-
-        if (!headerText
-            .EndsWith(
-                listText,
-                StringComparison.Ordinal))
-        {
-            return new DocText(
-                headerText);
-        }
+            = ListText(
+                parameterList);
 
         // A list whose text holds a line break (a line comment, a directive) cannot be one
         // line: it takes the chopped form, which keeps each comment where it was and a list
@@ -254,24 +326,6 @@ internal static class LambdaVisitor
             ShouldBreak: listText
                 .Contains(
                     '\n'));
-    }
-
-    private static string HeaderText(
-        LambdaExpressionSyntax lambda)
-    {
-        // Normalize the whole lambda, then cut at its own arrow token. Not at the first `=>` in
-        // the text: a default value or an attribute's string before the arrow may hold one
-        // (`(string separator = " => ") => ...`), and the cut there broke the lambda. One cut
-        // serves every lambda kind (simple / parenthesized) and every optional component
-        // (attributes / modifiers / return type / param list).
-        var normalized
-            = lambda
-                .WithoutTrivia()
-                .NormalizeSpacing();
-
-        return normalized
-            .ToFullString()[..(normalized.ArrowToken.SpanStart - normalized.FullSpan.Start)]
-            .Trim();
     }
 
     /// <summary>
