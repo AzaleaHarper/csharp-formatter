@@ -328,11 +328,11 @@ internal static class BranchConfigurations
                     literal
                         .IsKind(
                             SyntaxKind.TrueLiteralExpression),
-                PrefixUnaryExpressionSyntax prefixUnary when prefixUnary
-                    .IsKind(
-                        SyntaxKind.LogicalNotExpression) => !Holds(
-                    prefixUnary.Operand,
-                    defined),
+                PrefixUnaryExpressionSyntax prefixUnary
+                    when prefixUnary.IsKind(SyntaxKind.LogicalNotExpression) =>
+                        !Holds(
+                            prefixUnary.Operand,
+                            defined),
                 ParenthesizedExpressionSyntax parenthesized => Holds(
                     parenthesized.Expression,
                     defined),
