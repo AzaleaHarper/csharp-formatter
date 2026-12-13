@@ -65,10 +65,16 @@ internal static class EqualsClauseDoc
                 Elements.Count: > 0
             } collectionExpression)
         {
-            var collectionBlock
-                = CollectionExpressionVisitor
-                    .BuildBlock(
-                        collectionExpression);
+            DocConcat collectionBlock
+                = new(
+                    [
+                        CollectionExpressionVisitor
+                            .BuildBlock(
+                                collectionExpression),
+                        CommentVisitor
+                            .OwnedTrailingComment(
+                                collectionExpression),
+                    ]);
 
             // A leading comment on `=` cannot sit on the inline `target = [` line; wrap so
             // the comment keeps its own line. No comment (the common case) → the inline
