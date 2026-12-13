@@ -131,17 +131,18 @@ public sealed class WholeSetMemberReorderTests
                     output));
     }
 
+    // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
+    // like any other exposed method, its helper after it.
     [Fact]
-    public void Leaves_A_Family_Member_In_Place_When_The_Root_Is_External()
+    public void Orders_A_Member_Whose_Root_Is_External_Like_Any_Other()
     {
-        // ToString overrides System.Object.ToString — the family root is in
-        // metadata, not the set, so the override is pinned to its original slot.
         const string source
             = """
             class C
             {
                 public void Zed() { }
-                public override string ToString() => "c";
+                private string Describe() => "c";
+                public override string ToString() => Describe();
                 public void Abc() { }
             }
             """;
@@ -151,6 +152,7 @@ public sealed class WholeSetMemberReorderTests
                 [
                     "Abc",
                     "ToString",
+                    "Describe",
                     "Zed"
                 ],
                 MethodOrder(
