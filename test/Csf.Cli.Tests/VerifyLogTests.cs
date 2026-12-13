@@ -214,6 +214,6 @@ public class VerifyLogTests
 
         await Assert
             .ThrowsAsync<ArgumentNullException>(
-                () => verifyLog.WriteAsync(null !, CancellationToken.None));
+                () => verifyLog.WriteAsync(null!, CancellationToken.None));
     }
 }
