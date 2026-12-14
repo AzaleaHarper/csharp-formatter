@@ -332,14 +332,12 @@ public static class DaemonFormatter
     /// <see cref="WorkspaceSession"/> or workspace.
     /// </summary>
     internal static Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> WarmWithVerifyCore(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            freshDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> freshDelegate,
         Action invalidate,
         VerifyLog verifyLog,
         double verifyRate,
         VerifyStats verifyStats,
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            warmDelegate)
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> warmDelegate)
         => async (absolutePath, checkOnly, workspaceHint, cancellationToken) =>
             {
                 var warmResult
