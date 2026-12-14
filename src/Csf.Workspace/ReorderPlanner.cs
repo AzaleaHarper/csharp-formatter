@@ -1,4 +1,5 @@
-﻿using Csf.Layout;
+﻿using Csf.Domain;
+using Csf.Layout;
 using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -1795,15 +1796,18 @@ internal sealed class ReorderPlanner
                 node);
         }
 
-        // A file csf is switched off for (`// @csformat-skip`) or that is generated (spec
-        // § 4.15) is never rewritten, so a reference in it that the rewriter would fix
-        // anywhere else blocks too: nothing it declares or reaches may be reordered, or its
-        // declarations would be left behind and its calls would bind to the wrong
-        // parameters.
+        // A file csf is switched off for (`// @csformat-skip`), that is generated (spec
+        // § 4.15) or that mixes line endings (the per-file pipeline leaves it unchanged) is
+        // never rewritten, so a reference in it that the rewriter would fix anywhere else
+        // blocks too: nothing it declares or reaches may be reordered, or its declarations
+        // would be left behind and its calls would bind to the wrong parameters. (Code that
+        // is compiled nowhere, an inactive #if branch or a file that does not parse, cannot
+        // be bound; WholeSetReorderPlanBuilder reads it by name, through UncompiledCode.)
         if (FormatSkipMarker
                 .IsPresent(
                     tree)
-            || IsGenerated(tree))
+            || IsGenerated(tree)
+            || MixesLineEndings(tree))
         {
             BlockEverythingIn(
                 semanticModel,
@@ -2628,6 +2632,16 @@ internal sealed class ReorderPlanner
                 .IsGenerated(
                     editorConfig: null,
                     tree: tree);
+
+    // The per-file pipeline (FormatRunner) leaves a file that mixes line endings unchanged.
+    private static bool MixesLineEndings(
+        SyntaxTree tree)
+        => LineEndings
+            .Detect(
+                tree
+                    .GetText()
+                    .ToString())
+            == LineEndingStyle.Mixed;
 
     // Blocks every candidate a skipped file declares or reaches: a method, constructor,
     // indexer or local function declared there (either half of a partial one); whatever
