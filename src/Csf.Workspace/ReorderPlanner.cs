@@ -1840,17 +1840,6 @@ internal sealed class ReorderPlanner
                 .ContainsKey(
                     owningIndexer.OriginalDefinition);
 
-    // An indexer family is keyed on the accessor root's owning indexer property,
-    // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
-    private static ISymbol OwningIndexerOrSelf(
-        IMethodSymbol accessorRoot)
-        => accessorRoot
-            .AssociatedSymbol is IPropertySymbol owningIndexer
-            ? owningIndexer
-                .OriginalDefinition
-            : accessorRoot
-                .OriginalDefinition;
-
     // --- Phase 2: safety gate ----------------------------------------------------------
     // True when the gate can prove — from source TEXT alone — that this tree references
     // no candidate, so its per-node walk (and per-tree GetSemanticModel) is skipped
@@ -3342,12 +3331,25 @@ internal sealed class ReorderPlanner
 
         // Always record the family key of the unrewritable reference; the
         // intersection builder uses it for cross-(project, TFM) gating against
-        // candidates this compilation does not own.
+        // candidates this compilation does not own. The plan keys a family by its
+        // root (ConsideredFamilyKeys), so the root's key goes in too: a reference to an
+        // override or an implementation names a member whose own key no plan holds,
+        // and without the root's a method group of `Derived.M` in another project left
+        // the family of `Base.M` to reorder.
         _unrewritableReferenceFamilyKeys
             .Add(
                 FamilyKey
                     .Of(
                         reorderTarget));
+
+        foreach (var familyRoot in FamilyRootsOf(reorderTarget))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey
+                        .Of(
+                            familyRoot));
+        }
 
         if (_candidates.ContainsKey(reorderTarget))
         {
@@ -3422,6 +3424,44 @@ internal sealed class ReorderPlanner
             .WriteLine(
                 $"[reorder-diag] {_compilation
                     .AssemblyName}: {message}");
+
+    // The roots of the signature families a reorder target belongs to, as the plan keys
+    // them: a method's linked roots, and for an indexer the indexer owning each root of
+    // its accessor (the mapping BlockCandidateFamiliesLinkedTo and ConsiderIndexer use).
+    private static IEnumerable<ISymbol> FamilyRootsOf(
+        ISymbol reorderTarget)
+        => reorderTarget switch
+        {
+            IMethodSymbol method =>
+                ParameterReorder
+                    .LinkedFamilyRootsOf(
+                        method)
+                    .Select(
+                        OwningIndexerOrSelf),
+            IPropertySymbol indexer
+                when (indexer.PartialDefinitionPart ?? indexer) is var canonical
+                    && (canonical
+                        .GetMethod
+                        ?? canonical
+                            .SetMethod) is { } accessor =>
+                    ParameterReorder
+                        .LinkedFamilyRootsOf(
+                            accessor)
+                        .Select(
+                            OwningIndexerOrSelf),
+            _ => [],
+        };
+
+    // An indexer family is keyed on the accessor root's owning indexer property,
+    // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
+    private static ISymbol OwningIndexerOrSelf(
+        IMethodSymbol accessorRoot)
+        => accessorRoot
+            .AssociatedSymbol is IPropertySymbol owningIndexer
+            ? owningIndexer
+                .OriginalDefinition
+            : accessorRoot
+                .OriginalDefinition;
 
     // True when a cref names its member with a parameter list (`M(string, int)`), the
     // shape the call-site rewriter permutes; a list-less one (`M`) survives any reorder.
