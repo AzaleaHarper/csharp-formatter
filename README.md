@@ -124,19 +124,20 @@ with the response status and a one-line summary. Vim-style key bindings:
 - **Version-guarded.** A server from another csf build is stopped and a new one
   started, so a rebuilt csf never talks to an old server.
 - **Lifetime.** The server runs until it is stopped or killed; it does not stop
-  when idle. It holds none of the streams of the run that started it, so
+  when idle (unless it was started with `--idle-timeout`). It holds none of the streams of the run that started it, so
   `$(csf ...)`, a pipe or a git hook ends when its run ends.
 - **Workspaces.** For now each run loads its own workspace, as a run in its own
   process does; the server's warm process is what makes it quicker. The
-  workspace sessions that `csf tui` lists serve `csf daemon --add-workspace`
-  and the per-file protocol. Letting runs reuse them is the next step in
+  workspace sessions that `csf tui` lists are made by
+  `csf daemon --add-workspace` and serve the per-file protocol. Letting runs
+  reuse them is the next step in
   `docs/plans/`.
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
 `--max-sessions`, `--session-idle`, `--idle-timeout`, `--verify`,
 `--workspace`) remain for scripting and are left out of `--help`. A relative
-folder given to them means the one under the folder csf runs in. A workspace
+folder given to them is resolved against the folder csf runs in. A workspace
 session is dropped after an hour unused; `--session-idle 0` keeps them until the
 server stops.
 
@@ -394,12 +395,13 @@ dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish
 ## Diagnostics
 
 These are opt-in environment variables, off by default, for finding out what
-csf does. Each writes to stderr, or next to the file it names. Only
-`CSF_VERIFY_PLAN` and `CSF_REORDER_SEQ=0` can change what csf formats, as their
-rows say. The two timing variables cost nothing when unset, so they are safe to
-leave wired into a build. A run with any of them set runs in its own process,
-never in the background server: the pipeline reads them once per process, and
-adds its timings up across runs.
+csf does. Most of them write to stderr; `CSF_DEBUG_DUMP_BROKEN` writes files
+next to the source. `CSF_REORDER_SEQ` and `CSF_VERIFY_PLAN` write nothing: they
+change how the reorder plan is made, and they are the only ones that can change
+what csf formats, as their rows say. The two timing variables cost nothing when
+unset, so they are safe to leave wired into a build. A run with any of them set
+runs in its own process, never in the background server, because several of
+them are read once per process and the timings add up from run to run.
 
 | Env var | What it does |
 |---------|--------------|
