@@ -8,6 +8,105 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class LinqQueryToMethodRewriterTests
 {
     [Fact]
+    public void Drops_An_Identity_Select_After_A_Where_And_Computes_The_Same()
+    {
+        var source
+            = Probe(
+                """var numbers = new List<int> { 1, 2, 3 }; var query = from x in numbers where x > 1 select x; return string.Join(",", query);""");
+
+        var rewritten
+            = Rewrite(
+                source);
+
+        Assert
+            .Equal(
+                "2,3",
+                Executed
+                    .Run(
+                        source));
+
+        Assert
+            .Equal(
+                "2,3",
+                Executed
+                    .Run(
+                        rewritten));
+
+        Assert
+            .Contains(
+                "var query = numbers.Where(",
+                rewritten);
+
+        Assert
+            .DoesNotContain(
+                "select",
+                rewritten);
+    }
+
+    [Theory]
+    [InlineData(
+        """var numbers = new List<int> { 1, 2, 3 }; var query = from item in numbers select item; return (query is List<int>) + " " + string.Join(",", query);""",
+        "False 1,2,3",
+        "from item in numbers select item")]
+    [InlineData(
+        """var numbers = new List<int> { 1, 2, 3 }; var query = from int item in numbers select item; return (query is List<int>) + " " + string.Join(",", query);""",
+        "False 1,2,3",
+        "from int item in numbers select item")]
+    [InlineData(
+        """long[] numbers = { 1, 2 }; var query = from int item in numbers select item; return string.Join(",", query);""",
+        "threw InvalidCastException",
+        "from int item in numbers select item")]
+    [InlineData(
+        """object[] boxes = { 1, 2, 3 }; var query = from int item in boxes where item > 1 select item; return string.Join(",", query.Select(item => item * 10));""",
+        "20,30",
+        "from int item in boxes where item > 1 select item")]
+    public void Keeps_A_Query_Its_Method_Form_Would_Not_Compute(
+        string body,
+        string expected,
+        string kept)
+    {
+        // `from x in e select x` is `e.Select(x => x)`, a new sequence, not e itself; a typed
+        // range variable `from T x in e` reads `e.Cast<T>()`, which the method form lost.
+        var source
+            = Probe(
+                body);
+
+        var rewritten
+            = Rewrite(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                Executed
+                    .Run(
+                        source));
+
+        Assert
+            .Equal(
+                expected,
+                Executed
+                    .Run(
+                        rewritten));
+
+        Assert
+            .Contains(
+                kept,
+                rewritten);
+    }
+
+    private static string Probe(
+        string body)
+        => $$"""
+            using System.Collections.Generic;
+            using System.Linq;
+            static class Probe
+            {
+                public static string Run() { {{body}} }
+            }
+            """;
+
+    [Fact]
     public void Leaves_Group_By_Query_Alone()
     {
         const string source
