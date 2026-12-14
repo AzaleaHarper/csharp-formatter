@@ -33,6 +33,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// arguments, as C# requires (CS1016).</item>
 /// </list>
 /// <para>
+/// A list with a comment among its items keeps its order: the sort moves items, and a comment
+/// beside or above one would be left beside another (see <see cref="HasCommentAmongItems"/>).
+/// </para>
+/// <para>
 /// The rule assumes what every rewrite of an initializer assumes: no constructor hands out the
 /// object it builds before its initializer has run.
 /// </para>
@@ -79,6 +83,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 ]);
 
         if (order is null
+            || HasCommentAmongItems(node.Arguments)
             || BoundMethod(node.Parent) is not { } method
             || HandsArgumentsToAnInterpolatedStringHandler(method)
             || ArgumentEvaluationOrder
@@ -159,7 +164,8 @@ public sealed class AlphabetizeCallSiteRewriter
                                     settersSort)),
                 ]);
 
-        if (order is null)
+        if (order is null
+            || HasCommentAmongItems(node.Arguments))
         {
             return visited;
         }
@@ -256,6 +262,7 @@ public sealed class AlphabetizeCallSiteRewriter
                 ]);
 
         if (order is null
+            || HasCommentAmongItems(node.Expressions)
             || !assignments
                 .All(
                     assignment =>
@@ -381,6 +388,107 @@ public sealed class AlphabetizeCallSiteRewriter
 
         return false;
     }
+
+    // A comment among a list's items (above the first, between two, after one) may speak of the item
+    // beside it or of the order itself, as a heading over a group does; after the last item on its
+    // line it speaks of that item when the items take more than one line. The sort moves the items
+    // and leaves such comments where they are, beside another item, so a list with one keeps its
+    // order. A comment inside an item moves with it.
+    private static bool HasCommentAmongItems<TNode>(
+        SeparatedSyntaxList<TNode> items)
+        where TNode : SyntaxNode
+    {
+        if (items.Count == 0)
+        {
+            return false;
+        }
+
+        var first
+            = items[0]
+                .GetFirstToken();
+
+        var last
+            = items[^1]
+                .GetLastToken();
+
+        for (
+            var token = first;
+            ;
+            token = token.GetNextToken())
+        {
+            if (token
+                .LeadingTrivia
+                .Concat(
+                    token.TrailingTrivia)
+                .Any(
+                    trivia =>
+                        IsComment(
+                            trivia)
+                        && !items
+                            .Any(
+                                item =>
+                                    item
+                                        .Span
+                                        .Contains(
+                                            trivia.Span))))
+            {
+                return true;
+            }
+
+            if (token == last)
+            {
+                break;
+            }
+        }
+
+        var lines
+            = last
+                .SyntaxTree!
+                .GetText()
+                .Lines;
+
+        var lastLine
+            = lines
+                .GetLineFromPosition(
+                    last
+                        .Span
+                        .End)
+                .LineNumber;
+
+        if (lines.GetLineFromPosition(first.SpanStart).LineNumber == lastLine)
+        {
+            return false;
+        }
+
+        for (
+            var token
+                = last
+                    .GetNextToken();
+            token.RawKind != 0
+                && lines
+                    .GetLineFromPosition(
+                        token.SpanStart)
+                    .LineNumber
+                    == lastLine;
+            token = token.GetNextToken())
+        {
+            if (token.LeadingTrivia.Concat(token.TrailingTrivia).Any(IsComment))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsKind(
+                SyntaxKind.SingleLineCommentTrivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.MultiLineCommentTrivia);
 
     // A field, or an auto-property declared in source: assigning it runs no code. A virtual,
     // abstract or overriding property does not count, even when it is an auto-property: an
