@@ -15,7 +15,7 @@ namespace Csf.Layout.Tests.Rewriters;
 /// under format into the published workspace compilation. When the published workspace still
 /// carried the PRE-reorder sibling trees, the rewritten call failed to bind against the stale
 /// declaration, nullable analysis never mapped the arguments, and the strip-diff removed a
-/// load-bearing <c>!</c> (the id <c>_state.Email!</c> regression). These tests pin BOTH fix
+/// load-bearing <c>!</c> (the corpus <c>_state.Email!</c> regression). These tests pin BOTH fix
 /// layers through the production bind path: the pre-pass now publishes a workspace with the
 /// reorder rewrites folded in (<see cref="WorkspaceModel.WithRewrittenFiles"/>), and the
 /// rewriter's error veto keeps every reference-type <c>!</c> in a file that does not bind

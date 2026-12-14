@@ -714,7 +714,7 @@ internal sealed class UnusedPrivateMemberRewriter
     // ISymbol so the method path (a private method protected by [Fact]/[ModuleInitializer], or
     // named in disabled text) is gated by the SAME guards as a field.
     /// <summary>
-    /// VETO (#308, id preview 2026-08-28): removing this member must never
+    /// VETO (#308, corpus preview 2026-08-28): removing this member must never
     /// mint a NEW diagnostic. A member body can hold the LAST reference to a
     /// primary-constructor parameter (only primary-ctor parameters are in
     /// scope inside member bodies, so any constructor-owned parameter symbol

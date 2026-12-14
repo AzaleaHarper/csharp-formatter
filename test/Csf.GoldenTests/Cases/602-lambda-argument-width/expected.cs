@@ -6,8 +6,8 @@
             .ThrowsAsync<ValidationException>(
                 () =>
                     sut
-                        .CreateExplicitInclusionEventAsync(
-                            newApplicationId,
+                        .CreateManualEnrollmentsEventAsync(
+                            newPublicationId,
                             id,
                             cancellationToken));
     }
@@ -16,7 +16,7 @@
     {
         Assert
             .ThrowsAsync<ValidationException>(
-                () => sut.CreateExplicitInclusionEventAsync(newApplicationId));
+                () => sut.CreateManualEnrollmentsEventAsync(newPublicationId));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()

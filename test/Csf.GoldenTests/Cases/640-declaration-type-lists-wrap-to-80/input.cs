@@ -1,7 +1,7 @@
 namespace N;
 
-public abstract class TrackerRecoveryEntityExportWorkerBase<TTrackerRecoveryEntityExportWorker, TEntityExport>
-    : ExportWorkerBase<ExportConsumerContext<TTrackerEntity, TEntityExport, TEntity>, TEntityExport, TEntity, TExtra>,
+public abstract class LibraryArchivalRecordReportWorkerBase<TLibraryArchivalRecordReportWorker, TRecordReport>
+    : ReportWorkerBase<ReportConsumerContext<TLibraryRecord, TRecordReport, TEntity>, TRecordReport, TEntity, TExtra>,
       IDisposable
 {
     public void Run()
@@ -9,13 +9,13 @@ public abstract class TrackerRecoveryEntityExportWorkerBase<TTrackerRecoveryEnti
     }
 }
 
-public sealed partial class TrackerEntityExportConsumerWorker<TTrackerEntity, TEntityExport, TEntity>(ILogger logger)
-    : ConsumerWorker<TTrackerEntity, TEntityExport>(logger)
+public sealed partial class LibraryRecordReportConsumerWorker<TLibraryRecord, TRecordReport, TEntity>(ILogger logger)
+    : ConsumerWorker<TLibraryRecord, TRecordReport>(logger)
 {
     public void Run()
     {
-        services.AddSingleton<ITrackerEntityExportConsumerServiceLogger<TrackerEntity, TrackerEntityExport, Entity>>();
-        var options = Arg.Any<Action<IMappingOperationOptions<object, List<VirtualCardMerchantCurrency>>>>();
+        services.AddSingleton<ILibraryRecordReportConsumerServiceLogger<LibraryRecord, LibraryRecordReport, Entity>>();
+        var options = Arg.Any<Action<IMappingOperationOptions<object, List<PublicShelfSupplierCurrency>>>>();
         var shortOne = Substitute.For<IShort>();
     }
 }
@@ -24,7 +24,7 @@ public class Short<TKey, TValue> : Base<TKey, TValue>
 {
 }
 
-public interface IEntityExportConsumerServiceLogger<TExportEntity, TEntityExport, TEntity>
+public interface IRecordReportConsumerServiceLogger<TReportRecord, TRecordReport, TEntity>
 {
 }
 

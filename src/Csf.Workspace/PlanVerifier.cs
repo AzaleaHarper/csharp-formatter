@@ -27,7 +27,7 @@ namespace Csf.Workspace;
 /// This verifier is the catch-all: any new error that compilation diagnostics
 /// surface, regardless of root cause, blocks the family that introduced it.
 /// The cost is one shadow-compilation diagnostic walk per universe; for the
-/// id corpus this is single-digit seconds.
+/// private corpus this is single-digit seconds.
 /// </para>
 /// </remarks>
 internal static class PlanVerifier

@@ -18,7 +18,7 @@ public sealed class ChopAlwaysParityTests
     {
         // The pre-ruling flat path: a 1-operator chain whose operands are await
         // expressions collapsed to one flat DocText and shipped past the line
-        // limit (the id corpus authorization handlers, #303).
+        // limit (the private corpus authorization handlers, #303).
         const string source
             = """
             class C

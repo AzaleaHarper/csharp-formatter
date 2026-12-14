@@ -12,7 +12,7 @@ public sealed class ParameterReorderPrePassTests
         // WorkspaceModel the pre-pass returns for publication must serve the REWRITTEN sibling
         // text — publishing the pre-reorder tree binds post-reorder call sites against a stale
         // signature, the broken-bind compilation the redundant_null_forgiving strip-diff
-        // wrongly "proved" redundancy against (the id _state.Email! regression). Without this
+        // wrongly "proved" redundancy against (the corpus _state.Email! regression). Without this
         // test, reverting the WithRewrittenFiles fold would pass every suite: the rewriter's
         // error veto would silently disable the rule on reorder-touched files instead (the
         // #269 "rule silently dead" shape).

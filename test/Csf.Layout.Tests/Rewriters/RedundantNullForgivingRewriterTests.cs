@@ -202,7 +202,7 @@ public sealed class RedundantNullForgivingRewriterTests
         // (the pre-reorder sibling tree). The call fails to bind (CS1503), nullable analysis
         // never maps `key` to a parameter, and the CS8604 the `!` guards appears in NEITHER
         // the baseline NOR the stripped candidate — so the strip-diff "proves" redundancy
-        // against a broken compilation and strips a load-bearing `!` (the id `_state.Email!`
+        // against a broken compilation and strips a load-bearing `!` (the corpus `_state.Email!`
         // regression). Absence of a warning proves nothing when the file does not bind
         // cleanly: any error-severity diagnostic in the baseline must VETO the strip.
         var output

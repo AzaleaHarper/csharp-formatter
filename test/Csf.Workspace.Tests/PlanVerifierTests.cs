@@ -18,10 +18,10 @@ public sealed class PlanVerifierTests
         // family (via the named type's members) and block it; before the fix it
         // detected the error but attributed it to no family, pruning nothing.
         //
-        // The implementation is stranded via the id fusion shape: it implements a
+        // The implementation is stranded via the corpus fusion shape: it implements a
         // member of TWO interfaces and the rewriter resolves it to the FIRST one
         // (INotificationSender), whose family is not in the plan — so the shadow
-        // rewrite reorders ISampleEmailSender's declaration but not the class.
+        // rewrite reorders ICustomerEmailSender's declaration but not the class.
         const string source
             = """
             public class Identity { }
@@ -29,11 +29,11 @@ public sealed class PlanVerifierTests
             {
                 void SendNotification(Identity identity, string replacedEmail);
             }
-            public interface ISampleEmailSender
+            public interface ICustomerEmailSender
             {
                 void SendNotification(Identity identity, string email);
             }
-            public class SampleEmailSender : INotificationSender, ISampleEmailSender
+            public class CustomerEmailSender : INotificationSender, ICustomerEmailSender
             {
                 public void SendNotification(Identity identity, string replacedEmail) { }
             }
@@ -52,7 +52,7 @@ public sealed class PlanVerifierTests
         var interfaceMethod
             = cSharpCompilation
                 .GetTypeByMetadataName(
-                    "ISampleEmailSender")!
+                    "ICustomerEmailSender")!
                 .GetMembers(
                     "SendNotification")
                 .OfType<IMethodSymbol>()
@@ -63,8 +63,8 @@ public sealed class PlanVerifierTests
                 .Of(
                     interfaceMethod);
 
-        // Reorder ONLY ISampleEmailSender's family — the pre-fix planner's
-        // broken output for the id shape.
+        // Reorder ONLY ICustomerEmailSender's family — the pre-fix planner's
+        // broken output for the corpus shape.
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
                 new Dictionary<string, int[]>(
@@ -102,7 +102,7 @@ public sealed class PlanVerifierTests
     [Fact]
     public void FamiliesIntroducingNewErrors_Blocks_A_Base_Reorder_That_Introduces_A_CS0109_On_A_New_Member()
     {
-        // The id preview's empirical shape: reordering a BASE method under a
+        // The corpus preview's empirical shape: reordering a BASE method under a
         // `new`-hiding subclass makes the derived `new` redundant — CS0109 on
         // the DERIVED declaration, whose own family is not in the plan. The
         // culprit base family is only reachable through the containing type's

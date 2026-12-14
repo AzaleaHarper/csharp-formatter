@@ -8,14 +8,14 @@ namespace Csf.CorpusTests;
 
 /// <summary>
 /// Smoke test that runs the formatter over every <c>.cs</c> file in a corpus
-/// directory (default: <c>~/projects/id/src/</c>) and reports a pass rate.
+/// directory (<c>CSF_CORPUS_ROOT</c>) and reports a pass rate.
 /// Spec § 8 round-trip safety net is exercised end-to-end across thousands of
 /// real-world files. Plan 2 / Task 24.
 /// </summary>
 /// <remarks>
 /// Opt-in via the <c>CSF_RUN_CORPUS=1</c> environment variable — CI hosts that
-/// don't have the corpus available skip silently. Override the corpus root with
-/// <c>CSF_CORPUS_ROOT</c>; defaults to <c>$HOME/projects/id/src</c>.
+/// don't have the corpus available skip silently. <c>CSF_CORPUS_ROOT</c> names the
+/// corpus root; without it the test skips.
 /// <para>
 /// Acceptance per the plan: ≥ 95% of files format without error (no parse
 /// errors, no round-trip failures) and the full corpus completes in &lt; 30 s
@@ -26,7 +26,7 @@ namespace Csf.CorpusTests;
 public class CorpusTests
 {
     // Plan 4 Phase A closed every fixable corpus failure: the formatter now
-    // formats 4289/4289 (100%) on ~/projects/id. The 95% bar is kept as a
+    // formats 4289/4289 (100%) on the private corpus. The 95% bar is kept as a
     // coarse regression floor; the exact exit gate is the zero-error assertion
     // below (every Errored file is a regression — see FormatsCorpusAtAcceptanceRate).
     private const double MinimumPassRate
@@ -55,6 +55,15 @@ public class CorpusTests
 
         var corpusRoot
             = ResolveCorpusRoot();
+
+        if (corpusRoot is null)
+        {
+            _output
+                .WriteLine(
+                    "CSF_CORPUS_ROOT is not set — skipping.");
+
+            return;
+        }
 
         if (!Directory
             .Exists(
@@ -306,6 +315,15 @@ public class CorpusTests
         var corpusRoot
             = ResolveCorpusRoot();
 
+        if (corpusRoot is null)
+        {
+            _output
+                .WriteLine(
+                    "CSF_CORPUS_ROOT is not set — skipping.");
+
+            return;
+        }
+
         if (!Directory
             .Exists(
                 corpusRoot))
@@ -434,50 +452,18 @@ public class CorpusTests
     private static bool IsOptedIn()
         => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS") == "1";
 
-    private static string ResolveCorpusRoot()
+    private static string? ResolveCorpusRoot()
     {
-        var overrideRoot
+        var root
             = Environment
                 .GetEnvironmentVariable(
                     "CSF_CORPUS_ROOT");
 
-        if (!string
+        return string
             .IsNullOrEmpty(
-                overrideRoot))
-        {
-            return overrideRoot;
-        }
-
-        var home
-            = Environment
-                .GetEnvironmentVariable(
-                    "HOME")
-                ?? Environment
-                    .GetEnvironmentVariable(
-                        "USERPROFILE")
-                ?? "";
-
-        // The corpus sits beside this repo under ~/nas/projects; fall back to the
-        // plain ~/projects layout for hosts without the nas mount.
-        var nasRoot
-            = Path
-                .Combine(
-                    home,
-                    "nas",
-                    "projects",
-                    "id",
-                    "src");
-
-        return Directory
-            .Exists(
-                nasRoot)
-            ? nasRoot
-            : Path
-                .Combine(
-                    home,
-                    "projects",
-                    "id",
-                    "src");
+                root)
+            ? null
+            : root;
     }
 
     /// <summary>

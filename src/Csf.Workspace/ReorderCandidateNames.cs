@@ -261,7 +261,7 @@ internal sealed class ReorderCandidateNames
     /// <summary>
     /// Every candidate family key reachable by this method simple name — the
     /// NAME-LEVEL block set (#307): a reference that names a candidate but binds
-    /// to a TOTALLY empty answer (missing metadata references — the id preview
+    /// to a TOTALLY empty answer (missing metadata references — the private preview
     /// ran before its NuGet restore and reordered a declaration whose callers
     /// could not resolve) cannot block by symbol, so it blocks every family it
     /// could have named. Correctness over coverage.

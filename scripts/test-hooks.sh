@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end tests of the two pre-commit hooks: .githooks/pre-commit (this repo's) and scripts/id-pre-commit.sh
+# End-to-end tests of the two pre-commit hooks: .githooks/pre-commit (this repo's) and scripts/csf-pre-commit.sh
 # (the work-repo hook). Each scenario commits in a fresh sandbox repo, then checks what the commit, the index and
 # the working tree hold.
 #
@@ -60,7 +60,7 @@ sandbox() {
     ln -s "$out_dir" src/Csf.Cli/bin/Release/net11.0
     git config core.hooksPath .githooks
   else
-    cp "$repo/scripts/id-pre-commit.sh" .git/hooks/pre-commit
+    cp "$repo/scripts/csf-pre-commit.sh" .git/hooks/pre-commit
   fi
   "$real_dotnet" restore Lib/Lib.csproj > "$work/restore.log" 2>&1
   git add -A
