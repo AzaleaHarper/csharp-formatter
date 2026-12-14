@@ -51,8 +51,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <item>Conservative attribute guard — keep a field bearing any known
 /// reflection/serialization/DI/test attribute, any UNKNOWN/custom attribute, or whose
 /// containing type carries a type-level serialization marker.</item>
-/// <item>Disabled-<c>#if</c> guard — reuse <see cref="DisabledTextGuard"/>: a field whose
-/// name appears as a whole word in inactive <c>#if</c> text is kept.</item>
+/// <item>Disabled-<c>#if</c> guard — a member whose name appears as a whole word in the
+/// inactive <c>#if</c> text of any file of the compilation
+/// (<see cref="CompilationUsageIndex.IsNamedInDisabledText"/>) is kept, a method with everything
+/// it calls.</item>
+/// <item>Named-by-a-string guard — a member whose name equals the value of a string literal
+/// anywhere in the compilation, or in any compilation of the run when the workspace provides
+/// their strings (<see cref="CompilationUsageIndex.IsNamedByAString"/>), may be
+/// reached by reflection (<c>GetMethod("Secret")</c>, <c>[UnsafeAccessor(Name = "Secret")]</c>,
+/// <c>[MemberData("Cases")]</c>) and is kept, a method with everything it reaches.</item>
 /// <item>Structural exclusions — only a <c>private</c> field declarator is removed.</item>
 /// </list>
 /// <para>
@@ -139,9 +146,6 @@ internal sealed class UnusedPrivateMemberRewriter
     private HashSet<TextSpan> _deadMethodNameSpans
         = [];
 
-    private DisabledTextGuard _disabledTextGuard
-        = DisabledTextGuard.None;
-
     // False when the workspace pre-pass (ProjectDeadCandidateAnalysis) proved this file holds NO
     // removal candidate — Visit then short-circuits BEFORE the whole-compilation reachability /
     // diagnostic work (the rule's O(files²) cost). Defaults true (no pre-pass, single-file, or a
@@ -171,6 +175,10 @@ internal sealed class UnusedPrivateMemberRewriter
     // brace.
     private readonly List<SyntaxTrivia> _pendingRelocatedDirectives
         = [];
+
+    // The string values of every compilation of the run, asked for only when the rule consults the
+    // usage index (a walk over every tree); null outside a workspace.
+    private readonly Func<IReadOnlySet<string>?>? _stringValuesOfTheRun;
 
     // The declarator-name spans flagged dead (CS0169 OR a removable CS0414 field) IN THIS
     // FILE'S TREE. Empty until the compilation unit is visited; null-checked nowhere because
@@ -205,7 +213,8 @@ internal sealed class UnusedPrivateMemberRewriter
     public UnusedPrivateMemberRewriter(
         IReadOnlyList<SemanticModel> models,
         bool workspaceFullySound,
-        bool fileHasDeadMemberCandidates = true)
+        bool fileHasDeadMemberCandidates = true,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null)
     {
         ArgumentNullException
             .ThrowIfNull(
@@ -229,6 +238,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
         _isWorkspaceFullySound
             = workspaceFullySound;
+
+        _stringValuesOfTheRun
+            = stringValuesOfTheRun;
     }
 
     public override SyntaxNode? Visit(
@@ -270,6 +282,7 @@ internal sealed class UnusedPrivateMemberRewriter
         return RemoveToFixpoint(
             compilationUnit,
             _model,
+            _stringValuesOfTheRun,
             _isWorkspaceFullySound);
     }
 
@@ -290,6 +303,7 @@ internal sealed class UnusedPrivateMemberRewriter
     private static CompilationUnitSyntax RemoveToFixpoint(
         CompilationUnitSyntax compilationUnit,
         SemanticModel initialModel,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun,
         bool workspaceFullySound)
     {
         var currentUnit
@@ -305,8 +319,11 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             var reducedUnit
                 = new UnusedPrivateMemberRewriter(
-                    semanticModel,
-                    workspaceFullySound)
+                    [
+                        semanticModel
+                    ],
+                    workspaceFullySound,
+                    stringValuesOfTheRun: stringValuesOfTheRun)
                     .RemoveOnePass(
                         currentUnit);
 
@@ -364,11 +381,6 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             return compilationUnit;
         }
-
-        _disabledTextGuard
-            = DisabledTextGuard
-                .ForNode(
-                    compilationUnit);
 
         CollectRemovableCs0414Fields(
             compilationUnit,
@@ -647,9 +659,7 @@ internal sealed class UnusedPrivateMemberRewriter
         CompilationUnitSyntax compilationUnit)
     {
         var compilationUsageIndex
-            = CompilationUsageIndex
-                .ForCompilation(
-                    _model.Compilation);
+            = UsageIndex();
 
         foreach (var method in compilationUnit
                 .DescendantNodes()
@@ -949,10 +959,29 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        return !_disabledTextGuard
-            .MightReference(
+        // A string of the compilation, or of the run, equal to the name may reach the member by
+        // reflection (`GetField("_secret", …)`); the usage index anchors such a method, and a
+        // field is kept here.
+        if (UsageIndex().IsNamedByAString(identifierText))
+        {
+            return false;
+        }
+
+        // Inactive #if text of any file of the compilation that names it may use it; the usage
+        // index anchors such a method, so what it calls stays too, and a field is kept here.
+        return !UsageIndex()
+            .IsNamedInDisabledText(
                 identifierText);
     }
+
+    // The compilation's usage index, with the strings of the run's other compilations when the
+    // workspace provides them.
+    private CompilationUsageIndex UsageIndex()
+        => CompilationUsageIndex
+            .ForCompilation(
+                _model.Compilation,
+                _stringValuesOfTheRun
+                    ?.Invoke());
 
     // The early-return counterpart of the VisitToken drain: a node returned
     // WITHOUT token descent adopts the pending directives into its leading
