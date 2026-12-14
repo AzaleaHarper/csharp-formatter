@@ -69,8 +69,11 @@ while IFS= read -r line; do
   CHECK_STATUS=$?
   set -e
 
+  # repo-build-check.sh exits 0 on PASS, 1 on FAIL and 2 when it has nothing to judge.
   if [[ "$CHECK_STATUS" -eq 0 ]]; then
     PASSED+=("$OWNER_REPO")
+  elif [[ "$CHECK_STATUS" -eq 2 ]]; then
+    FAILED+=("$OWNER_REPO (could not be judged)")
   else
     FAILED+=("$OWNER_REPO")
   fi
