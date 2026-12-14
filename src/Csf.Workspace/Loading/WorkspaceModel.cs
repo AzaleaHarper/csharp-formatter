@@ -415,7 +415,7 @@ public sealed record WorkspaceModel(
     /// therefore bound post-reorder call sites against stale sibling declarations — the call
     /// failed to bind, nullable analysis never mapped the arguments, and the
     /// <c>redundant_null_forgiving</c> strip-diff stripped load-bearing <c>!</c>s against that
-    /// broken compilation (the id <c>_state.Email!</c> regression). The pre-pass folds its
+    /// broken compilation (the corpus <c>_state.Email!</c> regression). The pre-pass folds its
     /// rewrites through this method before the model is published, so every per-file model
     /// binds against a consistently POST-reorder workspace.
     /// </para>

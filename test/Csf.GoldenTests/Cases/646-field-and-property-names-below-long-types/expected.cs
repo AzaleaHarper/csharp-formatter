@@ -31,7 +31,7 @@ public sealed class AccountService
         CustomerStateDefinitionValue>>
             _pending;
 
-    private readonly IResourceQueryBuilderFactory<IAuthorizationPagedQueryBuilder>
+    private readonly IDocumentQueryBuilderFactory<ISubscriptionsPagedQueryBuilder>
         _queryBuilderFactory;
 
     private readonly int _short;

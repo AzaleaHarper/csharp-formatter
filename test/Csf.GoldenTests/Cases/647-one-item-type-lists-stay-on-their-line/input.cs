@@ -4,21 +4,21 @@ namespace N;
 // parameters, a base list or a constraint (her rulings, 2026-12-12: "Chop 2+ items only",
 // "Hmm no one line"). A generic method call's list never chops, whatever its length
 // ("Every generic call"). In a type, a list of two or more still chops, one item per line.
-public sealed class RealCardCipherDelegateStrategyRegistration : SomeVeryLongGenericBaseClassNameForTheRegistrations<SomeVeryLongTypeArgumentName>
+public sealed class HardBookLookupDelegateStrategyRegistration : SomeVeryLongGenericBaseClassNameForTheRegistrations<SomeVeryLongTypeArgumentName>
 {
     public static void Register<TStrategy>(IServiceCollection services) where TStrategy : IStrategyWithAVeryLongInterfaceName<TStrategyParameter>
     {
-        services.AddCipherDelegateStrategiesFromAssemblyOf<RealCardCipherDelegateStrategy>().AddProcessorsFromAssemblyOf<BinProcessor>();
-        var executor = context.RequestServices.GetRequiredService<IActionResultExecutor<AjaxRedirectToActionResult>>();
+        services.AddLookupDelegateStrategiesFromAssemblyOf<HardBookLookupDelegateStrategy>().AddProcessorsFromAssemblyOf<TagProcessor>();
+        var executor = context.RequestServices.GetRequiredService<IActionResultExecutor<JsonRedirectToActionResult>>();
         var configured = ConfigureTheOptionsForTheRegistration<MvcDataAnnotationsLocalizationOptionsConfiguration>();
-        services.AddSingleton<IRealCardStatePostProcessor, RealCardStatePostProcessorWithALongName>();
+        services.AddSingleton<IHardBookStatePostProcessor, HardBookStatePostProcessorWithALongName>();
     }
 }
 
-public abstract class VirtualCardEntityExportAmazonSnsRequestFactoryBase<TVirtualCardEntity> : IDisposable
+public abstract class PublicShelfRecordReportSimpleBusRequestFactoryBase<TPublicShelfRecord> : IDisposable
 {
 }
 
-public abstract class TrackerEntityExportAmazonSnsRequestFactoryBase<TTrackerEntity, TEntityExport> : IDisposable
+public abstract class LibraryRecordReportSimpleBusRequestFactoryBase<TLibraryRecord, TRecordReport> : IDisposable
 {
 }

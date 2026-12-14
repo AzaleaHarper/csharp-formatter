@@ -44,7 +44,7 @@ internal sealed class ReorderPlanner
     // How many fresh-model re-binds an EMPTY symbol answer gets before it is trusted
     // (#300 defense-in-depth). An empty answer on the paths below would SKIP a block —
     // the direction that de-syncs a reordered declaration from a call site — so it is
-    // confirmed before being believed. NOTE the limits: the measured id-corpus flip was
+    // confirmed before being believed. NOTE the limits: the measured private corpus flip was
     // sticky shared-compilation state that fresh models do NOT clear (the real fix is
     // the sequential collect phase — see WholeSetReorderPlanBuilder.Build); these
     // retries only cover a hypothetical non-sticky transient, and they cost nothing on
@@ -508,7 +508,7 @@ internal sealed class ReorderPlanner
         {
             // The method FUSES several signature families — one implicit
             // implementation satisfying same-signature members of two interfaces
-            // (the ExampleCorp/id SampleEmailSender shape, #272), or an override
+            // (the private-codebase CustomerEmailSender shape, #272), or an override
             // that also implements an interface member its base does not. Fused
             // families can only reorder as ONE unit; the per-root plan cannot
             // express that, so block every linked family — locally via `_blocked`
@@ -2960,7 +2960,7 @@ internal sealed class ReorderPlanner
 
         // NAME-LEVEL block (#307): a reference that NAMES a candidate but
         // binds to a totally empty answer cannot block by symbol — in a
-        // compilation with missing metadata references (the id preview ran
+        // compilation with missing metadata references (the private preview ran
         // before its NuGet restore) every call to a candidate resolved to
         // nothing, blocked nothing, and the declaration reordered while the
         // callers stayed: 101 compile errors. An empty answer on a matching
@@ -3912,7 +3912,7 @@ internal sealed class ReorderPlanner
     /// Defense-in-depth for the parallel gate: candidate signatures are the shared
     /// symbols every referring compilation's call-site binds read concurrently, so
     /// publishing them from one thread removes that first-touch window. NOTE: this
-    /// alone did NOT stop the measured id-corpus plan flip — the racy first-touch that
+    /// alone did NOT stop the measured private corpus plan flip — the racy first-touch that
     /// actually fired lived in the concurrent COLLECT phase (fixed by serializing it;
     /// see <see cref="WholeSetReorderPlanBuilder"/>) — but the window this closes is
     /// real and the walk is a few dozen property reads per candidate.

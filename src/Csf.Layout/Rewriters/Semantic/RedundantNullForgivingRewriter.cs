@@ -469,7 +469,7 @@ public sealed class RedundantNullForgivingRewriter
     // (an argument that never maps to a parameter gets no CS8604), so the warning the `!` guards
     // can be absent from BOTH baseline and candidate while being real in a clean build. Seen live
     // when the whole-set parameter reorder rewrote this file's call sites but a sibling file's
-    // declaration was stale in the bound compilation (the id `_state.Email!` regression). Absence
+    // declaration was stale in the bound compilation (the corpus `_state.Email!` regression). Absence
     // of a warning is only evidence over a compilation that binds cleanly — POSITIVE proof only —
     // so any baseline error KEEPS the `!` (and skips the candidate bind entirely).
     private bool StripAddsNoNullableWarningUnder(

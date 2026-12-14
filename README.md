@@ -312,7 +312,7 @@ little else. There are two hooks, which behave the same:
   first, so each commit is formatted by the rules it carries, and runs with
   `--no-daemon`. It skips test fixtures (`test/Csf.GoldenTests/Cases/`),
   benchmark inputs, build output and generated code.
-- `scripts/id-pre-commit.sh` is for a repository that uses csf, and is not
+- `scripts/csf-pre-commit.sh` is for a repository that uses csf, and is not
   committed to it. Copy it to that repository's `.git/hooks/pre-commit`, and
   again after it changes. It needs `csf` on the PATH (see
   [Quickstart](#quickstart)), refusing the commit without it. It runs through

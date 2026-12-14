@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# id pre-commit hook — formats staged C# files with csf (daemon-backed).
+# csf pre-commit hook for a repository that uses csf — formats staged C# files (daemon-backed).
 #
-# LOCAL ONLY: lives at <id>/.git/hooks/pre-commit, never committed to id.
-# Source of truth: the csf repo, scripts/id-pre-commit.sh. Reinstall after
-# edits with:  cp scripts/id-pre-commit.sh <id>/.git/hooks/pre-commit
+# LOCAL ONLY: lives at <repo>/.git/hooks/pre-commit, never committed to that repository.
+# Source of truth: the csf repo, scripts/csf-pre-commit.sh. Reinstall after
+# edits with:  cp scripts/csf-pre-commit.sh <repo>/.git/hooks/pre-commit
 #
 # Design notes:
 # - Daemon ON (no --no-daemon): the run goes to the background server, whose

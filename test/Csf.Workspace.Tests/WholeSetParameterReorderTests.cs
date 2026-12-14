@@ -110,10 +110,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Method_Implementing_Two_Interface_Members_Blocks_Every_Linked_Family()
     {
-        // The ExampleCorp/id SampleEmailSender shape (#272): ONE class method
+        // The private-codebase CustomerEmailSender shape (#272): ONE class method
         // implicitly implements a same-signature member of TWO interfaces. The
         // interfaces name their parameters differently, so their alphabetical
-        // permutations disagree (ISampleEmailSender swaps, INotificationSender is
+        // permutations disagree (ICustomerEmailSender swaps, INotificationSender is
         // already canonical). The three members are fused into one reorder group
         // through the shared implementation; the per-family plan cannot reorder
         // them as one unit, so every linked family must be blocked — nothing moves.
@@ -128,7 +128,7 @@ public sealed class WholeSetParameterReorderTests
 
         const string senderInterface
             = """
-            public interface ISampleEmailSender
+            public interface ICustomerEmailSender
             {
                 void SendNotification(Identity identity, string email);
             }
@@ -136,7 +136,7 @@ public sealed class WholeSetParameterReorderTests
 
         const string implementer
             = """
-            public class SampleEmailSender : INotificationSender, ISampleEmailSender
+            public class CustomerEmailSender : INotificationSender, ICustomerEmailSender
             {
                 public void SendNotification(Identity identity, string replacedEmail) { }
             }
@@ -255,12 +255,12 @@ public sealed class WholeSetParameterReorderTests
             = """
             public interface IShareService
             {
-                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+                string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret);
             }
 
             public class ShareService : IShareService
             {
-                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+                public string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret) => secret;
             }
             """;
 
@@ -283,11 +283,11 @@ public sealed class WholeSetParameterReorderTests
                 private readonly ShareService realService = new ShareService();
 
                 public string Forward(ICallInfo call)
-                    => realService.SampleShares(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2));
+                    => realService.MakeSlices(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2));
 
                 public void Setup(IShareService mock)
                 {
-                    mock.SampleShares(1, 2, "s").Returns(Forward);
+                    mock.MakeSlices(1, 2, "s").Returns(Forward);
                 }
             }
             """;
@@ -301,12 +301,12 @@ public sealed class WholeSetParameterReorderTests
 
         Assert
             .Contains(
-                "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
                 rewrittenDeclaring);
 
         Assert
             .Contains(
-                """realService.SampleShares(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2))""",
+                """realService.MakeSlices(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2))""",
                 rewrittenUsing);
 
         AssertCompiles(
@@ -317,7 +317,7 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_New_Hiding_Method_With_Different_Parameter_Names_Blocks_The_Hidden_Family()
     {
-        // The id TryParse shape: D.M `new`-hides B.M (same parameter types). Their
+        // The corpus TryParse shape: D.M `new`-hides B.M (same parameter types). Their
         // names differ, so B.M's alphabetical permutation swaps while D.M's is the
         // identity. Reordering B.M alone silently changes what the hider hides
         // (CS0109 — warning-level only, so AssertCompiles cannot catch it): the
@@ -651,8 +651,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_ArgAt_Forwarding_Lambda_Blocks_The_Familys_Reorder()
     {
-        // The ExampleCorp/id SampleShares shape (#285): an NSubstitute-style
-        // `.Returns(x => real.SampleShares(x.ArgAt<int>(0), …))` forwarding lambda
+        // The private-codebase MakeSlices shape (#285): an NSubstitute-style
+        // `.Returns(x => real.MakeSlices(x.ArgAt<int>(0), …))` forwarding lambda
         // reads the MOCKED call's arguments BY POSITIONAL INDEX. Permuting the
         // argument expressions re-pairs each index with the wrong slot type —
         // a clean build that throws InvalidCastException at runtime. The gate
@@ -661,12 +661,12 @@ public sealed class WholeSetParameterReorderTests
             = """
             public interface IShareService
             {
-                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+                string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret);
             }
 
             public class ShareService : IShareService
             {
-                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+                public string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret) => secret;
             }
             """;
 
@@ -688,7 +688,7 @@ public sealed class WholeSetParameterReorderTests
             {
                 public void Setup(IShareService mock, ShareService realService)
                 {
-                    mock.SampleShares(1, 2, "s").Returns(x => realService.SampleShares(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
+                    mock.MakeSlices(1, 2, "s").Returns(x => realService.MakeSlices(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
                 }
             }
             """;
@@ -702,12 +702,12 @@ public sealed class WholeSetParameterReorderTests
 
         Assert
             .Contains(
-                "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
                 rewrittenDeclaring);
 
         Assert
             .Contains(
-                "realService.SampleShares(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
+                "realService.MakeSlices(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
                 rewrittenUsing);
 
         AssertCompiles(
@@ -726,12 +726,12 @@ public sealed class WholeSetParameterReorderTests
             = """
             public interface IShareService
             {
-                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+                string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret);
             }
 
             public class ShareService : IShareService
             {
-                public string SampleShares(int minSharesToRecover, int sharesToMake, string secret) => secret;
+                public string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret) => secret;
             }
             """;
 
@@ -753,12 +753,12 @@ public sealed class WholeSetParameterReorderTests
             {
                 public void Setup(IShareService mock, ShareService realService)
                 {
-                    mock.SampleShares(1, 2, "s").Returns(x =>
+                    mock.MakeSlices(1, 2, "s").Returns(x =>
                     {
                         var minShares = x.ArgAt<int>(0);
                         var shareCount = x.ArgAt<int>(1);
                         var secretText = x.ArgAt<string>(2);
-                        return realService.SampleShares(minShares, shareCount, secretText);
+                        return realService.MakeSlices(minShares, shareCount, secretText);
                     });
                 }
             }
@@ -773,12 +773,12 @@ public sealed class WholeSetParameterReorderTests
 
         Assert
             .Contains(
-                "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
                 rewrittenDeclaring);
 
         Assert
             .Contains(
-                "realService.SampleShares(minShares, shareCount, secretText)",
+                "realService.MakeSlices(minShares, shareCount, secretText)",
                 rewrittenUsing);
 
         AssertCompiles(
@@ -798,7 +798,7 @@ public sealed class WholeSetParameterReorderTests
             = """
             public interface IShareService
             {
-                string SampleShares(int minSharesToRecover, int sharesToMake, string secret);
+                string MakeSlices(int minSlicesToRecover, int slicesToMake, string secret);
             }
             """;
 
@@ -822,7 +822,7 @@ public sealed class WholeSetParameterReorderTests
 
                 public void Setup(IShareService mock)
                 {
-                    mock.SampleShares(1, 2, "s").Returns(x => Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
+                    mock.MakeSlices(1, 2, "s").Returns(x => Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2)));
                 }
             }
             """;
@@ -836,7 +836,7 @@ public sealed class WholeSetParameterReorderTests
 
         Assert
             .Contains(
-                "SampleShares(int minSharesToRecover, int sharesToMake, string secret)",
+                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
                 rewrittenDeclaring);
 
         Assert

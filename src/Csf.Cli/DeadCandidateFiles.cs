@@ -28,7 +28,7 @@ namespace Csf.Cli;
 /// </para>
 /// <para>
 /// DISK LAYER (CLI overload). The analysis is a pure function of the loaded compilations, and the
-/// whole-solution bind it pays (~seconds on the id corpus) recomputes an unchanged answer on every
+/// whole-solution bind it pays (~seconds on the private corpus) recomputes an unchanged answer on every
 /// one-shot run — so the CLI overload persists the result as a <see cref="FormatCache"/> auxiliary
 /// entry, keyed on the workspace fingerprint (file set + contents + per-(project, TFM) shape)
 /// EXTENDED with the compilation environment the fingerprint does not capture: each compilation's

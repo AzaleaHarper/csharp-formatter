@@ -100,7 +100,7 @@ internal static class SemanticModelRebind
 
         // ONE nullable-disabled derivative per base compilation, shared by every file bound
         // through it. A fresh WithOptions clone per call would discard the derivative's
-        // lazily-built symbol and binder caches between files — measured on the id corpus,
+        // lazily-built symbol and binder caches between files — measured on the private corpus,
         // that per-file cold rebuild costs MORE than the skipped nullable analysis saves
         // (unused_using 496→528 CPU-s); with the shared derivative the same-tree case stays
         // warm across all of a project's files, exactly like the pre-change shared project
