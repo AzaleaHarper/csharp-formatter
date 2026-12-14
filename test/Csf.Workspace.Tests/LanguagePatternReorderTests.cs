@@ -12,6 +12,66 @@ namespace Csf.Workspace.Tests;
 public sealed class LanguagePatternReorderTests
 {
     [Fact]
+    public void Leaves_A_Method_Whose_Parameter_An_Interpolated_String_Handler_Reads_From()
+    {
+        // C# requires each argument the handler reads to be written before the handler's own
+        // (CS8950): with the handler's parameter first, the positional call no longer builds.
+        const string source
+            = """
+            using System.Runtime.CompilerServices;
+
+            [InterpolatedStringHandler]
+            ref struct ZoneHandler
+            {
+                public ZoneHandler(int literalLength, int formattedCount, int zone) { }
+                public void AppendLiteral(string text) { }
+                public void AppendFormatted<T>(T value) { }
+            }
+
+            class Log
+            {
+                static int Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message) => 0;
+                int Run() => Write(7, $"at {2}");
+            }
+            """;
+
+        Assert
+            .Contains(
+                """Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message)""",
+                Reordered(
+                    source));
+    }
+
+    [Fact]
+    public void Leaves_An_Indexer_Whose_Parameter_An_Interpolated_String_Handler_Reads_From()
+    {
+        const string source
+            = """
+            using System.Runtime.CompilerServices;
+
+            [InterpolatedStringHandler]
+            ref struct ZoneHandler
+            {
+                public ZoneHandler(int literalLength, int formattedCount, int zone) { }
+                public void AppendLiteral(string text) { }
+                public void AppendFormatted<T>(T value) { }
+            }
+
+            class Log
+            {
+                int this[int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message] => 0;
+                int Run() => this[7, $"at {2}"];
+            }
+            """;
+
+        Assert
+            .Contains(
+                """this[int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message]""",
+                Reordered(
+                    source));
+    }
+
+    [Fact]
     public void Leaves_Join_And_GroupBy_Which_A_Query_Calls()
     {
         const string source
@@ -130,6 +190,50 @@ public sealed class LanguagePatternReorderTests
         Assert
             .Contains(
                 "AwaitUnsafeOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter waiter, ref TStateMachine machine)",
+                output);
+    }
+
+    [Fact]
+    public void Leaves_The_Family_Of_An_Interface_Method_Whose_Parameter_A_Handler_Reads_From()
+    {
+        // A call through the interface binds the interface method's parameters, so its mark
+        // keeps the implementation's order too.
+        const string source
+            = """
+            using System.Runtime.CompilerServices;
+
+            [InterpolatedStringHandler]
+            ref struct ZoneHandler
+            {
+                public ZoneHandler(int literalLength, int formattedCount, int zone) { }
+                public void AppendLiteral(string text) { }
+                public void AppendFormatted<T>(T value) { }
+            }
+
+            interface ILog
+            {
+                int Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message);
+            }
+
+            class Log : ILog
+            {
+                public int Write(int zone, ZoneHandler message) => 0;
+                static int Run(ILog log) => log.Write(7, $"at {2}");
+            }
+            """;
+
+        var output
+            = Reordered(
+                source);
+
+        Assert
+            .Contains(
+                """int Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler message);""",
+                output);
+
+        Assert
+            .Contains(
+                "public int Write(int zone, ZoneHandler message)",
                 output);
     }
 
