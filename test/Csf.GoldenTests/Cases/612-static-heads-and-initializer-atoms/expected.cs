@@ -15,6 +15,9 @@ public class Bar
         Outer s
             = new()
             {
+                X = 1,
+                Name = w.Name,
+                Stamp = Guid.NewGuid(),
                 Inner
                     = new Inner
                     {
@@ -24,9 +27,6 @@ public class Bar
                     = w
                         .Mode
                         ?? Fallback.Mode,
-                Name = w.Name,
-                Stamp = Guid.NewGuid(),
-                X = 1,
             };
 
         Console.WriteLine();
