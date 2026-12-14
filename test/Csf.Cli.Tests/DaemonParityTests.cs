@@ -33,6 +33,10 @@ public sealed class DaemonParityTests
         </Project>
         """;
 
+    // Sets every project below it to C# 7.3.
+    private const string Csharp73Props
+        = "<Project>\n  <PropertyGroup>\n    <LangVersion>7.3</LangVersion>\n  </PropertyGroup>\n</Project>\n";
+
     // The C# version comes from the environment, which MSBuild reads as properties.
     private const string EnvironmentVersionProject
         = """
@@ -44,8 +48,19 @@ public sealed class DaemonParityTests
         </Project>
         """;
 
+    private const string Gate
+        = "namespace P;\npublic static class Gate\n{\n    public static int Open() => 1;\n}\n";
+
+    // _gate runs code; _beta runs none; whether _alpha does depends on Widget, which another
+    // file declares: null! into a class runs none, into a struct it calls Widget's operator.
+    private const string Holder
+        = "namespace P;\npublic class Holder\n{\n    private readonly int _gate = Gate.Open();\n    private System.Type _beta = typeof(Holder);\n    private Widget _alpha = null!;\n}\n";
+
     private const string Misindented
         = "namespace N;\n\npublic class B\n{\n        public int F() => 1;\n}\n";
+
+    private const string OrderedCalc
+        = "namespace P;\npublic static class Calc\n{\n    public static int Sub(int a, int b) => a - b;\n}\n";
 
     private const string Project
         = """
@@ -56,8 +71,26 @@ public sealed class DaemonParityTests
         </Project>
         """;
 
+    private const string ProjectReferencingLib
+        = """
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net11.0</TargetFramework>
+          </PropertyGroup>
+          <ItemGroup>
+            <ProjectReference Include="../Lib/Lib.csproj" />
+          </ItemGroup>
+        </Project>
+        """;
+
     private const string Use
         = "namespace P;\npublic static class Use\n{\n    public static int Run() => Calc.Sub(1, 2);\n}\n";
+
+    private const string WidgetClass
+        = "namespace P;\npublic class Widget\n{\n}\n";
+
+    private const string WidgetStruct
+        = "namespace P;\npublic struct Widget\n{\n    public static implicit operator Widget(string text) => default;\n}\n";
 
     private Process? _daemon;
 
@@ -75,6 +108,30 @@ public sealed class DaemonParityTests
             .Combine(
                 _root,
                 "runtime");
+
+    [Fact]
+    public Task A_Directory_Build_Props_Added_Between_Two_Runs_Is_Read()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Project,
+                ["A.cs"] = BlockNamespace,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "Directory.Build.props",
+                        Csharp73Props);
+
+                    Write(
+                        folder,
+                        "A.cs",
+                        BlockNamespace);
+                },
+            [
+                "A.cs"
+            ]);
 
     [Fact]
     public Task A_Generated_File_In_A_Sub_Folder_Is_Left_As_It_Is()
@@ -128,6 +185,30 @@ public sealed class DaemonParityTests
             ]);
 
     [Fact]
+    public Task A_Project_File_Changed_Between_Two_Runs_Is_Read_Again()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Csharp73Project,
+                ["A.cs"] = BlockNamespace,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "App.csproj",
+                        Project);
+
+                    Write(
+                        folder,
+                        "A.cs",
+                        BlockNamespace);
+                },
+            [
+                "A.cs"
+            ]);
+
+    [Fact]
     public Task A_Project_Reads_The_Environment_Of_The_Caller()
         => AssertParityAsync(
             new Dictionary<string, string>
@@ -142,6 +223,43 @@ public sealed class DaemonParityTests
             {
                 ["PARITY_LANG_VERSION"] = "7.3",
             });
+
+    // The solution lists Lib alone, so App is found by the scan of the repository for the
+    // projects that reference Lib. Between the runs App comes to reference Lib and to call
+    // Calc.Sub, whose parameters the second run reorders: App's call must be rewritten too.
+    [Fact]
+    public Task A_Project_Reference_Added_Between_Two_Runs_Brings_Its_Callers_In()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["All.slnx"]
+                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n",
+                ["Lib/Lib.csproj"] = Project,
+                ["Lib/Calc.cs"] = OrderedCalc,
+                ["App/App.csproj"] = Project,
+                ["App/Use.cs"]
+                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "App/App.csproj",
+                        ProjectReferencingLib);
+
+                    Write(
+                        folder,
+                        "App/Use.cs",
+                        "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n");
+
+                    Write(
+                        folder,
+                        "Lib/Calc.cs",
+                        Calc);
+                },
+            [
+                "Lib"
+            ]);
 
     [Fact]
     public Task A_Solution_At_The_Root_Has_Its_Nested_Project_Read_At_Its_Csharp_Version()
@@ -169,6 +287,83 @@ public sealed class DaemonParityTests
             },
             [
                 "sub/B.cs"
+            ]);
+
+    [Fact]
+    public Task A_Type_Changed_In_Another_File_Between_Two_Runs_Is_Read_Again()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Gate.cs"] = Gate,
+                ["Widget.cs"] = WidgetClass,
+                ["Holder.cs"] = Holder,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "Widget.cs",
+                        WidgetStruct);
+
+                    Write(
+                        folder,
+                        "Holder.cs",
+                        Holder);
+                },
+            [
+                "Holder.cs"
+            ]);
+
+    [Fact]
+    public Task An_Editorconfig_Added_Above_The_Root_Between_Two_Runs_Is_Read()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Project,
+                ["B.cs"] = Misindented,
+            },
+            folder =>
+                {
+                    Write(
+                        Path
+                            .GetDirectoryName(
+                                folder)!,
+                        ".editorconfig",
+                        "[*.cs]\nindent_size = 2\n");
+
+                    Write(
+                        folder,
+                        "B.cs",
+                        Misindented);
+                },
+            [
+                "B.cs"
+            ]);
+
+    [Fact]
+    public Task An_Editorconfig_Changed_Between_Two_Runs_Is_Read_Again()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Project,
+                [".editorconfig"] = "root = true\n\n[*.cs]\nindent_size = 4\n",
+                ["B.cs"] = Misindented,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        ".editorconfig",
+                        "root = true\n\n[*.cs]\nindent_size = 2\n");
+
+                    Write(
+                        folder,
+                        "B.cs",
+                        Misindented);
+                },
+            [
+                "B.cs"
             ]);
 
     [Fact]
@@ -222,6 +417,68 @@ public sealed class DaemonParityTests
             .Delete(
                 _root,
                 recursive: true);
+    }
+
+    [Fact]
+    public Task Each_Run_Reads_The_Environment_Of_Its_Caller()
+        => AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = EnvironmentVersionProject,
+                ["A.cs"] = BlockNamespace,
+            },
+            folder => Write(folder, "A.cs", BlockNamespace),
+            [
+                "A.cs"
+            ],
+            new Dictionary<string, string>
+            {
+                ["PARITY_LANG_VERSION"] = "7.3",
+            },
+            new Dictionary<string, string>
+            {
+                ["PARITY_LANG_VERSION"] = "latest",
+            });
+
+    // Formats both copies, changes each the same way, and formats them again: the in-process
+    // copy with a csf process for each run, the other through the one daemon for both. So a
+    // daemon that keeps anything it read in the first run past the change fails here.
+    private async Task AssertParityAcrossAChangeAsync(
+        IReadOnlyDictionary<string, string> layout,
+        Action<string> change,
+        IReadOnlyList<string> arguments,
+        IReadOnlyDictionary<string, string>? environmentBefore = null,
+        IReadOnlyDictionary<string, string>? environmentAfter = null)
+    {
+        var inProcessCopy
+            = WriteLayout(
+                "in-process",
+                layout);
+
+        var daemonCopy
+            = WriteLayout(
+                "daemon",
+                layout);
+
+        await AssertSameRunAsync(
+            inProcessCopy,
+            daemonCopy,
+            arguments,
+            environmentBefore,
+            "the run before the change");
+
+        change(
+            inProcessCopy);
+
+        change(
+            daemonCopy);
+
+        await AssertSameRunAsync(
+            inProcessCopy,
+            daemonCopy,
+            arguments,
+            environmentAfter ?? environmentBefore,
+            "the run after the change");
     }
 
     public async Task InitializeAsync()
@@ -330,17 +587,26 @@ public sealed class DaemonParityTests
         IReadOnlyDictionary<string, string> layout,
         IReadOnlyList<string> arguments,
         IReadOnlyDictionary<string, string>? environment = null)
-    {
-        var inProcessCopy
-            = WriteLayout(
+        => await AssertSameRunAsync(
+            WriteLayout(
                 "in-process",
-                layout);
-
-        var daemonCopy
-            = WriteLayout(
+                layout),
+            WriteLayout(
                 "daemon",
-                layout);
+                layout),
+            arguments,
+            environment,
+            "the run");
 
+    // Runs csf in each copy, in-process and through the daemon, then compares the exit codes,
+    // both streams and every file.
+    private async Task AssertSameRunAsync(
+        string inProcessCopy,
+        string daemonCopy,
+        IReadOnlyList<string> arguments,
+        IReadOnlyDictionary<string, string>? environment,
+        string run)
+    {
         var inProcess
             = await CsfProcess
                 .RunAsync(
@@ -361,7 +627,7 @@ public sealed class DaemonParityTests
                     environment);
 
         var context
-            = $"in-process:\n{inProcess}\nthrough the daemon:\n{throughDaemon}\ndaemon log:\n{DaemonOutput()}";
+            = $"{run}, in-process:\n{inProcess}\nthrough the daemon:\n{throughDaemon}\ndaemon log:\n{DaemonOutput()}";
 
         Assert
             .True(
@@ -389,44 +655,9 @@ public sealed class DaemonParityTests
                 $"stderr differs\n{context}");
 
         Assert
-            .Equal(
-                Tree(
-                    inProcessCopy),
-                Tree(
-                    daemonCopy));
-    }
-
-    private string WriteLayout(
-        string copy,
-        IReadOnlyDictionary<string, string> layout)
-    {
-        var folder
-            = Path
-                .Combine(
-                    _root,
-                    copy);
-
-        foreach (var (relativePath, text) in layout)
-        {
-            var path
-                = Path
-                    .Combine(
-                        folder,
-                        relativePath);
-
-            Directory
-                .CreateDirectory(
-                    Path
-                        .GetDirectoryName(
-                            path)!);
-
-            File
-                .WriteAllText(
-                    path,
-                    text);
-        }
-
-        return folder;
+            .True(
+                Tree(inProcessCopy) == Tree(daemonCopy),
+                $"the files differ after {run}\nin-process:\n{Tree(inProcessCopy)}\nthrough the daemon:\n{Tree(daemonCopy)}");
     }
 
     private string DaemonOutput()
@@ -482,4 +713,48 @@ public sealed class DaemonParityTests
                     .Select(
                         path =>
                             $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
+
+    private string WriteLayout(
+        string copy,
+        IReadOnlyDictionary<string, string> layout)
+    {
+        var folder
+            = Path
+                .Combine(
+                    _root,
+                    copy);
+
+        foreach (var (relativePath, text) in layout)
+        {
+            Write(
+                folder,
+                relativePath,
+                text);
+        }
+
+        return folder;
+    }
+
+    private static void Write(
+        string folder,
+        string relativePath,
+        string text)
+    {
+        var path
+            = Path
+                .Combine(
+                    folder,
+                    relativePath);
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        path)!);
+
+        File
+            .WriteAllText(
+                path,
+                text);
+    }
 }

@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Text;
+﻿using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
@@ -34,13 +33,6 @@ public sealed partial record ProjectFile(
     // for the <LangVersion> aliases latest / latestMajor / preview / default.
     private const int UnboundedCSharpMajor
         = 999;
-
-    // Lives for the whole process lifetime and is never invalidated — correct for a single
-    // CLI run where project files do not change mid-run, but unsuitable for a future
-    // long-lived daemon/watch mode (which would need per-file invalidation).
-    private static readonly ConcurrentDictionary<string, ProjectFile> ParseCache
-        = new(
-            StringComparer.Ordinal);
 
     // The project's effective C# major version: the LOWEST over its target frameworks of
     // each one's own version (a multi-targeting project compiles every file under EVERY
@@ -424,10 +416,16 @@ public sealed partial record ProjectFile(
                 .GetFullPath(
                     projectPath);
 
-        return ParseCache
-            .GetOrAdd(
-                fullProjectPath,
-                static path => ParseUncached(path));
+        // Kept for the run only (RunScope): the next run a daemon serves reads the project as
+        // it is then.
+        return RunScope.Active is { } runScope
+            ? runScope
+                .ParsedProjects
+                .GetOrAdd(
+                    fullProjectPath,
+                    static path => ParseUncached(path))
+            : ParseUncached(
+                fullProjectPath);
     }
 
     private static ProjectFile ParseUncached(
