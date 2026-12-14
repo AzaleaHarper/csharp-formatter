@@ -92,9 +92,9 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                NoopDelegateAsync,
-                socketPath,
-                _tempDir,
+                formatDelegate: NoopDelegateAsync,
+                socketPath: socketPath,
+                workspaceRoot: _tempDir,
                 identity: FormatBuildIdentity
                     .Current
                     .ToString());
@@ -182,9 +182,9 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                NoopDelegateAsync,
-                socketPath,
-                _tempDir,
+                formatDelegate: NoopDelegateAsync,
+                socketPath: socketPath,
+                workspaceRoot: _tempDir,
                 identity: "stale-identity-not-matching-this-build");
 
         using CancellationTokenSource cancellationTokenSource
