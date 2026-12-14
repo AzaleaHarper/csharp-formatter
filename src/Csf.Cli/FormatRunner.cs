@@ -393,26 +393,63 @@ public sealed class FormatRunner
             // here both for the FIRST-iteration parse-error gate (a parse error returns
             // ParseErrorResult exactly as before) AND to seed the per-project flags
             // below, which key on the tree's FilePath, not its content.
+            //
+            // The passes that bind parse at the language version the file's project compiles it
+            // at, so the tree the semantic rules bind carries it: Roslyn binds a tree at the tree's
+            // own version, and its default is its newest, under which older code reads differently
+            // (from C# 14, `field` in an accessor is the property's backing field). Null in
+            // single-file mode, where csf keeps Roslyn's default.
+            var defaultParseOptions
+                = useWorkspace
+                    && SemanticModelProvider
+                        .LanguageVersionFor(
+                            path) is { } languageVersion
+                    ? CSharpParseOptions
+                        .Default
+                        .WithLanguageVersion(
+                            languageVersion)
+                    : null;
+
             var syntaxTree
                 = CSharpSyntaxTree
                     .ParseText(
                         pipelineText,
                         cancellationToken: cancellationToken,
+                        options: defaultParseOptions,
                         path: path);
 
             var parseErrors
-                = syntaxTree
-                    .GetDiagnostics(
-                        cancellationToken)
-                    .Where(
-                        d =>
-                            d
-                                .Severity
-                                == Microsoft
-                                    .CodeAnalysis
-                                    .DiagnosticSeverity
-                                    .Error)
-                    .ToList();
+                = ParseErrors(
+                    syntaxTree,
+                    cancellationToken);
+
+            // Text the project's version cannot parse is code its build never compiles at that
+            // version, such as a C# 14 extension block in an #else branch the build turns off. Such
+            // a file is parsed at Roslyn's newest version to format it, but csf cannot read it as
+            // its build does, so no semantic rule touches it: the newest parse reads some text
+            // otherwise even when bound at the project's version (from C# 14, `field` in an
+            // accessor is the property's backing field).
+            if (parseErrors.Count > 0
+                && defaultParseOptions is not null)
+            {
+                defaultParseOptions
+                    = null;
+
+                semanticModelNeeded
+                    = false;
+
+                syntaxTree
+                    = CSharpSyntaxTree
+                        .ParseText(
+                            pipelineText,
+                            cancellationToken: cancellationToken,
+                            path: path);
+
+                parseErrors
+                    = ParseErrors(
+                        syntaxTree,
+                        cancellationToken);
+            }
 
             if (parseErrors.Count > 0)
             {
@@ -675,11 +712,17 @@ public sealed class FormatRunner
 
                     if (blame is not null)
                     {
+                        // Back into a tree with the pass tree's options and path: the root the
+                        // rewriter returns has a tree of its own with neither, and the workspace
+                        // finds the file's compilation by path.
                         passRoot
-                            = (CompilationUnitSyntax)new TodoAuthorRewriter(
-                                blame)
-                                .Visit(
-                                    passRoot);
+                            = TreeOrigin
+                                .Restore(
+                                    passTree,
+                                    (CompilationUnitSyntax)new TodoAuthorRewriter(
+                                        blame)
+                                        .Visit(
+                                            passRoot));
 
                         passTree
                             = passRoot
@@ -728,6 +771,11 @@ public sealed class FormatRunner
                             projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                             rawStringLiteralsAllowed: rawStringLiteralsAllowed,
                             sortSystemDirectivesFirst: csfOptions.SortSystemDirectivesFirst,
+                            // The string values of every compilation of the run: unused_private_member
+                            // keeps a private member another project names by reflection. Asked for
+                            // only when that rule weighs a removal; memoized per workspace model.
+                            stringValuesOfTheRun: () =>
+                                SemanticModelProvider.CurrentWorkspaceStringValues,
                             switchExpressionAllowed: switchExpressionAllowed,
                             targetTypedDefaultAllowed: targetTypedDefaultAllowed,
                             targetTypedNewAllowed: targetTypedNewAllowed,
@@ -972,7 +1020,7 @@ public sealed class FormatRunner
                 var defaultConfiguration
                     = RunToFixedPoint(
                         branchPass: false,
-                        parseOptions: null,
+                        parseOptions: defaultParseOptions,
                         runTodoAuthor: true,
                         startText: text);
 
@@ -1041,6 +1089,8 @@ public sealed class FormatRunner
 
                     foreach (var symbols in branchConfigurations)
                     {
+                        // At Roslyn's newest version: a branch pass binds nothing, and a branch
+                        // can hold code only a newer target compiles.
                         var parseOptions
                             = CSharpParseOptions
                                 .Default
@@ -1108,7 +1158,7 @@ public sealed class FormatRunner
                         var check
                             = RunToFixedPoint(
                                 branchPass: false,
-                                parseOptions: null,
+                                parseOptions: defaultParseOptions,
                                 runTodoAuthor: false,
                                 startText: current);
 
@@ -1363,6 +1413,16 @@ public sealed class FormatRunner
                 whitespace.Utf8Bom,
                 cancellationToken);
     }
+
+    private static List<Diagnostic> ParseErrors(
+        SyntaxTree syntaxTree,
+        CancellationToken cancellationToken)
+        => syntaxTree
+            .GetDiagnostics(
+                cancellationToken)
+            .Where(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .ToList();
 
     private static FormatResult ParseErrorResult(
         List<Diagnostic> parseErrors,

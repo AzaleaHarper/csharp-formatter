@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Csf.Layout.Tests" />
+    <InternalsVisibleTo Include="Csf.Workspace" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="..\Csf.Domain\Csf.Domain.csproj" />
   </ItemGroup>
