@@ -171,8 +171,7 @@ public sealed class DaemonServer
     /// ctor (below) is for production composition.
     /// </summary>
     internal DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
         string identity = "",
@@ -242,8 +241,7 @@ public sealed class DaemonServer
     // the TimeSpan? breaks the string-string collision. Per the alphabetize rule's own
     // exception, ordering yields to "would break callers".
     public DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
         Func<string, WorkspaceSessionInfo>? sessionAddEager = null,
