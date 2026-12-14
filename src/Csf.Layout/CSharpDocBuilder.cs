@@ -282,6 +282,9 @@ public static class CSharpDocBuilder
     /// <c>finalModel.SyntaxTree == rewrittenRoot.SyntaxTree</c> — i.e. when the
     /// syntactic pipeline was a no-op and did not produce a new tree. Null when
     /// <paramref name="model"/> is null (file-only mode).
+    /// <paramref name="stringValuesOfTheRun"/> gives the string values of every compilation
+    /// of the run, for <c>unused_private_member</c> to keep a private member another
+    /// project names by reflection; asked for only when that rule needs them.
     /// </summary>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
@@ -299,6 +302,7 @@ public static class CSharpDocBuilder
         bool projectHasApproximateTfmReferences = false,
         bool rawStringLiteralsAllowed = true,
         bool sortSystemDirectivesFirst = true,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true,
@@ -372,6 +376,7 @@ public static class CSharpDocBuilder
                     notPatternAllowed: notPatternAllowed,
                     projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                     rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+                    stringValuesOfTheRun: stringValuesOfTheRun,
                     switchExpressionAllowed: switchExpressionAllowed,
                     targetTypedDefaultAllowed: targetTypedDefaultAllowed,
                     targetTypedNewAllowed: targetTypedNewAllowed,
