@@ -378,8 +378,7 @@ public sealed class SwitchToExpressionRewriter
 
     // --- switch-expression construction -----------------------------------
     private static SwitchExpressionSyntax BuildSwitchExpression(
-        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)>
-            arms,
+        IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms,
         SwitchStatementSyntax switchStatement)
     {
         var expressionArms

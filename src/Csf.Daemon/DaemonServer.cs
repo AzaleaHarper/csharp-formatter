@@ -1,6 +1,20 @@
-﻿using Csf.Daemon.Transport;
+﻿using System.Threading.Channels;
+using Csf.Daemon.Transport;
 
 namespace Csf.Daemon;
+
+/// <summary>
+/// Runs csf's pipeline for an <c>op:"run"</c> request and returns its exit code. The run
+/// writes to <paramref name="error"/> and <paramref name="output"/>, and each write reaches
+/// the client as it is made. It calls <paramref name="started"/> once it has begun and may
+/// write files; when it throws before that, its client is told that nothing was written.
+/// </summary>
+public delegate Task<int> DaemonRunHandler(
+    TextWriter error,
+    TextWriter output,
+    DaemonRequest request,
+    Action started,
+    CancellationToken cancellationToken);
 
 /// <summary>
 /// The result returned by the format delegate the server calls per request.
@@ -42,6 +56,21 @@ public sealed class DaemonServer
     : IDisposable
 {
     /// <summary>
+    /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
+    /// response. The server is identity-agnostic — it stores the value the host computed
+    /// (<see cref="DaemonResponse.Identity"/>) and echoes it back, never interpreting it.
+    /// A client compares it to its own identity to detect a daemon serving stale
+    /// formatting rules after a csf rebuild. Empty in test ctors that do not exercise the
+    /// handshake.
+    /// </summary>
+    // The connections being served, so that stopping waits for them to end.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<
+        Task,
+        byte>
+            _connections
+                = new();
+
+    /// <summary>
     /// Delegate called to format a single file. Receives the absolute path,
     /// <paramref name="checkOnly"/> flag, and an optional <c>workspaceHint</c> from
     /// the request (used by multi-workspace delegates to route a request to the right
@@ -58,14 +87,6 @@ public sealed class DaemonServer
         Task<DaemonFormatResult>>
             _formatDelegate;
 
-    /// <summary>
-    /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
-    /// response. The server is identity-agnostic — it stores the value the host computed
-    /// (<see cref="DaemonResponse.Identity"/>) and echoes it back, never interpreting it.
-    /// A client compares it to its own identity to detect a daemon serving stale
-    /// formatting rules after a csf rebuild. Empty in test ctors that do not exercise the
-    /// handshake.
-    /// </summary>
     private readonly string _identity;
 
     /// <summary>
@@ -83,6 +104,16 @@ public sealed class DaemonServer
     // against the accept loop's Interlocked.Exchange writes — DateTime is not
     // atomic across all platforms.
     private long _lastActivityTicksUtc;
+
+    // Held while a run is served: the daemon serves one run at a time. A run already uses
+    // every core, and it applies its client's environment and working directory to this
+    // process for as long as it runs.
+    private readonly SemaphoreSlim _runGate
+        = new(
+            1,
+            1);
+
+    private readonly DaemonRunHandler? _runHandler;
 
     /// <summary>
     /// Optional delegate invoked when <c>op:add-workspace</c> arrives. Eagerly loads
@@ -171,12 +202,12 @@ public sealed class DaemonServer
     /// ctor (below) is for production composition.
     /// </summary>
     internal DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
         string identity = "",
         TimeSpan? idleTimeout = null,
+        DaemonRunHandler? runHandler = null,
         IDaemonTransportFactory? transportFactory = null,
         Func<(long Sampled, long Mismatches)>? verifyInfo = null)
     {
@@ -188,6 +219,9 @@ public sealed class DaemonServer
 
         _idleTimeout
             = idleTimeout;
+
+        _runHandler
+            = runHandler;
 
         _sessionAddEager
             = null;
@@ -242,10 +276,10 @@ public sealed class DaemonServer
     // the TimeSpan? breaks the string-string collision. Per the alphabetize rule's own
     // exception, ordering yields to "would break callers".
     public DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>>
-            formatDelegate,
+        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
+        DaemonRunHandler? runHandler = null,
         Func<string, WorkspaceSessionInfo>? sessionAddEager = null,
         Func<PoolSnapshot?>? sessionInfo = null,
         Action? sessionInvalidate = null,
@@ -264,6 +298,9 @@ public sealed class DaemonServer
 
         _idleTimeout
             = idleTimeout;
+
+        _runHandler
+            = runHandler;
 
         _sessionAddEager
             = sessionAddEager;
@@ -310,8 +347,13 @@ public sealed class DaemonServer
 
     /// <inheritdoc/>
     public void Dispose()
-        => _shutdownSource
+    {
+        _runGate
             .Dispose();
+
+        _shutdownSource
+            .Dispose();
+    }
 
     /// <summary>
     /// Starts the accept loop. Returns only when a <c>shutdown</c> request is
@@ -369,10 +411,23 @@ public sealed class DaemonServer
 
                 MarkActive();
 
-                _
+                var connection
                     = HandleConnectionAsync(
                         stream,
                         linkedToken);
+
+                _connections
+                    .TryAdd(
+                        connection,
+                        0);
+
+                _
+                    = connection
+                        .ContinueWith(
+                            served => _connections.TryRemove(served, out _),
+                            CancellationToken.None,
+                            TaskContinuationOptions.ExecuteSynchronously,
+                            TaskScheduler.Default);
             }
         }
         catch (OperationCanceledException)
@@ -392,18 +447,15 @@ public sealed class DaemonServer
             {
                 // Expected when watchdog is racing the shutdown.
             }
+
+            // The connections in flight end before the daemon stops: a run in progress
+            // finishes, or its client would be left with part of its files written, and its
+            // last responses reach the client. No connection is accepted after the loop.
+            await Task
+                .WhenAll(
+                    _connections.Keys);
         }
     }
-
-    private void MarkActive()
-        => System
-            .Threading
-            .Interlocked
-            .Exchange(
-                ref _lastActivityTicksUtc,
-                DateTime
-                    .UtcNow
-                    .Ticks);
 
     private async Task IdleWatchdogAsync(
         TimeSpan idleTimeout,
@@ -441,7 +493,9 @@ public sealed class DaemonServer
                         lastActivityTicks,
                         DateTimeKind.Utc);
 
-            if (idleFor >= idleTimeout)
+            // A run is activity for as long as it lasts, however long that is.
+            if (idleFor >= idleTimeout
+                && _runGate.CurrentCount > 0)
             {
                 _shutdownSource
                     .Cancel();
@@ -484,6 +538,20 @@ public sealed class DaemonServer
                     .DeserializeRequest(
                         line);
 
+            // A run answers with a stream of responses rather than one.
+            if (daemonRequest is
+                {
+                    Op: DaemonOp.Run
+                })
+            {
+                await HandleRunAsync(
+                    daemonRequest,
+                    streamWriter,
+                    cancellationToken);
+
+                return;
+            }
+
             var daemonResponse
                 = await HandleRequestAsync(
                     daemonRequest,
@@ -519,6 +587,200 @@ public sealed class DaemonServer
             }
         }
     }
+
+    // Serves a run: started, then an output response for each write the run makes, then ok
+    // with its exit code, or errored when the run failed. A daemon already serving a run
+    // answers busy, and the client runs csf in its own process. A run whose client goes away
+    // still finishes, as it would in the client's process: stopping part way could leave a
+    // change made in some files and not in the others it needs.
+    private async Task HandleRunAsync(
+        DaemonRequest daemonRequest,
+        StreamWriter streamWriter,
+        CancellationToken cancellationToken)
+    {
+        if (_runHandler is null)
+        {
+            await WriteResponseAsync(
+                ErrorResponse(
+                    "run not supported by this server"),
+                streamWriter);
+
+            return;
+        }
+
+        if (!await _runGate
+            .WaitAsync(
+                TimeSpan.Zero,
+                cancellationToken))
+        {
+            await WriteResponseAsync(
+                StatusResponse(
+                    DaemonStatus.Busy),
+                streamWriter);
+
+            return;
+        }
+
+        var channel
+            = Channel
+                .CreateUnbounded<DaemonResponse>(
+                    new UnboundedChannelOptions
+                    {
+                        SingleReader = true,
+                    });
+
+        DaemonRunStart start
+            = new(
+                channel.Writer);
+
+        var delivery
+            = DeliverAsync(
+                channel.Reader,
+                streamWriter);
+
+        DaemonResponse closing;
+
+        // The gate opens as soon as the run's work is done, before its last responses go out:
+        // a client that starts its next run the moment this one ends finds the daemon free.
+        try
+        {
+            using var error
+                = TextWriter
+                    .Synchronized(
+                        new DaemonRunStreamWriter(
+                            channel.Writer,
+                            start,
+                            DaemonStreamName.Error));
+
+            using var output
+                = TextWriter
+                    .Synchronized(
+                        new DaemonRunStreamWriter(
+                            channel.Writer,
+                            start,
+                            DaemonStreamName.Output));
+
+            var exitCode
+                = await _runHandler(
+                    error,
+                    output,
+                    daemonRequest,
+                    start.Signal,
+                    cancellationToken);
+
+            start
+                .Signal();
+
+            closing
+                = StatusResponse(
+                    DaemonStatus.Ok) with
+                {
+                    ExitCode = exitCode
+                };
+        }
+        catch (Exception exception)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: a run failed: {exception}".AsMemory(),
+                    CancellationToken.None);
+
+            closing
+                = ErrorResponse(
+                    $"the run failed: {exception.Message}");
+        }
+        finally
+        {
+            MarkActive();
+
+            _runGate
+                .Release();
+        }
+
+        channel
+            .Writer
+            .TryWrite(
+                closing);
+
+        channel
+            .Writer
+            .Complete();
+
+        await delivery;
+    }
+
+    // A response that carries its status and nothing else.
+    private static DaemonResponse StatusResponse(
+        string status)
+        => new(
+            Deferred: null,
+            EndOfLine: null,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            Identity: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: null,
+            Status: status,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
+
+    // Writes a run's responses to its client in the order the run made them. A client that
+    // has gone away gets nothing more; the run goes on.
+    private static async Task DeliverAsync(
+        ChannelReader<DaemonResponse> responses,
+        StreamWriter streamWriter)
+    {
+        var connected
+            = true;
+
+        await foreach (var response in responses
+                .ReadAllAsync())
+        {
+            if (!connected)
+            {
+                continue;
+            }
+
+            try
+            {
+                await WriteResponseAsync(
+                    response,
+                    streamWriter);
+            }
+            catch (Exception exception)
+            when (exception is IOException or ObjectDisposedException)
+            {
+                connected
+                    = false;
+            }
+        }
+    }
+
+    private static async Task WriteResponseAsync(
+        DaemonResponse daemonResponse,
+        StreamWriter streamWriter)
+        => await streamWriter
+            .WriteLineAsync(
+                DaemonSerializer
+                    .SerializeResponse(
+                        daemonResponse));
+
+    private void MarkActive()
+        => System
+            .Threading
+            .Interlocked
+            .Exchange(
+                ref _lastActivityTicksUtc,
+                DateTime
+                    .UtcNow
+                    .Ticks);
 
     private async Task<DaemonResponse> HandleRequestAsync(
         DaemonRequest? daemonRequest,
@@ -558,6 +820,12 @@ public sealed class DaemonServer
         {
             return ErrorResponse(
                 "add-workspace request missing workspace");
+        }
+
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
+        {
+            return relativePathError;
         }
 
         if (_sessionAddEager is null)
@@ -607,6 +875,14 @@ public sealed class DaemonServer
         {
             return ErrorResponse(
                 "format request missing path");
+        }
+
+        if ((RelativePathError(
+                daemonRequest.Path)
+                ?? RelativePathError(
+                    daemonRequest.Workspace)) is { } relativePathError)
+        {
+            return relativePathError;
         }
 
         var absolutePath
@@ -735,6 +1011,12 @@ public sealed class DaemonServer
     private DaemonResponse HandleReload(
         DaemonRequest daemonRequest)
     {
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
+        {
+            return relativePathError;
+        }
+
         if (daemonRequest
                 .Workspace is { } workspaceHint)
         {
@@ -775,6 +1057,12 @@ public sealed class DaemonServer
                 "remove-workspace request missing workspace");
         }
 
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
+        {
+            return relativePathError;
+        }
+
         if (_sessionRemove is null)
         {
             return ErrorResponse(
@@ -812,6 +1100,18 @@ public sealed class DaemonServer
             VerifySampled: null,
             Workspace: null);
     }
+
+    // The daemon serves clients in any folder, and stands in none of theirs: a relative path
+    // would name a folder of the daemon's choosing, so a client sends absolute ones.
+    private static DaemonResponse? RelativePathError(
+        string? path)
+        => path is null
+            || Path
+                .IsPathFullyQualified(
+                    path)
+            ? null
+            : ErrorResponse(
+                $"the daemon takes absolute paths only, not '{path}'");
 
     private static DaemonResponse ErrorResponse(
         string message)

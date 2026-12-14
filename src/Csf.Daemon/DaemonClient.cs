@@ -52,6 +52,143 @@ public sealed class DaemonClient
     }
 
     /// <summary>
+    /// Sends an <c>op:"run"</c> request and writes what the run writes to
+    /// <paramref name="error"/> and <paramref name="output"/> as it arrives. The result says
+    /// how the run ended: <see cref="DaemonRunOutcome.Completed"/> with its exit code, or
+    /// <see cref="DaemonRunOutcome.Busy"/> or <see cref="DaemonRunOutcome.NotStarted"/>
+    /// when nothing of it was done, or <see cref="DaemonRunOutcome.Interrupted"/> when the
+    /// daemon took it on and stopped before it ended.
+    /// </summary>
+    public async Task<DaemonRunResult> RunAsync(
+        DaemonRequest daemonRequest,
+        TextWriter error,
+        TextWriter output,
+        CancellationToken cancellationToken = default)
+    {
+        var started
+            = false;
+
+        try
+        {
+            var iDaemonConnector
+                = _transportFactory
+                    .CreateConnector(
+                        _socketPath);
+
+            await using var stream
+                = await iDaemonConnector
+                    .ConnectAsync(
+                        cancellationToken);
+
+            using StreamReader streamReader
+                = new(
+                    stream,
+                    leaveOpen: true);
+
+            await using StreamWriter streamWriter
+                = new(
+                    stream,
+                    leaveOpen: true)
+                {
+                    AutoFlush = true,
+                    NewLine = "\n",
+                };
+
+            await streamWriter
+                .WriteLineAsync(
+                    DaemonSerializer
+                        .SerializeRequest(
+                            daemonRequest));
+
+            while (await streamReader
+                    .ReadLineAsync(
+                        cancellationToken) is { } line)
+            {
+                var response
+                    = DaemonSerializer
+                        .DeserializeResponse(
+                            line);
+
+                switch (response?.Status)
+                {
+                    case DaemonStatus.Started:
+                    {
+                        started
+                            = true;
+
+                        break;
+                    }
+                    // Output and the exit code come only after `started`; either one means
+                    // that the run has begun, should a server send it first all the same.
+                    case DaemonStatus.Output:
+                    {
+                        started
+                            = true;
+
+                        await (response.Stream == DaemonStreamName.Error
+                            ? error
+                            : output)
+                            .WriteAsync(
+                                response
+                                    .Text
+                                    .AsMemory(),
+                                cancellationToken);
+
+                        break;
+                    }
+                    case DaemonStatus.Ok when response.ExitCode is { } exitCode:
+                    {
+                        return new DaemonRunResult(
+                            Error: null,
+                            ExitCode: exitCode,
+                            Outcome: DaemonRunOutcome.Completed);
+                    }
+                    case DaemonStatus.Busy when !started:
+                    {
+                        return new DaemonRunResult(
+                            Error: null,
+                            ExitCode: 0,
+                            Outcome: DaemonRunOutcome.Busy);
+                    }
+                    case DaemonStatus.Errored:
+                    {
+                        return Unfinished(
+                            response.Error,
+                            started);
+                    }
+                    default:
+                    {
+                        return Unfinished(
+                            $"daemon returned an unexpected response: {line}",
+                            started);
+                    }
+                }
+            }
+
+            return Unfinished(
+                "the daemon closed the connection",
+                started);
+        }
+        catch (Exception exception)
+        when (exception is not OperationCanceledException)
+        {
+            return Unfinished(
+                exception.Message,
+                started);
+        }
+    }
+
+    private static DaemonRunResult Unfinished(
+        string? error,
+        bool started)
+        => new(
+            Error: error,
+            ExitCode: 0,
+            Outcome: started
+                ? DaemonRunOutcome.Interrupted
+                : DaemonRunOutcome.NotStarted);
+
+    /// <summary>
     /// Sends <paramref name="daemonRequest"/> to the daemon and returns the response.
     /// Returns an errored response (with an explanation in <c>Error</c>) when the
     /// connection fails, so callers can decide whether to fall back or report. A
