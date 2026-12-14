@@ -31,6 +31,212 @@ namespace Csf.Layout.Rewriters;
 public sealed class MemberReorderRewriter
     : CSharpSyntaxRewriter
 {
+    /// <summary>
+    /// Marks a field, property or event field whose initializers the compiled code shows
+    /// run no code (<see cref="Semantic.InitializerProof"/>). The test from the syntax
+    /// alone cannot see a value's type, nor its conversion to a type declared elsewhere,
+    /// so it counts <c>null!</c> into a class or <c>typeof(...)</c> into <c>Type</c> as
+    /// code. A member carrying this mark is taken to run none.
+    /// </summary>
+    internal static readonly SyntaxAnnotation ProvenToRunNoCode
+        = new(
+            "csf.member-order.runs-no-code");
+
+    // Whether a member's initializer may run code, from its syntax alone.
+    internal static bool MayRunCodeBySyntax(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Any(
+                        variable =>
+                            variable
+                                .Initializer is { } initializer
+                            && !InitializesWithoutCode(
+                                field
+                                    .Declaration
+                                    .Type,
+                                initializer.Value)),
+            PropertyDeclarationSyntax
+            {
+                Initializer: { } initializer
+            } property => !InitializesWithoutCode(
+                property.Type,
+                initializer.Value),
+            // An event's type is a delegate, and a delegate declares no conversions.
+            EventFieldDeclarationSyntax eventField =>
+                eventField
+                    .Declaration
+                    .Variables
+                    .Any(
+                        variable =>
+                            variable
+                                .Initializer is { } initializer
+                            && !RunsNoCode(
+                                initializer.Value)),
+            _ => false,
+        };
+
+    private static bool InitializesWithoutCode(
+        TypeSyntax type,
+        ExpressionSyntax value)
+        => RunsNoCode(
+            value)
+            && ConvertsWithoutCode(
+                type,
+                value);
+
+    // Whether evaluating `expression` can run no code of its own: a literal, `default` of a
+    // built-in type, `typeof`, `sizeof`, `nameof`, a lambda (making the delegate runs none of
+    // its body), a constant read from a built-in type (`string.Empty`, `int.MaxValue`), and
+    // operators, casts to built-in types and arrays over those. Anything else may: a call,
+    // a constructor, a property, a user-defined operator or conversion, a read of another
+    // type's field (which runs that type's static initializers). `default` of any other
+    // type runs nothing itself, but an operator or a conversion of its value can.
+    private static bool RunsNoCode(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            DefaultExpressionSyntax @default => IsBuiltIn(
+                @default.Type),
+            LiteralExpressionSyntax
+                or TypeOfExpressionSyntax
+                or SizeOfExpressionSyntax
+                or AnonymousFunctionExpressionSyntax => true,
+            MemberAccessExpressionSyntax
+            {
+                Expression: PredefinedTypeSyntax
+            } => true,
+            InvocationExpressionSyntax
+            {
+                Expression: IdentifierNameSyntax
+                {
+                    Identifier.ValueText: "nameof"
+                }
+            } => true,
+            ParenthesizedExpressionSyntax parenthesized => RunsNoCode(
+                parenthesized.Expression),
+            CheckedExpressionSyntax @checked => RunsNoCode(
+                @checked.Expression),
+            PostfixUnaryExpressionSyntax postfix when postfix
+                .IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression) =>
+                RunsNoCode(
+                    postfix.Operand),
+            PrefixUnaryExpressionSyntax prefix when prefix
+                .Kind() is SyntaxKind.UnaryMinusExpression
+                    or SyntaxKind.UnaryPlusExpression
+                    or SyntaxKind.BitwiseNotExpression
+                    or SyntaxKind.LogicalNotExpression =>
+                RunsNoCode(
+                    prefix.Operand),
+            BinaryExpressionSyntax binary =>
+                RunsNoCode(
+                    binary.Left)
+                && RunsNoCode(
+                    binary.Right),
+            ConditionalExpressionSyntax conditional =>
+                RunsNoCode(
+                    conditional.Condition)
+                && RunsNoCode(
+                    conditional.WhenTrue)
+                && RunsNoCode(
+                    conditional.WhenFalse),
+            CastExpressionSyntax
+            {
+                Type: PredefinedTypeSyntax
+            } cast => RunsNoCode(
+                cast.Expression),
+            ArrayCreationExpressionSyntax array =>
+                array
+                    .Type
+                    .RankSpecifiers
+                    .SelectMany(rank => rank.Sizes)
+                    .All(
+                        size =>
+                            size is OmittedArraySizeExpressionSyntax
+                            || RunsNoCode(
+                                size))
+                && (array
+                    .Initializer is null
+                    || array
+                        .Initializer
+                        .Expressions
+                        .All(
+                            element =>
+                                InitializesWithoutCode(
+                                    array
+                                        .Type
+                                        .ElementType,
+                                    element))),
+            ImplicitArrayCreationExpressionSyntax array =>
+                array
+                    .Initializer
+                    .Expressions
+                    .All(
+                        RunsNoCode),
+            _ => false,
+        };
+
+    // Whether converting `value`, which runs no code, to `type` calls no user-defined
+    // conversion. Such a value has a built-in type, `Type` or an array type, or none (`null`,
+    // `default`, a lambda), and none of those types declares a conversion; but `type` can:
+    // from a number, a string or `null` to a struct, say. None can run when `type` is built
+    // in, for `default`, which is already of `type`, for a lambda, which C# converts only to
+    // a delegate, or for `null` to a nullable or an array type, which takes it as it is.
+    private static bool ConvertsWithoutCode(
+        TypeSyntax type,
+        ExpressionSyntax value)
+        => Unwrapped(
+            value)
+            .Kind() switch
+        {
+            SyntaxKind.DefaultLiteralExpression
+                or SyntaxKind.SimpleLambdaExpression
+                or SyntaxKind.ParenthesizedLambdaExpression
+                or SyntaxKind.AnonymousMethodExpression => true,
+            SyntaxKind.NullLiteralExpression =>
+                type is NullableTypeSyntax
+                    or ArrayTypeSyntax
+                || IsBuiltIn(
+                    type),
+            _ => IsBuiltIn(
+                type),
+        };
+
+    // `value` without the parentheses and `!` around it, which change neither what it runs
+    // nor how it converts.
+    private static ExpressionSyntax Unwrapped(
+        ExpressionSyntax value)
+        => value switch
+        {
+            ParenthesizedExpressionSyntax parenthesized => Unwrapped(
+                parenthesized.Expression),
+            PostfixUnaryExpressionSyntax postfix when postfix
+                .IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression) =>
+                Unwrapped(
+                    postfix.Operand),
+            _ => value,
+        };
+
+    // A built-in type, or a nullable or an array of one: every conversion to it from a value
+    // that runs no code is the language's own.
+    private static bool IsBuiltIn(
+        TypeSyntax type)
+        => type switch
+        {
+            PredefinedTypeSyntax => true,
+            NullableTypeSyntax nullable => IsBuiltIn(
+                nullable.ElementType),
+            ArrayTypeSyntax array => IsBuiltIn(
+                array.ElementType),
+            _ => false,
+        };
+
     public override SyntaxNode? VisitClassDeclaration(
         ClassDeclarationSyntax node)
     {
@@ -572,200 +778,14 @@ public sealed class MemberReorderRewriter
         };
 
     // Whether a member's initializer may run code: in what it evaluates, or in converting
-    // its value to the member's type.
+    // its value to the member's type. A member marked as proven to run none does not.
     private static bool MayRunCode(
         MemberDeclarationSyntax member)
-        => member switch
-        {
-            FieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Any(
-                        variable =>
-                            variable
-                                .Initializer is { } initializer
-                            && !InitializesWithoutCode(
-                                field
-                                    .Declaration
-                                    .Type,
-                                initializer.Value)),
-            PropertyDeclarationSyntax
-            {
-                Initializer: { } initializer
-            } property => !InitializesWithoutCode(
-                property.Type,
-                initializer.Value),
-            // An event's type is a delegate, and a delegate declares no conversions.
-            EventFieldDeclarationSyntax eventField =>
-                eventField
-                    .Declaration
-                    .Variables
-                    .Any(
-                        variable =>
-                            variable
-                                .Initializer is { } initializer
-                            && !RunsNoCode(
-                                initializer.Value)),
-            _ => false,
-        };
-
-    private static bool InitializesWithoutCode(
-        TypeSyntax type,
-        ExpressionSyntax value)
-        => RunsNoCode(
-            value)
-            && ConvertsWithoutCode(
-                type,
-                value);
-
-    // Whether evaluating `expression` can run no code of its own: a literal, `default` of a
-    // built-in type, `typeof`, `sizeof`, `nameof`, a lambda (making the delegate runs none of
-    // its body), a constant read from a built-in type (`string.Empty`, `int.MaxValue`), and
-    // operators, casts to built-in types and arrays over those. Anything else may: a call,
-    // a constructor, a property, a user-defined operator or conversion, a read of another
-    // type's field (which runs that type's static initializers). `default` of any other
-    // type runs nothing itself, but an operator or a conversion of its value can.
-    private static bool RunsNoCode(
-        ExpressionSyntax expression)
-        => expression switch
-        {
-            DefaultExpressionSyntax @default => IsBuiltIn(
-                @default.Type),
-            LiteralExpressionSyntax
-                or TypeOfExpressionSyntax
-                or SizeOfExpressionSyntax
-                or AnonymousFunctionExpressionSyntax => true,
-            MemberAccessExpressionSyntax
-            {
-                Expression: PredefinedTypeSyntax
-            } => true,
-            InvocationExpressionSyntax
-            {
-                Expression: IdentifierNameSyntax
-                {
-                    Identifier.ValueText: "nameof"
-                }
-            } => true,
-            ParenthesizedExpressionSyntax parenthesized => RunsNoCode(
-                parenthesized.Expression),
-            CheckedExpressionSyntax @checked => RunsNoCode(
-                @checked.Expression),
-            PostfixUnaryExpressionSyntax postfix when postfix
-                .IsKind(
-                    SyntaxKind.SuppressNullableWarningExpression) =>
-                RunsNoCode(
-                    postfix.Operand),
-            PrefixUnaryExpressionSyntax prefix when prefix
-                .Kind() is SyntaxKind.UnaryMinusExpression
-                    or SyntaxKind.UnaryPlusExpression
-                    or SyntaxKind.BitwiseNotExpression
-                    or SyntaxKind.LogicalNotExpression =>
-                RunsNoCode(
-                    prefix.Operand),
-            BinaryExpressionSyntax binary =>
-                RunsNoCode(
-                    binary.Left)
-                && RunsNoCode(
-                    binary.Right),
-            ConditionalExpressionSyntax conditional =>
-                RunsNoCode(
-                    conditional.Condition)
-                && RunsNoCode(
-                    conditional.WhenTrue)
-                && RunsNoCode(
-                    conditional.WhenFalse),
-            CastExpressionSyntax
-            {
-                Type: PredefinedTypeSyntax
-            } cast => RunsNoCode(
-                cast.Expression),
-            ArrayCreationExpressionSyntax array =>
-                array
-                    .Type
-                    .RankSpecifiers
-                    .SelectMany(rank => rank.Sizes)
-                    .All(
-                        size =>
-                            size is OmittedArraySizeExpressionSyntax
-                            || RunsNoCode(
-                                size))
-                && (array
-                    .Initializer is null
-                    || array
-                        .Initializer
-                        .Expressions
-                        .All(
-                            element =>
-                                InitializesWithoutCode(
-                                    array
-                                        .Type
-                                        .ElementType,
-                                    element))),
-            ImplicitArrayCreationExpressionSyntax array =>
-                array
-                    .Initializer
-                    .Expressions
-                    .All(
-                        RunsNoCode),
-            _ => false,
-        };
-
-    // Whether converting `value`, which runs no code, to `type` calls no user-defined
-    // conversion. Such a value has a built-in type, `Type` or an array type, or none (`null`,
-    // `default`, a lambda), and none of those types declares a conversion; but `type` can:
-    // from a number, a string or `null` to a struct, say. None can run when `type` is built
-    // in, for `default`, which is already of `type`, for a lambda, which C# converts only to
-    // a delegate, or for `null` to a nullable or an array type, which takes it as it is.
-    private static bool ConvertsWithoutCode(
-        TypeSyntax type,
-        ExpressionSyntax value)
-        => Unwrapped(
-            value)
-            .Kind() switch
-        {
-            SyntaxKind.DefaultLiteralExpression
-                or SyntaxKind.SimpleLambdaExpression
-                or SyntaxKind.ParenthesizedLambdaExpression
-                or SyntaxKind.AnonymousMethodExpression => true,
-            SyntaxKind.NullLiteralExpression =>
-                type is NullableTypeSyntax
-                    or ArrayTypeSyntax
-                || IsBuiltIn(
-                    type),
-            _ => IsBuiltIn(
-                type),
-        };
-
-    // `value` without the parentheses and `!` around it, which change neither what it runs
-    // nor how it converts.
-    private static ExpressionSyntax Unwrapped(
-        ExpressionSyntax value)
-        => value switch
-        {
-            ParenthesizedExpressionSyntax parenthesized => Unwrapped(
-                parenthesized.Expression),
-            PostfixUnaryExpressionSyntax postfix when postfix
-                .IsKind(
-                    SyntaxKind.SuppressNullableWarningExpression) =>
-                Unwrapped(
-                    postfix.Operand),
-            _ => value,
-        };
-
-    // A built-in type, or a nullable or an array of one: every conversion to it from a value
-    // that runs no code is the language's own.
-    private static bool IsBuiltIn(
-        TypeSyntax type)
-        => type switch
-        {
-            PredefinedTypeSyntax => true,
-            NullableTypeSyntax nullable => IsBuiltIn(
-                nullable.ElementType),
-            ArrayTypeSyntax array => IsBuiltIn(
-                array.ElementType),
-            _ => false,
-        };
+        => !member
+            .HasAnnotation(
+                ProvenToRunNoCode)
+            && MayRunCodeBySyntax(
+                member);
 
     // The eight § 4.7 newspaper kind groups: constants, static fields, instance
     // fields, constructors, properties/indexers, events, methods, nested types.

@@ -108,7 +108,8 @@ internal static class ParameterReorderPrePass
                 memberReorderEnabled,
                 originalText,
                 paramRewrites,
-                scope);
+                scope,
+                workspaceModel);
 
         if (memberReorderStopwatch is not null)
         {
@@ -396,7 +397,8 @@ internal static class ParameterReorderPrePass
         bool memberReorderEnabled,
         Dictionary<string, string> originalText,
         IReadOnlyDictionary<string, string> paramRewrites,
-        IReadOnlyList<string> scope)
+        IReadOnlyList<string> scope,
+        WorkspaceModel? workspaceModel)
     {
         var memberInputs
             = scope
@@ -414,7 +416,11 @@ internal static class ParameterReorderPrePass
             = memberReorderEnabled
                 ? WholeSetMemberReorder
                     .Run(
-                        memberInputs)
+                        memberInputs,
+                        workspaceModel is null
+                            ? null
+                            : new InitializerProofs(
+                                workspaceModel))
                 : memberInputs;
 
         Dictionary<string, string> inScope
