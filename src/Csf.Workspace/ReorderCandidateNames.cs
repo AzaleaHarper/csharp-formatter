@@ -79,6 +79,14 @@ internal sealed class ReorderCandidateNames
                 .ToArray();
 
     /// <summary>
+    /// The simple names of the types that declare a candidate: a tree that spells one may hand
+    /// the type to reflection (a <c>typeof</c>, a marked type argument) without naming a member.
+    /// </summary>
+    public IReadOnlyCollection<string> DeclaringTypeNames
+        => _familyKeysByDeclaringTypeName
+            .Keys;
+
+    /// <summary>
     /// True when any candidate is an <c>Add</c> method — a collection initializer then calls
     /// it implicitly, so the gate cannot name-filter collection initializers away.
     /// </summary>

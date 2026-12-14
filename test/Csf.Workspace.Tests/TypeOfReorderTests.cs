@@ -50,6 +50,36 @@ public sealed class TypeOfReorderTests
     }
 
     [Fact]
+    public void A_Method_A_Type_Named_By_Typeof_Inherits_Keeps_Its_Order()
+    {
+        var output
+            = Reordered(
+                """
+                class Filters
+                {
+                    public string Format(object input, string format) => input + format;
+                }
+
+                class DateFilters : Filters
+                {
+                }
+                """,
+                """
+                using System;
+
+                class Templates
+                {
+                    Type[] Registered() => [typeof(DateFilters)];
+                }
+                """);
+
+        Assert
+            .Contains(
+                "Format(object input, string format)",
+                output[0]);
+    }
+
+    [Fact]
     public void A_Method_Of_A_Type_Named_By_Typeof_Keeps_Its_Order()
     {
         var output
