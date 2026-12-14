@@ -132,6 +132,255 @@ public class SourceFileReaderTests
     }
 
     [Fact]
+    public void Decode_Keeps_An_Encoded_Replacement_Character()
+    {
+        var (
+            encoding,
+            text)
+            = SourceFileReader
+                .Decode(
+                    Encoding
+                        .UTF8
+                        .GetBytes(
+                            "caf\uFFFD"));
+
+        Assert
+            .Equal(
+                SourceEncoding.Utf8NoBom,
+                encoding);
+
+        Assert
+            .Equal(
+                "caf\uFFFD",
+                text);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_High_Surrogate_That_Ends_Utf16_Be()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFE,
+                                    0xFF,
+                                    0x00,
+                                    0x61,
+                                    0xD8,
+                                    0x00
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (D800 at offset 4)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_Lone_Low_Surrogate_In_Utf16_Le()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFF,
+                                    0xFE,
+                                    0x61,
+                                    0x00,
+                                    0x00,
+                                    0xDC,
+                                    0x62,
+                                    0x00
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (00DC at offset 4)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_Lone_Surrogate_After_A_Pair_In_Utf16_Le()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFF,
+                                    0xFE,
+                                    0x3D,
+                                    0xD8,
+                                    0x00,
+                                    0xDE,
+                                    0x00,
+                                    0xD8,
+                                    0x61,
+                                    0x00
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (00D8 at offset 6)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_Lone_Surrogate_In_Utf16_Be()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFE,
+                                    0xFF,
+                                    0x00,
+                                    0x61,
+                                    0xD8,
+                                    0x00,
+                                    0x00,
+                                    0x62
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (D800 at offset 4)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_Lone_Surrogate_In_Utf16_Le()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFF,
+                                    0xFE,
+                                    0x61,
+                                    0x00,
+                                    0x00,
+                                    0xD8,
+                                    0x62,
+                                    0x00
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (00D8 at offset 4)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_A_Truncated_Utf8_Sequence()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0x63,
+                                    0x61,
+                                    0x66,
+                                    0xE2,
+                                    0x82,
+                                    0x78
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-8 (E282 at offset 3)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_An_Odd_Last_Byte_In_Utf16_Le()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xFF,
+                                    0xFE,
+                                    0x61,
+                                    0x00,
+                                    0x62
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-16 (62 at offset 4)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_Invalid_Utf8_After_A_Bom()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0xEF,
+                                    0xBB,
+                                    0xBF,
+                                    0x63,
+                                    0x61,
+                                    0x66,
+                                    0xE9
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-8 (E9 at offset 6)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
+    public void Decode_Refuses_Invalid_Utf8_Without_A_Bom()
+    {
+        var sourceEncodingException
+            = Assert
+                .Throws<SourceEncodingException>(
+                    () =>
+                        SourceFileReader
+                            .Decode(
+                                [
+                                    0x63,
+                                    0x61,
+                                    0x66,
+                                    0xE9,
+                                    0x0A
+                                ]));
+
+        Assert
+            .Equal(
+                "not valid UTF-8 (E9 at offset 3)",
+                sourceEncodingException.Message);
+    }
+
+    [Fact]
     public void Encode_Adds_Final_Newline_When_Missing()
     {
         var bytes
