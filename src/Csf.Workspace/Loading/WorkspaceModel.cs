@@ -193,6 +193,56 @@ public sealed record WorkspaceModel(
                     ownerAllows);
     }
 
+    /// <summary>
+    /// Every (project, TFM) compilation that parses <paramref name="filePath"/>, or
+    /// <see langword="null"/> when no project compiles the file or one of the frameworks a
+    /// project that compiles it targets has no compilation (csf could not resolve its
+    /// references). A fact the file must hold under every framework it is built for can be
+    /// proven only from the whole set.
+    /// </summary>
+    public IReadOnlyList<ProjectCompilation>? EveryCompilationOf(
+        string filePath)
+    {
+        var owners
+            = OwningProjects(
+                filePath);
+
+        var compilations
+            = ProjectCompilationsContaining(
+                filePath);
+
+        if (owners.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (var owner in owners)
+        {
+            foreach (var targetFramework in owner
+                    .TargetFrameworks)
+            {
+                if (!compilations
+                    .Any(
+                        projectCompilation =>
+                            string
+                                .Equals(
+                                    projectCompilation
+                                        .Project
+                                        .ProjectFilePath,
+                                    owner.ProjectFilePath,
+                                    StringComparison.Ordinal)
+                            && projectCompilation
+                                .TargetFramework
+                                == targetFramework))
+                {
+                    return null;
+                }
+            }
+        }
+
+        return compilations;
+    }
+
     // The declared projects that compile <paramref name="filePath"/>. Prefers the
     // DeclaredProjects index (covers projects with no built compilation, e.g. a multi-target
     // whose netstandard/net4xx TFMs csf cannot resolve ref packs for); falls back to the
