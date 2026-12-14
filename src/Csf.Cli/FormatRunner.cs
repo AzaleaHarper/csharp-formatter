@@ -728,6 +728,11 @@ public sealed class FormatRunner
                             projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
                             rawStringLiteralsAllowed: rawStringLiteralsAllowed,
                             sortSystemDirectivesFirst: csfOptions.SortSystemDirectivesFirst,
+                            // The string values of every compilation of the run: unused_private_member
+                            // keeps a private member another project names by reflection. Asked for
+                            // only when that rule weighs a removal; memoized per workspace model.
+                            stringValuesOfTheRun: () =>
+                                SemanticModelProvider.CurrentWorkspaceStringValues,
                             switchExpressionAllowed: switchExpressionAllowed,
                             targetTypedDefaultAllowed: targetTypedDefaultAllowed,
                             targetTypedNewAllowed: targetTypedNewAllowed,

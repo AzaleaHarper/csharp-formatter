@@ -364,6 +364,12 @@ public static class MSBuildEvaluator
                             fullProjectPath),
             };
 
+        // An evaluation starts no worker node, but it is the same child csf reads to the end
+        // as the restore (see RestoreInvoker.WithoutReusedNodes).
+        RestoreInvoker
+            .WithoutReusedNodes(
+                processStartInfo);
+
         processStartInfo
             .ArgumentList
             .Add(

@@ -1,5 +1,5 @@
 [Test(
     "input",
-    Reason = "y",
-    Skip = "x")]
+    Skip = "x",
+    Reason = "y")]
 public class Bar { }
