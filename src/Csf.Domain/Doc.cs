@@ -71,12 +71,18 @@ public sealed record DocFirstLineChoice(
 /// With <paramref name="Fallback"/>, the last resort puts that in place of the tail: a
 /// <c>when</c> clause read as one line to choose its place, whose condition is too long even
 /// for a line of its own, stays on the pattern's line with its condition broken there.
+/// With <paramref name="TailStays"/>, the tail never moves: one line while it fits;
+/// otherwise the head with its groups judged as the line ending after it, then a space and
+/// the tail on the head's last line, past the width if need be. A parameter's name stays
+/// beside its type that way (her ruling, 2026-12-14: names never wrap in parameter lists),
+/// the type broken inside its <c>&lt;...&gt;</c> only when it is too long by itself.
 /// </summary>
 public sealed record DocBreakBeforeTail(
     Doc Head,
     Doc Tail,
     int Levels = 1,
-    Doc? Fallback = null)
+    Doc? Fallback = null,
+    bool TailStays = false)
     : Doc;
 
 /// <summary>

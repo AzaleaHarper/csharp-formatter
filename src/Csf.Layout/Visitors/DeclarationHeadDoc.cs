@@ -5,7 +5,9 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// The type and name of a field, property, event, parameter or local (her rulings, 2026-12-12,
-/// wrap to 80; locals 2026-12-13): on one line while it fits; otherwise the name, and what
+/// wrap to 80; locals 2026-12-13; a parameter's name never moves, 2026-12-14: it stays beside
+/// its type, which still breaks inside a <c>&lt;...&gt;</c> when too long by itself): on one
+/// line while it fits; otherwise the name, and what
 /// goes with it on its line, on the next line one level in, the type kept whole above it. A
 /// type too long by itself breaks inside a <c>&lt;...&gt;</c> of two or more items, one item
 /// per line, and the name goes one level deeper than the items; a list of one item never
@@ -42,13 +44,15 @@ internal static class DeclarationHeadDoc
     /// trailing space, or empty), <paramref name="type"/>, a space, <paramref name="name"/>
     /// (with an explicit interface glued to it), then <paramref name="afterName"/>. On one
     /// line its text is exactly <c>prefix + Render(type) + " " + name</c>, the text the
-    /// header was before.
+    /// header was before. With <paramref name="nameStays"/> (a parameter), the name never
+    /// moves below the type (see <see cref="DocBreakBeforeTail.TailStays"/>).
     /// </summary>
     public static Doc Build(
         Doc afterName,
         string name,
         string prefix,
-        TypeSyntax type)
+        TypeSyntax type,
+        bool nameStays = false)
         => new DocBreakBeforeTail(
             Head: new DocConcat(
                 [
@@ -63,7 +67,8 @@ internal static class DeclarationHeadDoc
                     new DocText(
                         name),
                     afterName,
-                ]));
+                ]),
+            TailStays: nameStays);
 
     /// <summary>
     /// <see cref="Build"/> when <paramref name="headerText"/>, the header as the source has it

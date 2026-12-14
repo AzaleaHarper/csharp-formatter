@@ -42,10 +42,8 @@ public sealed class AccountService
     public AccountService(
         IReadOnlyDictionary<
             CustomerStateDefinitionKey,
-            CustomerStateDefinitionValue>
-                customerStates,
-        IReadOnlyDictionary<string, IReadOnlyCollection<AccountTransaction>>
-            transactionsByAccount,
+            CustomerStateDefinitionValue> customerStates,
+        IReadOnlyDictionary<string, IReadOnlyCollection<AccountTransaction>> transactionsByAccount,
         int count = 0)
     {
         _short
@@ -117,6 +115,5 @@ public sealed class AccountService
 
     public void Record(
         [FromServices]
-        IReadOnlyDictionary<string, AccountTransaction>
-            transactionsByIdentifier) { }
+        IReadOnlyDictionary<string, AccountTransaction> transactionsByIdentifier) { }
 }
