@@ -59,9 +59,9 @@ public sealed class NamedPipeTransportE2ETests
 
         _server
             = new DaemonServer(
-                StatelessFormatDelegateAsync,
-                _pipeName,
-                _tempDir,
+                formatDelegate: StatelessFormatDelegateAsync,
+                socketPath: _pipeName,
+                workspaceRoot: _tempDir,
                 identity: "pipe-identity-abc",
                 transportFactory: PipeFactory);
 

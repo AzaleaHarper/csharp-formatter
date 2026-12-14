@@ -336,13 +336,25 @@ public sealed class WorkspaceSessionPool
     public WorkspaceSnapshot AddEagerly(
         string workspaceRoot)
     {
-        using var workspaceSessionLease
-            = Acquire(
+        try
+        {
+            using var workspaceSessionLease
+                = Acquire(
+                    workspaceRoot);
+
+            return workspaceSessionLease
+                .Session
+                .Snapshot();
+        }
+        catch
+        {
+            // A workspace that does not load is not added: the pool would list a session
+            // that cannot serve, for a folder that may not exist.
+            Remove(
                 workspaceRoot);
 
-        return workspaceSessionLease
-            .Session
-            .Snapshot();
+            throw;
+        }
     }
 
     public void Dispose()
