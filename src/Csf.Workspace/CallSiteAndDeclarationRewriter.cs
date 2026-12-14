@@ -1037,7 +1037,6 @@ internal sealed class CallSiteAndDeclarationRewriter
             arguments,
             bindings,
             callee,
-            indexShift,
             permutation);
     }
 
@@ -1228,11 +1227,12 @@ internal sealed class CallSiteAndDeclarationRewriter
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         ArgumentBinding[] bindings,
         IMethodSymbol callee,
-        int indexShift,
         int[] permutation)
     {
         // Arguments feeding the trailing params array cannot be named individually and
-        // never move (params is pinned); keep them positional at the tail in order.
+        // never move (params is pinned); keep them positional at the tail in order. A
+        // binding's parameter index counts a reduced call's receiver, as the callee's
+        // parameters do.
         var paramsBoundary
             = bindings
                 .Length;
@@ -1246,7 +1246,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 = callee.Parameters.Length - 1;
 
             while (paramsBoundary > 0
-                && bindings[paramsBoundary - 1].ParameterIndex - indexShift
+                && bindings[paramsBoundary - 1]
+                    .ParameterIndex
                     >= paramsParameterIndex)
             {
                 paramsBoundary--;
