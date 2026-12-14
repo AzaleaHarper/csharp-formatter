@@ -72,6 +72,32 @@ public sealed class AlphabetizeCallSiteRewriterTests
     }
 
     [Fact]
+    public void Keeps_The_Order_Of_A_Call_With_A_Comment_Beside_An_Argument()
+    {
+        // The sort moves the arguments and leaves each comment on its line, beside the other one.
+        const string source
+            = """
+            class C
+            {
+                static int Area(int width, int height) => width * height;
+
+                int F()
+                    => Area(
+                        width: 3, // the wide side
+                        height: 5); // the tall side
+            }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            """
+            Area(
+                width: 3, // the wide side
+                height: 5); // the tall side
+            """,
+            source);
+    }
+
+    [Fact]
     public void Keeps_The_Order_Of_A_Property_Declared_Under_A_Conditional_Directive()
     {
         // Under the other symbols the property runs code.
@@ -116,6 +142,32 @@ public sealed class AlphabetizeCallSiteRewriterTests
     }
 
     [Fact]
+    public void Keeps_The_Order_Of_An_Attribute_With_A_Comment_Among_Its_Arguments()
+    {
+        const string source
+            = """
+            class FeatureAttribute : System.Attribute
+            {
+                public int Width { get; set; }
+                public int Height { get; set; }
+            }
+
+            [Feature(
+                Width = 3, // the wide side
+                Height = 5)]
+            class C { }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            """
+            [Feature(
+                Width = 3, // the wide side
+                Height = 5)]
+            """,
+            source);
+    }
+
+    [Fact]
     public void Keeps_The_Order_Of_An_Indexer_Initializer()
     {
         // A dictionary keeps the order it is filled in: sorted, its keys enumerate in
@@ -125,6 +177,70 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         AssertContainsIgnoringWhitespace(
             "{ [\"Zone\"] = \"z\", [\"Accept\"] = \"a\" }",
+            source);
+    }
+
+    [Fact]
+    public void Keeps_The_Order_Of_An_Initializer_With_A_Comment_Beside_A_Member()
+    {
+        const string source
+            = """
+            class Size
+            {
+                public int Width { get; set; }
+                public int Height { get; set; }
+            }
+
+            class C
+            {
+                Size F()
+                    => new Size
+                    {
+                        Width = 3, // the wide side
+                        Height = 5, // the tall side
+                    };
+            }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            """
+            Width = 3, // the wide side
+            Height = 5, // the tall side
+            """,
+            source);
+    }
+
+    [Fact]
+    public void Keeps_The_Order_Of_An_Initializer_With_A_Comment_Over_A_Member()
+    {
+        // A comment above an item may speak of it or head the items that follow; csf cannot tell
+        // which, and either way the sort would leave it somewhere else.
+        const string source
+            = """
+            class Size
+            {
+                public int Width { get; set; }
+                public int Height { get; set; }
+            }
+
+            class C
+            {
+                Size F()
+                    => new Size
+                    {
+                        Width = 3,
+                        // what the frame leaves
+                        Height = 5,
+                    };
+            }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            """
+            Width = 3,
+            // what the frame leaves
+            Height = 5,
+            """,
             source);
     }
 
@@ -322,6 +438,25 @@ public sealed class AlphabetizeCallSiteRewriterTests
     }
 
     [Fact]
+    public void Sorts_A_One_Line_Call_With_A_Comment_After_It()
+    {
+        // On a call that takes one line the comment speaks of the whole line, which keeps it.
+        const string source
+            = """
+            class C
+            {
+                static int Area(int width, int height) => width * height;
+
+                int F() => Area(width: 3, height: 5); // the area of the box
+            }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            "Area(height: 5, width: 3); // the area of the box",
+            source);
+    }
+
+    [Fact]
     public void Sorts_All_Named_Args()
     {
         var source
@@ -371,6 +506,25 @@ public sealed class AlphabetizeCallSiteRewriterTests
 
         AssertContainsIgnoringWhitespace(
             "Describe(a: 1, b: reader.Next())",
+            source);
+    }
+
+    [Fact]
+    public void Sorts_Named_Arguments_With_A_Comment_Inside_A_Value()
+    {
+        // A comment inside an argument moves with it.
+        const string source
+            = """
+            class C
+            {
+                static int Apply(System.Func<int> z, int a) => z() + a;
+
+                int F() => Apply(z: () => /* one */ 1, a: 2);
+            }
+            """;
+
+        AssertContainsIgnoringWhitespace(
+            "Apply(a: 2, z: () => /* one */ 1)",
             source);
     }
 
