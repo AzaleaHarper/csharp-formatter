@@ -1,4 +1,5 @@
-﻿using Csf.Layout;
+﻿using Csf.Domain;
+using Csf.Layout;
 using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -24,6 +25,22 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderPlanner
 {
+    // DynamicallyAccessedMemberTypes bits that reach methods (PublicMethods, NonPublicMethods,
+    // the inherited non-public bit), constructors with parameters (PublicConstructors beyond the
+    // parameterless one, NonPublicConstructors, the inherited bits) and properties, which
+    // include indexers. All (-1) sets every bit.
+    private const int EveryMemberKind
+        = -1;
+
+    private const int ReflectedConstructorKinds
+        = 0x104006;
+
+    private const int ReflectedMethodKinds
+        = 0x8018;
+
+    private const int ReflectedPropertyKinds
+        = 0x40600;
+
     // How many fresh-model re-binds an EMPTY symbol answer gets before it is trusted
     // (#300 defense-in-depth). An empty answer on the paths below would SKIP a block —
     // the direction that de-syncs a reordered declaration from a call site — so it is
@@ -53,6 +70,29 @@ internal sealed class ReorderPlanner
                     StringSplitOptions.RemoveEmptyEntries
                         | StringSplitOptions.TrimEntries)
             : null;
+
+    // Methods the compiler calls by name from syntax that names no method (see
+    // IsCalledByLanguagePattern): range and list-pattern slicing, the query-expression
+    // operators, and an async method builder's await hooks.
+    private static readonly HashSet<string> LanguagePatternMethodNames
+        = new(
+            StringComparer.Ordinal)
+        {
+            "AwaitOnCompleted",
+            "AwaitUnsafeOnCompleted",
+            "Cast",
+            "GroupBy",
+            "GroupJoin",
+            "Join",
+            "OrderBy",
+            "OrderByDescending",
+            "Select",
+            "SelectMany",
+            "Slice",
+            "ThenBy",
+            "ThenByDescending",
+            "Where",
+        };
 
     // Method-level interop attributes (System.Runtime.InteropServices) that make
     // the parameter order a native ABI: the native side reads arguments by SLOT,
@@ -126,6 +166,10 @@ internal sealed class ReorderPlanner
             "GeneratedComInterfaceAttribute",
         };
 
+    // Where a reorder puts each argument of a call: the rewriter's own reading.
+    private readonly ArgumentSlots _argumentSlots
+        = new();
+
     // Candidates dropped by the safety gate.
     private readonly HashSet<ISymbol> _blocked
         = new(
@@ -158,6 +202,18 @@ internal sealed class ReorderPlanner
     // alone (GeneratedCode), with no .editorconfig.
     private readonly Func<SyntaxTree, bool>? _isGenerated;
 
+    // The permutation of each family a call reaches that another compilation owns, by
+    // reorder target (PermutationReaching); null where nothing would move.
+    private readonly Dictionary<ISymbol, int[]?> _permutationsReached
+        = new(
+            SymbolEqualityComparer.Default);
+
+    // Every using alias the compilation's trees declare, read on the first `typeof` that
+    // could name one: `typeof(F)` under `using F = Filters;` names Filters.
+    private HashSet<string>? _typeAliasNames;
+
+    private HashSet<string>? _typeNamesReachingCandidates;
+
     // Family keys of every method reached at an UNREWRITABLE reference position
     // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
     // an unresolved invocation / object-creation, a collection-initializer Add.
@@ -183,6 +239,84 @@ internal sealed class ReorderPlanner
     /// <summary>True when this compilation declared at least one reorder candidate.</summary>
     public bool HasCandidates
         => _candidates.Count > 0;
+
+    private HashSet<string> TypeAliasNames
+        => _typeAliasNames
+            ??= _compilation
+                .SyntaxTrees
+                .SelectMany(
+                    tree =>
+                        tree
+                            .GetRoot()
+                            .DescendantNodes(
+                                node =>
+                                    node is CompilationUnitSyntax
+                                        or BaseNamespaceDeclarationSyntax)
+                            .OfType<UsingDirectiveSyntax>())
+                .Select(
+                    usingDirective =>
+                        usingDirective
+                            .Alias
+                            ?.Name
+                            .Identifier
+                            .ValueText)
+                .OfType<string>()
+                .ToHashSet(
+                    StringComparer.Ordinal);
+
+    // The simple names of the types whose members can include a candidate: each type that
+    // declares one, and each type of this compilation that inherits from a type so named
+    // (reflection over a type's public members sees what it inherits). Computed once.
+    private HashSet<string> TypeNamesReachingCandidates
+    {
+        get
+        {
+            if (_typeNamesReachingCandidates is { } names)
+            {
+                return names;
+            }
+
+            names
+                = new(
+                    _candidateNames.DeclaringTypeNames,
+                    StringComparer.Ordinal);
+
+            Stack<INamespaceOrTypeSymbol> pending
+                = new();
+
+            pending
+                .Push(
+                    _compilation
+                        .Assembly
+                        .GlobalNamespace);
+
+            while (pending.TryPop(out var container))
+            {
+                foreach (var member in container
+                        .GetMembers())
+                {
+                    if (member is not INamespaceOrTypeSymbol nested)
+                    {
+                        continue;
+                    }
+
+                    pending
+                        .Push(
+                            nested);
+
+                    if (nested is INamedTypeSymbol type
+                        && InheritsFromTypeNamed(names, type))
+                    {
+                        names
+                            .Add(
+                                type.Name);
+                    }
+                }
+            }
+
+            return _typeNamesReachingCandidates = names;
+        }
+    }
 
     /// <summary>
     /// Runs both phases for one compilation — Phase 1 candidate collection, then the
@@ -388,7 +522,29 @@ internal sealed class ReorderPlanner
                         .Count} families (all blocked)");
             }
 
-            BlockFusedFamilies(
+            BlockFamilies(
+                linkedFamilyRoots);
+
+            return;
+        }
+
+        if (HandsArgumentsToAnInterpolatedStringHandler(methodSymbol)
+            || linkedFamilyRoots
+                .Any(
+                    HandsArgumentsToAnInterpolatedStringHandler))
+        {
+            // C# requires each argument a handler reads to be written before the handler's
+            // own (CS8950), so moving the handler's parameter ahead of one breaks every
+            // positional call. A call binds the parameters of the member it names, so a mark
+            // on any member of the family keeps the whole family.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: hands arguments to an interpolated string handler");
+            }
+
+            BlockFamilies(
                 linkedFamilyRoots);
 
             return;
@@ -459,8 +615,8 @@ internal sealed class ReorderPlanner
     }
 
     // A method whose positional order is a contract — an operator, a conversion, a
-    // Deconstruct, a delegate Invoke, a program entry point, or a native-interop
-    // boundary — is never reordered.
+    // Deconstruct, a delegate Invoke, a program entry point, a native-interop boundary,
+    // or a member the compiler calls by pattern — is never reordered.
     private static bool IsPositionalContract(
         IMethodSymbol method)
         => method
@@ -471,6 +627,8 @@ internal sealed class ReorderPlanner
             || method.Name == "Deconstruct"
             || method.Name == "Main" && method.IsStatic
             || IsNativeInteropContract(
+                method)
+            || IsCalledByLanguagePattern(
                 method);
 
     // A method whose parameters cross the managed/native boundary is a positional
@@ -513,6 +671,37 @@ internal sealed class ReorderPlanner
                 MethodInteropAttributeNames,
                 otherHalf);
     }
+
+    // The compiler calls these from syntax that names no method, passing the arguments
+    // in the order the language fixes, so no call site exists for the rewriter to fix:
+    // `items[1..3]` and the `..` of a list pattern call Slice(start, length); a query's
+    // `join … on … equals …` calls Join(inner, outerKeySelector, innerKeySelector,
+    // resultSelector), and its other clauses call the other query operators; an
+    // interpolated string passed as an [InterpolatedStringHandler] type calls that
+    // type's constructor with (literalLength, formattedCount, …) and its Append
+    // methods; an `await` in an async method with a custom builder calls the builder's
+    // AwaitOnCompleted(ref awaiter, ref stateMachine). An explicit interface
+    // implementation goes by the member it implements.
+    private static bool IsCalledByLanguagePattern(
+        IMethodSymbol method)
+        => LanguagePatternMethodNames
+            .Contains(
+                method
+                    .ExplicitInterfaceImplementations
+                    .FirstOrDefault()
+                    ?.Name
+                    ?? method
+                        .Name)
+            || method
+                .ContainingType is { } containingType
+                && containingType
+                    .GetAttributes()
+                    .Any(
+                        attribute =>
+                            attribute
+                                .AttributeClass
+                                ?.Name
+                                == "InterpolatedStringHandlerAttribute");
 
     // True when the other half of a partial method carries a data-driven-test
     // attribute. Attributes on the two halves are merged in metadata, so an
@@ -1302,11 +1491,29 @@ internal sealed class ReorderPlanner
             // The indexer fuses several signature families (it implements
             // same-signature indexers of two interfaces) — block them all, same
             // as the method-fusion case above.
-            BlockFusedFamilies(
+            BlockFamilies(
                 linkedAccessorRoots
                     .Select(
                         OwningIndexerOrSelf)
                     .ToList());
+
+            return;
+        }
+
+        var owningRoots
+            = linkedAccessorRoots
+                .Select(
+                    OwningIndexerOrSelf)
+                .ToList();
+
+        if (HandsArgumentsToAnInterpolatedStringHandler(indexerSymbol)
+            || owningRoots
+                .Any(
+                    HandsArgumentsToAnInterpolatedStringHandler))
+        {
+            // As for a method: the arguments the handler reads come before it (CS8950).
+            BlockFamilies(
+                owningRoots);
 
             return;
         }
@@ -1361,7 +1568,7 @@ internal sealed class ReorderPlanner
     // unrewritable-reference keys carry the block to whichever other compilation
     // owns a linked root (the fusion is only visible from the implementing
     // class's compilation).
-    private void BlockFusedFamilies(
+    private void BlockFamilies(
         IReadOnlyList<ISymbol> linkedFamilyRoots)
     {
         foreach (var familyRoot in linkedFamilyRoots)
@@ -1376,6 +1583,38 @@ internal sealed class ReorderPlanner
                         .Of(
                             familyRoot));
         }
+    }
+
+    // A method or indexer one of whose parameters an interpolated string handler reads
+    // arguments for: `Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler
+    // message)` passes `zone` to the handler's constructor when the call converts an
+    // interpolated string to `message`.
+    private static bool HandsArgumentsToAnInterpolatedStringHandler(
+        ISymbol member)
+    {
+        IEnumerable<IParameterSymbol> parameters
+            = member switch
+            {
+                IMethodSymbol method =>
+                    method
+                        .Parameters,
+                IPropertySymbol indexer =>
+                    indexer
+                        .Parameters,
+                _ => [],
+            };
+
+        return parameters
+            .Any(
+                parameter =>
+                    parameter
+                        .GetAttributes()
+                        .Any(
+                            attribute =>
+                                attribute
+                                    .AttributeClass
+                                    ?.Name
+                                    == "InterpolatedStringHandlerArgumentAttribute"));
     }
 
     // --- Phase 2 (workspace step 2): safety gate + plan finalisation -------------------
@@ -1449,6 +1688,22 @@ internal sealed class ReorderPlanner
 
             ApplySafetyGate(
                 tree);
+        }
+
+        // A reference that binds to nothing blocks by name (#307), as does a `typeof` or a
+        // type argument that binds to nothing: it records the keys of every candidate it could
+        // reach, and WholeSetReorderPlanBuilder drops a recorded family only where another
+        // compilation owns it. A family this compilation owns drops here, or its declaration is
+        // reordered next to a call in its own project that passes the old order once it binds.
+        foreach (ISymbol member in _candidates
+                .Keys)
+        {
+            if (_unrewritableReferenceFamilyKeys.Contains(FamilyKey.Of(member)))
+            {
+                _blocked
+                    .Add(
+                        _familyRootOf[member]);
+            }
         }
 
         // Drop every candidate whose signature family had any member blocked —
@@ -1667,17 +1922,6 @@ internal sealed class ReorderPlanner
                 .ContainsKey(
                     owningIndexer.OriginalDefinition);
 
-    // An indexer family is keyed on the accessor root's owning indexer property,
-    // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
-    private static ISymbol OwningIndexerOrSelf(
-        IMethodSymbol accessorRoot)
-        => accessorRoot
-            .AssociatedSymbol is IPropertySymbol owningIndexer
-            ? owningIndexer
-                .OriginalDefinition
-            : accessorRoot
-                .OriginalDefinition;
-
     // --- Phase 2: safety gate ----------------------------------------------------------
     // True when the gate can prove — from source TEXT alone — that this tree references
     // no candidate, so its per-node walk (and per-tree GetSemanticModel) is skipped
@@ -1719,7 +1963,23 @@ internal sealed class ReorderPlanner
             }
         }
 
-        return true;
+        // A `typeof` or a type argument names the TYPE that declares a candidate, not the
+        // candidate (see InspectTypeOf and InspectReflectedTypeArguments), so a tree that
+        // holds one, or an alias that may stand for such a type, is walked.
+        foreach (var name in TypeNamesReachingCandidates
+                .Concat(
+                    TypeAliasNames))
+        {
+            if (text.Contains(name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return !text
+            .Contains(
+                "typeof",
+                StringComparison.Ordinal);
     }
 
     private void ApplySafetyGate(
@@ -1739,15 +1999,18 @@ internal sealed class ReorderPlanner
                 node);
         }
 
-        // A file csf is switched off for (`// @csformat-skip`) or that is generated (spec
-        // § 4.15) is never rewritten, so a reference in it that the rewriter would fix
-        // anywhere else blocks too: nothing it declares or reaches may be reordered, or its
-        // declarations would be left behind and its calls would bind to the wrong
-        // parameters.
+        // A file csf is switched off for (`// @csformat-skip`), that is generated (spec
+        // § 4.15) or that mixes line endings (the per-file pipeline leaves it unchanged) is
+        // never rewritten, so a reference in it that the rewriter would fix anywhere else
+        // blocks too: nothing it declares or reaches may be reordered, or its declarations
+        // would be left behind and its calls would bind to the wrong parameters. (Code that
+        // is compiled nowhere, an inactive #if branch or a file that does not parse, cannot
+        // be bound; WholeSetReorderPlanBuilder reads it by name, through UncompiledCode.)
         if (FormatSkipMarker
                 .IsPresent(
                     tree)
-            || IsGenerated(tree))
+            || IsGenerated(tree)
+            || MixesLineEndings(tree))
         {
             BlockEverythingIn(
                 semanticModel,
@@ -1815,6 +2078,34 @@ internal sealed class ReorderPlanner
 
                 break;
             }
+            case ConstructorInitializerSyntax constructorInitializer
+                when constructorInitializer.ArgumentList.Arguments.Count > 1
+                    && _candidateNames.AllConstructorFamilyKeys.Count > 0:
+            {
+                // `: base(a, b)` and `: this(a, b)` name no type: any candidate
+                // constructor could be the one they call.
+                InspectConstructorCallArguments(
+                    constructorInitializer
+                        .ArgumentList
+                        .Arguments,
+                    constructorInitializer,
+                    model);
+
+                break;
+            }
+            case PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType
+                when primaryConstructorBaseType.ArgumentList.Arguments.Count > 1
+                    && _candidateNames.AllConstructorFamilyKeys.Count > 0:
+            {
+                InspectConstructorCallArguments(
+                    primaryConstructorBaseType
+                        .ArgumentList
+                        .Arguments,
+                    primaryConstructorBaseType,
+                    model);
+
+                break;
+            }
             case InitializerExpressionSyntax initializer
                 when _candidateNames.HasAddCandidate:
             {
@@ -1830,6 +2121,30 @@ internal sealed class ReorderPlanner
                 InspectInvocation(
                     invocation,
                     model);
+
+                break;
+            }
+            case TypeOfExpressionSyntax typeOf when TypeSimpleName(
+                typeOf.Type) is { } typeName
+                && (TypeNamesReachingCandidates
+                    .Contains(
+                        typeName)
+                    || TypeAliasNames
+                        .Contains(
+                            typeName)):
+            {
+                InspectTypeOf(
+                    model,
+                    typeOf);
+
+                break;
+            }
+            case TypeArgumentListSyntax typeArgumentList
+                when NamesCandidateTypeOrAlias(typeArgumentList):
+            {
+                InspectReflectedTypeArguments(
+                    model,
+                    typeArgumentList);
 
                 break;
             }
@@ -1878,6 +2193,17 @@ internal sealed class ReorderPlanner
                 objectCreation,
                 constructor);
 
+            if (objectCreation
+                    .ArgumentList is { } argumentList)
+            {
+                BlockIfArgumentOrderChanges(
+                    argumentList.Arguments,
+                    constructor,
+                    indexShift: 0,
+                    model,
+                    constructor);
+            }
+
             return;
         }
 
@@ -1911,8 +2237,31 @@ internal sealed class ReorderPlanner
         ExpressionSyntax indexerReference,
         SemanticModel model)
     {
-        if (!HasPositionalAccessorNearby(
-            indexerReference))
+        var positionalAccessorNearby
+            = HasPositionalAccessorNearby(
+                indexerReference);
+
+        var arguments
+            = indexerReference switch
+            {
+                ElementAccessExpressionSyntax elementAccess =>
+                    elementAccess
+                        .ArgumentList
+                        .Arguments,
+                ElementBindingExpressionSyntax elementBinding =>
+                    elementBinding
+                        .ArgumentList
+                        .Arguments,
+                ImplicitElementAccessSyntax implicitElementAccess =>
+                    implicitElementAccess
+                        .ArgumentList
+                        .Arguments,
+                _ => default,
+            };
+
+        // Only two arguments or more can run in another order (BlockIfArgumentOrderChanges).
+        if (!positionalAccessorNearby
+            && arguments.Count < 2)
         {
             return;
         }
@@ -1923,9 +2272,9 @@ internal sealed class ReorderPlanner
                     indexerReference);
 
         // Confirm an empty answer before trusting it (#300, unsafe direction): a
-        // RESOLVED indexer is what the #285 veto blocks here, so a transient
-        // concurrent-bind failure would skip the veto. Cheap — this only runs when a
-        // positional accessor is already nearby.
+        // RESOLVED indexer is what the #285 veto and the argument-order veto block here,
+        // so a transient concurrent-bind failure would skip the veto. Cheap — this only
+        // runs when a positional accessor is nearby or two arguments could swap.
         for (
             var retry = 0;
             symbolInfo
@@ -1956,8 +2305,47 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        BlockIfCandidate(
+        if (positionalAccessorNearby)
+        {
+            BlockIfCandidate(
+                indexer);
+
+            return;
+        }
+
+        // The rewriter binds the arguments to the accessor's parameters
+        // (CallSiteAndDeclarationRewriter.PermutationForIndexerReference).
+        if (!((indexer.GetMethod ?? indexer.SetMethod) is { } accessor))
+        {
+            return;
+        }
+
+        BlockIfArgumentOrderChanges(
+            arguments,
+            accessor,
+            indexShift: 0,
+            model,
             indexer);
+    }
+
+    // `: base(a, b)`, `: this(a, b)` and a primary constructor's `: Base(a, b)`.
+    private void InspectConstructorCallArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        SyntaxNode call,
+        SemanticModel model)
+    {
+        if (model
+                .GetSymbolInfo(
+                    call)
+                .Symbol is IMethodSymbol constructor)
+        {
+            BlockIfArgumentOrderChanges(
+                arguments,
+                constructor,
+                indexShift: 0,
+                model,
+                constructor);
+        }
     }
 
     // A C# collection initializer (`new T { x, y, z }` or `new T { { x, y, z } }`)
@@ -2043,6 +2431,11 @@ internal sealed class ReorderPlanner
                 invocation,
                 method);
 
+            InspectInvocationArguments(
+                invocation,
+                method,
+                model);
+
             return;
         }
 
@@ -2050,6 +2443,355 @@ internal sealed class ReorderPlanner
             model,
             invocation.Expression);
     }
+
+    // The callee and slot shift the rewriter reads the call with
+    // (CallSiteAndDeclarationRewriter.VisitInvocationExpression): an extension-block
+    // implementation called in static form, `Exts.Pick(receiver, …)`, passes the receiver
+    // ahead of the member's parameters; a reduced extension call does not pass it at all.
+    private void InspectInvocationArguments(
+        InvocationExpressionSyntax invocation,
+        IMethodSymbol method,
+        SemanticModel model)
+    {
+        if (ExtensionImplementation
+                .DeclaredMemberOf(
+                    method) is not null)
+        {
+            BlockIfArgumentOrderChanges(
+                invocation
+                    .ArgumentList
+                    .Arguments,
+                method,
+                indexShift: 0,
+                model,
+                method,
+                ExtensionImplementation.ReceiverFirst);
+
+            return;
+        }
+
+        BlockIfArgumentOrderChanges(
+            invocation
+                .ArgumentList
+                .Arguments,
+            method.ReducedFrom ?? method,
+            method.MethodKind == MethodKind.ReducedExtension
+                ? 1
+                : 0,
+            model,
+            method);
+    }
+
+    // `typeof(T)` hands T to code that can call its members by reflection, which passes the
+    // arguments in the order of the parameters: DotLiquid calls each method of a filter type
+    // registered as `Filters = [typeof(T)]` with the template's arguments, and
+    // Activator.CreateInstance(typeof(T), a, b) calls a constructor with (a, b). No call site
+    // exists for the rewriter to fix, so every method, constructor and indexer T declares
+    // keeps its parameter order. A `typeof` that binds to no type blocks by the name it
+    // spells (through an alias, the alias's target), as a call that binds to nothing does
+    // (#307).
+    private void InspectTypeOf(
+        SemanticModel model,
+        TypeOfExpressionSyntax typeOf)
+    {
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    typeOf.Type);
+
+        // An empty answer is confirmed on fresh models before it is believed (#300), as at
+        // the gate's other binds.
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        typeOf.SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        typeOf.Type);
+        }
+
+        var types
+            = symbolInfo
+                .CandidateSymbols
+                .Prepend(
+                    symbolInfo.Symbol)
+                .OfType<INamedTypeSymbol>()
+                .Where(type => type.TypeKind != TypeKind.Error)
+                .ToList();
+
+        foreach (var type in types)
+        {
+            BlockMembersReflectedOver(
+                EveryMemberKind,
+                type);
+        }
+
+        if (types.Count > 0
+            || SpelledTypeName(model, typeOf.Type) is not { } typeName)
+        {
+            return;
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForDeclaringTypeName(
+                    typeName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+    }
+
+    // True when a type argument spells a type that declares or inherits a candidate, or an
+    // alias (which may stand for one): only those can reach a candidate through reflection.
+    private bool NamesCandidateTypeOrAlias(
+        TypeArgumentListSyntax typeArgumentList)
+    {
+        foreach (var typeArgument in typeArgumentList
+                .Arguments)
+        {
+            if (TypeSimpleName(typeArgument) is { } typeName
+                && (TypeNamesReachingCandidates.Contains(typeName) || TypeAliasNames.Contains(typeName)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A type argument handed to a type parameter marked [DynamicallyAccessedMembers] is a type
+    // the generic reflects over: ASP.NET Core's UseMiddleware<T> finds T's Invoke or
+    // InvokeAsync and requires an HttpContext as its first parameter, and a SignalR MapHub<T>
+    // calls T's methods with the client's arguments in order. The attribute names the member
+    // kinds reached (the framework marks its own generics so the trimmer keeps them), so the
+    // methods, constructors or indexers it names keep their parameter order: nothing in the
+    // source calls them for the rewriter to fix. A constructor reached by a
+    // dependency-injection registration is filled by type, but csf cannot tell that consumer
+    // from an activator that passes arguments by position, so the marked kind decides. A
+    // generic that binds to nothing blocks every member of the types its arguments spell, as
+    // a `typeof` that binds to nothing does.
+    private void InspectReflectedTypeArguments(
+        SemanticModel model,
+        TypeArgumentListSyntax typeArgumentList)
+    {
+        if (typeArgumentList
+                .Parent is not GenericNameSyntax genericName)
+        {
+            return;
+        }
+
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    genericName);
+
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        typeArgumentList.SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        genericName);
+        }
+
+        var generics
+            = symbolInfo
+                .CandidateSymbols
+                .Prepend(
+                    symbolInfo.Symbol)
+                .OfType<ISymbol>()
+                .Where(
+                    symbol =>
+                        symbol is IMethodSymbol
+                            or INamedTypeSymbol
+                            {
+                                TypeKind: not TypeKind.Error
+                            })
+                .ToList();
+
+        foreach (var generic in generics)
+        {
+            var (
+                typeParameters,
+                typeArguments)
+                = generic switch
+                {
+                    // A reduced extension call (`app.UseMiddleware<T>()`) has type parameters of
+                    // its own that carry no attributes: the marks are on the method it was
+                    // reduced from, whose type parameters match the call's type arguments.
+                    IMethodSymbol method => (
+                        (method.ReducedFrom ?? method)
+                            .TypeParameters,
+                        method
+                            .TypeArguments),
+                    INamedTypeSymbol type => (
+                        type
+                            .TypeParameters,
+                        type
+                            .TypeArguments),
+                    _ => (
+                        [],
+                        []),
+                };
+
+            for (
+                var index = 0;
+                index < typeParameters.Length
+                    && index < typeArguments.Length;
+                index++)
+            {
+                if (DynamicallyAccessedMemberKinds(
+                        typeParameters[index]) is not 0
+                            and var kinds
+                    && typeArguments[index] is INamedTypeSymbol
+                    {
+                        TypeKind: not TypeKind.Error
+                    } reflectedType)
+                {
+                    BlockMembersReflectedOver(
+                        kinds,
+                        reflectedType);
+                }
+            }
+        }
+
+        if (generics.Count > 0)
+        {
+            return;
+        }
+
+        foreach (var typeArgument in typeArgumentList
+                .Arguments)
+        {
+            if (SpelledTypeName(
+                    model,
+                    typeArgument) is not { } typeName)
+            {
+                continue;
+            }
+
+            foreach (var familyKey in _candidateNames
+                    .FamilyKeysForDeclaringTypeName(
+                        typeName))
+            {
+                _unrewritableReferenceFamilyKeys
+                    .Add(
+                        familyKey);
+            }
+        }
+    }
+
+    // The DynamicallyAccessedMemberTypes a type parameter is marked with, 0 when unmarked. A
+    // library that targets an older framework declares its own copy of the attribute in the
+    // same namespace, so the attribute is matched by name.
+    private static int DynamicallyAccessedMemberKinds(
+        ITypeParameterSymbol typeParameter)
+    {
+        foreach (var attribute in typeParameter
+                .GetAttributes())
+        {
+            if (attribute
+                    .AttributeClass is
+                {
+                    Name: "DynamicallyAccessedMembersAttribute"
+                } attributeClass
+                && attributeClass
+                    .ContainingNamespace
+                    .ToDisplayString()
+                    == "System.Diagnostics.CodeAnalysis"
+                && attribute.ConstructorArguments is [{ Value: int kinds }])
+            {
+                return kinds;
+            }
+        }
+
+        return 0;
+    }
+
+    // Blocks the members of `type` that the marked kinds reach: its methods and indexers and
+    // those it inherits (reflection over public members sees inherited ones), and its own
+    // constructors. Only the parameterless constructor is reached by PublicParameterlessConstructor
+    // alone, and it has nothing to reorder.
+    private void BlockMembersReflectedOver(
+        int kinds,
+        INamedTypeSymbol type)
+    {
+        var methods
+            = (kinds & ReflectedMethodKinds) != 0;
+
+        var constructors
+            = (kinds & ReflectedConstructorKinds) != 0;
+
+        var indexers
+            = (kinds & ReflectedPropertyKinds) != 0;
+
+        for (
+            var current
+                = type
+                    .OriginalDefinition;
+            current is not null;
+            current
+                = current
+                    .BaseType
+                    ?.OriginalDefinition)
+        {
+            foreach (var member in current
+                    .GetMembers())
+            {
+                if (member switch
+                {
+                    IMethodSymbol { MethodKind: MethodKind.Constructor } => constructors && SymbolEqualityComparer.Default.Equals(current, type.OriginalDefinition),
+                    IMethodSymbol => methods,
+                    IPropertySymbol { IsIndexer: true } => indexers,
+                    _ => false,
+                })
+                {
+                    BlockIfCandidate(
+                        member);
+                }
+            }
+        }
+    }
+
+    // The name of the type a type reference spells: through an alias, the alias's target,
+    // resolved or not.
+    private static string? SpelledTypeName(
+        SemanticModel model,
+        TypeSyntax type)
+        => type is IdentifierNameSyntax identifier
+            && model
+                .GetAliasInfo(
+                    identifier)
+                ?.Target is { } aliasTarget
+            ? aliasTarget
+                .Name
+            : TypeSimpleName(
+                type);
 
     /// <summary>
     /// A bare identifier that resolves to a candidate method but is NOT the callee of
@@ -2144,6 +2886,15 @@ internal sealed class ReorderPlanner
         {
             ApprovedUnlessPositionalAccessorNearby(
                 withElement,
+                method);
+
+            BlockIfArgumentOrderChanges(
+                withElement
+                    .ArgumentList
+                    .Arguments,
+                method,
+                indexShift: 0,
+                model,
                 method);
 
             return;
@@ -2563,14 +3314,113 @@ internal sealed class ReorderPlanner
             _ => receiver,
         };
 
-    // Blocks every candidate a skipped file declares or reaches: a method, constructor,
-    // indexer or local function declared there (either half of a partial one); whatever
-    // a name, object creation, constructor initializer, primary-constructor base call,
-    // attribute or element access in it binds to, or might bind to; and the member a
-    // doc-comment cref with a parameter list names (the call-site rewriter rewrites that
-    // list in any other file). A collection-initializer Add needs nothing here: the gate
-    // blocks it in every file. The gate's own name filters keep the walk to the nodes that
-    // could name a candidate, and every bind is confirmed as the gate's are (#300).
+    // --- Phase 2.5: argument-order veto ----------------------------------------------------
+    // C# runs a call's arguments in the order they are written, named or not, and the
+    // rewriter moves them to the slots ArgumentSlots gives. Where that runs two of them in the
+    // other order and the order can matter (ArgumentEvaluationOrder), the rewritten call
+    // computes something else: Area(reader.Next(), reader.Next()) passes width 1 and height 2
+    // as written, and width 2 and height 1 once the parameters swap to (height, width). No
+    // rewrite of the call keeps both its order and the new one, so it blocks the family it
+    // calls, as an unrewritable reference does.
+    private void BlockIfArgumentOrderChanges(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IMethodSymbol callee,
+        int indexShift,
+        SemanticModel model,
+        ISymbol resolvedSymbol,
+        Func<int[], int[]>? toCalleePermutation = null)
+    {
+        if (arguments.Count < 2
+            || PermutationReaching(resolvedSymbol) is not { } permutation)
+        {
+            return;
+        }
+
+        if (_argumentSlots
+                .Of(
+                    arguments,
+                    callee,
+                    indexShift,
+                    toCalleePermutation
+                        ?.Invoke(permutation)
+                        ?? permutation) is { } slots
+            && ArgumentEvaluationOrder
+                .Changes(
+                    arguments,
+                    model,
+                    slots))
+        {
+            BlockIfCandidate(
+                resolvedSymbol);
+        }
+    }
+
+    // The permutation the plan would give the family `symbol` reaches: the candidate's own
+    // where this compilation owns the family, and otherwise the rule the owner applies to the
+    // family's root (ParameterReorder.PermutationOf), which keys the plan. Null where nothing
+    // would move.
+    private int[]? PermutationReaching(
+        ISymbol symbol)
+    {
+        if (ReorderTargetOf(
+                symbol) is not { } target)
+        {
+            return null;
+        }
+
+        if (_candidates.TryGetValue(target, out var candidatePermutation))
+        {
+            return candidatePermutation;
+        }
+
+        if (!_permutationsReached
+            .TryGetValue(
+                target,
+                out var permutation))
+        {
+            var root
+                = target switch
+                {
+                    IMethodSymbol method =>
+                        ParameterReorder
+                            .FamilyRootOf(
+                                method),
+                    IPropertySymbol indexer when (indexer
+                        .PartialDefinitionPart
+                        ?? indexer) is var canonical
+                        && (canonical
+                            .GetMethod
+                            ?? canonical
+                                .SetMethod) is { } accessor =>
+                        ParameterReorder
+                            .FamilyRootOf(
+                                accessor),
+                    _ => null,
+                };
+
+            permutation
+                = root is null
+                    ? null
+                    : ParameterReorder
+                        .PermutationOf(
+                            root);
+
+            if (permutation is not null
+                && ParameterReorder
+                    .IsIdentity(
+                        permutation))
+            {
+                permutation
+                    = null;
+            }
+
+            _permutationsReached[target]
+                = permutation;
+        }
+
+        return permutation;
+    }
+
     private bool IsGenerated(
         SyntaxTree tree)
         => _isGenerated is { } isGenerated
@@ -2581,6 +3431,24 @@ internal sealed class ReorderPlanner
                     editorConfig: null,
                     tree: tree);
 
+    // The per-file pipeline (FormatRunner) leaves a file that mixes line endings unchanged.
+    private static bool MixesLineEndings(
+        SyntaxTree tree)
+        => LineEndings
+            .Detect(
+                tree
+                    .GetText()
+                    .ToString())
+            == LineEndingStyle.Mixed;
+
+    // Blocks every candidate a skipped file declares or reaches: a method, constructor,
+    // indexer or local function declared there (either half of a partial one); whatever
+    // a name, object creation, constructor initializer, primary-constructor base call,
+    // attribute or element access in it binds to, or might bind to; and the member a
+    // doc-comment cref with a parameter list names (the call-site rewriter rewrites that
+    // list in any other file). A collection-initializer Add needs nothing here: the gate
+    // blocks it in every file. The gate's own name filters keep the walk to the nodes that
+    // could name a candidate, and every bind is confirmed as the gate's are (#300).
     private void BlockEverythingIn(
         SemanticModel model,
         SyntaxTree tree)
@@ -2805,12 +3673,25 @@ internal sealed class ReorderPlanner
 
         // Always record the family key of the unrewritable reference; the
         // intersection builder uses it for cross-(project, TFM) gating against
-        // candidates this compilation does not own.
+        // candidates this compilation does not own. The plan keys a family by its
+        // root (ConsideredFamilyKeys), so the root's key goes in too: a reference to an
+        // override or an implementation names a member whose own key no plan holds,
+        // and without the root's a method group of `Derived.M` in another project left
+        // the family of `Base.M` to reorder.
         _unrewritableReferenceFamilyKeys
             .Add(
                 FamilyKey
                     .Of(
                         reorderTarget));
+
+        foreach (var familyRoot in FamilyRootsOf(reorderTarget))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey
+                        .Of(
+                            familyRoot));
+        }
 
         if (_candidates.ContainsKey(reorderTarget))
         {
@@ -2885,6 +3766,44 @@ internal sealed class ReorderPlanner
             .WriteLine(
                 $"[reorder-diag] {_compilation
                     .AssemblyName}: {message}");
+
+    // The roots of the signature families a reorder target belongs to, as the plan keys
+    // them: a method's linked roots, and for an indexer the indexer owning each root of
+    // its accessor (the mapping BlockCandidateFamiliesLinkedTo and ConsiderIndexer use).
+    private static IEnumerable<ISymbol> FamilyRootsOf(
+        ISymbol reorderTarget)
+        => reorderTarget switch
+        {
+            IMethodSymbol method =>
+                ParameterReorder
+                    .LinkedFamilyRootsOf(
+                        method)
+                    .Select(
+                        OwningIndexerOrSelf),
+            IPropertySymbol indexer
+                when (indexer.PartialDefinitionPart ?? indexer) is var canonical
+                    && (canonical
+                        .GetMethod
+                        ?? canonical
+                            .SetMethod) is { } accessor =>
+                    ParameterReorder
+                        .LinkedFamilyRootsOf(
+                            accessor)
+                        .Select(
+                            OwningIndexerOrSelf),
+            _ => [],
+        };
+
+    // An indexer family is keyed on the accessor root's owning indexer property,
+    // not the accessor method itself (matching ConsiderIndexer / IndexerFamilyRootOf).
+    private static ISymbol OwningIndexerOrSelf(
+        IMethodSymbol accessorRoot)
+        => accessorRoot
+            .AssociatedSymbol is IPropertySymbol owningIndexer
+            ? owningIndexer
+                .OriginalDefinition
+            : accessorRoot
+                .OriginalDefinition;
 
     // True when a cref names its member with a parameter list (`M(string, int)`), the
     // shape the call-site rewriter permutes; a list-less one (`M`) survives any reorder.
@@ -3066,5 +3985,26 @@ internal sealed class ReorderPlanner
                         .ExplicitDefaultValue;
             }
         }
+    }
+
+    // True when a base type of `type` has one of `names`.
+    private static bool InheritsFromTypeNamed(
+        HashSet<string> names,
+        INamedTypeSymbol type)
+    {
+        for (
+            var baseType
+                = type
+                    .BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (names.Contains(baseType.Name))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

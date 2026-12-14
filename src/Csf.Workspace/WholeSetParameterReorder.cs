@@ -1,5 +1,4 @@
-﻿using System.Collections.Immutable;
-using Csf.Workspace.Loading;
+﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -72,18 +71,10 @@ public static class WholeSetParameterReorder
                         files[index].Source);
         }
 
-        // A file with parse errors cannot be reordered soundly — exclude its tree from
-        // the compilation and return it untouched.
-        var usableTrees
-            = trees
-                .Where(
-                    tree =>
-                        !SyntaxTreeErrors
-                            .HasError(
-                                tree))
-                .ToImmutableArray();
-
-        if (usableTrees.Length == 0)
+        // A file with parse errors is never rewritten (RewriteFile returns it untouched),
+        // but it stays in the compilation: the plan builder reads it for the calls it could
+        // make (UncompiledCode), which a reorder would otherwise leave in the old order.
+        if (trees.All(SyntaxTreeErrors.HasError))
         {
             return files;
         }
@@ -91,7 +82,7 @@ public static class WholeSetParameterReorder
         var cSharpCompilation
             = FileSetCompilation
                 .Create(
-                    usableTrees);
+                    trees);
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder
