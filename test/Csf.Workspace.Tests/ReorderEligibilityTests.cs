@@ -130,7 +130,7 @@ public sealed class ReorderEligibilityTests
             DefineConstants: [],
             ImplicitUsingsEnabled: false,
             InternalsVisibleToAssemblies: [],
-            LangVersion: null,
+            LangVersions: new Dictionary<TargetFramework, string>(),
             NullableContextOptions: NullableContextOptions.Disable,
             ProjectFilePath: path,
             ProjectReferences: references

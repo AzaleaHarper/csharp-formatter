@@ -105,6 +105,98 @@ public sealed class ProjectLoaderTests
     }
 
     [Fact]
+    public void Load_Binds_A_Project_At_Its_Own_Language_Version()
+    {
+        // net9.0 compiles at C# 13 by default. Roslyn's own default is its newest version, under
+        // which `field` in an accessor is the property's backing field; bound at C# 13, as the
+        // compiler builds it, the getter reads the class's field named `field`.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo.FullName,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            var sourcePath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Holder.cs");
+
+            File
+                .WriteAllText(
+                    sourcePath,
+                    "class Holder { private long field = 7; public long P { get => field; } }");
+
+            var loadResult
+                = ProjectLoader
+                    .Load(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .NotNull(
+                    loadResult.Model);
+
+            var cSharpCompilation
+                = loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation;
+
+            var syntaxTree
+                = cSharpCompilation
+                    .SyntaxTrees
+                    .Single(tree => tree.FilePath == sourcePath);
+
+            Assert
+                .Equal(
+                    Microsoft
+                        .CodeAnalysis
+                        .CSharp
+                        .LanguageVersion
+                        .CSharp13,
+                    ((Microsoft.CodeAnalysis.CSharp.CSharpParseOptions)syntaxTree.Options).LanguageVersion);
+
+            var read
+                = syntaxTree
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ArrowExpressionClauseSyntax>()
+                    .Single()
+                    .Expression;
+
+            Assert
+                .Equal(
+                    "Holder.field",
+                    cSharpCompilation
+                        .GetSemanticModel(
+                            syntaxTree)
+                        .GetSymbolInfo(
+                            read)
+                        .Symbol
+                        ?.ToDisplayString());
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Load_Builds_A_Nullable_Aware_Compilation_When_Nullable_Is_Enabled()
     {
         // The project opts into nullable reference types. csf must reflect that in the

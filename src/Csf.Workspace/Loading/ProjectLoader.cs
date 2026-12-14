@@ -379,6 +379,11 @@ public static class ProjectLoader
 
         if (RestoreInvoker.Restore(restoreTarget))
         {
+            // The target's restore does not reach a consumer the locator found elsewhere in
+            // the repository; such a project gets its own restore if it still needs one.
+            RestoreStaleProjectsIndividually(
+                solutionScope.AddedByRepositoryScan);
+
             return;
         }
 
@@ -1097,8 +1102,15 @@ public static class ProjectLoader
         LoadedProject loadedProject,
         TargetFramework targetFramework)
     {
+        // The framework's own language version: Roslyn's default is its newest, under which a
+        // project on an older version reads differently (C# 14 makes `field` in an accessor the
+        // backing field), and every tree of one compilation must share the version.
         var cSharpParseOptions
-            = new CSharpParseOptions()
+            = new CSharpParseOptions(
+                languageVersion: loadedProject
+                    .Project
+                    .LanguageVersionFor(
+                        targetFramework))
                 .WithPreprocessorSymbols(
                     PreprocessorSymbols
                         .For(

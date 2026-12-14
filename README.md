@@ -224,6 +224,7 @@ csf_rule_invert_if = false
 
 | id | what it does | standard keys that also turn it off |
 |---|---|---|
+| `alphabetize_call_sites` | sorts named arguments, object and `with` initializer members and an attribute's named arguments by name, where that cannot change what the code runs and no comment sits among the items | |
 | `compound_assignment` | `x = x + y` → `x += y` | `dotnet_style_prefer_compound_assignment = false`; IDE0054, IDE0074 |
 | `concat_to_interpolation` | `"a" + x + "b"` → `$"a{x}b"` | |
 | `explicit_access` | writes the implicit `private` / `internal` | `dotnet_style_require_accessibility_modifiers = never` or `omit_if_default` |
@@ -252,7 +253,16 @@ modifiers ranks the ones it leaves out after all the listed ones, as the
 compiler's IDE0036 does, so a list made of `csf`'s first modifiers in its order
 keeps `modifier_order` on. Whatever is configured, `csf` never writes syntax the
 project's language version lacks: raw strings need C# 11, `new()` C# 9, switch
-expressions and `default` C# 8.
+expressions and `default` C# 8. A project that targets several frameworks gets
+only what the oldest of them compiles. `csf` also reads a file at the version
+its project compiles it at, since C# 14 changed what some older code means: in a
+C# 13 project, `field` in a property accessor is still the field of that name,
+and a call on an array still takes an `IEnumerable` overload where C# 14 takes a
+span one. A project that targets several frameworks is read at each one's
+version, and a cast, a `!` or a `using` goes only when every framework's build
+can do without it. A file its project's version cannot parse, such as a C# 14
+`extension` block in an `#else` the build turns off, is formatted, but no
+semantic rule touches it.
 
 ### Line endings
 
@@ -278,6 +288,19 @@ The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
 build output, and generated code, and formats with `--no-daemon` so a commit
 never leaves a daemon lingering. CI runs the same check (`format-check` job) as
 a hard gate, so unformatted code fails the build.
+
+What the hook commits:
+
+- csf formats whole files, so a staged file that also has unstaged changes
+  aborts the commit: staging csf's result would commit those changes too.
+- A parameter reorder rewrites the method's callers, which may lie outside the
+  staged set. A caller with no changes of yours is committed with the change; a
+  caller with changes of yours aborts the commit.
+- Nothing is staged until every check has passed, so an aborted commit leaves
+  the index as it was.
+
+`scripts/test-hooks.sh` tests this hook and the work-repo hook
+(`scripts/id-pre-commit.sh`) end to end in sandbox repos; CI runs it.
 
 ## Continuous integration
 

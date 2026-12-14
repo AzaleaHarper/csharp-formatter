@@ -1,4 +1,6 @@
-﻿using Csf.Workspace.Loading;
+﻿using System.Runtime.CompilerServices;
+using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -76,6 +78,15 @@ public static class SemanticModelProvider
         = new(
             FileSetCompilation.CreateEmpty);
 
+    // The string values of each workspace's compilations, computed once per model on the first
+    // request (CurrentWorkspaceStringValues). Keyed on the immutable model, so the daemon's warm
+    // session pays the walk once.
+    private static readonly ConditionalWeakTable<
+        WorkspaceModel,
+        Lazy<IReadOnlySet<string>>>
+            WorkspaceStringValues
+                = new();
+
     /// <summary>
     /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
     /// candidate — a <c>CS0169</c>/<c>CS0414</c> field or a reachability-dead private method — set
@@ -128,6 +139,35 @@ public static class SemanticModelProvider
             .Value;
 
     /// <summary>
+    /// The value of every string literal in every compilation of the currently-active workspace
+    /// (<see cref="StringLiteralValues"/>), or <c>null</c> when no workspace is published.
+    /// Computed once per <see cref="WorkspaceModel"/>, on the first request: the
+    /// <c>unused_private_member</c> rule asks only when it weighs a removal, and keeps a private
+    /// member one of these names, as reflection from another project of the run (a test's
+    /// <c>GetMethod("Secret")</c>) uses it by name.
+    /// </summary>
+    public static IReadOnlySet<string>? CurrentWorkspaceStringValues
+        => ActiveWorkspace
+            .Value is { } workspace
+            ? WorkspaceStringValues
+                .GetValue(
+                    workspace,
+                    workspaceModel =>
+                        new Lazy<IReadOnlySet<string>>(
+                            () =>
+                                StringLiteralValues
+                                    .In(
+                                        workspaceModel
+                                            .Compilations
+                                            .SelectMany(
+                                                projectCompilation =>
+                                                    projectCompilation
+                                                        .Compilation
+                                                        .SyntaxTrees))))
+                .Value
+            : null;
+
+    /// <summary>
     /// The file's <see cref="SemanticModel"/> in EVERY one of its project's TFM compilations,
     /// newest-first — element 0 is exactly the model <see cref="ForSingleTree(SyntaxTree)"/>
     /// returns (the bound/primary model), and the remaining elements are the other TFMs' models
@@ -142,7 +182,9 @@ public static class SemanticModelProvider
     /// this as <see cref="IReadOnlyList{T}"/> of the Roslyn <see cref="SemanticModel"/> — not a
     /// workspace type. Each model is bound to <paramref name="boundTree"/> (its TFM compilation's
     /// stored tree for the file swapped out for <paramref name="boundTree"/>), matching
-    /// <see cref="ForSingleTree(SyntaxTree)"/>'s pre-pass-rewritten-tree handling.
+    /// <see cref="ForSingleTree(SyntaxTree)"/>'s pre-pass-rewritten-tree handling. A TFM whose
+    /// compilation reads at another C# version than <paramref name="boundTree"/> was parsed at
+    /// binds its text parsed again at that version (<see cref="CompilationVersion"/>).
     /// </remarks>
     public static IReadOnlyList<SemanticModel> AllModelsForTree(
         SyntaxTree boundTree)
@@ -337,7 +379,8 @@ public static class SemanticModelProvider
     // compilation has no tree for the file. When the compilation's stored tree is the SAME
     // identity as the caller's (no pre-pass rewrite) the model binds directly; otherwise the
     // stored tree is swapped out for the caller's so the model binds to the NEW tree while
-    // keeping the compilation's full reference set.
+    // keeping the compilation's full reference set, read at the compilation's C# version: a
+    // compilation holds trees of one version only (see CompilationVersion).
     private static SemanticModel? BindInProjectCompilation(
         ProjectCompilation projectCompilation,
         SyntaxTree tree)
@@ -360,12 +403,10 @@ public static class SemanticModelProvider
                     tree);
         }
 
-        return projectCompilation
-            .Compilation
-            .ReplaceSyntaxTree(
+        return CompilationVersion
+            .ModelFor(
+                projectCompilation.Compilation,
                 syntaxTree,
-                tree)
-            .GetSemanticModel(
                 tree);
     }
 
@@ -393,6 +434,22 @@ public static class SemanticModelProvider
             .GetSemanticModel(
                 tree);
     }
+
+    /// <summary>
+    /// The C# language version of the compilation <see cref="ForSingleTree"/> binds
+    /// <paramref name="filePath"/> in, or <c>null</c> when no workspace is active or no compilation
+    /// holds the file. A caller parses the file at it, so the tree it binds carries the project's
+    /// version: Roslyn binds a tree swapped into a compilation at the tree's OWN version, whatever
+    /// the compilation's other trees were parsed at.
+    /// </summary>
+    public static LanguageVersion? LanguageVersionFor(
+        string filePath)
+        => (WorkspaceCompilationsContaining(
+            filePath)
+            ?[0]
+            .SyntaxTreeFor(filePath)
+            ?.Options as CSharpParseOptions)
+            ?.LanguageVersion;
 
     /// <summary>
     /// Whether ANY of <paramref name="boundTree"/>'s project's per-TFM compilations was built

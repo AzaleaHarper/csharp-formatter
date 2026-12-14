@@ -25,16 +25,10 @@ namespace Csf.Workspace;
 internal sealed class CallSiteAndDeclarationRewriter
     : CSharpSyntaxRewriter
 {
-    private readonly SemanticModel _model;
+    private readonly ArgumentSlots _argumentSlots
+        = new();
 
-    // Per-callee parameter-name -> parameter-index map, built once and reused for
-    // every named-argument binding on that callee. A reordered method is typically
-    // called from many call sites in one file; without the cache each named arg
-    // re-scans the parameter list linearly.
-    private readonly Dictionary<IMethodSymbol, Dictionary<string, int>>
-        _paramIndexByName
-            = new(
-                SymbolEqualityComparer.Default);
+    private readonly SemanticModel _model;
 
     private readonly WholeSetReorderPlan _plan;
 
@@ -135,12 +129,13 @@ internal sealed class CallSiteAndDeclarationRewriter
             var parameterIndex
                 = attributeArgumentSyntax
                     .NameColon is { } nameColon
-                    ? ParameterIndexOfName(
-                        constructor,
-                        nameColon
-                            .Name
-                            .Identifier
-                            .ValueText)
+                    ? _argumentSlots
+                        .ParameterIndexOfName(
+                            constructor,
+                            nameColon
+                                .Name
+                                .Identifier
+                                .ValueText)
                     : argIndex;
 
             if (parameterIndex < 0)
@@ -244,8 +239,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .NewIndex;
         }
 
-        return IsPermutation(
-            slots);
+        return ArgumentSlots
+            .IsPermutation(
+                slots);
     }
 
     private static AttributeArgumentSyntax WithAttributeNameColon(
@@ -1007,10 +1003,11 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         var bindings
-            = BindArguments(
-                arguments,
-                callee,
-                indexShift);
+            = _argumentSlots
+                .Bind(
+                    arguments,
+                    callee,
+                    indexShift);
 
         if (bindings is null)
         {
@@ -1019,10 +1016,11 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         var positionalPermutation
-            = TryPositionalPermutation(
-                bindings,
-                indexShift,
-                permutation);
+            = ArgumentSlots
+                .Positional(
+                    bindings,
+                    indexShift,
+                    permutation);
 
         if (positionalPermutation is not null)
         {
@@ -1036,186 +1034,7 @@ internal sealed class CallSiteAndDeclarationRewriter
             arguments,
             bindings,
             callee,
-            indexShift,
             permutation);
-    }
-
-    /// <summary>
-    /// Maps every written argument to its parameter index. A named argument binds by
-    /// name; a positional argument binds to the parameter at its own ordinal position
-    /// (C#'s non-trailing-named-argument rule guarantees this). Returns <c>null</c> if
-    /// any argument cannot be mapped.
-    /// </summary>
-    private ArgumentBinding[]? BindArguments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments,
-        IMethodSymbol callee,
-        int indexShift)
-    {
-        var bindings
-            = new ArgumentBinding[arguments.Count];
-
-        for (
-            int argIndex = 0;
-            argIndex < arguments.Count;
-            argIndex++)
-        {
-            var argumentSyntax
-                = arguments[argIndex];
-
-            int parameterIndex;
-
-            if (argumentSyntax
-                    .NameColon is { } nameColon)
-            {
-                parameterIndex
-                    = ParameterIndexOfName(
-                        callee,
-                        nameColon
-                            .Name
-                            .Identifier
-                            .ValueText);
-
-                if (parameterIndex < 0)
-                {
-                    return null;
-                }
-            }
-            else
-            {
-                parameterIndex
-                    = argIndex + indexShift;
-            }
-
-            bindings[argIndex]
-                = new ArgumentBinding(
-                    argumentSyntax,
-                    parameterIndex);
-        }
-
-        return bindings;
-    }
-
-    private int ParameterIndexOfName(
-        IMethodSymbol callee,
-        string name)
-    {
-        if (!_paramIndexByName
-            .TryGetValue(
-                callee,
-                out var byName))
-        {
-            byName
-                = BuildParamIndex(
-                    callee);
-
-            _paramIndexByName[callee]
-                = byName;
-        }
-
-        return byName
-            .TryGetValue(
-                name,
-                out int index)
-            ? index
-            : -1;
-    }
-
-    private static Dictionary<string, int> BuildParamIndex(
-        IMethodSymbol callee)
-    {
-        Dictionary<string, int> byName
-            = new(
-                callee
-                    .Parameters
-                    .Length,
-                StringComparer.Ordinal);
-
-        for (
-            int index = 0;
-            index < callee.Parameters.Length;
-            index++)
-        {
-            byName[callee.Parameters[index].Name]
-                = index;
-        }
-
-        return byName;
-    }
-
-    /// <summary>
-    /// When every argument is positional and the reorder keeps them a contiguous run
-    /// starting at the same slot, returns the slot permutation to apply directly to
-    /// the argument list. Returns <c>null</c> when a positional re-emit would not bind
-    /// correctly — the caller falls back to named arguments.
-    /// </summary>
-    private static int[]? TryPositionalPermutation(
-        ArgumentBinding[] bindings,
-        int indexShift,
-        int[] permutation)
-    {
-        var argumentPermutation
-            = new int[bindings.Length];
-
-        for (
-            int argIndex = 0;
-            argIndex < bindings.Length;
-            argIndex++)
-        {
-            if (bindings[argIndex]
-                    .Argument
-                    .NameColon is not null)
-            {
-                return null;
-            }
-
-            var parameterIndex
-                = bindings[argIndex]
-                    .ParameterIndex;
-
-            var newParameterIndex
-                = parameterIndex < permutation.Length
-                    ? permutation[parameterIndex]
-                    : parameterIndex;
-
-            var newArgIndex
-                = newParameterIndex - indexShift;
-
-            if (newArgIndex < 0
-                || newArgIndex >= bindings.Length)
-            {
-                return null;
-            }
-
-            argumentPermutation[argIndex]
-                = newArgIndex;
-        }
-
-        return IsPermutation(
-            argumentPermutation)
-            ? argumentPermutation
-            : null;
-    }
-
-    private static bool IsPermutation(
-        int[] candidate)
-    {
-        var seen
-            = new bool[candidate.Length];
-
-        foreach (int value in candidate)
-        {
-            if (value < 0
-                || value >= candidate.Length
-                || seen[value])
-            {
-                return false;
-            }
-
-            seen[value]
-                = true;
-        }
-
-        return true;
     }
 
     /// <summary>
@@ -1227,85 +1046,35 @@ internal sealed class CallSiteAndDeclarationRewriter
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         ArgumentBinding[] bindings,
         IMethodSymbol callee,
-        int indexShift,
         int[] permutation)
     {
-        // Arguments feeding the trailing params array cannot be named individually and
-        // never move (params is pinned); keep them positional at the tail in order.
+        var slots
+            = ArgumentSlots
+                .Named(
+                    bindings,
+                    callee,
+                    permutation);
+
         var paramsBoundary
-            = bindings
-                .Length;
+            = ArgumentSlots
+                .ParamsBoundary(
+                    bindings,
+                    callee);
 
-        if (callee.Parameters.Length > 0
-            && callee
-                .Parameters[^1]
-                .IsParams)
-        {
-            var paramsParameterIndex
-                = callee.Parameters.Length - 1;
-
-            while (paramsBoundary > 0
-                && bindings[paramsBoundary - 1].ParameterIndex - indexShift
-                    >= paramsParameterIndex)
-            {
-                paramsBoundary--;
-            }
-        }
-
-        List<(ArgumentBinding Binding, int NewParameterIndex)> reorderable
-            = new(
-                paramsBoundary);
+        var rebuilt
+            = new ArgumentSyntax[arguments.Count];
 
         for (
             int argIndex = 0;
-            argIndex < paramsBoundary;
-            argIndex++)
-        {
-            var parameterIndex
-                = bindings[argIndex]
-                    .ParameterIndex;
-
-            var newParameterIndex
-                = parameterIndex < permutation.Length
-                    ? permutation[parameterIndex]
-                    : parameterIndex;
-
-            reorderable
-                .Add(
-                    (
-                        bindings[argIndex],
-                        newParameterIndex));
-        }
-
-        reorderable
-            .Sort(
-                (left, right) =>
-                    left
-                        .NewParameterIndex
-                        .CompareTo(
-                            right.NewParameterIndex));
-
-        List<ArgumentSyntax> rebuilt
-            = new(
-                arguments.Count);
-
-        foreach ((ArgumentBinding binding, int _) in reorderable)
-        {
-            rebuilt
-                .Add(
-                    WithNameColon(
-                        binding.Argument,
-                        callee.Parameters[binding.ParameterIndex].Name));
-        }
-
-        for (
-            int argIndex = paramsBoundary;
             argIndex < arguments.Count;
             argIndex++)
         {
-            rebuilt
-                .Add(
-                    arguments[argIndex]);
+            rebuilt[slots[argIndex]]
+                = argIndex < paramsBoundary
+                    ? WithNameColon(
+                        bindings[argIndex].Argument,
+                        callee.Parameters[bindings[argIndex].ParameterIndex].Name)
+                    : arguments[argIndex];
         }
 
         return RebuildPreservingTrivia(
@@ -1407,9 +1176,4 @@ internal sealed class CallSiteAndDeclarationRewriter
             .SeparatedList<T>(
                 rebuilt);
     }
-
-    // One written argument paired with the parameter index it binds to.
-    private readonly record struct ArgumentBinding(
-        ArgumentSyntax Argument,
-        int ParameterIndex);
 }

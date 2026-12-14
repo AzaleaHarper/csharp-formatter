@@ -13,9 +13,9 @@ public sealed class Mapper
         Options options
             = new()
             {
-                Short = configuration.Short,
                 SomeVeryLongPropertyNameForTheOption
                     = configuration.SomeVeryLongSettingName,
+                Short = configuration.Short,
             };
 
         var shape
