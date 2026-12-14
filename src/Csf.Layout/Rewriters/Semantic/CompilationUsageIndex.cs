@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Rewriters.Semantic;
@@ -41,6 +42,19 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// absence of any reaching reference; <see cref="IsLive"/> is biased to KEEP.
 /// </para>
 /// <para>
+/// NAMED BY A STRING. A member reached by reflection is used by its NAME, which no symbol
+/// reference shows: <c>typeof(T).GetMethod("Secret", …)</c>,
+/// <c>[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Secret")]</c>, xunit's
+/// <c>[MemberData("Cases")]</c>. So the walk also collects the value of every string literal in
+/// every tree (an interpolated string with no holes counts by its text, an attribute argument is
+/// a literal like any other), and a removal-candidate private method whose name equals one is
+/// ANCHORED: it stays live, and so does everything it reaches. <see cref="IsNamedByAString"/>
+/// answers the same question for a field. A string that only resembles a name (another case, a
+/// longer text, an interpolated string with a hole) keeps nothing. In a workspace the strings of
+/// every compilation of the run count too (<c>stringValuesOfTheRun</c>): a test project's
+/// <c>GetMethod("Secret")</c> reaches the product's private <c>Secret</c>.
+/// </para>
+/// <para>
 /// MEMOIZED per <see cref="Compilation"/> (immutable, so the result is stable) via a
 /// <see cref="ConditionalWeakTable{TKey,TValue}"/> — the reference walk is the expensive part
 /// and is shared across every file of the project. The table holds a weak key, so a compilation
@@ -57,37 +71,102 @@ internal sealed class CompilationUsageIndex
             Cache
                 = new();
 
+    // The indexes computed with the strings of a run's other compilations, one per compilation;
+    // each remembers the set it was computed with, so another run's set computes afresh.
+    private static readonly ConditionalWeakTable<
+        Compilation,
+        CompilationUsageIndex>
+            CacheWithTheRun
+                = new();
+
     // The transitive closure of the anchors over the encloser → referenced edges: every private
     // method reachable from a live reference. A candidate private method ABSENT from this set is
     // dead. Keyed on the method's OriginalDefinition (a constructed/reduced reference is unwrapped
     // to it before lookup).
     private readonly HashSet<IMethodSymbol> _liveMethods;
 
+    // The value of every string literal in the compilation, computed once with the walk: a
+    // private member a string names may be reached by reflection.
+    private readonly HashSet<string> _stringValues;
+
+    // The values of the string literals of every compilation of the run (a test project's
+    // `GetMethod("Secret")` names the product's private Secret), or null when the caller has none.
+    private readonly IReadOnlySet<string>? _stringValuesOfTheRun;
+
     private CompilationUsageIndex(
-        HashSet<IMethodSymbol> liveMethods)
-        => _liveMethods = liveMethods;
+        HashSet<IMethodSymbol> liveMethods,
+        HashSet<string> stringValues,
+        IReadOnlySet<string>? stringValuesOfTheRun)
+    {
+        _liveMethods
+            = liveMethods;
+
+        _stringValues
+            = stringValues;
+
+        _stringValuesOfTheRun
+            = stringValuesOfTheRun;
+    }
 
     /// <summary>
     /// The memoized reachability for <paramref name="compilation"/>. Computed once (one walk over
     /// every tree) and reused for every file of the project; the same instance is returned for the
-    /// same compilation.
+    /// same compilation. <paramref name="stringValuesOfTheRun"/>, the string values of every
+    /// compilation of the run, also keep what they name.
     /// </summary>
     public static CompilationUsageIndex ForCompilation(
-        Compilation compilation)
+        Compilation compilation,
+        IReadOnlySet<string>? stringValuesOfTheRun = null)
     {
         ArgumentNullException
             .ThrowIfNull(
                 compilation);
 
-        return Cache
-            .GetValue(
+        if (stringValuesOfTheRun is null)
+        {
+            return Cache
+                .GetValue(
+                    compilation,
+                    computedCompilation =>
+                        Compute(
+                            computedCompilation,
+                            stringValuesOfTheRun: null));
+        }
+
+        if (CacheWithTheRun
+                .TryGetValue(
+                    compilation,
+                    out var compilationUsageIndex)
+            && ReferenceEquals(
+                compilationUsageIndex._stringValuesOfTheRun,
+                stringValuesOfTheRun))
+        {
+            return compilationUsageIndex;
+        }
+
+        var computedIndex
+            = Compute(
                 compilation,
-                Compute);
+                stringValuesOfTheRun);
+
+        CacheWithTheRun
+            .AddOrUpdate(
+                compilation,
+                computedIndex);
+
+        return computedIndex;
     }
 
     private static CompilationUsageIndex Compute(
-        Compilation compilation)
+        Compilation compilation,
+        IReadOnlySet<string>? stringValuesOfTheRun)
     {
+        // The strings first: a method in one tree may be named by a string in another.
+        var stringValues
+            = StringLiteralValues
+                .In(
+                    compilation.SyntaxTrees);
+
         ReachabilityGraph reachabilityGraph
             = new();
 
@@ -98,10 +177,19 @@ internal sealed class CompilationUsageIndex
                 compilation,
                 reachabilityGraph,
                 syntaxTree);
+
+            AnchorMethodsNamedByAString(
+                compilation,
+                reachabilityGraph,
+                stringValues,
+                stringValuesOfTheRun,
+                syntaxTree);
         }
 
         return new CompilationUsageIndex(
-            reachabilityGraph.LiveClosure());
+            reachabilityGraph.LiveClosure(),
+            stringValues,
+            stringValuesOfTheRun);
     }
 
     // One walk of a tree: every simple-name reference (identifier / generic name — covers calls,
@@ -288,6 +376,52 @@ internal sealed class CompilationUsageIndex
                 .IsProtectedByAttribute(
                     enclosingMethod);
 
+    // Anchors every removal-candidate private method of the tree whose name a string of the
+    // compilation holds: it may be called by reflection, so it and what it reaches stay live.
+    private static void AnchorMethodsNamedByAString(
+        Compilation compilation,
+        ReachabilityGraph reachabilityGraph,
+        HashSet<string> stringValues,
+        IReadOnlySet<string>? stringValuesOfTheRun,
+        SyntaxTree syntaxTree)
+    {
+        SemanticModel? semanticModel
+            = null;
+
+        foreach (var method in syntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<MethodDeclarationSyntax>())
+        {
+            if (!IsNamedIn(
+                method
+                    .Identifier
+                    .ValueText,
+                stringValues,
+                stringValuesOfTheRun))
+            {
+                continue;
+            }
+
+            semanticModel
+                ??= compilation
+                    .GetSemanticModel(
+                        syntaxTree);
+
+            if (semanticModel.GetDeclaredSymbol(method) is not { } methodSymbol
+                || !IsRemovalCandidateMethod(methodSymbol))
+            {
+                continue;
+            }
+
+            reachabilityGraph
+                .Record(
+                    null,
+                    DeclaredDefinitionOf(
+                        methodSymbol));
+        }
+    }
+
     // True when the symbol is a private method of a removable SHAPE — the same structural gate the
     // rewriter applies (private; not a ctor / partial-def / extern / operator / entry point). The
     // attribute and disabled-text guards are deliberately NOT applied here: an attributed private
@@ -350,4 +484,22 @@ internal sealed class CompilationUsageIndex
         return iMethodSymbol
             .OriginalDefinition;
     }
+
+    /// <summary>
+    /// <c>true</c> when a string literal of the compilation, or of the run's other compilations,
+    /// equals <paramref name="name"/>, so a member of that name may be reached by reflection and
+    /// is kept.
+    /// </summary>
+    public bool IsNamedByAString(
+        string name)
+        => IsNamedIn(name, _stringValues, _stringValuesOfTheRun);
+
+    private static bool IsNamedIn(
+        string name,
+        HashSet<string> stringValues,
+        IReadOnlySet<string>? stringValuesOfTheRun)
+        => stringValues
+            .Contains(
+                name)
+            || stringValuesOfTheRun?.Contains(name) == true;
 }
