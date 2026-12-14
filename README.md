@@ -289,8 +289,38 @@ What the hook commits:
 - Nothing is staged until every check has passed, so an aborted commit leaves
   the index as it was.
 
+When the hook stands aside:
+
+- A commit that concludes a merge, cherry-pick or revert, or that is made while
+  a rebase is stopped, leaves its files as they are. Git's own `--continue`
+  never runs a pre-commit hook, and formatting there would bury the merged or
+  replayed changes in csf's edits. Format the files you resolved before you
+  push.
+- `CSF_HOOK=check git commit` reports the staged files csf would format,
+  changes nothing, and commits them as staged, a partially staged file
+  included. `git commit --no-verify` skips the hook altogether.
+
 `scripts/test-hooks.sh` tests this hook and the work-repo hook
 (`scripts/id-pre-commit.sh`) end to end in sandbox repos; CI runs it.
+
+### Adopting csf in an existing repository
+
+Format the whole repository once, in a commit that holds nothing else, and
+list that commit in `.git-blame-ignore-revs` so `git blame` looks past it:
+
+```bash
+csf .
+git commit -am "style: format with csf"
+git rev-parse HEAD >> .git-blame-ignore-revs
+git add .git-blame-ignore-revs
+git commit -m "blame: look past the csf format commit"
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
+```
+
+GitHub's blame view reads `.git-blame-ignore-revs` at the repository root by
+itself. From then on the hook formats only what each commit changes, plus the
+callers of a method whose parameters it reorders, so later diffs hold your
+changes and little else.
 
 ## Continuous integration
 

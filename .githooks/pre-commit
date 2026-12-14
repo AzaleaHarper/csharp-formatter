@@ -18,11 +18,27 @@
 # - Nothing is staged until every check has passed, so an aborted commit leaves
 #   the index as it was.
 #
+# When it stands aside:
+# - A commit that concludes a merge, cherry-pick or revert, or that is made while
+#   a rebase is stopped, leaves its files as they are. Git's own --continue never
+#   runs this hook, and formatting there would bury the merged or replayed
+#   changes in csf's edits. Format the files you resolved before you push.
+# - CSF_HOOK=check reports the staged files csf would format, changes nothing,
+#   and lets the commit through, a partially staged file included.
+#   `git commit --no-verify` skips the hook altogether.
+#
 # Tested end to end by scripts/test-hooks.sh (CI: Build & Test).
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
+
+# CSF_HOOK=check reports instead of formatting; any other value is a typo, not a mode.
+mode="${CSF_HOOK:-format}"
+if [[ "$mode" != format && "$mode" != check ]]; then
+  echo "pre-commit: CSF_HOOK=$mode is not a mode: set CSF_HOOK=check to report without formatting, or leave it unset. Commit aborted." >&2
+  exit 1
+fi
 
 # Staged C# files, excluding the paths Part 1 of the self-format never touches.
 # NUL-separated, so a path with spaces or non-ASCII characters arrives intact;
@@ -41,6 +57,48 @@ if [[ ${#staged[@]} -eq 0 ]]; then
   exit 0
 fi
 
+# A commit that concludes a merge, cherry-pick or revert, or one made while a
+# rebase is stopped: git keeps that state in these files, a rebase in a folder.
+for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+  if [[ -e "$(git rev-parse --git-path "$state")" ]]; then
+    case "$state" in
+      MERGE_HEAD) what="concludes a merge" ;;
+      CHERRY_PICK_HEAD) what="concludes a cherry-pick" ;;
+      REVERT_HEAD) what="concludes a revert" ;;
+      *) what="is made while a rebase is stopped" ;;
+    esac
+    echo "pre-commit: this commit $what, so csf leaves its files as they are, as git's --continue would. Format the files you resolved before you push." >&2
+    exit 0
+  fi
+done
+
+# Build the formatter FRESH on every commit. The build is incremental — ~1-2s
+# when nothing changed, a real rebuild only when csf's own source changed — so
+# this is cheap. Building only "if the assembly is missing" (the old behaviour)
+# left a STALE Release csf in place after a rule change: staged files were then
+# formatted with the OLD rules and CI's Format Check failed while tests passed.
+csf_dll="src/Csf.Cli/bin/Release/net11.0/csf.dll"
+build_csf() {
+  if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
+    echo "pre-commit: failed to build the csf formatter — commit aborted" >&2
+    exit 1
+  fi
+}
+
+# CSF_HOOK=check: csf --check lists what it would change; the commit goes ahead
+# as staged whatever it finds.
+if [[ "$mode" == check ]]; then
+  build_csf
+  rc=0
+  dotnet "$csf_dll" --no-daemon --check "${staged[@]}" || rc=$?
+  case $rc in
+    0) ;;
+    1) echo "pre-commit: CSF_HOOK=check: csf would format the files listed above; committed as staged." >&2 ;;
+    *) echo "pre-commit: CSF_HOOK=check: csf could not check every file (exit $rc); committed as staged." >&2 ;;
+  esac
+  exit 0
+fi
+
 declare -A is_staged=()
 for path in "${staged[@]}"; do
   is_staged["$path"]=1
@@ -51,7 +109,7 @@ mapfile -d '' -t dirty_before < <(git diff --name-only -z)
 
 for path in "${dirty_before[@]}"; do
   if [[ -n "${is_staged[$path]:-}" ]]; then
-    echo "pre-commit: '$path' has unstaged changes as well as staged ones; csf formats the whole file, so they would be committed too. Stage the whole file or stash the rest, then commit again. Commit aborted." >&2
+    echo "pre-commit: '$path' has unstaged changes as well as staged ones; csf formats the whole file, so they would be committed too. Stage the whole file or stash the rest, then commit again, or commit it as staged with CSF_HOOK=check (csf reports, changes nothing). Commit aborted." >&2
     exit 1
   fi
 done
@@ -64,16 +122,7 @@ for path in "${dirty_before[@]}"; do
   fi
 done
 
-# Build the formatter FRESH on every commit. The build is incremental — ~1-2s
-# when nothing changed, a real rebuild only when csf's own source changed — so
-# this is cheap. Building only "if the assembly is missing" (the old behaviour)
-# left a STALE Release csf in place after a rule change: staged files were then
-# formatted with the OLD rules and CI's Format Check failed while tests passed.
-csf_dll="src/Csf.Cli/bin/Release/net11.0/csf.dll"
-if ! dotnet build src/Csf.Cli -c Release --nologo -v quiet >/dev/null; then
-  echo "pre-commit: failed to build the csf formatter — commit aborted" >&2
-  exit 1
-fi
+build_csf
 
 # Format in whole-set (workspace) mode so cross-file parameter-reorder call
 # sites stay consistent across the staged set. --no-daemon keeps the hook a
