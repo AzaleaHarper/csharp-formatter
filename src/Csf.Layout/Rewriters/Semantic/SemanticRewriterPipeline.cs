@@ -310,6 +310,14 @@ public sealed class SemanticRewriterPipeline
                         semanticModel),
                 Id: VarVsExplicitRuleId,
                 Scope: RuleScope.IntraFile),
+            new RuleFactory(
+                // Last: it reads the final arguments and values, after every rule that rewrites
+                // them (a cast dropped, a concatenation turned into an interpolation).
+                Create: semanticModel =>
+                    new AlphabetizeCallSiteRewriter(
+                        semanticModel),
+                Id: "alphabetize_call_sites",
+                Scope: RuleScope.IntraFile),
         ];
     }
 

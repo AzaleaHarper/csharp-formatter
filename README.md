@@ -224,6 +224,7 @@ csf_rule_invert_if = false
 
 | id | what it does | standard keys that also turn it off |
 |---|---|---|
+| `alphabetize_call_sites` | sorts named arguments, object and `with` initializer members and an attribute's named arguments by name, where that cannot change what the code runs | |
 | `compound_assignment` | `x = x + y` → `x += y` | `dotnet_style_prefer_compound_assignment = false`; IDE0054, IDE0074 |
 | `concat_to_interpolation` | `"a" + x + "b"` → `$"a{x}b"` | |
 | `explicit_access` | writes the implicit `private` / `internal` | `dotnet_style_require_accessibility_modifiers = never` or `omit_if_default` |

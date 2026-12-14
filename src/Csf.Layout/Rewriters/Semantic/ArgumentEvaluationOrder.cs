@@ -20,6 +20,11 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// object creation, an assignment, a property or indexer read (a getter is code), can see or
 /// change what another argument computes, so its order is kept.
 /// </summary>
+/// <remarks>
+/// The parameter reorder and the call-site sort (<see cref="AlphabetizeCallSiteRewriter"/>) both
+/// ask it, the sort also for the values of an object or <c>with</c> initializer, which run in
+/// the order they are written too.
+/// </remarks>
 internal static class ArgumentEvaluationOrder
 {
     /// <summary>
