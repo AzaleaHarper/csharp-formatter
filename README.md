@@ -279,6 +279,19 @@ build output, and generated code, and formats with `--no-daemon` so a commit
 never leaves a daemon lingering. CI runs the same check (`format-check` job) as
 a hard gate, so unformatted code fails the build.
 
+What the hook commits:
+
+- csf formats whole files, so a staged file that also has unstaged changes
+  aborts the commit: staging csf's result would commit those changes too.
+- A parameter reorder rewrites the method's callers, which may lie outside the
+  staged set. A caller with no changes of yours is committed with the change; a
+  caller with changes of yours aborts the commit.
+- Nothing is staged until every check has passed, so an aborted commit leaves
+  the index as it was.
+
+`scripts/test-hooks.sh` tests this hook and the work-repo hook
+(`scripts/id-pre-commit.sh`) end to end in sandbox repos; CI runs it.
+
 ## Continuous integration
 
 To make CI fail when any tracked C# file is not formatted, run `csf` in check

@@ -19,7 +19,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// equivalent. This rewriter therefore consults the <see cref="SemanticModel"/>:
 /// it proceeds only when the resolved symbol is a
 /// <see cref="MethodKind.BuiltinOperator"/> (or unresolved — the BCL reference
-/// types resolve to no symbol when no user operator applies).
+/// types resolve to no symbol when no user operator applies), and only when csf saw
+/// every type the operator lookup searches: the operand is not <c>dynamic</c> (bound at
+/// run time), and its type, its base classes and a type parameter's constraints all
+/// resolve, none of them a partial type of a one-file compilation.
 /// </para>
 /// <para>
 /// Either operand may be the <c>null</c> literal: both <c>x == null</c> and
@@ -249,18 +252,89 @@ public sealed class NullCheckToPatternRewriter
                     binaryExpression)
                 .Symbol;
 
-        // No symbol: reference-equality on a type with no user-defined operator —
-        // the built-in comparison, which `is null` matches exactly.
-        if (iSymbol is null)
+        // A user-defined operator: `x == null` calls it, and `x is null` would not.
+        if (iSymbol is not (null
+            or IMethodSymbol
+            {
+                MethodKind: MethodKind.BuiltinOperator
+            }))
         {
-            return true;
+            return false;
         }
 
-        return iSymbol is IMethodSymbol
-        {
-            MethodKind: MethodKind.BuiltinOperator
-        };
+        // No symbol, or the built-in comparison, which `is null` matches exactly: the compiler
+        // binds that only when no type its lookup searches declares `==`, so csf must have seen
+        // every one of them.
+        return SeesEveryEqualityOperatorOf(
+            _model
+                .GetTypeInfo(
+                    IsNullLiteral(
+                        binaryExpression.Left)
+                        ? binaryExpression
+                            .Right
+                        : binaryExpression
+                            .Left)
+                .Type);
     }
+
+    // True when the lookup for a user-defined `==` on the operand's type searches only types
+    // csf sees whole. Not for a dynamic operand, which binds at run time against the runtime
+    // type; nor when the type, a base class or, for a type parameter, a constraint does not
+    // resolve (it is declared in a file the compilation does not hold) or is a partial type of
+    // a one-file compilation (another part may declare the operator).
+    private bool SeesEveryEqualityOperatorOf(
+        ITypeSymbol? type)
+    {
+        if (type is null
+            or
+            {
+                TypeKind: TypeKind.Dynamic
+            })
+        {
+            return false;
+        }
+
+        if (type is ITypeParameterSymbol typeParameter)
+        {
+            return typeParameter
+                .ConstraintTypes
+                .All(
+                    SeesEveryEqualityOperatorOf);
+        }
+
+        for (
+            ITypeSymbol? current = type;
+            current is not null;
+            current = current.BaseType)
+        {
+            if (current.TypeKind == TypeKind.Error
+                || IsPartialTypeOfAOneFileCompilation(current))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsPartialTypeOfAOneFileCompilation(
+        ITypeSymbol type)
+        => !_model
+            .Compilation
+            .SyntaxTrees
+            .Skip(
+                1)
+            .Any()
+            && type
+                .DeclaringSyntaxReferences
+                .Any(
+                    reference =>
+                        reference
+                            .GetSyntax() is TypeDeclarationSyntax declaration
+                        && declaration
+                            .Modifiers
+                            .Any(
+                                SyntaxKind.PartialKeyword));
 
     private static IsPatternExpressionSyntax BuildNullPattern(
         BinaryExpressionSyntax binaryExpression)
