@@ -32,8 +32,7 @@ public sealed class Notifications
     public void Apply(
         (
             ShipmentEventType EventTypeOfTheShipment,
-            NotificationKind Notification)
-                mapping)
+            NotificationKind Notification) mapping)
     {
         (
             ShipmentEventType EventTypeOfTheShipment,

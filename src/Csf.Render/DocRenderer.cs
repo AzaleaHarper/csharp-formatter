@@ -712,6 +712,16 @@ public sealed class DocRenderer
             return;
         }
 
+        if (docBreakBeforeTail.TailStays)
+        {
+            WalkTailBesideHead(
+                docBreakBeforeTail,
+                isFlat,
+                renderState);
+
+            return;
+        }
+
         var tailColumn
             = IndentStringFor(
                 renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
@@ -805,6 +815,48 @@ public sealed class DocRenderer
                 ref pendingSpaces,
                 renderState),
         };
+    }
+
+    /// <summary>
+    /// The head, its groups seeing the line end after it, then a space and the tail on the
+    /// head's last line: a <see cref="DocBreakBeforeTail.TailStays"/> tail never moves, and
+    /// the head breaks only where it is too long by itself.
+    /// </summary>
+    private void WalkTailBesideHead(
+        DocBreakBeforeTail docBreakBeforeTail,
+        bool isFlat,
+        RenderState renderState)
+    {
+        renderState
+            .Rest
+            .Add(
+                new RestFrame(
+                    isFlat: false,
+                    items: [
+                        new DocLine(
+                            LineMode.Hard),
+                    ]));
+
+        Walk(
+            docBreakBeforeTail.Head,
+            isFlat,
+            renderState);
+
+        renderState
+            .Rest
+            .RemoveAt(
+                renderState.Rest.Count - 1);
+
+        Walk(
+            new DocConcat(
+                [
+                    new DocText(
+                        " "),
+                    docBreakBeforeTail
+                        .Tail,
+                ]),
+            isFlat,
+            renderState);
     }
 
     /// <summary>
@@ -1059,7 +1111,9 @@ public sealed class DocRenderer
                     return headMeasure;
                 }
 
-                if (!isFlat)
+                if (!isFlat
+                    && !docBreakBeforeTail
+                        .TailStays)
                 {
                     return RestMeasure.LineEnds;
                 }
