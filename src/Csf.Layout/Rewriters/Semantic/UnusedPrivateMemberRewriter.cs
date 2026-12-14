@@ -51,8 +51,10 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <item>Conservative attribute guard — keep a field bearing any known
 /// reflection/serialization/DI/test attribute, any UNKNOWN/custom attribute, or whose
 /// containing type carries a type-level serialization marker.</item>
-/// <item>Disabled-<c>#if</c> guard — reuse <see cref="DisabledTextGuard"/>: a field whose
-/// name appears as a whole word in inactive <c>#if</c> text is kept.</item>
+/// <item>Disabled-<c>#if</c> guard — a member whose name appears as a whole word in the
+/// inactive <c>#if</c> text of any file of the compilation
+/// (<see cref="CompilationUsageIndex.IsNamedInDisabledText"/>) is kept, a method with everything
+/// it calls.</item>
 /// <item>Named-by-a-string guard — a member whose name equals the value of a string literal
 /// anywhere in the compilation, or in any compilation of the run when the workspace provides
 /// their strings (<see cref="CompilationUsageIndex.IsNamedByAString"/>), may be
@@ -143,9 +145,6 @@ internal sealed class UnusedPrivateMemberRewriter
     // dead A→B cluster lands here together, so the single traversal removes it in one pass.
     private HashSet<TextSpan> _deadMethodNameSpans
         = [];
-
-    private DisabledTextGuard _disabledTextGuard
-        = DisabledTextGuard.None;
 
     // False when the workspace pre-pass (ProjectDeadCandidateAnalysis) proved this file holds NO
     // removal candidate — Visit then short-circuits BEFORE the whole-compilation reachability /
@@ -383,11 +382,6 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             return compilationUnit;
         }
-
-        _disabledTextGuard
-            = DisabledTextGuard
-                .ForNode(
-                    compilationUnit);
 
         CollectRemovableCs0414Fields(
             compilationUnit,
@@ -967,8 +961,10 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        return !_disabledTextGuard
-            .MightReference(
+        // Inactive #if text of any file of the compilation that names it may use it; the usage
+        // index anchors such a method, so what it calls stays too, and a field is kept here.
+        return !UsageIndex()
+            .IsNamedInDisabledText(
                 identifierText);
     }
 

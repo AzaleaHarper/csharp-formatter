@@ -55,6 +55,14 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <c>GetMethod("Secret")</c> reaches the product's private <c>Secret</c>.
 /// </para>
 /// <para>
+/// NAMED IN DISABLED TEXT. csf compiles one preprocessor configuration, so a call in an
+/// inactive <c>#if</c> branch is text, not a reference. A removal-candidate private method
+/// whose name is a whole word of the disabled text of ANY tree of the compilation (another
+/// file of a partial type included) is ANCHORED as one named by a string is: the rewriter keeps
+/// it, and what it calls must stay too, or the kept method no longer compiles (CS0103).
+/// <see cref="IsNamedInDisabledText"/> answers the same question for a field.
+/// </para>
+/// <para>
 /// MEMOIZED per <see cref="Compilation"/> (immutable, so the result is stable) via a
 /// <see cref="ConditionalWeakTable{TKey,TValue}"/> — the reference walk is the expensive part
 /// and is shared across every file of the project. The table holds a weak key, so a compilation
@@ -79,6 +87,10 @@ internal sealed class CompilationUsageIndex
             CacheWithTheRun
                 = new();
 
+    // The inactive-#if text of every tree of the compilation: a private member it names may be
+    // used by a configuration csf does not compile.
+    private readonly DisabledTextGuard _disabledText;
+
     // The transitive closure of the anchors over the encloser → referenced edges: every private
     // method reachable from a live reference. A candidate private method ABSENT from this set is
     // dead. Keyed on the method's OriginalDefinition (a constructed/reduced reference is unwrapped
@@ -94,12 +106,16 @@ internal sealed class CompilationUsageIndex
     private readonly IReadOnlySet<string>? _stringValuesOfTheRun;
 
     private CompilationUsageIndex(
+        DisabledTextGuard disabledText,
         HashSet<IMethodSymbol> liveMethods,
         HashSet<string> stringValues,
         IReadOnlySet<string>? stringValuesOfTheRun)
     {
         _liveMethods
             = liveMethods;
+
+        _disabledText
+            = disabledText;
 
         _stringValues
             = stringValues;
@@ -167,6 +183,12 @@ internal sealed class CompilationUsageIndex
                 .In(
                     compilation.SyntaxTrees);
 
+        // And the disabled text, for the same reason: a partial type's other file may call.
+        var disabledText
+            = DisabledTextGuard
+                .ForTrees(
+                    compilation.SyntaxTrees);
+
         ReachabilityGraph reachabilityGraph
             = new();
 
@@ -178,15 +200,22 @@ internal sealed class CompilationUsageIndex
                 reachabilityGraph,
                 syntaxTree);
 
-            AnchorMethodsNamedByAString(
+            AnchorMethodsNamedOutsideTheCode(
                 compilation,
+                name =>
+                    IsNamedIn(
+                        name,
+                        stringValues,
+                        stringValuesOfTheRun)
+                    || disabledText
+                        .MightReference(
+                            name),
                 reachabilityGraph,
-                stringValues,
-                stringValuesOfTheRun,
                 syntaxTree);
         }
 
         return new CompilationUsageIndex(
+            disabledText,
             reachabilityGraph.LiveClosure(),
             stringValues,
             stringValuesOfTheRun);
@@ -376,13 +405,13 @@ internal sealed class CompilationUsageIndex
                 .IsProtectedByAttribute(
                     enclosingMethod);
 
-    // Anchors every removal-candidate private method of the tree whose name a string of the
-    // compilation holds: it may be called by reflection, so it and what it reaches stay live.
-    private static void AnchorMethodsNamedByAString(
+    // Anchors every removal-candidate private method of the tree whose name isNamed accepts: a
+    // string of the compilation or the run holds it (reflection may call it), or the disabled
+    // text does (a configuration csf does not compile may). It and what it reaches stay live.
+    private static void AnchorMethodsNamedOutsideTheCode(
         Compilation compilation,
+        Func<string, bool> isNamed,
         ReachabilityGraph reachabilityGraph,
-        HashSet<string> stringValues,
-        IReadOnlySet<string>? stringValuesOfTheRun,
         SyntaxTree syntaxTree)
     {
         SemanticModel? semanticModel
@@ -393,12 +422,10 @@ internal sealed class CompilationUsageIndex
                 .DescendantNodes()
                 .OfType<MethodDeclarationSyntax>())
         {
-            if (!IsNamedIn(
+            if (!isNamed(
                 method
                     .Identifier
-                    .ValueText,
-                stringValues,
-                stringValuesOfTheRun))
+                    .ValueText))
             {
                 continue;
             }
@@ -502,4 +529,15 @@ internal sealed class CompilationUsageIndex
             .Contains(
                 name)
             || stringValuesOfTheRun?.Contains(name) == true;
+
+    /// <summary>
+    /// <c>true</c> when <paramref name="name"/> is a whole word of the inactive-<c>#if</c> text of
+    /// any tree of the compilation, so a member of that name may be used by a configuration csf
+    /// does not compile and is kept.
+    /// </summary>
+    public bool IsNamedInDisabledText(
+        string name)
+        => _disabledText
+            .MightReference(
+                name);
 }
