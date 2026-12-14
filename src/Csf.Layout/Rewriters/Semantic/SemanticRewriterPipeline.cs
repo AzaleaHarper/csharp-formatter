@@ -103,6 +103,7 @@ public sealed class SemanticRewriterPipeline
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool projectHasApproximateTfmReferences = false,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null,
         bool workspaceIsFullySound = false)
     {
         // Raw string literals are a C# 11 feature; converting to them under an
@@ -285,7 +286,8 @@ public sealed class SemanticRewriterPipeline
                             extraTfmModels,
                             semanticModel),
                         workspaceIsFullySound,
-                        fileHasDeadMemberCandidates),
+                        fileHasDeadMemberCandidates,
+                        stringValuesOfTheRun),
                 Id: "unused_private_member",
                 Scope: RuleScope.CrossFile),
             new RuleFactory(
@@ -355,6 +357,7 @@ public sealed class SemanticRewriterPipeline
         bool notPatternAllowed = true,
         bool projectHasApproximateTfmReferences = false,
         bool rawStringLiteralsAllowed = true,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null,
         bool switchExpressionAllowed = true,
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true,
@@ -379,6 +382,7 @@ public sealed class SemanticRewriterPipeline
                 extraTfmModels: extraTfmModels,
                 fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                 projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                stringValuesOfTheRun: stringValuesOfTheRun,
                 workspaceIsFullySound: workspaceIsFullySound)
                 .Where(
                     ruleFactory =>
