@@ -51,6 +51,21 @@ public sealed class NullCheckToPatternRewriterTests
     }
 
     [Fact]
+    public void Leaves_A_Comparison_On_A_Type_Parameter_Whose_Constraint_Does_Not_Resolve_Alone()
+    {
+        // `t == null` on a T constrained to a class looks for `==` in that class: Resource is
+        // declared elsewhere, and its operator would be called.
+        Assert
+            .Contains(
+                "t == null",
+                Rewrite(
+                    "class C { bool F<T>(T t) where T : Resource { return t == null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
+    }
+
+    [Fact]
     public void Leaves_A_Comparison_Whose_Operand_Type_Derives_From_A_Type_That_Does_Not_Resolve_Alone()
     {
         // Lookup for `==` includes the base classes, and Resource is declared elsewhere.
@@ -141,6 +156,19 @@ public sealed class NullCheckToPatternRewriterTests
                 "p is null",
                 Rewrite(
                     "class Plain { } class C { bool F(Plain p) { return p == null; } }"),
+                System
+                    .StringComparison
+                    .Ordinal);
+    }
+
+    [Fact]
+    public void Rewrites_A_Comparison_On_A_Type_Parameter_Constrained_To_A_Resolved_Class_Without_An_Operator()
+    {
+        Assert
+            .Contains(
+                "t is null",
+                Rewrite(
+                    "class Plain { } class C { bool F<T>(T t) where T : Plain { return t == null; } }"),
                 System
                     .StringComparison
                     .Ordinal);
