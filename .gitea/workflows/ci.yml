@@ -69,6 +69,12 @@ jobs:
           dotnet test Csf.sln --no-build --configuration Release --verbosity normal
           --filter "FullyQualifiedName!~PtyTests"
 
+      # Both pre-commit hooks end to end, in sandbox repos: a reordered method's
+      # caller is committed with it, a partially staged file or a dirty caller
+      # aborts with the index untouched, renamed and non-ASCII files are formatted.
+      - name: Hook tests
+        run: bash scripts/test-hooks.sh src/Csf.Cli/bin/Release/net11.0
+
   format-check:
     name: Format Check
     # Hard merge gate: the repo is formatted by its own formatter (csf), and

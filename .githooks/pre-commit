@@ -3,30 +3,66 @@
 #
 # Activate once per clone:  git config core.hooksPath .githooks
 #
-# Behaviour: collects staged .cs files (added/copied/modified), drops the
-# paths that the repo never self-formats (test fixtures, benchmark inputs,
-# build output, generated code), formats the rest in place, and re-stages
-# them. Fast and silent on success; only speaks up on failure.
+# Behaviour: collects staged .cs files (added, copied, modified, renamed), drops
+# the paths that the repo never self-formats (test fixtures, benchmark inputs,
+# build output, generated code), formats them, and stages the result. Fast and
+# silent on success; only speaks up on failure.
+#
+# What it stages, and when it refuses:
+# - csf formats whole files, so a staged file that also has unstaged changes
+#   aborts the commit: staging csf's result would commit those changes too.
+# - A parameter reorder rewrites the method's callers, which may lie outside
+#   the staged set. A caller that had no changes of yours is staged with the
+#   commit, so the commit stays consistent. A caller that has changes of yours
+#   aborts the commit: those changes are yours to stage or keep.
+# - Nothing is staged until every check has passed, so an aborted commit leaves
+#   the index as it was.
+#
+# Tested end to end by scripts/test-hooks.sh (CI: Build & Test).
 set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 # Staged C# files, excluding the paths Part 1 of the self-format never touches.
-mapfile -t staged < <(
-  git diff --cached --name-only --diff-filter=ACM -- '*.cs' \
-    | grep -vE '(^|/)(bin|obj)/' \
-    | grep -vE '^test/Csf\.GoldenTests/Cases/' \
-    | grep -vE '^benchmarks/Csf\.Benchmarks/Inputs/' \
-    | grep -vE '\.(g|designer)\.cs$' \
-    | grep -vE '\.AssemblyInfo\.cs$' \
-    | grep -vE '(^|/)GlobalUsings\.g\.cs$' \
-    || true
-)
+# NUL-separated, so a path with spaces or non-ASCII characters arrives intact;
+# a rename lists its new path.
+staged=()
+while IFS= read -r -d '' path; do
+  case "$path" in
+    bin/* | */bin/* | obj/* | */obj/*) continue ;;
+    test/Csf.GoldenTests/Cases/* | benchmarks/Csf.Benchmarks/Inputs/*) continue ;;
+    *.g.cs | *.designer.cs | *.AssemblyInfo.cs) continue ;;
+  esac
+  staged+=("$path")
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
 
 if [[ ${#staged[@]} -eq 0 ]]; then
   exit 0
 fi
+
+declare -A is_staged=()
+for path in "${staged[@]}"; do
+  is_staged["$path"]=1
+done
+
+# Files with unstaged changes before csf runs.
+mapfile -d '' -t dirty_before < <(git diff --name-only -z)
+
+for path in "${dirty_before[@]}"; do
+  if [[ -n "${is_staged[$path]:-}" ]]; then
+    echo "pre-commit: '$path' has unstaged changes as well as staged ones; csf formats the whole file, so they would be committed too. Stage the whole file or stash the rest, then commit again. Commit aborted." >&2
+    exit 1
+  fi
+done
+
+# Content of the files you have changed, to tell csf's edits from yours.
+declare -A dirty_hash=()
+for path in "${dirty_before[@]}"; do
+  if [[ -f "$path" ]]; then
+    dirty_hash["$path"]="$(git hash-object -- "$path")"
+  fi
+done
 
 # Build the formatter FRESH on every commit. The build is incremental — ~1-2s
 # when nothing changed, a real rebuild only when csf's own source changed — so
@@ -47,6 +83,24 @@ if ! dotnet "$csf_dll" --no-daemon "${staged[@]}" >/dev/null; then
   exit 1
 fi
 
-# Re-stage whatever the formatter rewrote.
-git add -- "${staged[@]}"
+# Everything csf changed: the staged files, plus callers it rewrote elsewhere.
+to_stage=("${staged[@]}")
+mapfile -d '' -t dirty_after < <(git diff --name-only -z)
+for path in "${dirty_after[@]}"; do
+  if [[ -n "${is_staged[$path]:-}" ]]; then
+    continue
+  fi
+  if [[ -n "${dirty_hash[$path]:-}" ]]; then
+    if [[ "$(git hash-object -- "$path")" != "${dirty_hash[$path]}" ]]; then
+      echo "pre-commit: csf also rewrote '$path' (it calls a method whose parameters it reordered), and that file has unstaged changes of yours. Stage it as well, or commit it first, then commit again. Nothing was staged; commit aborted." >&2
+      exit 1
+    fi
+    continue
+  fi
+  if [[ -f "$path" ]]; then
+    to_stage+=("$path")
+  fi
+done
+
+git add -- "${to_stage[@]}"
 exit 0
