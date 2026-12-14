@@ -590,16 +590,17 @@ public sealed class RedundantNullForgivingRewriter
 
     // A model for <paramref name="tree"/> in <paramref name="model"/>'s compilation, with the
     // model's own syntax tree for the file swapped out for it (keeping every other tree +
-    // reference the TFM compilation carries).
+    // reference the TFM compilation carries). A TFM whose compilation reads at another C# version
+    // binds the tree's text parsed again at that version (CompilationVersion): the same text, so
+    // the warning fingerprints' spans compare, and that version's reading of it, so a C# 13 TFM
+    // reads `field` in an accessor as the class's member, as its build does.
     private static SemanticModel BindingOf(
         SemanticModel model,
         SyntaxTree tree)
-        => ((CSharpCompilation)model
-            .Compilation)
-            .ReplaceSyntaxTree(
+        => CompilationVersion
+            .ModelFor(
+                model.Compilation,
                 model.SyntaxTree,
-                tree)
-            .GetSemanticModel(
                 tree);
 
     private static bool IsNullableWarning(
