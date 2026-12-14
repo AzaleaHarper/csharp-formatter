@@ -6,8 +6,10 @@
 # edits with:  cp scripts/id-pre-commit.sh <id>/.git/hooks/pre-commit
 #
 # Design notes:
-# - Daemon ON (no --no-daemon): id is large; only a warm workspace keeps the
-#   hook fast. The first commit after boot/rebuild pays the cold load.
+# - Daemon ON (no --no-daemon): the run goes to the background server, whose
+#   warm process starts it sooner than a fresh csf would. Each run still loads
+#   its own workspace (letting runs reuse the server's workspace sessions is a
+#   later step); the first commit after a boot or a rebuild starts the server.
 # - Partial staging (git add -p) is ABORTED, not silently absorbed: csf
 #   formats the working-tree file, so re-staging would sweep your unstaged
 #   hunks into the commit.
