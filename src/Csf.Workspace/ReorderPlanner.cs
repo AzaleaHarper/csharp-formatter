@@ -1536,6 +1536,22 @@ internal sealed class ReorderPlanner
                 tree);
         }
 
+        // A reference that binds to nothing blocks by name (#307), as does a `typeof` that
+        // binds to nothing: it records the keys of every candidate it could reach, and
+        // WholeSetReorderPlanBuilder drops a recorded family only where another compilation
+        // owns it. A family this compilation owns drops here, or its declaration is reordered
+        // next to a call in its own project that passes the old order once it binds.
+        foreach (ISymbol member in _candidates
+                .Keys)
+        {
+            if (_unrewritableReferenceFamilyKeys.Contains(FamilyKey.Of(member)))
+            {
+                _blocked
+                    .Add(
+                        _familyRootOf[member]);
+            }
+        }
+
         // Drop every candidate whose signature family had any member blocked —
         // the family reorders atomically or not at all.
         var blockedMembers
