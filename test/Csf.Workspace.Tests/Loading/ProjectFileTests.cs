@@ -1,11 +1,145 @@
 ﻿using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
 
 public sealed class ProjectFileTests
 {
+    [Fact]
+    public void A_LangVersion_From_An_Ancestor_Directory_Build_Props_Counts()
+    {
+        // MSBuild imports a Directory.Build.props into every project below it, so its LangVersion
+        // is the project's own: here C# 9 on net6.0, whose default is C# 10. A file-scoped
+        // namespace (C# 10) fails that build with CS8773.
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            directoryInfo.FullName,
+                            "Directory.Build.props"),
+                    """
+                <Project>
+                  <PropertyGroup><LangVersion>9</LangVersion></PropertyGroup>
+                </Project>
+                """);
+
+            var projectDirectory
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                directoryInfo.FullName,
+                                "App"));
+
+            var projectPath
+                = Path
+                    .Combine(
+                        projectDirectory.FullName,
+                        "App.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net6.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            var projectFile
+                = ProjectFile
+                    .Parse(
+                        projectPath);
+
+            Assert
+                .False(
+                    projectFile
+                        .EffectiveCSharpVersion
+                        .Allows(
+                            LanguageFeature.FileScopedNamespaces));
+
+            Assert
+                .Equal(
+                    LanguageVersion.CSharp9,
+                    projectFile
+                        .LanguageVersionFor(
+                            new TargetFramework(
+                                "net6.0")));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Theory]
+    // A LangVersion newer than this Roslyn knows comes from a newer SDK, which compiles at least
+    // as new: it reads at the newest version Roslyn has. A value nothing can read leaves the
+    // framework's default.
+    [InlineData(
+        "99",
+        true)]
+    [InlineData(
+        "bogus",
+        false)]
+    public void A_LangVersion_Roslyn_Cannot_Read_Is_Read_Conservatively(
+        string langVersion,
+        bool expectNewest)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                    <LangVersion>{langVersion}</LangVersion>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            Assert
+                .Equal(
+                    expectNewest
+                        ? LanguageVersion
+                            .Latest
+                            .MapSpecifiedToEffectiveVersion()
+                        : LanguageVersion.CSharp13,
+                    ProjectFile
+                        .Parse(
+                            projectPath)
+                        .LanguageVersionFor(
+                            new TargetFramework(
+                                "net9.0")));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(
         "<TargetFramework>net9.0</TargetFramework>",
@@ -37,11 +171,11 @@ public sealed class ProjectFileTests
     [InlineData(
         "<TargetFramework>net9.0</TargetFramework><LangVersion>7.3</LangVersion>",
         false)]
-    // <LangVersion>default</LangVersion> is the TFM's default version, NOT "latest":
-    // netstandard2.0 stays C# 7.3, net9.0 is C# 10+.
+    // <LangVersion>default</LangVersion> is the newest major version the compiler supports, not
+    // the framework's default: a netstandard2.0 project with it builds a file-scoped namespace.
     [InlineData(
         """<TargetFramework>netstandard2.0</TargetFramework><LangVersion>default</LangVersion>""",
-        false)]
+        true)]
     [InlineData(
         "<TargetFramework>net9.0</TargetFramework><LangVersion>default</LangVersion>",
         true)]
@@ -154,6 +288,130 @@ public sealed class ProjectFileTests
                     recursive: true);
         }
     }
+
+    [Theory]
+    // The switch expression is C# 8: the SDK's default for netcoreapp3.x and netstandard2.1 (8.0),
+    // not for netcoreapp2.x, netstandard2.0 or net4x (7.3).
+    [InlineData(
+        "<TargetFramework>netcoreapp3.1</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>netstandard2.1</TargetFramework>",
+        true)]
+    [InlineData(
+        "<TargetFramework>netcoreapp2.1</TargetFramework>",
+        false)]
+    [InlineData(
+        "<TargetFramework>netstandard2.0</TargetFramework>",
+        false)]
+    [InlineData(
+        "<TargetFramework>net48</TargetFramework>",
+        false)]
+    public void AllowsSwitchExpressions_Follows_The_Sdk_Default_Of_Each_Framework(
+        string propertyGroupBody,
+        bool expected)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert
+                .Equal(
+                    expected,
+                    ProjectFile
+                        .Parse(
+                            projectPath)
+                        .EffectiveCSharpVersion
+                        .Allows(
+                            LanguageFeature.SwitchExpression));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void An_Evaluated_Multi_Target_Project_Is_Held_To_Its_Oldest_Targets_Version()
+    {
+        // MSBuild evaluates each target framework on its own and fills in the framework's default
+        // LangVersion where the project sets none: 7.3 for netstandard2.0, 15.0 for net11.0. Every
+        // file compiles under both, so a file-scoped namespace (C# 10) fails the netstandard2.0
+        // build with CS8370.
+        var projectFile
+            = ProjectFile
+                .FromEvaluation(
+                    internalsVisibleToAssemblies: [],
+                    projectEvaluation: new ProjectEvaluation(
+                        ProjectFilePath: "/repo/Lib/Lib.csproj",
+                        TargetFrameworks: [
+                            "netstandard2.0",
+                            "net11.0"
+                        ],
+                        TfmEvaluations: new Dictionary<string, TfmEvaluation>
+                        {
+                            ["net11.0"]
+                                = EvaluatedWithLangVersion(
+                                    "15.0"),
+                            ["netstandard2.0"]
+                                = EvaluatedWithLangVersion(
+                                    "7.3"),
+                        }));
+
+        Assert
+            .False(
+                projectFile
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.FileScopedNamespaces));
+
+        Assert
+            .Equal(
+                LanguageVersion.CSharp7_3,
+                projectFile
+                    .LanguageVersionFor(
+                        new TargetFramework(
+                            "netstandard2.0")));
+
+        Assert
+            .Equal(
+                LanguageVersion.CSharp15,
+                projectFile
+                    .LanguageVersionFor(
+                        new TargetFramework(
+                            "net11.0")));
+    }
+
+    private static TfmEvaluation EvaluatedWithLangVersion(
+        string langVersion)
+        => new(
+            AssemblyName: "Lib",
+            Compile: [],
+            DefineConstants: "",
+            ImplicitUsings: false,
+            LangVersion: langVersion,
+            Nullable: null,
+            OutputType: null,
+            ProjectReferences: [],
+            RootNamespace: null);
 
     [Fact]
     public void CompileFiles_Honours_Compile_Remove()
@@ -471,6 +729,74 @@ public sealed class ProjectFileTests
                         .Parse(
                             projectPath)
                         .ImplicitUsingsEnabled);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(
+        "<TargetFramework>net9.0</TargetFramework>",
+        "net9.0",
+        LanguageVersion.CSharp13)]
+    [InlineData(
+        "<TargetFramework>netstandard2.0</TargetFramework>",
+        "netstandard2.0",
+        LanguageVersion.CSharp7_3)]
+    [InlineData(
+        "<TargetFramework>netcoreapp3.1</TargetFramework>",
+        "netcoreapp3.1",
+        LanguageVersion.CSharp8)]
+    [InlineData(
+        "<TargetFrameworks>netstandard2.0;net11.0</TargetFrameworks>",
+        "net11.0",
+        LanguageVersion.CSharp15)]
+    [InlineData(
+        "<TargetFrameworks>netstandard2.0;net11.0</TargetFrameworks>",
+        "netstandard2.0",
+        LanguageVersion.CSharp7_3)]
+    [InlineData(
+        "<TargetFramework>net11.0</TargetFramework><LangVersion>13</LangVersion>",
+        "net11.0",
+        LanguageVersion.CSharp13)]
+    public void LanguageVersionFor_Is_The_Frameworks_Own_Version(
+        string propertyGroupBody,
+        string moniker,
+        LanguageVersion expected)
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>{propertyGroupBody}</PropertyGroup>
+                </Project>
+                """);
+
+            Assert
+                .Equal(
+                    expected,
+                    ProjectFile
+                        .Parse(
+                            projectPath)
+                        .LanguageVersionFor(
+                            new TargetFramework(
+                                moniker)));
         }
         finally
         {
