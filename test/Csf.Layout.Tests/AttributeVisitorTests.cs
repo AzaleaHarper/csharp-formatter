@@ -15,14 +15,13 @@ public class AttributeVisitorTests
         = new();
 
     [Fact]
-    public void Attribute_Named_Args_Are_Alphabetized_After_Positional()
+    public void Attribute_Arguments_Chop_One_Per_Line_After_The_Positional()
     {
-        // Plan 3 Task 9's AlphabetizeCallSiteRewriter sorts the named-argument
-        // tail; the positional `"input"` head keeps its place.
         // Task 17: AttributeArgumentList chops chop_always per the May 9 spec
-        // lock-in (parallel with ArgumentList).
+        // lock-in (parallel with ArgumentList). Sorting the named arguments needs the
+        // semantic model (AlphabetizeCallSiteRewriterTests), which BuildFromSource lacks.
         var source
-            = """[Test("input", Skip = "x", Reason = "y")] public class Foo { }""";
+            = """[Test("input", Reason = "y", Skip = "x")] public class Foo { }""";
 
         Assert
             .Equal(
