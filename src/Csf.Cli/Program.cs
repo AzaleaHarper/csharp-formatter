@@ -489,7 +489,7 @@ internal static class Program
                 await Console
                     .Error
                     .WriteLineAsync(
-                        $"csf: the daemon stopped during the run ({daemonRunResult
+                        $"csf: the run in the daemon did not finish ({daemonRunResult
                             .Error}); some files may be written");
 
                 return 2;
