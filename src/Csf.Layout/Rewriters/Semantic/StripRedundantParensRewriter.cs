@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -43,6 +44,24 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// shape this rewriter cannot prove safe. When in doubt, the paren stays.
 /// </para>
 /// <para>
+/// A null-conditional access is primary but its chain runs on: <c>a?.b.c</c> reads
+/// <c>c</c> inside the chain, skipped with it when <c>a</c> is null, while the parens in
+/// <c>(a?.b).c</c> end the chain, so <c>c</c> is read on the result, null included. So
+/// parens around a null-conditional access stay wherever they are the receiver of an
+/// operator the chain would take in: a member access, element access, call, postfix
+/// <c>!</c>, <c>++</c> or <c>--</c>, or another <c>?.</c>. <c>(name?.Length).Equals(null)</c>
+/// is <c>true</c> for a null name; <c>name?.Length.Equals(null)</c> is null.
+/// </para>
+/// <para>
+/// PARSE GUARD: text without the parens can parse as something else. Unwrapped,
+/// <c>F((a &lt; b), c &gt; (-d))</c> reads as a call of a generic <c>a&lt;b, c&gt;</c>, and
+/// <c>((/*c*/f))(y)</c> as a cast of <c>(y)</c> to a type <c>f</c>; neither compiles. So each
+/// member whose parens changed is parsed again from its own text, and unless that gives back
+/// the tree the rewrite made, the member keeps all its parens. The whole file is checked the
+/// same way last, for the parens outside a member (an attribute of a type, a base-type
+/// argument, an enum value): a file that does not parse back keeps every paren.
+/// </para>
+/// <para>
 /// The <see cref="SemanticModel"/> is held for parity with the other § 4.12 semantic
 /// rewriters and to leave room for type-identity confirmation; the current
 /// precedence reasoning is purely syntactic and already sound on its own.
@@ -64,6 +83,132 @@ public sealed class StripRedundantParensRewriter
             = model;
     }
 
+    [return: NotNullIfNotNull(nameof(node))]
+    public override SyntaxNode? Visit(
+        SyntaxNode? node)
+    {
+        var visitedNode
+            = base
+                .Visit(
+                    node);
+
+        if (node is null
+            || visitedNode is null
+            || ReferenceEquals(visitedNode, node)
+            || !IsCheckedOnItsOwn(node))
+        {
+            return visitedNode;
+        }
+
+        return ParsesBackTheSame(
+            node
+                .SyntaxTree
+                .Options,
+            visitedNode)
+            ? visitedNode
+            : node;
+    }
+
+    // A member is parsed again on its own, and the whole file last; a type, a namespace and an
+    // enum member are left to the file's check, as their text does not parse as a member alone.
+    private static bool IsCheckedOnItsOwn(
+        SyntaxNode node)
+        => node is CompilationUnitSyntax
+            or MemberDeclarationSyntax
+                and not BaseTypeDeclarationSyntax
+                and not BaseNamespaceDeclarationSyntax
+                and not EnumMemberDeclarationSyntax;
+
+    // Whether the rewritten node's text, parsed again, gives back the same tree (trivia aside).
+    private static bool ParsesBackTheSame(
+        ParseOptions parseOptions,
+        SyntaxNode rewrittenNode)
+    {
+        var text
+            = rewrittenNode
+                .ToFullString();
+
+        SyntaxNode? reparsedNode
+            = rewrittenNode switch
+            {
+                CompilationUnitSyntax =>
+                    SyntaxFactory
+                        .ParseCompilationUnit(
+                            text,
+                            options: (CSharpParseOptions)parseOptions),
+                GlobalStatementSyntax =>
+                    SyntaxFactory
+                        .ParseStatement(
+                            text,
+                            consumeFullText: true,
+                            options: parseOptions),
+                _ =>
+                    SyntaxFactory
+                        .ParseMemberDeclaration(
+                            text,
+                            consumeFullText: true,
+                            options: parseOptions),
+            };
+
+        var expectedNode
+            = rewrittenNode is GlobalStatementSyntax globalStatement
+                ? globalStatement
+                    .Statement
+                : rewrittenNode;
+
+        return reparsedNode is not null
+            && HaveTheSameShape(
+                expectedNode,
+                reparsedNode);
+    }
+
+    // The same nodes and tokens, kind for kind and text for text, nested the same way. Trivia
+    // aside, this is what a parse decides; an absent token held one way by a rewriter and
+    // another by the parser (which IsEquivalentTo tells apart) is no difference here.
+    private static bool HaveTheSameShape(
+        SyntaxNodeOrToken expected,
+        SyntaxNodeOrToken reparsed)
+    {
+        if (expected.RawKind != reparsed.RawKind)
+        {
+            return false;
+        }
+
+        if (expected.IsToken)
+        {
+            return expected.IsMissing == reparsed.IsMissing
+                && expected.AsToken().Text == reparsed.AsToken().Text;
+        }
+
+        var expectedChildren
+            = expected
+                .ChildNodesAndTokens();
+
+        var reparsedChildren
+            = reparsed
+                .ChildNodesAndTokens();
+
+        if (expectedChildren.Count != reparsedChildren.Count)
+        {
+            return false;
+        }
+
+        for (
+            var index = 0;
+            index < expectedChildren.Count;
+            index++)
+        {
+            if (!HaveTheSameShape(
+                expectedChildren[index],
+                reparsedChildren[index]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public override SyntaxNode? VisitParenthesizedExpression(
         ParenthesizedExpressionSyntax node)
     {
@@ -80,6 +225,7 @@ public sealed class StripRedundantParensRewriter
         }
 
         return Unwrap(
+            node,
             parenthesizedExpressionSyntax);
     }
 
@@ -105,6 +251,12 @@ public sealed class StripRedundantParensRewriter
         var expressionSyntax
             = rewritten
                 .Expression;
+
+        if (expressionSyntax is ConditionalAccessExpressionSyntax
+            && IsReceiverOfAPostfixOperator(original))
+        {
+            return false;
+        }
 
         if (IsPrimaryExpression(expressionSyntax))
         {
@@ -159,6 +311,29 @@ public sealed class StripRedundantParensRewriter
             || syntaxTrivia
                 .IsKind(
                     SyntaxKind.MultiLineCommentTrivia);
+
+    /// <summary>
+    /// True when the parens are the operand a postfix operator applies to: the receiver of
+    /// a member access, element access, call or <c>?.</c>, or the operand of a postfix
+    /// <c>!</c>, <c>++</c> or <c>--</c>. Unwrapped, a null-conditional access there takes
+    /// the operator into its chain.
+    /// </summary>
+    private static bool IsReceiverOfAPostfixOperator(
+        ParenthesizedExpressionSyntax parenthesizedExpression)
+        => parenthesizedExpression
+            .Parent switch
+        {
+            MemberAccessExpressionSyntax memberAccess =>
+                memberAccess.Expression == parenthesizedExpression,
+            ElementAccessExpressionSyntax elementAccess =>
+                elementAccess.Expression == parenthesizedExpression,
+            InvocationExpressionSyntax invocation =>
+                invocation.Expression == parenthesizedExpression,
+            ConditionalAccessExpressionSyntax conditionalAccess =>
+                conditionalAccess.Expression == parenthesizedExpression,
+            PostfixUnaryExpressionSyntax => true,
+            _ => false,
+        };
 
     /// <summary>
     /// A primary expression binds tighter than every operator, so a paren around it is
@@ -266,24 +441,87 @@ public sealed class StripRedundantParensRewriter
 
     /// <summary>
     /// Replaces the parenthesized node with its inner expression, preserving the outer
-    /// leading and trailing trivia so spacing around the (former) parens survives.
+    /// leading and trailing trivia so spacing around the (former) parens survives. Where
+    /// nothing but the parens stood between the inner expression and a word next to it, as in
+    /// <c>return(x)</c> or <c>(x)is string</c>, a space takes their place: <c>returnx</c> is a
+    /// name of its own.
     /// </summary>
+    /// <param name="original">
+    /// The pre-rewrite node; the tokens either side of it are read.
+    /// </param>
+    /// <param name="rewritten">
+    /// The post-rewrite node, whose inner expression is kept.
+    /// </param>
     private static ExpressionSyntax Unwrap(
-        ParenthesizedExpressionSyntax parenthesizedExpression)
+        ParenthesizedExpressionSyntax original,
+        ParenthesizedExpressionSyntax rewritten)
     {
+        var expressionSyntax
+            = rewritten
+                .Expression;
+
         var leadingTrivia
-            = parenthesizedExpression
+            = rewritten
                 .GetLeadingTrivia();
 
+        var previousToken
+            = original
+                .GetFirstToken()
+                .GetPreviousToken();
+
+        if (IsEmpty(previousToken.TrailingTrivia)
+            && IsEmpty(leadingTrivia)
+            && RunTogether(previousToken, expressionSyntax.GetFirstToken()))
+        {
+            leadingTrivia
+                = SyntaxFactory
+                    .TriviaList(
+                        SyntaxFactory.Space);
+        }
+
         var trailingTrivia
-            = parenthesizedExpression
+            = rewritten
                 .GetTrailingTrivia();
 
-        return parenthesizedExpression
-            .Expression
+        var nextToken
+            = original
+                .GetLastToken()
+                .GetNextToken();
+
+        if (IsEmpty(trailingTrivia)
+            && IsEmpty(nextToken.LeadingTrivia)
+            && RunTogether(expressionSyntax.GetLastToken(), nextToken))
+        {
+            trailingTrivia
+                = SyntaxFactory
+                    .TriviaList(
+                        SyntaxFactory.Space);
+        }
+
+        return expressionSyntax
             .WithLeadingTrivia(
                 leadingTrivia)
             .WithTrailingTrivia(
                 trailingTrivia);
     }
+
+    private static bool IsEmpty(
+        SyntaxTriviaList syntaxTriviaList)
+        => syntaxTriviaList.ToFullString().Length == 0;
+
+    // Whether the two tokens, written with nothing between them, would read as one: a word
+    // character (letter, digit or underscore) on each side.
+    private static bool RunTogether(
+        SyntaxToken leftToken,
+        SyntaxToken rightToken)
+        => leftToken.Text.Length > 0
+            && rightToken.Text.Length > 0
+            && SyntaxFacts
+                .IsIdentifierPartCharacter(
+                    leftToken
+                        .Text[^1])
+            && SyntaxFacts
+                .IsIdentifierPartCharacter(
+                    rightToken
+                        .Text[0]);
 }

@@ -23,6 +23,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// is returned unchanged.
 /// </para>
 /// <para>
+/// Two more shapes stay as written because their chain would not compute what the query
+/// does. A DEGENERATE query, <c>from x in e select x</c>, is <c>e.Select(x =&gt; x)</c>: a new
+/// sequence the compiler does not elide, where dropping the identity select would hand back
+/// <c>e</c> itself (<c>query is List&lt;int&gt;</c> turned true). A TYPED range variable,
+/// <c>from int x in e</c>, reads <c>e.Cast&lt;int&gt;()</c>, which a chain built from <c>e</c>
+/// would lose (no cast, so no <c>InvalidCastException</c>, and <c>object</c> elements that a
+/// <c>where x &gt; 1</c> no longer compiles against).
+/// </para>
+/// <para>
 /// The <see cref="SemanticModel"/> confirms each translatable clause binds to a
 /// recognised query operator. When binding fails — e.g. the query type does not
 /// implement the standard LINQ pattern — the query is left as-is.
@@ -90,7 +99,27 @@ public sealed class LinqQueryToMethodRewriter
         }
 
         if (queryBodySyntax
-                .SelectOrGroup is not SelectClauseSyntax)
+                .SelectOrGroup is not SelectClauseSyntax selectClause)
+        {
+            return false;
+        }
+
+        // `from int x in e` reads `e.Cast<int>()`; a chain built from `e` would drop the cast.
+        if (queryExpression
+                .FromClause
+                .Type is not null)
+        {
+            return false;
+        }
+
+        // `from x in e select x` is `e.Select(x => x)`, a new sequence and never `e` itself:
+        // the compiler elides an identity select only after another clause.
+        if (queryBodySyntax.Clauses.Count == 0
+            && IsIdentityProjection(
+                selectClause.Expression,
+                queryExpression
+                    .FromClause
+                    .Identifier))
         {
             return false;
         }
@@ -348,8 +377,9 @@ public sealed class LinqQueryToMethodRewriter
 
     /// <summary>
     /// Appends a <c>.Select(x =&gt; f)</c> call, unless the projection is the identity
-    /// <c>select x</c> — an identity select is the no-op the C# compiler itself elides,
-    /// so it is dropped here too.
+    /// <c>select x</c> — after a <c>where</c> or <c>orderby</c> an identity select is the
+    /// no-op the C# compiler itself elides, so it is dropped here too. (A query with no
+    /// other clause never gets here: the gate keeps it.)
     /// </summary>
     private static ExpressionSyntax AppendSelect(
         SyntaxToken rangeVariable,
