@@ -32,6 +32,18 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// name binds to the override, ≠ the base member, so it is kept). A method group used as
 /// a delegate value (<c>Action a = base.M;</c>) also binds to a null symbol and is kept.
 /// </para>
+/// <para>
+/// DISPATCH GUARD: the speculative bind compares symbols at compile time, but <c>base.M()</c>
+/// is a NON-virtual call to the member it names while a bare <c>M()</c> dispatches
+/// virtually, to the most-derived override in the object's run-time type. In a class with
+/// a subclass that overrides <c>M</c>, the two bind to the same symbol and still call
+/// different methods (<c>base.Sound()</c> in <c>Dog</c> calls <c>Animal.Sound</c>; a bare
+/// <c>Sound()</c> in a <c>Puppy</c> calls <c>Puppy.Sound</c>). So <c>base.</c> is kept
+/// whenever the member can still be overridden below the class holding the call — it is
+/// virtual, abstract, or an override that is not sealed (a method, property or event) —
+/// unless that class cannot be derived from (a sealed class or a struct), where the
+/// speculative bind alone decides.
+/// </para>
 /// </remarks>
 public sealed class RedundantBaseQualifierRewriter
     : CSharpSyntaxRewriter
@@ -94,6 +106,11 @@ public sealed class RedundantBaseQualifierRewriter
             return false;
         }
 
+        if (CanBeOverriddenBelowTheCall(node, baseMember))
+        {
+            return false;
+        }
+
         var unqualifiedSymbol
             = SpeculativeUnqualifiedSymbol(
                 node);
@@ -108,6 +125,53 @@ public sealed class RedundantBaseQualifierRewriter
             .Equals(
                 unqualifiedSymbol,
                 baseMember);
+    }
+
+    // `base.X` reaches the member it names; a bare `X` reaches the most-derived override of
+    // it in the object's run-time type. The two differ whenever a class below the one holding
+    // the call can override the member: it is virtual, abstract or an override not sealed,
+    // and the class holding the call is neither sealed nor a struct.
+    private bool CanBeOverriddenBelowTheCall(
+        SyntaxNode call,
+        ISymbol member)
+    {
+        var isOverridable
+            = member
+                .IsVirtual
+                || member
+                    .IsAbstract
+                || member.IsOverride && !member.IsSealed;
+
+        if (!isOverridable)
+        {
+            return false;
+        }
+
+        return !CannotBeDerivedFrom(
+            ContainingTypeOf(
+                call));
+    }
+
+    // A sealed class or a struct has no subclass to override anything; an unknown type is
+    // taken to have one.
+    private static bool CannotBeDerivedFrom(
+        INamedTypeSymbol? type)
+        => type is not null
+            && (type.IsSealed || type.IsValueType);
+
+    // The type whose instance `base` refers to: the type declaring the member (or the
+    // lambda's or local function's member) that holds the call.
+    private INamedTypeSymbol? ContainingTypeOf(
+        SyntaxNode call)
+    {
+        var enclosingSymbol
+            = _model
+                .GetEnclosingSymbol(
+                    call.SpanStart);
+
+        return enclosingSymbol as INamedTypeSymbol
+            ?? enclosingSymbol
+                ?.ContainingType;
     }
 
     // What the unqualified form would bind to at this position. A method call speculates

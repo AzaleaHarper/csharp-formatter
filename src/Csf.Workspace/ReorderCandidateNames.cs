@@ -53,6 +53,11 @@ internal sealed class ReorderCandidateNames
             = new(
                 StringComparer.Ordinal);
 
+    private readonly Dictionary<string, HashSet<string>>
+        _familyKeysByDeclaringTypeName
+            = new(
+                StringComparer.Ordinal);
+
     private readonly Dictionary<string, HashSet<string>> _familyKeysByMethodName
         = new(
             StringComparer.Ordinal);
@@ -72,6 +77,14 @@ internal sealed class ReorderCandidateNames
                 .Values
                 .SelectMany(keys => keys)
                 .ToArray();
+
+    /// <summary>
+    /// The simple names of the types that declare a candidate: a tree that spells one may hand
+    /// the type to reflection (a <c>typeof</c>, a marked type argument) without naming a member.
+    /// </summary>
+    public IReadOnlyCollection<string> DeclaringTypeNames
+        => _familyKeysByDeclaringTypeName
+            .Keys;
 
     /// <summary>
     /// True when any candidate is an <c>Add</c> method — a collection initializer then calls
@@ -118,6 +131,20 @@ internal sealed class ReorderCandidateNames
     public void Add(
         ISymbol candidate)
     {
+        // A member of a type is reachable through `typeof` of that type; a local function is
+        // no member of its type.
+        if (candidate is not IMethodSymbol
+            {
+                MethodKind: MethodKind.LocalFunction
+            }
+            && candidate.ContainingType is { } declaringType)
+        {
+            RecordFamilyKey(
+                candidate,
+                _familyKeysByDeclaringTypeName,
+                declaringType.Name);
+        }
+
         if (candidate is not IMethodSymbol method)
         {
             // Indexer (IPropertySymbol): referenced via element access, which carries no
@@ -208,24 +235,23 @@ internal sealed class ReorderCandidateNames
                         candidate));
     }
 
-    // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
-    private static bool IsCollectionBuilderShaped(
-        IMethodSymbol method)
-        => method
-            .IsStatic
-            && method
-                .Parameters
-                .LastOrDefault()
-                ?.Type is INamedTypeSymbol
-            {
-                Name: "ReadOnlySpan",
-                Arity: 1
-            };
-
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
     public IReadOnlyCollection<string> FamilyKeysForConstructedTypeName(
         string name)
         => _familyKeysByConstructedTypeName
+            .TryGetValue(
+                name,
+                out var keys)
+            ? keys
+            : EmptyKeys;
+
+    /// <summary>
+    /// Every candidate family key a type with this simple name declares: the block set for a
+    /// <c>typeof</c> of such a type that binds to nothing.
+    /// </summary>
+    public IReadOnlyCollection<string> FamilyKeysForDeclaringTypeName(
+        string name)
+        => _familyKeysByDeclaringTypeName
             .TryGetValue(
                 name,
                 out var keys)
@@ -249,11 +275,32 @@ internal sealed class ReorderCandidateNames
             ? keys
             : EmptyKeys;
 
+    // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
+    internal static bool IsCollectionBuilderShaped(
+        IMethodSymbol method)
+        => method
+            .IsStatic
+            && method
+                .Parameters
+                .LastOrDefault()
+                ?.Type is INamedTypeSymbol
+            {
+                Name: "ReadOnlySpan",
+                Arity: 1
+            };
+
     /// <summary>True when a constructor candidate constructs a type with this simple name.</summary>
     public bool MatchesConstructedTypeName(
         string name)
         => _constructedTypeNames
             .Contains(
+                name);
+
+    /// <summary>True when a type with this simple name declares a candidate.</summary>
+    public bool MatchesDeclaringTypeName(
+        string name)
+        => _familyKeysByDeclaringTypeName
+            .ContainsKey(
                 name);
 
     /// <summary>True when a method / local-function candidate has this name.</summary>
