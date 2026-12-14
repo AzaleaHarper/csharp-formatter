@@ -66,14 +66,14 @@ git pull
 Safe to re-run any time: the daemon's build-identity version guard restarts a
 stale warm server on the next csf invocation.
 
-## Install the id pre-commit hook
+## Install the pre-commit hook in your repository
 
 Same hook file as Linux — Git for Windows runs hooks under its bundled bash,
 and the hook resolves `csf` via PATH:
 
 ```powershell
-Copy-Item \path\to\csharp-formatter\scripts\id-pre-commit.sh <id-clone>\.git\hooks\pre-commit
+Copy-Item \path\to\csharp-formatter\scripts\csf-pre-commit.sh <your-repo>\.git\hooks\pre-commit
 ```
 
 (The destination file is named `pre-commit`, no extension.) Re-copy after any
-edit to `scripts/id-pre-commit.sh` — the csf repo copy is the source of truth.
+edit to `scripts/csf-pre-commit.sh` — the csf repo copy is the source of truth.

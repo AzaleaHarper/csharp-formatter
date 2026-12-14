@@ -11,8 +11,8 @@ public static class Registrations
                 _ =>
                     Factory
                         .Create(
-                            encryptionContextByType,
-                            encryptionContextById),
+                            compressionPolicyByKind,
+                            compressionPolicyById),
                 lifetime);
     }
 

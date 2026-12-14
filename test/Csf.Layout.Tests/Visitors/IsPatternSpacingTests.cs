@@ -13,9 +13,9 @@ public sealed class IsPatternSpacingTests
             class C
             {
                 bool F(object model)
-                    => model is INullableEncryptedModel { Encrypted: true };
+                    => model is INullableVersionedModel { Encrypted: true };
             }
-            interface INullableEncryptedModel { bool Encrypted { get; } }
+            interface INullableVersionedModel { bool Encrypted { get; } }
             """;
 
         var formatted
@@ -27,12 +27,12 @@ public sealed class IsPatternSpacingTests
 
         Assert
             .DoesNotContain(
-                "isINullableEncryptedModel",
+                "isINullableVersionedModel",
                 formatted);
 
         Assert
             .Contains(
-                "is INullableEncryptedModel",
+                "is INullableVersionedModel",
                 formatted);
     }
 

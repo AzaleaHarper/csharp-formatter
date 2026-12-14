@@ -405,8 +405,8 @@ public sealed record AssetsFile(
     }
 
     // The fully-qualified assembly name MSBuild resolved for this project (e.g.
-    // `ExampleCorp.ExampleId.SampleEvaluator.Test`, not just the filename stem
-    // `SampleEvaluator.Test`). Lives at `project.restore.projectName` in
+    // `Company.Product.Evaluator.Test`, not just the filename stem
+    // `Evaluator.Test`). Lives at `project.restore.projectName` in
     // assets.json. Used as the CSharpCompilation's assembly name so that
     // [InternalsVisibleTo("X")] declarations match against the consuming
     // compilation's actual MSBuild-resolved name.

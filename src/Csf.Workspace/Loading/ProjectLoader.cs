@@ -285,7 +285,7 @@ public static class ProjectLoader
 
         // Load each project IN PARALLEL: every project's load is independent and dominated by a
         // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
-        // subprocess cost once per project, serially — the dominant cost on a large solution (the id
+        // subprocess cost once per project, serially — the dominant cost on a large solution (the private
         // codebase: ~84 projects, ~110s of subprocess evals alone). Each project loads into its own
         // local lists (LoadOneProject only appends), and the per-index results are reassembled in the
         // ORIGINAL solution order below — preserving determinism (a file present in two projects must

@@ -8,7 +8,7 @@ namespace Csf.Cli.Tests;
 /// (no symbols defined) it formats the file once per symbol set that turns on a branch
 /// still off. A whole-file <c>#if SYMBOL</c> wrap, which parses as an EMPTY compilation
 /// unit plus disabled trivia, is formatted that way too; until 2026-12-12 it was left
-/// unformatted with a warning (#306: 23 id files under <c>#if QA_TOOLS</c>). Only a body no
+/// unformatted with a warning (#306: 23 files of one codebase under <c>#if FEATURE_X</c>). Only a body no
 /// symbol set can turn on, or one that does not parse when on, is left as written, and
 /// that is said.
 /// </summary>
@@ -58,7 +58,7 @@ public sealed class FormatRunnerInactiveFileTests
                 namespace Foo;
                 public class Bar
                 {
-                #if QA_TOOLS
+                #if FEATURE_X
                     public int Hidden=1;
                 #elif LEGACY
                     public int Old(){return 1;}
@@ -98,7 +98,7 @@ public sealed class FormatRunnerInactiveFileTests
         var result
             = await FormatAsync(
                 """
-                #if QA_TOOLS
+                #if FEATURE_X
                 namespace Foo;
                 public class Bar
                 {

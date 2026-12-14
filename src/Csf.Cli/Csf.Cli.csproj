@@ -7,7 +7,7 @@
     <!--
       Server GC: the format loop runs ProcessorCount rewriter pipelines in parallel,
       each allocating MBs of Roslyn trees per file. Under the default workstation GC
-      every Gen0 pause stops all workers - measured on the id corpus (6,856 files,
+      every Gen0 pause stops all workers - measured on the private corpus (6,856 files,
       16 cores) the whole-repo check spent 40% of worker time suspended and scaled
       at only 4x. Server GC (per-core heaps) took the same run from 60s to 38s wall
       (the per-file loop 25.3s to 9.9s). DATAS stays at its .NET 9 default (enabled),

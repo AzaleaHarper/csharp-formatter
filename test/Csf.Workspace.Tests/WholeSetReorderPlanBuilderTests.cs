@@ -46,7 +46,7 @@ public sealed class WholeSetReorderPlanBuilderTests
     {
         // #307: the DECLARING compilation is healthy, but a second compilation
         // references the candidate through a base type it cannot resolve (a
-        // missing metadata reference — the id preview ran before its NuGet
+        // missing metadata reference — the private preview ran before its NuGet
         // restore). The call binds to a TOTALLY empty answer, so it cannot
         // block by symbol; the name-level block must carry the family key
         // back and drop it — otherwise the declaration reorders while this
@@ -128,7 +128,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         const string libSource
             = """
             public class Identity { }
-            public interface ISampleEmailSender
+            public interface ICustomerEmailSender
             {
                 void SendNotification(Identity identity, string email);
             }
@@ -140,7 +140,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             {
                 void SendNotification(Identity identity, string replacedEmail);
             }
-            public class SampleEmailSender : INotificationSender, ISampleEmailSender
+            public class CustomerEmailSender : INotificationSender, ICustomerEmailSender
             {
                 public void SendNotification(Identity identity, string replacedEmail) { }
             }

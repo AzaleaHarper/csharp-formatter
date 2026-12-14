@@ -4,7 +4,7 @@ namespace N;
 // parameters, a base list or a constraint (her rulings, 2026-12-12: "Chop 2+ items only",
 // "Hmm no one line"). A generic method call's list never chops, whatever its length
 // ("Every generic call"). In a type, a list of two or more still chops, one item per line.
-public sealed class RealCardCipherDelegateStrategyRegistration
+public sealed class HardBookLookupDelegateStrategyRegistration
     : SomeVeryLongGenericBaseClassNameForTheRegistrations<SomeVeryLongTypeArgumentName>
 {
     public static void Register<TStrategy>(
@@ -12,26 +12,26 @@ public sealed class RealCardCipherDelegateStrategyRegistration
         where TStrategy : IStrategyWithAVeryLongInterfaceName<TStrategyParameter>
     {
         services
-            .AddCipherDelegateStrategiesFromAssemblyOf<RealCardCipherDelegateStrategy>()
-            .AddProcessorsFromAssemblyOf<BinProcessor>();
+            .AddLookupDelegateStrategiesFromAssemblyOf<HardBookLookupDelegateStrategy>()
+            .AddProcessorsFromAssemblyOf<TagProcessor>();
 
         var executor
             = context
                 .RequestServices
-                .GetRequiredService<IActionResultExecutor<AjaxRedirectToActionResult>>();
+                .GetRequiredService<IActionResultExecutor<JsonRedirectToActionResult>>();
 
         var configured
             = ConfigureTheOptionsForTheRegistration<MvcDataAnnotationsLocalizationOptionsConfiguration>();
 
         services
-            .AddSingleton<IRealCardStatePostProcessor, RealCardStatePostProcessorWithALongName>();
+            .AddSingleton<IHardBookStatePostProcessor, HardBookStatePostProcessorWithALongName>();
     }
 }
 
-public abstract class VirtualCardEntityExportAmazonSnsRequestFactoryBase<TVirtualCardEntity>
+public abstract class PublicShelfRecordReportSimpleBusRequestFactoryBase<TPublicShelfRecord>
     : IDisposable { }
 
-public abstract class TrackerEntityExportAmazonSnsRequestFactoryBase<
-    TTrackerEntity,
-    TEntityExport>
+public abstract class LibraryRecordReportSimpleBusRequestFactoryBase<
+    TLibraryRecord,
+    TRecordReport>
     : IDisposable { }
