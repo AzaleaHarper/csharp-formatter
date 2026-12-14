@@ -743,6 +743,215 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Private_Field_Found_By_Name_Through_Reflection()
+    {
+        const string source
+            = """
+            using System.Reflection;
+            static class Probe
+            {
+                private static string _secret = "found";
+                private static string Dead = "dead";
+
+                public static string Run()
+                    => typeof(Probe).GetField("_secret", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as string ?? "missing";
+            }
+            """;
+
+        AssertEmitsCs0414(
+            source);
+
+        AssertComputesTheSameWithoutDead(
+            "found",
+            source);
+    }
+
+    [Fact]
+    public void Keeps_A_Private_Method_A_String_Of_Another_Compilation_Names()
+    {
+        // No string of this compilation names Secret; one in another project of the run does
+        // (a test's GetMethod("Secret")). Secret and the helper only it calls stay, Dead goes;
+        // without the run's strings Secret and Helper go too.
+        const string source
+            = """class C { private static string Secret() => Helper(); private static string Helper() => "found"; private static void Dead() { } public void Use() { } }""";
+
+        var semanticModel
+            = ModelFor(
+                source);
+
+        var kept
+            = RewriteWithTheRunsStrings(
+                semanticModel,
+                () =>
+                    new HashSet<string>(
+                        StringComparer.Ordinal)
+                    {
+                        "Secret",
+                    });
+
+        Assert
+            .Contains(
+                "string Secret()",
+                kept);
+
+        Assert
+            .Contains(
+                "string Helper()",
+                kept);
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                kept);
+
+        var removed
+            = RewriteWithTheRunsStrings(
+                semanticModel,
+                stringValuesOfTheRun: null);
+
+        Assert
+            .DoesNotContain(
+                "Secret",
+                removed);
+
+        Assert
+            .DoesNotContain(
+                "Helper",
+                removed);
+    }
+
+    private static string RewriteWithTheRunsStrings(
+        SemanticModel semanticModel,
+        Func<IReadOnlySet<string>?>? stringValuesOfTheRun)
+        => new UnusedPrivateMemberRewriter(
+            [
+                semanticModel
+            ],
+            stringValuesOfTheRun: stringValuesOfTheRun,
+            workspaceFullySound: true)
+            .Visit(
+                semanticModel
+                    .SyntaxTree
+                    .GetRoot())!
+            .ToFullString();
+
+    [Theory]
+    [InlineData("\"Secret\"")]
+    [InlineData("@\"Secret\"")]
+    [InlineData("$\"Secret\"")]
+    [InlineData("\"\"\"Secret\"\"\"")]
+    public void Keeps_A_Private_Method_Found_By_Name_Through_Reflection(
+        string name)
+    {
+        // Secret's only use is reflection by name, which no symbol reference shows. Dead,
+        // named by nothing, is removed: the rule ran on the file.
+        var source
+            = $$"""
+            using System.Reflection;
+            static class Probe
+            {
+                public static string Run()
+                    => typeof(Probe).GetMethod({{name}}, BindingFlags.NonPublic | BindingFlags.Static)?.Invoke(null, null) as string ?? "missing";
+
+                private static string Secret() => "found";
+
+                private static string Dead() => "dead";
+            }
+            """;
+
+        AssertComputesTheSameWithoutDead(
+            "found",
+            source);
+    }
+
+    [Fact]
+    public void Keeps_A_Private_Method_Named_By_An_Attribute_Argument()
+    {
+        // A test framework finds Cases through the attribute's string, as xunit's
+        // [MemberData("Cases")] does.
+        const string source
+            = """
+            using System;
+            using System.Collections.Generic;
+            sealed class MemberDataAttribute : Attribute { public MemberDataAttribute(string name) { } }
+            public class Tests
+            {
+                [MemberData("Cases")]
+                public void Check(int value) { }
+
+                private static IEnumerable<object[]> Cases() { yield return new object[] { 1 }; }
+
+                private static void Dead() { }
+            }
+            """;
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .Contains(
+                "Cases()",
+                rewritten);
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
+    }
+
+    [Fact]
+    public void Keeps_A_Private_Method_Named_By_An_Unsafe_Accessor()
+    {
+        const string source
+            = """
+            using System.Runtime.CompilerServices;
+            sealed class Vault
+            {
+                private string Secret() => "found";
+
+                private string Dead() => "dead";
+            }
+            static class Probe
+            {
+                [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "Secret")]
+                private static extern string CallSecret(Vault vault);
+
+                public static string Run() => CallSecret(new Vault());
+            }
+            """;
+
+        AssertComputesTheSameWithoutDead(
+            "found",
+            source);
+    }
+
+    [Fact]
+    public void Keeps_A_Private_Method_Named_In_Another_File_Of_The_Compilation()
+    {
+        const string declaringSource
+            = """class C { private static string Secret() => "found"; private static string Dead() => "dead"; }""";
+
+        const string siblingSource
+            = "static class Lookup { public static string Name = \"Secret\"; }";
+
+        var rewritten
+            = RewriteDeclaringFileInTwoTreeWorkspace(
+                declaringSource,
+                siblingSource);
+
+        Assert
+            .Contains(
+                "Secret",
+                rewritten);
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
+    }
+
+    [Fact]
     public void Keeps_A_Private_Method_With_A_Custom_Attribute()
     {
         const string source
@@ -945,6 +1154,61 @@ public sealed class UnusedPrivateMemberRewriterTests
             .Contains(
                 "_b",
                 output);
+    }
+
+    [Fact]
+    public void Keeps_What_A_Method_Found_By_Name_Calls()
+    {
+        // Secret is kept for its name, so the helper only it calls is live too.
+        const string source
+            = """
+            using System.Reflection;
+            static class Probe
+            {
+                public static string Run()
+                    => typeof(Probe).GetMethod("Secret", BindingFlags.NonPublic | BindingFlags.Static)?.Invoke(null, null) as string ?? "missing";
+
+                private static string Secret() => Helper();
+
+                private static string Helper() => "found";
+
+                private static string Dead() => "dead";
+            }
+            """;
+
+        AssertComputesTheSameWithoutDead(
+            "found",
+            source);
+    }
+
+    // The probe computes `expected` before and after the rewrite, which removed Dead: the rule
+    // ran on the file and kept what the probe reaches by name.
+    private static void AssertComputesTheSameWithoutDead(
+        string expected,
+        string source)
+    {
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .Equal(
+                expected,
+                Executed
+                    .Run(
+                        source));
+
+        Assert
+            .Equal(
+                expected,
+                Executed
+                    .Run(
+                        rewritten));
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
     }
 
     [Fact]
@@ -1305,6 +1569,28 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert
             .DoesNotContain(
                 "Helper",
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
+    public void Removes_A_Dead_Private_Method_A_String_Only_Resembles()
+    {
+        // A name is kept only for a string equal to it: not another case, not a longer text,
+        // not an interpolated string with a hole.
+        const string source
+            = """
+            class C
+            {
+                private static string Secret() => "found";
+
+                public static string Use(int count) => "secret" + "Secret()" + $"Secret{count}";
+            }
+            """;
+
+        Assert
+            .DoesNotContain(
+                "string Secret",
                 RewriteInSoundWorkspace(
                     source));
     }
