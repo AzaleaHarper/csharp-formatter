@@ -233,6 +233,131 @@ public sealed class MemberReorderRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Static_Initializer_That_Runs_Code_After_The_Ones_Written_Before_It()
+    {
+        // PathJoin.Of may read Paths.Root: sorted, Logs would run first and see Root unset.
+        var source
+            = """
+              class Paths
+              {
+                  public static readonly string Root = "/srv";
+                  public static readonly string Logs = PathJoin.Of("logs");
+              }
+              """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Theory]
+    [InlineData("new()")]
+    [InlineData("new List<int>()")]
+    [InlineData("Other.Make()")]
+    [InlineData("Other.Value")]
+    [InlineData("$\"{Other.Value}\"")]
+    [InlineData("[]")]
+    [InlineData("new[] { Other.Make() }")]
+    [InlineData("new object[] { Other.Make() }")]
+    [InlineData("new object[Other.Count]")]
+    [InlineData("(Other)1")]
+    public void Keeps_Initializers_That_May_Run_Code_In_The_Order_Written(
+        string initializer)
+    {
+        var source
+            = $"class C {{ object _b = {initializer}; object _a = {initializer}; }}";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Keeps_Instance_Initializers_That_Run_Code_In_The_Order_Written()
+    {
+        var source
+            = """
+              class Ticket
+              {
+                  public readonly int Second = Sequence.Next();
+                  public readonly int First = Sequence.Next();
+              }
+              """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Theory]
+    [InlineData("struct S { public int Z; public int A; public void M() { } }")]
+    [InlineData("record struct S { public int Z; public int A; }")]
+    [InlineData("struct S { public int Z { get; set; } public int A; }")]
+    [InlineData("struct S { public event System.Action Z; public int A; }")]
+    [InlineData("[StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData("[StructLayout(LayoutKind.Sequential, Pack = 1)] struct S { public int Z; public int A; }")]
+    public void Leaves_A_Sequential_Type_As_Written_When_Its_Fields_Would_Move(
+        string source)
+    {
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Leaves_A_Type_As_Written_When_Its_Initialization_Order_Crosses_Groups()
+    {
+        // The property's initializer runs first; kept first, it would sit among the fields.
+        var source
+            = """
+              class C
+              {
+                  public static int P { get; } = Other.Make();
+                  public static readonly int F = Other.Make();
+                  public void Q() { }
+                  public void A() { }
+              }
+              """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Leaves_A_Type_As_Written_When_Its_Instance_Initialization_Order_Crosses_Groups()
+    {
+        // Each constructor runs the property's initializer first; kept first, it would sit
+        // among the fields.
+        var source
+            = """
+              class C
+              {
+                  public int P { get; } = Other.Make();
+                  private readonly int _f = Other.Make();
+                  public void Q() { }
+                  public void A() { }
+              }
+              """;
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
     public void Orders_Ctors_By_Arity()
     {
         var source
@@ -357,6 +482,105 @@ public sealed class MemberReorderRewriterTests
                         .IndexOf(
                             "_a",
                             StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(
+        "[StructLayout(LayoutKind.Auto)] struct S { public int Z; public int A; }",
+        "[StructLayout(LayoutKind.Auto)] struct S { public int A; public int Z; }")]
+    [InlineData(
+        "[StructLayout(LayoutKind.Explicit)] struct S { [FieldOffset(4)] public int Z; [FieldOffset(0)] public int A; }",
+        "[StructLayout(LayoutKind.Explicit)] struct S { [FieldOffset(0)] public int A; [FieldOffset(4)] public int Z; }")]
+    [InlineData(
+        "struct S { public int A; public int Z; public void Q() { } public void B() { } }",
+        "struct S { public int A; public int Z; public void B() { } public void Q() { } }")]
+    [InlineData(
+        "struct S { public int Z => 1; public int A => 2; }",
+        "struct S { public int A => 2; public int Z => 1; }")]
+    [InlineData(
+        "class S { public int Z; public int A; }",
+        "class S { public int A; public int Z; }")]
+    public void Sorts_A_Type_Whose_Layout_Is_Not_Its_Field_Order(
+        string source,
+        string expected)
+    {
+        Assert
+            .Equal(
+                expected,
+                Rewrite(
+                    source));
+    }
+
+    [Fact]
+    public void Sorts_Initializers_Between_Two_That_Run_Code_Among_Themselves()
+    {
+        var output
+            = Rewrite(
+                """
+                class C
+                {
+                    static readonly Clock Z = Clock.Start();
+                    static readonly int C3 = 3;
+                    static readonly int B2 = 2;
+                    static readonly Clock Y = Clock.Start();
+                    public void Q() { }
+                    public void A() { }
+                }
+                """);
+
+        Assert
+            .Equal(
+                """
+                class C
+                {
+                    static readonly Clock Z = Clock.Start();
+                    static readonly int B2 = 2;
+                    static readonly int C3 = 3;
+                    static readonly Clock Y = Clock.Start();
+                    public void A() { }
+                    public void Q() { }
+                }
+                """,
+                output);
+    }
+
+    [Theory]
+    [InlineData(
+        "1",
+        "2")]
+    [InlineData(
+        "\"b\"",
+        "string.Empty")]
+    [InlineData(
+        "null!",
+        "default!")]
+    [InlineData(
+        "nameof(B)",
+        "typeof(int)")]
+    [InlineData(
+        "() => Other.Run()",
+        "delegate { }")]
+    [InlineData(
+        "-1",
+        "(byte)(1 << 2)")]
+    [InlineData(
+        "new[] { 1, 2 }",
+        "new int[3]")]
+    [InlineData(
+        "int.MaxValue",
+        "true ? 1 : 2")]
+    public void Sorts_Initializers_That_Run_No_Code(
+        string first,
+        string second)
+    {
+        var output
+            = Rewrite(
+                $"class C {{ object _b = {first}; object _a = {second}; }}");
+
+        Assert
+            .Equal(
+                $"class C {{ object _a = {second}; object _b = {first}; }}",
+                output);
     }
 
     private static string Rewrite(

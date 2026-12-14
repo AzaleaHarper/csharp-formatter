@@ -7,6 +7,12 @@ namespace Foo;
 public sealed class Notifications
     : IHandler<(ShipmentEventType EventType, NotificationKind Notification)>
 {
+    private readonly (
+        ShipmentEventType EventType,
+        NotificationKind Notification)[]
+            notificationMappings
+                = [];
+
     // The outer list chops first; the tuple in it only because its line is still too long.
     private readonly Dictionary<
         string,
@@ -15,12 +21,6 @@ public sealed class Notifications
             NotificationKind NotificationOfTheEvent)>
             byCarrier
                 = new();
-
-    private readonly (
-        ShipmentEventType EventType,
-        NotificationKind Notification)[]
-            notificationMappings
-                = [];
 
     private readonly (int Index, string Name) shortPair;
 
