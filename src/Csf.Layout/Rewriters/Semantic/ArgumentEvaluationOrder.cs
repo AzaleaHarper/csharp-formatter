@@ -1,9 +1,8 @@
-﻿using Csf.Layout.Rewriters.Semantic;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Csf.Workspace;
+namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Whether moving a call's arguments can change what the call computes. C# evaluates the
@@ -32,6 +31,23 @@ internal static class ArgumentEvaluationOrder
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         SemanticModel model,
         IReadOnlyList<int> slots)
+        => Changes(
+            [
+                ..arguments
+                    .Select(argument => argument.Expression),
+            ],
+            model,
+            slots);
+
+    /// <summary>
+    /// True when placing each of <paramref name="expressions"/> at its slot in
+    /// <paramref name="slots"/> (by written position) runs two of them in the other order where
+    /// the order can matter. <paramref name="model"/> binds the expressions.
+    /// </summary>
+    public static bool Changes(
+        IReadOnlyList<ExpressionSyntax> expressions,
+        SemanticModel model,
+        IReadOnlyList<int> slots)
     {
         for (
             var first = 0;
@@ -45,7 +61,10 @@ internal static class ArgumentEvaluationOrder
                 second++)
             {
                 if (slots[first] > slots[second]
-                    && OrderMatters(arguments[first], model, arguments[second]))
+                    && OrderMatters(
+                        expressions[first],
+                        model,
+                        expressions[second]))
                 {
                     return true;
                 }
@@ -56,9 +75,9 @@ internal static class ArgumentEvaluationOrder
     }
 
     private static bool OrderMatters(
-        ArgumentSyntax first,
+        ExpressionSyntax first,
         SemanticModel model,
-        ArgumentSyntax second)
+        ExpressionSyntax second)
         => !IsInert(
             first,
             model)
@@ -72,21 +91,23 @@ internal static class ArgumentEvaluationOrder
                     second,
                     model));
 
+    // A nested object or collection initializer (`Inner = { X = 1 }`) is no expression of its own:
+    // it runs the setters or Add calls of the member it reaches, so it is never inert.
     private static bool IsInert(
-        ArgumentSyntax argument,
+        ExpressionSyntax expression,
         SemanticModel model)
-        => !RunsUserDefinedConversion(
-            argument.Expression,
-            model)
-            && argument
-                .Expression switch
+        => expression is not InitializerExpressionSyntax
+            && !RunsUserDefinedConversion(
+                expression,
+                model)
+            && expression switch
             {
                 DeclarationExpressionSyntax
                     or LambdaExpressionSyntax
                     or AnonymousMethodExpressionSyntax
                     or TypeOfExpressionSyntax
                     or DefaultExpressionSyntax => true,
-                var expression =>
+                _ =>
                     model
                         .GetConstantValue(
                             expression)
@@ -94,14 +115,13 @@ internal static class ArgumentEvaluationOrder
             };
 
     private static bool IsSideEffectFree(
-        ArgumentSyntax argument,
+        ExpressionSyntax expression,
         SemanticModel model)
         => UnusedMemberSafety
             .IsSideEffectFree(
-                argument.Expression,
+                expression,
                 model)
-            && !argument
-                .Expression
+            && !expression
                 .DescendantNodesAndSelf()
                 .Any(node => RunsCode(model, node));
 

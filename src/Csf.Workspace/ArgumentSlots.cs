@@ -6,7 +6,7 @@ namespace Csf.Workspace;
 /// <summary>
 /// Where a parameter reorder puts each argument of a call.
 /// <see cref="CallSiteAndDeclarationRewriter"/> moves the arguments to these slots, and
-/// <see cref="ReorderPlanner"/> checks the same slots with <see cref="ArgumentEvaluationOrder"/>,
+/// <see cref="ReorderPlanner"/> checks the same slots with <see cref="Csf.Layout.Rewriters.Semantic.ArgumentEvaluationOrder"/>,
 /// so the plan and the rewrite agree on where every argument goes.
 /// </summary>
 internal sealed class ArgumentSlots
