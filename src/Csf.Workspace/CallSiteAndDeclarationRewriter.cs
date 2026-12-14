@@ -1,4 +1,5 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using System.Globalization;
+using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -25,6 +26,9 @@ namespace Csf.Workspace;
 internal sealed class CallSiteAndDeclarationRewriter
     : CSharpSyntaxRewriter
 {
+    private const string ElementAnchor
+        = "csf-reorder-element";
+
     private readonly ArgumentSlots _argumentSlots
         = new();
 
@@ -49,6 +53,13 @@ internal sealed class CallSiteAndDeclarationRewriter
             = plan;
     }
 
+    /// <summary>
+    /// The lists this rewriter reordered, one edit each (#308): two parses of a file compare
+    /// them list by list, and the file's new text is made of them.
+    /// </summary>
+    public List<ReorderEdit> Edits { get; }
+        = new();
+
     public override SyntaxNode? VisitAttribute(
         AttributeSyntax node)
     {
@@ -63,9 +74,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             return attributeSyntax;
         }
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return attributeSyntax;
         }
@@ -75,12 +86,17 @@ internal sealed class CallSiteAndDeclarationRewriter
                 attributeSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteAttributeArguments(
+                        Reordered(
+                            node.ArgumentList!.Arguments,
                             attributeSyntax
                                 .ArgumentList
                                 .Arguments,
-                            constructor!,
-                            permutation)));
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteAttributeArguments(
+                                    arguments,
+                                    constructor!,
+                                    permutation))));
     }
 
     /// <summary>
@@ -285,8 +301,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitConstructorDeclaration(
                     node)!;
 
-        if (PermutationForDeclaration(
-                node) is not { } permutation)
+        if (ReorderForDeclaration(
+                node) is not { } plannedReorder)
         {
             return constructorDeclarationSyntax;
         }
@@ -296,12 +312,15 @@ internal sealed class CallSiteAndDeclarationRewriter
                 constructorDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder
-                            .Apply(
-                                constructorDeclarationSyntax
-                                    .ParameterList
-                                    .Parameters,
-                                permutation)));
+                        Reordered(
+                            node
+                                .ParameterList
+                                .Parameters,
+                            constructorDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            plannedReorder,
+                            ParameterReorder.Apply)));
     }
 
     public override SyntaxNode? VisitConstructorInitializer(
@@ -312,9 +331,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitConstructorInitializer(
                     node)!;
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return constructorInitializerSyntax;
         }
@@ -324,13 +343,20 @@ internal sealed class CallSiteAndDeclarationRewriter
                 constructorInitializerSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: constructorInitializerSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: constructor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            constructorInitializerSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: constructor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     public override SyntaxNode? VisitElementAccessExpression(
@@ -341,31 +367,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitElementAccessExpression(
                     node)!;
 
-        if (_model
-                .GetSymbolInfo(
-                    node)
-                .Symbol is not IPropertySymbol indexer)
-        {
-            return elementAccessExpressionSyntax;
-        }
-
-        var permutation
-            = _plan
-                .PermutationFor(
-                    indexer.OriginalDefinition);
-
-        if (permutation is null)
-        {
-            return elementAccessExpressionSyntax;
-        }
-
-        var iMethodSymbol
-            = indexer
-                .GetMethod
-                ?? indexer
-                    .SetMethod;
-
-        if (iMethodSymbol is null)
+        if (ReorderForIndexerReference(
+                out IMethodSymbol? accessor,
+                node) is not { } plannedReorder)
         {
             return elementAccessExpressionSyntax;
         }
@@ -375,13 +379,20 @@ internal sealed class CallSiteAndDeclarationRewriter
                 elementAccessExpressionSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: elementAccessExpressionSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: iMethodSymbol,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            elementAccessExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: accessor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     // `g?[1, "x"]` — the element access of a conditional-access chain references
@@ -395,9 +406,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitElementBindingExpression(
                     node)!;
 
-        if (PermutationForIndexerReference(
+        if (ReorderForIndexerReference(
                 out IMethodSymbol? accessor,
-                node) is not { } permutation)
+                node) is not { } plannedReorder)
         {
             return elementBindingExpressionSyntax;
         }
@@ -407,13 +418,20 @@ internal sealed class CallSiteAndDeclarationRewriter
                 elementBindingExpressionSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: elementBindingExpressionSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: accessor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            elementBindingExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: accessor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     // `new T { [1, "x"] = 5 }` — an object-initializer indexer assignment
@@ -426,9 +444,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitImplicitElementAccess(
                     node)!;
 
-        if (PermutationForIndexerReference(
+        if (ReorderForIndexerReference(
                 out IMethodSymbol? accessor,
-                node) is not { } permutation)
+                node) is not { } plannedReorder)
         {
             return implicitElementAccessSyntax;
         }
@@ -438,19 +456,26 @@ internal sealed class CallSiteAndDeclarationRewriter
                 implicitElementAccessSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: implicitElementAccessSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: accessor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            implicitElementAccessSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: accessor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
-    // The plan permutation for a node that binds to an indexer, with the get/set
+    // The planned reorder for a node that binds to an indexer, with the get/set
     // accessor RewriteArguments needs for parameter names — null when the node
     // does not resolve to a planned indexer.
-    private int[]? PermutationForIndexerReference(
+    private PlannedReorder? ReorderForIndexerReference(
         out IMethodSymbol? accessor,
         SyntaxNode node)
     {
@@ -465,12 +490,12 @@ internal sealed class CallSiteAndDeclarationRewriter
             return null;
         }
 
-        var permutation
+        var plannedReorder
             = _plan
-                .PermutationFor(
+                .ReorderFor(
                     indexer.OriginalDefinition);
 
-        if (permutation is null)
+        if (plannedReorder is null)
         {
             return null;
         }
@@ -483,7 +508,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return accessor is null
             ? null
-            : permutation;
+            : plannedReorder;
     }
 
     public override SyntaxNode? VisitImplicitObjectCreationExpression(
@@ -494,9 +519,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitImplicitObjectCreationExpression(
                     node)!;
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return implicitObjectCreationExpressionSyntax;
         }
@@ -506,13 +531,20 @@ internal sealed class CallSiteAndDeclarationRewriter
                 implicitObjectCreationExpressionSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: implicitObjectCreationExpressionSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: constructor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            implicitObjectCreationExpressionSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: constructor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     public override SyntaxNode? VisitIndexerDeclaration(
@@ -523,8 +555,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitIndexerDeclaration(
                     node)!;
 
-        if (PermutationForDeclaration(
-                node) is not { } permutation)
+        if (ReorderForDeclaration(
+                node) is not { } plannedReorder)
         {
             return indexerDeclarationSyntax;
         }
@@ -534,12 +566,15 @@ internal sealed class CallSiteAndDeclarationRewriter
                 indexerDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder
-                            .Apply(
-                                indexerDeclarationSyntax
-                                    .ParameterList
-                                    .Parameters,
-                                permutation)));
+                        Reordered(
+                            node
+                                .ParameterList
+                                .Parameters,
+                            indexerDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            plannedReorder,
+                            ParameterReorder.Apply)));
     }
 
     // --- doc-comment crefs -------------------------------------------------------------
@@ -563,8 +598,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             return indexerMemberCrefSyntax;
         }
 
-        if (PermutationForCref(
-                node) is not { } permutation)
+        if (ReorderForCref(
+                node) is not { } plannedReorder)
         {
             return indexerMemberCrefSyntax;
         }
@@ -574,11 +609,13 @@ internal sealed class CallSiteAndDeclarationRewriter
                 indexerMemberCrefSyntax
                     .Parameters
                     .WithParameters(
-                        PermutedCrefParameters(
+                        Reordered(
+                            node.Parameters!.Parameters,
                             indexerMemberCrefSyntax
                                 .Parameters
                                 .Parameters,
-                            permutation)));
+                            plannedReorder,
+                            PermutedCrefParameters)));
     }
 
     // --- call sites --------------------------------------------------------------------
@@ -605,12 +642,13 @@ internal sealed class CallSiteAndDeclarationRewriter
             return RewriteStaticFormExtensionCall(
                 extensionMember,
                 method,
-                invocationExpressionSyntax);
+                invocationExpressionSyntax,
+                node);
         }
 
-        if (PermutationForMethod(
+        if (ReorderForMethod(
                 out IMethodSymbol declared,
-                method) is not { } permutation)
+                method) is not { } plannedReorder)
         {
             return invocationExpressionSyntax;
         }
@@ -625,45 +663,60 @@ internal sealed class CallSiteAndDeclarationRewriter
                 invocationExpressionSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
+                        Reordered(
+                            node
+                                .ArgumentList
+                                .Arguments,
                             invocationExpressionSyntax
                                 .ArgumentList
                                 .Arguments,
-                            declared,
-                            indexShift,
-                            permutation)));
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments,
+                                    declared,
+                                    indexShift,
+                                    permutation))));
     }
 
     // `Exts.Pick(receiver, …)` passes the receiver ahead of the declared member's parameters.
     private InvocationExpressionSyntax RewriteStaticFormExtensionCall(
         IMethodSymbol extensionMember,
         IMethodSymbol implementation,
-        InvocationExpressionSyntax invocation)
+        InvocationExpressionSyntax visited,
+        InvocationExpressionSyntax written)
     {
-        if (PermutationForMethod(
+        if (ReorderForMethod(
                 out _,
-                extensionMember) is not { } permutation)
+                extensionMember) is not { } plannedReorder)
         {
-            return invocation;
+            return visited;
         }
 
-        return invocation
+        return visited
             .WithArgumentList(
-                invocation
+                visited
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            invocation
+                        Reordered(
+                            written
                                 .ArgumentList
                                 .Arguments,
-                            implementation,
-                            0,
-                            ExtensionImplementation
-                                .ReceiverFirst(
-                                    permutation))));
+                            visited
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments,
+                                    implementation,
+                                    0,
+                                    ExtensionImplementation
+                                        .ReceiverFirst(
+                                            permutation)))));
     }
 
-    private int[]? PermutationForMethod(
+    private PlannedReorder? ReorderForMethod(
         out IMethodSymbol declared,
         IMethodSymbol method)
     {
@@ -681,7 +734,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                     .OriginalDefinition;
 
         return _plan
-            .PermutationFor(
+            .ReorderFor(
                 iSymbol);
     }
 
@@ -693,8 +746,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitLocalFunctionStatement(
                     node)!;
 
-        if (PermutationForDeclaration(
-                node) is not { } permutation)
+        if (ReorderForDeclaration(
+                node) is not { } plannedReorder)
         {
             return localFunctionStatementSyntax;
         }
@@ -704,12 +757,15 @@ internal sealed class CallSiteAndDeclarationRewriter
                 localFunctionStatementSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder
-                            .Apply(
-                                localFunctionStatementSyntax
-                                    .ParameterList
-                                    .Parameters,
-                                permutation)));
+                        Reordered(
+                            node
+                                .ParameterList
+                                .Parameters,
+                            localFunctionStatementSyntax
+                                .ParameterList
+                                .Parameters,
+                            plannedReorder,
+                            ParameterReorder.Apply)));
     }
 
     // --- declarations ------------------------------------------------------------------
@@ -721,8 +777,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitMethodDeclaration(
                     node)!;
 
-        if (PermutationForDeclaration(
-                node) is not { } permutation)
+        if (ReorderForDeclaration(
+                node) is not { } plannedReorder)
         {
             return methodDeclarationSyntax;
         }
@@ -732,15 +788,18 @@ internal sealed class CallSiteAndDeclarationRewriter
                 methodDeclarationSyntax
                     .ParameterList
                     .WithParameters(
-                        ParameterReorder
-                            .Apply(
-                                methodDeclarationSyntax
-                                    .ParameterList
-                                    .Parameters,
-                                permutation)));
+                        Reordered(
+                            node
+                                .ParameterList
+                                .Parameters,
+                            methodDeclarationSyntax
+                                .ParameterList
+                                .Parameters,
+                            plannedReorder,
+                            ParameterReorder.Apply)));
     }
 
-    private int[]? PermutationForDeclaration(
+    private PlannedReorder? ReorderForDeclaration(
         SyntaxNode declaration)
     {
         var iSymbol
@@ -754,7 +813,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .PermutationFor(
+            .ReorderFor(
                 iSymbol.OriginalDefinition);
     }
 
@@ -772,8 +831,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             return nameMemberCrefSyntax;
         }
 
-        if (PermutationForCref(
-                node) is not { } permutation)
+        if (ReorderForCref(
+                node) is not { } plannedReorder)
         {
             return nameMemberCrefSyntax;
         }
@@ -783,11 +842,13 @@ internal sealed class CallSiteAndDeclarationRewriter
                 nameMemberCrefSyntax
                     .Parameters
                     .WithParameters(
-                        PermutedCrefParameters(
+                        Reordered(
+                            node.Parameters!.Parameters,
                             nameMemberCrefSyntax
                                 .Parameters
                                 .Parameters,
-                            permutation)));
+                            plannedReorder,
+                            PermutedCrefParameters)));
     }
 
     // The plan permutation for the member a cref names — a method, constructor,
@@ -795,7 +856,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     // override or interface member reorders with its family. The parameter is
     // typed CrefSyntax so the cref-aware GetSymbolInfo overload binds — the
     // SyntaxNode-typed ModelExtensions overload reports no symbol for crefs.
-    private int[]? PermutationForCref(
+    private PlannedReorder? ReorderForCref(
         CrefSyntax cref)
     {
         var iSymbol
@@ -819,7 +880,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .PermutationFor(
+            .ReorderFor(
                 iSymbol.OriginalDefinition);
     }
 
@@ -879,9 +940,9 @@ internal sealed class CallSiteAndDeclarationRewriter
             return objectCreationExpressionSyntax;
         }
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return objectCreationExpressionSyntax;
         }
@@ -891,13 +952,18 @@ internal sealed class CallSiteAndDeclarationRewriter
                 objectCreationExpressionSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: objectCreationExpressionSyntax
+                        Reordered(
+                            node.ArgumentList!.Arguments,
+                            objectCreationExpressionSyntax
                                 .ArgumentList
                                 .Arguments,
-                            callee: constructor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: constructor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     // A primary-constructor base specifier `class Derived(...) : Base(args)` is
@@ -914,9 +980,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitPrimaryConstructorBaseType(
                     node)!;
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return primaryConstructorBaseTypeSyntax;
         }
@@ -926,13 +992,20 @@ internal sealed class CallSiteAndDeclarationRewriter
                 primaryConstructorBaseTypeSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: primaryConstructorBaseTypeSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: constructor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            primaryConstructorBaseTypeSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: constructor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
     public override SyntaxNode? VisitWithElement(
@@ -943,9 +1016,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .VisitWithElement(
                     node)!;
 
-        if (PermutationForConstructorCall(
+        if (ReorderForConstructorCall(
                 node,
-                out IMethodSymbol? constructor) is not { } permutation)
+                out IMethodSymbol? constructor) is not { } plannedReorder)
         {
             return withElementSyntax;
         }
@@ -955,16 +1028,23 @@ internal sealed class CallSiteAndDeclarationRewriter
                 withElementSyntax
                     .ArgumentList
                     .WithArguments(
-                        RewriteArguments(
-                            arguments: withElementSyntax
+                        Reordered(
+                            node
                                 .ArgumentList
                                 .Arguments,
-                            callee: constructor!,
-                            indexShift: 0,
-                            permutation: permutation)));
+                            withElementSyntax
+                                .ArgumentList
+                                .Arguments,
+                            plannedReorder,
+                            (arguments, permutation) =>
+                                RewriteArguments(
+                                    arguments: arguments,
+                                    callee: constructor!,
+                                    indexShift: 0,
+                                    permutation: permutation))));
     }
 
-    private int[]? PermutationForConstructorCall(
+    private PlannedReorder? ReorderForConstructorCall(
         SyntaxNode callNode,
         out IMethodSymbol? constructor)
     {
@@ -977,9 +1057,87 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         return _plan
-            .PermutationFor(
+            .ReorderFor(
                 constructor.OriginalDefinition);
     }
+
+    // Reorders a list as visited, the calls inside it already rewritten, and records the edit:
+    // the list as written reordered alone, which another parse of the file must agree with, so
+    // a call inside it that the two bind apart is told apart from the list's own order.
+    private SeparatedSyntaxList<T> Reordered<T>(
+        SeparatedSyntaxList<T> written,
+        SeparatedSyntaxList<T> visited,
+        PlannedReorder plannedReorder,
+        Func<SeparatedSyntaxList<T>, int[], SeparatedSyntaxList<T>> reorder)
+        where T : SyntaxNode
+    {
+        var writtenReordered
+            = reorder(
+                Anchored(
+                    written),
+                plannedReorder.Permutation);
+
+        var text
+            = writtenReordered
+                .ToFullString();
+
+        if (!string
+            .Equals(
+                text,
+                written.ToFullString(),
+                StringComparison.Ordinal))
+        {
+            Edits
+                .Add(
+                    new ReorderEdit(
+                        written.FullSpan,
+                        plannedReorder.FamilyKey,
+                        text,
+                        MovedElements(
+                            written,
+                            writtenReordered)));
+        }
+
+        return reorder(
+            visited,
+            plannedReorder.Permutation);
+    }
+
+    // The list with the first token of each element marked by its index, to be found after the
+    // reorder: the lists inside an element are placed in the new text through it.
+    private static SeparatedSyntaxList<T> Anchored<T>(
+        SeparatedSyntaxList<T> written)
+        where T : SyntaxNode
+        => SyntaxFactory
+            .SeparatedList(
+                written
+                    .Select(
+                        (element, index) =>
+                            element
+                                .ReplaceToken(
+                                    element.GetFirstToken(),
+                                    element
+                                        .GetFirstToken()
+                                        .WithAdditionalAnnotations(
+                                            new SyntaxAnnotation(
+                                                ElementAnchor,
+                                                index
+                                                    .ToString(
+                                                        CultureInfo.InvariantCulture))))),
+                written.GetSeparators());
+
+    private static List<MovedElement> MovedElements<T>(
+        SeparatedSyntaxList<T> written,
+        SeparatedSyntaxList<T> writtenReordered)
+        where T : SyntaxNode
+        => writtenReordered
+            .SelectMany(element => element.GetAnnotatedTokens(ElementAnchor))
+            .Select(
+                anchor =>
+                    new MovedElement(
+                        written[int.Parse(anchor.GetAnnotations(ElementAnchor).Single().Data!, CultureInfo.InvariantCulture)].Span,
+                        anchor.SpanStart - writtenReordered.FullSpan.Start))
+            .ToList();
 
     // --- argument rewriting ------------------------------------------------------------
     /// <summary>

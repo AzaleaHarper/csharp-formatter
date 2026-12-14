@@ -1,6 +1,8 @@
-﻿using Csf.Workspace.Loading;
+﻿using System.Collections.Concurrent;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Csf.Workspace;
 
@@ -46,7 +48,8 @@ public static class WholeSetParameterReorder
     /// returned unchanged — the per-file pipeline reports its parse error.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
-        IReadOnlyList<FileText> files)
+        IReadOnlyList<FileText> files,
+        ICollection<InactiveCodeWarning>? warnings = null)
     {
         ArgumentNullException
             .ThrowIfNull(
@@ -84,66 +87,92 @@ public static class WholeSetParameterReorder
                 .Create(
                     trees);
 
+        var inactiveCode
+            = InactiveCodeVariants
+                .For(
+                    [
+                        cSharpCompilation
+                    ]);
+
+        var variants
+            = inactiveCode
+                .Variants;
+
+        List<UnboundReference> unboundReferences
+            = new();
+
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder
                 .BuildFromSingleCompilation(
-                    cSharpCompilation);
-
-        if (wholeSetReorderPlan.IsEmpty)
-        {
-            return files;
-        }
-
-        var rewritten
-            = new FileText[files.Count];
-
-        for (
-            int index = 0;
-            index < files.Count;
-            index++)
-        {
-            rewritten[index]
-                = RewriteFile(
                     cSharpCompilation,
-                    files[index],
+                    inactiveCode,
+                    unboundReferences);
+
+        while (!wholeSetReorderPlan
+            .IsEmpty)
+        {
+            ConcurrentDictionary<string, byte> disagreeing
+                = new(
+                    StringComparer.Ordinal);
+
+            var rewritten
+                = new FileText[files.Count];
+
+            for (
+                int index = 0;
+                index < files.Count;
+                index++)
+            {
+                rewritten[index]
+                    = WithSource(
+                        files[index],
+                        ReorderEditExtractor
+                            .RewriteFile(
+                                files[index].Path,
+                                [
+                                    new RealParse(
+                                        0,
+                                        cSharpCompilation,
+                                        trees[index])
+                                ],
+                                variants,
+                                wholeSetReorderPlan,
+                                disagreeing));
+            }
+
+            if (disagreeing.IsEmpty)
+            {
+                AddWarnings(
+                    warnings,
+                    unboundReferences,
+                    inactiveCode.Uncombined,
                     wholeSetReorderPlan,
-                    trees[index]);
+                    PathsOf(
+                        files,
+                        trees,
+                        variants));
+
+                return rewritten;
+            }
+
+            wholeSetReorderPlan
+                = wholeSetReorderPlan
+                    .Without(
+                        disagreeing
+                            .Keys
+                            .ToHashSet(
+                                StringComparer.Ordinal));
         }
 
-        return rewritten;
+        return files;
     }
 
-    private static FileText RewriteFile(
-        CSharpCompilation compilation,
+    private static FileText WithSource(
         FileText original,
-        WholeSetReorderPlan plan,
-        SyntaxTree tree)
+        string? rewrittenText)
     {
-        if (SyntaxTreeErrors.HasError(tree))
-        {
-            return original;
-        }
-
-        var semanticModel
-            = compilation
-                .GetSemanticModel(
-                    tree);
-
-        CallSiteAndDeclarationRewriter callSiteAndDeclarationRewriter
-            = new(
-                semanticModel,
-                plan);
-
-        var syntaxNode
-            = callSiteAndDeclarationRewriter
-                .Visit(
-                    tree.GetRoot());
-
-        var rewrittenText
-            = syntaxNode
-                .ToFullString();
-
-        if (rewrittenText == original.Source)
+        if (rewrittenText is null
+            || rewrittenText == original.Source)
         {
             return original;
         }
@@ -153,6 +182,36 @@ public static class WholeSetParameterReorder
             Changed = true,
             Source = rewrittenText,
         };
+    }
+
+    // The path of the file each tree of the run is, a variant's trees included: the file-only
+    // run parses its trees without a path.
+    private static Func<SyntaxTree, string> PathsOf(
+        IReadOnlyList<FileText> files,
+        SyntaxTree[] trees,
+        IReadOnlyList<InactiveCodeVariant> variants)
+    {
+        Dictionary<SyntaxTree, string> paths
+            = new();
+
+        for (
+            int index = 0;
+            index < files.Count;
+            index++)
+        {
+            paths[trees[index]]
+                = files[index]
+                    .Path;
+
+            foreach (var variant in variants)
+            {
+                paths[variant.VariantTreeOf(trees[index])]
+                    = files[index]
+                        .Path;
+            }
+        }
+
+        return tree => paths[tree];
     }
 
     /// <summary>
@@ -167,17 +226,38 @@ public static class WholeSetParameterReorder
     /// disables the reorder for the whole run.
     /// </exception>
     public static IReadOnlyDictionary<string, string> Run(
-        WorkspaceModel workspaceModel)
+        WorkspaceModel workspaceModel,
+        ICollection<InactiveCodeWarning>? warnings = null)
     {
         ArgumentNullException
             .ThrowIfNull(
                 workspaceModel);
 
+        var inactiveCode
+            = InactiveCodeVariants
+                .For(
+                    workspaceModel
+                        .Compilations
+                        .Select(
+                            projectCompilation =>
+                                projectCompilation
+                                    .Compilation)
+                        .ToList());
+
+        var variants
+            = inactiveCode
+                .Variants;
+
+        List<UnboundReference> unboundReferences
+            = new();
+
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder
                 .Build(
                     workspaceModel.Compilations,
-                    workspaceModel.Outcomes);
+                    workspaceModel.Outcomes,
+                    inactiveCode,
+                    unboundReferences);
 
         if (wholeSetReorderPlan.IsEmpty)
         {
@@ -189,10 +269,44 @@ public static class WholeSetParameterReorder
 
         try
         {
-            return ReorderEditExtractor
-                .Extract(
-                    wholeSetReorderPlan,
-                    workspaceModel);
+            while (true)
+            {
+                HashSet<string> disagreeing
+                    = new(
+                        StringComparer.Ordinal);
+
+                var rewrites
+                    = ReorderEditExtractor
+                        .Extract(
+                            wholeSetReorderPlan,
+                            workspaceModel,
+                            disagreeing,
+                            variants);
+
+                if (disagreeing.Count == 0)
+                {
+                    AddWarnings(
+                        warnings,
+                        unboundReferences,
+                        inactiveCode.Uncombined,
+                        wholeSetReorderPlan,
+                        tree => tree.FilePath);
+
+                    return rewrites;
+                }
+
+                // A variant bound a call of these families differently from its base
+                // compilation (#308): the plan goes again without them.
+                wholeSetReorderPlan
+                    = wholeSetReorderPlan
+                        .Without(
+                            disagreeing);
+
+                if (wholeSetReorderPlan.IsEmpty)
+                {
+                    return EmptyRewrites;
+                }
+            }
         }
         finally
         {
@@ -202,6 +316,100 @@ public static class WholeSetParameterReorder
                     extractTimestamp);
         }
     }
+
+    // One warning per reference in inactive code that binds to nothing even with its symbols
+    // defined and whose name reaches a family the plan reorders, and one per compilation whose
+    // symbols the variants switch one at a time.
+    private static void AddWarnings(
+        ICollection<InactiveCodeWarning>? warnings,
+        IReadOnlyList<UnboundReference> unboundReferences,
+        IReadOnlyList<UncombinedSymbols> uncombined,
+        WholeSetReorderPlan wholeSetReorderPlan,
+        Func<SyntaxTree, string> pathOf)
+    {
+        if (warnings is null
+            || wholeSetReorderPlan
+                .IsEmpty)
+        {
+            return;
+        }
+
+        HashSet<string> reordered
+            = new(
+                wholeSetReorderPlan.FamilyKeys,
+                StringComparer.Ordinal);
+
+        var found
+            = unboundReferences
+                .Where(
+                    unboundReference =>
+                        unboundReference
+                            .FamilyKeys
+                            .Any(
+                                reordered.Contains))
+                .Select(
+                    unboundReference =>
+                        Warning(
+                            pathOf,
+                            unboundReference.Tree,
+                            unboundReference.Position,
+                            UnboundMessage(
+                                unboundReference)))
+                .Concat(
+                    uncombined
+                        .Select(
+                            symbols =>
+                                Warning(
+                                    pathOf,
+                                    symbols.Tree,
+                                    symbols.Position,
+                                    $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
+                .Distinct()
+                .OrderBy(
+                    warning => warning.Path,
+                    StringComparer.Ordinal)
+                .ThenBy(warning => warning.Line);
+
+        foreach (var warning in found)
+        {
+            warnings
+                .Add(
+                    warning);
+        }
+    }
+
+    private static InactiveCodeWarning Warning(
+        Func<SyntaxTree, string> pathOf,
+        SyntaxTree tree,
+        int position,
+        string message)
+        => new(
+            pathOf(
+                tree),
+            tree
+                .GetLineSpan(
+                    new TextSpan(
+                        position,
+                        0))
+                .StartLinePosition
+                .Line
+                + 1,
+            message);
+
+    private static string UnboundMessage(
+        UnboundReference unboundReference)
+        => unboundReference
+            .Kind switch
+        {
+            UnboundReferenceKind.Call =>
+                $"inactive #if code calls '{unboundReference.Name}', which binds to nothing even with its symbols defined, and csf reorders the parameters of a method or constructor of that name: check its arguments",
+            UnboundReferenceKind.ReflectedType =>
+                $"inactive #if code hands '{unboundReference.Name}' to typeof or to a call that binds to nothing even with its symbols defined, and csf reorders the parameters of members of '{unboundReference.Name}': check whatever reflects over them",
+            UnboundReferenceKind.TargetTypedNew =>
+                "inactive #if code has a target-typed new(...) that binds to nothing even with its symbols defined, and csf reorders the parameters of a constructor: check its arguments",
+            _ =>
+                $"#if code that no symbol set compiles may call {unboundReference.Name}, whose parameters csf reorders: csf leaves this code as written, so check it",
+        };
 
     /// <summary>One file's source text before and after the pre-pass.</summary>
     public sealed record FileText(

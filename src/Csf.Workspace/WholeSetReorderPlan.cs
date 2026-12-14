@@ -59,15 +59,46 @@ internal sealed class WholeSetReorderPlan
     /// </summary>
     public int[]? PermutationFor(
         ISymbol symbol)
+        => ReorderFor(
+            symbol)
+            ?.Permutation;
+
+    /// <summary>
+    /// The permutation associated with <paramref name="familyKey"/>, or
+    /// <c>null</c> when the family is not in the plan. Used by the verifier
+    /// and tests; the rewriter uses <see cref="PermutationFor(ISymbol)"/>.
+    /// </summary>
+    public int[]? PermutationForFamilyKey(
+        string familyKey)
         => _byFamilyKey
             .TryGetValue(
-                FamilyKey
-                    .Of(
-                        FamilyRootOrSelf(
-                            symbol)),
+                familyKey,
                 out var permutation)
             ? permutation
             : null;
+
+    /// <summary>
+    /// The family <paramref name="symbol"/> belongs to and its permutation, or <c>null</c>
+    /// when the plan does not reorder it; the lookup of <see cref="PermutationFor"/>.
+    /// </summary>
+    public PlannedReorder? ReorderFor(
+        ISymbol symbol)
+    {
+        var familyKey
+            = FamilyKey
+                .Of(
+                    FamilyRootOrSelf(
+                        symbol));
+
+        return _byFamilyKey
+            .TryGetValue(
+                familyKey,
+                out var permutation)
+            ? new PlannedReorder(
+                familyKey,
+                permutation)
+            : null;
+    }
 
     // A method's reorder family root walks through every base / interface
     // implementation; an indexer routes through its accessor's family root (the same
@@ -100,17 +131,25 @@ internal sealed class WholeSetReorderPlan
             _ => symbol,
         };
 
-    /// <summary>
-    /// The permutation associated with <paramref name="familyKey"/>, or
-    /// <c>null</c> when the family is not in the plan. Used by the verifier
-    /// and tests; the rewriter uses <see cref="PermutationFor(ISymbol)"/>.
-    /// </summary>
-    public int[]? PermutationForFamilyKey(
-        string familyKey)
-        => _byFamilyKey
-            .TryGetValue(
-                familyKey,
-                out var permutation)
-            ? permutation
-            : null;
+    /// <summary>This plan without the families of <paramref name="familyKeys"/>.</summary>
+    public WholeSetReorderPlan Without(
+        IReadOnlySet<string> familyKeys)
+        => new(
+            _byFamilyKey
+                .Where(
+                    entry =>
+                        !familyKeys
+                            .Contains(
+                                entry.Key))
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value,
+                    StringComparer.Ordinal));
 }
+
+/// <summary>A family the plan reorders and its permutation.</summary>
+/// <param name="FamilyKey">The family's key.</param>
+/// <param name="Permutation">Where each parameter moves: old index to new index.</param>
+internal readonly record struct PlannedReorder(
+    string FamilyKey,
+    int[] Permutation);

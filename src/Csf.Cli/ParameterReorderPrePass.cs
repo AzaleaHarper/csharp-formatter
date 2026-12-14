@@ -272,11 +272,15 @@ internal static class ParameterReorderPrePass
             // SemanticModels to every per-file cleanup rule; the publish is not about
             // reorder. A config-disabled reorder therefore yields no rewrites but still
             // returns the model for the caller to publish.
+            List<InactiveCodeWarning> inactiveCodeWarnings
+                = new();
+
             var paramRewrites
                 = parameterReorderEnabled
                     ? WholeSetParameterReorder
                         .Run(
-                            loadResult.Model)
+                            loadResult.Model,
+                            inactiveCodeWarnings)
                     : EmptyRewrites;
 
             if (paramStopwatch is not null)
@@ -301,6 +305,15 @@ internal static class ParameterReorderPrePass
                     EmptyRewrites,
                     workspaceModel,
                     workspaceFingerprint);
+            }
+
+            // #308: the calls in inactive #if code that a reorder made here cannot rewrite.
+            foreach (var warning in inactiveCodeWarnings)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
             }
 
             // #283: publish the POST-reorder workspace. The reorder rewrote declarations in some
