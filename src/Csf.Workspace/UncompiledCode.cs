@@ -255,8 +255,10 @@ internal static class UncompiledCode
 /// attribute constructs. So is a call that passes nothing (<c>M()</c>, <c>new T()</c>): it
 /// binds alike whatever the order of the parameters. An attribute names its class without the
 /// Attribute suffix, so every identifier also counts with the suffix. A <c>typeof</c> hands its
-/// type to code that can call any member by reflection (ReorderPlanner.InspectTypeOf), so the
-/// type it names reaches every method, constructor and indexer of a type so named.
+/// type to code that can call any member by reflection (ReorderPlanner.InspectTypeOf), and so
+/// may a call's explicit type argument (ReorderPlanner.InspectReflectedTypeArguments, which
+/// binds to see whether the generic reflects; unbound code cannot ask), so a type either names
+/// reaches every method, constructor and indexer of a type so named.
 /// </summary>
 internal sealed class UncompiledReferences
 {
@@ -274,9 +276,12 @@ internal sealed class UncompiledReferences
         = new(
             StringComparer.Ordinal);
 
-    // The type each `typeof(…)` names: its last identifier outside a type argument list
-    // (`typeof(N.Outer.Inner)` is Inner, `typeof(Box<Item>)` is Box).
-    private readonly HashSet<string> _typeOfNames
+    // The types code compiled nowhere may hand to reflection: the type each `typeof(…)` names,
+    // its last identifier outside a type argument list (`typeof(N.Outer.Inner)` is Inner,
+    // `typeof(Box<Item>)` is Box), and every type a call's explicit type arguments name
+    // (`app.UseMiddleware<Gate>()`), since whether that generic reflects over them cannot be
+    // asked without binding.
+    private readonly HashSet<string> _reflectedTypeNames
         = new(
             StringComparer.Ordinal);
 
@@ -299,7 +304,7 @@ internal sealed class UncompiledReferences
                         constructor
                             .ContainingType
                             .Name)
-                || IsNamedByTypeOf(
+                || IsNamedForReflection(
                     constructor),
             IMethodSymbol method =>
                 _names
@@ -311,23 +316,23 @@ internal sealed class UncompiledReferences
                     && ReorderCandidateNames
                         .IsCollectionBuilderShaped(
                             method)
-                || IsNamedByTypeOf(
+                || IsNamedForReflection(
                     method),
             IPropertySymbol
             {
                 IsIndexer: true
             } indexer =>
                 _hasBracket
-                || IsNamedByTypeOf(
+                || IsNamedForReflection(
                     indexer),
             _ => true,
         };
 
-    private bool IsNamedByTypeOf(
+    private bool IsNamedForReflection(
         ISymbol member)
         => member
             .ContainingType is { } containingType
-            && _typeOfNames
+            && _reflectedTypeNames
                 .Contains(
                     containingType.Name);
 
@@ -374,14 +379,14 @@ internal sealed class UncompiledReferences
                         = true;
                 }
 
-                if (_typeOfNames
+                if (_reflectedTypeNames
                         .Contains(
                             alias)
-                    && !_typeOfNames
+                    && !_reflectedTypeNames
                         .IsSupersetOf(
                             targets))
                 {
-                    _typeOfNames
+                    _reflectedTypeNames
                         .UnionWith(
                             targets);
 
@@ -462,9 +467,21 @@ internal sealed class UncompiledReferences
                 case SyntaxKind.TypeOfKeyword
                     when TypeOfName(index, tokens) is { } typeOfName:
                 {
-                    _typeOfNames
+                    _reflectedTypeNames
                         .Add(
                             typeOfName);
+
+                    break;
+                }
+                case SyntaxKind.LessThanToken
+                    when previous is SyntaxKind.IdentifierToken
+                        && CallTypeArgumentNames(
+                            index,
+                            tokens) is { } typeArgumentNames:
+                {
+                    _reflectedTypeNames
+                        .UnionWith(
+                            typeArgumentNames);
 
                     break;
                 }
@@ -553,6 +570,94 @@ internal sealed class UncompiledReferences
                     name
                         = tokens[next]
                             .ValueText;
+
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // The names in the type argument list that opens at index when it belongs to a call
+    // (`Use<Gate, Options>(…)`), or null when the `<` is not one: the list must hold only what a
+    // type can spell and close right before a `(`.
+    private static List<string>? CallTypeArgumentNames(
+        int index,
+        SyntaxToken[] tokens)
+    {
+        List<string> names
+            = [];
+
+        var angles
+            = 1;
+
+        var parentheses
+            = 0;
+
+        for (
+            var next
+                = index + 1;
+            next < tokens.Length;
+            next++)
+        {
+            switch (tokens[next].Kind())
+            {
+                case SyntaxKind.IdentifierToken:
+                {
+                    names
+                        .Add(
+                            tokens[next].ValueText);
+
+                    break;
+                }
+                case SyntaxKind.LessThanToken:
+                {
+                    angles++;
+
+                    break;
+                }
+                case SyntaxKind.GreaterThanToken when --angles == 0:
+                {
+                    return next + 1 < tokens.Length
+                        && tokens[next + 1]
+                            .IsKind(
+                                SyntaxKind.OpenParenToken)
+                        && parentheses == 0
+                        ? names
+                        : null;
+                }
+                case SyntaxKind.GreaterThanToken:
+                case SyntaxKind.DotToken:
+                case SyntaxKind.CommaToken:
+                case SyntaxKind.ColonColonToken:
+                case SyntaxKind.QuestionToken:
+                case SyntaxKind.AsteriskToken:
+                case SyntaxKind.OpenBracketToken:
+                case SyntaxKind.CloseBracketToken:
+                {
+                    break;
+                }
+                case SyntaxKind.OpenParenToken:
+                {
+                    parentheses++;
+
+                    break;
+                }
+                case SyntaxKind.CloseParenToken when parentheses > 0:
+                {
+                    parentheses--;
+
+                    break;
+                }
+                default:
+                {
+                    if (!SyntaxFacts
+                        .IsPredefinedType(
+                            tokens[next].Kind()))
+                    {
+                        return null;
+                    }
 
                     break;
                 }

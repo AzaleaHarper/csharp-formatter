@@ -25,6 +25,22 @@ namespace Csf.Workspace;
 /// </remarks>
 internal sealed class ReorderPlanner
 {
+    // DynamicallyAccessedMemberTypes bits that reach methods (PublicMethods, NonPublicMethods,
+    // the inherited non-public bit), constructors with parameters (PublicConstructors beyond the
+    // parameterless one, NonPublicConstructors, the inherited bits) and properties, which
+    // include indexers. All (-1) sets every bit.
+    private const int EveryMemberKind
+        = -1;
+
+    private const int ReflectedConstructorKinds
+        = 0x104006;
+
+    private const int ReflectedMethodKinds
+        = 0x8018;
+
+    private const int ReflectedPropertyKinds
+        = 0x40600;
+
     // How many fresh-model re-binds an EMPTY symbol answer gets before it is trusted
     // (#300 defense-in-depth). An empty answer on the paths below would SKIP a block —
     // the direction that de-syncs a reordered declaration from a call site — so it is
@@ -186,6 +202,8 @@ internal sealed class ReorderPlanner
     // could name one: `typeof(F)` under `using F = Filters;` names Filters.
     private HashSet<string>? _typeAliasNames;
 
+    private HashSet<string>? _typeNamesReachingCandidates;
+
     // Family keys of every method reached at an UNREWRITABLE reference position
     // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
     // an unresolved invocation / object-creation, a collection-initializer Add.
@@ -235,6 +253,60 @@ internal sealed class ReorderPlanner
                 .OfType<string>()
                 .ToHashSet(
                     StringComparer.Ordinal);
+
+    // The simple names of the types whose members can include a candidate: each type that
+    // declares one, and each type of this compilation that inherits from a type so named
+    // (reflection over a type's public members sees what it inherits). Computed once.
+    private HashSet<string> TypeNamesReachingCandidates
+    {
+        get
+        {
+            if (_typeNamesReachingCandidates is { } names)
+            {
+                return names;
+            }
+
+            names
+                = new(
+                    _candidateNames.DeclaringTypeNames,
+                    StringComparer.Ordinal);
+
+            Stack<INamespaceOrTypeSymbol> pending
+                = new();
+
+            pending
+                .Push(
+                    _compilation
+                        .Assembly
+                        .GlobalNamespace);
+
+            while (pending.TryPop(out var container))
+            {
+                foreach (var member in container
+                        .GetMembers())
+                {
+                    if (member is not INamespaceOrTypeSymbol nested)
+                    {
+                        continue;
+                    }
+
+                    pending
+                        .Push(
+                            nested);
+
+                    if (nested is INamedTypeSymbol type
+                        && InheritsFromTypeNamed(names, type))
+                    {
+                        names
+                            .Add(
+                                type.Name);
+                    }
+                }
+            }
+
+            return _typeNamesReachingCandidates = names;
+        }
+    }
 
     /// <summary>
     /// Runs both phases for one compilation — Phase 1 candidate collection, then the
@@ -1536,11 +1608,11 @@ internal sealed class ReorderPlanner
                 tree);
         }
 
-        // A reference that binds to nothing blocks by name (#307), as does a `typeof` that
-        // binds to nothing: it records the keys of every candidate it could reach, and
-        // WholeSetReorderPlanBuilder drops a recorded family only where another compilation
-        // owns it. A family this compilation owns drops here, or its declaration is reordered
-        // next to a call in its own project that passes the old order once it binds.
+        // A reference that binds to nothing blocks by name (#307), as does a `typeof` or a
+        // type argument that binds to nothing: it records the keys of every candidate it could
+        // reach, and WholeSetReorderPlanBuilder drops a recorded family only where another
+        // compilation owns it. A family this compilation owns drops here, or its declaration is
+        // reordered next to a call in its own project that passes the old order once it binds.
         foreach (ISymbol member in _candidates
                 .Keys)
         {
@@ -1820,8 +1892,19 @@ internal sealed class ReorderPlanner
             }
         }
 
-        // A `typeof` names the TYPE that declares a candidate, not the candidate (see
-        // InspectTypeOf), so a tree that holds one is walked.
+        // A `typeof` or a type argument names the TYPE that declares a candidate, not the
+        // candidate (see InspectTypeOf and InspectReflectedTypeArguments), so a tree that
+        // holds one, or an alias that may stand for such a type, is walked.
+        foreach (var name in TypeNamesReachingCandidates
+                .Concat(
+                    TypeAliasNames))
+        {
+            if (text.Contains(name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
         return !text
             .Contains(
                 "typeof",
@@ -1944,8 +2027,8 @@ internal sealed class ReorderPlanner
             }
             case TypeOfExpressionSyntax typeOf when TypeSimpleName(
                 typeOf.Type) is { } typeName
-                && (_candidateNames
-                    .MatchesDeclaringTypeName(
+                && (TypeNamesReachingCandidates
+                    .Contains(
                         typeName)
                     || TypeAliasNames
                         .Contains(
@@ -1954,6 +2037,15 @@ internal sealed class ReorderPlanner
                 InspectTypeOf(
                     model,
                     typeOf);
+
+                break;
+            }
+            case TypeArgumentListSyntax typeArgumentList
+                when NamesCandidateTypeOrAlias(typeArgumentList):
+            {
+                InspectReflectedTypeArguments(
+                    model,
+                    typeArgumentList);
 
                 break;
             }
@@ -2226,13 +2318,9 @@ internal sealed class ReorderPlanner
 
         foreach (var type in types)
         {
-            foreach (var member in type
-                    .OriginalDefinition
-                    .GetMembers())
-            {
-                BlockIfCandidate(
-                    member);
-            }
+            BlockMembersReflectedOver(
+                EveryMemberKind,
+                type);
         }
 
         if (types.Count > 0
@@ -2248,6 +2336,230 @@ internal sealed class ReorderPlanner
             _unrewritableReferenceFamilyKeys
                 .Add(
                     familyKey);
+        }
+    }
+
+    // True when a type argument spells a type that declares or inherits a candidate, or an
+    // alias (which may stand for one): only those can reach a candidate through reflection.
+    private bool NamesCandidateTypeOrAlias(
+        TypeArgumentListSyntax typeArgumentList)
+    {
+        foreach (var typeArgument in typeArgumentList
+                .Arguments)
+        {
+            if (TypeSimpleName(typeArgument) is { } typeName
+                && (TypeNamesReachingCandidates.Contains(typeName) || TypeAliasNames.Contains(typeName)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A type argument handed to a type parameter marked [DynamicallyAccessedMembers] is a type
+    // the generic reflects over: ASP.NET Core's UseMiddleware<T> finds T's Invoke or
+    // InvokeAsync and requires an HttpContext as its first parameter, and a SignalR MapHub<T>
+    // calls T's methods with the client's arguments in order. The attribute names the member
+    // kinds reached (the framework marks its own generics so the trimmer keeps them), so the
+    // methods, constructors or indexers it names keep their parameter order: nothing in the
+    // source calls them for the rewriter to fix. A constructor reached by a
+    // dependency-injection registration is filled by type, but csf cannot tell that consumer
+    // from an activator that passes arguments by position, so the marked kind decides. A
+    // generic that binds to nothing blocks every member of the types its arguments spell, as
+    // a `typeof` that binds to nothing does.
+    private void InspectReflectedTypeArguments(
+        SemanticModel model,
+        TypeArgumentListSyntax typeArgumentList)
+    {
+        if (typeArgumentList
+                .Parent is not GenericNameSyntax genericName)
+        {
+            return;
+        }
+
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    genericName);
+
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        typeArgumentList.SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        genericName);
+        }
+
+        var generics
+            = symbolInfo
+                .CandidateSymbols
+                .Prepend(
+                    symbolInfo.Symbol)
+                .OfType<ISymbol>()
+                .Where(
+                    symbol =>
+                        symbol is IMethodSymbol
+                            or INamedTypeSymbol
+                            {
+                                TypeKind: not TypeKind.Error
+                            })
+                .ToList();
+
+        foreach (var generic in generics)
+        {
+            var (
+                typeParameters,
+                typeArguments)
+                = generic switch
+                {
+                    // A reduced extension call (`app.UseMiddleware<T>()`) has type parameters of
+                    // its own that carry no attributes: the marks are on the method it was
+                    // reduced from, whose type parameters match the call's type arguments.
+                    IMethodSymbol method => (
+                        (method.ReducedFrom ?? method)
+                            .TypeParameters,
+                        method
+                            .TypeArguments),
+                    INamedTypeSymbol type => (
+                        type
+                            .TypeParameters,
+                        type
+                            .TypeArguments),
+                    _ => (
+                        [],
+                        []),
+                };
+
+            for (
+                var index = 0;
+                index < typeParameters.Length
+                    && index < typeArguments.Length;
+                index++)
+            {
+                if (DynamicallyAccessedMemberKinds(
+                        typeParameters[index]) is not 0
+                            and var kinds
+                    && typeArguments[index] is INamedTypeSymbol
+                    {
+                        TypeKind: not TypeKind.Error
+                    } reflectedType)
+                {
+                    BlockMembersReflectedOver(
+                        kinds,
+                        reflectedType);
+                }
+            }
+        }
+
+        if (generics.Count > 0)
+        {
+            return;
+        }
+
+        foreach (var typeArgument in typeArgumentList
+                .Arguments)
+        {
+            if (SpelledTypeName(
+                    model,
+                    typeArgument) is not { } typeName)
+            {
+                continue;
+            }
+
+            foreach (var familyKey in _candidateNames
+                    .FamilyKeysForDeclaringTypeName(
+                        typeName))
+            {
+                _unrewritableReferenceFamilyKeys
+                    .Add(
+                        familyKey);
+            }
+        }
+    }
+
+    // The DynamicallyAccessedMemberTypes a type parameter is marked with, 0 when unmarked. A
+    // library that targets an older framework declares its own copy of the attribute in the
+    // same namespace, so the attribute is matched by name.
+    private static int DynamicallyAccessedMemberKinds(
+        ITypeParameterSymbol typeParameter)
+    {
+        foreach (var attribute in typeParameter
+                .GetAttributes())
+        {
+            if (attribute
+                    .AttributeClass is
+                {
+                    Name: "DynamicallyAccessedMembersAttribute"
+                } attributeClass
+                && attributeClass
+                    .ContainingNamespace
+                    .ToDisplayString()
+                    == "System.Diagnostics.CodeAnalysis"
+                && attribute.ConstructorArguments is [{ Value: int kinds }])
+            {
+                return kinds;
+            }
+        }
+
+        return 0;
+    }
+
+    // Blocks the members of `type` that the marked kinds reach: its methods and indexers and
+    // those it inherits (reflection over public members sees inherited ones), and its own
+    // constructors. Only the parameterless constructor is reached by PublicParameterlessConstructor
+    // alone, and it has nothing to reorder.
+    private void BlockMembersReflectedOver(
+        int kinds,
+        INamedTypeSymbol type)
+    {
+        var methods
+            = (kinds & ReflectedMethodKinds) != 0;
+
+        var constructors
+            = (kinds & ReflectedConstructorKinds) != 0;
+
+        var indexers
+            = (kinds & ReflectedPropertyKinds) != 0;
+
+        for (
+            var current
+                = type
+                    .OriginalDefinition;
+            current is not null;
+            current
+                = current
+                    .BaseType
+                    ?.OriginalDefinition)
+        {
+            foreach (var member in current
+                    .GetMembers())
+            {
+                if (member switch
+                {
+                    IMethodSymbol { MethodKind: MethodKind.Constructor } => constructors && SymbolEqualityComparer.Default.Equals(current, type.OriginalDefinition),
+                    IMethodSymbol => methods,
+                    IPropertySymbol { IsIndexer: true } => indexers,
+                    _ => false,
+                })
+                {
+                    BlockIfCandidate(
+                        member);
+                }
+            }
         }
     }
 
@@ -3291,5 +3603,26 @@ internal sealed class ReorderPlanner
                         .ExplicitDefaultValue;
             }
         }
+    }
+
+    // True when a base type of `type` has one of `names`.
+    private static bool InheritsFromTypeNamed(
+        HashSet<string> names,
+        INamedTypeSymbol type)
+    {
+        for (
+            var baseType
+                = type
+                    .BaseType;
+            baseType is not null;
+            baseType = baseType.BaseType)
+        {
+            if (names.Contains(baseType.Name))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
