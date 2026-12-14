@@ -34,8 +34,6 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
         _originalSink
             = FormatRunner.RefuseToCacheAdvisorySink;
 
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
-
         SemanticModelProvider
             .SetActiveWorkspace(
                 workspace: null,
@@ -237,8 +235,6 @@ public sealed class FormatRunnerSingleFileCrossFileCacheTests
 
         FormatRunner.RefuseToCacheAdvisorySink
             = _originalSink;
-
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
 
         SemanticModelProvider
             .SetActiveWorkspace(

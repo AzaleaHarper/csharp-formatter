@@ -213,9 +213,11 @@ internal static class ParameterListVisitor
             ]);
 
     /// <summary>
-    /// A parameter's canonical text, its name (and default value) below a long type
-    /// (<see cref="DeclarationHeadDoc"/>) when the text is one line that its pieces give back
-    /// exactly: attributes and modifiers, the type, a space, the name and default value. A
+    /// A parameter's canonical text, its name always beside its type (her ruling, 2026-12-14:
+    /// names never wrap in parameter lists; <see cref="DeclarationHeadDoc"/>), the type broken
+    /// inside its <c>&lt;...&gt;</c> only when it is too long by itself, when the text is one
+    /// line that its pieces give back exactly: attributes and modifiers, the type, a space,
+    /// the name and default value. A
     /// default value too long for its line goes on the next line, after <c>=</c>, and
     /// attributes that push the parameter past its line go on a line of their own above it
     /// (<see cref="WithAttributesAbove"/>). Anything else (no type, a comment inside, a
@@ -276,6 +278,7 @@ internal static class ParameterListVisitor
                         .Build(
                             afterName: DocEmpty.Instance,
                             name: tail,
+                            nameStays: true,
                             prefix: modifiers,
                             type: parameter.Type),
                 parameter,
@@ -306,6 +309,7 @@ internal static class ParameterListVisitor
                         name: parameter
                             .Identifier
                             .ValueText,
+                        nameStays: true,
                         prefix: modifiers,
                         type: parameter.Type),
             parameter,

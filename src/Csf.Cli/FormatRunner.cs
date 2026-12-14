@@ -74,13 +74,14 @@ public sealed class FormatRunner
                 .WriteLine(
                     message);
 
-    // Process-scope flag that gates the refuse-to-cache stderr advisory to once per run
-    // (0 = not fired, 1 = already fired). Reset via ResetRefuseToCacheAdvisoryStateForTesting.
-    private static int _refuseToCacheAdvisoryFired;
-
     private readonly FormatCache? _cache;
 
     private readonly bool _isMemberReorderEnabled;
+
+    // Whether this runner has given the refuse-to-cache advisory (0 = not yet, 1 = given). A
+    // run makes one runner, so the advisory comes once per run, in the daemon as in a process
+    // of its own.
+    private int _refuseToCacheAdvisoryFired;
 
     private readonly CsfConfigResolver? _resolver;
 
@@ -111,11 +112,11 @@ public sealed class FormatRunner
     }
 
     /// <summary>
-    /// Emits the refuse-to-cache stderr advisory once per process run. Subsequent
+    /// Emits the refuse-to-cache stderr advisory once per run (per runner). Subsequent
     /// invocations are no-ops. Atomically dedupes via <see cref="System.Threading.Interlocked.Exchange(ref int, int)"/>
     /// so the message lands at most once even across the parallel format loop.
     /// </summary>
-    internal static void FireRefuseToCacheAdvisoryOnce()
+    internal void FireRefuseToCacheAdvisoryOnce()
     {
         if (System
             .Threading
@@ -1763,18 +1764,6 @@ public sealed class FormatRunner
             && whitespace.LineEnding == LineEnding.Lf
             && !whitespace
                 .Utf8Bom;
-
-    /// <summary>
-    /// Resets the process-scope "advisory already fired" flag so the next refuse-to-cache
-    /// branch re-emits. Test seam only — production code must not call this.
-    /// </summary>
-    internal static void ResetRefuseToCacheAdvisoryStateForTesting()
-        => System
-            .Threading
-            .Interlocked
-            .Exchange(
-                ref _refuseToCacheAdvisoryFired,
-                0);
 
     /// <summary>
     /// Shared tail for both the cache-hit and freshly-formatted paths: reports

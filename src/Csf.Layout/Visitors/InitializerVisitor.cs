@@ -131,8 +131,7 @@ internal static class InitializerVisitor
     }
 
     private static DocConcat BuildElementList(
-        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax>
-            expressions,
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         bool hasTrailingComma)
     {
         List<Doc> docList
@@ -194,8 +193,7 @@ internal static class InitializerVisitor
     }
 
     private static Doc TrailingComment(
-        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax>
-            expressions,
+        Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         int index)
     {
         if (index < expressions.SeparatorCount)

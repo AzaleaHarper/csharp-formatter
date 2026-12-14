@@ -19,9 +19,6 @@ public sealed class Positions
     public int ShortBody
         => Compute(alphaValue);
 
-    public static int ShortTotal { get; }
-        = Compute(alphaValue);
-
     public static int Total { get; }
         = ComputeEverything(
             alphaValue,
@@ -29,6 +26,9 @@ public sealed class Positions
             gammaValue,
             deltaValue,
             epsilonValue);
+
+    public static int ShortTotal { get; }
+        = Compute(alphaValue);
 
     public int Lambda()
         => Run(

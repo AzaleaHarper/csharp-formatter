@@ -12,6 +12,7 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonAdminCommand
 {
+    // The daemon takes absolute paths: it serves clients in any folder.
     public static Task<int> AddWorkspaceAsync(
         bool emitJson,
         string workspaceRoot,
@@ -20,8 +21,10 @@ public static class DaemonAdminCommand
             cancellationToken: cancellationToken,
             emitJson: emitJson,
             op: DaemonOp.AddWorkspace,
-            successTextLine: $"csf daemon: added workspace {workspaceRoot}",
-            workspaceRoot: workspaceRoot);
+            successTextLine: $"csf daemon: added workspace {Path.GetFullPath(workspaceRoot)}",
+            workspaceRoot: Path
+                .GetFullPath(
+                    workspaceRoot));
 
     public static Task<int> RemoveWorkspaceAsync(
         bool emitJson,
@@ -31,8 +34,10 @@ public static class DaemonAdminCommand
             cancellationToken: cancellationToken,
             emitJson: emitJson,
             op: DaemonOp.RemoveWorkspace,
-            successTextLine: $"csf daemon: removed workspace {workspaceRoot}",
-            workspaceRoot: workspaceRoot);
+            successTextLine: $"csf daemon: removed workspace {Path.GetFullPath(workspaceRoot)}",
+            workspaceRoot: Path
+                .GetFullPath(
+                    workspaceRoot));
 
     private static async Task<int> RunAdminOpAsync(
         bool emitJson,
