@@ -289,6 +289,19 @@ internal static class ParameterReorderPrePass
                             .Count} files rewritten)");
             }
 
+            // csf never rewrites a file whose bytes do not decode (SourceFileReader), so a
+            // reorder that reaches one is not made at all. Checked before the fold below,
+            // so the published model stays the files as they are.
+            if (UndecodableRewrite(
+                    paramRewrites) is { } undecodableRewrite)
+            {
+                return (
+                    undecodableRewrite,
+                    EmptyRewrites,
+                    workspaceModel,
+                    workspaceFingerprint);
+            }
+
             // #283: publish the POST-reorder workspace. The reorder rewrote declarations in some
             // files and call sites in others; the per-file semantic bind swaps ONLY the file under
             // format into the published compilation, so publishing the pre-reorder model would bind
@@ -330,6 +343,33 @@ internal static class ParameterReorderPrePass
                 workspaceModel,
                 workspaceFingerprint);
         }
+    }
+
+    // Why the reorder is skipped when a file it would rewrite does not decode (the first
+    // such file in ordinal order), or null when every one decodes.
+    private static string? UndecodableRewrite(
+        IReadOnlyDictionary<string, string> paramRewrites)
+    {
+        foreach (var path in paramRewrites
+                .Keys
+                .Order(
+                    StringComparer.Ordinal))
+        {
+            try
+            {
+                _
+                    = SourceFileReader
+                        .Read(
+                            path);
+            }
+            catch (SourceEncodingException sourceEncodingException)
+            {
+                return $"parameter reorder skipped: {path} is {sourceEncodingException
+                    .Message}, and csf leaves such a file as it is";
+            }
+        }
+
+        return null;
     }
 
     // A concise human summary of any load degradation, or null when the whole workspace is
@@ -375,14 +415,22 @@ internal static class ParameterReorderPrePass
 
         foreach (string file in scope)
         {
-            var sourceFile
-                = await SourceFileReader
-                    .ReadAsync(
-                        file);
+            try
+            {
+                var sourceFile
+                    = await SourceFileReader
+                        .ReadAsync(
+                            file);
 
-            originalText[file]
-                = sourceFile
-                    .Text;
+                originalText[file]
+                    = sourceFile
+                        .Text;
+            }
+            catch (SourceEncodingException)
+            {
+                // Left out: FormatRunner reports the file and leaves it as it is, so no
+                // reorder may change it either.
+            }
         }
 
         return originalText;
@@ -400,6 +448,8 @@ internal static class ParameterReorderPrePass
     {
         var memberInputs
             = scope
+                .Where(
+                    originalText.ContainsKey)
                 .Select(
                     file =>
                         new WholeSetMemberReorder.FileText(
