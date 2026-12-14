@@ -164,7 +164,6 @@ public sealed class RewriterPipeline
                     [
                         new AlphabetizeUsingsRewriter(
                             sortSystemDirectivesFirst),
-                        new AlphabetizeCallSiteRewriter(),
                         new AlphabetizeSwitchCasesRewriter(),
                     ]);
         }

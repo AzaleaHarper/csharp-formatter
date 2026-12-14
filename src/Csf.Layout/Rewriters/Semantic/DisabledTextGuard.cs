@@ -30,9 +30,21 @@ internal sealed class DisabledTextGuard
 
     private readonly string _disabledText;
 
+    // The maximal runs of identifier characters in the disabled text: a name made of such
+    // characters appears there as a whole word exactly when it is one of them, so a lookup
+    // costs one hash however long the text (a compilation's text is checked once per member).
+    private readonly HashSet<string> _words;
+
     private DisabledTextGuard(
         string disabledText)
-        => _disabledText = disabledText;
+    {
+        _disabledText
+            = disabledText;
+
+        _words
+            = WordsOf(
+                disabledText);
+    }
 
     /// <summary>
     /// True when the disabled text contains ANY identifier — a maximal run that starts
@@ -73,10 +85,48 @@ internal sealed class DisabledTextGuard
     /// </summary>
     public static DisabledTextGuard ForNode(
         SyntaxNode root)
+        => Of(
+            AppendDisabledText(
+                root,
+                null));
+
+    /// <summary>
+    /// Collects the disabled-branch text of every tree in <paramref name="syntaxTrees"/>: a
+    /// private member of a partial type can be named in an inactive branch of another file of
+    /// its type. Only a tree that holds a directive can hold disabled text, so the others are
+    /// not walked. Returns <see cref="None"/> when no tree carries disabled text.
+    /// </summary>
+    public static DisabledTextGuard ForTrees(
+        IEnumerable<SyntaxTree> syntaxTrees)
     {
         StringBuilder? stringBuilder
             = null;
 
+        foreach (var syntaxTree in syntaxTrees)
+        {
+            var root
+                = syntaxTree
+                    .GetRoot();
+
+            if (root.ContainsDirectives)
+            {
+                stringBuilder
+                    = AppendDisabledText(
+                        root,
+                        stringBuilder);
+            }
+        }
+
+        return Of(
+            stringBuilder);
+    }
+
+    // Appends every disabled-branch text fragment under root, one per line; the builder is
+    // created on the first fragment, so null comes back when there is none.
+    private static StringBuilder? AppendDisabledText(
+        SyntaxNode root,
+        StringBuilder? stringBuilder)
+    {
         foreach (SyntaxTrivia trivia in root
                 .DescendantTrivia())
         {
@@ -97,17 +147,34 @@ internal sealed class DisabledTextGuard
                     '\n');
         }
 
-        return stringBuilder is null
+        return stringBuilder;
+    }
+
+    private static DisabledTextGuard Of(
+        StringBuilder? stringBuilder)
+        => stringBuilder is null
             ? None
             : new DisabledTextGuard(
                 stringBuilder.ToString());
-    }
 
     /// <summary>
     /// True when <paramref name="name"/> appears as a whole-word identifier in any
     /// disabled branch — a possible hidden reference, so renaming it is unsafe.
     /// </summary>
     public bool MightReference(
+        string name)
+        => name
+            .All(
+                IsIdentifierChar)
+            ? _words
+                .Contains(
+                    name)
+            : OccursAsAWholeWord(
+                name);
+
+    // The scan for a name holding a character the word set splits on (a combining mark, a
+    // formatting character): each occurrence counts when no identifier character touches it.
+    private bool OccursAsAWholeWord(
         string name)
     {
         if (_disabledText.Length == 0)
@@ -170,4 +237,45 @@ internal sealed class DisabledTextGuard
             .IsLetterOrDigit(
                 character)
             || character == '_';
+
+    private static HashSet<string> WordsOf(
+        string text)
+    {
+        HashSet<string> words
+            = new(
+                StringComparer.Ordinal);
+
+        var start
+            = -1;
+
+        for (
+            var index = 0;
+            index <= text.Length;
+            index++)
+        {
+            if (index < text.Length
+                && IsIdentifierChar(text[index]))
+            {
+                if (start < 0)
+                {
+                    start
+                        = index;
+                }
+            }
+            else if (start >= 0)
+            {
+                words
+                    .Add(
+                        text
+                            .Substring(
+                                start,
+                                index - start));
+
+                start
+                    = -1;
+            }
+        }
+
+        return words;
+    }
 }
