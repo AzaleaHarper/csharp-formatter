@@ -252,7 +252,16 @@ modifiers ranks the ones it leaves out after all the listed ones, as the
 compiler's IDE0036 does, so a list made of `csf`'s first modifiers in its order
 keeps `modifier_order` on. Whatever is configured, `csf` never writes syntax the
 project's language version lacks: raw strings need C# 11, `new()` C# 9, switch
-expressions and `default` C# 8.
+expressions and `default` C# 8. A project that targets several frameworks gets
+only what the oldest of them compiles. `csf` also reads a file at the version
+its project compiles it at, since C# 14 changed what some older code means: in a
+C# 13 project, `field` in a property accessor is still the field of that name,
+and a call on an array still takes an `IEnumerable` overload where C# 14 takes a
+span one. A project that targets several frameworks is read at each one's
+version, and a cast, a `!` or a `using` goes only when every framework's build
+can do without it. A file its project's version cannot parse, such as a C# 14
+`extension` block in an `#else` the build turns off, is formatted, but no
+semantic rule touches it.
 
 ### Line endings
 

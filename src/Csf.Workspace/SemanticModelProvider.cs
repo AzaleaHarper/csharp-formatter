@@ -1,4 +1,5 @@
-﻿using Csf.Workspace.Loading;
+﻿using Csf.Layout.Rewriters.Semantic;
+using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -142,7 +143,9 @@ public static class SemanticModelProvider
     /// this as <see cref="IReadOnlyList{T}"/> of the Roslyn <see cref="SemanticModel"/> — not a
     /// workspace type. Each model is bound to <paramref name="boundTree"/> (its TFM compilation's
     /// stored tree for the file swapped out for <paramref name="boundTree"/>), matching
-    /// <see cref="ForSingleTree(SyntaxTree)"/>'s pre-pass-rewritten-tree handling.
+    /// <see cref="ForSingleTree(SyntaxTree)"/>'s pre-pass-rewritten-tree handling. A TFM whose
+    /// compilation reads at another C# version than <paramref name="boundTree"/> was parsed at
+    /// binds its text parsed again at that version (<see cref="CompilationVersion"/>).
     /// </remarks>
     public static IReadOnlyList<SemanticModel> AllModelsForTree(
         SyntaxTree boundTree)
@@ -337,7 +340,8 @@ public static class SemanticModelProvider
     // compilation has no tree for the file. When the compilation's stored tree is the SAME
     // identity as the caller's (no pre-pass rewrite) the model binds directly; otherwise the
     // stored tree is swapped out for the caller's so the model binds to the NEW tree while
-    // keeping the compilation's full reference set.
+    // keeping the compilation's full reference set, read at the compilation's C# version: a
+    // compilation holds trees of one version only (see CompilationVersion).
     private static SemanticModel? BindInProjectCompilation(
         ProjectCompilation projectCompilation,
         SyntaxTree tree)
@@ -360,12 +364,10 @@ public static class SemanticModelProvider
                     tree);
         }
 
-        return projectCompilation
-            .Compilation
-            .ReplaceSyntaxTree(
+        return CompilationVersion
+            .ModelFor(
+                projectCompilation.Compilation,
                 syntaxTree,
-                tree)
-            .GetSemanticModel(
                 tree);
     }
 
@@ -393,6 +395,22 @@ public static class SemanticModelProvider
             .GetSemanticModel(
                 tree);
     }
+
+    /// <summary>
+    /// The C# language version of the compilation <see cref="ForSingleTree"/> binds
+    /// <paramref name="filePath"/> in, or <c>null</c> when no workspace is active or no compilation
+    /// holds the file. A caller parses the file at it, so the tree it binds carries the project's
+    /// version: Roslyn binds a tree swapped into a compilation at the tree's OWN version, whatever
+    /// the compilation's other trees were parsed at.
+    /// </summary>
+    public static LanguageVersion? LanguageVersionFor(
+        string filePath)
+        => (WorkspaceCompilationsContaining(
+            filePath)
+            ?[0]
+            .SyntaxTreeFor(filePath)
+            ?.Options as CSharpParseOptions)
+            ?.LanguageVersion;
 
     /// <summary>
     /// Whether ANY of <paramref name="boundTree"/>'s project's per-TFM compilations was built
