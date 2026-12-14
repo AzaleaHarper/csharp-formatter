@@ -193,6 +193,11 @@ public sealed class RedundantCastRewriter
     // models still point at the ORIGINAL tree, so querying them on `node` directly throws
     // ArgumentException "Syntax node is not within syntax tree" (→ the file silently Errors). Rebind
     // the model onto the node's tree first (a no-op for element 0). See SemanticModelRebind.
+    //
+    // A TFM whose compilation reads at another C# version binds the file's text parsed again at
+    // that version, and is asked about the cast's counterpart there: from C# 14 `(int)field` in an
+    // accessor casts the backing field, while a C# 13 build casts the class's member named field.
+    // With no counterpart nothing is proven under that TFM, and the cast stays.
     private static bool IsIdentityCastUnder(
         SemanticModel model,
         CastExpressionSyntax node)
@@ -202,22 +207,26 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        var semanticModel
-            = SemanticModelRebind
-                .OntoNodeTree(
-                    model,
-                    node);
+        if (!SemanticModelRebind
+            .TryOntoNodeTree(
+                out var semanticModel,
+                out var castExpression,
+                model,
+                node))
+        {
+            return false;
+        }
 
         var castType
             = semanticModel
                 .GetTypeInfo(
-                    node)
+                    castExpression)
                 .Type;
 
         var operandType
             = semanticModel
                 .GetTypeInfo(
-                    node.Expression)
+                    castExpression.Expression)
                 .Type;
 
         if (castType is null
