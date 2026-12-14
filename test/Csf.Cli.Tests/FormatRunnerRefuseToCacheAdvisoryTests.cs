@@ -4,7 +4,7 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// Pins the contract for <see cref="FormatRunner.FireRefuseToCacheAdvisoryOnce"/> —
-/// the once-per-run stderr advisory that fires when a CrossFile rule is enabled but
+/// the once-per-run (per runner) stderr advisory that fires when a CrossFile rule is enabled but
 /// no workspace fingerprint is available (closes #184).
 ///
 /// The advisory never fires in production today because no rule declares
@@ -13,8 +13,8 @@ namespace Csf.Cli.Tests;
 /// a one-line stderr explanation of why their cache appears disabled.
 /// </summary>
 /// <remarks>
-/// Tests mutate <see cref="FormatRunner.RefuseToCacheAdvisorySink"/> + the
-/// process-scope dedup flag and must run serialised. Wired to the assembly's
+/// Tests mutate the static <see cref="FormatRunner.RefuseToCacheAdvisorySink"/> and
+/// must run serialised. Wired to the assembly's
 /// <c>ActiveWorkspaceCollection</c> for that reason — its
 /// <c>DisableParallelization</c> contract is the right vehicle, even though
 /// this advisory does not itself touch <see cref="Csf.Workspace.SemanticModelProvider"/>.
@@ -29,8 +29,6 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
     {
         _originalSink
             = FormatRunner.RefuseToCacheAdvisorySink;
-
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
     }
 
     [Fact]
@@ -46,11 +44,17 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
             = capturedMessages
                 .Add;
 
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        FormatRunner formatRunner
+            = new();
 
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        formatRunner
+            .FireRefuseToCacheAdvisoryOnce();
 
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        formatRunner
+            .FireRefuseToCacheAdvisoryOnce();
+
+        formatRunner
+            .FireRefuseToCacheAdvisoryOnce();
 
         Assert
             .Single(
@@ -71,7 +75,8 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
             = capturedMessages
                 .Add;
 
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        new FormatRunner()
+            .FireRefuseToCacheAdvisoryOnce();
 
         var message
             = Assert
@@ -99,17 +104,13 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
 
         FormatRunner.RefuseToCacheAdvisorySink
             = _originalSink;
-
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
     }
 
     [Fact]
-    public void ResetRefuseToCacheAdvisoryStateForTesting_Allows_Re_Fire()
+    public void Each_Run_Gives_The_Advisory_Once()
     {
-        // The test seam: ensures the dedup flag can be cleared between tests so
-        // each test starts from a clean state. Without this, a single test in
-        // the test run would fire the advisory and every subsequent test would
-        // observe an empty capture buffer.
+        // A run makes one runner. The daemon serves many runs in one process, and each of
+        // them must give the advisory as a run in its own process would.
         List<string> capturedMessages
             = new();
 
@@ -117,15 +118,11 @@ public sealed class FormatRunnerRefuseToCacheAdvisoryTests
             = capturedMessages
                 .Add;
 
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        new FormatRunner()
+            .FireRefuseToCacheAdvisoryOnce();
 
-        Assert
-            .Single(
-                capturedMessages);
-
-        FormatRunner.ResetRefuseToCacheAdvisoryStateForTesting();
-
-        FormatRunner.FireRefuseToCacheAdvisoryOnce();
+        new FormatRunner()
+            .FireRefuseToCacheAdvisoryOnce();
 
         Assert
             .Equal(

@@ -224,8 +224,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         List<(
             AttributeArgumentSyntax Argument,
             int ParameterIndex,
-            int NewIndex)>
-                entries)
+            int NewIndex)> entries)
     {
         var slots
             = new int[entries.Count];

@@ -26,6 +26,34 @@ public class WorkspaceSessionPoolAddRemoveTests
     }
 
     [Fact]
+    public void AddEagerly_OnAFolderThatDoesNotExist_ThrowsAndLeavesNoSession()
+    {
+        using WorkspaceSessionPool workspaceSessionPool
+            = new();
+
+        Assert
+            .ThrowsAny<ArgumentException>(
+                () =>
+                    workspaceSessionPool
+                        .AddEagerly(
+                            Path
+                                .Combine(
+                                    _tempRoot,
+                                    "no-such-folder")));
+
+        Assert
+            .Equal(
+                0,
+                workspaceSessionPool
+                    .Snapshot()
+                    .SessionCount);
+
+        Assert
+            .Empty(
+                workspaceSessionPool.SnapshotSessions());
+    }
+
+    [Fact]
     public void AddEagerly_OnAlreadyLoadedWorkspace_ReusesExistingSession()
     {
         using WorkspaceSessionPool workspaceSessionPool

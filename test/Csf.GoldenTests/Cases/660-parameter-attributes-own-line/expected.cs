@@ -9,8 +9,7 @@ public sealed class LabelPrinter(
     IPrinterConnection printerConnection)
 {
     public void Keep(
-        [FromQuery(Name = "carrier-code-for-the-shipment")] /* kept */ string
-            carrierCode) { }
+        [FromQuery(Name = "carrier-code-for-the-shipment")] /* kept */ string carrierCode) { }
 
     public void Log(
         string message,

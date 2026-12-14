@@ -1,6 +1,5 @@
 ﻿using Csf.Daemon;
 using Csf.Daemon.Transport;
-using Csf.Io;
 using Csf.Workspace;
 
 namespace Csf.Cli;
@@ -175,6 +174,7 @@ internal static class Program
         if (ShouldUseDaemon(commandLineOptions))
         {
             return await RunDaemonClientAsync(
+                args,
                 commandLineOptions,
                 files);
         }
@@ -235,6 +235,15 @@ internal static class Program
                     $"csf daemon: prewarm={absoluteRoot}");
         }
 
+        // Each run writes to its own client's streams, and stands in its client's working
+        // directory. Between runs the daemon stands in the root folder: a folder it was
+        // started from could go away, and on Windows it could not, while the daemon stood in it.
+        RunConsole.Install();
+
+        Directory
+            .SetCurrentDirectory(
+                Path.GetPathRoot(Path.GetTempPath()) ?? "/");
+
         VerifyStats verifyStats
             = new();
 
@@ -265,6 +274,7 @@ internal static class Program
                     .Current
                     .ToString(),
                 idleTimeout: commandLineOptions.IdleTimeout,
+                runHandler: RunForClientAsync,
                 sessionAddEager: workspaceRoot =>
                     {
                         var workspaceSnapshot
@@ -341,6 +351,47 @@ internal static class Program
                     + $"loadedAt={evictionEvent.LoadedAt} "
                     + $"reason={evictionEvent.Reason}");
 
+    // Serves a client's run in the daemon: the same RunInProcessAsync the client would run
+    // itself, with its arguments, files, working directory and environment, and writing to
+    // its streams. The run goes to its end once begun, as it would in the client's process.
+    private static async Task<int> RunForClientAsync(
+        TextWriter error,
+        TextWriter output,
+        DaemonRequest daemonRequest,
+        Action started,
+        CancellationToken cancellationToken)
+    {
+        // A client folder the daemon cannot stand in fails the run before it begins: the
+        // client is told nothing was written, and formats in its own process instead.
+        using var clientProcessState
+            = ClientProcessState
+                .Apply(
+                    daemonRequest
+                        .EnvironmentVariables
+                        ?? new Dictionary<string, string>(),
+                    daemonRequest
+                        .WorkingDirectory
+                        ?? Directory.GetCurrentDirectory());
+
+        started();
+
+        using var runConsole
+            = RunConsole
+                .Use(
+                    error,
+                    output);
+
+        return await RunInProcessAsync(
+            CommandLineOptions
+                .Parse(
+                    [
+                        ..daemonRequest.Arguments ?? []
+                    ]),
+            [
+                ..daemonRequest.Files ?? []
+            ]);
+    }
+
     // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
     // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;
     // WorkspaceSessionInfo is the public-facing protocol record.
@@ -358,22 +409,34 @@ internal static class Program
             WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
 
     /// <summary>
-    /// Runs the daemon client path — now the DEFAULT for <c>csf &lt;path&gt;</c>
-    /// (the in-process formatter survives only as the <c>--no-daemon</c> opt-out).
-    /// Auto-spawns the immortal daemon when none is running (no <c>--idle-timeout</c>:
-    /// the daemon lives until <c>csf daemon --stop</c>, a version-mismatch restart, or
-    /// a kill), then sends a format request per file with <c>Workspace: null</c> — the
-    /// daemon walks up from each path to discover the workspace (#207 M1).
+    /// Runs csf through the daemon, the default for <c>csf &lt;path&gt;</c> (the in-process run
+    /// is the <c>--no-daemon</c> opt-out). Starts the daemon when none is running, then hands
+    /// it the whole run: the arguments, the files found, the working directory and the
+    /// environment. The daemon runs the same <see cref="RunInProcessAsync"/>, and the run's
+    /// output and exit code come back as this process would have made them.
     /// <para>
-    /// Resilient fallback: if the daemon cannot be reached and a spawn fails (sandbox,
-    /// permission), a single stderr warning is emitted and formatting falls back to
-    /// <see cref="RunInProcessAsync"/> — never silent, never a hard failure.
+    /// The run stays in this process when it asks for diagnostics (see
+    /// <see cref="DiagnosticsVariables"/>), when the daemon is serving another run, and when the
+    /// daemon cannot be reached or does not take the run on, which it says on stderr. A daemon
+    /// that stops part way through a run is reported, and the run is not repeated: part of it
+    /// may be written.
     /// </para>
     /// </summary>
     private static async Task<int> RunDaemonClientAsync(
+        string[] args,
         CommandLineOptions commandLineOptions,
         List<string> files)
     {
+        var environment
+            = ClientProcessState.Current();
+
+        if (DiagnosticsVariables.AnySet(environment))
+        {
+            return await RunInProcessAsync(
+                commandLineOptions,
+                files);
+        }
+
         DaemonClient daemonClient;
 
         try
@@ -385,182 +448,76 @@ internal static class Program
         }
         catch (InvalidOperationException invalidOperationException)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf: daemon unavailable ({invalidOperationException
-                        .Message}); formatting in-process");
-
-            return await RunInProcessAsync(
+            return await RunInProcessInsteadAsync(
                 commandLineOptions,
-                files);
-        }
-
-        var changedCount
-            = 0;
-
-        var erroredCount
-            = 0;
-
-        // Pipeline the per-file round-trips: each SendAsync opens its OWN fresh
-        // `using Socket` connection (DaemonClient.ConnectAndSendAsync), so concurrent
-        // sends are independent connections — the daemon accepts them in parallel and
-        // the Phase-4 RW lock allows concurrent same-workspace reads. Mirrors
-        // RunInProcessAsync's parallel loop (same MaxDegreeOfParallelism =
-        // Environment.ProcessorCount) so the daemon path is no longer serialized into
-        // hundreds of sequential round-trips on many-file repos. changedCount/erroredCount
-        // accumulate via Interlocked.Increment for thread safety; ApplyDaemonResultAsync
-        // writes distinct files (safe), and stderr error writes may cosmetically interleave.
-        await Parallel
-            .ForEachAsync(
                 files,
-                new ParallelOptions
-                {
-                    CancellationToken = CancellationToken.None,
-                    MaxDegreeOfParallelism = Environment.ProcessorCount,
-                },
-                async (file, ct) =>
+                invalidOperationException.Message);
+        }
+
+        var daemonRunResult
+            = await daemonClient
+                .RunAsync(
+                    new DaemonRequest(
+                        Check: commandLineOptions.CheckOnly,
+                        Op: DaemonOp.Run,
+                        Path: null,
+                        Workspace: null)
                     {
-                        var absolutePath
-                            = Path
-                                .GetFullPath(
-                                    file);
+                        Arguments = args,
+                        EnvironmentVariables = environment,
+                        Files = files,
+                        WorkingDirectory = Directory.GetCurrentDirectory(),
+                    },
+                    Console.Error,
+                    Console.Out);
 
-                        DaemonRequest daemonRequest
-                            = new(
-                                Check: commandLineOptions.CheckOnly,
-                                Op: DaemonOp.Format,
-                                Path: absolutePath,
-                                Workspace: null);
-
-                        var daemonResponse
-                            = await daemonClient
-                                .SendAsync(
-                                    daemonRequest,
-                                    ct);
-
-                        switch (daemonResponse.Status)
-                        {
-                            case DaemonStatus.Changed:
-                            {
-                                Interlocked
-                                    .Increment(
-                                        ref changedCount);
-
-                                await ApplyDaemonResultAsync(
-                                    absolutePath,
-                                    commandLineOptions.CheckOnly,
-                                    daemonResponse);
-
-                                break;
-                            }
-                            case DaemonStatus.Errored:
-                            {
-                                Interlocked
-                                    .Increment(
-                                        ref erroredCount);
-
-                                await Console
-                                    .Error
-                                    .WriteLineAsync(
-                                        $"error: {absolutePath}: {daemonResponse
-                                            .Error}",
-                                        ct);
-
-                                break;
-                            }
-                            case DaemonStatus.NoChange:
-                            {
-                                // Silent in non-verbose mode.
-                                break;
-                            }
-                        }
-                    });
-
-        if (erroredCount > 0)
+        switch (daemonRunResult.Outcome)
         {
-            return 2;
-        }
+            case DaemonRunOutcome.Busy:
+            {
+                return await RunInProcessAsync(
+                    commandLineOptions,
+                    files);
+            }
+            case DaemonRunOutcome.Completed:
+            {
+                return daemonRunResult
+                    .ExitCode;
+            }
+            case DaemonRunOutcome.Interrupted:
+            {
+                await Console
+                    .Error
+                    .WriteLineAsync(
+                        $"csf: the run in the daemon did not finish ({daemonRunResult
+                            .Error}); some files may be written");
 
-        if (CheckModeFoundChanges(changedCount, commandLineOptions.CheckOnly))
-        {
-            return 1;
+                return 2;
+            }
+            default:
+            {
+                return await RunInProcessInsteadAsync(
+                    commandLineOptions,
+                    files,
+                    daemonRunResult.Error);
+            }
         }
-
-        return 0;
     }
 
-    private static async Task ApplyDaemonResultAsync(
-        string absolutePath,
-        bool checkOnly,
-        DaemonResponse daemonResponse)
+    private static async Task<int> RunInProcessInsteadAsync(
+        CommandLineOptions commandLineOptions,
+        List<string> files,
+        string? reason)
     {
-        if (checkOnly)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"would format: {absolutePath}");
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf: daemon unavailable ({reason}); formatting in-process");
 
-            return;
-        }
-
-        if (daemonResponse
-                .Text is null)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"error: {absolutePath}: daemon returned changed status but no text");
-
-            return;
-        }
-
-        await WriteDaemonTextAsync(
-            absolutePath,
-            daemonResponse);
-
-        Console
-            .WriteLine(
-                $"formatted: {absolutePath}");
+        return await RunInProcessAsync(
+            commandLineOptions,
+            files);
     }
-
-    private static async Task WriteDaemonTextAsync(
-        string absolutePath,
-        DaemonResponse daemonResponse)
-    {
-        if (DaemonUsesDefaultSerialization(daemonResponse))
-        {
-            await SourceFileWriter
-                .WriteAsync(
-                    absolutePath,
-                    daemonResponse
-                        .Text!);
-
-            return;
-        }
-
-        await SourceFileWriter
-            .WriteFinalizedAsync(
-                finalizedText: daemonResponse
-                    .Text!,
-                path: absolutePath,
-                utf8Bom: daemonResponse.Utf8Bom == true);
-    }
-
-    // Mirrors FormatRunner.UsesDefaultSerialization + WriteFinalized but driven by the
-    // whitespace metadata the daemon carried in DaemonResponse instead of a local
-    // WhitespaceOptions — the daemon resolved the .editorconfig; the client trusts it.
-    private static bool DaemonUsesDefaultSerialization(
-        DaemonResponse daemonResponse)
-        => daemonResponse
-            .EndOfLine is null
-            && daemonResponse
-                .InsertFinalNewline is null
-                    or true
-            && daemonResponse
-                .Utf8Bom is null
-                    or false;
 
     // The composition root for workspace idle eviction (slice 4 lifecycle): the parsed
     // SessionIdle (default 1h for an unspecified --session-idle) maps to the pool's

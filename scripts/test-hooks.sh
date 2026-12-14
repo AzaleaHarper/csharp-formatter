@@ -80,6 +80,36 @@ reordered() {
 }
 formatted() { csf --check "$1" > "$work/check.log" 2>&1; }
 log_names() { grep -qF "$1" "$work/commit.log"; }
+would_format() {  # csf --check exits 1 exactly when it would change the file
+  local check_rc=0
+  csf --check "$1" > "$work/check.log" 2>&1 || check_rc=$?
+  [[ $check_rc -eq 1 ]]
+}
+commit_with() {  # commit_with <CSF_HOOK value> <message>
+  rc=0
+  CSF_HOOK=$1 git commit -q -m "$2" > "$work/commit.log" 2>&1 || rc=$?
+}
+
+# diverge: branch "other" and main both add a method to Lib/Extra.cs, so merging, cherry-picking or rebasing one
+# onto the other stops on a conflict. resolve keeps both methods as written (csf would format them), stages the
+# file and keeps the staged blob in $work/staged.cs.
+diverge() {
+  git checkout -q -b other
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n    internal static int Two(){return 2;}\n}\n' > Lib/Extra.cs
+  git commit -q --no-verify -am other
+  git checkout -q main
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n    internal static int Three(){return 3;}\n}\n' > Lib/Extra.cs
+  git commit -q --no-verify -am mine
+}
+resolve() {
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n    internal static int Two(){return 2;}\n    internal static int Three(){return 3;}\n}\n' > Lib/Extra.cs
+  git add Lib/Extra.cs
+  git show :Lib/Extra.cs > "$work/staged.cs"
+}
+holds_as_staged() {
+  git show HEAD:Lib/Extra.cs > "$work/head.cs"
+  cmp -s "$work/staged.cs" "$work/head.cs"
+}
 
 for hook in repo work-repo; do
   echo "== $hook hook: the caller of a reordered method is committed with it"
@@ -140,6 +170,68 @@ for hook in repo work-repo; do
   check "the commit succeeds" test "$rc" -eq 0
   check "nothing is left unstaged" is_clean
   check "the committed file is formatted" formatted "Lib/Ümlaut.cs"
+
+  echo "== $hook hook: a commit that concludes a conflicted merge leaves the merged files as they are"
+  sandbox "$hook" "$hook-merge"
+  diverge
+  git merge -q other > /dev/null 2>&1 || true
+  check "the merge stops on a conflict (the scenario's precondition)" test -e .git/MERGE_HEAD
+  resolve
+  check "csf would format the resolution (the scenario's precondition)" would_format Lib/Extra.cs
+  commit merge
+  check "the commit succeeds" test "$rc" -eq 0
+  check "it is the merge commit" test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 3
+  check "the commit holds the resolution as staged" holds_as_staged
+  check "the hook says why" log_names "concludes a merge"
+  check "nothing is left unstaged" is_clean
+
+  echo "== $hook hook: a commit that concludes a conflicted cherry-pick leaves its files as they are"
+  sandbox "$hook" "$hook-cherry-pick"
+  diverge
+  git cherry-pick other > /dev/null 2>&1 || true
+  check "the cherry-pick stops on a conflict (the scenario's precondition)" test -e .git/CHERRY_PICK_HEAD
+  resolve
+  commit cherry-pick
+  check "the commit succeeds" test "$rc" -eq 0
+  check "the commit holds the resolution as staged" holds_as_staged
+  check "the hook says why" log_names "concludes a cherry-pick"
+
+  echo "== $hook hook: a commit made while a rebase is stopped leaves its files as they are"
+  sandbox "$hook" "$hook-rebase"
+  diverge
+  git checkout -q other
+  git rebase main > /dev/null 2>&1 || true
+  check "the rebase stops on a conflict (the scenario's precondition)" test -d .git/rebase-merge
+  resolve
+  commit rebase
+  check "the commit succeeds" test "$rc" -eq 0
+  check "the commit holds the resolution as staged" holds_as_staged
+  check "the hook says why" log_names "while a rebase is stopped"
+
+  echo "== $hook hook: CSF_HOOK=check reports a partially staged file and commits it as staged"
+  sandbox "$hook" "$hook-check"
+  printf 'namespace Lib;\n\ninternal static class Extra\n{\n    internal static int One() => 1;\n    internal static int Two(){return 2;}\n}\n' > Lib/Extra.cs
+  git add Lib/Extra.cs
+  git show :Lib/Extra.cs > "$work/staged.cs"
+  printf '// not staged\n' >> Lib/Extra.cs
+  cp Lib/Extra.cs "$work/worktree.cs"
+  commit_with check check-mode
+  check "the commit succeeds" test "$rc" -eq 0
+  check "the commit holds the file as staged" holds_as_staged
+  check "the working tree is as it was" cmp -s "$work/worktree.cs" Lib/Extra.cs
+  check "the hook names the file" log_names Lib/Extra.cs
+
+  echo "== $hook hook: an unknown CSF_HOOK value aborts, index untouched"
+  sandbox "$hook" "$hook-bad-mode"
+  printf '// staged\n' >> Lib/Extra.cs
+  git add Lib/Extra.cs
+  head_before=$(git rev-parse HEAD)
+  index_before=$(git write-tree)
+  commit_with chek bad-mode
+  check "the commit is refused" test "$rc" -ne 0
+  check "the message names the value" log_names "CSF_HOOK=chek"
+  check "HEAD is unchanged" test "$(git rev-parse HEAD)" = "$head_before"
+  check "the index is unchanged" test "$(git write-tree)" = "$index_before"
 done
 
 cd "$repo"

@@ -223,16 +223,20 @@ public static class DaemonAutoSpawn
         string csfExecutablePath,
         TimeSpan? idleTimeout)
     {
-        // The child inherits the parent's stdout/stderr: a one-shot CLI parent exits
-        // before the daemon produces meaningful output, while a long-lived parent
-        // (LSP host, editor integration) gets daemon log lines on its own streams,
-        // which is the right shape for diagnostics. Redirecting without draining
-        // would deadlock the child once the ~64KB pipe buffer fills.
+        // The daemon gets streams of its own, whose other ends this process closes at once.
+        // Inheriting this process's would keep them open for as long as the daemon lives,
+        // and whatever reads csf's output to its end would wait that long: `$(csf ...)`,
+        // `csf ... | head`, an editor or a git client running a hook. The daemon reads no
+        // input, and the runtime drops what it writes to a closed pipe; a run's output goes
+        // to its client over the socket.
         ProcessStartInfo processStartInfo
             = new()
             {
                 CreateNoWindow = true,
                 FileName = csfExecutablePath,
+                RedirectStandardError = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
                 UseShellExecute = false,
             };
 
@@ -257,6 +261,18 @@ public static class DaemonAutoSpawn
                     csfExecutablePath,
                     reason: "Process.Start returned null");
             }
+
+            process
+                .StandardInput
+                .Close();
+
+            process
+                .StandardOutput
+                .Close();
+
+            process
+                .StandardError
+                .Close();
         }
         catch (Exception ex)
         when (ex is not InvalidOperationException)

@@ -1,0 +1,147 @@
+﻿using System.Diagnostics;
+
+namespace Csf.Cli.Tests;
+
+/// <summary>
+/// Runs the built csf binary as a separate process, as a user runs it, with a private runtime
+/// folder for its daemon socket.
+/// </summary>
+internal static class CsfProcess
+{
+    /// <summary>
+    /// Runs csf in <paramref name="folder"/>. A run that outlives the timeout is killed and
+    /// throws, rather than hanging the test. The folder is replaced by <c>&lt;copy&gt;</c> in
+    /// the output, so a path printed in full compares across copies.
+    /// </summary>
+    public static async Task<CsfRun> RunAsync(
+        string folder,
+        IReadOnlyList<string> arguments,
+        string runtimeDirectory,
+        IReadOnlyDictionary<string, string>? environment = null)
+    {
+        using var process
+            = Process
+                .Start(
+                    StartInfo(
+                        folder,
+                        arguments,
+                        runtimeDirectory,
+                        environment))
+                ?? throw new InvalidOperationException("csf did not start");
+
+        var standardOutput
+            = process
+                .StandardOutput
+                .ReadToEndAsync();
+
+        var standardError
+            = process
+                .StandardError
+                .ReadToEndAsync();
+
+        using CancellationTokenSource timeout
+            = new(
+                TimeSpan
+                    .FromMinutes(
+                        2));
+
+        try
+        {
+            await process
+                .WaitForExitAsync(
+                    timeout.Token);
+
+            await Task
+                .WhenAll(
+                    standardOutput,
+                    standardError)
+                .WaitAsync(
+                    timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process
+                .HasExited)
+            {
+                process
+                    .Kill(
+                        entireProcessTree: true);
+            }
+
+            throw new TimeoutException(
+                $"csf {string.Join(' ', arguments)} did not finish, or its output did not end, in {folder}");
+        }
+
+        return new CsfRun(
+            process.ExitCode,
+            (await standardError)
+                .Replace(
+                    folder,
+                    "<copy>"),
+            (await standardOutput)
+                .Replace(
+                    folder,
+                    "<copy>"));
+    }
+
+    /// <summary>
+    /// How to start csf in <paramref name="folder"/>: with its daemon socket in
+    /// <paramref name="runtimeDirectory"/>, without the <c>CSF_NO_DAEMON</c> the test run
+    /// sets, and with <paramref name="environment"/> added.
+    /// </summary>
+    public static ProcessStartInfo StartInfo(
+        string folder,
+        IReadOnlyList<string> arguments,
+        string runtimeDirectory,
+        IReadOnlyDictionary<string, string>? environment = null)
+    {
+        ProcessStartInfo startInfo
+            = new(
+                CsfBinaryPath.Resolve())
+            {
+                RedirectStandardError = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                WorkingDirectory = folder,
+            };
+
+        foreach (var argument in arguments)
+        {
+            startInfo
+                .ArgumentList
+                .Add(
+                    argument);
+        }
+
+        startInfo
+            .Environment["XDG_RUNTIME_DIR"]
+            = runtimeDirectory;
+
+        startInfo
+            .Environment
+            .Remove(
+                "CSF_NO_DAEMON");
+
+        foreach (var (name, value) in environment
+                ?? new Dictionary<string, string>())
+        {
+            startInfo
+                .Environment[name]
+                = value;
+        }
+
+        return startInfo;
+    }
+}
+
+/// <summary>
+/// What a csf process left: its exit code and both output streams.
+/// </summary>
+internal sealed record CsfRun(
+    int ExitCode,
+    string StandardError,
+    string StandardOutput)
+{
+    public override string ToString()
+        => $"exit {ExitCode}\n--- stdout\n{StandardOutput}--- stderr\n{StandardError}";
+}
