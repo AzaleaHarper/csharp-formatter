@@ -35,9 +35,9 @@ public class ParameterListVisitorTests
         "public class C { public void Run(E two = E.R | E.W, E three = E.R | E.W | E.X) { } }",
         "public class C\n{\n    public void Run(\n        E two = E.R | E.W,\n        E three = E.R | E.W | E.X) { }\n}\n")]
     [InlineData(
-        "a name and default that fit below a long type go there together",
+        "a name and default stay after a type too long by itself",
         "public class C { public void Run(IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue> states = null) { } }",
-        "public class C\n{\n    public void Run(\n        IReadOnlyDictionary<\n            CustomerStateDefinitionKey,\n            CustomerStateDefinitionValue>\n                states = null) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        IReadOnlyDictionary<\n            CustomerStateDefinitionKey,\n            CustomerStateDefinitionValue> states = null) { }\n}\n")]
     [InlineData(
         "a default value with a comment inside keeps its one line",
         "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { } }",
@@ -70,14 +70,14 @@ public class ParameterListVisitorTests
                     "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Fact]
-    public void A_Name_Below_Its_Type_Takes_A_Default_Too_Long_For_Its_Line_One_Level_Deeper()
+    public void A_Name_Beside_Its_Type_Takes_A_Default_Too_Long_For_Its_Line_One_Level_In()
     {
-        // The type and name do not fit one line, nor the name and its default the next: the
-        // name still goes below the type, its default below it, one level deeper (her ruling
-        // 2026-12-13). Until then the type and name stayed on one line past 80.
+        // The type and name do not fit one line: the name stays beside the type all the same
+        // (her ruling 2026-12-14: names never wrap in parameter lists), and the default goes
+        // on the next line, one level in.
         Assert
             .Contains(
-                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind\n            expectedOrchardHarvestPredictionKind\n                = OrchardHarvestPredictionCompositeKind.Real)",
+                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind\n            = OrchardHarvestPredictionCompositeKind.Real)",
                 Render(
                     "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
     }
@@ -100,9 +100,13 @@ public class ParameterListVisitorTests
         "public class C { public void Run([FromQuery] [Required] string carrierCodeForTheShipmentThatIsBeingTracked) { } }",
         "public class C\n{\n    public void Run(\n        [FromQuery][Required]\n        string carrierCodeForTheShipmentThatIsBeingTracked) { }\n}\n")]
     [InlineData(
-        "a type still too long below the attribute puts the name below it",
+        "a type and name still too long below the attribute stay on their line",
         """public class C { public void Run([FromKeyedServices("thermal")] IReadOnlyDictionary<CarrierCode, IPrinterConnection> printerConnectionsByCarrierCode) { } }""",
-        "public class C\n{\n    public void Run(\n        [FromKeyedServices(\"thermal\")]\n        IReadOnlyDictionary<CarrierCode, IPrinterConnection>\n            printerConnectionsByCarrierCode) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        [FromKeyedServices(\"thermal\")]\n        IReadOnlyDictionary<CarrierCode, IPrinterConnection> printerConnectionsByCarrierCode) { }\n}\n")]
+    [InlineData(
+        "a constructor's parameter keeps its name beside its type below the attribute",
+        """public class C { public C([FromServices] IReadOnlyDictionary<string, TransactionAuditRecord> transactionsByIdentifier) { } }""",
+        "public class C\n{\n    public C(\n        [FromServices]\n        IReadOnlyDictionary<string, TransactionAuditRecord> transactionsByIdentifier) { }\n}\n")]
     [InlineData(
         "a default value stays beside the name below the attribute",
         """public class C { public void Run([CallerMemberName] string callerMemberNameOfTheMethodThatLoggedTheLabel = "") { } }""",
@@ -110,11 +114,11 @@ public class ParameterListVisitorTests
     [InlineData(
         "a comment between the attribute and the type keeps the parameter as it was",
         """public class C { public void Run([FromQuery(Name = "carrier-code-for-the-shipment")] /* kept */ string carrierCode) { } }""",
-        "public class C\n{\n    public void Run(\n        [FromQuery(Name = \"carrier-code-for-the-shipment\")] /* kept */ string\n            carrierCode) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        [FromQuery(Name = \"carrier-code-for-the-shipment\")] /* kept */ string carrierCode) { }\n}\n")]
     [InlineData(
         "modifiers stay with the type below the attribute",
         "public static class C { public static void Use([NotNull] this IServiceCollection servicesOfTheApplicationHostBuilderForLabels) { } }",
-        "public static class C\n{\n    public static void Use(\n        [NotNull]\n        this IServiceCollection\n            servicesOfTheApplicationHostBuilderForLabels) { }\n}\n")]
+        "public static class C\n{\n    public static void Use(\n        [NotNull]\n        this IServiceCollection servicesOfTheApplicationHostBuilderForLabels) { }\n}\n")]
     public void An_Attribute_Goes_On_The_Line_Above_A_Parameter_It_Pushes_Past_Its_Line(
         string because,
         string source,
