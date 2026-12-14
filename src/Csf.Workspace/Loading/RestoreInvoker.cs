@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace Csf.Workspace.Loading;
 
@@ -17,15 +16,6 @@ public static class RestoreInvoker
         "Directory.Build.targets",
         "Directory.Packages.props",
     ];
-
-    // Process-wide stat cache. Build-prop ancestors are shared across many projects;
-    // without this every project would re-stat every ancestor (N projects * ~4
-    // ancestors * 3 prop files = many redundant lstats per run). The cache lives for
-    // the whole run — correct for a single CLI invocation, unsuitable for a daemon.
-    // A null value means the file did not exist when first probed.
-    private static readonly ConcurrentDictionary<string, DateTime?> StatCache
-        = new(
-            StringComparer.Ordinal);
 
     /// <summary>The conventional assets-file location for a project.</summary>
     public static string AssetsPathFor(
@@ -78,21 +68,30 @@ public static class RestoreInvoker
         return false;
     }
 
-    // File.GetLastWriteTimeUtc + File.Exists in one cached probe. Returns null when the
-    // file does not exist at probe time; otherwise the file's last-write time.
+    // A file's last-write time, or null when it does not exist. Build-prop ancestors are
+    // shared across many projects, so the run keeps each answer (RunScope): without that
+    // every project would re-stat every ancestor (N projects * ~4 ancestors * 3 prop files).
+    // Only for the run: the next run a daemon serves must see a project edited since.
     private static DateTime? CachedLastWriteTimeUtc(
         string filePath)
-        => StatCache
-            .GetOrAdd(
-                filePath,
-                static path =>
-                    File
-                        .Exists(
-                            path)
-                        ? File
-                            .GetLastWriteTimeUtc(
-                                path)
-                        : null);
+        => RunScope.Active is { } runScope
+            ? runScope
+                .LastWriteTimes
+                .GetOrAdd(
+                    filePath,
+                    LastWriteTimeUtcOrNull)
+            : LastWriteTimeUtcOrNull(
+                filePath);
+
+    private static DateTime? LastWriteTimeUtcOrNull(
+        string path)
+        => File
+            .Exists(
+                path)
+            ? File
+                .GetLastWriteTimeUtc(
+                    path)
+            : null;
 
     private static IEnumerable<string> InputFiles(
         string fullProjectPath)

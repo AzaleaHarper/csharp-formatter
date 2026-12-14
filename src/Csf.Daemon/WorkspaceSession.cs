@@ -355,10 +355,16 @@ public sealed class WorkspaceSession
                 _workspaceRoot
             };
 
-        var loadResult
-            = ProjectLoader
-                .Load(
-                    formattingScope);
+        // A load of its own reads every project from disk (RunScope), not as an earlier load saw it.
+        LoadResult loadResult;
+
+        using (RunScope.Begin())
+        {
+            loadResult
+                = ProjectLoader
+                    .Load(
+                        formattingScope);
+        }
 
         var workspaceModel
             = loadResult
