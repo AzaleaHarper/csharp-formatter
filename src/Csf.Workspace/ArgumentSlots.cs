@@ -4,9 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Where a parameter reorder puts each argument of a call: the parameter each argument binds
-/// to, and the slot it takes when <see cref="CallSiteAndDeclarationRewriter"/> permutes the
-/// arguments in place or names them.
+/// Where a parameter reorder puts each argument of a call.
+/// <see cref="CallSiteAndDeclarationRewriter"/> moves the arguments to these slots, and
+/// <see cref="ReorderPlanner"/> checks the same slots with <see cref="ArgumentEvaluationOrder"/>,
+/// so the plan and the rewrite agree on where every argument goes.
 /// </summary>
 internal sealed class ArgumentSlots
 {
@@ -145,6 +146,32 @@ internal sealed class ArgumentSlots
 
         return slots;
     }
+
+    /// <summary>
+    /// The slot each argument takes, by written position, once the parameters of
+    /// <paramref name="callee"/> move by <paramref name="permutation"/>; <c>null</c> when an
+    /// argument binds to no parameter, which leaves the call as written. The arguments are
+    /// permuted in place when <see cref="Positional"/> allows it and named otherwise
+    /// (<see cref="Named"/>).
+    /// </summary>
+    public int[]? Of(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IMethodSymbol callee,
+        int indexShift,
+        int[] permutation)
+        => Bind(
+            arguments,
+            callee,
+            indexShift) is { } bindings
+            ? Positional(
+                bindings,
+                indexShift,
+                permutation)
+                ?? Named(
+                    bindings,
+                    callee,
+                    permutation)
+            : null;
 
     /// <summary>The index of the parameter of <paramref name="callee"/> named <paramref name="name"/>, or -1.</summary>
     public int ParameterIndexOfName(

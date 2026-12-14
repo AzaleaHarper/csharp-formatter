@@ -166,6 +166,10 @@ internal sealed class ReorderPlanner
             "GeneratedComInterfaceAttribute",
         };
 
+    // Where a reorder puts each argument of a call: the rewriter's own reading.
+    private readonly ArgumentSlots _argumentSlots
+        = new();
+
     // Candidates dropped by the safety gate.
     private readonly HashSet<ISymbol> _blocked
         = new(
@@ -197,6 +201,12 @@ internal sealed class ReorderPlanner
     // Which trees come from generated files (spec § 4.15); null tests by name and header
     // alone (GeneratedCode), with no .editorconfig.
     private readonly Func<SyntaxTree, bool>? _isGenerated;
+
+    // The permutation of each family a call reaches that another compilation owns, by
+    // reorder target (PermutationReaching); null where nothing would move.
+    private readonly Dictionary<ISymbol, int[]?> _permutationsReached
+        = new(
+            SymbolEqualityComparer.Default);
 
     // Every using alias the compilation's trees declare, read on the first `typeof` that
     // could name one: `typeof(F)` under `using F = Filters;` names Filters.
@@ -1996,6 +2006,34 @@ internal sealed class ReorderPlanner
 
                 break;
             }
+            case ConstructorInitializerSyntax constructorInitializer
+                when constructorInitializer.ArgumentList.Arguments.Count > 1
+                    && _candidateNames.AllConstructorFamilyKeys.Count > 0:
+            {
+                // `: base(a, b)` and `: this(a, b)` name no type: any candidate
+                // constructor could be the one they call.
+                InspectConstructorCallArguments(
+                    constructorInitializer
+                        .ArgumentList
+                        .Arguments,
+                    constructorInitializer,
+                    model);
+
+                break;
+            }
+            case PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType
+                when primaryConstructorBaseType.ArgumentList.Arguments.Count > 1
+                    && _candidateNames.AllConstructorFamilyKeys.Count > 0:
+            {
+                InspectConstructorCallArguments(
+                    primaryConstructorBaseType
+                        .ArgumentList
+                        .Arguments,
+                    primaryConstructorBaseType,
+                    model);
+
+                break;
+            }
             case InitializerExpressionSyntax initializer
                 when _candidateNames.HasAddCandidate:
             {
@@ -2083,6 +2121,17 @@ internal sealed class ReorderPlanner
                 objectCreation,
                 constructor);
 
+            if (objectCreation
+                    .ArgumentList is { } argumentList)
+            {
+                BlockIfArgumentOrderChanges(
+                    argumentList.Arguments,
+                    constructor,
+                    indexShift: 0,
+                    model,
+                    constructor);
+            }
+
             return;
         }
 
@@ -2116,8 +2165,31 @@ internal sealed class ReorderPlanner
         ExpressionSyntax indexerReference,
         SemanticModel model)
     {
-        if (!HasPositionalAccessorNearby(
-            indexerReference))
+        var positionalAccessorNearby
+            = HasPositionalAccessorNearby(
+                indexerReference);
+
+        var arguments
+            = indexerReference switch
+            {
+                ElementAccessExpressionSyntax elementAccess =>
+                    elementAccess
+                        .ArgumentList
+                        .Arguments,
+                ElementBindingExpressionSyntax elementBinding =>
+                    elementBinding
+                        .ArgumentList
+                        .Arguments,
+                ImplicitElementAccessSyntax implicitElementAccess =>
+                    implicitElementAccess
+                        .ArgumentList
+                        .Arguments,
+                _ => default,
+            };
+
+        // Only two arguments or more can run in another order (BlockIfArgumentOrderChanges).
+        if (!positionalAccessorNearby
+            && arguments.Count < 2)
         {
             return;
         }
@@ -2128,9 +2200,9 @@ internal sealed class ReorderPlanner
                     indexerReference);
 
         // Confirm an empty answer before trusting it (#300, unsafe direction): a
-        // RESOLVED indexer is what the #285 veto blocks here, so a transient
-        // concurrent-bind failure would skip the veto. Cheap — this only runs when a
-        // positional accessor is already nearby.
+        // RESOLVED indexer is what the #285 veto and the argument-order veto block here,
+        // so a transient concurrent-bind failure would skip the veto. Cheap — this only
+        // runs when a positional accessor is nearby or two arguments could swap.
         for (
             var retry = 0;
             symbolInfo
@@ -2161,8 +2233,47 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        BlockIfCandidate(
+        if (positionalAccessorNearby)
+        {
+            BlockIfCandidate(
+                indexer);
+
+            return;
+        }
+
+        // The rewriter binds the arguments to the accessor's parameters
+        // (CallSiteAndDeclarationRewriter.PermutationForIndexerReference).
+        if (!((indexer.GetMethod ?? indexer.SetMethod) is { } accessor))
+        {
+            return;
+        }
+
+        BlockIfArgumentOrderChanges(
+            arguments,
+            accessor,
+            indexShift: 0,
+            model,
             indexer);
+    }
+
+    // `: base(a, b)`, `: this(a, b)` and a primary constructor's `: Base(a, b)`.
+    private void InspectConstructorCallArguments(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        SyntaxNode call,
+        SemanticModel model)
+    {
+        if (model
+                .GetSymbolInfo(
+                    call)
+                .Symbol is IMethodSymbol constructor)
+        {
+            BlockIfArgumentOrderChanges(
+                arguments,
+                constructor,
+                indexShift: 0,
+                model,
+                constructor);
+        }
     }
 
     // A C# collection initializer (`new T { x, y, z }` or `new T { { x, y, z } }`)
@@ -2248,12 +2359,55 @@ internal sealed class ReorderPlanner
                 invocation,
                 method);
 
+            InspectInvocationArguments(
+                invocation,
+                method,
+                model);
+
             return;
         }
 
         BlockIfNamesCandidate(
             model,
             invocation.Expression);
+    }
+
+    // The callee and slot shift the rewriter reads the call with
+    // (CallSiteAndDeclarationRewriter.VisitInvocationExpression): an extension-block
+    // implementation called in static form, `Exts.Pick(receiver, …)`, passes the receiver
+    // ahead of the member's parameters; a reduced extension call does not pass it at all.
+    private void InspectInvocationArguments(
+        InvocationExpressionSyntax invocation,
+        IMethodSymbol method,
+        SemanticModel model)
+    {
+        if (ExtensionImplementation
+                .DeclaredMemberOf(
+                    method) is not null)
+        {
+            BlockIfArgumentOrderChanges(
+                invocation
+                    .ArgumentList
+                    .Arguments,
+                method,
+                indexShift: 0,
+                model,
+                method,
+                ExtensionImplementation.ReceiverFirst);
+
+            return;
+        }
+
+        BlockIfArgumentOrderChanges(
+            invocation
+                .ArgumentList
+                .Arguments,
+            method.ReducedFrom ?? method,
+            method.MethodKind == MethodKind.ReducedExtension
+                ? 1
+                : 0,
+            model,
+            method);
     }
 
     // `typeof(T)` hands T to code that can call its members by reflection, which passes the
@@ -2660,6 +2814,15 @@ internal sealed class ReorderPlanner
         {
             ApprovedUnlessPositionalAccessorNearby(
                 withElement,
+                method);
+
+            BlockIfArgumentOrderChanges(
+                withElement
+                    .ArgumentList
+                    .Arguments,
+                method,
+                indexShift: 0,
+                model,
                 method);
 
             return;
@@ -3078,6 +3241,113 @@ internal sealed class ReorderPlanner
                 cast.Expression),
             _ => receiver,
         };
+
+    // --- Phase 2.5: argument-order veto ----------------------------------------------------
+    // C# runs a call's arguments in the order they are written, named or not, and the
+    // rewriter moves them to the slots ArgumentSlots gives. Where that runs two of them in the
+    // other order and the order can matter (ArgumentEvaluationOrder), the rewritten call
+    // computes something else: Area(reader.Next(), reader.Next()) passes width 1 and height 2
+    // as written, and width 2 and height 1 once the parameters swap to (height, width). No
+    // rewrite of the call keeps both its order and the new one, so it blocks the family it
+    // calls, as an unrewritable reference does.
+    private void BlockIfArgumentOrderChanges(
+        SeparatedSyntaxList<ArgumentSyntax> arguments,
+        IMethodSymbol callee,
+        int indexShift,
+        SemanticModel model,
+        ISymbol resolvedSymbol,
+        Func<int[], int[]>? toCalleePermutation = null)
+    {
+        if (arguments.Count < 2
+            || PermutationReaching(resolvedSymbol) is not { } permutation)
+        {
+            return;
+        }
+
+        if (_argumentSlots
+                .Of(
+                    arguments,
+                    callee,
+                    indexShift,
+                    toCalleePermutation
+                        ?.Invoke(permutation)
+                        ?? permutation) is { } slots
+            && ArgumentEvaluationOrder
+                .Changes(
+                    arguments,
+                    model,
+                    slots))
+        {
+            BlockIfCandidate(
+                resolvedSymbol);
+        }
+    }
+
+    // The permutation the plan would give the family `symbol` reaches: the candidate's own
+    // where this compilation owns the family, and otherwise the rule the owner applies to the
+    // family's root (ParameterReorder.PermutationOf), which keys the plan. Null where nothing
+    // would move.
+    private int[]? PermutationReaching(
+        ISymbol symbol)
+    {
+        if (ReorderTargetOf(
+                symbol) is not { } target)
+        {
+            return null;
+        }
+
+        if (_candidates.TryGetValue(target, out var candidatePermutation))
+        {
+            return candidatePermutation;
+        }
+
+        if (!_permutationsReached
+            .TryGetValue(
+                target,
+                out var permutation))
+        {
+            var root
+                = target switch
+                {
+                    IMethodSymbol method =>
+                        ParameterReorder
+                            .FamilyRootOf(
+                                method),
+                    IPropertySymbol indexer when (indexer
+                        .PartialDefinitionPart
+                        ?? indexer) is var canonical
+                        && (canonical
+                            .GetMethod
+                            ?? canonical
+                                .SetMethod) is { } accessor =>
+                        ParameterReorder
+                            .FamilyRootOf(
+                                accessor),
+                    _ => null,
+                };
+
+            permutation
+                = root is null
+                    ? null
+                    : ParameterReorder
+                        .PermutationOf(
+                            root);
+
+            if (permutation is not null
+                && ParameterReorder
+                    .IsIdentity(
+                        permutation))
+            {
+                permutation
+                    = null;
+            }
+
+            _permutationsReached[target]
+                = permutation;
+        }
+
+        return permutation;
+    }
 
     private bool IsGenerated(
         SyntaxTree tree)
