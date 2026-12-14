@@ -276,6 +276,47 @@ public sealed class MemberReorderRewriterTests
                     source));
     }
 
+    // A user-defined operator or conversion runs code: on a `default` of another type, or one
+    // the member's type declares, from a number or from `null` (to a struct).
+    [Theory]
+    [InlineData(
+        "int",
+        "(int)default(Meter)")]
+    [InlineData(
+        "int",
+        "-default(Meter)")]
+    [InlineData(
+        "int[]",
+        "new int[] { default(Meter) }")]
+    [InlineData(
+        "Zone",
+        "26")]
+    [InlineData(
+        "Zone",
+        "null")]
+    [InlineData(
+        "Zone",
+        "(null)!")]
+    [InlineData(
+        "object",
+        "new Zone[] { 26 }")]
+    [InlineData(
+        "Zone?",
+        "26")]
+    public void Keeps_Initializers_Whose_Operator_Or_Conversion_May_Run_Code_In_The_Order_Written(
+        string type,
+        string initializer)
+    {
+        var source
+            = $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+    }
+
     [Fact]
     public void Keeps_Instance_Initializers_That_Run_Code_In_The_Order_Written()
     {
@@ -302,6 +343,9 @@ public sealed class MemberReorderRewriterTests
     [InlineData("struct S { public event System.Action Z; public int A; }")]
     [InlineData("[StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
     [InlineData("[StructLayout(LayoutKind.Sequential, Pack = 1)] struct S { public int Z; public int A; }")]
+    [InlineData("[System.Runtime.InteropServices. StructLayout(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData("[global::System.Runtime.InteropServices.StructLayoutAttribute(LayoutKind.Sequential)] class S { public int Z; public int A; }")]
+    [InlineData("struct S { public int B; public string A => field ??= \"a\"; public int C; }")]
     public void Leaves_A_Sequential_Type_As_Written_When_Its_Fields_Would_Move(
         string source)
     {
@@ -581,6 +625,51 @@ public sealed class MemberReorderRewriterTests
             .Equal(
                 $"class C {{ object _a = {second}; object _b = {first}; }}",
                 output);
+    }
+
+    [Theory]
+    [InlineData(
+        "int",
+        "default(int)")]
+    [InlineData(
+        "int",
+        "(int)1.5 + -2")]
+    [InlineData(
+        "Zone",
+        "default")]
+    [InlineData(
+        "Zone",
+        "default!")]
+    [InlineData(
+        "Zone?",
+        "null")]
+    [InlineData(
+        "Zone[]",
+        "null")]
+    [InlineData(
+        "int?[]",
+        "new int?[] { null, 1 }")]
+    [InlineData(
+        "System.Func<int>",
+        "() => 1")]
+    [InlineData(
+        "string",
+        "nameof(Zone)")]
+    [InlineData(
+        "object",
+        "typeof(Zone)")]
+    [InlineData(
+        "object",
+        "new Zone[2]")]
+    public void Sorts_Initializers_That_Run_No_Code_Whatever_The_Member_Type(
+        string type,
+        string initializer)
+    {
+        Assert
+            .Equal(
+                $"class C {{ {type} _a = {initializer}; {type} _b = {initializer}; }}",
+                Rewrite(
+                    $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}"));
     }
 
     private static string Rewrite(

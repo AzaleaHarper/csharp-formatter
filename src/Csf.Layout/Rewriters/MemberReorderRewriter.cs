@@ -126,12 +126,8 @@ public sealed class MemberReorderRewriter
                 .SelectMany(list => list.Attributes)
                 .Where(
                     attribute =>
-                        attribute
-                            .Name
-                            .ToString()
-                            .Split(
-                                '.')
-                            .Last() is "StructLayout"
+                        LastName(
+                            attribute.Name) is "StructLayout"
                                 or "StructLayoutAttribute")
                 .Select(
                     attribute =>
@@ -139,12 +135,10 @@ public sealed class MemberReorderRewriter
                             .ArgumentList
                             ?.Arguments
                             .FirstOrDefault()
-                            ?.Expression
-                            .ToString()
-                            .Split('.')
-                            .Last()
-                            .Trim()
-                        ?? "")
+                            ?.Expression is { } kind
+                            ? LastName(
+                                kind)
+                            : null)
                 .ToList();
 
         if (layoutKinds.Count == 0)
@@ -155,6 +149,35 @@ public sealed class MemberReorderRewriter
         return !layoutKinds
             .All(kind => kind is "Auto" or "Explicit");
     }
+
+    // The last identifier of a name or a member access, as the compiler reads it: `LayoutKind`
+    // in `System.Runtime.InteropServices.LayoutKind`, whatever trivia sits between the parts.
+    // Null for any other expression.
+    private static string? LastName(
+        ExpressionSyntax expression)
+        => expression switch
+        {
+            QualifiedNameSyntax qualified =>
+                qualified
+                    .Right
+                    .Identifier
+                    .ValueText,
+            AliasQualifiedNameSyntax aliasQualified =>
+                aliasQualified
+                    .Name
+                    .Identifier
+                    .ValueText,
+            SimpleNameSyntax simple =>
+                simple
+                    .Identifier
+                    .ValueText,
+            MemberAccessExpressionSyntax memberAccess =>
+                memberAccess
+                    .Name
+                    .Identifier
+                    .ValueText,
+            _ => null,
+        };
 
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
@@ -312,6 +335,27 @@ public sealed class MemberReorderRewriter
             _ => [],
         };
 
+    private static IEnumerable<ExpressionSyntax> InitializersOf(
+        MemberDeclarationSyntax member)
+        => member switch
+        {
+            FieldDeclarationSyntax field =>
+                field
+                    .Declaration
+                    .Variables
+                    .Where(variable => variable.Initializer is not null)
+                    .Select(variable => variable.Initializer!.Value),
+            PropertyDeclarationSyntax
+            {
+                Initializer: not null
+            } property => [
+                property
+                    .Initializer
+                    .Value
+            ],
+            _ => [],
+        };
+
     // Constructors sub-sort by parameter count; every other group ignores arity.
     private static int ArityOf(
         MemberDeclarationSyntax member)
@@ -375,7 +419,7 @@ public sealed class MemberReorderRewriter
 
     // The members that hold an instance's data, in its layout: instance fields, event
     // fields, and properties the compiler gives a backing field (auto-properties and those
-    // that use `field`).
+    // that use `field`, in an accessor or in an `=>` body).
     private static bool IsInstanceStorage(
         MemberDeclarationSyntax member)
         => member switch
@@ -400,17 +444,12 @@ public sealed class MemberReorderRewriter
                 && !HasModifier(
                     SyntaxKind.ExternKeyword,
                     property.Modifiers)
-                && property
-                    .AccessorList is { } accessors
-                && (accessors
-                    .Accessors
-                    .All(
-                        accessor =>
-                            accessor
-                                .Body is null
-                            && accessor
-                                .ExpressionBody is null)
-                    || accessors
+                && (property
+                    .AccessorList
+                    ?.Accessors
+                    .All(accessor => accessor.Body is null && accessor.ExpressionBody is null)
+                    == true
+                    || property
                         .DescendantNodes()
                         .OfType<FieldExpressionSyntax>()
                         .Any()),
@@ -532,21 +571,9 @@ public sealed class MemberReorderRewriter
             _ => false,
         };
 
+    // Whether a member's initializer may run code: in what it evaluates, or in converting
+    // its value to the member's type.
     private static bool MayRunCode(
-        MemberDeclarationSyntax member)
-        => InitializersOf(
-            member)
-            .Concat(
-                member is EventFieldDeclarationSyntax eventField
-                    ? eventField
-                        .Declaration
-                        .Variables
-                        .Where(variable => variable.Initializer is not null)
-                        .Select(variable => variable.Initializer!.Value)
-                    : [])
-            .Any(initializer => !RunsNoCode(initializer));
-
-    private static IEnumerable<ExpressionSyntax> InitializersOf(
         MemberDeclarationSyntax member)
         => member switch
         {
@@ -554,31 +581,58 @@ public sealed class MemberReorderRewriter
                 field
                     .Declaration
                     .Variables
-                    .Where(variable => variable.Initializer is not null)
-                    .Select(variable => variable.Initializer!.Value),
+                    .Any(
+                        variable =>
+                            variable
+                                .Initializer is { } initializer
+                            && !InitializesWithoutCode(
+                                field
+                                    .Declaration
+                                    .Type,
+                                initializer.Value)),
             PropertyDeclarationSyntax
             {
-                Initializer: not null
-            } property => [
-                property
-                    .Initializer
-                    .Value
-            ],
-            _ => [],
+                Initializer: { } initializer
+            } property => !InitializesWithoutCode(
+                property.Type,
+                initializer.Value),
+            // An event's type is a delegate, and a delegate declares no conversions.
+            EventFieldDeclarationSyntax eventField =>
+                eventField
+                    .Declaration
+                    .Variables
+                    .Any(
+                        variable =>
+                            variable
+                                .Initializer is { } initializer
+                            && !RunsNoCode(
+                                initializer.Value)),
+            _ => false,
         };
 
-    // Whether evaluating `expression` can run no code of its own: a literal, `default`,
-    // `typeof`, `sizeof`, `nameof`, a lambda (making the delegate runs none of its body),
-    // a constant read from a built-in type (`string.Empty`, `int.MaxValue`), and operators,
-    // casts to built-in types and arrays over those. Anything else may: a call, a
-    // constructor, a property, a user-defined operator, a read of another type's field
-    // (which runs that type's static initializers).
+    private static bool InitializesWithoutCode(
+        TypeSyntax type,
+        ExpressionSyntax value)
+        => RunsNoCode(
+            value)
+            && ConvertsWithoutCode(
+                type,
+                value);
+
+    // Whether evaluating `expression` can run no code of its own: a literal, `default` of a
+    // built-in type, `typeof`, `sizeof`, `nameof`, a lambda (making the delegate runs none of
+    // its body), a constant read from a built-in type (`string.Empty`, `int.MaxValue`), and
+    // operators, casts to built-in types and arrays over those. Anything else may: a call,
+    // a constructor, a property, a user-defined operator or conversion, a read of another
+    // type's field (which runs that type's static initializers). `default` of any other
+    // type runs nothing itself, but an operator or a conversion of its value can.
     private static bool RunsNoCode(
         ExpressionSyntax expression)
         => expression switch
         {
+            DefaultExpressionSyntax @default => IsBuiltIn(
+                @default.Type),
             LiteralExpressionSyntax
-                or DefaultExpressionSyntax
                 or TypeOfExpressionSyntax
                 or SizeOfExpressionSyntax
                 or AnonymousFunctionExpressionSyntax => true,
@@ -642,13 +696,74 @@ public sealed class MemberReorderRewriter
                         .Initializer
                         .Expressions
                         .All(
-                            RunsNoCode)),
+                            element =>
+                                InitializesWithoutCode(
+                                    array
+                                        .Type
+                                        .ElementType,
+                                    element))),
             ImplicitArrayCreationExpressionSyntax array =>
                 array
                     .Initializer
                     .Expressions
                     .All(
                         RunsNoCode),
+            _ => false,
+        };
+
+    // Whether converting `value`, which runs no code, to `type` calls no user-defined
+    // conversion. Such a value has a built-in type, `Type` or an array type, or none (`null`,
+    // `default`, a lambda), and none of those types declares a conversion; but `type` can:
+    // from a number, a string or `null` to a struct, say. None can run when `type` is built
+    // in, for `default`, which is already of `type`, for a lambda, which C# converts only to
+    // a delegate, or for `null` to a nullable or an array type, which takes it as it is.
+    private static bool ConvertsWithoutCode(
+        TypeSyntax type,
+        ExpressionSyntax value)
+        => Unwrapped(
+            value)
+            .Kind() switch
+        {
+            SyntaxKind.DefaultLiteralExpression
+                or SyntaxKind.SimpleLambdaExpression
+                or SyntaxKind.ParenthesizedLambdaExpression
+                or SyntaxKind.AnonymousMethodExpression => true,
+            SyntaxKind.NullLiteralExpression =>
+                type is NullableTypeSyntax
+                    or ArrayTypeSyntax
+                || IsBuiltIn(
+                    type),
+            _ => IsBuiltIn(
+                type),
+        };
+
+    // `value` without the parentheses and `!` around it, which change neither what it runs
+    // nor how it converts.
+    private static ExpressionSyntax Unwrapped(
+        ExpressionSyntax value)
+        => value switch
+        {
+            ParenthesizedExpressionSyntax parenthesized => Unwrapped(
+                parenthesized.Expression),
+            PostfixUnaryExpressionSyntax postfix when postfix
+                .IsKind(
+                    SyntaxKind.SuppressNullableWarningExpression) =>
+                Unwrapped(
+                    postfix.Operand),
+            _ => value,
+        };
+
+    // A built-in type, or a nullable or an array of one: every conversion to it from a value
+    // that runs no code is the language's own.
+    private static bool IsBuiltIn(
+        TypeSyntax type)
+        => type switch
+        {
+            PredefinedTypeSyntax => true,
+            NullableTypeSyntax nullable => IsBuiltIn(
+                nullable.ElementType),
+            ArrayTypeSyntax array => IsBuiltIn(
+                array.ElementType),
             _ => false,
         };
 
