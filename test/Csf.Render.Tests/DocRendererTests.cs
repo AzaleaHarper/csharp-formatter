@@ -194,6 +194,108 @@ public class DocRendererTests
     }
 
     [Fact]
+    public void A_Break_Before_Tail_Whose_Tail_Stays_Breaks_A_Head_Too_Long_Alone_And_Keeps_The_Tail_After_It()
+    {
+        // 78 + "<arg>" does not fit alone: the head's group breaks, and the tail stays on the
+        // head's last line (her ruling 2026-12-14: a parameter's name never wraps).
+        Assert
+            .Equal(
+                $"{new string('h', 78)}<\n    arg> name;",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                StayingTail(
+                                    HeadWithGroup(
+                                        78),
+                                    new DocText(
+                                        "name")),
+                                new DocText(
+                                    ";"),
+                            ])));
+    }
+
+    [Fact]
+    public void A_Break_Before_Tail_Whose_Tail_Stays_Keeps_The_Head_Whole_And_The_Tail_On_Its_Line()
+    {
+        // The head fits alone (75 columns), so it stays whole, and the tail stays beside it,
+        // past 80; the same node without TailStays puts the tail below the head.
+        Assert
+            .Equal(
+                $"{new string('h', 70)}<arg> name;",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                StayingTail(
+                                    HeadWithGroup(
+                                        70),
+                                    new DocText(
+                                        "name")),
+                                new DocText(
+                                    ";"),
+                            ])));
+
+        Assert
+            .Equal(
+                $"{new string('h', 70)}<arg>\n    name;",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                BreakBeforeTail(
+                                    HeadWithGroup(
+                                        70),
+                                    new DocText(
+                                        "name")),
+                                new DocText(
+                                    ";"),
+                            ])));
+    }
+
+    // h * width, then a group: "<" and, one level in after a soft line, "arg>".
+    private static DocConcat HeadWithGroup(
+        int width)
+        => new(
+            [
+                Text(
+                    'h',
+                    width),
+                new DocGroup(
+                    new DocConcat(
+                        [
+                            new DocText(
+                                "<"),
+                            new DocIndent(
+                                1,
+                                new DocConcat(
+                                    [
+                                        new DocLine(
+                                            LineMode.SoftLine),
+                                        new DocText(
+                                            "arg>"),
+                                    ])),
+                        ])),
+            ]);
+
+    [Fact]
+    public void A_Break_Before_Tail_Whose_Tail_Stays_Stays_On_One_Line_While_It_Fits()
+    {
+        Assert
+            .Equal(
+                $"{new string('h', 30)} {new string('t', 30)}",
+                _renderer
+                    .Render(
+                        StayingTail(
+                            Text(
+                                'h',
+                                30),
+                            Text(
+                                't',
+                                30))));
+    }
+
+    [Fact]
     public void A_Directive_First_In_The_File_Leaves_No_Empty_First_Line()
     {
         // With no line before it, the column-zero line's newline would be the whole
@@ -358,6 +460,48 @@ public class DocRendererTests
                             ])));
     }
 
+    private static DocBreakBeforeTail BreakBeforeTail(
+        Doc head,
+        Doc tail)
+        => new(
+            Head: head,
+            Tail: tail);
+
+    [Fact]
+    public void A_Group_Before_A_Break_Before_Tail_Whose_Tail_Stays_Counts_The_Tail_On_Its_Line()
+    {
+        // The tail never moves, so the line runs on through it: 40 + 20 + 1 + 25 = 86 columns
+        // flat, and the group before it breaks. Read as a tail that could move, the line would
+        // end after the head at 60 columns and the group would stay flat, 86 columns wide.
+        Assert
+            .Equal(
+                $"{new string('a', 20)}\n{new string('b', 20)}{new string('h', 20)} {new string('t', 25)}",
+                _renderer
+                    .Render(
+                        new DocConcat(
+                            [
+                                new DocGroup(
+                                    new DocConcat(
+                                        [
+                                            Text(
+                                                'a',
+                                                20),
+                                            new DocLine(
+                                                LineMode.SoftLine),
+                                            Text(
+                                                'b',
+                                                20),
+                                        ])),
+                                StayingTail(
+                                    Text(
+                                        'h',
+                                        20),
+                                    Text(
+                                        't',
+                                        25)),
+                            ])));
+    }
+
     private static DocText Text(
         char character,
         int count)
@@ -366,12 +510,13 @@ public class DocRendererTests
                 character,
                 count));
 
-    private static DocBreakBeforeTail BreakBeforeTail(
+    private static DocBreakBeforeTail StayingTail(
         Doc head,
         Doc tail)
         => new(
             Head: head,
-            Tail: tail);
+            Tail: tail,
+            TailStays: true);
 
     [Fact]
     public void A_Group_In_The_Option_A_First_Line_Choice_Takes_Decides_For_Itself()

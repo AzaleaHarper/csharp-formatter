@@ -239,9 +239,9 @@ public sealed class NamedPipeTransportUnitTests
 
             using DaemonServer daemonServer
                 = new(
-                    NoopDelegateAsync,
-                    $"csf-test-idle-{Guid.NewGuid():N}",
-                    tempDir,
+                    formatDelegate: NoopDelegateAsync,
+                    socketPath: $"csf-test-idle-{Guid.NewGuid():N}",
+                    workspaceRoot: tempDir,
                     idleTimeout: TimeSpan
                         .FromMilliseconds(
                             300),

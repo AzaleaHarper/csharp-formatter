@@ -8,8 +8,7 @@ public class C
 {
     private static async Task<int> FormatOnceAsync(
         string absolutePath,
-        Func<string, bool, string?, CancellationToken, Task<int>>
-            formatDelegate)
+        Func<string, bool, string?, CancellationToken, Task<int>> formatDelegate)
         => await formatDelegate(
             absolutePath,
             /* checkOnly: */ false,

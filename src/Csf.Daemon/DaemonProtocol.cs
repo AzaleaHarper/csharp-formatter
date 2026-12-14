@@ -26,6 +26,14 @@ public static class DaemonOp
     public const string RemoveWorkspace
         = "remove-workspace";
 
+    /// <summary>
+    /// A whole csf run for a client: its arguments, the files it found, its working directory
+    /// and its environment. The daemon runs csf's own pipeline on them, streams what the run
+    /// writes, and ends with the run's exit code.
+    /// </summary>
+    public const string Run
+        = "run";
+
     public const string Shutdown
         = "shutdown";
 }
@@ -35,6 +43,13 @@ public static class DaemonOp
 /// </summary>
 public static class DaemonStatus
 {
+    /// <summary>
+    /// The answer to <c>op:"run"</c> when the daemon is already serving a run: the client
+    /// runs csf in its own process instead.
+    /// </summary>
+    public const string Busy
+        = "busy";
+
     public const string Changed
         = "changed";
 
@@ -46,6 +61,21 @@ public static class DaemonStatus
 
     public const string Ok
         = "ok";
+
+    /// <summary>
+    /// Text a run wrote, in <see cref="DaemonResponse.Text"/>, to the stream named by
+    /// <see cref="DaemonResponse.Stream"/>. A run sends any number of these, then <c>ok</c>
+    /// with its exit code.
+    /// </summary>
+    public const string Output
+        = "output";
+
+    /// <summary>
+    /// The first answer to <c>op:"run"</c> once the daemon has taken the run on. Before it,
+    /// nothing of the run has been done, and a client that gets no further can run csf itself.
+    /// </summary>
+    public const string Started
+        = "started";
 }
 
 /// <summary>
@@ -53,13 +83,54 @@ public static class DaemonStatus
 /// <see cref="Check"/> mirrors <c>--check</c>: true means report whether the file would
 /// change without writing it. <see cref="Op"/> is one of the <see cref="DaemonOp"/>
 /// constants. <see cref="Path"/> is the absolute path of the file to format
-/// (only meaningful for <c>op:"format"</c>).
+/// (only meaningful for <c>op:"format"</c>). An <c>op:"run"</c> request carries the run in
+/// <see cref="Arguments"/>, <see cref="Files"/>, <see cref="WorkingDirectory"/> and
+/// <see cref="EnvironmentVariables"/>, and leaves the other fields at their defaults.
 /// </summary>
 public sealed record DaemonRequest(
     [property: JsonPropertyName("check")] bool Check,
     [property: JsonPropertyName("op")] string Op,
     [property: JsonPropertyName("path")] string? Path,
-    [property: JsonPropertyName("workspace")] string? Workspace);
+    [property: JsonPropertyName("workspace")] string? Workspace)
+{
+    /// <summary>
+    /// The client's command-line arguments, as it was started with them.
+    /// </summary>
+    [JsonPropertyName("arguments")]
+    public IReadOnlyList<string>? Arguments { get; init; }
+
+    /// <summary>
+    /// Every environment variable of the client. The run sees these and no others, as it
+    /// would in the client's own process: MSBuild reads them as properties.
+    /// </summary>
+    [JsonPropertyName("environment")]
+    public IReadOnlyDictionary<string, string>?
+        EnvironmentVariables { get; init; }
+
+    /// <summary>
+    /// The files the client found to format, as it would pass them to its own run.
+    /// </summary>
+    [JsonPropertyName("files")]
+    public IReadOnlyList<string>? Files { get; init; }
+
+    /// <summary>
+    /// The client's working directory, which the run uses as its own.
+    /// </summary>
+    [JsonPropertyName("workingDirectory")]
+    public string? WorkingDirectory { get; init; }
+}
+
+/// <summary>
+/// The output streams a run writes to, named in <see cref="DaemonResponse.Stream"/>.
+/// </summary>
+public static class DaemonStreamName
+{
+    public const string Error
+        = "stderr";
+
+    public const string Output
+        = "stdout";
+}
 
 /// <summary>
 /// A response the daemon sends back (one JSON object per line).
@@ -67,6 +138,12 @@ public sealed record DaemonRequest(
 /// or <c>errored</c>; <see cref="Text"/> carries the formatted source (non-null when
 /// changed/nochange and the client should write/compare it); <see cref="Error"/> is
 /// non-null on <c>errored</c>.
+/// For <c>op:"run"</c>: <c>started</c> once the run has begun, before anything it writes;
+/// from then on its files may be written. Then any number of <c>output</c> responses, each
+/// carrying text the run wrote in <see cref="Text"/> and its stream in <see cref="Stream"/>,
+/// and <c>ok</c> with the run's <see cref="ExitCode"/>, or <c>errored</c> when it failed.
+/// Without <c>started</c>, nothing was written: one <c>busy</c> when the daemon is serving
+/// another run, or one <c>errored</c> when this one could not begin.
 /// For <c>op:"ping"</c>: <see cref="Status"/> is <c>ok</c>; <see cref="Workspace"/>
 /// is the resolved workspace root; <see cref="LoadedAt"/> is the ISO-8601 load time;
 /// <see cref="Identity"/> is the daemon's opaque build-identity string (the client
@@ -101,7 +178,20 @@ public sealed record DaemonResponse(
     [property: JsonPropertyName("utf8Bom")] bool? Utf8Bom,
     [property: JsonPropertyName("verifyMismatches")] long? VerifyMismatches,
     [property: JsonPropertyName("verifySampled")] long? VerifySampled,
-    [property: JsonPropertyName("workspace")] string? Workspace);
+    [property: JsonPropertyName("workspace")] string? Workspace)
+{
+    /// <summary>
+    /// The exit code of an <c>op:"run"</c> request, on its closing <c>ok</c> response.
+    /// </summary>
+    [JsonPropertyName("exitCode")]
+    public int? ExitCode { get; init; }
+
+    /// <summary>
+    /// The <see cref="DaemonStreamName"/> an <c>output</c> response's text was written to.
+    /// </summary>
+    [JsonPropertyName("stream")]
+    public string? Stream { get; init; }
+}
 
 /// <summary>
 /// Per-workspace session info for the <c>op:list-sessions</c> response. Mirrors the
