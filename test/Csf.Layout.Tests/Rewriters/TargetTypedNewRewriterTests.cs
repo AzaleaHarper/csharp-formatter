@@ -45,6 +45,100 @@ public sealed class TargetTypedNewRewriterTests
                 output);
     }
 
+    [Theory]
+    [InlineData("n.Next = null;")]
+    [InlineData("Node? other; other = n;")]
+    [InlineData("Use(n);")]
+    [InlineData("var pair = (n, 1);")]
+    [InlineData("(Node? a, int b) = (n, 1);")]
+    [InlineData("System.Func<Node> get = () => n;")]
+    [InlineData("var negated = -n;")]
+    [InlineData("var after = n!;")]
+    public void Folds_A_Var_Local_The_Code_Only_Reads(
+        string read)
+    {
+        // Each use reads `n` (or writes a member of the object it holds): a non-nullable
+        // `Node n` declares the same local for all of them.
+        var output
+            = Rewrite(
+                $$"""
+                  #nullable enable
+                  class Node
+                  {
+                      public Node? Next;
+                      public static Node operator -(Node node) => node;
+                      static void Use(Node node) { }
+                      void M()
+                      {
+                          var n = new Node();
+                          {{read}}
+                      }
+                  }
+                  """);
+
+        Assert
+            .Contains(
+                "Node n = new();",
+                output);
+    }
+
+    [Fact]
+    public void Folds_A_Var_Local_When_Only_Another_Local_Of_Its_Name_Is_Written()
+    {
+        // The `n` the second block writes is that block's own local, and the local
+        // function writes its parameter: neither is the `n` the first block declares.
+        var output
+            = Rewrite(
+                """
+                #nullable enable
+                class Node
+                {
+                    void M()
+                    {
+                        {
+                            var n = new Node();
+                        }
+
+                        {
+                            Node? n = null;
+                            n = new Node();
+                        }
+
+                        void Local(Node? n) => n = null;
+                    }
+                }
+                """);
+
+        Assert
+            .Contains(
+                "Node n = new();",
+                output);
+    }
+
+    [Fact]
+    public void Folds_A_Var_Struct_Local_Written_After_Its_Declaration()
+    {
+        // `var` declares exactly a struct type, so the explicit form declares the same local.
+        var output
+            = Rewrite(
+                """
+                #nullable enable
+                struct Point
+                {
+                    void M()
+                    {
+                        var p = new Point();
+                        p = default;
+                    }
+                }
+                """);
+
+        Assert
+            .Contains(
+                "Point p = new();",
+                output);
+    }
+
     [Fact]
     public void Folds_An_Implicitly_Typed_Local()
     {
@@ -123,6 +217,95 @@ public sealed class TargetTypedNewRewriterTests
                 "var",
                 Rewrite(
                     "class C { int M() => 1; void X() { var n = M(); } }"));
+    }
+
+    [Fact]
+    public void Keeps_Var_On_A_For_Loop_Variable_The_Loop_Advances()
+    {
+        var output
+            = Rewrite(
+                """
+                #nullable enable
+                class Node
+                {
+                    public Node? Parent;
+                    void M()
+                    {
+                        for (var n = new Node(); n is not null; n = n.Parent) { }
+                    }
+                }
+                """);
+
+        Assert
+            .Contains(
+                "var n = new Node();",
+                output);
+    }
+
+    [Theory]
+    [InlineData("n = n.Next;")]
+    [InlineData("(n) = n.Next;")]
+    [InlineData("n ??= new Node();")]
+    [InlineData("for (; n is not null; n = n.Next) { }")]
+    [InlineData("System.Action clear = () => n = null;")]
+    [InlineData("Set(ref n);")]
+    [InlineData("Get(out n);")]
+    [InlineData("(n, _) = (n.Next, 1);")]
+    [InlineData("ref Node? alias = ref n;")]
+    [InlineData("n++;")]
+    [InlineData("--n;")]
+    [InlineData("unsafe { var pointer = &n; }")]
+    public void Keeps_Var_On_A_Local_Written_After_Its_Declaration(
+        string write)
+    {
+        // `var n = new Node()` declares `Node? n` where nullable annotations are on;
+        // `Node n = new()` would make each write below of a maybe-null value a CS8600
+        // warning, an error under TreatWarningsAsErrors.
+        var output
+            = Rewrite(
+                $$"""
+                  #nullable enable
+                  class Node
+                  {
+                      public Node? Next;
+                      public static Node? operator ++(Node? node) => node?.Next;
+                      public static Node? operator --(Node? node) => node?.Next;
+                      static void Set(ref Node? node) => node = null;
+                      static void Get(out Node? node) => node = null;
+                      void M()
+                      {
+                          var n = new Node();
+                          {{write}}
+                      }
+                  }
+                  """);
+
+        Assert
+            .Contains(
+                "var n = new Node();",
+                output);
+    }
+
+    [Fact]
+    public void Keeps_Var_On_A_Top_Level_Local_A_Later_Statement_Writes()
+    {
+        // A top-level statement's local is in scope in every later top-level statement.
+        var output
+            = Rewrite(
+                """
+                #nullable enable
+                var n = new Node();
+                n = n.Next;
+                class Node
+                {
+                    public Node? Next;
+                }
+                """);
+
+        Assert
+            .Contains(
+                "var n = new Node();",
+                output);
     }
 
     private static string Rewrite(
