@@ -32,9 +32,9 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// an EXPLICIT type whose initializer is <c>new T()</c> matching it is folded
 /// (<c>List&lt;int&gt; x = new List&lt;int&gt;()</c> → <c>… = new()</c>), and a <c>var</c>
 /// declaration whose initializer is <c>new T()</c> has the created type moved onto the
-/// declaration (<c>var x = new List&lt;int&gt;()</c> → <c>List&lt;int&gt; x = new()</c>) —
-/// <c>var</c> infers exactly the created type, so this is behaviour-preserving and the two
-/// forms CONVERGE on <c>T x = new()</c>. Under C# &lt; 9 the whole rewriter is gated off, so
+/// declaration (<c>var x = new List&lt;int&gt;()</c> → <c>List&lt;int&gt; x = new()</c>), so the
+/// two forms CONVERGE on <c>T x = new()</c>. A <c>var</c> local the code writes to again keeps
+/// <c>var</c> (NULLABILITY GUARD below). Under C# &lt; 9 the whole rewriter is gated off, so
 /// such declarations fall back to <c>var x = new T()</c> via <c>VarVsExplicitRewriter</c>.
 /// Argument, return, and assignment contexts are out of scope (overload / inference nuance).
 /// Each variator of an explicit multi-variable declaration is checked independently; a
@@ -45,6 +45,16 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// list (<c>new T { init }</c>); the implicit form requires parentheses
 /// (<c>new() { init }</c>, since <c>new { init }</c> is an anonymous object), so an empty
 /// argument list is supplied when the original has none.
+/// </para>
+/// <para>
+/// NULLABILITY GUARD: where nullable annotations are on, <c>var x = new T()</c> declares
+/// <c>T? x</c>, and <c>T x = new()</c> a non-nullable <c>x</c>. A later write of a value that
+/// may be null (<c>x = x.Parent</c>, <c>x = null</c> in a lambda, a <c>ref</c> or
+/// <c>out</c> argument, a deconstruction) is then a CS8600 warning, an error under
+/// <c>TreatWarningsAsErrors</c>. So a <c>var</c> local that is written after its
+/// declaration keeps <c>var</c>, unless its type is a struct (<c>var</c> declares exactly a
+/// struct type). The guard does not ask whether annotations are on: in file-only mode and
+/// in the daemon csf does not know the project's <c>Nullable</c> setting.
 /// </para>
 /// </remarks>
 public sealed class TargetTypedNewRewriter
@@ -105,14 +115,15 @@ public sealed class TargetTypedNewRewriter
                         .GetSeparators()));
     }
 
-    // `var x = new T(args)` → `T x = new(args)`: `var` infers EXACTLY the created type, so
-    // moving that type onto the declaration and dropping it from the (now implicit) creation
-    // is behaviour-preserving — and it makes the `var` and explicit forms CONVERGE on
-    // `T x = new()`. Only a single-variator `var` whose initializer is an explicit object
+    // `var x = new T(args)` → `T x = new(args)`: `var` infers the created type, so moving
+    // that type onto the declaration and dropping it from the (now implicit) creation makes
+    // the `var` and explicit forms CONVERGE on `T x = new()`. A local written after its
+    // declaration keeps `var` (the nullability guard in the class remarks). Only a
+    // single-variator `var` whose initializer is an explicit object
     // creation qualifies: `var` with several declarators must share one inferred type, and a
     // non-`new` / array / anonymous-object initializer has no explicit type to move (an
     // anonymous type cannot be named, so `var` must stay).
-    private static VariableDeclarationSyntax FoldVarDeclaration(
+    private VariableDeclarationSyntax FoldVarDeclaration(
         VariableDeclarationSyntax node,
         VariableDeclarationSyntax visitedDeclaration)
     {
@@ -129,6 +140,11 @@ public sealed class TargetTypedNewRewriter
             {
                 Value: ObjectCreationExpressionSyntax objectCreation
             })
+        {
+            return visitedDeclaration;
+        }
+
+        if (IsNullableLocalWrittenLater(node.Variables[0], objectCreation))
         {
             return visitedDeclaration;
         }
@@ -152,6 +168,125 @@ public sealed class TargetTypedNewRewriter
                                 .WithValue(
                                     BuildImplicitCreation(
                                         objectCreation)))));
+    }
+
+    // Whether the `var` local `declarator` declares may hold null later: its type is not
+    // known to be a struct, and some code in the member writes to it after the declaration.
+    // Only identifiers named like the local and standing where a value is stored are bound.
+    private bool IsNullableLocalWrittenLater(
+        VariableDeclaratorSyntax declarator,
+        ObjectCreationExpressionSyntax objectCreation)
+    {
+        if (_model
+                .GetTypeInfo(
+                    objectCreation)
+                .Type is
+            {
+                IsValueType: true
+            })
+        {
+            return false;
+        }
+
+        if (_model
+                .GetDeclaredSymbol(
+                    declarator) is not ILocalSymbol local)
+        {
+            return true;
+        }
+
+        var scope
+            = declarator
+                .Ancestors()
+                .FirstOrDefault(
+                    ancestor =>
+                        ancestor is MemberDeclarationSyntax
+                            and not GlobalStatementSyntax
+                        || ancestor is CompilationUnitSyntax)
+                ?? declarator
+                    .SyntaxTree
+                    .GetRoot();
+
+        return scope
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>()
+            .Any(
+                identifier =>
+                    identifier.Identifier.ValueText == local.Name
+                    && IsWrittenTo(
+                        identifier)
+                    && SymbolEqualityComparer
+                        .Default
+                        .Equals(
+                            _model
+                                .GetSymbolInfo(
+                                    identifier)
+                                .Symbol,
+                            local));
+    }
+
+    // Whether `expression` stands where a value is stored: the left of an assignment (any
+    // operator, through parentheses and the tuples of a deconstruction), `++`/`--`, the
+    // operand of `&` (a pointer can write through it), a `ref`/`out`/`in` argument, or a
+    // `ref` expression.
+    private static bool IsWrittenTo(
+        ExpressionSyntax expression)
+    {
+        SyntaxNode current
+            = expression;
+
+        while (true)
+        {
+            switch (current.Parent)
+            {
+                case ParenthesizedExpressionSyntax parenthesized:
+                {
+                    current
+                        = parenthesized;
+
+                    continue;
+                }
+                case ArgumentSyntax { Parent: TupleExpressionSyntax tuple }:
+                {
+                    current
+                        = tuple;
+
+                    continue;
+                }
+                case ArgumentSyntax argument:
+                {
+                    return !argument
+                        .RefKindKeyword
+                        .IsKind(
+                            SyntaxKind.None);
+                }
+                case AssignmentExpressionSyntax assignment:
+                {
+                    return assignment.Left == current;
+                }
+                case PrefixUnaryExpressionSyntax prefix:
+                {
+                    return prefix
+                        .Kind() is SyntaxKind.PreIncrementExpression
+                            or SyntaxKind.PreDecrementExpression
+                            or SyntaxKind.AddressOfExpression;
+                }
+                case PostfixUnaryExpressionSyntax postfix:
+                {
+                    return postfix
+                        .Kind() is SyntaxKind.PostIncrementExpression
+                            or SyntaxKind.PostDecrementExpression;
+                }
+                case RefExpressionSyntax:
+                {
+                    return true;
+                }
+                default:
+                {
+                    return false;
+                }
+            }
+        }
     }
 
     private VariableDeclaratorSyntax FoldDeclarator(
