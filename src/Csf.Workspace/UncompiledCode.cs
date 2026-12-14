@@ -254,7 +254,9 @@ internal static class UncompiledCode
 /// a value, never a method (a method group has no members) nor the type a <c>new</c> or an
 /// attribute constructs. So is a call that passes nothing (<c>M()</c>, <c>new T()</c>): it
 /// binds alike whatever the order of the parameters. An attribute names its class without the
-/// Attribute suffix, so every identifier also counts with the suffix.
+/// Attribute suffix, so every identifier also counts with the suffix. A <c>typeof</c> hands its
+/// type to code that can call any member by reflection (ReorderPlanner.InspectTypeOf), so the
+/// type it names reaches every method, constructor and indexer of a type so named.
 /// </summary>
 internal sealed class UncompiledReferences
 {
@@ -269,6 +271,12 @@ internal sealed class UncompiledReferences
     private bool _hasBracket;
 
     private readonly HashSet<string> _names
+        = new(
+            StringComparer.Ordinal);
+
+    // The type each `typeof(…)` names: its last identifier outside a type argument list
+    // (`typeof(N.Outer.Inner)` is Inner, `typeof(Box<Item>)` is Box).
+    private readonly HashSet<string> _typeOfNames
         = new(
             StringComparer.Ordinal);
 
@@ -290,7 +298,9 @@ internal sealed class UncompiledReferences
                     .Contains(
                         constructor
                             .ContainingType
-                            .Name),
+                            .Name)
+                || IsNamedByTypeOf(
+                    constructor),
             IMethodSymbol method =>
                 _names
                     .Contains(
@@ -300,13 +310,26 @@ internal sealed class UncompiledReferences
                 || _hasBracket
                     && ReorderCandidateNames
                         .IsCollectionBuilderShaped(
-                            method),
+                            method)
+                || IsNamedByTypeOf(
+                    method),
             IPropertySymbol
             {
                 IsIndexer: true
-            } => _hasBracket,
+            } indexer =>
+                _hasBracket
+                || IsNamedByTypeOf(
+                    indexer),
             _ => true,
         };
+
+    private bool IsNamedByTypeOf(
+        ISymbol member)
+        => member
+            .ContainingType is { } containingType
+            && _typeOfNames
+                .Contains(
+                    containingType.Name);
 
     // A method's name as a call spells it: an explicit interface implementation goes by
     // the member it implements.
@@ -344,6 +367,21 @@ internal sealed class UncompiledReferences
                             targets))
                 {
                     _names
+                        .UnionWith(
+                            targets);
+
+                    added
+                        = true;
+                }
+
+                if (_typeOfNames
+                        .Contains(
+                            alias)
+                    && !_typeOfNames
+                        .IsSupersetOf(
+                            targets))
+                {
+                    _typeOfNames
                         .UnionWith(
                             targets);
 
@@ -421,6 +459,15 @@ internal sealed class UncompiledReferences
 
                     break;
                 }
+                case SyntaxKind.TypeOfKeyword
+                    when TypeOfName(index, tokens) is { } typeOfName:
+                {
+                    _typeOfNames
+                        .Add(
+                            typeOfName);
+
+                    break;
+                }
             }
         }
     }
@@ -445,4 +492,73 @@ internal sealed class UncompiledReferences
             && tokens[index + 1]
                 .IsKind(
                     SyntaxKind.CloseParenToken);
+
+    // The type a `typeof` at index names, or null for a keyword type (`typeof(int)`) or text
+    // that ends first.
+    private static string? TypeOfName(
+        int index,
+        SyntaxToken[] tokens)
+    {
+        if (index + 1
+                >= tokens
+                    .Length
+            || !tokens[index + 1]
+                .IsKind(
+                    SyntaxKind.OpenParenToken))
+        {
+            return null;
+        }
+
+        string? name
+            = null;
+
+        var parentheses
+            = 1;
+
+        var angles
+            = 0;
+
+        for (
+            var next
+                = index + 2;
+            next < tokens.Length;
+            next++)
+        {
+            switch (tokens[next].Kind())
+            {
+                case SyntaxKind.OpenParenToken:
+                {
+                    parentheses++;
+
+                    break;
+                }
+                case SyntaxKind.CloseParenToken when --parentheses == 0:
+                {
+                    return name;
+                }
+                case SyntaxKind.LessThanToken:
+                {
+                    angles++;
+
+                    break;
+                }
+                case SyntaxKind.GreaterThanToken:
+                {
+                    angles--;
+
+                    break;
+                }
+                case SyntaxKind.IdentifierToken when angles == 0:
+                {
+                    name
+                        = tokens[next]
+                            .ValueText;
+
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
 }

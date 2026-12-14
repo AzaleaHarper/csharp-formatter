@@ -53,6 +53,11 @@ internal sealed class ReorderCandidateNames
             = new(
                 StringComparer.Ordinal);
 
+    private readonly Dictionary<string, HashSet<string>>
+        _familyKeysByDeclaringTypeName
+            = new(
+                StringComparer.Ordinal);
+
     private readonly Dictionary<string, HashSet<string>> _familyKeysByMethodName
         = new(
             StringComparer.Ordinal);
@@ -118,6 +123,20 @@ internal sealed class ReorderCandidateNames
     public void Add(
         ISymbol candidate)
     {
+        // A member of a type is reachable through `typeof` of that type; a local function is
+        // no member of its type.
+        if (candidate is not IMethodSymbol
+            {
+                MethodKind: MethodKind.LocalFunction
+            }
+            && candidate.ContainingType is { } declaringType)
+        {
+            RecordFamilyKey(
+                candidate,
+                _familyKeysByDeclaringTypeName,
+                declaringType.Name);
+        }
+
         if (candidate is not IMethodSymbol method)
         {
             // Indexer (IPropertySymbol): referenced via element access, which carries no
@@ -219,6 +238,19 @@ internal sealed class ReorderCandidateNames
             : EmptyKeys;
 
     /// <summary>
+    /// Every candidate family key a type with this simple name declares: the block set for a
+    /// <c>typeof</c> of such a type that binds to nothing.
+    /// </summary>
+    public IReadOnlyCollection<string> FamilyKeysForDeclaringTypeName(
+        string name)
+        => _familyKeysByDeclaringTypeName
+            .TryGetValue(
+                name,
+                out var keys)
+            ? keys
+            : EmptyKeys;
+
+    /// <summary>
     /// Every candidate family key reachable by this method simple name — the
     /// NAME-LEVEL block set (#307): a reference that names a candidate but binds
     /// to a TOTALLY empty answer (missing metadata references — the id preview
@@ -254,6 +286,13 @@ internal sealed class ReorderCandidateNames
         string name)
         => _constructedTypeNames
             .Contains(
+                name);
+
+    /// <summary>True when a type with this simple name declares a candidate.</summary>
+    public bool MatchesDeclaringTypeName(
+        string name)
+        => _familyKeysByDeclaringTypeName
+            .ContainsKey(
                 name);
 
     /// <summary>True when a method / local-function candidate has this name.</summary>
