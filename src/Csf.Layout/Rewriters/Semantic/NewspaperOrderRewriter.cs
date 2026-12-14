@@ -481,8 +481,7 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
         List<MethodDeclarationSyntax> methods,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
             = new(
@@ -534,8 +533,7 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private List<IMethodSymbol> DirectPrivateCallees(
         MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         HashSet<string> privateNames)
     {
         List<IMethodSymbol> callees
@@ -626,12 +624,10 @@ public sealed class NewspaperOrderRewriter
     /// reached from an orphan, so none is left; one that were would still be kept.
     /// </summary>
     private void AppendOrphans(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> ordered,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         List<MethodDeclarationSyntax> privates)
     {
         var unreached
@@ -776,13 +772,11 @@ public sealed class NewspaperOrderRewriter
     /// and emits it from the last, so no method that uses it sits below it.
     /// </summary>
     private void EmitEachWithItsHelpers(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> entryPoints,
         List<MethodDeclarationSyntax> ordered,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         var lastReacherOf
             = LastReacherOf(
@@ -840,11 +834,9 @@ public sealed class NewspaperOrderRewriter
     /// helpers, to the last of <paramref name="entryPoints"/> that reaches it.
     /// </summary>
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> LastReacherOf(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         List<MethodDeclarationSyntax> entryPoints,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         Dictionary<IMethodSymbol, MethodDeclarationSyntax> lastReacherOf
             = new(
@@ -875,8 +867,7 @@ public sealed class NewspaperOrderRewriter
     /// Maps each method to the methods that use it.
     /// </summary>
     private static Dictionary<IMethodSymbol, List<IMethodSymbol>> UsersOf(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf)
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf)
     {
         Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf
             = new(
@@ -914,13 +905,11 @@ public sealed class NewspaperOrderRewriter
     /// </summary>
     private void EmitHelperSubtree(
         Func<IMethodSymbol, bool> belongsHere,
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         MethodDeclarationSyntax caller,
         HashSet<IMethodSymbol> emitted,
         List<MethodDeclarationSyntax> ordered,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         if (SymbolOf(
                 caller) is not { } callerSymbol)
@@ -977,13 +966,11 @@ public sealed class NewspaperOrderRewriter
     /// share a cycle) is not waited for either, so a cycle never waits on itself.
     /// </summary>
     private static bool HasUserStillToCome(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         HashSet<IMethodSymbol> emitted,
         IMethodSymbol helper,
         Func<IMethodSymbol, bool> ownedHere,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
         Dictionary<IMethodSymbol, List<IMethodSymbol>> usersOf)
     {
         if (!usersOf
@@ -1029,11 +1016,9 @@ public sealed class NewspaperOrderRewriter
     /// helpers; itself among them only when a call leads back to it.
     /// </summary>
     private static HashSet<IMethodSymbol> Reached(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         IMethodSymbol method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
-            privateBySymbol)
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         HashSet<IMethodSymbol> reached
             = new(
@@ -1068,8 +1053,7 @@ public sealed class NewspaperOrderRewriter
     }
 
     private static IEnumerable<IMethodSymbol> CalleesOrEmpty(
-        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
-            calleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         IMethodSymbol caller)
         => calleesOf
             .TryGetValue(

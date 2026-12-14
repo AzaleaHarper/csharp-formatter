@@ -1031,8 +1031,7 @@ public static class ProjectLoader
     private static void BuildLevelEntry(
         ConcurrentDictionary<
             (string ProjectFilePath, string Moniker),
-            CSharpCompilation>
-                alreadyBuilt,
+            CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         ConcurrentBag<ProjectLoadOutcome> outcomes,
@@ -1093,8 +1092,7 @@ public static class ProjectLoader
     private static (CSharpCompilation Compilation, bool AllResolved, bool ReferencesAreApproximate) BuildCompilation(
         ConcurrentDictionary<
             (string ProjectFilePath, string Moniker),
-            CSharpCompilation>
-                alreadyBuilt,
+            CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1390,8 +1388,7 @@ public static class ProjectLoader
     private static (List<MetadataReference> References, bool AllResolved, bool ReferencesAreApproximate) ReferencesFor(
         ConcurrentDictionary<
             (string ProjectFilePath, string Moniker),
-            CSharpCompilation>
-                alreadyBuilt,
+            CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1760,8 +1757,7 @@ public static class ProjectLoader
     private static bool AddProjectReference(
         ConcurrentDictionary<
             (string ProjectFilePath, string Moniker),
-            CSharpCompilation>
-                alreadyBuilt,
+            CSharpCompilation> alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         string referencedProjectPath,
         List<MetadataReference> references,
