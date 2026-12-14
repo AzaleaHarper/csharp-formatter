@@ -1343,6 +1343,57 @@ public sealed class WholeSetParameterReorderTests
     }
 
     [Fact]
+    public void Names_The_Arguments_Of_A_Reduced_Extension_Call_Only_Ahead_Of_Its_Params_Tail()
+    {
+        // A binding's parameter index counts the receiver of a reduced call. Until 2026-12-14
+        // the params tail was found with the receiver taken off a second time, so the first
+        // params argument was named and a positional one followed it:
+        // `line.Plot(a: 2, b: 1, rest: 3, 4)`, CS1501.
+        const string declaring
+            = """
+            public sealed class Line { }
+
+            public static class Exts
+            {
+                public static string Plot(this Line line, int b, int a, params int[] rest) => "";
+            }
+            """;
+
+        const string calling
+            = """
+            public static class Use
+            {
+                public static string Run(Line line) => line.Plot(b: 1, 2, 3, 4);
+            }
+            """;
+
+        AssertCompiles(
+            declaring,
+            calling);
+
+        (
+            string rewrittenDeclaring,
+            string rewrittenCalling)
+            = RunTwo(
+                declaring,
+                calling);
+
+        Assert
+            .Contains(
+                "Plot(this Line line, int a, int b, params int[] rest)",
+                rewrittenDeclaring);
+
+        Assert
+            .Contains(
+                "line.Plot(a: 2, b: 1, 3, 4)",
+                rewrittenCalling);
+
+        AssertCompiles(
+            rewrittenDeclaring,
+            rewrittenCalling);
+    }
+
+    [Fact]
     public void Pins_CancellationToken_Last_In_The_Required_Block()
     {
         const string source

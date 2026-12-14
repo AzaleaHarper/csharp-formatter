@@ -379,6 +379,11 @@ public static class ProjectLoader
 
         if (RestoreInvoker.Restore(restoreTarget))
         {
+            // The target's restore does not reach a consumer the locator found elsewhere in
+            // the repository; such a project gets its own restore if it still needs one.
+            RestoreStaleProjectsIndividually(
+                solutionScope.AddedByRepositoryScan);
+
             return;
         }
 

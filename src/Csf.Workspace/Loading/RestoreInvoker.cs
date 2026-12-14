@@ -137,6 +137,9 @@ public static class RestoreInvoker
                 UseShellExecute = false,
             };
 
+        WithoutReusedNodes(
+            processStartInfo);
+
         processStartInfo
             .ArgumentList
             .Add(
@@ -192,4 +195,16 @@ public static class RestoreInvoker
             return false;
         }
     }
+
+    /// <summary>
+    /// Keeps a child <c>dotnet</c> from leaving MSBuild nodes behind. csf reads the child's
+    /// redirected output to the end; a worker node kept alive for reuse inherits that output
+    /// and holds it open, so the read waits until the node times out. Restoring a solution
+    /// under <c>MSBUILDENSURESTDOUTFORTASKPROCESSES=1</c> (which <c>dotnet test</c> gives the
+    /// test host, where csf's end-to-end tests run it) left such a node and held csf for
+    /// minutes; with node reuse off the same restore took 2 seconds.
+    /// </summary>
+    internal static void WithoutReusedNodes(
+        ProcessStartInfo processStartInfo)
+        => processStartInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
 }

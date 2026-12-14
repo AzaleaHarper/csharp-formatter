@@ -540,6 +540,29 @@ public sealed class SemanticRewriterPipeline
                 cSharpSyntaxRewriter);
         }
 
+        // The case-brace rule (syntactic, later) may hoist a local that switch sections
+        // share only when splitting its declaration cannot change what compiles. For a
+        // named type that takes knowing it is not a ref struct, which only binding tells:
+        // mark the ones the model clears. An unmarked named type stays where it is.
+        if (kindsPresent
+                .Contains(
+                    SyntaxKind.SwitchStatement)
+            && CaseBodyBraceRewriter
+                .HasLocalsToProve(
+                    syntaxNode))
+        {
+            semanticModel
+                = Rebind(
+                    syntaxNode,
+                    semanticModel);
+
+            syntaxNode
+                = CaseBodyBraceRewriter
+                    .MarkLocalsSafeToSplit(
+                        semanticModel,
+                        syntaxNode);
+        }
+
         // The round-trip check compares the output with this rewritten tree, so a rewrite
         // that lost or copied a comment would pass it (2026-12-12: strip_redundant_parens
         // dropped `(Name(x) // note` ⏎ `)`'s comment with the parentheses). Hold the

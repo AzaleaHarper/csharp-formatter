@@ -818,15 +818,19 @@ internal static class Program
                     Console.Error);
         }
 
-        if (erroredCount > 0)
-        {
-            return 2;
-        }
-
+        // The callers outside the formatting scope belong to the reorders already written
+        // in scope, so they are written even when some file errored: a file the reorder
+        // could not rewrite blocked every reorder it takes part in, so an error elsewhere
+        // says nothing about these.
         var outOfScopeCount
             = await ApplyOutOfScopeRewritesAsync(
                 commandLineOptions.CheckOnly,
                 prePassResult.OutOfScope);
+
+        if (erroredCount > 0)
+        {
+            return 2;
+        }
 
         if (CheckModeFoundChanges(
             changedCount + outOfScopeCount,
@@ -917,12 +921,15 @@ internal static class Program
             return;
         }
 
+        // Verbatim, so the caller keeps its own line endings: the reorder edited only the
+        // calls in it, and csf does not format a file outside the scope it was given.
         await Csf
             .Io
             .SourceFileWriter
-            .WriteAsync(
+            .WriteFinalizedAsync(
+                text,
                 path,
-                text);
+                utf8Bom: false);
 
         Console
             .WriteLine(
