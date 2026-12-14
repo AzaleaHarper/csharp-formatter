@@ -542,6 +542,15 @@ internal static class Program
         CommandLineOptions commandLineOptions,
         List<string> files)
     {
+        // What the run reads from disk is kept for the run alone: a daemon serves the next run
+        // from the same process, and it must see the projects as they are then.
+        using var runScope
+            = Csf
+                .Workspace
+                .Loading
+                .RunScope
+                .Begin();
+
         // Namespace the format cache by the identity of every assembly that
         // shapes formatted output, so a change to any of them invalidates it.
         // (FormatCache's own MVID does not move when only Csf.Layout/Workspace
