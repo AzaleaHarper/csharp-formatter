@@ -176,7 +176,7 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                     DefineConstants: [],
                     ImplicitUsingsEnabled: false,
                     InternalsVisibleToAssemblies: [],
-                    LangVersion: null,
+                    LangVersions: new Dictionary<TargetFramework, string>(),
                     NullableContextOptions: NullableContextOptions.Enable,
                     ProjectFilePath: "/repo/P.csproj",
                     ProjectReferences: [],
