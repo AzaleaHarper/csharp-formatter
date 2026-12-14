@@ -522,7 +522,29 @@ internal sealed class ReorderPlanner
                         .Count} families (all blocked)");
             }
 
-            BlockFusedFamilies(
+            BlockFamilies(
+                linkedFamilyRoots);
+
+            return;
+        }
+
+        if (HandsArgumentsToAnInterpolatedStringHandler(methodSymbol)
+            || linkedFamilyRoots
+                .Any(
+                    HandsArgumentsToAnInterpolatedStringHandler))
+        {
+            // C# requires each argument a handler reads to be written before the handler's
+            // own (CS8950), so moving the handler's parameter ahead of one breaks every
+            // positional call. A call binds the parameters of the member it names, so a mark
+            // on any member of the family keeps the whole family.
+            if (DiagMatches(methodSymbol))
+            {
+                Diag(
+                    $"collect REJECT {methodSymbol
+                        .Name}: hands arguments to an interpolated string handler");
+            }
+
+            BlockFamilies(
                 linkedFamilyRoots);
 
             return;
@@ -1469,11 +1491,29 @@ internal sealed class ReorderPlanner
             // The indexer fuses several signature families (it implements
             // same-signature indexers of two interfaces) — block them all, same
             // as the method-fusion case above.
-            BlockFusedFamilies(
+            BlockFamilies(
                 linkedAccessorRoots
                     .Select(
                         OwningIndexerOrSelf)
                     .ToList());
+
+            return;
+        }
+
+        var owningRoots
+            = linkedAccessorRoots
+                .Select(
+                    OwningIndexerOrSelf)
+                .ToList();
+
+        if (HandsArgumentsToAnInterpolatedStringHandler(indexerSymbol)
+            || owningRoots
+                .Any(
+                    HandsArgumentsToAnInterpolatedStringHandler))
+        {
+            // As for a method: the arguments the handler reads come before it (CS8950).
+            BlockFamilies(
+                owningRoots);
 
             return;
         }
@@ -1528,7 +1568,7 @@ internal sealed class ReorderPlanner
     // unrewritable-reference keys carry the block to whichever other compilation
     // owns a linked root (the fusion is only visible from the implementing
     // class's compilation).
-    private void BlockFusedFamilies(
+    private void BlockFamilies(
         IReadOnlyList<ISymbol> linkedFamilyRoots)
     {
         foreach (var familyRoot in linkedFamilyRoots)
@@ -1543,6 +1583,38 @@ internal sealed class ReorderPlanner
                         .Of(
                             familyRoot));
         }
+    }
+
+    // A method or indexer one of whose parameters an interpolated string handler reads
+    // arguments for: `Write(int zone, [InterpolatedStringHandlerArgument("zone")] ZoneHandler
+    // message)` passes `zone` to the handler's constructor when the call converts an
+    // interpolated string to `message`.
+    private static bool HandsArgumentsToAnInterpolatedStringHandler(
+        ISymbol member)
+    {
+        IEnumerable<IParameterSymbol> parameters
+            = member switch
+            {
+                IMethodSymbol method =>
+                    method
+                        .Parameters,
+                IPropertySymbol indexer =>
+                    indexer
+                        .Parameters,
+                _ => [],
+            };
+
+        return parameters
+            .Any(
+                parameter =>
+                    parameter
+                        .GetAttributes()
+                        .Any(
+                            attribute =>
+                                attribute
+                                    .AttributeClass
+                                    ?.Name
+                                    == "InterpolatedStringHandlerArgumentAttribute"));
     }
 
     // --- Phase 2 (workspace step 2): safety gate + plan finalisation -------------------
