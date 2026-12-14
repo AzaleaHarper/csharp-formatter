@@ -22,7 +22,9 @@ public static class DaemonAdminCommand
             emitJson: emitJson,
             op: DaemonOp.AddWorkspace,
             successTextLine: $"csf daemon: added workspace {Path.GetFullPath(workspaceRoot)}",
-            workspaceRoot: Path.GetFullPath(workspaceRoot));
+            workspaceRoot: Path
+                .GetFullPath(
+                    workspaceRoot));
 
     public static Task<int> RemoveWorkspaceAsync(
         bool emitJson,
@@ -33,7 +35,9 @@ public static class DaemonAdminCommand
             emitJson: emitJson,
             op: DaemonOp.RemoveWorkspace,
             successTextLine: $"csf daemon: removed workspace {Path.GetFullPath(workspaceRoot)}",
-            workspaceRoot: Path.GetFullPath(workspaceRoot));
+            workspaceRoot: Path
+                .GetFullPath(
+                    workspaceRoot));
 
     private static async Task<int> RunAdminOpAsync(
         bool emitJson,

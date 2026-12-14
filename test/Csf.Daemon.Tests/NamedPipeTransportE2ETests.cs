@@ -60,10 +60,10 @@ public sealed class NamedPipeTransportE2ETests
         _server
             = new DaemonServer(
                 formatDelegate: StatelessFormatDelegateAsync,
-                socketPath: _pipeName,
-                workspaceRoot: _tempDir,
                 identity: "pipe-identity-abc",
-                transportFactory: PipeFactory);
+                socketPath: _pipeName,
+                transportFactory: PipeFactory,
+                workspaceRoot: _tempDir);
 
         _serverTask
             = _server

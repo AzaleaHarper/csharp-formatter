@@ -75,9 +75,9 @@ public sealed class DaemonServerIdleTimeoutTests
         using DaemonServer daemonServer
             = new(
                 formatDelegate: NoopDelegateAsync,
+                idleTimeout: null,
                 socketPath: _socketPath,
-                workspaceRoot: _tempDir,
-                idleTimeout: null);
+                workspaceRoot: _tempDir);
 
         var runTask
             = daemonServer

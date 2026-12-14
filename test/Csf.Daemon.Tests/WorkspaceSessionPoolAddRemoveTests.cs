@@ -36,9 +36,10 @@ public class WorkspaceSessionPoolAddRemoveTests
                 () =>
                     workspaceSessionPool
                         .AddEagerly(
-                            Path.Combine(
-                                _tempRoot,
-                                "no-such-folder")));
+                            Path
+                                .Combine(
+                                    _tempRoot,
+                                    "no-such-folder")));
 
         Assert
             .Equal(
@@ -49,8 +50,7 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .Empty(
-                workspaceSessionPool
-                    .SnapshotSessions());
+                workspaceSessionPool.SnapshotSessions());
     }
 
     [Fact]
