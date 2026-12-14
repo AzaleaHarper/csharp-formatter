@@ -217,14 +217,20 @@ internal sealed class TuiKeyHandler
             return;
         }
 
-        var workspaceRoot
+        var typedRoot
             = stringBuilder
                 .ToString();
 
-        if (string.IsNullOrWhiteSpace(workspaceRoot))
+        if (string.IsNullOrWhiteSpace(typedRoot))
         {
             return;
         }
+
+        // The daemon takes absolute paths: a typed one is relative to where the TUI runs.
+        var workspaceRoot
+            = Path
+                .GetFullPath(
+                    typedRoot);
 
         var daemonResponse
             = await _daemonClient
