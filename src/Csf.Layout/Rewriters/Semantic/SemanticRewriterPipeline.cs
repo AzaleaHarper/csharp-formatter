@@ -506,7 +506,9 @@ public sealed class SemanticRewriterPipeline
             var tsRule
                 = PerfTimers.Now();
 
-            semanticModel
+            (
+                semanticModel,
+                syntaxNode)
                 = Rebind(
                     syntaxNode,
                     semanticModel);
@@ -559,7 +561,9 @@ public sealed class SemanticRewriterPipeline
                 .HasLocalsToProve(
                     syntaxNode))
         {
-            semanticModel
+            (
+                semanticModel,
+                syntaxNode)
                 = Rebind(
                     syntaxNode,
                     semanticModel);
@@ -660,7 +664,9 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var semanticModel
+        var (
+            semanticModel,
+            root)
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
@@ -671,7 +677,7 @@ public sealed class SemanticRewriterPipeline
         return (CompilationUnitSyntax)new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                syntacticallyRewritten);
+                root);
     }
 
     private static bool HasReorderableMethodSection(
@@ -737,7 +743,9 @@ public sealed class SemanticRewriterPipeline
             return syntacticallyRewritten;
         }
 
-        var semanticModel
+        var (
+            semanticModel,
+            root)
             = Rebind(
                 syntacticallyRewritten,
                 modelForOriginalTree);
@@ -748,7 +756,7 @@ public sealed class SemanticRewriterPipeline
         return (CompilationUnitSyntax)new VarVsExplicitRewriter(
             semanticModel)
             .Visit(
-                syntacticallyRewritten);
+                root);
     }
 
     private static bool HasSwitchStatement(
@@ -759,14 +767,17 @@ public sealed class SemanticRewriterPipeline
             .Any();
 
     /// <summary>
-    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>.
-    /// When the previous pass rewrote the tree, the model is rebuilt by swapping the
-    /// stale tree for the rewritten one inside the same <see cref="Compilation"/>; an
-    /// unchanged tree reuses the existing model untouched.
+    /// Returns a <see cref="SemanticModel"/> bound to <paramref name="currentRoot"/>'s
+    /// rewrite, and the root it is bound to: the caller goes on with that root. When the
+    /// previous pass rewrote the tree, the rewritten root is put back into a tree with the
+    /// stale tree's parse options and path (<see cref="TreeOrigin"/>) and that tree replaces
+    /// the stale one inside the same <see cref="Compilation"/>; an unchanged tree reuses the
+    /// existing model untouched.
     /// </summary>
-    private static SemanticModel Rebind(
-        SyntaxNode currentRoot,
+    private static (SemanticModel Model, TRoot Root) Rebind<TRoot>(
+        TRoot currentRoot,
         SemanticModel model)
+        where TRoot : SyntaxNode
     {
         var previousTree
             = model
@@ -774,22 +785,28 @@ public sealed class SemanticRewriterPipeline
 
         if (currentRoot.SyntaxTree == previousTree)
         {
-            return model;
+            return (
+                model,
+                currentRoot);
         }
 
-        var rewrittenTree
-            = currentRoot
-                .SyntaxTree;
+        var root
+            = TreeOrigin
+                .Restore(
+                    previousTree,
+                    currentRoot);
 
         var compilation
             = model
                 .Compilation
                 .ReplaceSyntaxTree(
                     previousTree,
-                    rewrittenTree);
+                    root.SyntaxTree);
 
-        return compilation
-            .GetSemanticModel(
-                rewrittenTree);
+        return (
+            compilation
+                .GetSemanticModel(
+                    root.SyntaxTree),
+            root);
     }
 }
