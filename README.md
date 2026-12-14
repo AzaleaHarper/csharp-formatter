@@ -2,45 +2,44 @@
 
 `csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
-> **Status: C# formatting complete; corpus-hardening in progress.** `csf`
-> formats `.cs` / `.csx` files end-to-end — every rule in § 4 of the spec, the
-> semantic rewrites, whole-solution member/parameter reordering backed by a
-> project loader, and an incremental format cache. It builds as a NativeAOT
-> single binary. Razor (`.cshtml` / `.razor`) is **designed but not yet
-> implemented** (see the parked spec). Current work hardens the whole-set
-> reorder against real-world solutions. The numbered, citable spec is
-> `docs/formatting-spec.md`; the active plan
-> lives in `docs/plans/` and the completed roadmap in
+> **Status:** csf formats `.cs` and `.csx` files end to end: every rule in
+> § 4 of the spec, the semantic rewrites, whole-solution member and parameter
+> reordering backed by a project loader, and an incremental format cache. It
+> builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
+> not yet implemented** (see the parked spec). The numbered, citable spec is
+> `docs/formatting-spec.md`; the active
+> plans live in `docs/plans/` and the completed roadmap in
 > `docs/plans/`.
 
 ## Quickstart
 
 ```bash
-# Build
-dotnet build
-
-# Install as an on-PATH NativeAOT binary (~/.local/bin/csf); re-run to update
+# Linux: install csf as one native binary at ~/.local/bin/csf; run it again to update
 scripts/install-local.sh
-# See docs/windows-setup.md for the Windows laptop (install from source).
+# Windows: see docs/windows-setup.md
 
-# Format a file (or directory) in place — just works
-dotnet run --project src/Csf.Cli -- path/to/file.cs
+# Format files or folders in place
+csf path/to/file.cs src/
 
-# Check mode (CI-friendly): exits 1 if anything would change
-dotnet run --project src/Csf.Cli -- --check src/
+# Check mode, for CI: exits 1 if anything would change, and writes nothing
+csf --check src/
 
 # Open the interactive dashboard
-dotnet run --project src/Csf.Cli -- tui
+csf tui
 
 # Help
-dotnet run --project src/Csf.Cli -- --help
+csf --help
 ```
 
-`csf <path>` formats your files transparently: behind the scenes the work runs
-on a background server (auto-spawned, version-guarded, immortal) so repeated
-runs stay warm and fast — no flag, no setup, no daemon to manage. Pass
-`--no-daemon` (or set `CSF_NO_DAEMON=1`) to format in-process instead, for
-hermetic one-shots like CI, sandboxes, and git hooks.
+From a clone, `dotnet run --project src/Csf.Cli -- <arguments>` runs the same
+commands without installing.
+
+`csf <path>` does its work in a background server, which it starts the first
+time it needs one, so later runs start warm. A run there is the run csf makes
+in its own process: the same files, output and exit code (see
+[The background server](#the-background-server)). Pass `--no-daemon`, or set
+`CSF_NO_DAEMON=1`, to run in the process itself: in CI, in sandboxes, and
+wherever no process may be left behind.
 
 ## CLI reference
 
@@ -57,16 +56,16 @@ A directory walk skips `bin`, `obj`, `node_modules` and `.git`, skips the files
 git ignores (never a file git tracks), and follows no symbolic link; each file is
 formatted once, however many of the paths reach it. A file named on the command
 line is always formatted, and a walk of a folder git ignores takes its files.
-Multiple paths are accepted. Formatting runs via the background server by
-default (see [Advanced: the daemon](#advanced-the-daemon)); `--no-daemon` opts
-out to in-process formatting.
+Multiple paths are accepted. A run goes through the background server by
+default (see [The background server](#the-background-server)); `--no-daemon`
+runs it in csf's own process.
 
 ### Options
 
 | Flag | Description |
 |------|-------------|
 | `-c`, `--check` | Don't write changes; exit 1 if any file would be reformatted. CI-friendly. |
-| `--no-daemon` | Format in-process instead of via the background server. Also settable via the `CSF_NO_DAEMON` env var. Use for hermetic one-shots (CI, sandboxes, hooks). |
+| `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Disable the semantic layer; semantic rewriters degrade to warnings and fall back to a BCL-only compilation. |
 | `--no-cache` | Disable the incremental format cache for this run. |
 | `--clear-cache` | Delete each target repo's `.csf-cache/` and exit without formatting. |
@@ -110,28 +109,36 @@ with the response status and a one-line summary. Vim-style key bindings:
 | `?` | Toggle help row |
 | `q`, `Esc`, `Ctrl-C` | Quit |
 
-### Advanced: the daemon
+### The background server
 
-You never have to think about the daemon — `csf <path>` manages it for you. It
-is an auto-managed implementation detail, documented here only for power users:
+`csf <path>` starts the server when it needs one; you never have to manage it.
 
-- **Auto-managed.** The first `csf <path>` that needs a server spawns one; later
-  runs reuse it. The server is **version-guarded** — on a build-identity
-  mismatch (you rebuilt `csf`) it is shut down and a fresh one is spawned, so
-  the immortal server never serves stale formatting rules.
-- **Immortal.** The server does not idle-shut-down; it lives until you stop it,
-  a version mismatch restarts it, or the process is killed. The **workspaces**
-  pooled inside it are the timed accessories — each is evicted after **1h** of
-  no formatting activity by default.
-- **`csf daemon --stop`** stops a running server.
-- **`csf tui`** inspects it (live session table + event log).
+- **The same run.** The client sends the server its arguments, the files it
+  found, its working folder and its environment. The server runs csf's own
+  pipeline on them, and what the run writes comes back to the client's stdout
+  and stderr as it is written; its exit code is the client's. So a run through
+  the server writes the files, output and exit code that `csf --no-daemon`
+  would; `DaemonParityTests` compares the two.
+- **One run at a time.** While the server serves a run, another `csf` runs in
+  its own process.
+- **Version-guarded.** A server from another csf build is stopped and a new one
+  started, so a rebuilt csf never talks to an old server.
+- **Lifetime.** The server runs until it is stopped or killed; it does not stop
+  when idle. It holds none of the streams of the run that started it, so
+  `$(csf ...)`, a pipe or a git hook ends when its run ends.
+- **Workspaces.** For now each run loads its own workspace, as a run in its own
+  process does; the server's warm process is what makes it quicker. The
+  workspace sessions that `csf tui` lists serve `csf daemon --add-workspace`
+  and the per-file protocol. Letting runs reuse them is the next step in
+  `docs/plans/`.
 
-The `daemon` subcommand and its admin verbs (`--status`, `--add-workspace`,
-`--remove-workspace`, `--max-sessions`, `--session-idle`, `--idle-timeout`,
-`--verify`, `--workspace`, `--stop`) remain functional for scripting and
-auto-spawn but are intentionally omitted from `--help`. `--session-idle 0`
-disables workspace eviction (keeping warm workspaces immortal alongside the
-server).
+`csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
+subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
+`--max-sessions`, `--session-idle`, `--idle-timeout`, `--verify`,
+`--workspace`) remain for scripting and are left out of `--help`. A relative
+folder given to them means the one under the folder csf runs in. A workspace
+session is dropped after an hour unused; `--session-idle 0` keeps them until the
+server stops.
 
 ## Rules and configuration
 
@@ -274,20 +281,41 @@ value, come back byte for byte. A file that mixes CRLF and LF is left unchanged
 with a warning, since `csf` cannot tell which kind it means. `end_of_line` in
 `.editorconfig` decides only for a file with no line break yet.
 
-## Pre-commit hook
+## Using csf in a repository
 
-The repo is formatted by its own formatter and kept that way. A tracked
-`pre-commit` hook formats staged `.cs` files before each commit. Activate it
-once per clone:
+### Adopt it
+
+Format the whole repository once, in a commit that holds nothing else, and
+list that commit in `.git-blame-ignore-revs` so `git blame` looks past it:
 
 ```bash
-git config core.hooksPath .githooks
+csf .
+git commit -am "style: format with csf"
+git rev-parse HEAD >> .git-blame-ignore-revs
+git add .git-blame-ignore-revs
+git commit -m "blame: look past the csf format commit"
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
 ```
 
-The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
-build output, and generated code, and formats with `--no-daemon` so a commit
-never leaves a daemon lingering. CI runs the same check (`format-check` job) as
-a hard gate, so unformatted code fails the build.
+GitHub's blame view reads `.git-blame-ignore-revs` at the repository root by
+itself.
+
+### The pre-commit hook
+
+A pre-commit hook formats the `.cs` files a commit changes, plus the callers of
+a method whose parameters it reorders, so later diffs hold your changes and
+little else. There are two hooks, which behave the same:
+
+- `.githooks/pre-commit` formats this repository. Activate it once per clone
+  with `git config core.hooksPath .githooks`. It builds csf from the clone
+  first, so each commit is formatted by the rules it carries, and runs with
+  `--no-daemon`. It skips test fixtures (`test/Csf.GoldenTests/Cases/`),
+  benchmark inputs, build output and generated code.
+- `scripts/id-pre-commit.sh` is for a repository that uses csf, and is not
+  committed to it. Copy it to that repository's `.git/hooks/pre-commit`, and
+  again after it changes. It needs `csf` on the PATH (see
+  [Quickstart](#quickstart)), refusing the commit without it. It runs through
+  the background server and skips generated code.
 
 What the hook commits:
 
@@ -310,29 +338,10 @@ When the hook stands aside:
   changes nothing, and commits them as staged, a partially staged file
   included. `git commit --no-verify` skips the hook altogether.
 
-`scripts/test-hooks.sh` tests this hook and the work-repo hook
-(`scripts/id-pre-commit.sh`) end to end in sandbox repos; CI runs it.
+`scripts/test-hooks.sh` tests both hooks end to end in sandbox repositories,
+and CI runs it.
 
-### Adopting csf in an existing repository
-
-Format the whole repository once, in a commit that holds nothing else, and
-list that commit in `.git-blame-ignore-revs` so `git blame` looks past it:
-
-```bash
-csf .
-git commit -am "style: format with csf"
-git rev-parse HEAD >> .git-blame-ignore-revs
-git add .git-blame-ignore-revs
-git commit -m "blame: look past the csf format commit"
-git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
-```
-
-GitHub's blame view reads `.git-blame-ignore-revs` at the repository root by
-itself. From then on the hook formats only what each commit changes, plus the
-callers of a method whose parameters it reorders, so later diffs hold your
-changes and little else.
-
-## Continuous integration
+### Continuous integration
 
 To make CI fail when any tracked C# file is not formatted, run `csf` in check
 mode — it exits non-zero if a file would change and never writes. Pass
@@ -343,8 +352,10 @@ mode — it exits non-zero if a file would change and never writes. Pass
   run: csf --no-daemon --check $(git ls-files '*.cs')
 ```
 
-The `.githooks/pre-commit` hook above and `.github/workflows/` in this
-repository are working references for wiring `csf` into a project.
+This repository's CI runs the same check (the Format Check job) as a hard gate,
+so unformatted code fails the build. The `.githooks/pre-commit` hook above and
+`.github/workflows/` in this repository are working references for wiring `csf`
+into a project.
 
 ## Caching
 
@@ -382,9 +393,13 @@ dotnet publish src/Csf.Cli -c Release -r linux-x64 -p:PublishAot=true -o publish
 
 ## Diagnostics
 
-All of these are opt-in environment variables, off by default, and **none change formatting** —
-they only emit extra information to stderr. The two timing variables are zero-overhead when unset,
-so they are safe to leave wired into a build.
+These are opt-in environment variables, off by default, for finding out what
+csf does. Each writes to stderr, or next to the file it names. Only
+`CSF_VERIFY_PLAN` and `CSF_REORDER_SEQ=0` can change what csf formats, as their
+rows say. The two timing variables cost nothing when unset, so they are safe to
+leave wired into a build. A run with any of them set runs in its own process,
+never in the background server: the pipeline reads them once per process, and
+adds its timings up across runs.
 
 | Env var | What it does |
 |---------|--------------|
@@ -392,7 +407,10 @@ so they are safe to leave wired into a build.
 | `CSF_FINE_TIMINGS=1` | Print a fine-grained per-file profile: the pipeline seams (`parse` / `bindPrimary` / `rewrite` / `bindRender` / `build` / `render` / `roundtrip`), the `rewrite` sub-stages (`semanticPipeline` / `syntacticPipeline` / `newspaper` / …), and **every semantic rule by descending cost** (`[perf-rule]`). Times are CPU-seconds summed across the parallel loop — the ratios are the signal. Use it to find which rule or phase dominates before optimizing. |
 | `CSF_DEBUG_REFS=1` | Print the specific reference behind every project that loads *degraded* — the package DLL or project reference that did not resolve. A degraded project keeps the workspace from *fully sound*, which disables `unused_private_member`; this names the missing piece. (The default-on degradation summary only names the project + category.) |
 | `CSF_DEBUG_DUMP_BROKEN=1` | When the round-trip check fails on a file, writes `{file}.csf-broken` (the renderer's output) and `{file}.csf-rewritten` (the rewriter's pre-render tree as canonical text) next to the source. Diff them to see where the renderer diverged from the AST. Used during corpus triage. |
-| `CSF_NO_DAEMON=1` | Format in-process instead of via the background server (same as `--no-daemon`). |
+| `CSF_REORDER_DIAG=<names>` | Logs, as `[reorder-diag]` lines, every decision of the whole-set reorder that touches a member whose name contains one of the comma-separated names. Diff two runs' lines to see where a verdict changed between them. |
+| `CSF_REORDER_SEQ=1` | Runs both phases of the whole-set reorder plan on one thread; `gate` runs only the gate on one thread. `0` runs the collect phase in parallel, as csf once did, which let the plan differ between identical runs. For tracking down a plan that differs between runs. |
+| `CSF_VERIFY_PLAN=1` | Checks the whole-set parameter reorder against compilations of the reordered code, and leaves a method's parameters as written when reordering them would add a compiler error. Slow: minutes on a large solution. Use it when adopting csf on an unfamiliar codebase, or in CI, to prove no reorder breaks the build. |
+| `CSF_NO_DAEMON=1` | Run in csf's own process instead of through the background server (same as `--no-daemon`). |
 
 Quick benchmark of where time goes on a whole repo:
 
@@ -409,7 +427,7 @@ src/
   Csf.Io/         ← read/write with BOM-aware encoding, the format cache
   Csf.Layout/     ← SyntaxTree → Doc IR (per spec § 4), the rewriters
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
-  Csf.Daemon/     ← the background server + warm workspace session pool
+  Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
   Csf.Cli/        ← entry point, file discovery, parallelism, round-trip safety
 test/
   Csf.*.Tests/    ← per-component unit tests
