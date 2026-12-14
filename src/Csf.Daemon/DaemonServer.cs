@@ -813,17 +813,6 @@ public sealed class DaemonServer
         };
     }
 
-    // The daemon serves clients in any folder, and stands in none of theirs: a relative path
-    // would name a folder of the daemon's choosing, so a client sends absolute ones.
-    private static DaemonResponse? RelativePathError(
-        string? path)
-        => path is null
-            || Path.IsPathFullyQualified(
-                path)
-            ? null
-            : ErrorResponse(
-                $"the daemon takes absolute paths only, not '{path}'");
-
     private DaemonResponse HandleAddWorkspace(
         DaemonRequest daemonRequest)
     {
@@ -833,7 +822,8 @@ public sealed class DaemonServer
                 "add-workspace request missing workspace");
         }
 
-        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -887,7 +877,10 @@ public sealed class DaemonServer
                 "format request missing path");
         }
 
-        if ((RelativePathError(daemonRequest.Path) ?? RelativePathError(daemonRequest.Workspace)) is { } relativePathError)
+        if ((RelativePathError(
+                daemonRequest.Path)
+                ?? RelativePathError(
+                    daemonRequest.Workspace)) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -1018,7 +1011,8 @@ public sealed class DaemonServer
     private DaemonResponse HandleReload(
         DaemonRequest daemonRequest)
     {
-        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -1063,7 +1057,8 @@ public sealed class DaemonServer
                 "remove-workspace request missing workspace");
         }
 
-        if (RelativePathError(daemonRequest.Workspace) is { } relativePathError)
+        if (RelativePathError(
+                daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -1105,6 +1100,18 @@ public sealed class DaemonServer
             VerifySampled: null,
             Workspace: null);
     }
+
+    // The daemon serves clients in any folder, and stands in none of theirs: a relative path
+    // would name a folder of the daemon's choosing, so a client sends absolute ones.
+    private static DaemonResponse? RelativePathError(
+        string? path)
+        => path is null
+            || Path
+                .IsPathFullyQualified(
+                    path)
+            ? null
+            : ErrorResponse(
+                $"the daemon takes absolute paths only, not '{path}'");
 
     private static DaemonResponse ErrorResponse(
         string message)

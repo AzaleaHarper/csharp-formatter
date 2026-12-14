@@ -318,8 +318,8 @@ public class DaemonServerTests
                                     Status: DaemonFormatStatus.NoChange,
                                     Utf8Bom: null)),
                     socketPath: socketPath,
-                    workspaceRoot: tempDirectory,
-                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L));
+                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L),
+                    workspaceRoot: tempDirectory);
 
             var task
                 = daemonServer
@@ -444,9 +444,9 @@ public class DaemonServerTests
                                     InsertFinalNewline: null,
                                     Status: DaemonFormatStatus.NoChange,
                                     Utf8Bom: null)),
+                    identity: "build-identity-xyz",
                     socketPath: socketPath,
-                    workspaceRoot: tempDirectory,
-                    identity: "build-identity-xyz");
+                    workspaceRoot: tempDirectory);
 
             var task
                 = daemonServer

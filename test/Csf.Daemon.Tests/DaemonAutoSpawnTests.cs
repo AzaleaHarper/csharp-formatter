@@ -183,9 +183,9 @@ public sealed class DaemonAutoSpawnTests
         using DaemonServer daemonServer
             = new(
                 formatDelegate: NoopDelegateAsync,
+                identity: "stale-identity-not-matching-this-build",
                 socketPath: socketPath,
-                workspaceRoot: _tempDir,
-                identity: "stale-identity-not-matching-this-build");
+                workspaceRoot: _tempDir);
 
         using CancellationTokenSource cancellationTokenSource
             = new();

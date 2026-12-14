@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -19,42 +19,20 @@ public sealed class DaemonRelativePathTests
                 "csf-relative-")
             .FullName;
 
-    private readonly CancellationTokenSource _stop
-        = new();
-
     private DaemonServer? _server;
 
     private Task? _serving;
 
-    [Theory]
-    [InlineData(DaemonOp.AddWorkspace)]
-    [InlineData(DaemonOp.Reload)]
-    [InlineData(DaemonOp.RemoveWorkspace)]
-    public async Task A_Relative_Workspace_Is_Refused(
-        string op)
-    {
-        var response
-            = await Client()
-                .SendAsync(
-                    new DaemonRequest(
-                        Check: false,
-                        Op: op,
-                        Path: null,
-                        Workspace: "proj"));
-
-        Assert
-            .Equal(
-                (DaemonStatus.Errored, "the daemon takes absolute paths only, not 'proj'"),
-                (response.Status, response.Error));
-
-        Assert
-            .Empty(
-                _calls);
-    }
+    private readonly CancellationTokenSource _stop
+        = new();
 
     [Theory]
-    [InlineData("A.cs", null)]
-    [InlineData("/abs/A.cs", "proj")]
+    [InlineData(
+        "A.cs",
+        null)]
+    [InlineData(
+        "/abs/A.cs",
+        "proj")]
     public async Task A_Relative_Path_To_Format_Is_Refused(
         string path,
         string? workspace)
@@ -78,6 +56,38 @@ public sealed class DaemonRelativePathTests
                 "the daemon takes absolute paths only",
                 response.Error,
                 StringComparison.Ordinal);
+
+        Assert
+            .Empty(
+                _calls);
+    }
+
+    [Theory]
+    [InlineData(DaemonOp.AddWorkspace)]
+    [InlineData(DaemonOp.Reload)]
+    [InlineData(DaemonOp.RemoveWorkspace)]
+    public async Task A_Relative_Workspace_Is_Refused(
+        string op)
+    {
+        var response
+            = await Client()
+                .SendAsync(
+                    new DaemonRequest(
+                        Check: false,
+                        Op: op,
+                        Path: null,
+                        Workspace: "proj"));
+
+        Assert
+            .Equal(
+                (
+                    DaemonStatus.Errored,
+                    "the daemon takes absolute paths only, not 'proj'"),
+                (
+                    response
+                        .Status,
+                    response
+                        .Error));
 
         Assert
             .Empty(
@@ -115,38 +125,6 @@ public sealed class DaemonRelativePathTests
                 _calls);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await _stop
-            .CancelAsync();
-
-        if (_serving is not null)
-        {
-            try
-            {
-                await _serving
-                    .WaitAsync(
-                        TimeSpan
-                            .FromSeconds(
-                                30));
-            }
-            catch (OperationCanceledException)
-            {
-                // Stopped.
-            }
-        }
-
-        _server?.Dispose();
-
-        _stop
-            .Dispose();
-
-        Directory
-            .Delete(
-                _folder,
-                recursive: true);
-    }
-
     // A daemon whose sessions only record what reaches them.
     private DaemonClient Client()
     {
@@ -167,14 +145,15 @@ public sealed class DaemonRelativePathTests
                                     $"format {path}");
                         }
 
-                        return Task.FromResult(
-                            new DaemonFormatResult(
-                                EndOfLine: null,
-                                ErrorMessage: null,
-                                FormattedText: null,
-                                InsertFinalNewline: null,
-                                Status: DaemonFormatStatus.NoChange,
-                                Utf8Bom: null));
+                        return Task
+                            .FromResult(
+                                new DaemonFormatResult(
+                                    EndOfLine: null,
+                                    ErrorMessage: null,
+                                    FormattedText: null,
+                                    InsertFinalNewline: null,
+                                    Status: DaemonFormatStatus.NoChange,
+                                    Utf8Bom: null));
                     },
                 globalSocketPath: socketPath,
                 sessionAddEager: root =>
@@ -235,5 +214,38 @@ public sealed class DaemonRelativePathTests
         return DaemonClient
             .FromExplicitPath(
                 socketPath);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stop
+            .CancelAsync();
+
+        if (_serving is not null)
+        {
+            try
+            {
+                await _serving
+                    .WaitAsync(
+                        TimeSpan
+                            .FromSeconds(
+                                30));
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped.
+            }
+        }
+
+        _server
+            ?.Dispose();
+
+        _stop
+            .Dispose();
+
+        Directory
+            .Delete(
+                _folder,
+                recursive: true);
     }
 }

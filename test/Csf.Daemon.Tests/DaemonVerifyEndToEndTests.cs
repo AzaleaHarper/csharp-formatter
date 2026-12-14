@@ -388,8 +388,8 @@ public class DaemonVerifyEndToEndTests
             = new(
                 formatDelegate: formatDelegate,
                 socketPath: socketPath,
-                workspaceRoot: _tempDir,
-                verifyInfo: () => (verifyStats.Sampled, verifyStats.Mismatches));
+                verifyInfo: () => (verifyStats.Sampled, verifyStats.Mismatches),
+                workspaceRoot: _tempDir);
 
         var task
             = daemonServer
