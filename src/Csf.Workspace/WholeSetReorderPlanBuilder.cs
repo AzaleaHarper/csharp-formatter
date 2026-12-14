@@ -137,8 +137,16 @@ internal static class WholeSetReorderPlanBuilder
                 gateTimestamp);
 
         var wholeSetReorderPlan
-            = BuildFromPerCompilationPlans(
-                perCompilationPlans);
+            = WithoutFamiliesUncompiledCodeCouldCall(
+                perCompilationPlans,
+                BuildFromPerCompilationPlans(
+                    perCompilationPlans),
+                compilations
+                    .SelectMany(
+                        projectCompilation =>
+                            projectCompilation
+                                .Compilation
+                                .SyntaxTrees));
 
         // PlanVerifier (shadow-compilation diagnostic diff) is the catch-all
         // safety net for any reorder shape the static gates miss. It is
@@ -251,40 +259,6 @@ internal static class WholeSetReorderPlanBuilder
                 "1",
                 StringComparison.Ordinal);
 
-    private static WholeSetReorderPlan PrunePlanBy(
-        HashSet<string> blockedFamilyKeys,
-        WholeSetReorderPlan plan)
-    {
-        Dictionary<string, int[]> keptPermutations
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var familyKey in plan
-                .FamilyKeys)
-        {
-            if (blockedFamilyKeys.Contains(familyKey))
-            {
-                continue;
-            }
-
-            var permutation
-                = plan
-                    .PermutationForFamilyKey(
-                        familyKey);
-
-            if (permutation is null)
-            {
-                continue;
-            }
-
-            keptPermutations[familyKey]
-                = permutation;
-        }
-
-        return new WholeSetReorderPlan(
-            keptPermutations);
-    }
-
     // family key -> declaring project path. The representative member symbol in any
     // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
     // project, or a metadata symbol in a referrer — both report the owning assembly name).
@@ -387,15 +361,111 @@ internal static class WholeSetReorderPlanBuilder
     /// </summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation)
-        => BuildFromPerCompilationPlans(
-            [
-                new ReorderPlanner(
-                    compilation,
-                    GeneratedTrees
-                        .Test(
-                            compilation.SyntaxTrees))
-                    .BuildPlan()
-            ]);
+    {
+        ReorderPlan[] perCompilationPlans =
+        [
+            new ReorderPlanner(
+                compilation,
+                GeneratedTrees
+                    .Test(
+                        compilation.SyntaxTrees))
+                .BuildPlan()
+        ];
+
+        return WithoutFamiliesUncompiledCodeCouldCall(
+            perCompilationPlans,
+            BuildFromPerCompilationPlans(
+                perCompilationPlans),
+            compilation.SyntaxTrees);
+    }
+
+    // Drops every family that code compiled nowhere could call (UncompiledCode): an inactive
+    // #if branch, or a file that does not parse. The rewriter cannot fix a call there, so
+    // reordering the family would leave that call in the old order. A family whose
+    // representative no plan names counts as called.
+    private static WholeSetReorderPlan WithoutFamiliesUncompiledCodeCouldCall(
+        IReadOnlyList<ReorderPlan> perCompilationPlans,
+        WholeSetReorderPlan plan,
+        IEnumerable<SyntaxTree> trees)
+    {
+        if (plan.IsEmpty)
+        {
+            return plan;
+        }
+
+        var references
+            = UncompiledCode
+                .In(
+                    trees);
+
+        HashSet<string> called
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var familyKey in plan
+                .FamilyKeys)
+        {
+            var representative
+                = perCompilationPlans
+                    .Select(
+                        perCompilationPlan =>
+                            perCompilationPlan
+                                .MemberByFamilyKey
+                                .GetValueOrDefault(
+                                    familyKey))
+                    .FirstOrDefault(member => member is not null);
+
+            if (representative is null
+                || references
+                    .CouldReach(
+                        representative))
+            {
+                called
+                    .Add(
+                        familyKey);
+            }
+        }
+
+        return called.Count == 0
+            ? plan
+            : PrunePlanBy(
+                called,
+                plan);
+    }
+
+    private static WholeSetReorderPlan PrunePlanBy(
+        HashSet<string> blockedFamilyKeys,
+        WholeSetReorderPlan plan)
+    {
+        Dictionary<string, int[]> keptPermutations
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var familyKey in plan
+                .FamilyKeys)
+        {
+            if (blockedFamilyKeys.Contains(familyKey))
+            {
+                continue;
+            }
+
+            var permutation
+                = plan
+                    .PermutationForFamilyKey(
+                        familyKey);
+
+            if (permutation is null)
+            {
+                continue;
+            }
+
+            keptPermutations[familyKey]
+                = permutation;
+        }
+
+        return new WholeSetReorderPlan(
+            keptPermutations);
+    }
 
     private static WholeSetReorderPlan BuildFromPerCompilationPlans(
         IReadOnlyList<ReorderPlan> perCompilationPlans)

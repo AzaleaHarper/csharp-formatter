@@ -169,6 +169,214 @@ public sealed class ConcatToInterpolationRewriterTests
                 output);
     }
 
+    [Theory]
+    [InlineData(
+        "string",
+        "\"a\"; null; \"\"")]
+    [InlineData(
+        "char",
+        "'c'; 'ß'")]
+    [InlineData(
+        "bool",
+        "true; false")]
+    [InlineData(
+        "sbyte",
+        "-5; sbyte.MinValue")]
+    [InlineData(
+        "byte",
+        "200; default")]
+    [InlineData(
+        "short",
+        "-300; short.MaxValue")]
+    [InlineData(
+        "ushort",
+        "6; ushort.MaxValue")]
+    [InlineData(
+        "int",
+        "-1234567; 0")]
+    [InlineData(
+        "uint",
+        "4000000000; default")]
+    [InlineData(
+        "long",
+        "-9000000000; long.MinValue")]
+    [InlineData(
+        "ulong",
+        "18000000000000000000; default")]
+    [InlineData(
+        "nint",
+        "-7; default")]
+    [InlineData(
+        "nuint",
+        "7; default")]
+    [InlineData(
+        "float",
+        "-1.5f; 1e20f; 1e-7f; float.NaN; float.PositiveInfinity; default")]
+    [InlineData(
+        "double",
+        "-1234.5678; 0.1; 1e-7; double.NaN; double.NegativeInfinity; default")]
+    [InlineData(
+        "decimal",
+        "-1234.50m; 0.001m; default")]
+    [InlineData(
+        "Access",
+        "Access.Read | Access.Write; Access.None; (Access)8; default")]
+    [InlineData(
+        "Level",
+        "Level.Low; (Level)42; default")]
+    [InlineData(
+        "DateTime",
+        "new DateTime(2024, 3, 5, 14, 7, 9, 250); DateTime.MaxValue; default")]
+    [InlineData(
+        "DateTimeOffset",
+        "new DateTimeOffset(2024, 3, 5, 14, 7, 9, TimeSpan.FromHours(-5)); default")]
+    [InlineData(
+        "TimeSpan",
+        "TimeSpan.FromSeconds(-90.5); TimeSpan.FromDays(3.25); default")]
+    [InlineData(
+        "Guid",
+        "new Guid(\"0f8fad5b-d9cb-469f-a165-70867728950e\"); default")]
+    [InlineData(
+        "DateOnly",
+        "new DateOnly(2024, 3, 5); default")]
+    [InlineData(
+        "TimeOnly",
+        "new TimeOnly(14, 7, 9, 250); default")]
+    [InlineData(
+        "int?",
+        "-5; null")]
+    [InlineData(
+        "double?",
+        "-1.5; null")]
+    [InlineData(
+        "Access?",
+        "Access.Write; null")]
+    [InlineData(
+        "DateTime?",
+        "new DateTime(2024, 3, 5); null")]
+    [InlineData(
+        "Point",
+        "new Point { X = -3 }; default")]
+    [InlineData(
+        "Point?",
+        "new Point { X = 1 }; null")]
+    [InlineData(
+        "Tag",
+        "new Tag(); null")]
+    public void Folds_A_Value_That_Formats_The_Same_In_A_Hole(
+        string type,
+        string values)
+    {
+        // `+` formats a value with ToString(); a hole with ISpanFormattable.TryFormat or
+        // IFormattable.ToString(null, null) when the value has them. For these types the two
+        // agree, in a culture other than the invariant one too.
+        var names
+            = values
+                .Split(
+                    ';')
+                .Select((_, index) => $"v{index}")
+                .ToArray();
+
+        var declarations
+            = string
+                .Join(
+                    ", ",
+                    values
+                        .Split(
+                            ';')
+                        .Select(
+                            (value, index) =>
+                                $"{names[index]} = {value.Trim()}"));
+
+        var chain
+            = string
+                .Join(
+                    " + \"|\" + ",
+                    names);
+
+        var source
+            = InGermanCulture(
+                $"{type} {declarations}; return \"x\" + {chain};");
+
+        var rewritten
+            = Rewrite(
+                source);
+
+        Assert
+            .Equal(
+                Executed
+                    .Run(
+                        source),
+                Executed
+                    .Run(
+                        rewritten));
+
+        Assert
+            .Contains(
+                "return $\"x{v0}",
+                rewritten);
+    }
+
+    [Fact]
+    public void Formats_In_The_Culture_The_Probe_Sets()
+    {
+        // The probe's culture is in force: a decimal comma before the rewrite and after it.
+        var source
+            = InGermanCulture(
+                """double fraction = -1234.5; DateTime moment = new DateTime(2024, 3, 5, 14, 7, 9); return "x" + fraction + "|" + moment;""");
+
+        Assert
+            .Equal(
+                "x-1234,5|05.03.2024 14:07:09",
+                Executed
+                    .Run(
+                        source));
+
+        Assert
+            .Equal(
+                "x-1234,5|05.03.2024 14:07:09",
+                Executed
+                    .Run(
+                        Rewrite(
+                            source)));
+    }
+
+    // A probe whose body runs in the de-DE culture, put back afterwards, with a flags enum,
+    // a plain enum, a struct and a sealed class that format through ToString() alone.
+    private static string InGermanCulture(
+        string body)
+        => $$"""
+            using System;
+            using System.Globalization;
+            [Flags] enum Access { None = 0, Read = 1, Write = 2 }
+            enum Level { Low = -1, High = 5 }
+            struct Point
+            {
+                public int X;
+                public override string ToString() => X < 0 ? "negative point" : "point";
+            }
+            sealed class Tag
+            {
+                public override string ToString() => "tag";
+            }
+            static class Probe
+            {
+                public static string Run()
+                {
+                    var culture = CultureInfo.CurrentCulture;
+                    CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                    try
+                    {
+                        {{body}}
+                    }
+                    finally
+                    {
+                        CultureInfo.CurrentCulture = culture;
+                    }
+                }
+            }
+            """;
+
     [Fact]
     public void Keeps_A_Chain_Whose_Merge_Came_Out_Past_The_Limit()
     {
@@ -248,6 +456,94 @@ public sealed class ConcatToInterpolationRewriterTests
             .Contains(
                 "\"hi \" + this // note",
                 output);
+    }
+
+    [Theory]
+    [InlineData(
+        "var money = new Money(); return \"x\" + money;",
+        "\"x\" + money")]
+    [InlineData(
+        "var celsius = new Celsius(); return \"x\" + celsius;",
+        "\"x\" + celsius")]
+    [InlineData(
+        "Celsius? maybe = new Celsius(); return \"x\" + maybe;",
+        "\"x\" + maybe")]
+    [InlineData(
+        "Animal animal = new Dog(); return \"x\" + animal;",
+        "\"x\" + animal")]
+    [InlineData(
+        "object boxed = new Money(); return \"x\" + boxed;",
+        "\"x\" + boxed")]
+    [InlineData(
+        "return Show(new Money());",
+        "\"x\" + value")]
+    public void Keeps_A_Value_A_Hole_Would_Format_Differently(
+        string body,
+        string kept)
+    {
+        // Each value's ToString() says "plain"; IFormattable.ToString(format, provider) and
+        // ISpanFormattable.TryFormat, which a hole calls, say otherwise. A class not sealed,
+        // object and a type parameter may hold such a value at run time.
+        var source
+            = $$"""
+            using System;
+            sealed class Money : IFormattable
+            {
+                public override string ToString() => "plain";
+                public string ToString(string? format, IFormatProvider? provider) => "formatted";
+            }
+            struct Celsius : ISpanFormattable
+            {
+                public override string ToString() => "plain";
+                public string ToString(string? format, IFormatProvider? provider) => "formatted";
+                public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+                {
+                    charsWritten = 0;
+                    if (!"spanned".AsSpan().TryCopyTo(destination))
+                    {
+                        return false;
+                    }
+                    charsWritten = 7;
+                    return true;
+                }
+            }
+            class Animal
+            {
+                public override string ToString() => "plain";
+            }
+            sealed class Dog : Animal, IFormattable
+            {
+                public string ToString(string? format, IFormatProvider? provider) => "formatted";
+            }
+            static class Probe
+            {
+                public static string Run() { {{body}} }
+                static string Show<T>(T value) => "x" + value;
+            }
+            """;
+
+        var rewritten
+            = Rewrite(
+                source);
+
+        Assert
+            .Equal(
+                "xplain",
+                Executed
+                    .Run(
+                        source));
+
+        Assert
+            .Equal(
+                "xplain",
+                Executed
+                    .Run(
+                        rewritten));
+
+        Assert
+            .Contains(
+                kept,
+                rewritten);
     }
 
     [Fact]

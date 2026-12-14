@@ -224,6 +224,7 @@ csf_rule_invert_if = false
 
 | id | what it does | standard keys that also turn it off |
 |---|---|---|
+| `alphabetize_call_sites` | sorts named arguments, object and `with` initializer members and an attribute's named arguments by name, where that cannot change what the code runs and no comment sits among the items | |
 | `compound_assignment` | `x = x + y` → `x += y` | `dotnet_style_prefer_compound_assignment = false`; IDE0054, IDE0074 |
 | `concat_to_interpolation` | `"a" + x + "b"` → `$"a{x}b"` | |
 | `explicit_access` | writes the implicit `private` / `internal` | `dotnet_style_require_accessibility_modifiers = never` or `omit_if_default` |
@@ -287,6 +288,19 @@ The hook skips test fixtures (`test/Csf.GoldenTests/Cases/`), benchmark inputs,
 build output, and generated code, and formats with `--no-daemon` so a commit
 never leaves a daemon lingering. CI runs the same check (`format-check` job) as
 a hard gate, so unformatted code fails the build.
+
+What the hook commits:
+
+- csf formats whole files, so a staged file that also has unstaged changes
+  aborts the commit: staging csf's result would commit those changes too.
+- A parameter reorder rewrites the method's callers, which may lie outside the
+  staged set. A caller with no changes of yours is committed with the change; a
+  caller with changes of yours aborts the commit.
+- Nothing is staged until every check has passed, so an aborted commit leaves
+  the index as it was.
+
+`scripts/test-hooks.sh` tests this hook and the work-repo hook
+(`scripts/id-pre-commit.sh`) end to end in sandbox repos; CI runs it.
 
 ## Continuous integration
 

@@ -1,4 +1,5 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using System.Runtime.CompilerServices;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -77,6 +78,15 @@ public static class SemanticModelProvider
         = new(
             FileSetCompilation.CreateEmpty);
 
+    // The string values of each workspace's compilations, computed once per model on the first
+    // request (CurrentWorkspaceStringValues). Keyed on the immutable model, so the daemon's warm
+    // session pays the walk once.
+    private static readonly ConditionalWeakTable<
+        WorkspaceModel,
+        Lazy<IReadOnlySet<string>>>
+            WorkspaceStringValues
+                = new();
+
     /// <summary>
     /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
     /// candidate — a <c>CS0169</c>/<c>CS0414</c> field or a reachability-dead private method — set
@@ -127,6 +137,35 @@ public static class SemanticModelProvider
     public static bool CurrentWorkspaceIsFullySound
         => ActiveWorkspaceIsFullySound
             .Value;
+
+    /// <summary>
+    /// The value of every string literal in every compilation of the currently-active workspace
+    /// (<see cref="StringLiteralValues"/>), or <c>null</c> when no workspace is published.
+    /// Computed once per <see cref="WorkspaceModel"/>, on the first request: the
+    /// <c>unused_private_member</c> rule asks only when it weighs a removal, and keeps a private
+    /// member one of these names, as reflection from another project of the run (a test's
+    /// <c>GetMethod("Secret")</c>) uses it by name.
+    /// </summary>
+    public static IReadOnlySet<string>? CurrentWorkspaceStringValues
+        => ActiveWorkspace
+            .Value is { } workspace
+            ? WorkspaceStringValues
+                .GetValue(
+                    workspace,
+                    workspaceModel =>
+                        new Lazy<IReadOnlySet<string>>(
+                            () =>
+                                StringLiteralValues
+                                    .In(
+                                        workspaceModel
+                                            .Compilations
+                                            .SelectMany(
+                                                projectCompilation =>
+                                                    projectCompilation
+                                                        .Compilation
+                                                        .SyntaxTrees))))
+                .Value
+            : null;
 
     /// <summary>
     /// The file's <see cref="SemanticModel"/> in EVERY one of its project's TFM compilations,
