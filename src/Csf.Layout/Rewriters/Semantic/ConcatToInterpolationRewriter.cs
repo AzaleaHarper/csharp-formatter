@@ -42,6 +42,14 @@ namespace Csf.Layout.Rewriters.Semantic;
 ///     No such operand holds a comment or directive between its tokens: its hole is
 ///     written on one line, whatever line breaks the operand held.
 ///   </item>
+///   <item>
+///     Every such operand's static type formats the same in a hole as through <c>+</c>
+///     (<see cref="FormatsTheSameInAHole(ITypeSymbol?)"/>). <c>+</c> calls the value's
+///     <c>ToString()</c>; a hole calls <c>ISpanFormattable.TryFormat</c> or
+///     <c>IFormattable.ToString(null, null)</c> when the value at run time has them, and a
+///     type of its own may answer those differently (a sealed <c>Money</c> whose
+///     <c>ToString()</c> said "plain" printed "formatted" once folded).
+///   </item>
 /// </list>
 /// <para>
 /// A string literal operand contributes its <em>value</em> as interpolation text,
@@ -192,7 +200,14 @@ public sealed class ConcatToInterpolationRewriter
             } addExpression)
         {
             return OperandIsSafe(
-                expression);
+                expression)
+                && (IsStringLiteral(
+                    expression)
+                    || FormatsTheSameInAHole(
+                        _model
+                            .GetTypeInfo(
+                                expression)
+                            .Type));
         }
 
         if (!ResolvesToBuiltinStringConcat(
@@ -235,6 +250,88 @@ public sealed class ConcatToInterpolationRewriter
             ThisExpressionSyntax => true,
             BaseExpressionSyntax => true,
             _ => false,
+        };
+
+    /// <summary>
+    /// Whether a value of static type <paramref name="type"/> comes out the same in a hole as
+    /// through <c>+</c>: a string, char, bool, built-in number, decimal, enum, <c>DateTime</c>,
+    /// <c>DateTimeOffset</c>, <c>TimeSpan</c>, <c>Guid</c>, <c>DateOnly</c> or
+    /// <c>TimeOnly</c>, a nullable one of those, or a struct or sealed class that implements
+    /// neither <c>IFormattable</c> nor <c>ISpanFormattable</c>, whose hole calls
+    /// <c>ToString()</c> as <c>+</c> does. Any other type (a class not sealed, an interface,
+    /// <c>object</c>, a type parameter) may hold a value at run time that formats otherwise.
+    /// </summary>
+    private static bool FormatsTheSameInAHole(
+        ITypeSymbol? type)
+        => type switch
+        {
+            INamedTypeSymbol
+            {
+                OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+            } nullable => FormatsTheSameInAHole(
+                nullable
+                    .TypeArguments[0]),
+
+            {
+                TypeKind: TypeKind.Enum
+            } => true,
+
+            {
+                SpecialType: SpecialType.System_String
+                    or SpecialType.System_Char
+                    or SpecialType.System_Boolean
+                    or SpecialType.System_SByte
+                    or SpecialType.System_Byte
+                    or SpecialType.System_Int16
+                    or SpecialType.System_UInt16
+                    or SpecialType.System_Int32
+                    or SpecialType.System_UInt32
+                    or SpecialType.System_Int64
+                    or SpecialType.System_UInt64
+                    or SpecialType.System_IntPtr
+                    or SpecialType.System_UIntPtr
+                    or SpecialType.System_Single
+                    or SpecialType.System_Double
+                    or SpecialType.System_Decimal
+                    or SpecialType.System_DateTime
+            } => true,
+            INamedTypeSymbol
+            {
+                Name: "DateTimeOffset"
+                    or "TimeSpan"
+                    or "Guid"
+                    or "DateOnly"
+                    or "TimeOnly",
+                Arity: 0
+            } systemType when IsInTheSystemNamespace(systemType) => true,
+            INamedTypeSymbol
+            {
+                TypeKind: TypeKind.Struct
+                    or TypeKind.Class
+            } namedType =>
+                (namedType.IsValueType || namedType.IsSealed)
+                && !namedType
+                    .AllInterfaces
+                    .Any(
+                        iface =>
+                            iface is
+                            {
+                                Name: "IFormattable"
+                                    or "ISpanFormattable",
+                                Arity: 0
+                            }
+                            && IsInTheSystemNamespace(
+                                iface)),
+            _ => false,
+        };
+
+    private static bool IsInTheSystemNamespace(
+        INamedTypeSymbol type)
+        => type
+            .ContainingNamespace is
+        {
+            Name: "System",
+            ContainingNamespace.IsGlobalNamespace: true
         };
 
     private bool ResolvesToBuiltinStringConcat(

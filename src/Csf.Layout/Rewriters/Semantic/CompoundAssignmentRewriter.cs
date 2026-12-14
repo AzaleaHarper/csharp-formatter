@@ -1,4 +1,5 @@
-﻿using Microsoft.CodeAnalysis;
+﻿using System.Collections.Frozen;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
@@ -25,6 +26,18 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// parses as <c>x = (x + y) + z</c>, left is <c>(x + y)</c>) — the assignment is left
 /// unchanged. <c>??</c> and <c>&gt;&gt;&gt;</c> are out of scope: their compound forms
 /// need a language-version gate.
+/// </para>
+/// <para>
+/// OPERATOR GUARD: since C# 14 <c>x OP= y</c> first looks for a user-defined compound
+/// assignment operator — an instance <c>operator OP=</c> on x's type or a base, on an interface
+/// a type parameter is constrained to, or in an extension block — and calls it instead of
+/// <c>x = x OP y</c>. Such an operator usually changes x in place where <c>x = x OP y</c> makes
+/// a new value, so an alias of x tells them apart (<c>t = t + 5</c> left an alias at 1;
+/// <c>t += 5</c> moves it to 6). The fold therefore binds <c>x OP= y</c> speculatively at the
+/// assignment and proceeds only when it binds to an operator that is not a user-defined compound
+/// one (<c>op_AdditionAssignment</c>, <c>op_CheckedAdditionAssignment</c>, …). The compiler's own
+/// overload resolution decides, so a compound operator it would not pick (an extension <c>+=</c>
+/// beside the type's own <c>+</c>) does not stop the fold.
 /// </para>
 /// <para>
 /// CONTEXT GUARD: a <see cref="IsInitializerMember">member of an object / collection /
@@ -87,6 +100,30 @@ public sealed class CompoundAssignmentRewriter
                             SyntaxKind.SubtractAssignmentExpression,
                             SyntaxKind.MinusEqualsToken),
                 };
+
+    // The metadata names of the user-defined compound assignment operators (C# 14), checked
+    // variants included. An `x OP= y` bound to one of them does not compute `x = x OP y`.
+    private static readonly FrozenSet<string> UserDefinedCompoundOperatorNames
+        = new[]
+        {
+            "op_AdditionAssignment",
+            "op_BitwiseAndAssignment",
+            "op_BitwiseOrAssignment",
+            "op_CheckedAdditionAssignment",
+            "op_CheckedDivisionAssignment",
+            "op_CheckedMultiplicationAssignment",
+            "op_CheckedSubtractionAssignment",
+            "op_DivisionAssignment",
+            "op_ExclusiveOrAssignment",
+            "op_LeftShiftAssignment",
+            "op_ModulusAssignment",
+            "op_MultiplicationAssignment",
+            "op_RightShiftAssignment",
+            "op_SubtractionAssignment",
+            "op_UnsignedRightShiftAssignment",
+        }
+            .ToFrozenSet(
+                StringComparer.Ordinal);
 
     private readonly SemanticModel _model;
 
@@ -158,9 +195,16 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        return TargetsSameSymbol(
+        if (!TargetsSameSymbol(
             assignment.Left,
-            binary.Left);
+            binary.Left))
+        {
+            return false;
+        }
+
+        return CompoundFormComputesTheSame(
+            assignment,
+            binary);
     }
 
     // An object / collection / `with` initializer member — `new T { Prop = Prop | x }` or
@@ -234,6 +278,46 @@ public sealed class CompoundAssignmentRewriter
                 assignmentSymbol,
                 binarySymbol);
     }
+
+    // Whether `x OP= y`, bound at the assignment, runs `x = x OP y`: it binds, and not to a
+    // user-defined compound assignment operator, which would change x in place instead (C# 14).
+    // A compound form that does not bind (ambiguous, say) is not proven and is not folded.
+    private bool CompoundFormComputesTheSame(
+        AssignmentExpressionSyntax assignment,
+        BinaryExpressionSyntax binary)
+    {
+        var compoundAssignment
+            = AssignmentExpression(
+                CompoundByBinary[binary.Kind()].Expression,
+                assignment
+                    .Left
+                    .WithoutTrivia(),
+                binary
+                    .Right
+                    .WithoutTrivia());
+
+        var iSymbol
+            = _model
+                .GetSpeculativeSymbolInfo(
+                    assignment.SpanStart,
+                    compoundAssignment,
+                    SpeculativeBindingOption.BindAsExpression)
+                .Symbol;
+
+        return iSymbol is not null
+            && !IsUserDefinedCompoundOperator(
+                iSymbol);
+    }
+
+    private static bool IsUserDefinedCompoundOperator(
+        ISymbol symbol)
+        => symbol is IMethodSymbol
+        {
+            MethodKind: MethodKind.UserDefinedOperator
+        } method
+            && UserDefinedCompoundOperatorNames
+                .Contains(
+                    method.Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,
