@@ -208,20 +208,6 @@ internal sealed class ReorderCandidateNames
                         candidate));
     }
 
-    // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
-    private static bool IsCollectionBuilderShaped(
-        IMethodSymbol method)
-        => method
-            .IsStatic
-            && method
-                .Parameters
-                .LastOrDefault()
-                ?.Type is INamedTypeSymbol
-            {
-                Name: "ReadOnlySpan",
-                Arity: 1
-            };
-
     /// <summary>The constructor analogue of <see cref="FamilyKeysForMethodName"/>.</summary>
     public IReadOnlyCollection<string> FamilyKeysForConstructedTypeName(
         string name)
@@ -248,6 +234,20 @@ internal sealed class ReorderCandidateNames
                 out var keys)
             ? keys
             : EmptyKeys;
+
+    // A builder method is static and takes the elements as a trailing ReadOnlySpan<T>.
+    internal static bool IsCollectionBuilderShaped(
+        IMethodSymbol method)
+        => method
+            .IsStatic
+            && method
+                .Parameters
+                .LastOrDefault()
+                ?.Type is INamedTypeSymbol
+            {
+                Name: "ReadOnlySpan",
+                Arity: 1
+            };
 
     /// <summary>True when a constructor candidate constructs a type with this simple name.</summary>
     public bool MatchesConstructedTypeName(
