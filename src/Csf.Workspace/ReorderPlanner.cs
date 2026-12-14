@@ -182,6 +182,10 @@ internal sealed class ReorderPlanner
     // alone (GeneratedCode), with no .editorconfig.
     private readonly Func<SyntaxTree, bool>? _isGenerated;
 
+    // Every using alias the compilation's trees declare, read on the first `typeof` that
+    // could name one: `typeof(F)` under `using F = Filters;` names Filters.
+    private HashSet<string>? _typeAliasNames;
+
     // Family keys of every method reached at an UNREWRITABLE reference position
     // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
     // an unresolved invocation / object-creation, a collection-initializer Add.
@@ -207,6 +211,30 @@ internal sealed class ReorderPlanner
     /// <summary>True when this compilation declared at least one reorder candidate.</summary>
     public bool HasCandidates
         => _candidates.Count > 0;
+
+    private HashSet<string> TypeAliasNames
+        => _typeAliasNames
+            ??= _compilation
+                .SyntaxTrees
+                .SelectMany(
+                    tree =>
+                        tree
+                            .GetRoot()
+                            .DescendantNodes(
+                                node =>
+                                    node is CompilationUnitSyntax
+                                        or BaseNamespaceDeclarationSyntax)
+                            .OfType<UsingDirectiveSyntax>())
+                .Select(
+                    usingDirective =>
+                        usingDirective
+                            .Alias
+                            ?.Name
+                            .Identifier
+                            .ValueText)
+                .OfType<string>()
+                .ToHashSet(
+                    StringComparer.Ordinal);
 
     /// <summary>
     /// Runs both phases for one compilation — Phase 1 candidate collection, then the
@@ -1776,7 +1804,12 @@ internal sealed class ReorderPlanner
             }
         }
 
-        return true;
+        // A `typeof` names the TYPE that declares a candidate, not the candidate (see
+        // InspectTypeOf), so a tree that holds one is walked.
+        return !text
+            .Contains(
+                "typeof",
+                StringComparison.Ordinal);
     }
 
     private void ApplySafetyGate(
@@ -1890,6 +1923,21 @@ internal sealed class ReorderPlanner
                 InspectInvocation(
                     invocation,
                     model);
+
+                break;
+            }
+            case TypeOfExpressionSyntax typeOf when TypeSimpleName(
+                typeOf.Type) is { } typeName
+                && (_candidateNames
+                    .MatchesDeclaringTypeName(
+                        typeName)
+                    || TypeAliasNames
+                        .Contains(
+                            typeName)):
+            {
+                InspectTypeOf(
+                    model,
+                    typeOf);
 
                 break;
             }
@@ -2110,6 +2158,97 @@ internal sealed class ReorderPlanner
             model,
             invocation.Expression);
     }
+
+    // `typeof(T)` hands T to code that can call its members by reflection, which passes the
+    // arguments in the order of the parameters: DotLiquid calls each method of a filter type
+    // registered as `Filters = [typeof(T)]` with the template's arguments, and
+    // Activator.CreateInstance(typeof(T), a, b) calls a constructor with (a, b). No call site
+    // exists for the rewriter to fix, so every method, constructor and indexer T declares
+    // keeps its parameter order. A `typeof` that binds to no type blocks by the name it
+    // spells (through an alias, the alias's target), as a call that binds to nothing does
+    // (#307).
+    private void InspectTypeOf(
+        SemanticModel model,
+        TypeOfExpressionSyntax typeOf)
+    {
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    typeOf.Type);
+
+        // An empty answer is confirmed on fresh models before it is believed (#300), as at
+        // the gate's other binds.
+        for (
+            var retry = 0;
+            symbolInfo
+                .Symbol is null
+                && symbolInfo
+                    .CandidateSymbols
+                    .IsEmpty
+                && retry < TransientBindRetryCount;
+            retry++)
+        {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        typeOf.SyntaxTree);
+
+            symbolInfo
+                = model
+                    .GetSymbolInfo(
+                        typeOf.Type);
+        }
+
+        var types
+            = symbolInfo
+                .CandidateSymbols
+                .Prepend(
+                    symbolInfo.Symbol)
+                .OfType<INamedTypeSymbol>()
+                .Where(type => type.TypeKind != TypeKind.Error)
+                .ToList();
+
+        foreach (var type in types)
+        {
+            foreach (var member in type
+                    .OriginalDefinition
+                    .GetMembers())
+            {
+                BlockIfCandidate(
+                    member);
+            }
+        }
+
+        if (types.Count > 0
+            || SpelledTypeName(model, typeOf.Type) is not { } typeName)
+        {
+            return;
+        }
+
+        foreach (var familyKey in _candidateNames
+                .FamilyKeysForDeclaringTypeName(
+                    typeName))
+        {
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    familyKey);
+        }
+    }
+
+    // The name of the type a type reference spells: through an alias, the alias's target,
+    // resolved or not.
+    private static string? SpelledTypeName(
+        SemanticModel model,
+        TypeSyntax type)
+        => type is IdentifierNameSyntax identifier
+            && model
+                .GetAliasInfo(
+                    identifier)
+                ?.Target is { } aliasTarget
+            ? aliasTarget
+                .Name
+            : TypeSimpleName(
+                type);
 
     /// <summary>
     /// A bare identifier that resolves to a candidate method but is NOT the callee of
