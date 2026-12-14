@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -21,13 +22,16 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// and friends then throw <c>ArgumentException: Syntax node is not within syntax tree</c>.
 /// </para>
 /// <para>
-/// <see cref="OntoNodeTree"/> swaps the model's own tree for the node's CURRENT tree
+/// <see cref="TryOntoNodeTree{TNode}"/> swaps the model's own tree for the node's CURRENT tree
 /// (keeping every other tree + reference the TFM compilation carries) and returns a model
 /// bound to it — mirroring what <see cref="RedundantNullForgivingRewriter"/>'s strip-diff
 /// already does per query. When the model is already bound to the node's tree (element 0,
 /// or a no-op earlier pipeline) the call short-circuits to the same model. The swap cannot
 /// throw: <see cref="SemanticModel.SyntaxTree"/> is guaranteed present in
-/// <see cref="SemanticModel.Compilation"/>.
+/// <see cref="SemanticModel.Compilation"/>, and the tree swapped in is read at the
+/// compilation's C# version (<see cref="CompilationVersion"/>): under a framework whose version
+/// differs from the node's tree's, it is the tree's text parsed again at that version, and the
+/// node to query is the node's counterpart there.
 /// </para>
 /// </remarks>
 internal static class SemanticModelRebind
@@ -38,26 +42,8 @@ internal static class SemanticModelRebind
         NullableDisabledDerivatives
             = new();
 
-    public static SemanticModel OntoNodeTree(
-        SemanticModel model,
-        SyntaxNode node)
-    {
-        if (ReferenceEquals(model.SyntaxTree, node.SyntaxTree))
-        {
-            return model;
-        }
-
-        return ((CSharpCompilation)model
-            .Compilation)
-            .ReplaceSyntaxTree(
-                model.SyntaxTree,
-                node.SyntaxTree)
-            .GetSemanticModel(
-                node.SyntaxTree);
-    }
-
     /// <summary>
-    /// <see cref="OntoNodeTree"/>, but bound under a NULLABLE-DISABLED derivative of the
+    /// <see cref="TryOntoNodeTree{TNode}"/>'s model, but bound under a NULLABLE-DISABLED derivative of the
     /// model's compilation — for a caller that only reads diagnostics no nullable analysis
     /// feeds (<see cref="UnusedUsingRewriter"/>'s error veto + <c>CS8019</c> spans), so
     /// <see cref="SemanticModel.GetDiagnostics(Microsoft.CodeAnalysis.Text.TextSpan?,System.Threading.CancellationToken)"/>
@@ -84,10 +70,14 @@ internal static class SemanticModelRebind
     /// </para>
     /// <para>
     /// A compilation that is ALREADY nullable-disabled (the no-workspace / BCL-fallback path,
-    /// a &lt;Nullable&gt;disable&lt;/Nullable&gt; project) delegates to
-    /// <see cref="OntoNodeTree"/>, keeping its same-model short-circuit (and Roslyn's cached
-    /// bound state) exactly as before. Otherwise the options swap ALWAYS needs a derived
-    /// compilation — only the tree replacement is conditional.
+    /// a &lt;Nullable&gt;disable&lt;/Nullable&gt; project) keeps the same-model short-circuit
+    /// (and Roslyn's cached bound state) exactly as before. Otherwise the options swap ALWAYS
+    /// needs a derived compilation — only the tree replacement is conditional.
+    /// </para>
+    /// <para>
+    /// The model is bound to the node's tree, or, under a compilation that reads at another C#
+    /// version, to that tree's text parsed again at it (<see cref="CompilationVersion"/>): ask it
+    /// by span, not by node.
     /// </para>
     /// </remarks>
     public static SemanticModel OntoNodeTreeWithNullableDisabled(
@@ -103,9 +93,9 @@ internal static class SemanticModelRebind
             .NullableContextOptions
             == NullableContextOptions.Disable)
         {
-            return OntoNodeTree(
+            return OntoTree(
                 model,
-                node);
+                node.SyntaxTree);
         }
 
         // ONE nullable-disabled derivative per base compilation, shared by every file bound
@@ -127,19 +117,60 @@ internal static class SemanticModelRebind
                                     .WithNullableContextOptions(
                                         NullableContextOptions.Disable)));
 
-        if (!ReferenceEquals(
-            model.SyntaxTree,
-            node.SyntaxTree))
-        {
-            cSharpCompilation
-                = cSharpCompilation
-                    .ReplaceSyntaxTree(
-                        model.SyntaxTree,
-                        node.SyntaxTree);
-        }
-
-        return cSharpCompilation
-            .GetSemanticModel(
+        return CompilationVersion
+            .ModelFor(
+                cSharpCompilation,
+                model.SyntaxTree,
                 node.SyntaxTree);
+    }
+
+    /// <summary>
+    /// <paramref name="model"/> rebound onto <paramref name="node"/>'s tree as the model's
+    /// compilation reads it, and the node to ask it about: <paramref name="node"/>, or its
+    /// counterpart in the tree parsed at the compilation's version. False when that parse has no
+    /// counterpart: the two versions read the text there differently.
+    /// </summary>
+    public static bool TryOntoNodeTree<TNode>(
+        [NotNullWhen(true)] out SemanticModel? boundModel,
+        [NotNullWhen(true)] out TNode? boundNode,
+        SemanticModel model,
+        TNode node)
+        where TNode : SyntaxNode
+    {
+        boundModel
+            = OntoTree(
+                model,
+                node.SyntaxTree);
+
+        boundNode
+            = CompilationVersion
+                .NodeIn(
+                    node,
+                    boundModel.SyntaxTree);
+
+        return boundNode is not null;
+    }
+
+    // The model for <paramref name="tree"/> in <paramref name="model"/>'s compilation, read at
+    // the compilation's version: <paramref name="model"/> itself when it is already bound to that.
+    private static SemanticModel OntoTree(
+        SemanticModel model,
+        SyntaxTree tree)
+    {
+        var syntaxTree
+            = CompilationVersion
+                .TreeFor(
+                    model.Compilation,
+                    tree);
+
+        return ReferenceEquals(
+            model.SyntaxTree,
+            syntaxTree)
+            ? model
+            : CompilationVersion
+                .ModelFor(
+                    model.Compilation,
+                    model.SyntaxTree,
+                    syntaxTree);
     }
 }

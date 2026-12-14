@@ -113,7 +113,7 @@ public sealed class WorkspaceModelIsFullySoundTests
                 DefineConstants: [],
                 ImplicitUsingsEnabled: false,
                 InternalsVisibleToAssemblies: [],
-                LangVersion: null,
+                LangVersions: new Dictionary<TargetFramework, string>(),
                 NullableContextOptions: NullableContextOptions.Disable,
                 ProjectFilePath: projectFilePath,
                 ProjectReferences: [],

@@ -332,10 +332,9 @@ internal sealed class UnusedPrivateMemberRewriter
                 return currentUnit;
             }
 
-            currentUnit
-                = reducedUnit;
-
-            semanticModel
+            (
+                semanticModel,
+                currentUnit)
                 = Rebind(
                     semanticModel,
                     reducedUnit);
@@ -813,21 +812,28 @@ internal sealed class UnusedPrivateMemberRewriter
     // between passes, so the re-collected CS0169/CS0414 and reachability see the reduced member
     // set. (A new compilation means CompilationUsageIndex computes a fresh reachability index for
     // it — correct: the dead set must reflect the post-removal trees.)
-    private static SemanticModel Rebind(
+    // The rewritten unit goes back into a tree with the stale tree's parse options and path
+    // (TreeOrigin), so the next pass binds at the project's language version; the caller goes on
+    // with the returned unit, the one the model is bound to.
+    private static (SemanticModel Model, CompilationUnitSyntax Unit) Rebind(
         SemanticModel model,
         CompilationUnitSyntax rewrittenUnit)
     {
-        var syntaxTree
-            = rewrittenUnit
-                .SyntaxTree;
+        var unit
+            = TreeOrigin
+                .Restore(
+                    model.SyntaxTree,
+                    rewrittenUnit);
 
-        return model
-            .Compilation
-            .ReplaceSyntaxTree(
-                model.SyntaxTree,
-                syntaxTree)
-            .GetSemanticModel(
-                syntaxTree);
+        return (
+            model
+                .Compilation
+                .ReplaceSyntaxTree(
+                    model.SyntaxTree,
+                    unit.SyntaxTree)
+                .GetSemanticModel(
+                    unit.SyntaxTree),
+            unit);
     }
 
     // The iteration backstop tripped — emit a debug diagnostic (no-op in Release; Csf.Layout has

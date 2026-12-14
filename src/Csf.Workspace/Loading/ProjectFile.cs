@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Workspace.Loading;
 
@@ -23,7 +24,7 @@ public sealed partial record ProjectFile(
     IReadOnlyList<string> DefineConstants,
     bool ImplicitUsingsEnabled,
     IReadOnlyList<string> InternalsVisibleToAssemblies,
-    string? LangVersion,
+    IReadOnlyDictionary<TargetFramework, string> LangVersions,
     NullableContextOptions NullableContextOptions,
     string ProjectFilePath,
     IReadOnlyList<ProjectReferenceEntry> ProjectReferences,
@@ -41,22 +42,16 @@ public sealed partial record ProjectFile(
         = new(
             StringComparer.Ordinal);
 
-    // The project's effective C# major version: the explicit <LangVersion> when
-    // present, else the SDK default of the LOWEST target framework (a
-    // multi-targeting project compiles every file under EVERY target, so the
-    // minimum wins). Unknown / unparseable → 0, keeping the formatter
-    // conservative — it never emits syntax the compiler might reject.
+    // The project's effective C# major version: the LOWEST over its target frameworks of
+    // each one's own version (a multi-targeting project compiles every file under EVERY
+    // target, so the minimum wins). No target framework, or an unparseable LangVersion → 0,
+    // keeping the formatter conservative — it never emits syntax the compiler might reject.
     private int EffectiveCSharpMajor
-        => LangVersion is { } langVersion
-            && !IsDefaultLangVersion(
-                langVersion)
-            ? ExplicitLangVersionMajor(
-                langVersion)
-            : TargetFrameworks.Count == 0
-                ? 0
-                : TargetFrameworks
-                    .Min(
-                        TargetFrameworkDefaultCSharpMajor);
+        => TargetFrameworks.Count == 0
+            ? 0
+            : TargetFrameworks
+                .Min(
+                    CSharpMajorFor);
 
     /// <summary>
     /// This project's effective C# language version as a value object. Query it with
@@ -104,8 +99,10 @@ public sealed partial record ProjectFile(
     /// become one <see cref="ConditionalDefineConstants"/> group per TFM (so
     /// <see cref="DefineConstantsFor"/> resolves the right per-framework symbols — #245/#246),
     /// the union of the per-TFM <see cref="TfmEvaluation.Compile"/> sets becomes
-    /// <see cref="CompileFiles"/>, and the project-level scalars (<see cref="LangVersion"/>,
-    /// <see cref="NullableContextOptions"/>, <see cref="ImplicitUsingsEnabled"/>) are taken from
+    /// <see cref="CompileFiles"/>, each TFM's evaluated <c>LangVersion</c> becomes its
+    /// <see cref="LangVersions"/> entry (the SDK fills in the framework's default when the project
+    /// sets none, so every TFM has one), and the project-level scalars
+    /// (<see cref="NullableContextOptions"/>, <see cref="ImplicitUsingsEnabled"/>) are taken from
     /// the project's NEWEST RESOLVABLE TFM (the #240 ordering), which is the TFM
     /// <see cref="ProjectLoader"/> binds every file against.
     /// </summary>
@@ -143,7 +140,12 @@ public sealed partial record ProjectFile(
             DefineConstants: [],
             ImplicitUsingsEnabled: tfmEvaluation.ImplicitUsings,
             InternalsVisibleToAssemblies: internalsVisibleToAssemblies,
-            LangVersion: tfmEvaluation.LangVersion,
+            LangVersions: projectEvaluation
+                .TfmEvaluations
+                .Where(entry => entry.Value.LangVersion is not null)
+                .ToDictionary(
+                    entry => new TargetFramework(entry.Key),
+                    entry => entry.Value.LangVersion!),
             NullableContextOptions: ParseNullableContext(
                 tfmEvaluation.Nullable),
             ProjectFilePath: projectEvaluation.ProjectFilePath,
@@ -154,7 +156,7 @@ public sealed partial record ProjectFile(
 
     // The evaluation of the project's NEWEST RESOLVABLE TFM — the highest net{N}.{M}, else
     // the first TFM — mirroring the #240 ordering ProjectLoader binds every file against. The
-    // project-level scalars (LangVersion, Nullable, ImplicitUsings) are read from it, so csf
+    // project-level scalars (Nullable, ImplicitUsings) are read from it, so csf
     // sees the same values the picked-[0] compilation does. A project always has at least one
     // TFM (MSBuildEvaluator fails otherwise), so the evaluation lookup never misses.
     private static TfmEvaluation NewestResolvableEvaluation(
@@ -276,6 +278,144 @@ public sealed partial record ProjectFile(
         }
     }
 
+    /// <summary>
+    /// The C# language version <paramref name="targetFramework"/> compiles this project at: its
+    /// <see cref="LangVersions"/> entry, else the SDK's default for that framework. csf binds each
+    /// target framework's compilation at it, as the compiler does, so code is never read with a
+    /// newer version's meaning (C# 14 reads <c>field</c> in an accessor as the property's backing
+    /// field, where C# 13 reads a member named <c>field</c>).
+    /// </summary>
+    public LanguageVersion LanguageVersionFor(
+        TargetFramework targetFramework)
+    {
+        if (!LangVersions
+            .TryGetValue(
+                targetFramework,
+                out var langVersion))
+        {
+            return SdkDefaultLanguageVersion(
+                targetFramework);
+        }
+
+        if (LanguageVersionFacts
+            .TryParse(
+                langVersion.Trim(),
+                out var specified))
+        {
+            return specified
+                .MapSpecifiedToEffectiveVersion();
+        }
+
+        // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it has,
+        // as a framework newer than it does; any other value it cannot read, at the framework's
+        // default.
+        var newest
+            = LanguageVersion
+                .Latest
+                .MapSpecifiedToEffectiveVersion();
+
+        return LangVersionMajor(
+            langVersion)
+            > (int)newest / 100
+            ? newest
+            : SdkDefaultLanguageVersion(
+                targetFramework);
+    }
+
+    // SdkDefaultCSharpMajor as a language version: 7 is C# 7.3, and a framework newer than this
+    // Roslyn knows compiles at the newest version it has (the SDK caps net12.0 at 15 too).
+    private static LanguageVersion SdkDefaultLanguageVersion(
+        TargetFramework targetFramework)
+    {
+        var major
+            = SdkDefaultCSharpMajor(
+                targetFramework);
+
+        return LanguageVersionFacts
+            .TryParse(
+                major == 7
+                    ? "7.3"
+                    : major
+                        .ToString(
+                            System
+                                .Globalization
+                                .CultureInfo
+                                .InvariantCulture),
+                out var version)
+            ? version
+            : LanguageVersion
+                .Latest
+                .MapSpecifiedToEffectiveVersion();
+    }
+
+    // The C# major the SDK compiles a target framework at when the project sets no LangVersion,
+    // as the SDK's own evaluation reports it: net6.0 → 10 … net11.0 → 15 (major + 4); net5.0 → 9;
+    // netstandard2.1 and netcoreapp3.x → 8; netstandard2.0 and older, netcoreapp2.x, net4x and
+    // anything unrecognised → 7 (C# 7.3).
+    private static int SdkDefaultCSharpMajor(
+        TargetFramework targetFramework)
+    {
+        if (targetFramework
+                .NetVersion is { } version)
+        {
+            return version
+                .Major switch
+            {
+                >= 6 => version.Major + 4,
+                5 => 9,
+                _ => 7,
+            };
+        }
+
+        return targetFramework
+            .NetStandardVersion is { } standard
+            && standard >= new Version(2, 1)
+            || targetFramework
+                .NetCoreAppVersion is
+            {
+                Major: 3
+            }
+            ? 8
+            : 7;
+    }
+
+    // A <LangVersion> value's major: numeric forms (10, 10.0, 7.3) truncate to their integer
+    // part; latest / latestMajor / preview / default are unbounded (default is the newest major
+    // the compiler supports, not the framework's default: a netstandard2.0 project with
+    // <LangVersion>default</LangVersion> compiles a file-scoped namespace); anything else → 0
+    // (conservative).
+    private static int LangVersionMajor(
+        string langVersion)
+    {
+        var normalized
+            = langVersion
+                .Trim()
+                .ToLowerInvariant();
+
+        if (normalized is "latest"
+            or "latestmajor"
+            or "preview"
+            or "default")
+        {
+            return UnboundedCSharpMajor;
+        }
+
+        return decimal
+            .TryParse(
+                normalized,
+                System
+                    .Globalization
+                    .NumberStyles
+                    .Number,
+                System
+                    .Globalization
+                    .CultureInfo
+                    .InvariantCulture,
+                out var version)
+            ? (int)version
+            : 0;
+    }
+
     public static ProjectFile Parse(
         string projectPath)
     {
@@ -319,6 +459,14 @@ public sealed partial record ProjectFile(
                     projectDirectory);
         }
 
+        // A LangVersion set in an ancestor Directory.Build.props is the project's own too: MSBuild
+        // imports that file into every project below it.
+        var langVersion
+            = LangVersionValue(
+                xDocument)
+                ?? InheritedLangVersion(
+                    projectDirectory);
+
         return new ProjectFile(
             CompileFiles: CompileItems(
                 projectDirectory,
@@ -331,8 +479,13 @@ public sealed partial record ProjectFile(
                 xDocument),
             InternalsVisibleToAssemblies: InternalsVisibleToValues(
                 xDocument),
-            LangVersion: LangVersionValue(
-                xDocument),
+            LangVersions: langVersion is null
+                ? new Dictionary<TargetFramework, string>()
+                : targetFrameworks
+                    .Distinct()
+                    .ToDictionary(
+                        targetFramework => targetFramework,
+                        _ => langVersion),
             NullableContextOptions: NullableContextOptionsValue(
                 xDocument),
             ProjectFilePath: fullProjectPath,
@@ -415,6 +568,56 @@ public sealed partial record ProjectFile(
             .Distinct()
             .ToList();
     }
+
+    // Walks up from <paramref name="projectDirectory"/> to the first Directory.Build.props that
+    // declares a LangVersion, as InheritedTargetFrameworks does for target frameworks. Null when
+    // no ancestor declares one.
+    private static string? InheritedLangVersion(
+        string projectDirectory)
+    {
+        foreach (var directory in DirectoryWalk
+                .Ancestors(
+                    projectDirectory))
+        {
+            var propsPath
+                = Path
+                    .Combine(
+                        directory,
+                        "Directory.Build.props");
+
+            if (!File
+                .Exists(
+                    propsPath))
+            {
+                continue;
+            }
+
+            if (LangVersionValue(
+                    XDocument
+                        .Load(
+                            propsPath)) is { } langVersion)
+            {
+                return langVersion;
+            }
+        }
+
+        return null;
+    }
+
+    // The last <LangVersion> element value, or null when none is declared.
+    // "Last" mirrors MSBuild's last-write-wins property semantics.
+    private static string? LangVersionValue(
+        XDocument xDocument)
+        => ElementsNamed(
+            "LangVersion",
+            xDocument)
+            .Select(
+                element =>
+                    element
+                        .Value
+                        .Trim())
+            .Where(value => value.Length > 0)
+            .LastOrDefault();
 
     private static List<string> CompileItems(
         string projectDirectory,
@@ -815,23 +1018,6 @@ public sealed partial record ProjectFile(
                 StringComparer.Ordinal)
             .ToList();
 
-    // The last <LangVersion> element value, or null when none is declared.
-    // "Last" mirrors MSBuild's last-write-wins property semantics; a shallow
-    // read is enough for the file-scoped-namespace gate, which only needs to
-    // distinguish "explicitly &lt; C# 10" from "&gt;= C# 10 or unset".
-    private static string? LangVersionValue(
-        XDocument xDocument)
-        => ElementsNamed(
-            "LangVersion",
-            xDocument)
-            .Select(
-                element =>
-                    element
-                        .Value
-                        .Trim())
-            .Where(value => value.Length > 0)
-            .LastOrDefault();
-
     // `<Nullable>` is enable | disable | annotations | warnings (MSBuild compares it
     // case-insensitively); last-wins mirrors MSBuild property semantics. An absent
     // element leaves the project nullable-oblivious — the SDK default for a project
@@ -1019,77 +1205,15 @@ public sealed partial record ProjectFile(
                     element.Name.LocalName == localName);
     }
 
-    // Maps the explicit <LangVersion> string to "supports file-scoped
-    // namespaces". Numeric forms (10, 10.0, 11, 12, 13) compare against 10;
-    // the SDK aliases latest / latestMajor / preview always do; default and
-    // any unrecognized value fall back to "no" so the formatter stays
-    // conservative (never upgrade syntax the compiler might reject).
-    // The explicit <LangVersion>'s major: numeric forms (10, 10.0, 11) truncate
-    // to their integer part; latest / latestMajor / preview / default are
-    // unbounded; anything else → 0 (conservative).
-    private static int ExplicitLangVersionMajor(
-        string langVersion)
-    {
-        var normalized
-            = langVersion
-                .Trim()
-                .ToLowerInvariant();
-
-        // "default" is intentionally absent: it means the TFM's default version and
-        // is handled as an unset LangVersion by EffectiveCSharpMajor / IsDefaultLangVersion.
-        if (normalized is "latest"
-            or "latestmajor"
-            or "preview")
-        {
-            return UnboundedCSharpMajor;
-        }
-
-        return decimal
-            .TryParse(
-                normalized,
-                System
-                    .Globalization
-                    .NumberStyles
-                    .Number,
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture,
-                out var version)
-            ? (int)version
-            : 0;
-    }
-
-    // <LangVersion>default</LangVersion> means "the compiler's default for the
-    // target framework" (e.g. C# 7.3 for netstandard2.0 under a modern SDK), NOT
-    // the latest — so it falls through to the per-TFM default like an unset value.
-    private static bool IsDefaultLangVersion(
-        string langVersion)
-        => langVersion
-            .Trim()
-            .Equals(
-                "default",
-                StringComparison.OrdinalIgnoreCase);
-
-    // The SDK default C# major per target framework: net6.0 → 10, net7.0 → 11,
-    // net8.0 → 12, net9.0 → 13 (major + 4 for net6+); net5.0 → 9; everything
-    // older or unparseable (netstandard*, net4xx) → 7 (below every gated
-    // feature, matching C# 7.3's default for those frameworks).
-    private static int TargetFrameworkDefaultCSharpMajor(
+    // One target framework's C# major: its LangVersion's when csf knows it, else the SDK default.
+    private int CSharpMajorFor(
         TargetFramework targetFramework)
-    {
-        if (targetFramework
-                .NetVersion is not { } version)
-        {
-            return 7;
-        }
-
-        return version
-            .Major switch
-        {
-            >= 6 => version.Major + 4,
-            5 => 9,
-            _ => 7,
-        };
-    }
+        => LangVersions
+            .TryGetValue(
+                targetFramework,
+                out var langVersion)
+            ? LangVersionMajor(
+                langVersion)
+            : SdkDefaultCSharpMajor(
+                targetFramework);
 }
