@@ -34,6 +34,34 @@ public readonly partial record struct TargetFramework(
         }
     }
 
+    /// <summary>The major/minor version for a <c>netcoreapp{N}.{M}</c> moniker, else <c>null</c>.</summary>
+    public Version? NetCoreAppVersion
+    {
+        get
+        {
+            var match
+                = NetCoreAppMonikerRegex()
+                    .Match(
+                        BaseMoniker);
+
+            if (!match
+                .Success)
+            {
+                return null;
+            }
+
+            return new Version(
+                int
+                    .Parse(
+                        match.Groups[1].Value,
+                        CultureInfo.InvariantCulture),
+                int
+                    .Parse(
+                        match.Groups[2].Value,
+                        CultureInfo.InvariantCulture));
+        }
+    }
+
     /// <summary>The major/minor version for a <c>netstandard{N}.{M}</c> moniker, else <c>null</c>.</summary>
     public Version? NetStandardVersion
     {
@@ -92,6 +120,9 @@ public readonly partial record struct TargetFramework(
 
     public override string ToString()
         => Moniker;
+
+    [GeneratedRegex(@"^netcoreapp(\d+)\.(\d+)$")]
+    private static partial Regex NetCoreAppMonikerRegex();
 
     [GeneratedRegex(@"^net(\d+)\.(\d+)$")]
     private static partial Regex NetMonikerRegex();
