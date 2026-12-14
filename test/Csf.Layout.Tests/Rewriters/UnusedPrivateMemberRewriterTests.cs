@@ -479,6 +479,17 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Field_Named_In_The_Disabled_If_Text_Of_Another_File_Of_Its_Type()
+    {
+        Assert
+            .Contains(
+                "int _count",
+                RewriteDeclaringFileInTwoTreeWorkspace(
+                    "partial class C { private int _count; }",
+                    "partial class C { public void Run() {\n#if NEVER\n _count++;\n#endif\n } }"));
+    }
+
+    [Fact]
     public void Keeps_A_Field_Only_Compound_Assigned()
     {
         // `_x += 1` READS `_x` (read-modify-write), so the field is neither never-used (CS0169)
@@ -614,6 +625,19 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Method_Named_In_The_Disabled_If_Text_Of_Another_File_Of_Its_Type()
+    {
+        // Only the other file of the partial type calls Secret, in a branch csf does not
+        // compile: with NEVER defined that call must still find it.
+        Assert
+            .Contains(
+                "string Secret()",
+                RewriteDeclaringFileInTwoTreeWorkspace(
+                    """partial class C { private string Secret() => "secret"; }""",
+                    "partial class C { public void Run() {\n#if NEVER\n Secret();\n#endif\n } }"));
+    }
+
+    [Fact]
     public void Keeps_A_Method_Referenced_Only_By_A_Cref()
     {
         // <see cref="Helper"/> binds to the method when doc comments are parsed — a use.
@@ -684,6 +708,21 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert
             .Contains(
                 "Helper",
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
+    public void Keeps_A_Method_Whose_Name_Holds_A_Combining_Mark_And_Appears_In_Disabled_If_Text()
+    {
+        // A combining mark is part of a C# identifier but splits the guard's words, so such a
+        // name is looked for in the text itself.
+        const string source
+            = "class C {\n#if FALSE\n void Q(){ Cafe\u0301(); }\n#endif\n private void Cafe\u0301(){} }";
+
+        Assert
+            .Contains(
+                "void Cafe\u0301()",
                 RewriteInSoundWorkspace(
                     source));
     }
@@ -1212,6 +1251,29 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Keeps_What_A_Method_Named_In_Disabled_If_Text_Calls()
+    {
+        // Hidden is kept for the inactive branch that calls it, so Helper, which only Hidden
+        // calls, must stay too: removing it left the kept Hidden calling nothing (CS0103).
+        const string source
+            = "class C {\n#if FALSE\n void Q(){ Hidden(); }\n#endif\n private void Hidden(){ Helper(); } private void Helper(){} }";
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .Contains(
+                "void Hidden()",
+                rewritten);
+
+        Assert
+            .Contains(
+                "void Helper()",
+                rewritten);
+    }
+
+    [Fact]
     public void Relocates_A_Leading_Region_When_Removing_A_Dead_Field()
     {
         const string source
@@ -1495,6 +1557,27 @@ public sealed class UnusedPrivateMemberRewriterTests
     }
 
     [Fact]
+    public void Removes_A_Dead_Method_The_Disabled_If_Text_Does_Not_Name()
+    {
+        const string source
+            = "class C {\n#if FALSE\n void Q(){ Hidden(); }\n#endif\n private void Hidden(){} private void Dead(){} }";
+
+        var rewritten
+            = RewriteInSoundWorkspace(
+                source);
+
+        Assert
+            .Contains(
+                "void Hidden()",
+                rewritten);
+
+        Assert
+            .DoesNotContain(
+                "Dead",
+                rewritten);
+    }
+
+    [Fact]
     public void Removes_A_Dead_Method_When_The_Parameter_Has_Other_References()
     {
         // Negative control for the #308 veto: the parameter survives via the
@@ -1687,6 +1770,19 @@ public sealed class UnusedPrivateMemberRewriterTests
         Assert
             .Equal(
                 """union Pet(int, string) { private int Live() => 2; public int Use() => Live(); }""",
+                RewriteInSoundWorkspace(
+                    source));
+    }
+
+    [Fact]
+    public void Removes_A_Method_Whose_Name_The_Disabled_If_Text_Holds_Only_Inside_A_Longer_Word()
+    {
+        const string source
+            = "class C {\n#if FALSE\n void Q(){ HelperX(); }\n#endif\n private void Helper(){} }";
+
+        Assert
+            .DoesNotContain(
+                "void Helper()",
                 RewriteInSoundWorkspace(
                     source));
     }
