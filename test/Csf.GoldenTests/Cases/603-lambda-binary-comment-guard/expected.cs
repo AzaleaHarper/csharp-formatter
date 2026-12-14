@@ -5,16 +5,16 @@
         mediator
             .Send(
                 Arg
-                    .Is<ResetAuthenticationAttemptsCommand>(
+                    .Is<ResetReconciliationAttemptsCommand>(
                         cmd =>
-                            cmd.CredentialIds.Count == 2
+                            cmd.MembershipIds.Count == 2
                             && cmd
-                                .CredentialIds
+                                .MembershipIds
                                 .Contains(
-                                    EmailCodeData!.Id)
+                                    PhoneCodeData!.Id)
                             // Identity is null so that we don't reset attempts
                             // on the identity's account
-                            && cmd.IdentityId == null),
+                            && cmd.CustomerId == null),
                 CancellationToken);
     }
 }

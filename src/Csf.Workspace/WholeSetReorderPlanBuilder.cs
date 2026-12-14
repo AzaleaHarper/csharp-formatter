@@ -54,12 +54,12 @@ internal static class WholeSetReorderPlanBuilder
         // intermittently left shared lazy state unresolvable for the rest of the run:
         // every referring compilation's bind of an affected member then failed TOGETHER
         // (fresh SemanticModels included — the poison lives below the model), flipping
-        // the whole-set plan between identical runs (id corpus: 0/1/14/15 files across
+        // the whole-set plan between identical runs (private corpus: 0/1/14/15 files across
         // 16 runs). Serializing ONLY this phase pinned 16/16 runs to the race-free
         // verdict while the gate — the expensive phase — keeps full parallelism: by gate
         // time the shared declaration graph is already materialized, and 16/16 parallel
         // gates over a sequentially-collected workspace stayed stable. Cost: ~2.5s on
-        // the warm id corpus. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes
+        // the warm private corpus. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes
         // both phases, `gate` just the gate, `0` forces the old full-parallel collect.
         var sequentialMode
             = Environment
@@ -152,7 +152,7 @@ internal static class WholeSetReorderPlanBuilder
         // safety net for any reorder shape the static gates miss. It is
         // OPT-IN (CSF_VERIFY_PLAN=1), NOT on the default path: per-project
         // GetDiagnostics() round-trips Roslyn's full type-binding and adds
-        // minutes to a cold pre-pass on the id corpus. The canonical
+        // minutes to a cold pre-pass on the private corpus. The canonical
         // params-overload ambiguity shape that motivated it
         // (IsAuthorizedAsync(AuthorizationPolicy, object) vs sibling
         // (object, params IAuthorizationRequirement[])) is caught cheaply by

@@ -15,7 +15,7 @@ public sealed class AccountService : IAccountService
     private static readonly IReadOnlyDictionary<string, int> SomeQuiteLongStaticLookupTableName = new Dictionary<string, int>();
     private readonly IMappingDefinition<CustomerStateDefinition> _customerStateMappingDefinition;
     private readonly IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue> _customerStates;
-    private readonly IResourceQueryBuilderFactory<IAuthorizationPagedQueryBuilder> _queryBuilderFactory;
+    private readonly IDocumentQueryBuilderFactory<ISubscriptionsPagedQueryBuilder> _queryBuilderFactory;
     private readonly Task<IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue>> _pending;
     private readonly SomeVeryLongServiceNameForTheAccounts _someVeryLongServiceNameForTheAccounts;
     private readonly int _short;

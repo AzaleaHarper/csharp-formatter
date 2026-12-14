@@ -7,12 +7,12 @@ public class LambdaArgumentWidth
 
     public void MidLengthChopsListLambdaFitsOnChoppedLine()
     {
-        Assert.ThrowsAsync<ValidationException>(() => sut.CreateExplicitInclusionEventAsync(newApplicationId));
+        Assert.ThrowsAsync<ValidationException>(() => sut.CreateManualEnrollmentsEventAsync(newPublicationId));
     }
 
     public async Task LongChopsListAndWrapsLambda()
     {
-        await Assert.ThrowsAsync<ValidationException>(() => sut.CreateExplicitInclusionEventAsync(newApplicationId, id, cancellationToken));
+        await Assert.ThrowsAsync<ValidationException>(() => sut.CreateManualEnrollmentsEventAsync(newPublicationId, id, cancellationToken));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()

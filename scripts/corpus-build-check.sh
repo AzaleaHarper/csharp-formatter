@@ -11,7 +11,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CORPUS_SRC="${CSF_CORPUS_ROOT:-$HOME/nas/projects/id}"
+CORPUS_SRC="${CSF_CORPUS_ROOT:-}"
 WORK_DIR="$(mktemp -d)"
 if [[ -z "${CSF_KEEP_WORKDIR:-}" ]]; then
   trap 'rm -rf "$WORK_DIR"' EXIT
@@ -19,6 +19,10 @@ else
   trap 'echo "==> kept work dir: $WORK_DIR" >&2' EXIT
 fi
 
+if [[ -z "$CORPUS_SRC" ]]; then
+  echo "CSF_CORPUS_ROOT is not set: point it at the corpus to check" >&2
+  exit 2
+fi
 if [[ ! -d "$CORPUS_SRC" ]]; then
   echo "corpus not found at $CORPUS_SRC — set CSF_CORPUS_ROOT" >&2
   exit 2

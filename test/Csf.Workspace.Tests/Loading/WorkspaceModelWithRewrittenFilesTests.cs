@@ -11,7 +11,7 @@ namespace Csf.Workspace.Tests.Loading;
 /// so a per-file semantic model bound via <c>ReplaceSyntaxTree</c> of the CURRENT file only saw
 /// its post-reorder call sites against a sibling's stale declaration. The call then failed to
 /// bind, nullable analysis never mapped the arguments, and the <c>redundant_null_forgiving</c>
-/// strip-diff "proved" a load-bearing <c>!</c> redundant against a broken compilation (the id
+/// strip-diff "proved" a load-bearing <c>!</c> redundant against a broken compilation (the corpus
 /// <c>_state.Email!</c> regression). <see cref="WorkspaceModel.WithRewrittenFiles"/> folds the
 /// pre-pass rewrites back into every compilation so the published workspace is consistently
 /// post-reorder.

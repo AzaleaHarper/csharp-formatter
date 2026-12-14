@@ -82,7 +82,7 @@ internal static class LoopStatementVisitor
         // complex-argument call) chops through the expression visitors —
         // flat-island parity, ruled 2026-08-28: the same chain that chops
         // as a statement stayed flat inside a foreach header (129-col
-        // Select/Union headers on ClientBootstrapper). The closing `)`
+        // Select/Union headers in the corpus). The closing `)`
         // hugs the last chopped line. Simple collections keep the flat
         // header while it fits.
         if (ExpressionWrapping.Wraps(@foreach.Expression))

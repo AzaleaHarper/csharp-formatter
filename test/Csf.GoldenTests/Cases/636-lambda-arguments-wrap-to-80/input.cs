@@ -4,7 +4,7 @@ public static class Registrations
 {
     public static object Add(object lifetime, Services services)
     {
-        return services.Add(_ => Factory.Create(encryptionContextByType, encryptionContextById), lifetime);
+        return services.Add(_ => Factory.Create(compressionPolicyByKind, compressionPolicyById), lifetime);
     }
 
     public static void Use(Services services)

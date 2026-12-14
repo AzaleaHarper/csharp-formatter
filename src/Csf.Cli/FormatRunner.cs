@@ -462,8 +462,8 @@ public sealed class FormatRunner
 
             // A whole-file `#if SYMBOL` wrap parses CLEANLY as an empty compilation unit +
             // disabled trivia: the default configuration (no symbols defined) has nothing to
-            // format in it. Until 2026-12-12 such a file was left unformatted (#306: 23 id files,
-            // `#if QA_TOOLS`); now the branch passes below format its body under a symbol set
+            // format in it. Until 2026-12-12 such a file was left unformatted (#306: 23 corpus files,
+            // `#if FEATURE_X`); now the branch passes below format its body under a symbol set
             // that turns it on, and only a body no set can turn on is left as written.
             var entirelyInactive
                 = IsEntirelyInactiveFile(

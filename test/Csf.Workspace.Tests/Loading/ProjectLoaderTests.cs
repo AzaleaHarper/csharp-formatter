@@ -2022,7 +2022,7 @@ public sealed class ProjectLoaderTests
     }
 
     // True when a diagnostic is the CS0122 "'Secret' is inaccessible due to its
-    // protection level" error — the symptom csf's IVT synthesis cures. Matched on id
+    // protection level" error — the symptom csf's IVT synthesis cures. Matched on the private codebase
     // PLUS the referenced symbol so an unrelated CS0122 elsewhere can't mask the
     // result. Roslyn renders the symbol in CS0122 by its SHORT name ('Secret'), not
     // the fully-qualified 'Lib.Secret', so the substring match uses the short name.
