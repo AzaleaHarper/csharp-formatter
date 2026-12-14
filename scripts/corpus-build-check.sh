@@ -5,6 +5,9 @@
 # undefined helpers, etc. that pre-date any csf work) — comparing the
 # formatted-build log to a baseline taken BEFORE formatting is the only way
 # to attribute an error to csf rather than to the corpus.
+#
+# Exit status: 0 PASS; 1 FAIL (csf added an error or warning, or csf itself failed);
+# 2 nothing to judge (no corpus, or a baseline build that compiled no project).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,7 +41,7 @@ dotnet restore "$WORK_DIR" -v quiet
 echo "==> baseline build of the UNFORMATTED corpus"
 BUILD_LOG_BEFORE="$WORK_DIR/build-before.log"
 set +e
-dotnet build "$WORK_DIR" -c Debug -v quiet >"$BUILD_LOG_BEFORE" 2>&1
+dotnet build "$WORK_DIR" -c Debug -v minimal >"$BUILD_LOG_BEFORE" 2>&1
 BUILD_STATUS_BEFORE=$?
 set -e
 
@@ -70,6 +73,20 @@ fingerprint_warnings() {
     | sort -u
 }
 
+# At minimal verbosity every project that builds prints "<name> -> <output>" (quiet
+# prints nothing for it), so these lines count the projects a build compiled.
+count_built_projects() {
+  { grep -cE '^ +[^ ].* -> /' "$1" || true; }
+}
+
+# The compiler ran for some project when one built, or when it reported an error in a
+# C# source file. A build with neither stopped before the compiler (an ambiguous or
+# missing project, a failed restore, a target that fails first): the build after csf
+# would stop the same way, so it can say nothing about csf.
+compiled_anything() {
+  grep -qE '^ +[^ ].* -> /|\.cs\([0-9]+,[0-9]+\): error ' "$1"
+}
+
 ERRORS_BEFORE_FILE="$WORK_DIR/errors-before.txt"
 fingerprint_errors "$BUILD_LOG_BEFORE" >"$ERRORS_BEFORE_FILE"
 ERROR_COUNT_BEFORE=$(wc -l <"$ERRORS_BEFORE_FILE" | tr -d ' ')
@@ -77,7 +94,14 @@ ERROR_COUNT_BEFORE=$(wc -l <"$ERRORS_BEFORE_FILE" | tr -d ' ')
 WARNINGS_BEFORE_FILE="$WORK_DIR/warnings-before.txt"
 fingerprint_warnings "$BUILD_LOG_BEFORE" >"$WARNINGS_BEFORE_FILE"
 WARNING_COUNT_BEFORE=$(wc -l <"$WARNINGS_BEFORE_FILE" | tr -d ' ')
-echo "==> baseline build exit status: $BUILD_STATUS_BEFORE; compile errors: $ERROR_COUNT_BEFORE; warnings: $WARNING_COUNT_BEFORE"
+BUILT_BEFORE="$(count_built_projects "$BUILD_LOG_BEFORE")"
+echo "==> baseline build exit status: $BUILD_STATUS_BEFORE; projects built: $BUILT_BEFORE; compile errors: $ERROR_COUNT_BEFORE; warnings: $WARNING_COUNT_BEFORE"
+
+if ! compiled_anything "$BUILD_LOG_BEFORE"; then
+  echo "CANNOT JUDGE: the baseline build compiled no project (exit $BUILD_STATUS_BEFORE):" >&2
+  tail -20 "$BUILD_LOG_BEFORE" >&2
+  exit 2
+fi
 
 echo "==> formatting the corpus with csf"
 # csf exits 2 when any file errors (e.g. parse failures, round-trip mismatches).
@@ -92,12 +116,21 @@ set -e
 CSF_ERROR_COUNT="$(grep -cE '^error: ' "$CSF_LOG" || true)"
 echo "==> csf exit status: $CSF_STATUS; per-file errors: $CSF_ERROR_COUNT"
 
+# csf exits 0 when it formatted every file and 2 when it left some file alone (one
+# "error:" line each). Any other status means csf crashed or gave up part way, and
+# the tree it left is not a csf result.
+if [[ "$CSF_STATUS" -ne 0 && "$CSF_STATUS" -ne 2 ]]; then
+  echo "FAIL: csf exited $CSF_STATUS:" >&2
+  tail -20 "$CSF_LOG" >&2
+  exit 1
+fi
+
 # Phase 2: build of the FORMATTED corpus. Any error here that was NOT in the
 # baseline is net-new — csf introduced it.
 echo "==> building the FORMATTED corpus"
 BUILD_LOG_AFTER="$WORK_DIR/build-after.log"
 set +e
-dotnet build "$WORK_DIR" -c Debug -v quiet >"$BUILD_LOG_AFTER" 2>&1
+dotnet build "$WORK_DIR" -c Debug -v minimal >"$BUILD_LOG_AFTER" 2>&1
 BUILD_STATUS_AFTER=$?
 set -e
 
@@ -108,7 +141,8 @@ ERROR_COUNT_AFTER=$(wc -l <"$ERRORS_AFTER_FILE" | tr -d ' ')
 WARNINGS_AFTER_FILE="$WORK_DIR/warnings-after.txt"
 fingerprint_warnings "$BUILD_LOG_AFTER" >"$WARNINGS_AFTER_FILE"
 WARNING_COUNT_AFTER=$(wc -l <"$WARNINGS_AFTER_FILE" | tr -d ' ')
-echo "==> formatted build exit status: $BUILD_STATUS_AFTER; compile errors: $ERROR_COUNT_AFTER; warnings: $WARNING_COUNT_AFTER"
+BUILT_AFTER="$(count_built_projects "$BUILD_LOG_AFTER")"
+echo "==> formatted build exit status: $BUILD_STATUS_AFTER; projects built: $BUILT_AFTER; compile errors: $ERROR_COUNT_AFTER; warnings: $WARNING_COUNT_AFTER"
 
 # Diff the fingerprint sets:
 #   net-new errors = present in AFTER but not in BEFORE.
@@ -142,4 +176,8 @@ if [[ "$NET_NEW_WARNINGS_COUNT" -ne 0 ]]; then
   exit 1
 fi
 
-echo "PASS: csf removed $FIXED_COUNT, added 0, left $UNCHANGED_COUNT pre-existing error(s) unchanged; 0 net-new warning(s)."
+if [[ "$CSF_ERROR_COUNT" -ne 0 ]]; then
+  echo "==> files csf left as they were:"
+  { grep -E '^error: ' "$CSF_LOG" || true; } | head -20
+fi
+echo "PASS: csf removed $FIXED_COUNT, added 0, left $UNCHANGED_COUNT pre-existing error(s) unchanged; 0 net-new warning(s); csf exit $CSF_STATUS."
