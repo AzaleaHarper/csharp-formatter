@@ -54,6 +54,29 @@ internal sealed class ReorderPlanner
                         | StringSplitOptions.TrimEntries)
             : null;
 
+    // Methods the compiler calls by name from syntax that names no method (see
+    // IsCalledByLanguagePattern): range and list-pattern slicing, the query-expression
+    // operators, and an async method builder's await hooks.
+    private static readonly HashSet<string> LanguagePatternMethodNames
+        = new(
+            StringComparer.Ordinal)
+        {
+            "AwaitOnCompleted",
+            "AwaitUnsafeOnCompleted",
+            "Cast",
+            "GroupBy",
+            "GroupJoin",
+            "Join",
+            "OrderBy",
+            "OrderByDescending",
+            "Select",
+            "SelectMany",
+            "Slice",
+            "ThenBy",
+            "ThenByDescending",
+            "Where",
+        };
+
     // Method-level interop attributes (System.Runtime.InteropServices) that make
     // the parameter order a native ABI: the native side reads arguments by SLOT,
     // not by name, and no rewriter can touch it. Matched by attribute CLASS name
@@ -459,8 +482,8 @@ internal sealed class ReorderPlanner
     }
 
     // A method whose positional order is a contract — an operator, a conversion, a
-    // Deconstruct, a delegate Invoke, a program entry point, or a native-interop
-    // boundary — is never reordered.
+    // Deconstruct, a delegate Invoke, a program entry point, a native-interop boundary,
+    // or a member the compiler calls by pattern — is never reordered.
     private static bool IsPositionalContract(
         IMethodSymbol method)
         => method
@@ -471,6 +494,8 @@ internal sealed class ReorderPlanner
             || method.Name == "Deconstruct"
             || method.Name == "Main" && method.IsStatic
             || IsNativeInteropContract(
+                method)
+            || IsCalledByLanguagePattern(
                 method);
 
     // A method whose parameters cross the managed/native boundary is a positional
@@ -513,6 +538,37 @@ internal sealed class ReorderPlanner
                 MethodInteropAttributeNames,
                 otherHalf);
     }
+
+    // The compiler calls these from syntax that names no method, passing the arguments
+    // in the order the language fixes, so no call site exists for the rewriter to fix:
+    // `items[1..3]` and the `..` of a list pattern call Slice(start, length); a query's
+    // `join … on … equals …` calls Join(inner, outerKeySelector, innerKeySelector,
+    // resultSelector), and its other clauses call the other query operators; an
+    // interpolated string passed as an [InterpolatedStringHandler] type calls that
+    // type's constructor with (literalLength, formattedCount, …) and its Append
+    // methods; an `await` in an async method with a custom builder calls the builder's
+    // AwaitOnCompleted(ref awaiter, ref stateMachine). An explicit interface
+    // implementation goes by the member it implements.
+    private static bool IsCalledByLanguagePattern(
+        IMethodSymbol method)
+        => LanguagePatternMethodNames
+            .Contains(
+                method
+                    .ExplicitInterfaceImplementations
+                    .FirstOrDefault()
+                    ?.Name
+                    ?? method
+                        .Name)
+            || method
+                .ContainingType is { } containingType
+                && containingType
+                    .GetAttributes()
+                    .Any(
+                        attribute =>
+                            attribute
+                                .AttributeClass
+                                ?.Name
+                                == "InterpolatedStringHandlerAttribute");
 
     // True when the other half of a partial method carries a data-driven-test
     // attribute. Attributes on the two halves are merged in metadata, so an
@@ -2563,14 +2619,6 @@ internal sealed class ReorderPlanner
             _ => receiver,
         };
 
-    // Blocks every candidate a skipped file declares or reaches: a method, constructor,
-    // indexer or local function declared there (either half of a partial one); whatever
-    // a name, object creation, constructor initializer, primary-constructor base call,
-    // attribute or element access in it binds to, or might bind to; and the member a
-    // doc-comment cref with a parameter list names (the call-site rewriter rewrites that
-    // list in any other file). A collection-initializer Add needs nothing here: the gate
-    // blocks it in every file. The gate's own name filters keep the walk to the nodes that
-    // could name a candidate, and every bind is confirmed as the gate's are (#300).
     private bool IsGenerated(
         SyntaxTree tree)
         => _isGenerated is { } isGenerated
@@ -2581,6 +2629,14 @@ internal sealed class ReorderPlanner
                     editorConfig: null,
                     tree: tree);
 
+    // Blocks every candidate a skipped file declares or reaches: a method, constructor,
+    // indexer or local function declared there (either half of a partial one); whatever
+    // a name, object creation, constructor initializer, primary-constructor base call,
+    // attribute or element access in it binds to, or might bind to; and the member a
+    // doc-comment cref with a parameter list names (the call-site rewriter rewrites that
+    // list in any other file). A collection-initializer Add needs nothing here: the gate
+    // blocks it in every file. The gate's own name filters keep the walk to the nodes that
+    // could name a candidate, and every bind is confirmed as the gate's are (#300).
     private void BlockEverythingIn(
         SemanticModel model,
         SyntaxTree tree)
