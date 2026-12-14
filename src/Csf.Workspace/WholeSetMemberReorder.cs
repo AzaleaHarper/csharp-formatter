@@ -37,9 +37,13 @@ public static class WholeSetMemberReorder
     /// Runs the whole-set member reorder over <paramref name="files"/> and returns
     /// every file's (possibly rewritten) text. A file that fails to parse is
     /// returned unchanged — the per-file pipeline reports its parse error.
+    /// <paramref name="initializerProofs"/>, from the loaded project, proves which
+    /// initializers run no code where the syntax alone cannot; without it the
+    /// syntax decides.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
-        IReadOnlyList<FileText> files)
+        IReadOnlyList<FileText> files,
+        InitializerProofs? initializerProofs = null)
     {
         ArgumentNullException
             .ThrowIfNull(
@@ -90,7 +94,9 @@ public static class WholeSetMemberReorder
 
                         kindGroupedTrees[index]
                             = KindGroupedTreeOrOriginal(
-                                syntaxTree);
+                                syntaxTree,
+                                files[index],
+                                initializerProofs);
                     });
 
         var usableKindGroupedTrees
@@ -144,21 +150,115 @@ public static class WholeSetMemberReorder
     // fails to parse is left at its original tree (the per-file pipeline
     // reports the parse error and the file is excluded from the compilation).
     private static SyntaxTree KindGroupedTreeOrOriginal(
-        SyntaxTree originalTree)
+        SyntaxTree originalTree,
+        FileText file,
+        InitializerProofs? initializerProofs)
     {
         if (SyntaxTreeErrors.HasError(originalTree))
         {
             return originalTree;
         }
 
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)new MemberReorderRewriter()
-                .Visit(
-                    originalTree.GetRoot());
+        var root
+            = originalTree
+                .GetRoot();
 
-        return compilationUnitSyntax
+        var kindGrouped
+            = new MemberReorderRewriter()
+                .Visit(
+                    root);
+
+        if (initializerProofs is not null
+            && ProvenMembers(
+                file,
+                initializerProofs,
+                kindGrouped,
+                root) is
+            {
+                Count: > 0
+            } provenMembers)
+        {
+            kindGrouped
+                = new MemberReorderRewriter()
+                    .Visit(
+                        Marked(
+                            provenMembers,
+                            root));
+        }
+
+        return ((CompilationUnitSyntax)kindGrouped)
             .SyntaxTree;
     }
+
+    // The members of `root` the project proves run no code, where the syntax alone counts
+    // them as code. Binding is sought only where it can change the order: among the
+    // members whose initializers a proof could accept, and only when taking all of them
+    // as proven would group the file differently from `kindGrouped`.
+    private static List<MemberDeclarationSyntax> ProvenMembers(
+        FileText file,
+        InitializerProofs initializerProofs,
+        SyntaxNode kindGrouped,
+        SyntaxNode root)
+    {
+        var candidates
+            = root
+                .DescendantNodes(
+                    node =>
+                        node is not MemberDeclarationSyntax
+                            or BaseNamespaceDeclarationSyntax
+                            or TypeDeclarationSyntax)
+                .OfType<MemberDeclarationSyntax>()
+                .Where(
+                    member =>
+                        member is BaseFieldDeclarationSyntax
+                            or PropertyDeclarationSyntax
+                        && MemberReorderRewriter
+                            .MayRunCodeBySyntax(
+                                member)
+                        && InitializerProof
+                            .MayBeProvable(
+                                member))
+                .ToList();
+
+        if (candidates.Count == 0
+            || string
+                .Equals(
+                    new MemberReorderRewriter()
+                        .Visit(
+                            Marked(
+                                candidates,
+                                root))
+                        .ToFullString(),
+                    kindGrouped.ToFullString(),
+                    StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        if (initializerProofs
+                .For(
+                    file.Path,
+                    file.Source) is not { } fileProof)
+        {
+            return [];
+        }
+
+        return candidates
+            .Where(
+                fileProof.RunsNoCode)
+            .ToList();
+    }
+
+    private static SyntaxNode Marked(
+        IEnumerable<MemberDeclarationSyntax> members,
+        SyntaxNode root)
+        => root
+            .ReplaceNodes(
+                members,
+                (_, member) =>
+                    member
+                        .WithAdditionalAnnotations(
+                            MemberReorderRewriter.ProvenToRunNoCode));
 
     private static FileText NewspaperRewriteFile(
         CSharpCompilation compilation,

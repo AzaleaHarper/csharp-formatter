@@ -1,5 +1,7 @@
 ﻿using Csf.Layout.Rewriters;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Csf.Layout.Tests.Rewriters;
@@ -672,6 +674,38 @@ public sealed class MemberReorderRewriterTests
                     $"class C {{ {type} _b = {initializer}; {type} _a = {initializer}; }}"));
     }
 
+    // The syntax alone cannot see that `null!` into a class or `typeof(...)` into `Type` runs
+    // no code. The semantic phase marks a member it proves runs none (InitializerProof), and
+    // a marked member sorts among the members that run none; an unmarked one keeps its place.
+    [Fact]
+    public void Sorts_Members_Marked_As_Proven_To_Run_No_Code()
+    {
+        const string source
+            = "class C { int _gate = Gate.Open(); Type _beta = typeof(C); List<int> _alpha = null!; }";
+
+        Assert
+            .Equal(
+                source,
+                Rewrite(
+                    source));
+
+        Assert
+            .Equal(
+                "class C { int _gate = Gate.Open(); List<int> _alpha = null!; Type _beta = typeof(C); }",
+                RewriteMarking(
+                    source,
+                    "_alpha",
+                    "_beta"));
+
+        // _beta still counts as code, so _alpha keeps its place after it.
+        Assert
+            .Equal(
+                source,
+                RewriteMarking(
+                    source,
+                    "_alpha"));
+    }
+
     private static string Rewrite(
         string source)
         => new MemberReorderRewriter()
@@ -681,4 +715,40 @@ public sealed class MemberReorderRewriterTests
                         source)
                     .GetRoot())
             .ToFullString();
+
+    private static string RewriteMarking(
+        string source,
+        params string[] names)
+    {
+        var root
+            = CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var marked
+            = root
+                .ReplaceNodes(
+                    root
+                        .DescendantNodes()
+                        .OfType<FieldDeclarationSyntax>()
+                        .Where(
+                            field =>
+                                names
+                                    .Contains(
+                                        field
+                                            .Declaration
+                                            .Variables[0]
+                                            .Identifier
+                                            .ValueText)),
+                    (_, field) =>
+                        field
+                            .WithAdditionalAnnotations(
+                                MemberReorderRewriter.ProvenToRunNoCode));
+
+        return new MemberReorderRewriter()
+            .Visit(
+                marked)
+            .ToFullString();
+    }
 }
