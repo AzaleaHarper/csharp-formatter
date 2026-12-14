@@ -561,7 +561,9 @@ public sealed class SemanticRewriterPipeline
                 .HasLocalsToProve(
                     syntaxNode))
         {
-            semanticModel
+            (
+                semanticModel,
+                syntaxNode)
                 = Rebind(
                     syntaxNode,
                     semanticModel);
