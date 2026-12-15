@@ -329,8 +329,9 @@ public sealed class FormatRunner
                     && !refuseToCache
                     ? FormatCache
                         .ComputeKey(
-                            CacheConfigFingerprint(
-                                csfOptions),
+                            csfOptions
+                                .ConfigFingerprint(
+                                    _isMemberReorderEnabled),
                             inputText,
                             useWorkspace,
                             workspaceFingerprint)
@@ -587,14 +588,6 @@ public sealed class FormatRunner
             // workspace binding, where the rule's soundness floor no-ops it anyway. Keyed on the file's
             // path, not the iterated text → computed once before the loop. Read here in Csf.Cli
             // (Csf.Layout cannot see SemanticModelProvider) and threaded down like workspaceIsFullySound.
-            // The types whose serialized member order the workspace keeps (SerializedTypeOrder),
-            // handed to the per-file member reorder so it keeps the same types the whole-set pass
-            // did; null outside a workspace, where the syntax alone decides.
-            var keptMemberOrderTypes
-                = _isMemberReorderEnabled
-                    ? SemanticModelProvider.CurrentWorkspaceKeptMemberOrderTypes
-                    : null;
-
             var fileHasDeadMemberCandidates
                 = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
                     || deadCandidateFiles
@@ -773,7 +766,6 @@ public sealed class FormatRunner
                             fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
                             fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
                             finalModel: out var passRewriteFinalModel,
-                            keptMemberOrderTypes: keptMemberOrderTypes,
                             memberReorderAllowed: _isMemberReorderEnabled,
                             model: passModel,
                             notPatternAllowed: notPatternAllowed,
@@ -1331,20 +1323,6 @@ public sealed class FormatRunner
                 ex.Message);
         }
     }
-
-    // The config fingerprint, plus a digest of the types whose serialized member order the
-    // workspace keeps: their set is an input of the member reorder, so a file's output can
-    // change with it while neither the file nor the config does.
-    private string CacheConfigFingerprint(
-        CsfOptions csfOptions)
-        => csfOptions
-            .ConfigFingerprint(
-                _isMemberReorderEnabled)
-            + (_isMemberReorderEnabled
-                ? SerializedTypeOrder
-                    .Digest(
-                        SemanticModelProvider.CurrentWorkspaceKeptMemberOrderTypes)
-                : string.Empty);
 
     private static async Task<FormatResult> FinishAsync(
         bool captureText,

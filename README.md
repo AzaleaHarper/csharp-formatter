@@ -230,37 +230,6 @@ csf_rule_invert_if = false
   matches; `true` turns it back on, for a subdirectory say. It wins over the
   standard keys below when both are set.
 
-### Serialized types keep their written member order
-
-The member reorder groups a type's members by kind and sorts them by name. A
-serializer that reflects over a type writes its properties and fields in
-declaration order, so sorting them would change the JSON, XML or CSV a program
-produces, and every test that compares that output against a literal. `csf`
-therefore leaves such a type exactly as written:
-
-- a type that carries a serializer's attribute, on itself (`[DataContract]`,
-  `[XmlRoot]`, `[JsonObject]`, `[MessagePackObject]`, `[ProtoContract]` ...) or on
-  a property or field (`[JsonPropertyName]`, `[JsonProperty]`, `[DataMember]`,
-  `[XmlElement]`, `[JsonIgnore]`, `[BsonElement]` ...), in every mode;
-- with the project loaded, a type a serializer reads: the type arguments and
-  argument types of a `System.Text.Json`, `Newtonsoft.Json`, `XmlSerializer`,
-  `DataContractSerializer`, `HttpClient` JSON, SignalR, Cosmos, MessagePack,
-  protobuf, CsvHelper, YamlDotNet, BSON or message-bus call, the `typeof` operands
-  of `[JsonSerializable]` and its kin, the parameters and results of a
-  controller's or hub's public methods and of a minimal API's handlers; and from
-  each of those, the types of its serialized members, its base types and
-  interfaces, and every type that derives from or implements it.
-
-Give every serialized member an explicit position and the type sorts like any
-other, because its serialized order no longer depends on the declaration:
-`[JsonPropertyOrder(n)]`, `[JsonProperty(Order = n)]`, `[DataMember(Order = n)]`,
-`[XmlElement(Order = n)]`, `[Key(n)]`, `[ProtoMember(n)]` or `[Index(n)]`. Each
-type the sort would have changed is reported on standard error as
-`warning: <file>: <line>: <Type> keeps its written member order because <reason>; give its N serialized members an explicit order ...`,
-so the manual work left, if any, is listed by the run. A type a serializer
-reaches only through `object`, a type parameter or a project that did not load
-is not found this way; its attributes still are.
-
 | id | what it does | standard keys that also turn it off |
 |---|---|---|
 | `alphabetize_call_sites` | sorts named arguments, object and `with` initializer members and an attribute's named arguments by name, where that cannot change what the code runs and no comment sits among the items | |
