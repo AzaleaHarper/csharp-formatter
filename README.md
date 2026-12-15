@@ -272,6 +272,21 @@ can do without it. A file its project's version cannot parse, such as a C# 14
 `extension` block in an `#else` the build turns off, is formatted, but no
 semantic rule touches it.
 
+`csf` formats the code of every `#if` branch, the ones the build leaves off
+included, and a parameter reorder rewrites the calls there too: `csf` builds
+each project again with the `#if` symbols it names switched, and those around
+the declarations of the projects it references, in every combination of up to
+four of them (in a Debug build, `#if !DEBUG` code is built without `DEBUG`), and
+rewrites what binds to the reordered method in each build. If a build with other
+symbols binds a call to another method, through an overload, a `using` or a
+method group only that build sees, `csf` keeps that method's parameters as
+written, as it does when a call binds to another method in one of a project's
+target frameworks. Past four symbols `csf` switches each one alone, and says so.
+Code no set of symbols compiles (`#if false`) is left as written. A call there
+that may reach a reordered method, and a call in a branch that binds to nothing
+even with its symbols defined, are reported on stderr as
+`warning: <file>:<line>: …`, so you can check their arguments.
+
 ### Line endings
 
 `csf` keeps each file's own line endings. A file whose line breaks are all CRLF
