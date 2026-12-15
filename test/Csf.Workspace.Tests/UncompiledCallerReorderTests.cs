@@ -8,11 +8,11 @@ namespace Csf.Workspace.Tests;
 /// <summary>
 /// A call the reorder cannot rewrite must keep its method's parameters where they are.
 /// Before 2026-12-14 the declaration was reordered and the call kept its old argument order
-/// when the call sat in an inactive <c>#if</c> branch, in a file with a syntax error, or in a
-/// file that mixes line endings (csf leaves such a file unchanged): with FOO defined, the
-/// error fixed, or as written, <c>Sub(10, 3)</c> then computed 3 − 10. A call in a branch
-/// that some target framework compiles is rewritten through that target's compilation and
-/// takes part as before.
+/// when the call sat in a file with a syntax error, or in a file that mixes line endings (csf
+/// leaves such a file unchanged): with the error fixed, or as written, <c>Sub(10, 3)</c> then
+/// computed 3 − 10. A call in an inactive <c>#if</c> branch is rewritten: through a target
+/// framework that compiles the branch, or through a variant compilation with the branch's
+/// symbols defined when none does (#308).
 /// </summary>
 public sealed class UncompiledCallerReorderTests
 {
@@ -64,7 +64,7 @@ public sealed class UncompiledCallerReorderTests
     }
 
     [Fact]
-    public void A_Call_In_An_Inactive_Branch_Keeps_The_Order()
+    public void A_Call_In_An_Inactive_Branch_Is_Rewritten()
     {
         var output
             = Reordered(
@@ -82,8 +82,13 @@ public sealed class UncompiledCallerReorderTests
 
         Assert
             .Contains(
-                "Sub(int minuend, int amount)",
+                "Sub(int amount, int minuend)",
                 output[0]);
+
+        Assert
+            .Contains(
+                "Calc.Sub(3, 10)",
+                output[1]);
     }
 
     [Fact]
@@ -101,7 +106,7 @@ public sealed class UncompiledCallerReorderTests
     }
 
     [Fact]
-    public void A_Target_Typed_New_In_An_Inactive_Branch_Keeps_A_Constructor_Order()
+    public void A_Target_Typed_New_In_An_Inactive_Branch_Is_Rewritten()
     {
         var output
             = Reordered(
@@ -123,12 +128,17 @@ public sealed class UncompiledCallerReorderTests
 
         Assert
             .Contains(
-                "Box(int width, int depth)",
+                "Box(int depth, int width)",
                 output[0]);
+
+        Assert
+            .Contains(
+                "new(4, 3)",
+                output[1]);
     }
 
     [Fact]
-    public void An_Element_Access_In_An_Inactive_Branch_Keeps_An_Indexer_Order()
+    public void An_Element_Access_In_An_Inactive_Branch_Is_Rewritten()
     {
         var output
             = Reordered(
@@ -146,7 +156,12 @@ public sealed class UncompiledCallerReorderTests
 
         Assert
             .Contains(
-                "this[int y, int x]",
+                "this[int x, int y]",
+                output[0]);
+
+        Assert
+            .Contains(
+                "this[4, 3]",
                 output[0]);
     }
 
@@ -292,7 +307,7 @@ public sealed class UncompiledCallerReorderTests
     }
 
     [Fact]
-    public void A_Call_In_A_Branch_No_Target_Compiles_Keeps_The_Order()
+    public void A_Call_In_A_Branch_No_Target_Compiles_Is_Rewritten()
     {
         const string use
             = """
@@ -314,14 +329,18 @@ public sealed class UncompiledCallerReorderTests
                         use));
 
         Assert
-            .False(
-                rewrites
-                    .ContainsKey(
-                        CalcPath));
+            .Contains(
+                "Sub(int amount, int minuend)",
+                rewrites[CalcPath]);
+
+        Assert
+            .Equal(
+                2,
+                rewrites[UsePath].Split("Calc.Sub(3, 10)").Length - 1);
     }
 
     [Fact]
-    public void An_Attribute_In_An_Inactive_Branch_Keeps_Its_Constructor_Order()
+    public void An_Attribute_In_An_Inactive_Branch_Is_Rewritten()
     {
         // An attribute names its class without the Attribute suffix: [Size(3, 4)]
         // constructs SizeAttribute.
@@ -346,8 +365,13 @@ public sealed class UncompiledCallerReorderTests
 
         Assert
             .Contains(
-                "SizeAttribute(int width, int depth)",
+                "SizeAttribute(int depth, int width)",
                 output[0]);
+
+        Assert
+            .Contains(
+                "[Size(4, 3)]",
+                output[1]);
     }
 
     [Fact]
@@ -381,9 +405,9 @@ public sealed class UncompiledCallerReorderTests
     }
 
     [Fact]
-    public void A_Construction_Through_An_Alias_In_An_Inactive_Branch_Keeps_The_Order()
+    public void A_Construction_Through_An_Alias_In_An_Inactive_Branch_Is_Rewritten()
     {
-        // The alias is compiled: the inactive branch holds only its name.
+        // The alias is compiled, and the variant binds the branch through it.
         var output
             = Reordered(
                 """
@@ -406,8 +430,13 @@ public sealed class UncompiledCallerReorderTests
 
         Assert
             .Contains(
-                "Box(int width, int depth)",
+                "Box(int depth, int width)",
                 output[0]);
+
+        Assert
+            .Contains(
+                "new B(4, 3)",
+                output[1]);
     }
 
     [Fact]

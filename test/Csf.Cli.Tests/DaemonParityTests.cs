@@ -56,6 +56,10 @@ public sealed class DaemonParityTests
     private const string Holder
         = "namespace P;\npublic class Holder\n{\n    private readonly int _gate = Gate.Open();\n    private System.Type _beta = typeof(Holder);\n    private Widget _alpha = null!;\n}\n";
 
+    // Calls Calc.Sub from code only EXTRAS compiles, once through a type that does not exist.
+    private const string InactiveUse
+        = "namespace P;\npublic static class Use\n{\n    public static int Run() => Calc.Sub(1, 2);\n#if EXTRAS\n    public static int Check() => Calc.Sub(3, 4);\n    public static int Probe() => Missing.Sub(5, 6);\n#endif\n}\n";
+
     private const string Misindented
         = "namespace N;\n\npublic class B\n{\n        public int F() => 1;\n}\n";
 
@@ -108,6 +112,55 @@ public sealed class DaemonParityTests
             .Combine(
                 _root,
                 "runtime");
+
+    [Fact]
+    public async Task A_Call_In_An_Inactive_Branch_Is_Rewritten_And_One_That_Binds_Nowhere_Reported()
+    {
+        var run
+            = await AssertParityAsync(
+                new Dictionary<string, string>
+                {
+                    ["P.csproj"] = Project,
+                    ["Calc.cs"] = Calc,
+                    ["Use.cs"] = InactiveUse,
+                },
+                [
+                    "Calc.cs",
+                    "Use.cs"
+                ]);
+
+        // csf lays the calls out over several lines, so they are compared without whitespace.
+        var use
+            = string
+                .Concat(
+                    File
+                        .ReadAllText(
+                            Path
+                                .Combine(
+                                    _root,
+                                    "in-process",
+                                    "Use.cs"))
+                        .Where(
+                            character =>
+                                !char
+                                    .IsWhiteSpace(
+                                        character)));
+
+        Assert
+            .Contains(
+                "Check()=>Calc.Sub(4,3)",
+                use);
+
+        Assert
+            .Contains(
+                "Probe()=>Missing.Sub(5,6)",
+                use);
+
+        Assert
+            .Contains(
+                "warning: <copy>/Use.cs:7: inactive #if code calls 'Sub'",
+                run.StandardError);
+    }
 
     [Fact]
     public Task A_Directory_Build_Props_Added_Between_Two_Runs_Is_Read()
@@ -583,7 +636,8 @@ public sealed class DaemonParityTests
     // Formats one copy of the layout in-process and the other through the daemon, and
     // compares everything a user sees: the files, stdout, stderr and the exit code. Both
     // runs get `environment`; the daemon was started without it.
-    private async Task AssertParityAsync(
+    // Returns the in-process run, which the daemon's matched.
+    private async Task<CsfRun> AssertParityAsync(
         IReadOnlyDictionary<string, string> layout,
         IReadOnlyList<string> arguments,
         IReadOnlyDictionary<string, string>? environment = null)
@@ -600,7 +654,7 @@ public sealed class DaemonParityTests
 
     // Runs csf in each copy, in-process and through the daemon, then compares the exit codes,
     // both streams and every file.
-    private async Task AssertSameRunAsync(
+    private async Task<CsfRun> AssertSameRunAsync(
         string inProcessCopy,
         string daemonCopy,
         IReadOnlyList<string> arguments,
@@ -658,6 +712,8 @@ public sealed class DaemonParityTests
             .True(
                 Tree(inProcessCopy) == Tree(daemonCopy),
                 $"the files differ after {run}\nin-process:\n{Tree(inProcessCopy)}\nthrough the daemon:\n{Tree(daemonCopy)}");
+
+        return inProcess;
     }
 
     private string DaemonOutput()
