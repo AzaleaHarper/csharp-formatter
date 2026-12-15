@@ -42,14 +42,16 @@ internal static class MemberAccessVisitor
                         memberAccess.Expression),
                 DotComment(
                     memberAccess.OperatorToken),
-                new DocText(
-                    memberAccess
-                        .OperatorToken
-                        .Text),
-                new DocText(
-                    SimpleNameRendering
-                        .TextWithoutTrivia(
-                            memberAccess.Name)),
+                CommentVisitor
+                    .TokenThen(
+                        memberAccess
+                            .OperatorToken
+                            .Text,
+                        memberAccess.OperatorToken,
+                        new DocText(
+                            SimpleNameRendering
+                                .TextWithoutTrivia(
+                                    memberAccess.Name))),
             ]);
 
     /// <summary>

@@ -362,7 +362,8 @@ internal static class ChainChop
         if (expression is InvocationExpressionSyntax
             {
                 Expression: MemberAccessExpressionSyntax invokedMember
-            } invocation)
+            } invocation
+            && !LineCommentAfterDot(invokedMember))
         {
             inner
                 = invokedMember
@@ -378,7 +379,8 @@ internal static class ChainChop
         }
 
         // `receiver.Name` — a bare property/field link; segment is `.Name`.
-        if (expression is MemberAccessExpressionSyntax memberAccess)
+        if (expression is MemberAccessExpressionSyntax memberAccess
+            && !LineCommentAfterDot(memberAccess))
         {
             inner
                 = memberAccess
@@ -401,6 +403,25 @@ internal static class ChainChop
 
         return false;
     }
+
+    /// <summary>
+    /// The segment's dot with the block comments written after it (<c>./* why */ Name</c>): a
+    /// segment is text, so a comment dropped from the dot's trailing trivia failed the round-trip
+    /// check (#384).
+    /// </summary>
+    private static string DotText(
+        SyntaxToken dot)
+        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
+
+    /// <summary>
+    /// A <c>//</c> comment after a dot ends its line, which a text segment cannot do: such a link
+    /// is not a chain segment, and <see cref="MemberAccessVisitor"/> lays it out token by token.
+    /// </summary>
+    private static bool LineCommentAfterDot(
+        MemberAccessExpressionSyntax memberAccess)
+        => CommentVisitor
+            .HasSameLineTrailingLineComment(
+                memberAccess.OperatorToken);
 
     private static ChainSegment SegmentFrom(
         ArgumentListSyntax? argumentList,
@@ -431,9 +452,8 @@ internal static class ChainChop
             NameText: SimpleNameRendering
                 .TextWithoutTrivia(
                     memberAccess.Name),
-            OperatorText: memberAccess
-                .OperatorToken
-                .Text,
+            OperatorText: DotText(
+                memberAccess.OperatorToken),
             // A same-line comment after this segment (`.Select(...) // note`) is
             // parked on its terminal token's trailing trivia — the `)` of an
             // invocation segment, or the name token of a bare `.Name` segment.

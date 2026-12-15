@@ -55,6 +55,7 @@ internal static class IfStatementVisitor
                     "if "),
                 ConditionDoc
                     .Build(
+                        @if.OpenParenToken,
                         @if.Condition)
             ]);
 

@@ -49,21 +49,34 @@ internal static class InitializerVisitor
     {
         if (initializer.Expressions.Count == 0)
         {
-            return BuildEmpty();
+            return BuildEmpty(
+                initializer);
         }
 
         return BuildPopulated(
             initializer);
     }
 
-    private static DocConcat BuildEmpty()
+    private static DocConcat BuildEmpty(
+        InitializerExpressionSyntax initializer)
         // Empty: ` { }` — single space before the open brace, single space
         // between the braces. Inline; no chop. Caller already has its own
         // separator (the `new Type` text), so we add the leading space here.
+        // A comment after the `{` stays between the braces (` { /* why */ }`); after a `//`
+        // comment the `}` goes below, so the comment does not swallow it.
         => new DocConcat(
             [
                 new DocText(
-                    " { }")
+                    " {"),
+                CommentVisitor
+                    .TrailingCommentsBeforeCloser(
+                        initializer.OpenBraceToken),
+                new DocText(
+                    CommentVisitor
+                        .HasSameLineTrailingLineComment(
+                            initializer.OpenBraceToken)
+                        ? "}"
+                        : " }")
             ]);
 
     private static DocConcat BuildPopulated(
@@ -85,6 +98,9 @@ internal static class InitializerVisitor
                     LineMode.Hard),
                 new DocText(
                     "{"),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        initializer.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(

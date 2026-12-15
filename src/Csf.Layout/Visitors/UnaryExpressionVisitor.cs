@@ -28,12 +28,14 @@ internal static class UnaryExpressionVisitor
         PrefixUnaryExpressionSyntax prefix)
         => new DocConcat(
             [
-                new DocText(
-                    prefix
-                        .OperatorToken
-                        .Text),
-                ExpressionVisitor
-                    .Build(
-                        prefix.Operand),
+                CommentVisitor
+                    .TokenThen(
+                        prefix
+                            .OperatorToken
+                            .Text,
+                        prefix.OperatorToken,
+                        ExpressionVisitor
+                            .Build(
+                                prefix.Operand)),
             ]);
 }

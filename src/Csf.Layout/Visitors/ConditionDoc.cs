@@ -29,11 +29,27 @@ namespace Csf.Layout.Visitors;
 internal static class ConditionDoc
 {
     /// <summary>
-    /// Builds the parenthesized condition Doc. Returns <c>"(cond)"</c> inline for a
+    /// Builds the parenthesized condition Doc from the statement's <c>(</c> and its condition.
+    /// Returns <c>"(cond)"</c> inline for a
     /// simple condition; for a compound <c>&amp;&amp;</c>/<c>||</c> condition returns
     /// <c>"(first\n    && second\n    || third)"</c> with chop_always applied.
     /// </summary>
     public static Doc Build(
+        SyntaxToken openParen,
+        ExpressionSyntax condition)
+        // A comment after the `(` stays where it was written (`(/* why */ ready)`); after a
+        // `//` comment the condition goes below it, one level in (#384).
+        => CommentVisitor
+            .TokenThen(
+                "(",
+                openParen,
+                AfterOpenParen(
+                    condition));
+
+    /// <summary>
+    /// The condition and its <c>)</c>: everything after the <c>(</c>.
+    /// </summary>
+    private static Doc AfterOpenParen(
         ExpressionSyntax condition)
     {
         // The layouts made here without the expression visitors carry the comment the
@@ -42,8 +58,6 @@ internal static class ConditionDoc
         {
             return new DocConcat(
                 [
-                    new DocText(
-                        "("),
                     BuildChoppedCondition(
                         condition),
                     CommentVisitor
@@ -65,8 +79,6 @@ internal static class ConditionDoc
             // a chopped condition's `&&`/`||` sits.
             return new DocConcat(
                 [
-                    new DocText(
-                        "("),
                     new DocIndent(
                         1,
                         IsPatternExpressionVisitor
@@ -89,8 +101,6 @@ internal static class ConditionDoc
             // lands at +2 from the surrounding statement (Plan 4 Task 24g gap 3).
             return new DocConcat(
                 [
-                    new DocText(
-                        "("),
                     new DocIndent(
                         1,
                         ExpressionVisitor
@@ -114,7 +124,7 @@ internal static class ConditionDoc
             return new DocConcat(
                 [
                     new DocText(
-                        "(!("),
+                        "!("),
                     BuildChoppedCondition(
                         negatedParenthesized.Expression),
                     CommentVisitor
@@ -137,7 +147,7 @@ internal static class ConditionDoc
             return new DocConcat(
                 [
                     new DocText(
-                        "(("),
+                        "("),
                     BuildChoppedCondition(
                         parenthesizedCondition.Expression),
                     CommentVisitor
@@ -161,8 +171,6 @@ internal static class ConditionDoc
             // build each token's layout correctly.
             return new DocConcat(
                 [
-                    new DocText(
-                        "("),
                     ExpressionVisitor
                         .Build(
                             condition),
@@ -179,7 +187,8 @@ internal static class ConditionDoc
                 new DocConcat(
                     [
                         new DocText(
-                            $"({OperandText(condition)}"),
+                            OperandText(
+                                condition)),
                         CommentVisitor
                             .OwnedTrailingComment(
                                 condition),
@@ -189,8 +198,6 @@ internal static class ConditionDoc
                 () =>
                     new DocConcat(
                         [
-                            new DocText(
-                                "("),
                             ExpressionVisitor
                                 .Build(
                                     condition),

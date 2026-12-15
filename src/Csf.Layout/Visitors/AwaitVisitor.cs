@@ -14,14 +14,14 @@ internal static class AwaitVisitor
         AwaitExpressionSyntax awaitExpression)
         => new DocConcat(
             [
-                new DocText(
-                    awaitExpression
-                        .AwaitKeyword
-                        .Text),
-                new DocText(
-                    " "),
-                ExpressionVisitor
-                    .Build(
-                        awaitExpression.Expression),
+                CommentVisitor
+                    .TokenThen(
+                        $"{awaitExpression
+                            .AwaitKeyword
+                            .Text} ",
+                        awaitExpression.AwaitKeyword,
+                        ExpressionVisitor
+                            .Build(
+                                awaitExpression.Expression)),
             ]);
 }
