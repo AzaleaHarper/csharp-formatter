@@ -848,6 +848,31 @@ internal static class CommentVisitor
                         .IsKind(
                             SyntaxKind.SingleLineCommentTrivia));
 
+    /// <summary>
+    /// The block comments on <paramref name="token"/>'s line in its trailing trivia as text, a
+    /// space after each (<c>/* why */ </c>), for a layout that renders the token and what follows
+    /// as one text (a chain segment's <c>.Name</c>); empty when there is none. A <c>//</c> comment
+    /// cannot sit inside such text: a caller checks <see cref="HasSameLineTrailingLineComment"/>
+    /// first and builds the tokens as docs instead.
+    /// </summary>
+    public static string InlineBlockCommentsAfter(
+        SyntaxToken token)
+        => string
+            .Concat(
+                SameLineLeadingTrivia(
+                    token.TrailingTrivia)
+                    .Where(
+                        static trivia =>
+                            trivia
+                                .IsKind(
+                                    SyntaxKind.MultiLineCommentTrivia)
+                            || trivia
+                                .IsKind(
+                                    SyntaxKind.MultiLineDocumentationCommentTrivia))
+                    .Select(
+                        static trivia =>
+                            trivia.ToFullString() + " "));
+
     internal static bool IsComment(
         SyntaxTrivia trivia)
         => trivia
@@ -1120,6 +1145,127 @@ internal static class CommentVisitor
             ? DocEmpty.Instance
             : new DocConcat(
                 docList);
+    }
+
+    /// <summary>
+    /// <paramref name="tokenText"/> (an opener: <c>(</c>, <c>{</c>, <c>[</c>; a prefix operator;
+    /// a <c>.</c>; <c>? </c>, <c>: </c>, <c>await </c>), then the comments on the token's line in its
+    /// trailing trivia, then <paramref name="rest"/>: a block comment stays where it was written
+    /// (<c>(/* why */ value)</c>, <c>-/* why */ value</c>, <c>(int)/* why */ value</c>); after a
+    /// <c>//</c> comment the rest goes below, one level deeper, so the comment does not swallow
+    /// it. When <paramref name="restOpensItsOwnLine"/> (the rest begins with a hard line: a chopped
+    /// list after its <c>{</c>, <c>(</c> or <c>[</c>) the comments hang on the opener's line, a space
+    /// before each, and the rest follows as it would without them. Without comments:
+    /// <c>tokenText rest</c>, the layout the caller had. A visitor that emits a token as text
+    /// drops the token's trailing trivia; a comment dropped there failed the round-trip check
+    /// and left the whole file unformatted (#384).
+    /// </summary>
+    public static Doc TokenThen(
+        string tokenText,
+        SyntaxToken token,
+        Doc rest,
+        bool restOpensItsOwnLine = false)
+    {
+        List<SyntaxTrivia> comments
+            = [];
+
+        foreach (var trivia in SameLineLeadingTrivia(token.TrailingTrivia))
+        {
+            if (IsComment(trivia))
+            {
+                comments
+                    .Add(
+                        trivia);
+            }
+        }
+
+        if (comments.Count == 0)
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        tokenText),
+                    rest
+                ]);
+        }
+
+        List<Doc> parts =
+        [
+            new DocText(
+                tokenText)
+        ];
+
+        for (
+            var index = 0;
+            index < comments.Count;
+            index++)
+        {
+            if (restOpensItsOwnLine
+                || index > 0)
+            {
+                parts
+                    .Add(
+                        new DocText(
+                            " "));
+            }
+
+            parts
+                .Add(
+                    new DocText(
+                        comments[index]
+                            .ToFullString()
+                            .TrimEnd(
+                                '\r',
+                                '\n')));
+        }
+
+        if (restOpensItsOwnLine)
+        {
+            // The rest's own line break ends the comment's line, a `//` comment's included.
+            parts
+                .Add(
+                    rest);
+
+            return new DocConcat(
+                parts);
+        }
+
+        var endsTheLine
+            = comments[^1]
+                .IsKind(
+                    SyntaxKind.SingleLineCommentTrivia)
+                || comments[^1]
+                    .IsKind(
+                        SyntaxKind.SingleLineDocumentationCommentTrivia);
+
+        if (endsTheLine)
+        {
+            parts
+                .Add(
+                    new DocIndent(
+                        1,
+                        new DocConcat(
+                            [
+                                new DocLine(
+                                    LineMode.Hard),
+                                rest
+                            ])));
+
+            return new DocConcat(
+                parts);
+        }
+
+        parts
+            .Add(
+                new DocText(
+                    " "));
+
+        parts
+            .Add(
+                rest);
+
+        return new DocConcat(
+            parts);
     }
 
     /// <summary>

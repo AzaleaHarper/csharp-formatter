@@ -50,7 +50,10 @@ internal static class ConditionalAccessVisitor
             || SemanticContext.InFlatInterpolationHole
             || !ReceiverClassifier
                 .ReceiverChops(
-                    conditionalAccess.Expression))
+                    conditionalAccess.Expression)
+            || CommentVisitor
+                .SameLineTrailingComments(
+                    conditionalAccess.OperatorToken) is not DocEmpty)
         {
             return BuildInline(
                 conditionalAccess);
@@ -118,15 +121,106 @@ internal static class ConditionalAccessVisitor
                 ExpressionVisitor
                     .Build(
                         conditionalAccess.Expression),
-                new DocText(
-                    conditionalAccess
-                        .OperatorToken
-                        .Text),
-                new DocText(
-                    NormalizedText
-                        .SafeNormalizedText(
-                            conditionalAccess.WhenNotNull)
-                        .Trim()),
+                CommentVisitor
+                    .TokenThen(
+                        conditionalAccess
+                            .OperatorToken
+                            .Text,
+                        conditionalAccess.OperatorToken,
+                        TailInline(
+                            conditionalAccess.WhenNotNull)),
+            ]);
+
+    /// <summary>
+    /// The tail after <c>?</c> as text, as it has always been, unless a comment sits inside it:
+    /// then token by token, so a comment after a dot (<c>?./* why */ Name</c>) stays where it was
+    /// written instead of being dropped by the text (#384). An argument list or an index inside
+    /// the tail stays text either way, as the whole tail is without comments.
+    /// </summary>
+    private static Doc TailInline(
+        ExpressionSyntax tail)
+        => CommentVisitor
+            .HasNothingButWhitespaceInside(
+                tail)
+            ? new DocText(
+                NormalizedText
+                    .SafeNormalizedText(
+                        tail)
+                    .Trim())
+            : TailWithComments(
+                tail);
+
+    private static Doc TailWithComments(
+        ExpressionSyntax tail)
+        => tail switch
+        {
+            MemberBindingExpressionSyntax memberBinding => DotThenName(
+                memberBinding.OperatorToken,
+                memberBinding.Name),
+            MemberAccessExpressionSyntax memberAccess =>
+                new DocConcat(
+                    [
+                        TailWithComments(
+                            memberAccess.Expression),
+                        DotThenName(
+                            memberAccess.OperatorToken,
+                            memberAccess.Name),
+                    ]),
+            InvocationExpressionSyntax invocation =>
+                new DocConcat(
+                    [
+                        TailWithComments(
+                            invocation.Expression),
+                        new DocText(
+                            NormalizedText
+                                .SafeNormalizedText(
+                                    invocation.ArgumentList)
+                                .Trim()),
+                    ]),
+            ConditionalAccessExpressionSyntax nested =>
+                new DocConcat(
+                    [
+                        TailWithComments(
+                            nested.Expression),
+                        CommentVisitor
+                            .TokenThen(
+                                nested
+                                    .OperatorToken
+                                    .Text,
+                                nested.OperatorToken,
+                                TailWithComments(
+                                    nested.WhenNotNull)),
+                    ]),
+            _ => new DocText(
+                NormalizedText
+                    .SafeNormalizedText(
+                        tail)
+                    .Trim()),
+        };
+
+    private static DocConcat DotThenName(
+        SyntaxToken dot,
+        SimpleNameSyntax name)
+        => new DocConcat(
+            [
+                CommentVisitor.BuildLeading(dot) is DocEmpty
+                    ? DocEmpty.Instance
+                    : new DocConcat(
+                        [
+                            new DocLine(
+                                LineMode.Hard),
+                            CommentVisitor
+                                .BuildLeading(
+                                    dot),
+                        ]),
+                CommentVisitor
+                    .TokenThen(
+                        dot.Text,
+                        dot,
+                        new DocText(
+                            SimpleNameRendering
+                                .TextWithoutTrivia(
+                                    name))),
             ]);
 
     /// <summary>
@@ -209,9 +303,20 @@ internal static class ConditionalAccessVisitor
             // `.Name` — the anchor binding the introducing operator pairs with.
             case MemberBindingExpressionSyntax memberBinding:
             {
+                // A `//` comment after the dot ends its line, which a text link cannot do:
+                // the chain is laid out inline, token by token (TailWithComments).
+                if (CommentVisitor
+                    .HasSameLineTrailingLineComment(
+                        memberBinding.OperatorToken))
+                {
+                    return false;
+                }
+
                 links
                     .Add(
-                        $"{operatorText}{SimpleNameRendering
+                        $"{operatorText}{CommentVisitor
+                            .InlineBlockCommentsAfter(
+                                memberBinding.OperatorToken)}{SimpleNameRendering
                             .TextWithoutTrivia(
                                 memberBinding.Name)}");
 
@@ -235,15 +340,20 @@ internal static class ConditionalAccessVisitor
             // `inner.Name` — an ordinary continuation link past the binding.
             case MemberAccessExpressionSyntax memberAccess:
             {
-                return AppendLinks(
-                    memberAccess.Expression,
-                    links,
-                    operatorText,
-                    state)
+                return !CommentVisitor
+                    .HasSameLineTrailingLineComment(
+                        memberAccess.OperatorToken)
+                    && AppendLinks(
+                        memberAccess.Expression,
+                        links,
+                        operatorText,
+                        state)
                     && AppendPostfixOrLink(
                         links: links,
                         newLink: true,
-                        text: $".{SimpleNameRendering
+                        text: $".{CommentVisitor
+                            .InlineBlockCommentsAfter(
+                                memberAccess.OperatorToken)}{SimpleNameRendering
                             .TextWithoutTrivia(
                                 memberAccess.Name)}");
             }
