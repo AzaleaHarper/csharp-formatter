@@ -79,20 +79,24 @@ public sealed class RewriterPipeline
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
+        IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
         // The cached singletons assume the default (sort System first, all rules
-        // enabled, code moves allowed); any non-default build goes through the fresh path.
+        // enabled, code moves allowed, no workspace-kept member order); any non-default
+        // build goes through the fresh path.
         if (!codeMovesAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
+            || keptMemberOrderTypes is not null
             || AnySyntacticRuleDisabled(disabledRuleIds))
         {
             return Build(
-                fileScopedNamespacesAllowed,
                 codeMovesAllowed: codeMovesAllowed,
                 disabledRuleIds: disabledRuleIds,
+                fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
+                keptMemberOrderTypes: keptMemberOrderTypes,
                 memberReorderAllowed: memberReorderAllowed,
                 sortSystemDirectivesFirst: sortSystemDirectivesFirst);
         }
@@ -119,6 +123,7 @@ public sealed class RewriterPipeline
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
+        IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
@@ -173,7 +178,8 @@ public sealed class RewriterPipeline
         {
             rewriters
                 .Add(
-                    new MemberReorderRewriter());
+                    new MemberReorderRewriter(
+                        keptMemberOrderTypes));
         }
 
         rewriters
