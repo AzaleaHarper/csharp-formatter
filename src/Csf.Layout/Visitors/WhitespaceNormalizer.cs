@@ -63,10 +63,10 @@ internal static class WhitespaceNormalizer
                                 SyntaxFactory.Space);
                 }
                 else if (IsSpaceBeforeAnOmittedSize(previous, token)
-                    || IsSpaceBeforeANullableElementsRank(previous, token))
+                    || IsSpaceAfterANullableType(previous, token))
                 {
-                    // Empty: the comma's trailing whitespace goes. Only all-whitespace
-                    // trivia gets here, so a comment after the comma is never touched.
+                    // Empty: the token's trailing whitespace goes. Only all-whitespace
+                    // trivia gets here, so a comment after the token is never touched.
                     (respaced
                         ??= [])[previous]
                         = SyntaxTriviaList.Empty;
@@ -103,14 +103,8 @@ internal static class WhitespaceNormalizer
             .IsKind(
                 SyntaxKind.WithKeyword)
             && token.Parent is WithElementSyntax
-            && token.TrailingTrivia.Count > 0
-            && token
-                .TrailingTrivia
-                .All(
-                    static trivia =>
-                        trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia));
+            && IsSpacing(
+                token.TrailingTrivia);
 
     private static bool NeedsSpaceBetween(
         SyntaxToken left,
@@ -177,6 +171,10 @@ internal static class WhitespaceNormalizer
         => openBracket.Parent is CollectionExpressionSyntax
             || openBracket.Parent is ListPatternSyntax;
 
+    /// <summary>
+    /// Roslyn spaces every comma, even before an omitted array size or type argument,
+    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
+    /// </summary>
     private static bool IsSpaceBeforeAnOmittedSize(
         SyntaxToken left,
         SyntaxToken right)
@@ -189,25 +187,19 @@ internal static class WhitespaceNormalizer
                 || right
                     .IsKind(
                         SyntaxKind.OmittedTypeArgumentToken))
-            && left
-                .TrailingTrivia
-                .All(
-                    static trivia =>
-                        trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia));
+            && IsSpacing(
+                left.TrailingTrivia);
 
     /// <summary>
-    /// Roslyn spaces every comma, even before an omitted array size or type argument,
-    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
-    /// </summary>
-    /// <summary>
-    /// Roslyn spaces the <c>?</c> of a nullable element type from the array's rank, which
+    /// Roslyn spaces the <c>?</c> of a nullable type from the token after it: an array's rank
     /// reads as <c>object? []</c> for <c>object?[]</c> (1,100 lines in one real-world repo,
-    /// 2026-12-12). A null-conditional <c>x?[0]</c> is an expression, not a type: its
-    /// <c>?</c> is not a <see cref="NullableTypeSyntax"/> token and is left alone.
+    /// 2026-12-12), and the close of a cast, a <c>typeof</c>, a <c>default</c> or a tuple type
+    /// as <c>(int? )x</c>, <c>typeof(int? )</c>, <c>default(int? )</c> and
+    /// <c>(int? , string? )</c> (184 lines in one real-world repo, 2026-12-14). A null-conditional
+    /// <c>x?[0]</c> is an expression, not a type: its <c>?</c> is not a
+    /// <see cref="NullableTypeSyntax"/> token and is left alone.
     /// </summary>
-    private static bool IsSpaceBeforeANullableElementsRank(
+    private static bool IsSpaceAfterANullableType(
         SyntaxToken left,
         SyntaxToken right)
         => left
@@ -215,16 +207,23 @@ internal static class WhitespaceNormalizer
                 SyntaxKind.QuestionToken)
             && left.Parent is NullableTypeSyntax
             && right
-                .IsKind(
-                    SyntaxKind.OpenBracketToken)
-            && right.Parent is ArrayRankSpecifierSyntax
-            && left
-                .TrailingTrivia
-                .All(
-                    static trivia =>
-                        trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia));
+                .Kind() switch
+            {
+                SyntaxKind.CloseParenToken
+                    or SyntaxKind.CommaToken => true,
+                SyntaxKind.OpenBracketToken =>
+                    right.Parent is ArrayRankSpecifierSyntax,
+                _ => false,
+            }
+            && IsSpacing(
+                left.TrailingTrivia);
+
+    // Some whitespace and nothing else: a comment or a line break is never touched.
+    private static bool IsSpacing(
+        SyntaxTriviaList trivia)
+        => trivia.Count > 0
+            && trivia
+                .All(static piece => piece.IsKind(SyntaxKind.WhitespaceTrivia));
 
     /// <summary>
     /// Puts back the spacing an inline block comment was written with. Roslyn spaces a
