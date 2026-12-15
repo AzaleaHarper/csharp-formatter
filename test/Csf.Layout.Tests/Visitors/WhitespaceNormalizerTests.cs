@@ -158,6 +158,24 @@ public sealed class WhitespaceNormalizerTests
                 NormalizeStatement(
                     statement));
 
+    // Roslyn writes `(int? )x`; one repo holds about 750 of these.
+    [Theory]
+    [InlineData("var a = (int?)o;")]
+    [InlineData("var a = (decimal?)(object)null;")]
+    [InlineData("var t = typeof(int?);")]
+    [InlineData("var d = default(int?);")]
+    [InlineData("(int?, string?) pair = default;")]
+    [InlineData("var p = ((int?, string?))o;")]
+    [InlineData("F(typeof(int?), default(long?));")]
+    [InlineData("Dictionary<int?, string?> map = null;")]
+    public void Keeps_A_Nullable_Type_Glued_To_What_Closes_It(
+        string statement)
+        => Assert
+            .Equal(
+                statement,
+                NormalizeStatement(
+                    statement));
+
     // Roslyn's NormalizeWhitespace glues each of these (`B()is null`, `var(a, b)`, ...).
     [Theory]
     [InlineData("var a = B() is null;")]
@@ -217,6 +235,21 @@ public sealed class WhitespaceNormalizerTests
                     .Replace(
                         "\r\n",
                         "\n"));
+
+    // The space after a nullable type stays where a word, an arrow or a conditional follows.
+    [Theory]
+    [InlineData("int? count = null;")]
+    [InlineData("(int? Left, string? Right) pair = default;")]
+    [InlineData("var r = x?[0];")]
+    [InlineData("var s = o switch { int? => 1, _ => 2 };")]
+    [InlineData("var c = o is int? ? 1 : 2;")]
+    public void Keeps_The_Space_After_A_Nullable_Type_Before_A_Word(
+        string statement)
+        => Assert
+            .Equal(
+                statement,
+                NormalizeStatement(
+                    statement));
 
     [Theory]
     [InlineData("var first = xs?[0];")]
