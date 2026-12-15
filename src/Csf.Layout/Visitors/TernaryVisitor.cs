@@ -38,11 +38,13 @@ internal static class TernaryVisitor
                             CommentVisitor
                                 .BuildLeading(
                                     ternary.QuestionToken),
-                            new DocText(
-                                "? "),
-                            ExpressionVisitor
-                                .Build(
-                                    ternary.WhenTrue),
+                            CommentVisitor
+                                .TokenThen(
+                                    "? ",
+                                    ternary.QuestionToken,
+                                    ExpressionVisitor
+                                        .Build(
+                                            ternary.WhenTrue)),
                             // The true branch's same-line comment ends its line, ahead
                             // of the `:` line. The false branch's is the caller's, as
                             // for any expression's last token.
@@ -56,11 +58,13 @@ internal static class TernaryVisitor
                             CommentVisitor
                                 .BuildLeading(
                                     ternary.ColonToken),
-                            new DocText(
-                                ": "),
-                            ExpressionVisitor
-                                .Build(
-                                    ternary.WhenFalse),
+                            CommentVisitor
+                                .TokenThen(
+                                    ": ",
+                                    ternary.ColonToken,
+                                    ExpressionVisitor
+                                        .Build(
+                                            ternary.WhenFalse)),
                         ])),
             ]);
 

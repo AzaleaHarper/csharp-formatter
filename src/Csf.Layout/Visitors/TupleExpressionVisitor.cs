@@ -35,6 +35,7 @@ internal static class TupleExpressionVisitor
         }
 
         return BuildChopped(
+            tuple.OpenParenToken,
             tuple
                 .Arguments
                 .Select(
@@ -52,19 +53,21 @@ internal static class TupleExpressionVisitor
                     tuple)
                 .Trim());
 
-    private static DocConcat BuildChopped(
+    private static Doc BuildChopped(
+        SyntaxToken openParen,
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments)
-        => new DocConcat(
-            [
-                new DocText(
-                    "("),
+        // A comment after the `(` hangs on its line (`( /* why */`), the items below as ever.
+        => CommentVisitor
+            .TokenThen(
+                "(",
+                openParen,
                 new DocIndent(
                     1,
                     BuildChoppedItems(
                         argumentDocs,
                         separatorComments)),
-            ]);
+                restOpensItsOwnLine: true);
 
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,

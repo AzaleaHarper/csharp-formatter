@@ -56,14 +56,22 @@ internal static class CollectionExpressionVisitor
 
         if (doc is DocEmpty)
         {
-            return new DocText(
-                "[]");
+            // `[/* why */]` keeps its comment; without one this is the `[]` it always was.
+            return CommentVisitor
+                .TokenThen(
+                    "[",
+                    collection.OpenBracketToken,
+                    new DocText(
+                        "]"));
         }
 
         return new DocConcat(
             [
                 new DocText(
                     "["),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -85,6 +93,9 @@ internal static class CollectionExpressionVisitor
             [
                 new DocText(
                     "["),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(
@@ -108,8 +119,13 @@ internal static class CollectionExpressionVisitor
     {
         if (collection.Elements.Count == 0)
         {
-            return new DocText(
-                "[]");
+            // `[/* why */]` keeps its comment; without one this is the `[]` it always was.
+            return CommentVisitor
+                .TokenThen(
+                    "[",
+                    collection.OpenBracketToken,
+                    new DocText(
+                        "]"));
         }
 
         return new DocConcat(
@@ -118,6 +134,9 @@ internal static class CollectionExpressionVisitor
                     LineMode.Hard),
                 new DocText(
                     "["),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(

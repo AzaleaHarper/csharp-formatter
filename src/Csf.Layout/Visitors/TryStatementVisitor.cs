@@ -163,6 +163,7 @@ internal static class TryStatementVisitor
                                         "when "),
                                     ConditionDoc
                                         .Build(
+                                            filter.OpenParenToken,
                                             filter.FilterExpression)
                                 ])));
     }

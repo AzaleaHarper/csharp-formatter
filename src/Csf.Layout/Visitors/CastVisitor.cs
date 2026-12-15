@@ -19,12 +19,26 @@ internal static class CastVisitor
         CastExpressionSyntax cast)
         => new DocConcat(
             [
-                new DocText(
-                    $"({TypeReferenceVisitor
-                        .Render(
-                            cast.Type)})"),
-                ExpressionVisitor
-                    .Build(
-                        cast.Expression),
+                // A comment after `(`, after the type or after `)` stays where it was written.
+                CommentVisitor
+                    .TokenThen(
+                        "(",
+                        cast.OpenParenToken,
+                        new DocText(
+                            TypeReferenceVisitor
+                                .Render(
+                                    cast.Type))),
+                CommentVisitor
+                    .TrailingCommentsBeforeCloser(
+                        cast
+                            .Type
+                            .GetLastToken()),
+                CommentVisitor
+                    .TokenThen(
+                        ")",
+                        cast.CloseParenToken,
+                        ExpressionVisitor
+                            .Build(
+                                cast.Expression)),
             ]);
 }
