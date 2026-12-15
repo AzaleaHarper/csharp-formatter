@@ -4,6 +4,7 @@ using Csf.Layout.Rewriters.Semantic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Csf.Workspace;
 
@@ -202,17 +203,26 @@ internal sealed class ReorderPlanner
     // alone (GeneratedCode), with no .editorconfig.
     private readonly Func<SyntaxTree, bool>? _isGenerated;
 
-    // The permutation of each family a call reaches that another compilation owns, by
-    // reorder target (PermutationReaching); null where nothing would move.
-    private readonly Dictionary<ISymbol, int[]?> _permutationsReached
-        = new(
-            SymbolEqualityComparer.Default);
+    // In a variant compilation (#308), per tree the code that only it compiles; null in a real
+    // one. The gate inspects every node of a variant too: a build with other symbols can bind
+    // code that every build compiles to another member, as a method group no call rewrites.
+    private readonly IReadOnlyDictionary<SyntaxTree, IReadOnlyList<TextSpan>>?
+        _onlyHere;
+
+    private readonly List<UnboundReference> _unboundReferences
+        = new();
 
     // Every using alias the compilation's trees declare, read on the first `typeof` that
     // could name one: `typeof(F)` under `using F = Filters;` names Filters.
     private HashSet<string>? _typeAliasNames;
 
     private HashSet<string>? _typeNamesReachingCandidates;
+
+    // The permutation of each family a call reaches that another compilation owns, by
+    // reorder target (PermutationReaching); null where nothing would move.
+    private readonly Dictionary<ISymbol, int[]?> _permutationsReached
+        = new(
+            SymbolEqualityComparer.Default);
 
     // Family keys of every method reached at an UNREWRITABLE reference position
     // during the safety gate walk — a method group, `nameof`, dynamic dispatch,
@@ -227,13 +237,18 @@ internal sealed class ReorderPlanner
 
     public ReorderPlanner(
         CSharpCompilation compilation,
-        Func<SyntaxTree, bool>? isGenerated = null)
+        Func<SyntaxTree, bool>? isGenerated = null,
+        IReadOnlyDictionary<SyntaxTree, IReadOnlyList<TextSpan>>? onlyHere
+            = null)
     {
         _compilation
             = compilation;
 
         _isGenerated
             = isGenerated;
+
+        _onlyHere
+            = onlyHere;
     }
 
     /// <summary>True when this compilation declared at least one reorder candidate.</summary>
@@ -317,6 +332,14 @@ internal sealed class ReorderPlanner
             return _typeNamesReachingCandidates = names;
         }
     }
+
+    /// <summary>
+    /// The references in code only this variant compiles that bind to nothing even here: by
+    /// her ruling (#308) a name there never blocks, so each is reported if a family it could
+    /// reach is reordered.
+    /// </summary>
+    public IReadOnlyList<UnboundReference> UnboundReferences
+        => _unboundReferences;
 
     /// <summary>
     /// Runs both phases for one compilation — Phase 1 candidate collection, then the
@@ -1676,6 +1699,8 @@ internal sealed class ReorderPlanner
                 UnrewritableReferenceFamilyKeys: _unrewritableReferenceFamilyKeys);
         }
 
+        BlockFamiliesRootedInOwnCode();
+
         BlockHalfIncludedFamilies();
 
         foreach (SyntaxTree tree in _compilation
@@ -2544,14 +2569,13 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        foreach (var familyKey in _candidateNames
+        BlockByName(
+            typeOf,
+            UnboundReferenceKind.ReflectedType,
+            typeName,
+            _candidateNames
                 .FamilyKeysForDeclaringTypeName(
-                    typeName))
-        {
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    familyKey);
-        }
+                    typeName));
     }
 
     // True when a type argument spells a type that declares or inherits a candidate, or an
@@ -2695,14 +2719,13 @@ internal sealed class ReorderPlanner
                 continue;
             }
 
-            foreach (var familyKey in _candidateNames
+            BlockByName(
+                typeArgument,
+                UnboundReferenceKind.ReflectedType,
+                typeName,
+                _candidateNames
                     .FamilyKeysForDeclaringTypeName(
-                        typeName))
-            {
-                _unrewritableReferenceFamilyKeys
-                    .Add(
-                        familyKey);
-            }
+                        typeName));
         }
     }
 
@@ -2990,34 +3013,26 @@ internal sealed class ReorderPlanner
         {
             // A nameless shape (target-typed new). Block EVERY constructor
             // family — the reference could construct any of them.
-            foreach (var familyKey in _candidateNames
-                    .AllConstructorFamilyKeys)
-            {
-                _unrewritableReferenceFamilyKeys
-                    .Add(
-                        familyKey);
-            }
+            BlockByName(
+                reference,
+                UnboundReferenceKind.TargetTypedNew,
+                "new",
+                _candidateNames.AllConstructorFamilyKeys);
 
             return;
         }
 
-        foreach (var familyKey in _candidateNames
+        BlockByName(
+            reference,
+            UnboundReferenceKind.Call,
+            simpleName,
+            _candidateNames
                 .FamilyKeysForMethodName(
-                    simpleName))
-        {
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    familyKey);
-        }
-
-        foreach (var familyKey in _candidateNames
-                .FamilyKeysForConstructedTypeName(
-                    simpleName))
-        {
-            _unrewritableReferenceFamilyKeys
-                .Add(
-                    familyKey);
-        }
+                    simpleName)
+                .Concat(
+                    _candidateNames
+                        .FamilyKeysForConstructedTypeName(
+                            simpleName)));
     }
 
     // The trailing simple name of an invocation's callee — `Foo` / `Foo<T>` from `Foo(…)`,
@@ -3042,6 +3057,52 @@ internal sealed class ReorderPlanner
                     .ValueText,
             _ => null,
         };
+
+    // A reference that binds to nothing blocks every family its name could reach (#307), in
+    // live code. In code only this variant compiles it never blocks (#308): it is recorded,
+    // and reported if one of those families is reordered. Elsewhere in a variant it is the
+    // real compilations' to judge: a build that does not bind code every build compiles does
+    // not build.
+    private void BlockByName(
+        SyntaxNode reference,
+        UnboundReferenceKind kind,
+        string name,
+        IEnumerable<string> familyKeys)
+    {
+        if (_onlyHere is null)
+        {
+            _unrewritableReferenceFamilyKeys
+                .UnionWith(
+                    familyKeys);
+
+            return;
+        }
+
+        if (!IsOnlyHere(
+            reference))
+        {
+            return;
+        }
+
+        _unboundReferences
+            .Add(
+                new UnboundReference(
+                    reference.SyntaxTree,
+                    reference.SpanStart,
+                    kind,
+                    name,
+                    familyKeys.ToList()));
+    }
+
+    private bool IsOnlyHere(
+        SyntaxNode node)
+        => _onlyHere is not null
+            && _onlyHere
+                .TryGetValue(
+                    node.SyntaxTree,
+                    out var spans)
+            && spans
+                .Any(span => span.Contains(node.Span));
 
     // --- Phase 2: positional-accessor veto (#285) ---------------------------------------
     // A cleanly-resolved candidate call site — invocation, object creation, or element
@@ -3827,6 +3888,50 @@ internal sealed class ReorderPlanner
                     .Parameters is not null,
             _ => true,
         };
+
+    // A family whose root only this variant compiles is not reordered yet (#308): its callers
+    // may sit in another project's inactive code, which no variant of this project binds. Its
+    // members are held back in every compilation, where each may root a family of its own.
+    private void BlockFamiliesRootedInOwnCode()
+    {
+        if (_onlyHere is null)
+        {
+            return;
+        }
+
+        foreach (var (member, familyRoot) in _familyRootOf)
+        {
+            if (!IsDeclaredOnlyHere(
+                familyRoot))
+            {
+                continue;
+            }
+
+            _blocked
+                .Add(
+                    familyRoot);
+
+            _unrewritableReferenceFamilyKeys
+                .Add(
+                    FamilyKey
+                        .Of(
+                            member));
+        }
+    }
+
+    private bool IsDeclaredOnlyHere(
+        ISymbol symbol)
+        => symbol
+            .DeclaringSyntaxReferences
+            .Any(
+                reference =>
+                    _onlyHere is not null
+                    && _onlyHere
+                        .TryGetValue(
+                            reference.SyntaxTree,
+                            out var spans)
+                    && spans
+                        .Any(span => span.Contains(reference.Span)));
 
     // The forward (member -> family key) and reverse (family key -> one
     // representative member) maps for surviving candidates, computed in one pass
