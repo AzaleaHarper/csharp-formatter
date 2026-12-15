@@ -34,8 +34,13 @@ public sealed class ReflectedTypeArgumentReorderTests
         """;
 
     [Fact]
-    public void A_Call_With_A_Type_Argument_In_An_Inactive_Branch_Keeps_Its_Order()
+    public void A_Call_With_A_Type_Argument_In_An_Inactive_Branch_That_Binds_To_Nothing_Is_Reported()
     {
+        // Inactive code never blocks by name (#308): the reorder is made and the call that may
+        // reflect over Gate is reported.
+        List<InactiveCodeWarning> warnings
+            = new();
+
         var output
             = Reordered(
                 Gate,
@@ -49,12 +54,21 @@ public sealed class ReflectedTypeArgumentReorderTests
                 #endif
                     }
                 }
-                """);
+                """,
+                warnings);
 
         Assert
             .Contains(
-                "InvokeAsync(object context, string configuration)",
+                "InvokeAsync(string configuration, object context)",
                 output[0]);
+
+        Assert
+            .Contains(
+                "hands 'Gate'",
+                Assert
+                    .Single(
+                        warnings)
+                    .Message);
     }
 
     [Fact]
@@ -118,6 +132,31 @@ public sealed class ReflectedTypeArgumentReorderTests
         Assert
             .Contains(
                 "InvokeAsync(string configuration, object context)",
+                output[0]);
+    }
+
+    [Fact]
+    public void A_Marked_Generic_Called_In_An_Inactive_Branch_Keeps_The_Order_Of_The_Type_It_Reflects_Over()
+    {
+        var output
+            = Reordered(
+                Gate,
+                Marked("PublicMethods") + """
+
+                    class Startup
+                    {
+                        void Build()
+                        {
+                    #if EXTRAS
+                            Pipeline.Use<Gate>();
+                    #endif
+                        }
+                    }
+                    """);
+
+        Assert
+            .Contains(
+                "InvokeAsync(object context, string configuration)",
                 output[0]);
     }
 
@@ -393,6 +432,12 @@ public sealed class ReflectedTypeArgumentReorderTests
     private static string[] Reordered(
         string first,
         string second)
+        => Reordered(first, second, null);
+
+    private static string[] Reordered(
+        string first,
+        string second,
+        ICollection<InactiveCodeWarning>? warnings)
         => WholeSetParameterReorder
             .Run(
                 [
@@ -402,7 +447,8 @@ public sealed class ReflectedTypeArgumentReorderTests
                     new WholeSetParameterReorder.FileText(
                         "second.cs",
                         second),
-                ])
+                ],
+                warnings)
             .Select(file => file.Source)
             .ToArray();
 

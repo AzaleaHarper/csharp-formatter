@@ -13,9 +13,17 @@ namespace Csf.Workspace;
 /// </summary>
 internal static class WholeSetReorderPlanBuilder
 {
+    /// <summary>
+    /// The plan for <paramref name="compilations"/>. The variants of
+    /// <paramref name="inactiveCode"/> take part as compilations of their own, each judging only
+    /// the code it alone compiles (#308); the references csf cannot rewrite there, and in the
+    /// code no variant compiles, go to <paramref name="unboundReferences"/>.
+    /// </summary>
     public static WholeSetReorderPlan Build(
         IReadOnlyList<ProjectCompilation> compilations,
-        IReadOnlyList<ProjectLoadOutcome> loadOutcomes)
+        IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
+        InactiveCode? inactiveCode = null,
+        ICollection<UnboundReference>? unboundReferences = null)
     {
         // The planner walks each compilation's syntax trees TWICE — Phase 1 collects
         // candidates (binds declarations only), Phase 2's safety gate binds every
@@ -96,6 +104,15 @@ internal static class WholeSetReorderPlanBuilder
             = planners
                 .Any(planner => planner.HasCandidates);
 
+        // A variant can only add the members of families real code roots (#308), so with no
+        // candidate anywhere its candidates are never asked for.
+        var variantPlanners
+            = VariantPlanners(
+                inactiveCode?.Variants ?? [],
+                isGenerated,
+                anyCandidate,
+                collectOptions);
+
         // The names by which any candidate can be referenced anywhere in the set — built
         // once, then read concurrently by every compilation's gate to skip binding
         // references that cannot name a candidate. Workspace-wide because a compilation's
@@ -107,7 +124,9 @@ internal static class WholeSetReorderPlanBuilder
         // #300: force every candidate's signature types to materialize HERE, single-
         // threaded, before the gate's parallel walks bind call sites against them from
         // many threads at once — see ReorderPlanner.PrewarmCandidateSignatures.
-        foreach (var planner in planners)
+        foreach (var planner in planners
+                .Concat(
+                    variantPlanners))
         {
             planner
                 .PrewarmCandidateSignatures();
@@ -115,6 +134,9 @@ internal static class WholeSetReorderPlanBuilder
 
         var perCompilationPlans
             = new ReorderPlan[compilations.Count];
+
+        var variantPlans
+            = new ReorderPlan[variantPlanners.Length];
 
         var gateTimestamp
             = WorkspacePhaseTimers.Now();
@@ -131,16 +153,49 @@ internal static class WholeSetReorderPlanBuilder
                                 candidateNames,
                                 anyCandidate));
 
+        Parallel
+            .For(
+                0,
+                variantPlanners.Length,
+                gateOptions,
+                index =>
+                    variantPlans[index]
+                        = variantPlanners[index]
+                            .CompletePlan(
+                                candidateNames,
+                                anyCandidate));
+
         WorkspacePhaseTimers
             .Add(
                 WorkspacePhase.ReorderGate,
                 gateTimestamp);
 
+        AddUnboundReferences(
+            unboundReferences,
+            variantPlanners);
+
+        IReadOnlyList<ReorderPlan> everyPlan =
+        [
+            ..perCompilationPlans,
+            ..variantPlans
+        ];
+
+        AddUnreachedReferences(
+            unboundReferences,
+            inactiveCode?.Unreached ?? [],
+            everyPlan,
+            compilations
+                .SelectMany(
+                    projectCompilation =>
+                        projectCompilation
+                            .Compilation
+                            .SyntaxTrees));
+
         var wholeSetReorderPlan
             = WithoutFamiliesUncompiledCodeCouldCall(
-                perCompilationPlans,
+                everyPlan,
                 BuildFromPerCompilationPlans(
-                    perCompilationPlans),
+                    everyPlan),
                 compilations
                     .SelectMany(
                         projectCompilation =>
@@ -206,18 +261,6 @@ internal static class WholeSetReorderPlanBuilder
                 reorderSafeProjectPaths);
     }
 
-    private static ParallelOptions PhaseOptions(
-        bool sequential)
-        => new()
-        {
-            MaxDegreeOfParallelism
-                = sequential
-                    ? 1
-                    : -1,
-        };
-
-    // Phase 1 for one compilation: build its planner and collect candidates, leaving the
-    // safety gate for CompletePlan once the whole-set candidate count is known.
     private static ReorderPlanner CollectCandidatesFor(
         ProjectCompilation projectCompilation,
         Func<SyntaxTree, bool> isGenerated)
@@ -360,17 +403,68 @@ internal static class WholeSetReorderPlanBuilder
     /// compilation gating applies, every surviving family becomes part of the plan.
     /// </summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
-        CSharpCompilation compilation)
+        CSharpCompilation compilation,
+        InactiveCode? inactiveCode = null,
+        ICollection<UnboundReference>? unboundReferences = null)
     {
+        var isGenerated
+            = GeneratedTrees
+                .Test(
+                    compilation.SyntaxTrees);
+
+        ReorderPlanner planner
+            = new(
+                compilation,
+                isGenerated);
+
+        planner
+            .CollectCandidates();
+
+        ReorderCandidateNames candidateNames
+            = new();
+
+        planner
+            .ContributeCandidateNamesTo(
+                candidateNames);
+
+        var variantPlanners
+            = VariantPlanners(
+                inactiveCode?.Variants ?? [],
+                isGenerated,
+                planner.HasCandidates,
+                PhaseOptions(
+                    sequential: true));
+
+        foreach (var variantPlanner in variantPlanners)
+        {
+            variantPlanner
+                .PrewarmCandidateSignatures();
+        }
+
         ReorderPlan[] perCompilationPlans =
         [
-            new ReorderPlanner(
-                compilation,
-                GeneratedTrees
-                    .Test(
-                        compilation.SyntaxTrees))
-                .BuildPlan()
+            planner
+                .CompletePlan(
+                    candidateNames,
+                    planner.HasCandidates),
+            ..variantPlanners
+                .Select(
+                    variantPlanner =>
+                        variantPlanner
+                            .CompletePlan(
+                                candidateNames,
+                                planner.HasCandidates))
         ];
+
+        AddUnboundReferences(
+            unboundReferences,
+            variantPlanners);
+
+        AddUnreachedReferences(
+            unboundReferences,
+            inactiveCode?.Unreached ?? [],
+            perCompilationPlans,
+            compilation.SyntaxTrees);
 
         return WithoutFamiliesUncompiledCodeCouldCall(
             perCompilationPlans,
@@ -379,10 +473,126 @@ internal static class WholeSetReorderPlanBuilder
             compilation.SyntaxTrees);
     }
 
-    // Drops every family that code compiled nowhere could call (UncompiledCode): an inactive
-    // #if branch, or a file that does not parse. The rewriter cannot fix a call there, so
-    // reordering the family would leave that call in the old order. A family whose
-    // representative no plan names counts as called.
+    // Phase 1 for one compilation: build its planner and collect candidates, leaving the
+    // safety gate for CompletePlan once the whole-set candidate count is known.
+    // One planner per variant, its candidates collected when any real compilation has one.
+    private static ReorderPlanner[] VariantPlanners(
+        IReadOnlyList<InactiveCodeVariant> variants,
+        Func<SyntaxTree, bool> isGenerated,
+        bool anyCandidate,
+        ParallelOptions collectOptions)
+    {
+        var variantPlanners
+            = variants
+                .Select(
+                    variant =>
+                        new ReorderPlanner(
+                            variant.Compilation,
+                            isGenerated,
+                            variant.OnlyHere))
+                .ToArray();
+
+        if (anyCandidate)
+        {
+            Parallel
+                .ForEach(
+                    variantPlanners,
+                    collectOptions,
+                    planner => planner.CollectCandidates());
+        }
+
+        return variantPlanners;
+    }
+
+    private static ParallelOptions PhaseOptions(
+        bool sequential)
+        => new()
+        {
+            MaxDegreeOfParallelism
+                = sequential
+                    ? 1
+                    : -1,
+        };
+
+    private static void AddUnboundReferences(
+        ICollection<UnboundReference>? unboundReferences,
+        IEnumerable<ReorderPlanner> variantPlanners)
+    {
+        if (unboundReferences is null)
+        {
+            return;
+        }
+
+        foreach (var unboundReference in variantPlanners
+                .SelectMany(planner => planner.UnboundReferences))
+        {
+            unboundReferences
+                .Add(
+                    unboundReference);
+        }
+    }
+
+    // Per branch no variant compiles, each family its code could call (UncompiledReferences):
+    // csf cannot rewrite a call there, so the run reports the branch if it reorders the family.
+    private static void AddUnreachedReferences(
+        ICollection<UnboundReference>? unboundReferences,
+        IReadOnlyList<UnreachedCode> unreached,
+        IReadOnlyList<ReorderPlan> plans,
+        IEnumerable<SyntaxTree> trees)
+    {
+        if (unboundReferences is null
+            || unreached.Count == 0)
+        {
+            return;
+        }
+
+        var members
+            = plans
+                .SelectMany(plan => plan.MemberByFamilyKey)
+                .DistinctBy(entry => entry.Key)
+                .ToList();
+
+        var aliasTargets
+            = UncompiledCode
+                .AliasTargets(
+                    trees.ToList());
+
+        foreach (var code in unreached)
+        {
+            var references
+                = UncompiledCode
+                    .InSpan(
+                        code.Tree,
+                        code.Span,
+                        aliasTargets);
+
+            foreach (var (familyKey, member) in members)
+            {
+                if (references.CouldReach(member))
+                {
+                    unboundReferences
+                        .Add(
+                            new UnboundReference(
+                                code.Tree,
+                                code
+                                    .Span
+                                    .Start,
+                                UnboundReferenceKind.CompiledNowhere,
+                                member
+                                    .ToDisplayString(
+                                        SymbolDisplayFormat.CSharpShortErrorMessageFormat),
+                                [
+                                    familyKey
+                                ]));
+                }
+            }
+        }
+    }
+
+    // Drops every family that a file no compilation parses could call (UncompiledCode): the
+    // rewriter cannot fix a call there, so reordering the family would leave that call in the
+    // old order. A family whose representative no plan names counts as called. Inactive #if
+    // code is the variants' to bind (#308) and never drops a family.
     private static WholeSetReorderPlan WithoutFamiliesUncompiledCodeCouldCall(
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         WholeSetReorderPlan plan,

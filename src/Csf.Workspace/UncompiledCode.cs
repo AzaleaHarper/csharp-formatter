@@ -6,181 +6,20 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csf.Workspace;
 
 /// <summary>
-/// The source text of the reorder's file set that no compilation compiles, read for the
-/// names in it. The reorder binds and rewrites calls in compiled code only, so a call in code
-/// compiled nowhere keeps its old argument order and binds to the reordered parameters once
-/// that code is compiled. Two kinds: a branch of an <c>#if</c> that is inactive in every
-/// compilation of its file (<c>#if FOO</c> where no project or target framework defines FOO),
-/// and every line of a file no compilation parses without an error (the rewriter never
-/// touches such a file). Neither can be bound, so a name in it blocks by name, as a call that
-/// binds to nothing does (#307): every family the name could reach. A type alias can be
-/// declared in compiled code and used in uncompiled code, so the aliases of every tree are
-/// read too: <c>new B(3, 4)</c> in an inactive branch constructs <c>Box</c> when a compiled
-/// <c>global using B = Box;</c> says so.
+/// The source text of the reorder's file set that no compilation compiles: every line of a
+/// file no compilation parses without an error, read for the names in it. The rewriter never
+/// touches such a file, so a call in it keeps its old argument order and binds to the
+/// reordered parameters once the file is fixed; it cannot be bound, so a name in it blocks by
+/// name, as a call that binds to nothing does (#307): every family the name could reach. A
+/// type alias can be declared in compiled code and used in the broken file, so the aliases of
+/// every tree are read too: <c>new B(3, 4)</c> constructs <c>Box</c> when a compiled
+/// <c>global using B = Box;</c> says so. The branches of an <c>#if</c> that no compilation of
+/// their file compiles are bound in a variant compilation instead (#308,
+/// <see cref="InactiveCodeVariants"/>); <see cref="InactiveEverywhere"/> finds them.
 /// </summary>
 internal static class UncompiledCode
 {
-    /// <summary>
-    /// What the code compiled nowhere among <paramref name="trees"/> could reference. The
-    /// trees of one file (one per compilation that contains it) share its path; a tree with
-    /// no path stands for a file of its own.
-    /// </summary>
-    public static UncompiledReferences In(
-        IEnumerable<SyntaxTree> trees)
-    {
-        UncompiledReferences references
-            = new();
-
-        var treeList
-            = trees
-                .ToList();
-
-        foreach (var fileTrees in treeList
-                .GroupBy(
-                    tree =>
-                        tree.FilePath.Length > 0
-                            ? tree
-                                .FilePath
-                            : (object)tree))
-        {
-            ReadFile(
-                fileTrees.ToList(),
-                references);
-        }
-
-        references
-            .NameAliasTargets(
-                AliasTargets(
-                    treeList));
-
-        return references;
-    }
-
-    private static void ReadFile(
-        List<SyntaxTree> fileTrees,
-        UncompiledReferences references)
-    {
-        var compiled
-            = fileTrees
-                .Where(
-                    tree =>
-                        !SyntaxTreeErrors
-                            .HasError(
-                                tree))
-                .ToList();
-
-        var text
-            = fileTrees[0]
-                .GetText();
-
-        if (compiled.Count == 0)
-        {
-            references
-                .Read(
-                    text.ToString());
-
-            return;
-        }
-
-        var uncompiled
-            = InactiveSpans(
-                compiled[0]);
-
-        foreach (var tree in compiled
-                .Skip(
-                    1))
-        {
-            if (uncompiled.Count == 0)
-            {
-                return;
-            }
-
-            uncompiled
-                = Intersect(
-                    uncompiled,
-                    InactiveSpans(
-                        tree));
-        }
-
-        foreach (var span in uncompiled)
-        {
-            references
-                .Read(
-                    text
-                        .ToString(
-                            span));
-        }
-    }
-
-    // The text of every inactive #if branch in the tree, in order.
-    private static List<TextSpan> InactiveSpans(
-        SyntaxTree tree)
-    {
-        var root
-            = tree
-                .GetRoot();
-
-        if (!root
-            .ContainsDirectives)
-        {
-            return [];
-        }
-
-        return root
-            .DescendantTrivia()
-            .Where(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
-            .Select(trivia => trivia.Span)
-            .ToList();
-    }
-
-    // The text inside a span of both lists; each list is in order and its spans do not
-    // overlap.
-    private static List<TextSpan> Intersect(
-        List<TextSpan> first,
-        List<TextSpan> second)
-    {
-        List<TextSpan> both
-            = new();
-
-        var firstIndex
-            = 0;
-
-        var secondIndex
-            = 0;
-
-        while (firstIndex < first.Count
-            && secondIndex < second.Count)
-        {
-            if (first[firstIndex]
-                    .Intersection(
-                        second[secondIndex]) is
-                {
-                    IsEmpty: false
-                } overlap)
-            {
-                both
-                    .Add(
-                        overlap);
-            }
-
-            if (first[firstIndex].End <= second[secondIndex].End)
-            {
-                firstIndex++;
-            }
-            else
-            {
-                secondIndex++;
-            }
-        }
-
-        return both;
-    }
-
-    // Every type alias the trees declare (`using B = Box;`, `global using B = Box;`), with the
-    // name of the type it stands for: what `new B(…)` or `[B(…)]` constructs. A static call
-    // through an alias (`B.Make(1, 2)`) spells the method's own name. Using directives sit in
-    // a compilation unit or a namespace only, so the walk enters nothing else.
-    private static Dictionary<string, HashSet<string>> AliasTargets(
+    public static Dictionary<string, HashSet<string>> AliasTargets(
         List<SyntaxTree> trees)
     {
         Dictionary<string, HashSet<string>> aliasTargets
@@ -245,6 +84,196 @@ internal static class UncompiledCode
                     .ValueText,
             _ => null,
         };
+
+    /// <summary>
+    /// What the code compiled nowhere among <paramref name="trees"/> could reference. The
+    /// trees of one file (one per compilation that contains it) share its path; a tree with
+    /// no path stands for a file of its own.
+    /// </summary>
+    public static UncompiledReferences In(
+        IEnumerable<SyntaxTree> trees)
+    {
+        UncompiledReferences references
+            = new();
+
+        var treeList
+            = trees
+                .ToList();
+
+        foreach (var fileTrees in treeList
+                .GroupBy(
+                    tree =>
+                        tree.FilePath.Length > 0
+                            ? tree
+                                .FilePath
+                            : (object)tree))
+        {
+            ReadFile(
+                fileTrees.ToList(),
+                references);
+        }
+
+        references
+            .NameAliasTargets(
+                AliasTargets(
+                    treeList));
+
+        return references;
+    }
+
+    private static void ReadFile(
+        List<SyntaxTree> fileTrees,
+        UncompiledReferences references)
+    {
+        if (fileTrees.Any(tree => !SyntaxTreeErrors.HasError(tree)))
+        {
+            return;
+        }
+
+        references
+            .Read(
+                fileTrees[0]
+                    .GetText()
+                    .ToString());
+    }
+
+    // Every type alias the trees declare (`using B = Box;`, `global using B = Box;`), with the
+    // name of the type it stands for: what `new B(…)` or `[B(…)]` constructs. A static call
+    // through an alias (`B.Make(1, 2)`) spells the method's own name. Using directives sit in
+    // a compilation unit or a namespace only, so the walk enters nothing else.
+    /// <summary>
+    /// What the code of <paramref name="span"/>, compiled nowhere, could reference, the
+    /// aliases of <paramref name="aliasTargets"/> followed.
+    /// </summary>
+    public static UncompiledReferences InSpan(
+        SyntaxTree tree,
+        TextSpan span,
+        Dictionary<string, HashSet<string>> aliasTargets)
+    {
+        UncompiledReferences references
+            = new();
+
+        references
+            .Read(
+                tree
+                    .GetText()
+                    .ToString(
+                        span));
+
+        references
+            .NameAliasTargets(
+                aliasTargets);
+
+        return references;
+    }
+
+    /// <summary>
+    /// The text of the <c>#if</c> branches that every tree of one file leaves off, in order:
+    /// code no compilation of the file compiles. Empty when no tree parses without an error.
+    /// </summary>
+    public static IReadOnlyList<TextSpan> InactiveEverywhere(
+        IReadOnlyList<SyntaxTree> fileTrees)
+    {
+        var compiled
+            = fileTrees
+                .Where(
+                    tree =>
+                        !SyntaxTreeErrors
+                            .HasError(
+                                tree))
+                .ToList();
+
+        if (compiled.Count == 0)
+        {
+            return [];
+        }
+
+        var inactive
+            = InactiveSpans(
+                compiled[0]);
+
+        foreach (var tree in compiled
+                .Skip(
+                    1))
+        {
+            if (inactive.Count == 0)
+            {
+                break;
+            }
+
+            inactive
+                = Intersect(
+                    inactive,
+                    InactiveSpans(
+                        tree));
+        }
+
+        return inactive;
+    }
+
+    // The text inside a span of both lists; each list is in order and its spans do not
+    // overlap.
+    private static List<TextSpan> Intersect(
+        List<TextSpan> first,
+        List<TextSpan> second)
+    {
+        List<TextSpan> both
+            = new();
+
+        var firstIndex
+            = 0;
+
+        var secondIndex
+            = 0;
+
+        while (firstIndex < first.Count
+            && secondIndex < second.Count)
+        {
+            if (first[firstIndex]
+                    .Intersection(
+                        second[secondIndex]) is
+                {
+                    IsEmpty: false
+                } overlap)
+            {
+                both
+                    .Add(
+                        overlap);
+            }
+
+            if (first[firstIndex].End <= second[secondIndex].End)
+            {
+                firstIndex++;
+            }
+            else
+            {
+                secondIndex++;
+            }
+        }
+
+        return both;
+    }
+
+    /// <summary>The text of every inactive <c>#if</c> branch of <paramref name="tree"/>, in order.</summary>
+    public static List<TextSpan> InactiveSpans(
+        SyntaxTree tree)
+    {
+        var root
+            = tree
+                .GetRoot();
+
+        if (!root
+            .ContainsDirectives)
+        {
+            return [];
+        }
+
+        return root
+            .DescendantTrivia()
+            .Where(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+            .Select(trivia => trivia.Span)
+            .ToList();
+    }
 }
 
 /// <summary>
