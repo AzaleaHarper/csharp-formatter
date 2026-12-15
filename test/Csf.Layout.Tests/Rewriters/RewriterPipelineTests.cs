@@ -180,8 +180,8 @@ public sealed class RewriterPipelineTests
         var rewriterPipeline
             = RewriterPipeline
                 .For(
-                    disabledRuleIds: disabledRuleIds,
-                    fileScopedNamespacesAllowed: true);
+                    fileScopedNamespacesAllowed: true,
+                    disabledRuleIds: disabledRuleIds);
 
         Assert
             .DoesNotContain(
@@ -207,8 +207,8 @@ public sealed class RewriterPipelineTests
         var rewriterPipeline
             = RewriterPipeline
                 .For(
-                    disabledRuleIds: disabledRuleIds,
-                    fileScopedNamespacesAllowed: true);
+                    fileScopedNamespacesAllowed: true,
+                    disabledRuleIds: disabledRuleIds);
 
         Assert
             .DoesNotContain(

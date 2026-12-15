@@ -28,7 +28,16 @@ namespace Csf.Layout.Rewriters;
 /// ordered within it. A C# 15 union's members are ordered like a struct's; its case
 /// types are a positional list and stay as written.
 /// </summary>
-public sealed class MemberReorderRewriter
+/// <remarks>
+/// <paramref name="keptMemberOrderTypes"/>: the types whose serialized member order the loaded
+/// workspace can observe (<c>Csf.Workspace.SerializedTypeOrder</c>), keyed by
+/// <see cref="MemberOrderKey"/> with the reason. Their serialized members keep the order
+/// written, as do those of a type that carries a serializer's attribute
+/// (<see cref="SerializedMemberOrder"/>); <see cref="KeptTypeNotes"/> lists the ones the sort
+/// would have moved.
+/// </remarks>
+public sealed class MemberReorderRewriter(
+    IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null)
     : CSharpSyntaxRewriter
 {
     /// <summary>
@@ -41,6 +50,88 @@ public sealed class MemberReorderRewriter
     internal static readonly SyntaxAnnotation ProvenToRunNoCode
         = new(
             "csf.member-order.runs-no-code");
+
+    /// <summary>
+    /// One line for each type in <paramref name="root"/> whose serialized members csf left in
+    /// the order written although its sort would have moved them, for the run's report:
+    /// <c>line: Name keeps its written member order because reason; ...</c>.
+    /// <paramref name="keptMemberOrderTypes"/> as the constructor takes it.
+    /// </summary>
+    public static IReadOnlyList<string> KeptTypeNotes(
+        SyntaxNode root,
+        IReadOnlyDictionary<string, string>? keptMemberOrderTypes)
+    {
+        ArgumentNullException
+            .ThrowIfNull(
+                root);
+
+        List<string> notes
+            = [];
+
+        foreach (var type in root
+                .DescendantNodes(
+                    node =>
+                        node is CompilationUnitSyntax
+                            or BaseNamespaceDeclarationSyntax
+                            or TypeDeclarationSyntax)
+                .OfType<TypeDeclarationSyntax>())
+        {
+            if (!SerializedMemberOrder
+                    .KeepsWrittenOrder(
+                        type,
+                        keptMemberOrderTypes,
+                        out var reason)
+                || SortedUnlessKept(
+                    type.Members,
+                    KeepsLayoutOf(
+                        type)) is not { } sorted
+                || !SerializedOrderDiffers(type.Members, sorted))
+            {
+                continue;
+            }
+
+            var line
+                = type
+                    .Identifier
+                    .GetLocation()
+                    .GetLineSpan()
+                    .StartLinePosition
+                    .Line
+                    + 1;
+
+            var count
+                = type
+                    .Members
+                    .Count(
+                        SerializedMemberOrder.IsSerializedMember);
+
+            notes
+                .Add(
+                    $"{line}: {type.Identifier.ValueText} keeps its written member order because {reason}; give its {count} serialized members an explicit order ([JsonPropertyOrder(n)], [JsonProperty(Order = n)], [DataMember(Order = n)], [XmlElement(Order = n)] ...) and csf sorts them too");
+        }
+
+        return notes;
+    }
+
+    private static bool KeepsLayoutOf(
+        TypeDeclarationSyntax type)
+        => type switch
+        {
+            StructDeclarationSyntax @struct => KeepsLayout(
+                @struct.AttributeLists,
+                isValueType: true),
+            RecordDeclarationSyntax record =>
+                KeepsLayout(
+                    record.AttributeLists,
+                    isValueType: record
+                        .ClassOrStructKeyword
+                        .IsKind(
+                            SyntaxKind.StructKeyword)),
+            ClassDeclarationSyntax @class => KeepsLayout(
+                @class.AttributeLists,
+                isValueType: false),
+            _ => false,
+        };
 
     // Whether a member's initializer may run code, from its syntax alone.
     internal static bool MayRunCodeBySyntax(
@@ -251,7 +342,9 @@ public sealed class MemberReorderRewriter
                     node.Members,
                     KeepsLayout(
                         node.AttributeLists,
-                        isValueType: false)));
+                        isValueType: false),
+                    KeepsSerializedOrder(
+                        node)));
     }
 
     // Sorts within the block only: a member's receiver is its block, so it never crosses one.
@@ -280,7 +373,9 @@ public sealed class MemberReorderRewriter
         return node
             .WithMembers(
                 ReorderMembers(
-                    node.Members));
+                    node.Members,
+                    keepsSerializedOrder: KeepsSerializedOrder(
+                        node)));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
@@ -300,7 +395,9 @@ public sealed class MemberReorderRewriter
                         isValueType: node
                             .ClassOrStructKeyword
                             .IsKind(
-                                SyntaxKind.StructKeyword))));
+                                SyntaxKind.StructKeyword)),
+                    KeepsSerializedOrder(
+                        node)));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
@@ -317,7 +414,9 @@ public sealed class MemberReorderRewriter
                     node.Members,
                     KeepsLayout(
                         node.AttributeLists,
-                        isValueType: true)));
+                        isValueType: true),
+                    KeepsSerializedOrder(
+                        node)));
     }
 
     // A struct's fields are laid out in the order written unless the type says otherwise; a
@@ -385,6 +484,16 @@ public sealed class MemberReorderRewriter
             _ => null,
         };
 
+    // Whether a serializer's view of the type is its declaration order: the loaded workspace
+    // said so, or the type's attributes do (SerializedMemberOrder).
+    private bool KeepsSerializedOrder(
+        TypeDeclarationSyntax node)
+        => SerializedMemberOrder
+            .KeepsWrittenOrder(
+                node,
+                keptMemberOrderTypes,
+                out _);
+
     public override SyntaxNode? VisitUnionDeclaration(
         UnionDeclarationSyntax node)
     {
@@ -402,16 +511,44 @@ public sealed class MemberReorderRewriter
 
     private static SyntaxList<MemberDeclarationSyntax> ReorderMembers(
         SyntaxList<MemberDeclarationSyntax> members,
-        bool keepsLayout = false)
+        bool keepsLayout = false,
+        bool keepsSerializedOrder = false)
     {
-        if (members.Count < 2)
+        if (SortedUnlessKept(
+                members,
+                keepsLayout) is not { } sorted)
         {
             return members;
         }
 
-        if (HasCrossReferencingInitializer(members))
+        // A serialized type's properties and fields are what a serializer writes, in the
+        // order written: a program's JSON or XML, and every test that compares it.
+        if (keepsSerializedOrder
+            && SerializedOrderDiffers(members, sorted))
         {
             return members;
+        }
+
+        return SyntaxFactory
+            .List(
+                sorted);
+    }
+
+    // `members` in csf's order, or null when a rule keeps the type as written: fewer than two
+    // members, an initializer that names a sibling, a directive on a member, a sequential
+    // layout the sort would change, or an initialization order it would change.
+    private static List<MemberDeclarationSyntax>? SortedUnlessKept(
+        SyntaxList<MemberDeclarationSyntax> members,
+        bool keepsLayout)
+    {
+        if (members.Count < 2)
+        {
+            return null;
+        }
+
+        if (HasCrossReferencingInitializer(members))
+        {
+            return null;
         }
 
         if (PreprocessorTrivia.AnyMemberCarriesDirective(members))
@@ -419,7 +556,7 @@ public sealed class MemberReorderRewriter
             // A `#region` / `#endregion` (or `#if`/`#endif`) pair lives in the
             // leading/trailing trivia of the members it brackets. Reordering would
             // separate the pair and orphan the directives; we leave the type alone.
-            return members;
+            return null;
         }
 
         // OrderBy is stable, so members tying on group/arity/name keep source order.
@@ -444,7 +581,7 @@ public sealed class MemberReorderRewriter
                         .Where(
                             IsInstanceStorage)))
         {
-            return members;
+            return null;
         }
 
         if (!KeepInitializationOrder(
@@ -456,12 +593,10 @@ public sealed class MemberReorderRewriter
                 members: members,
                 sorted: sorted))
         {
-            return members;
+            return null;
         }
 
-        return SyntaxFactory
-            .List(
-                sorted);
+        return sorted;
     }
 
     private static bool HasCrossReferencingInitializer(
@@ -818,4 +953,16 @@ public sealed class MemberReorderRewriter
         SyntaxTokenList modifiers)
         => modifiers
             .Any(token => token.IsKind(modifier));
+
+    // Whether the sort moves a member a serializer writes relative to another.
+    private static bool SerializedOrderDiffers(
+        SyntaxList<MemberDeclarationSyntax> members,
+        List<MemberDeclarationSyntax> sorted)
+        => !members
+            .Where(
+                SerializedMemberOrder.IsSerializedMember)
+            .SequenceEqual(
+                sorted
+                    .Where(
+                        SerializedMemberOrder.IsSerializedMember));
 }

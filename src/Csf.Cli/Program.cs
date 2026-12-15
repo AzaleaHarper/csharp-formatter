@@ -668,7 +668,8 @@ internal static class Program
                     prePassResult.WorkspaceFingerprint,
                     prePassResult.DeadCandidateFiles,
                     prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
-                    prePassResult.WorkspaceModel?.IsFullySound ?? false);
+                    prePassResult.WorkspaceModel?.IsFullySound ?? false,
+                    prePassResult.KeptMemberOrderTypes);
         }
 
         if (prePassStopwatch is not null)

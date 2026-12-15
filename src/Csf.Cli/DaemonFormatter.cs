@@ -172,6 +172,12 @@ public static class DaemonFormatter
                     .WorkspaceModel
                     ?.IsFullySound
                     ?? false,
+                keptMemberOrderTypes: csfOptions
+                    .ReorderMembers
+                    ? SerializedTypeOrder
+                        .For(
+                            workspaceSnapshot.WorkspaceModel)
+                    : null,
                 workspace: workspaceSnapshot.WorkspaceModel,
                 workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
 

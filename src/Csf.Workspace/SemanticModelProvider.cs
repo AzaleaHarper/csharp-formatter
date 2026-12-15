@@ -33,6 +33,15 @@ public static class SemanticModelProvider
         ActiveWorkspaceDeadCandidateFiles
             = new();
 
+    // The types whose serialized member order the active workspace can observe
+    // (SerializedTypeOrder), keyed by MemberOrderKey with the reason, or null when no workspace
+    // is loaded. Read by Csf.Cli.FormatRunner and handed to the per-file member reorder, which
+    // keeps those types' serialized members in the order written. Same AsyncLocal scoping as
+    // ActiveWorkspace — set + cleared together via SetActiveWorkspace.
+    private static readonly AsyncLocal<IReadOnlyDictionary<string, string>?>
+        ActiveWorkspaceKeptMemberOrderTypes
+            = new();
+
     // The fingerprint of the workspace's input file set, captured at the same moment
     // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
     // rewriter is enabled (see FormatCache L1 spec). Same AsyncLocal scoping as
@@ -137,6 +146,16 @@ public static class SemanticModelProvider
     public static bool CurrentWorkspaceIsFullySound
         => ActiveWorkspaceIsFullySound
             .Value;
+
+    /// <summary>
+    /// The types whose serialized member order the active workspace can observe, keyed by
+    /// <see cref="Csf.Layout.Rewriters.MemberOrderKey"/> with the reason (see
+    /// <see cref="SerializedTypeOrder"/>), or null when no workspace is loaded.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string>?
+        CurrentWorkspaceKeptMemberOrderTypes
+            => ActiveWorkspaceKeptMemberOrderTypes
+                .Value;
 
     /// <summary>
     /// The value of every string literal in every compilation of the currently-active workspace
@@ -553,7 +572,8 @@ public static class SemanticModelProvider
         string? workspaceFingerprint,
         IReadOnlySet<string>? deadCandidateFiles = null,
         bool hasGeneratedTrees = false,
-        bool isFullySound = false)
+        bool isFullySound = false,
+        IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null)
     {
         ActiveWorkspace
             .Value
@@ -574,5 +594,9 @@ public static class SemanticModelProvider
         ActiveWorkspaceDeadCandidateFiles
             .Value
             = deadCandidateFiles;
+
+        ActiveWorkspaceKeptMemberOrderTypes
+            .Value
+            = keptMemberOrderTypes;
     }
 }
