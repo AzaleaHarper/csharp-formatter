@@ -42,22 +42,28 @@ internal static class SwitchExpressionVisitor
     {
         if (@switch.Arms.Count == 0)
         {
-            return BuildEmptyArmsBlock();
+            return BuildEmptyArmsBlock(
+                @switch);
         }
 
         return BuildPopulatedArmsBlock(
             @switch);
     }
 
-    private static DocConcat BuildEmptyArmsBlock()
+    private static DocConcat BuildEmptyArmsBlock(
+        SwitchExpressionSyntax @switch)
         // `\n{\n}` — Allman empty body. Rare but legal (e.g. exhaustive switch
         // over an empty enum).
+        // A comment after the `{` stays on its line (`{ /* why */`), here and below.
         => new DocConcat(
             [
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
                     "{"),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        @switch.OpenBraceToken),
                 new DocLine(
                     LineMode.Hard),
                 new DocText(
@@ -72,6 +78,9 @@ internal static class SwitchExpressionVisitor
                     LineMode.Hard),
                 new DocText(
                     "{"),
+                CommentVisitor
+                    .SameLineTrailingComments(
+                        @switch.OpenBraceToken),
                 new DocIndent(
                     1,
                     new DocConcat(

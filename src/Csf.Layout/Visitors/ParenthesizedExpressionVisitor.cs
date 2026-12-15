@@ -15,11 +15,13 @@ internal static class ParenthesizedExpressionVisitor
         ParenthesizedExpressionSyntax parenthesized)
         => new DocConcat(
             [
-                new DocText(
-                    "("),
-                ExpressionVisitor
-                    .Build(
-                        parenthesized.Expression),
+                CommentVisitor
+                    .TokenThen(
+                        "(",
+                        parenthesized.OpenParenToken,
+                        ExpressionVisitor
+                            .Build(
+                                parenthesized.Expression)),
                 new DocText(
                     ")"),
             ]);

@@ -70,6 +70,7 @@ internal static class LoopStatementVisitor
                     "while "),
                 ConditionDoc
                     .Build(
+                        @do.OpenParenToken,
                         @do.Condition),
                 new DocText(
                     ";"),
@@ -456,6 +457,7 @@ internal static class LoopStatementVisitor
                     "while "),
                 ConditionDoc
                     .Build(
+                        @while.OpenParenToken,
                         @while.Condition),
                 BuildBracedBody(
                     @while.Statement),

@@ -89,12 +89,15 @@ internal static class InterpolatedStringVisitor
         InterpolationSyntax interpolation)
         => new(
             [
-                new DocText(
-                    new string(
-                        '{',
-                        braceCount)),
-                HoleExpression(
-                    interpolation),
+                // `{/* why */ value}` keeps its comment; a hole on one line cannot hold a `//`.
+                CommentVisitor
+                    .TokenThen(
+                        new string(
+                            '{',
+                            braceCount),
+                        interpolation.OpenBraceToken,
+                        HoleExpression(
+                            interpolation)),
                 Clause(
                     interpolation.AlignmentClause),
                 Clause(
