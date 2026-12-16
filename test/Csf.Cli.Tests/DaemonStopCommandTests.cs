@@ -140,9 +140,8 @@ public sealed class DaemonStopCommandTests
     public async Task Stop_Against_Stale_Socket_File_Returns_Zero()
     {
         // A leftover socket file with no listening process must not wedge --stop:
-        // the connect fails, the file never disappears, and after the (here tiny)
-        // socket-gone timeout the command reports "no daemon running" and exits 0.
-        // The short timeout keeps the test fast — a stale file never vanishes.
+        // the probe's connect is refused, so the command reports "no daemon running"
+        // and exits 0 without waiting on the socket-gone timeout.
         await File
             .WriteAllTextAsync(
                 _socketPath,

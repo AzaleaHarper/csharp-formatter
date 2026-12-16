@@ -211,7 +211,8 @@ public sealed class WorkspaceSessionFreshnessTests
             "namespace N;\npublic class C\n{\n}\n");
 
         AssertLoadedAgain(
-            "a file was added or removed");
+            "a file was added or removed",
+            "C.cs changed");
     }
 
     [Fact]
@@ -227,7 +228,8 @@ public sealed class WorkspaceSessionFreshnessTests
                         "B.cs"));
 
         AssertLoadedAgain(
-            "a file was added or removed");
+            "a file was added or removed",
+            "B.cs changed");
     }
 
     [Fact]
@@ -318,11 +320,15 @@ public sealed class WorkspaceSessionFreshnessTests
                 "[*.cs]\nindent_size = 2\n");
 
         AssertLoadedAgain(
-            "a file was added or removed");
+            "a file was added or removed",
+            ".editorconfig changed");
     }
 
+    // The per-use staleness check and the folder watcher both notice a new or deleted file;
+    // whichever runs first names the reason, so a test about such a file accepts either the
+    // check's wording or the watcher's ("<path> changed"). Both are true.
     private void AssertLoadedAgain(
-        string reason)
+        params string[] acceptableReasons)
     {
         var warmWorkspace
             = Use();
@@ -333,9 +339,17 @@ public sealed class WorkspaceSessionFreshnessTests
                 warmWorkspace.Use);
 
         Assert
-            .Contains(
-                reason,
+            .NotNull(
                 warmWorkspace.Reason);
+
+        Assert
+            .Contains(
+                acceptableReasons,
+                reason =>
+                    warmWorkspace
+                        .Reason
+                        .Contains(
+                            reason));
 
         Assert
             .Equal(
