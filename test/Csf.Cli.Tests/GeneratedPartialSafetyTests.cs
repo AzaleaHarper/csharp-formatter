@@ -390,7 +390,7 @@ public sealed class GeneratedPartialSafetyTests
         File
             .WriteAllText(
                 assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+                """{ "targets": { "net9.0": {} }, "libraries": { "App.Generators/1.0.0": { "type": "package", "path": "app.generators/1.0.0", "files": [ "analyzers/dotnet/cs/App.Generators.dll" ] } }, "packageFolders": {} }""");
 
         File
             .SetLastWriteTimeUtc(
