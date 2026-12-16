@@ -63,9 +63,8 @@ internal static class AssignmentVisitor
                     [
                         new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    assignment.Right)
-                                .Trim()),
+                                .SafeFlatText(
+                                    assignment.Right)),
                         CommentVisitor
                             .OwnedTrailingComment(
                                 assignment.Right),

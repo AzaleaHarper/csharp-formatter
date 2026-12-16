@@ -164,9 +164,8 @@ internal static class PropertyVisitor
 
         var initializerText
             = NormalizedText
-                .SafeNormalizedText(
-                    property.Initializer)
-                .Trim();
+                .SafeFlatText(
+                    property.Initializer);
 
         // A property initializer's `=` breaks onto its own continuation line, like a
         // field or local declaration's `=`:  `public int X { get; }` ⏎ `    = value;`.

@@ -41,8 +41,9 @@ internal static class SwitchStatementVisitor
         => new DocConcat(
             [
                 new DocText(
-                    $"switch ({HeaderExpressionText(
-                        @switch.Expression)}"),
+                    $"switch ({NormalizedText
+                        .SafeFlatText(
+                            @switch.Expression)}"),
                 CommentVisitor
                     .OwnedTrailingComment(
                         @switch.Expression),
@@ -51,13 +52,6 @@ internal static class SwitchStatementVisitor
                 BuildBody(
                     @switch.Sections),
             ]);
-
-    private static string HeaderExpressionText(
-        ExpressionSyntax expression)
-        => NormalizedText
-            .SafeNormalizedText(
-                expression)
-            .Trim();
 
     private static DocConcat BuildBody(
         SyntaxList<SwitchSectionSyntax> sections)
@@ -182,7 +176,7 @@ internal static class SwitchStatementVisitor
                         new DocConcat(
                             [
                                 new DocText(
-                                    $"case {NormalizedText.SafeNormalizedText(casePattern.Pattern).Trim()}"),
+                                    $"case {NormalizedText.SafeFlatText(casePattern.Pattern)}"),
                                 WhenClauseLayout
                                     .Build(
                                         new DocText(
@@ -201,9 +195,8 @@ internal static class SwitchStatementVisitor
         // SafeNormalizedText keeps a verbatim escaped-quote interpolated `case`
         // constant / `when` filter intact (issue #241).
         => NormalizedText
-            .SafeNormalizedText(
-                label)
-            .Trim();
+            .SafeFlatText(
+                label);
 
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
