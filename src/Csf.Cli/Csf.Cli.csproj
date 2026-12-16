@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>Csf.Cli</RootNamespace>
     <AssemblyName>csf</AssemblyName>
+    <Version>0.0.1</Version>
     <PublishAot>true</PublishAot>
     <!--
       Server GC: the format loop runs ProcessorCount rewriter pipelines in parallel,
@@ -43,4 +44,17 @@
     <ProjectReference Include="..\Csf.Layout\Csf.Layout.csproj" />
     <ProjectReference Include="..\Csf.Workspace\Csf.Workspace.csproj" />
   </ItemGroup>
+  <!-- The version option names the build: the short commit sha, -dirty when the tree had uncommitted changes,
+       goes into the informational version as 0.0.1+<commit>.
+       Without git, or outside a clone, the version stays 0.0.1. -->
+  <Target Name="CsfSourceRevision" BeforeTargets="GetAssemblyVersion" Condition="'$(SourceRevisionId)' == ''">
+    <Exec Command="git describe --always --dirty --abbrev=9 --exclude=*" ConsoleToMSBuild="true" ContinueOnError="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="CsfGitDescribe" />
+      <Output TaskParameter="ExitCode" PropertyName="CsfGitExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <SourceRevisionId Condition="'$(CsfGitExitCode)' == '0' and '$(CsfGitDescribe)' != ''">$(CsfGitDescribe)</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
+
 </Project>
