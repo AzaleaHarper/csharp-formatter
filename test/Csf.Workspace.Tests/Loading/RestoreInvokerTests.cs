@@ -52,6 +52,81 @@ public sealed class RestoreInvokerTests
                         standardOutput));
     }
 
+    // The run's cache answers IsAssetsStale from the first stat; a project the run has just
+    // restored has an assets file the cache does not know. IsAssetsStaleNow reads it afresh.
+    [Fact]
+    public void IsAssetsStaleNow_Reads_The_Assets_File_Afresh()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var projectPath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "App.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
+
+            using (RunScope.Begin())
+            {
+                Assert
+                    .True(
+                        RestoreInvoker
+                            .IsAssetsStale(
+                                projectPath));
+
+                var assetsPath
+                    = RestoreInvoker
+                        .AssetsPathFor(
+                            projectPath);
+
+                Directory
+                    .CreateDirectory(
+                        Path
+                            .GetDirectoryName(
+                                assetsPath)!);
+
+                File
+                    .WriteAllText(
+                        assetsPath,
+                        "{}");
+
+                File
+                    .SetLastWriteTimeUtc(
+                        assetsPath,
+                        File
+                            .GetLastWriteTimeUtc(
+                                projectPath)
+                            .AddMinutes(
+                                1));
+
+                Assert
+                    .True(
+                        RestoreInvoker
+                            .IsAssetsStale(
+                                projectPath));
+
+                Assert
+                    .False(
+                        RestoreInvoker
+                            .IsAssetsStaleNow(
+                                projectPath));
+            }
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Fact]
     public void IsAssetsStale_Is_False_When_Assets_Is_Newer_Than_The_Project()
     {
