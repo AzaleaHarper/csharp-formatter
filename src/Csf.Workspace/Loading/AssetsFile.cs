@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Csf.Workspace.Loading;
 
@@ -24,7 +25,7 @@ public sealed record FrameworkReferenceUse(
 /// <c>type: project</c> libraries are skipped: a referenced project's source is in the
 /// compilation directly, so it needs no metadata reference.
 /// </summary>
-public sealed record AssetsFile(
+public sealed partial record AssetsFile(
     string? AssemblyName,
     IReadOnlyList<FrameworkReferenceUse> FrameworkReferences,
     IReadOnlyList<AssetsReference> References)
@@ -40,6 +41,15 @@ public sealed record AssetsFile(
         = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private IReadOnlyList<string> PackageFolderRoots { get; init; }
+        = [];
+
+    /// <summary>
+    /// The analyzer assemblies of the project's packages, by name (the
+    /// <c>analyzers/dotnet/cs</c> files the assets file lists for each library): the
+    /// generators that run when the project builds, as far as its packages go (audit GEN,
+    /// 2026-12-13).
+    /// </summary>
+    public IReadOnlyList<string> AnalyzerAssemblyNames { get; init; }
         = [];
 
     public static AssetsFile Parse(
@@ -80,6 +90,9 @@ public sealed record AssetsFile(
             frameworkReferences,
             references)
         {
+            AnalyzerAssemblyNames
+                = AnalyzerAssemblyNamesOf(
+                    jsonElement),
             LibraryPathsById = libraryPaths,
             PackageFolderRoots = packageFolders,
         };
@@ -432,6 +445,64 @@ public sealed record AssetsFile(
         return projectName
             .GetString();
     }
+
+    // Every `analyzers/dotnet/cs/*.dll` (or `analyzers/dotnet/roslyn4.x/cs/*.dll`) file the
+    // `libraries` section lists, by file name, distinct.
+    private static List<string> AnalyzerAssemblyNamesOf(
+        JsonElement root)
+    {
+        SortedSet<string> names
+            = new(
+                StringComparer.OrdinalIgnoreCase);
+
+        if (!root
+                .TryGetProperty(
+                    "libraries",
+                    out var libraries)
+            || libraries.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        foreach (var library in libraries
+                .EnumerateObject())
+        {
+            if (!library
+                    .Value
+                    .TryGetProperty(
+                        "files",
+                        out var files)
+                || files.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var file in files
+                    .EnumerateArray())
+            {
+                if (file.ValueKind == JsonValueKind.String
+                    && AnalyzerDll()
+                        .Match(
+                            file.GetString() ?? "") is
+                    {
+                        Success: true
+                    } match)
+                {
+                    names
+                        .Add(
+                            match.Groups["name"].Value);
+                }
+            }
+        }
+
+        return names
+            .ToList();
+    }
+
+    [GeneratedRegex(
+        @"^analyzers/dotnet/(?:roslyn\d+(?:\.\d+)*/)?cs/(?<name>[^/]+)\.dll$",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex AnalyzerDll();
 
     /// <summary>
     /// The absolute on-disk folder of the restored package whose id (the part before

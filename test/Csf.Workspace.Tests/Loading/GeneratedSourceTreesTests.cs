@@ -24,6 +24,7 @@ public sealed class GeneratedSourceTreesTests
             WriteRestoredProject(
                 directoryInfo.FullName,
                 "App",
+                analyzerPackage: "App.Generators",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -138,6 +139,7 @@ public sealed class GeneratedSourceTreesTests
             WriteRestoredProject(
                 directoryInfo.FullName,
                 "App",
+                analyzerPackage: "App.Generators",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -376,6 +378,254 @@ public sealed class GeneratedSourceTreesTests
         }
     }
 
+    // An in-repo generator is a project the consumer references: its files stay.
+    [Fact]
+    public void Load_Keeps_A_Generated_Tree_From_A_Referenced_Project()
+    {
+        var rootDirectory
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var generatorDirectory
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                rootDirectory.FullName,
+                                "Gen"))
+                    .FullName;
+
+            var appDirectory
+                = Directory
+                    .CreateDirectory(
+                        Path
+                            .Combine(
+                                rootDirectory.FullName,
+                                "App"))
+                    .FullName;
+
+            WriteRestoredProject(
+                generatorDirectory,
+                "Gen",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            WriteRestoredProject(
+                appDirectory,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup><ProjectReference Include="../Gen/Gen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" /></ItemGroup>
+                </Project>
+                """);
+
+            WriteGeneratedSourceFile(
+                generatorAssembly: "Gen",
+                hintName: "FromGen.g.cs",
+                projectDirectory: appDirectory,
+                source: """namespace Generated; public static class FromGen { }""");
+
+            var sourcePath
+                = Path
+                    .Combine(
+                        appDirectory,
+                        "Program.cs");
+
+            File
+                .WriteAllText(
+                    sourcePath,
+                    """namespace App; class Program { static void M() { } }""");
+
+            var loadResult
+                = ProjectLoader
+                    .Load(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .NotNull(
+                    loadResult.Model);
+
+            Assert
+                .Contains(
+                    loadResult
+                        .Model
+                        .Compilations
+                        .Single(
+                            projectCompilation =>
+                                projectCompilation
+                                    .Project
+                                    .ProjectFilePath
+                                    .EndsWith(
+                                        "App.csproj",
+                                        StringComparison.Ordinal))
+                        .Compilation
+                        .SyntaxTrees,
+                    tree =>
+                        tree
+                            .FilePath
+                            .EndsWith(
+                                "FromGen.g.cs",
+                                StringComparison.Ordinal));
+        }
+        finally
+        {
+            rootDirectory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // The reference pack ships generators of its own (System.Text.Json's among them), which no
+    // package lists: their files stay for a project whose references come from that pack. The
+    // test host's own pack is the one every machine that builds csf has.
+    [Fact]
+    public void Load_Keeps_A_Generated_Tree_From_The_Reference_Packs_Own_Generator()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo.FullName,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+                </Project>
+                """,
+                targetFramework: "net11.0");
+
+            WriteGeneratedSourceFile(
+                generatorAssembly: "System.Text.Json.SourceGeneration",
+                hintName: "Context.g.cs",
+                projectDirectory: directoryInfo.FullName,
+                source: """namespace Generated; public static class Context { }""",
+                tfm: "net11.0");
+
+            var sourcePath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Program.cs");
+
+            File
+                .WriteAllText(
+                    sourcePath,
+                    """namespace App; class Program { static void M() { } }""");
+
+            var loadResult
+                = ProjectLoader
+                    .Load(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .NotNull(
+                    loadResult.Model);
+
+            Assert
+                .Contains(
+                    loadResult
+                        .Model
+                        .Compilations
+                        .Single()
+                        .Compilation
+                        .SyntaxTrees,
+                    tree =>
+                        tree
+                            .FilePath
+                            .EndsWith(
+                                "Context.g.cs",
+                                StringComparison.Ordinal));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    // A generator's folder under obj/ outlives the package that ran it. The project no longer
+    // references the generator, so its files are left out: before this a stale declaration
+    // bound a name the build no longer has (audit GEN, 2026-12-13).
+    [Fact]
+    public void Load_Leaves_Out_A_Generated_Tree_From_A_Generator_The_Project_No_Longer_References()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WriteRestoredProject(
+                directoryInfo.FullName,
+                "App",
+                projectXml: """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                </Project>
+                """);
+
+            WriteGeneratedSourceFile(
+                generatorAssembly: "Gone.Generators",
+                hintName: "Stale.g.cs",
+                projectDirectory: directoryInfo.FullName,
+                source: """namespace Generated; public static class Stale { }""");
+
+            var sourcePath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Program.cs");
+
+            File
+                .WriteAllText(
+                    sourcePath,
+                    """namespace App; class Program { static void M() { } }""");
+
+            var loadResult
+                = ProjectLoader
+                    .Load(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .NotNull(
+                    loadResult.Model);
+
+            Assert
+                .DoesNotContain(
+                    loadResult
+                        .Model
+                        .Compilations
+                        .Single()
+                        .Compilation
+                        .SyntaxTrees,
+                    tree =>
+                        tree
+                            .FilePath
+                            .EndsWith(
+                                "Stale.g.cs",
+                                StringComparison.Ordinal));
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     // A multi-TFM project (net8.0;net9.0) that emits a per-TFM generated file under
     // obj/Debug/<tfm>/generated/** must scope each generated tree to its own TFM's
     // compilation — net8.0's tree belongs only to the net8.0 compilation and vice versa
@@ -391,6 +641,7 @@ public sealed class GeneratedSourceTreesTests
             WriteRestoredProject(
                 directoryInfo.FullName,
                 "App",
+                analyzerPackage: "App.Generators",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -462,7 +713,9 @@ public sealed class GeneratedSourceTreesTests
     private static void WriteRestoredProject(
         string projectDirectory,
         string projectName,
-        string projectXml)
+        string projectXml,
+        string? analyzerPackage = null,
+        string targetFramework = "net9.0")
     {
         var projectPath
             = Path
@@ -489,10 +742,18 @@ public sealed class GeneratedSourceTreesTests
                     directoryInfo.FullName,
                     "project.assets.json");
 
+        // An analyzer package lists its generator assembly among its files, as a restored
+        // package's entry does: the loader keeps the generated files of that generator and
+        // leaves out those of a generator no package, project or reference pack provides.
+        var libraries
+            = analyzerPackage is null
+                ? "{}"
+                : $$"""{ "{{analyzerPackage}}/1.0.0": { "type": "package", "path": "{{analyzerPackage.ToLowerInvariant()}}/1.0.0", "files": [ "analyzers/dotnet/cs/{{analyzerPackage}}.dll" ] } }""";
+
         File
             .WriteAllText(
                 assetsPath,
-                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+                $$"""{ "targets": { "{{targetFramework}}": {} }, "libraries": {{libraries}}, "packageFolders": {} }""");
 
         File
             .SetLastWriteTimeUtc(
