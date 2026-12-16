@@ -359,6 +359,16 @@ public sealed class FormatRunner
                     syntaxTree,
                     useWorkspace);
 
+            // Single-file mode (no workspace) allows every feature; a workspace answers
+            // from the file's project's effective language version.
+            bool Allows(
+                LanguageFeature feature)
+                => !useWorkspace
+                    || SemanticModelProvider
+                        .Allows(
+                            feature,
+                            path);
+
             // Version-gated syntax upgrades must respect the file's project's
             // effective C# version, or the output fails to compile under the real
             // language version (file-scoped namespaces need C# 10 → CS8370; raw
@@ -368,53 +378,32 @@ public sealed class FormatRunner
             // both return true and csf keeps its default behaviour. Per-project →
             // computed once before the loop.
             var fileScopedNamespacesAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.FileScopedNamespaces,
-                            path);
+                = Allows(
+                    LanguageFeature.FileScopedNamespaces);
 
             var newlinesInInterpolationsAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.NewlinesInInterpolations,
-                            path);
+                = Allows(
+                    LanguageFeature.NewlinesInInterpolations);
 
             var notPatternAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.NotPattern,
-                            path);
+                = Allows(
+                    LanguageFeature.NotPattern);
 
             var rawStringLiteralsAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.RawStringLiterals,
-                            path);
+                = Allows(
+                    LanguageFeature.RawStringLiterals);
 
             var switchExpressionAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.SwitchExpression,
-                            path);
+                = Allows(
+                    LanguageFeature.SwitchExpression);
 
             var targetTypedDefaultAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.TargetTypedDefault,
-                            path);
+                = Allows(
+                    LanguageFeature.TargetTypedDefault);
 
             var targetTypedNewAllowed
-                = !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            LanguageFeature.TargetTypedNew,
-                            path);
+                = Allows(
+                    LanguageFeature.TargetTypedNew);
 
             // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
             // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
@@ -749,25 +738,17 @@ public sealed class FormatRunner
                     ConcatMergeLedger concatMergeLedger
                         = new();
 
-                    var (
-                        passFormatted,
-                        passRewrittenRoot,
-                        passWarnings)
-                        = FormatOnce(
-                            branchPass: branchPass,
-                            concatMergeLedger: concatMergeLedger,
-                            parseOptions: parseOptions,
-                            runTodoAuthor: runTodoAuthor && pass == 1,
-                            text: passText);
-
                     // A merged string must fit on its line (spec § 4.12): a merge that came out
                     // past the limit is excluded and the pass formatted again, so that
                     // concatenation stays and breaks before its `+`. Each round excludes at
                     // least one more of the input's finitely many chains, so this ends.
-                    while (concatMergeLedger
-                        .ExcludeMergesPastTheLimit(
-                            passFormatted,
-                            SpecConstants.MaxLineLength))
+                    string passFormatted;
+
+                    CompilationUnitSyntax passRewrittenRoot;
+
+                    IReadOnlyList<string> passWarnings;
+
+                    do
                     {
                         (
                             passFormatted,
@@ -780,6 +761,10 @@ public sealed class FormatRunner
                                 runTodoAuthor: runTodoAuthor && pass == 1,
                                 text: passText);
                     }
+                    while (concatMergeLedger
+                        .ExcludeMergesPastTheLimit(
+                            passFormatted,
+                            SpecConstants.MaxLineLength));
 
                     var tsRoundTrip
                         = PerfTimers.Now();

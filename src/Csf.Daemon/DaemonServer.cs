@@ -25,9 +25,6 @@ public delegate Task<int> DaemonRunHandler(
 public sealed class DaemonServer
     : IDisposable
 {
-    private const double IdleCheckFraction
-        = 10;
-
     /// <summary>
     /// The most a request line may be, in characters: 64 MiB, which is bytes for the ASCII
     /// JSON on the wire. A run request for 7,500 files is about 500 KB. A longer line is
@@ -470,13 +467,11 @@ public sealed class DaemonServer
     /// </summary>
     private static TimeSpan IdleCheckInterval(
         TimeSpan idleTimeout)
-        => TimeSpan
-            .FromMilliseconds(
-                Math
-                    .Clamp(
-                        idleTimeout.TotalMilliseconds / IdleCheckFraction,
-                        MinIdleCheck.TotalMilliseconds,
-                        MaxIdleCheck.TotalMilliseconds));
+        => IdlePeriods
+            .TenthClamped(
+                MaxIdleCheck,
+                MinIdleCheck,
+                idleTimeout);
 
     private async Task HandleConnectionAsync(
         Stream connection,
