@@ -160,6 +160,13 @@ public sealed class DaemonIdleTimeoutProcessTests
                 log,
                 StringComparison.Ordinal);
 
+        // Its last line says why it left: a log without one would mean it died.
+        Assert
+            .Contains(
+                "csf daemon: stopped; idle for 3s without a run",
+                log,
+                StringComparison.Ordinal);
+
         // Its socket file went with it, and no daemon of this runtime folder remains.
         Assert
             .False(

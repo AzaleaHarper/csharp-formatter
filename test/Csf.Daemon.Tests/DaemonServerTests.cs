@@ -427,6 +427,11 @@ public class DaemonServerTests
                 TimeSpan
                     .FromSeconds(
                         5));
+
+        Assert
+            .Equal(
+                DaemonStopReason.ShutdownRequested,
+                _server.StopReason);
     }
 
     [Fact]
