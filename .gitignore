@@ -39,7 +39,6 @@ TestResults/
 BenchmarkDotNet.Artifacts/
 
 # Tool caches (formatter's own)
-.csf-cache/
 
 # Misc
 *.log
