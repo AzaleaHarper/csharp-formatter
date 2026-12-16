@@ -367,7 +367,8 @@ public static class SemanticModelProvider
         => (WorkspaceCompilationsContaining(
             filePath)
             ?[0]
-            .SyntaxTreeFor(filePath)
+            .SyntaxTreeFor(
+                filePath)
             ?.Options as CSharpParseOptions)
             ?.LanguageVersion;
 

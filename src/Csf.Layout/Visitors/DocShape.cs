@@ -120,10 +120,22 @@ internal static class DocShape
                 doc: doc,
                 indent: 0);
 
+        // A chopped chain link's indent is text in the file's unit: a tab, or the unit's
+        // width in spaces, is one level.
+        var indentUnit
+            = SemanticContext.IndentUnit;
+
         return lastLineProbe
             .LineIndent is { } lineIndent
             ? lineIndent
-                + lastLineProbe.LeadingSpaces / ChainChop.ChainDotIndent
+                + lastLineProbe
+                    .LeadingTabs
+                + lastLineProbe
+                    .LeadingSpaces
+                    / (indentUnit == "\t"
+                        ? 4
+                        : indentUnit
+                            .Length)
             : null;
     }
 
@@ -135,6 +147,8 @@ internal static class DocShape
             = new();
 
         public int LeadingSpaces { get; private set; }
+
+        public int LeadingTabs { get; private set; }
 
         public int? LineIndent { get; private set; }
 
@@ -153,6 +167,9 @@ internal static class DocShape
                     LeadingSpaces
                         = 0;
 
+                    LeadingTabs
+                        = 0;
+
                     _atLineStart
                         = true;
 
@@ -160,16 +177,35 @@ internal static class DocShape
                 }
                 case DocText text when _atLineStart:
                 {
-                    // Spaces before the line's first visible character, across as many
-                    // text nodes as they span (an argument's prefix is its own node).
-                    var spaces
-                        = text.Value.Length - text.Value.TrimStart(' ').Length;
+                    // Spaces and tabs before the line's first visible character, across as
+                    // many text nodes as they span (an argument's prefix is its own node).
+                    var blank
+                        = text
+                            .Value
+                            .Length
+                            - text
+                                .Value
+                                .TrimStart(
+                                    ' ',
+                                    '\t')
+                                .Length;
+
+                    LeadingTabs
+                        += text
+                            .Value
+                            .Take(
+                                blank)
+                            .Count(character => character == '\t');
 
                     LeadingSpaces
-                        += spaces;
+                        += text
+                            .Value
+                            .Take(
+                                blank)
+                            .Count(character => character == ' ');
 
                     _atLineStart
-                        = spaces == text.Value.Length;
+                        = blank == text.Value.Length;
 
                     return;
                 }

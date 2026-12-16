@@ -18,6 +18,25 @@ public class InitializerVisitorTests
         = new();
 
     [Fact]
+    public void An_Entry_Keeps_Both_Its_Own_Comment_And_The_One_On_Its_Comma()
+    {
+        // Audit RF3 (2026-12-13): `A = 1 /* x */, // y` kept one of the two comments, and the
+        // round-trip check refused the file. Both follow the comma, the entry's own first.
+        var initializerExpressionSyntax
+            = ParseInitializer(
+                "new Widget { A = 1 /* x */, // y\n B = 2 }");
+
+        Assert
+            .Equal(
+                "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
+                _renderer
+                    .Render(
+                        InitializerVisitor
+                            .Build(
+                                initializerExpressionSyntax)));
+    }
+
+    [Fact]
     public void Collection_Initializer_Chops()
     {
         var initializerExpressionSyntax
@@ -115,6 +134,25 @@ public class InitializerVisitorTests
         Assert
             .Equal(
                 "\n{\n    X = 1\n}",
+                _renderer
+                    .Render(
+                        InitializerVisitor
+                            .Build(
+                                initializerExpressionSyntax)));
+    }
+
+    [Fact]
+    public void Two_Comments_On_One_Comma_Both_Render()
+    {
+        // The shape the first pass makes of `A = 1 /* x */, // y`; the second pass must keep
+        // both, or the fixed point is never reached and the file is refused.
+        var initializerExpressionSyntax
+            = ParseInitializer(
+                "new Widget { A = 1, /* x */ // y\n B = 2 }");
+
+        Assert
+            .Equal(
+                "\n{\n    A = 1, /* x */ // y\n    B = 2\n}",
                 _renderer
                     .Render(
                         InitializerVisitor
