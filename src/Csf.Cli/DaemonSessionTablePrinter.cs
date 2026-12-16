@@ -9,8 +9,10 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonSessionTablePrinter
 {
-    public const string Header
-        = """WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED""";
+    // Built with the row's own widths and gaps so a label always starts where its column
+    // does; a hand-spaced literal had IDLE and MARKED two columns left of their fields.
+    public static readonly string Header
+        = $"{"WORKSPACE", -38} {"LOADED", -28} {"FILES", -7}  {"LEASES", -7}   {"IDLE", -10}  MARKED";
 
     /// <summary>
     /// Writes one session row to <paramref name="textWriter"/>. Used directly by
