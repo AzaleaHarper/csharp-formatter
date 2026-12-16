@@ -131,6 +131,10 @@ internal static class ExpressionWrapping
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
                 memberAccess),
             SwitchExpressionSyntax => true,
+            IsPatternExpressionSyntax isPattern =>
+                PatternVisitor
+                    .HoldsALineComment(
+                        isPattern.Pattern),
             _ => false,
         };
 
