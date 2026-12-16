@@ -35,6 +35,11 @@ internal static class ArgumentListVisitor
             Open: "(",
             Close: ")");
 
+    internal static readonly (string Open, string Close) AngleBrackets
+        = (
+            Open: "<",
+            Close: ">");
+
     public static Doc Build(
         ArgumentListSyntax argumentList)
         => Build(argumentList, linePrefix: "");
@@ -582,6 +587,43 @@ internal static class ArgumentListVisitor
 
         return new DocConcat(
             docList);
+    }
+
+    /// <summary>
+    /// A list holding nothing but its items: chopped one item a line
+    /// (<see cref="BuildChopped"/>) when its group breaks, <paramref name="flatText"/> when
+    /// it does not. There is no comment to carry, nothing after the open bracket and no
+    /// line prefix, so the separator comments are one empty doc per item.
+    /// </summary>
+    internal static DocGroup ChoppedOrFlat(
+        List<Doc> itemDocs,
+        (string Open, string Close) brackets,
+        string flatText)
+        => new DocGroup(
+            new DocIfBreak(
+                WhenBroken: BuildChopped(
+                    argumentDocs: itemDocs,
+                    brackets: brackets,
+                    closeLeading: DocEmpty.Instance,
+                    linePrefix: "",
+                    openParenTrailing: DocEmpty.Instance,
+                    separatorComments: NoSeparatorComments(
+                        itemDocs.Count)),
+                WhenFlat: new DocText(
+                    flatText)));
+
+    private static Doc[] NoSeparatorComments(
+        int count)
+    {
+        var none
+            = new Doc[count];
+
+        Array
+            .Fill(
+                none,
+                DocEmpty.Instance);
+
+        return none;
     }
 
     /// <summary>

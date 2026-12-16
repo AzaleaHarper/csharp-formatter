@@ -33,10 +33,9 @@ internal static class FlatWhileItFits
             return wrapped();
         }
 
-        return SemanticContext.InFlatInterpolationHole
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    code)
+        return !CanRebuild
+            .FromParts(
+                code)
             ? flat
             : new DocFirstLineChoice(
                 Otherwise: wrapped(),

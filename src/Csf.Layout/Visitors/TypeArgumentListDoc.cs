@@ -48,24 +48,13 @@ internal static class TypeArgumentListDoc
                     TypeReferenceVisitor.Build)
                 .ToList();
 
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: ArgumentListVisitor
-                    .BuildChopped(
-                        argumentDocs: argumentDocs,
-                        brackets: (
-                            "<",
-                            ">"),
-                        closeLeading: DocEmpty.Instance,
-                        linePrefix: "",
-                        openParenTrailing: DocEmpty.Instance,
-                        separatorComments: argumentDocs
-                            .Select(_ => (Doc)DocEmpty.Instance)
-                            .ToList()),
-                WhenFlat: new DocText(
-                    NormalizedText
-                        .FlatText(
-                            typeArguments))));
+        return ArgumentListVisitor
+            .ChoppedOrFlat(
+                argumentDocs,
+                ArgumentListVisitor.AngleBrackets,
+                NormalizedText
+                    .FlatText(
+                        typeArguments));
     }
 
     /// <summary>
@@ -93,9 +82,8 @@ internal static class TypeArgumentListDoc
         => !typeArguments
             .Arguments
             .Any(argument => argument is OmittedTypeArgumentSyntax)
-            && !SemanticContext.InFlatInterpolationHole
-            && CommentVisitor
-                .HasNothingButWhitespaceInside(
+            && CanRebuild
+                .FromParts(
                     typeArguments);
 
     /// <summary>
