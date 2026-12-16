@@ -52,6 +52,14 @@ public sealed partial record AssetsFile(
     public IReadOnlyList<string> AnalyzerAssemblyNames { get; init; }
         = [];
 
+    /// <summary>
+    /// The errors the restore that wrote this file reported, each as <c>NU1101: message</c>
+    /// (the <c>logs</c> entries of level Error). NuGet writes the file even when the restore
+    /// fails, so a project looks restored while a package is missing from it (audit RST).
+    /// </summary>
+    public IReadOnlyList<string> RestoreErrors { get; init; }
+        = [];
+
     public static AssetsFile Parse(
         string assetsJsonPath)
     {
@@ -95,6 +103,9 @@ public sealed partial record AssetsFile(
                     jsonElement),
             LibraryPathsById = libraryPaths,
             PackageFolderRoots = packageFolders,
+            RestoreErrors
+                = RestoreErrorsOf(
+                    jsonElement),
         };
     }
 
@@ -503,6 +514,74 @@ public sealed partial record AssetsFile(
         @"^analyzers/dotnet/(?:roslyn\d+(?:\.\d+)*/)?cs/(?<name>[^/]+)\.dll$",
         RegexOptions.IgnoreCase)]
     private static partial Regex AnalyzerDll();
+
+    // Each `logs` entry of level Error as `CODE: message`; the file's own account of why its
+    // restore failed, read whoever ran that restore.
+    private static List<string> RestoreErrorsOf(
+        JsonElement root)
+    {
+        List<string> errors
+            = new();
+
+        if (!root
+                .TryGetProperty(
+                    "logs",
+                    out var logs)
+            || logs.ValueKind != JsonValueKind.Array)
+        {
+            return errors;
+        }
+
+        foreach (var log in logs
+                .EnumerateArray())
+        {
+            if (!log
+                    .TryGetProperty(
+                        "level",
+                        out var level)
+                || level.ValueKind != JsonValueKind.String
+                || level.GetString() != "Error")
+            {
+                continue;
+            }
+
+            var code
+                = StringOrNull(
+                    log,
+                    "code");
+
+            var message
+                = StringOrNull(
+                    log,
+                    "message");
+
+            errors
+                .Add(
+                    (
+                        code,
+                        message) switch
+                    {
+                        (null, null) => "an error without code or message",
+                        (null, _) => message,
+                        (_, null) => code,
+                        _ => $"{code}: {message}",
+                    });
+        }
+
+        return errors;
+    }
+
+    private static string? StringOrNull(
+        JsonElement element,
+        string propertyName)
+        => element
+            .TryGetProperty(
+                propertyName,
+                out var value)
+            && value.ValueKind == JsonValueKind.String
+            ? value
+                .GetString()
+            : null;
 
     /// <summary>
     /// The absolute on-disk folder of the restored package whose id (the part before

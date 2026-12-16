@@ -12,6 +12,10 @@ namespace Csf.Cli;
 /// </summary>
 public sealed class VerifyLog
 {
+    private static readonly UTF8Encoding Utf8WithoutByteOrderMark
+        = new(
+            encoderShouldEmitUTF8Identifier: false);
+
     private readonly string _logFilePath;
 
     /// <summary>
@@ -107,11 +111,14 @@ public sealed class VerifyLog
                             .Default
                             .VerifyMismatchEntry);
 
+            // No byte order mark: Encoding.UTF8 writes one at the start of a new file, and
+            // the first line of a log of JSON lines then begins with three bytes that no
+            // JSON reader, `jq` included, accepts.
             await File
                 .AppendAllTextAsync(
                     _logFilePath,
                     serialized + "\n",
-                    Encoding.UTF8,
+                    Utf8WithoutByteOrderMark,
                     cancellationToken);
         }
         catch (OperationCanceledException)
