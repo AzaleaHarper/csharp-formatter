@@ -122,8 +122,7 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             SemanticModelProvider
                 .SetActiveWorkspace(
                     WorkspaceWith(
-                        publishedCalleeSource),
-                    workspaceFingerprint: null);
+                        publishedCalleeSource));
 
             var semanticModel
                 = SemanticModelProvider
@@ -140,8 +139,7 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
+                    workspace: null);
         }
     }
 
