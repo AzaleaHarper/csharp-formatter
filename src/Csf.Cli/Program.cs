@@ -7,6 +7,9 @@ namespace Csf.Cli;
 
 internal static class Program
 {
+    internal const string BusyFallbackMessage
+        = "csf: the daemon is serving another run; formatting in this process";
+
     private static readonly ParameterReorderPrePass.PrePassResult
         EmptyPrePassResult
             = new(
@@ -473,6 +476,13 @@ internal static class Program
         {
             case DaemonRunOutcome.Busy:
             {
+                // The slowest path, taken exactly when the machine is already busy: say why
+                // this run takes the cold start, so that it is not read as csf being slow.
+                await Console
+                    .Error
+                    .WriteLineAsync(
+                        BusyFallbackMessage);
+
                 return await RunInProcessAsync(
                     commandLineOptions,
                     files);

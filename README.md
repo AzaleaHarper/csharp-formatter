@@ -122,7 +122,9 @@ with the response status and a one-line summary. Vim-style key bindings:
   the server writes the files, output and exit code that `csf --no-daemon`
   would; `DaemonParityTests` compares the two.
 - **One run at a time.** While the server serves a run, another `csf` runs in
-  its own process.
+  its own process, after one line on stderr saying so (`csf: the daemon is
+  serving another run; formatting in this process`): that run pays a cold
+  start, and the line says why.
 - **Version-guarded.** A server from another csf build is stopped and a new one
   started, so a rebuilt csf never talks to an old server.
 - **Lifetime.** The server runs until it is stopped or killed; it does not stop
