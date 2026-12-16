@@ -299,7 +299,8 @@ internal static class GitIgnoredFiles
         if (reason is not null)
         {
             warn
-                ?.Invoke($"csf: could not ask git which files it ignores in {root} ({reason}); every file found there is taken");
+                ?.Invoke(
+                    $"csf: could not ask git which files it ignores in {root} ({reason}); every file found there is taken");
 
             return null;
         }

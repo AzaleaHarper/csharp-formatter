@@ -212,19 +212,21 @@ internal static class InitializerVisitor
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         int index)
     {
+        // Both render, the entry's first: `A = 1 /* x */, // y` kept one of the two and the
+        // round-trip check refused the file (audit RF3, 2026-12-13).
         if (index < expressions.SeparatorCount)
         {
-            var doc
-                = CommentVisitor
-                    .BuildTrailing(
-                        expressions
-                            .GetSeparator(
-                                index));
-
-            if (doc is not DocEmpty)
-            {
-                return doc;
-            }
+            return new DocConcat(
+                [
+                    CommentVisitor
+                        .BuildTrailing(
+                            expressions[index]),
+                    CommentVisitor
+                        .BuildTrailing(
+                            expressions
+                                .GetSeparator(
+                                    index)),
+                ]);
         }
 
         return CommentVisitor

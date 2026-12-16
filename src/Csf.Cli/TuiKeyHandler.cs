@@ -41,6 +41,14 @@ internal sealed class TuiKeyHandler
         ConsoleKeyInfo keyInfo,
         CancellationToken cancellationToken)
     {
+        // Escape followed at once by a key reaches the console as one key with Alt (the
+        // terminal's ESC-prefix convention). In the main view Escape quits, so that is what
+        // the pair does; the key after it would have gone to a view that is closing.
+        if (IsEscapePrefixed(keyInfo))
+        {
+            return false;
+        }
+
         // KeyChar-first dispatch so vim-style keys + `?` work uniformly on
         // every terminal. .NET's PTY path delivers Oem-class punctuation
         // (notably `?`) as Key=None + KeyChar=0x3F — relying on
@@ -64,10 +72,8 @@ internal sealed class TuiKeyHandler
             }
             case 'a':
             {
-                await HandleAddAsync(
+                return await HandleAddAsync(
                     cancellationToken);
-
-                return true;
             }
             case 'd':
             {
@@ -139,7 +145,9 @@ internal sealed class TuiKeyHandler
         }
     }
 
-    private async Task HandleAddAsync(
+    // Returns false when the TUI is to quit: Escape followed at once by `q` in the dialog
+    // cancels the dialog and quits, as the two keys pressed apart would.
+    private async Task<bool> HandleAddAsync(
         CancellationToken cancellationToken)
     {
         _tuiState
@@ -152,6 +160,9 @@ internal sealed class TuiKeyHandler
 
         var confirmed
             = false;
+
+        ConsoleKeyInfo? keyAfterEscape
+            = null;
 
         while (!cancellationToken
             .IsCancellationRequested)
@@ -171,6 +182,27 @@ internal sealed class TuiKeyHandler
 
             if (consoleKeyInfo.Key == ConsoleKey.Escape)
             {
+                break;
+            }
+
+            // Escape and a key together: the dialog closes and the key goes to the main
+            // view, instead of the key being typed into the dialog.
+            if (IsEscapePrefixed(consoleKeyInfo))
+            {
+                keyAfterEscape
+                    = new ConsoleKeyInfo(
+                        consoleKeyInfo.KeyChar,
+                        consoleKeyInfo.Key,
+                        shift: consoleKeyInfo
+                            .Modifiers
+                            .HasFlag(
+                                ConsoleModifiers.Shift),
+                        alt: false,
+                        control: consoleKeyInfo
+                            .Modifiers
+                            .HasFlag(
+                                ConsoleModifiers.Control));
+
                 break;
             }
 
@@ -212,9 +244,16 @@ internal sealed class TuiKeyHandler
 
         _refreshDisplay();
 
+        if (keyAfterEscape is { } key)
+        {
+            return await HandleKeyAsync(
+                key,
+                cancellationToken);
+        }
+
         if (!confirmed)
         {
-            return;
+            return true;
         }
 
         var typedRoot
@@ -223,7 +262,7 @@ internal sealed class TuiKeyHandler
 
         if (string.IsNullOrWhiteSpace(typedRoot))
         {
-            return;
+            return true;
         }
 
         // The daemon takes absolute paths: a typed one is relative to where the TUI runs.
@@ -250,7 +289,21 @@ internal sealed class TuiKeyHandler
                     Summary: BuildAddSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
+
+        return true;
     }
+
+    // Escape followed at once by a key: Alt set, a printable character.
+    private static bool IsEscapePrefixed(
+        ConsoleKeyInfo keyInfo)
+        => keyInfo
+            .Modifiers
+            .HasFlag(
+                ConsoleModifiers.Alt)
+            && keyInfo.KeyChar != '\0'
+            && !char
+                .IsControl(
+                    keyInfo.KeyChar);
 
     private static string BuildAddSummary(
         DaemonResponse daemonResponse)
