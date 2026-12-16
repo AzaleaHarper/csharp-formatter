@@ -52,6 +52,176 @@ public class DaemonTuiUnitTests
                     entry.Summary == $"i={TuiEventLog.Capacity}");
     }
 
+    [Fact]
+    public async Task TuiKeyHandler_EscapeAndJTogether_InTheAddDialog_CancelsAndMovesTheSelection()
+    {
+        // The key after Escape goes to the main view: Alt+j cancels the dialog and selects
+        // the next session, and the TUI goes on.
+        TuiState tuiState
+            = new();
+
+        tuiState
+            .UpdateFromList(
+                [
+                    Session(
+                        "/ws/one"),
+                    Session(
+                        "/ws/two"),
+                ]);
+
+        QueuedKeyReader queuedKeyReader
+            = new(
+                new ConsoleKeyInfo(
+                    'j',
+                    ConsoleKey.J,
+                    alt: true,
+                    control: false,
+                    shift: false));
+
+        TuiKeyHandler tuiKeyHandler
+            = new(
+                DaemonClient
+                    .FromExplicitPath(
+                        "/nonexistent/csf-unit-test.sock"),
+                queuedKeyReader,
+                () =>
+                    {
+                    },
+                tuiState);
+
+        var shouldContinue
+            = await tuiKeyHandler
+                .HandleKeyAsync(
+                    new ConsoleKeyInfo(
+                        'a',
+                        ConsoleKey.A,
+                        alt: false,
+                        control: false,
+                        shift: false),
+                    CancellationToken.None);
+
+        var snapshot
+            = tuiState
+                .Snapshot();
+
+        Assert
+            .True(
+                shouldContinue);
+
+        Assert
+            .False(
+                snapshot.AddModalVisible);
+
+        Assert
+            .Equal(
+                1,
+                snapshot.SelectionIndex);
+    }
+
+    private static WorkspaceSessionInfo Session(
+        string workspaceRoot)
+        => new(
+            LastAcquiredAt: null,
+            LeaseCount: 0,
+            LoadedAt: null,
+            MarkedForEviction: false,
+            TrackedFileCount: 0,
+            WorkspaceRoot: workspaceRoot);
+
+    [Fact]
+    public async Task TuiKeyHandler_EscapeAndQTogether_InTheAddDialog_CancelsAndQuits()
+    {
+        // In the dialog the pair used to type a `q` into the path. It cancels the dialog and
+        // quits, as the two keys pressed apart do; no add request is made.
+        TuiState tuiState
+            = new();
+
+        QueuedKeyReader queuedKeyReader
+            = new(
+                Printable(
+                    '/'),
+                Printable(
+                    'w'),
+                new ConsoleKeyInfo(
+                    'q',
+                    ConsoleKey.Q,
+                    alt: true,
+                    control: false,
+                    shift: false));
+
+        TuiKeyHandler tuiKeyHandler
+            = new(
+                DaemonClient
+                    .FromExplicitPath(
+                        "/nonexistent/csf-unit-test.sock"),
+                queuedKeyReader,
+                () =>
+                    {
+                    },
+                tuiState);
+
+        var shouldContinue
+            = await tuiKeyHandler
+                .HandleKeyAsync(
+                    new ConsoleKeyInfo(
+                        'a',
+                        ConsoleKey.A,
+                        alt: false,
+                        control: false,
+                        shift: false),
+                    CancellationToken.None);
+
+        var snapshot
+            = tuiState
+                .Snapshot();
+
+        Assert
+            .False(
+                shouldContinue);
+
+        Assert
+            .False(
+                snapshot.AddModalVisible);
+
+        Assert
+            .Empty(
+                snapshot.EventLog);
+    }
+
+    // The queued IKeyReader double the IKeyReader seam was introduced for:
+    // hands the input loop a scripted sequence of keystrokes with no PTY.
+    [Fact]
+    public async Task TuiKeyHandler_EscapeAndQTogether_InTheMainView_Quits()
+    {
+        // Escape followed at once by `q` reaches the console as Alt+q; in the main view
+        // Escape quits, so the pair quits (it used to fall through and do nothing).
+        TuiKeyHandler tuiKeyHandler
+            = new(
+                DaemonClient
+                    .FromExplicitPath(
+                        "/nonexistent/csf-unit-test.sock"),
+                new QueuedKeyReader(),
+                () =>
+                    {
+                    },
+                new TuiState());
+
+        var shouldContinue
+            = await tuiKeyHandler
+                .HandleKeyAsync(
+                    new ConsoleKeyInfo(
+                        'q',
+                        ConsoleKey.Q,
+                        alt: true,
+                        control: false,
+                        shift: false),
+                    CancellationToken.None);
+
+        Assert
+            .False(
+                shouldContinue);
+    }
+
     // In-process coverage for the add-workspace modal's character-capture loop
     // (TuiKeyHandler.HandleAddAsync), driven through the IKeyReader seam instead
     // of a real PTY. Isolates the modal STATE MACHINE from console/PTY reading:
@@ -142,7 +312,8 @@ public class DaemonTuiUnitTests
         var layout
             = TuiRenderer
                 .BuildLayout(
-                    tuiSnapshot);
+                    tuiSnapshot,
+                    height: 40);
 
         testConsole
             .Write(
@@ -192,7 +363,8 @@ public class DaemonTuiUnitTests
         var layout
             = TuiRenderer
                 .BuildLayout(
-                    tuiSnapshot);
+                    tuiSnapshot,
+                    height: 40);
 
         testConsole
             .Write(
@@ -243,7 +415,8 @@ public class DaemonTuiUnitTests
         var layout
             = TuiRenderer
                 .BuildLayout(
-                    tuiSnapshot);
+                    tuiSnapshot,
+                    height: 40);
 
         testConsole
             .Write(
@@ -283,7 +456,8 @@ public class DaemonTuiUnitTests
         var layout
             = TuiRenderer
                 .BuildLayout(
-                    tuiSnapshot);
+                    tuiSnapshot,
+                    height: 40);
 
         testConsole
             .Write(
@@ -372,7 +546,8 @@ public class DaemonTuiUnitTests
         var layout
             = TuiRenderer
                 .BuildLayout(
-                    tuiSnapshot);
+                    tuiSnapshot,
+                    height: 40);
 
         testConsole
             .Write(
@@ -415,6 +590,142 @@ public class DaemonTuiUnitTests
         byte g,
         byte r)
         => $"\x1b[38;2;{r};{g};{b}m";
+
+    [Fact]
+    public void TuiRenderer_FewerRowsThanTheMinimum_SaysWhatItNeeds()
+    {
+        TestConsole testConsole
+            = new();
+
+        testConsole
+            .Profile
+            .Height
+            = 8;
+
+        testConsole
+            .Write(
+                TuiRenderer
+                    .BuildLayout(
+                        EmptySnapshot(),
+                        height: 8));
+
+        Assert
+            .Contains(
+                "the terminal has 8 rows, 11 are needed",
+                testConsole.Output);
+
+        Assert
+            .DoesNotContain(
+                "Workspace",
+                testConsole.Output);
+    }
+
+    [Fact]
+    public void TuiRenderer_FourteenRows_KeepsHeaderAndTable()
+    {
+        // The fixed 12-row event log used to leave a 14-row terminal with no header and no
+        // table; the log shrinks first, down to 3 rows.
+        TestConsole testConsole
+            = new();
+
+        testConsole
+            .Profile
+            .Height
+            = 14;
+
+        testConsole
+            .Write(
+                TuiRenderer
+                    .BuildLayout(
+                        EmptySnapshot(),
+                        height: 14));
+
+        Assert
+            .Contains(
+                "csf daemon",
+                testConsole.Output);
+
+        Assert
+            .Contains(
+                "Workspace",
+                testConsole.Output);
+
+        Assert
+            .Contains(
+                "(no warm sessions)",
+                testConsole.Output);
+
+        Assert
+            .Contains(
+                "Event log",
+                testConsole.Output);
+    }
+
+    private static TuiSnapshot EmptySnapshot()
+        => new(
+            AddModalInput: "",
+            AddModalVisible: false,
+            Disconnected: false,
+            EventLog: Array.Empty<TuiEventEntry>(),
+            Evictions: null,
+            HelpVisible: false,
+            MaxSessions: null,
+            OldestLoadedAt: null,
+            SelectionIndex: 0,
+            Sessions: Array.Empty<WorkspaceSessionInfo>(),
+            VerifyMismatches: null,
+            VerifySampled: null);
+
+    [Fact]
+    public void TuiRenderer_TallTerminal_KeepsTheFullEventLog()
+    {
+        TestConsole testConsole
+            = new();
+
+        testConsole
+            .Profile
+            .Height
+            = 40;
+
+        TuiState tuiState
+            = new();
+
+        for (
+            var i = 0;
+            i < 12;
+            i++)
+        {
+            tuiState
+                .AddEvent(
+                    new TuiEventEntry(
+                        Op: $"reload /ws/{i}",
+                        Status: "ok",
+                        Summary: "",
+                        Timestamp: DateTimeOffset.UtcNow));
+        }
+
+        testConsole
+            .Write(
+                TuiRenderer
+                    .BuildLayout(
+                        tuiState.Snapshot(),
+                        height: 40));
+
+        // All 12 rows fit a 12-row log (10 lines inside the panel's frame at least).
+        Assert
+            .True(
+                Enumerable
+                    .Range(
+                        2,
+                        10)
+                    .All(
+                        i =>
+                            testConsole
+                                .Output
+                                .Contains(
+                                    $"reload /ws/{i}")),
+                testConsole.Output);
+    }
 
     [Fact]
     public void TuiState_OpenAddModal_SetsVisibleAndEmptyInput()
@@ -634,8 +945,6 @@ public class DaemonTuiUnitTests
                 tuiSnapshot.VerifySampled);
     }
 
-    // The queued IKeyReader double the IKeyReader seam was introduced for:
-    // hands the input loop a scripted sequence of keystrokes with no PTY.
     private sealed class QueuedKeyReader
         : IKeyReader
     {

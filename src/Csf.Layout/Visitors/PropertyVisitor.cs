@@ -229,7 +229,7 @@ internal static class PropertyVisitor
         var identifier
             = property
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         // Modifiers preserved in author order; Plan 3 normalizes.
         return DeclarationHeadDoc
