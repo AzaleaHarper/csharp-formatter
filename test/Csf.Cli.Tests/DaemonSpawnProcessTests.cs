@@ -28,6 +28,97 @@ public sealed class DaemonSpawnProcessTests
                 _root,
                 "work");
 
+    // A daemon that died (kill -9) leaves its socket file behind. Before, the client saw
+    // the file, took the daemon for listening, and its one ping failed: "endpoint appeared
+    // but a follow-up ping failed", in-process. Now the connect is refused, the spawned
+    // daemon unlinks the dead file under the bind lock, and the run goes through it.
+    [Fact]
+    public async Task A_Socket_File_Nobody_Answers_On_Is_Replaced_By_A_Fresh_Daemon()
+    {
+        var socketDirectory
+            = Path
+                .Combine(
+                    RuntimeDirectory,
+                    "csf");
+
+        Directory
+            .CreateDirectory(
+                socketDirectory);
+
+        var socketPath
+            = Path
+                .Combine(
+                    socketDirectory,
+                    "global.sock");
+
+        File
+            .WriteAllText(
+                socketPath,
+                "");
+
+        var run
+            = await CsfProcess
+                .RunAsync(
+                    Work,
+                    [
+                        "--check",
+                        WriteSource(
+                            "F.cs")
+                    ],
+                    RuntimeDirectory);
+
+        Assert
+            .True(
+                run.ExitCode == 1,
+                run.ToString());
+
+        Assert
+            .DoesNotContain(
+                "daemon unavailable",
+                run.StandardError,
+                StringComparison.Ordinal);
+
+        var daemons
+            = DaemonProcesses
+                .WithRuntimeDirectory(
+                    RuntimeDirectory);
+
+        Assert
+            .True(
+                daemons.Count == 1,
+                $"{daemons.Count} daemons: {string.Join(", ", daemons)}");
+
+        var stop
+            = await CsfProcess
+                .RunAsync(
+                    Work,
+                    [
+                        "daemon",
+                        "--stop"
+                    ],
+                    RuntimeDirectory);
+
+        Assert
+            .True(
+                stop.ExitCode == 0,
+                stop.ToString());
+
+        Assert
+            .Empty(
+                await DaemonProcesses
+                    .WaitUntilGoneAsync(
+                        RuntimeDirectory,
+                        TimeSpan
+                            .FromSeconds(
+                                10)));
+
+        Assert
+            .False(
+                File
+                    .Exists(
+                        socketPath));
+    }
+
     public async Task DisposeAsync()
     {
         try

@@ -148,8 +148,8 @@ subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
 folder given to them is resolved against the folder csf runs in. `--status`
 never starts a server: with none running it says so and exits 0, and
 `--status --json` prints an empty session list. A workspace
-session is dropped after an hour unused; `--session-idle 0` keeps them until the
-server stops.
+session is dropped after an hour unused (the server looks for idle sessions once
+a minute); `--session-idle 0` keeps them until the server stops.
 
 ## Rules and configuration
 
