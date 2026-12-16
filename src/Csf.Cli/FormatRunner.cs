@@ -1144,7 +1144,7 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                $"unsupported in Plan 2: {ex
+                $"unsupported syntax: {ex
                     .Message}");
         }
         catch (Exception ex)

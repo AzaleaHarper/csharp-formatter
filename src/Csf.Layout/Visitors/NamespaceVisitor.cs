@@ -109,7 +109,7 @@ internal static class NamespaceVisitor
                         type),
             _ =>
                 throw new NotImplementedException(
-                    $"Member kind {member.GetType().Name} is Plan 3+ scope."),
+                    $"Member kind {member.GetType().Name} is not supported."),
         };
 
     private static DocConcat BuildBlockScoped(
@@ -252,6 +252,6 @@ internal static class NamespaceVisitor
                         type),
             _ =>
                 throw new NotImplementedException(
-                    $"Member kind {member.GetType().Name} is Plan 3+ scope."),
+                    $"Member kind {member.GetType().Name} is not supported."),
         };
 }
