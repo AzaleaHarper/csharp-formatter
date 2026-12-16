@@ -219,4 +219,46 @@ public sealed class DaemonAdminProcessTests
 
         return Task.CompletedTask;
     }
+
+    [Fact]
+    public async Task Removing_A_Folder_That_Was_Never_Added_Is_An_Error_That_Names_It()
+    {
+        // Audit DM12 (2026-12-13): the daemon answered "removed workspace" for a folder it
+        // had never loaded.
+        var neverAdded
+            = Path
+                .Combine(
+                    _root,
+                    "never-added");
+
+        Directory
+            .CreateDirectory(
+                neverAdded);
+
+        var removed
+            = await CsfProcess
+                .RunAsync(
+                    _root,
+                    [
+                        "daemon",
+                        "--remove-workspace",
+                        neverAdded
+                    ],
+                    RuntimeDirectory);
+
+        Assert
+            .Equal(
+                1,
+                removed.ExitCode);
+
+        Assert
+            .Contains(
+                "no warm session for workspace <copy>/never-added",
+                removed.StandardError);
+
+        Assert
+            .DoesNotContain(
+                "removed",
+                removed.StandardOutput);
+    }
 }
