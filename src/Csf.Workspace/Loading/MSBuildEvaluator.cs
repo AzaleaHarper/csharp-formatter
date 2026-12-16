@@ -457,9 +457,10 @@ public static class MSBuildEvaluator
         when (exception is System.ComponentModel.Win32Exception
             or InvalidOperationException)
         {
-            // `dotnet` is not on PATH, or the process could not be started.
+            // `dotnet` is neither on PATH nor in any dotnet root, or the process could not be
+            // started.
             return (
-                "Could not start the 'dotnet' process for MSBuild evaluation.",
+                $"Could not start '{DotnetInstallation.Executable}' for MSBuild evaluation (set DOTNET_ROOT, or put dotnet on PATH).",
                 null);
         }
     }
@@ -472,7 +473,7 @@ public static class MSBuildEvaluator
     {
         ProcessStartInfo processStartInfo
             = new(
-                "dotnet")
+                DotnetInstallation.Executable)
             {
                 CreateNoWindow = true,
                 RedirectStandardError = true,

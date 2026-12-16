@@ -87,7 +87,7 @@ internal static class MethodVisitor
         var identifier
             = method
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         return $"{modifiers}{returnType} {explicitInterface}{identifier}{typeParameters}";
     }
