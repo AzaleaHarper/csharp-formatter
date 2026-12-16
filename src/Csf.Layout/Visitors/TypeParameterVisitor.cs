@@ -30,9 +30,8 @@ internal static class TypeParameterVisitor
     {
         if (list is null
             || list.Parameters.Count < 2
-            || SemanticContext.InFlatInterpolationHole
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
+            || !CanRebuild
+                .FromParts(
                     list))
         {
             return new DocText(
@@ -51,23 +50,12 @@ internal static class TypeParameterVisitor
                                     parameter)))
                 .ToList();
 
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: ArgumentListVisitor
-                    .BuildChopped(
-                        argumentDocs: parameterDocs,
-                        brackets: (
-                            "<",
-                            ">"),
-                        closeLeading: DocEmpty.Instance,
-                        linePrefix: "",
-                        openParenTrailing: DocEmpty.Instance,
-                        separatorComments: parameterDocs
-                            .Select(_ => (Doc)DocEmpty.Instance)
-                            .ToList()),
-                WhenFlat: new DocText(
-                    Render(
-                        list))));
+        return ArgumentListVisitor
+            .ChoppedOrFlat(
+                parameterDocs,
+                ArgumentListVisitor.AngleBrackets,
+                Render(
+                    list));
     }
 
     public static string Render(
