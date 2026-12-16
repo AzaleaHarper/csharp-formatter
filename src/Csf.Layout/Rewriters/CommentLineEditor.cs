@@ -17,14 +17,6 @@ namespace Csf.Layout.Rewriters;
 /// </remarks>
 internal static class CommentLineEditor
 {
-    private static readonly SyntaxKind[] CommentKinds =
-    [
-        SyntaxKind.MultiLineCommentTrivia,
-        SyntaxKind.MultiLineDocumentationCommentTrivia,
-        SyntaxKind.SingleLineCommentTrivia,
-        SyntaxKind.SingleLineDocumentationCommentTrivia,
-    ];
-
     /// <summary>
     /// Returns <paramref name="trivia"/> with <paramref name="tryRewriteLine"/>
     /// applied to each physical line. The callback receives the line's 1-based
@@ -36,9 +28,9 @@ internal static class CommentLineEditor
         SyntaxTrivia trivia,
         Func<int, string, string?> tryRewriteLine)
     {
-        if (!CommentKinds
-            .Contains(
-                trivia.Kind()))
+        if (!CommentTrivia
+            .IsAny(
+                trivia))
         {
             return trivia;
         }

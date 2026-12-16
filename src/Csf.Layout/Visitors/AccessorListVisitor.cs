@@ -276,8 +276,8 @@ internal static class AccessorListVisitor
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia trivia)
-        => CommentVisitor
-            .IsComment(
+        => CommentTrivia
+            .IsAny(
                 trivia)
             || trivia
                 .IsDirective
