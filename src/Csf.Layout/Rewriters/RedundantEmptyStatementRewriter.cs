@@ -61,7 +61,7 @@ public sealed class RedundantEmptyStatementRewriter
         SyntaxTriviaList triviaList)
         => triviaList
             .Any(
-                IsComment);
+                CommentTrivia.IsPlain);
 
     public override SyntaxNode? VisitEnumDeclaration(
         EnumDeclarationSyntax node)
@@ -141,25 +141,9 @@ public sealed class RedundantEmptyStatementRewriter
             && !semicolon
                 .LeadingTrivia
                 .Any(
-                    IsCommentOrDirective)
+                    CommentTrivia.IsPlainOrDirective)
             && !semicolon
                 .TrailingTrivia
                 .Any(
-                    IsCommentOrDirective);
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia syntaxTrivia)
-        => IsComment(
-            syntaxTrivia)
-            || syntaxTrivia
-                .IsDirective;
-
-    private static bool IsComment(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
+                    CommentTrivia.IsPlainOrDirective);
 }
