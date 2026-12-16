@@ -71,9 +71,26 @@ public static class WorkspacePhaseTimers
                 Stopwatch.GetTimestamp() - startTimestamp);
     }
 
-    /// <summary>Reads <c>CSF_PHASE_TIMINGS</c> again, for the run that begins.</summary>
-    internal static void ReadEnvironment()
-        => _enabled = EnvironmentSaysOn();
+    /// <summary>
+    /// Reads <c>CSF_PHASE_TIMINGS</c> again and forgets every phase's ticks, for the run that
+    /// begins: its report then covers that run, not every run since the process started.
+    /// </summary>
+    internal static void BeginRun()
+    {
+        _enabled
+            = EnvironmentSaysOn();
+
+        for (
+            var phase = 0;
+            phase < PhaseTicks.Length;
+            phase++)
+        {
+            Interlocked
+                .Exchange(
+                    ref PhaseTicks[phase],
+                    0L);
+        }
+    }
 
     /// <summary>
     /// A timestamp to pass to <see cref="Add"/>, or 0 when timing is off (so the
@@ -116,13 +133,10 @@ public static class WorkspacePhaseTimers
     }
 
     private static bool EnvironmentSaysOn()
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+        => Loading
+            .RunScope
+            .SwitchIsOn(
+                "CSF_PHASE_TIMINGS");
 
     private static string Seconds(
         WorkspacePhase phase)

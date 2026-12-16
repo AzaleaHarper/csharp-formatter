@@ -54,7 +54,7 @@ public static class PerfTimers
 
     /// <summary>
     /// Whether fine-grained timing is on (<c>CSF_FINE_TIMINGS=1</c>): as the environment was when
-    /// the current run began (the run reads it again through <see cref="ReadEnvironment"/>, so a run
+    /// the current run began (the run reads it again through <see cref="BeginRun"/>, so a run
     /// the daemon serves goes by its own client's), or at the start of the process outside a run.
     /// When false every other member is a no-op.
     /// </summary>
@@ -98,11 +98,30 @@ public static class PerfTimers
     }
 
     /// <summary>
-    /// Reads <c>CSF_FINE_TIMINGS</c> again, for the run that begins. The runs of one process are
-    /// served one at a time, so the value is the current run's.
+    /// Reads <c>CSF_FINE_TIMINGS</c> again and forgets every phase's and rule's ticks, for the
+    /// run that begins: its report then covers that run, not every run since the process
+    /// started. The runs of one process are served one at a time, so the value is the current
+    /// run's.
     /// </summary>
-    public static void ReadEnvironment()
-        => _enabled = EnvironmentSaysOn();
+    public static void BeginRun()
+    {
+        _enabled
+            = EnvironmentSaysOn();
+
+        for (
+            var phase = 0;
+            phase < PhaseTicks.Length;
+            phase++)
+        {
+            Interlocked
+                .Exchange(
+                    ref PhaseTicks[phase],
+                    0L);
+        }
+
+        RuleTicks
+            .Clear();
+    }
 
     /// <summary>
     /// A timestamp to pass to <see cref="Add"/>/<see cref="AddRule"/>, or 0 when timing is off (so
