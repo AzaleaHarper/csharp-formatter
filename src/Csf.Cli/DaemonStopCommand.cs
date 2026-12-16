@@ -44,7 +44,7 @@ public static class DaemonStopCommand
         TimeSpan? socketGoneTimeout = null,
         string? socketPath = null)
     {
-        var timeSpan
+        var endpointGoneTimeout
             = socketGoneTimeout
                 ?? DefaultEndpointGoneTimeout;
 
@@ -84,7 +84,7 @@ public static class DaemonStopCommand
         // away; treat that timeout as "there was no live daemon" rather than a hard error.
         if (await EndpointDisappearedAsync(
             effectiveEndpoint,
-            timeSpan,
+            endpointGoneTimeout,
             cancellationToken))
         {
             Console
@@ -127,12 +127,10 @@ public static class DaemonStopCommand
                     socketPath: endpoint,
                     transportFactory: DaemonTransport.Default);
 
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Shutdown,
-                Path: null,
-                Workspace: null);
+        var daemonRequest
+            = DaemonRequest
+                .Control(
+                    DaemonOp.Shutdown);
 
         // Best-effort: the shutdown reply races the server's teardown (ContactAsync
         // converts a lost connection into an errored response), so only a daemon that did
