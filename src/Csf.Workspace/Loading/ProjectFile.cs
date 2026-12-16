@@ -130,21 +130,16 @@ public sealed partial record ProjectFile(
 
     private static bool DeclaresAnyTargetFramework(
         XDocument xDocument)
-        => ElementsNamed(
-            "TargetFramework",
+        => TargetFrameworkElements(
             xDocument)
-            .Any()
-            || ElementsNamed(
-                "TargetFrameworks",
-                xDocument)
-                .Any();
+            .Any();
 
     private static string[]? DeclaredPluralTargetFrameworks(
         XDocument xDocument)
     {
         var element
             = ElementsNamed(
-                "TargetFrameworks",
+                MsBuildProperty.TargetFrameworks,
                 xDocument)
                 .FirstOrDefault();
 
@@ -660,23 +655,25 @@ public sealed partial record ProjectFile(
     private static List<TargetFramework> TargetFrameworkValues(
         XDocument xDocument)
     {
-        return ElementsNamed(
-            "TargetFramework",
+        return TargetFrameworkElements(
             xDocument)
-            .Concat(
-                ElementsNamed(
-                    "TargetFrameworks",
-                    xDocument))
             .SelectMany(element => SplitList(element.Value))
-            .Where(
-                moniker =>
-                    !moniker
-                        .StartsWith(
-                            '$'))
+            .Where(moniker => !IsPropertyReference(moniker))
             .Select(moniker => new TargetFramework(moniker))
             .Distinct()
             .ToList();
     }
+
+    // Every TargetFramework and TargetFrameworks element of the document, in that order.
+    private static IEnumerable<XElement> TargetFrameworkElements(
+        XDocument xDocument)
+        => ElementsNamed(
+            MsBuildProperty.TargetFramework,
+            xDocument)
+            .Concat(
+                ElementsNamed(
+                    MsBuildProperty.TargetFrameworks,
+                    xDocument));
 
     // Walks up from <paramref name="projectDirectory"/> to the first Directory.Build.props that
     // declares a LangVersion, as InheritedTargetFrameworks does for target frameworks. Null when
@@ -718,7 +715,7 @@ public sealed partial record ProjectFile(
     private static string? LangVersionValue(
         XDocument xDocument)
         => ElementsNamed(
-            "LangVersion",
+            MsBuildProperty.LangVersion,
             xDocument)
             .Select(
                 element =>
@@ -959,7 +956,9 @@ public sealed partial record ProjectFile(
         List<ConditionalDefineConstants> groups
             = new();
 
-        foreach (var element in ElementsNamed("DefineConstants", xDocument))
+        foreach (var element in ElementsNamed(
+                MsBuildProperty.DefineConstants,
+                xDocument))
         {
             var conditionTargetFramework
                 = ConditionTargetFramework(
@@ -975,11 +974,7 @@ public sealed partial record ProjectFile(
                     new ConditionalDefineConstants(
                         SplitList(
                             element.Value)
-                            .Where(
-                                constant =>
-                                    !constant
-                                        .StartsWith(
-                                            '$'))
+                            .Where(constant => !IsPropertyReference(constant))
                             .Distinct()
                             .ToList(),
                         new TargetFramework(
@@ -995,15 +990,11 @@ public sealed partial record ProjectFile(
     private static List<string> DefineConstantValues(
         XDocument xDocument)
         => ElementsNamed(
-            "DefineConstants",
+            MsBuildProperty.DefineConstants,
             xDocument)
             .Where(element => ConditionTargetFramework(element) is null)
             .SelectMany(element => SplitList(element.Value))
-            .Where(
-                constant =>
-                    !constant
-                        .StartsWith(
-                            '$'))
+            .Where(constant => !IsPropertyReference(constant))
             .Distinct()
             .ToList();
 
@@ -1058,6 +1049,17 @@ public sealed partial record ProjectFile(
                 StringSplitOptions.RemoveEmptyEntries
                     | StringSplitOptions.TrimEntries);
     }
+
+    // ElementsNamed overload that descends from a single XElement (for nested element
+    // lookups). The XDocument overload above descends from the document root; both
+    // share the LocalName-only match.
+    // A `$(Name)` MSBuild reference where a literal was expected (`$(TargetFramework)` in a
+    // list of monikers, `$(DefineConstants)` in a list of symbols): not a value to read.
+    private static bool IsPropertyReference(
+        string token)
+        => token
+            .StartsWith(
+                '$');
 
     // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
     // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
@@ -1290,9 +1292,6 @@ public sealed partial record ProjectFile(
                 StringComparison.OrdinalIgnoreCase);
     }
 
-    // ElementsNamed overload that descends from a single XElement (for nested element
-    // lookups). The XDocument overload above descends from the document root; both
-    // share the LocalName-only match.
     private static IEnumerable<XElement> ElementsNamed(
         string localName,
         XElement parent)
