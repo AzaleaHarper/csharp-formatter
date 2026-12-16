@@ -6,7 +6,8 @@ namespace Csf.Workspace.Tests;
 /// Pins the AsyncLocal-based per-context isolation of <c>SemanticModelProvider</c>'s
 /// active-workspace state. Replaces the prior process-global static so the
 /// multi-workspace daemon (gitea #207 M1) can serve concurrent format requests for
-/// different workspaces without one request seeing another's workspace.
+/// different workspaces without one request seeing another's workspace. The published
+/// dead-candidate set is the probe: a value each context can tell apart.
 /// </summary>
 public class SemanticModelProviderAsyncLocalTests
 {
@@ -15,22 +16,26 @@ public class SemanticModelProviderAsyncLocalTests
     {
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: "PARENT");
+                deadCandidateFiles: Files(
+                    "PARENT"),
+                workspace: null);
 
         var observedByChild
             = await Task
-                .Run(() => SemanticModelProvider.CurrentWorkspaceFingerprint);
+                .Run(
+                    () =>
+                        SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles);
 
         Assert
             .Equal(
                 "PARENT",
-                observedByChild);
+                Assert
+                    .Single(
+                        observedByChild!));
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
     }
 
     [Fact]
@@ -41,8 +46,9 @@ public class SemanticModelProviderAsyncLocalTests
         // children). All children must see the parent's value, none must see null.
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: "ONE_SHOT");
+                deadCandidateFiles: Files(
+                    "ONE_SHOT"),
+                workspace: null);
 
         var observed
             = await Task
@@ -56,17 +62,22 @@ public class SemanticModelProviderAsyncLocalTests
                                 Task
                                     .Run(
                                         () =>
-                                            SemanticModelProvider.CurrentWorkspaceFingerprint)));
+                                            SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles)));
 
         Assert
             .All(
                 observed,
-                value => Assert.Equal("ONE_SHOT", value));
+                value =>
+                    Assert
+                        .Equal(
+                            "ONE_SHOT",
+                            Assert
+                                .Single(
+                                    value!)));
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
     }
 
     [Fact]
@@ -77,8 +88,7 @@ public class SemanticModelProviderAsyncLocalTests
         // (no leak into a later context — the AsyncLocal-clear discipline of #207 M1).
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         Assert
             .False(
@@ -87,8 +97,7 @@ public class SemanticModelProviderAsyncLocalTests
         SemanticModelProvider
             .SetActiveWorkspace(
                 isFullySound: true,
-                workspace: null,
-                workspaceFingerprint: "fp");
+                workspace: null);
 
         Assert
             .True(
@@ -96,8 +105,7 @@ public class SemanticModelProviderAsyncLocalTests
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         Assert
             .False(
@@ -134,8 +142,7 @@ public class SemanticModelProviderAsyncLocalTests
                             SemanticModelProvider
                                 .SetActiveWorkspace(
                                     isFullySound: true,
-                                    workspace: null,
-                                    workspaceFingerprint: "AAAAA");
+                                    workspace: null);
 
                             aHasSet
                                 .Release();
@@ -158,8 +165,7 @@ public class SemanticModelProviderAsyncLocalTests
                             SemanticModelProvider
                                 .SetActiveWorkspace(
                                     isFullySound: false,
-                                    workspace: null,
-                                    workspaceFingerprint: "BBBBB");
+                                    workspace: null);
 
                             bHasSet
                                 .Release();
@@ -185,12 +191,12 @@ public class SemanticModelProviderAsyncLocalTests
     [Fact]
     public async Task SetActiveWorkspace_In_Async_Context_A_Does_Not_Affect_Context_B()
     {
-        // Two concurrent Tasks each set + read a distinct fingerprint sentinel; each
-        // must observe its own value.
-        var fingerprintReadByA
+        // Two concurrent Tasks each publish + read a distinct sentinel set; each must observe
+        // its own value.
+        var readByA
             = string.Empty;
 
-        var fingerprintReadByB
+        var readByB
             = string.Empty;
 
         using SemaphoreSlim aHasSet
@@ -210,8 +216,9 @@ public class SemanticModelProviderAsyncLocalTests
                         {
                             SemanticModelProvider
                                 .SetActiveWorkspace(
-                                    workspace: null,
-                                    workspaceFingerprint: "AAAAA");
+                                    deadCandidateFiles: Files(
+                                        "AAAAA"),
+                                    workspace: null);
 
                             aHasSet
                                 .Release();
@@ -219,8 +226,9 @@ public class SemanticModelProviderAsyncLocalTests
                             await bHasSet
                                 .WaitAsync();
 
-                            fingerprintReadByA
-                                = SemanticModelProvider.CurrentWorkspaceFingerprint
+                            readByA
+                                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles
+                                    ?.Single()
                                     ?? string.Empty;
                         });
 
@@ -234,14 +242,16 @@ public class SemanticModelProviderAsyncLocalTests
 
                             SemanticModelProvider
                                 .SetActiveWorkspace(
-                                    workspace: null,
-                                    workspaceFingerprint: "BBBBB");
+                                    deadCandidateFiles: Files(
+                                        "BBBBB"),
+                                    workspace: null);
 
                             bHasSet
                                 .Release();
 
-                            fingerprintReadByB
-                                = SemanticModelProvider.CurrentWorkspaceFingerprint
+                            readByB
+                                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles
+                                    ?.Single()
                                     ?? string.Empty;
                         });
 
@@ -253,12 +263,12 @@ public class SemanticModelProviderAsyncLocalTests
         Assert
             .Equal(
                 "AAAAA",
-                fingerprintReadByA);
+                readByA);
 
         Assert
             .Equal(
                 "BBBBB",
-                fingerprintReadByB);
+                readByB);
     }
 
     [Fact]
@@ -266,27 +276,36 @@ public class SemanticModelProviderAsyncLocalTests
     {
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: "PARENT");
+                deadCandidateFiles: Files(
+                    "PARENT"),
+                workspace: null);
 
         await Task
             .Run(
                 () =>
                     SemanticModelProvider
                         .SetActiveWorkspace(
-                            workspace: null,
-                            workspaceFingerprint: null));
+                            workspace: null));
 
         // The parent context's value is unchanged by the child's clear — AsyncLocal
         // flow is one-way (parent → child) so child writes don't propagate back.
         Assert
             .Equal(
                 "PARENT",
-                SemanticModelProvider.CurrentWorkspaceFingerprint);
+                Assert
+                    .Single(
+                        SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles!));
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
     }
+
+    private static HashSet<string> Files(
+        string name)
+        => new(
+            StringComparer.Ordinal)
+        {
+            name
+        };
 }
