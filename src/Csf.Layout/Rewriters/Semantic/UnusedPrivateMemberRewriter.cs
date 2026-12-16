@@ -452,14 +452,9 @@ internal sealed class UnusedPrivateMemberRewriter
             .Any(
                 modifier =>
                     modifier
-                        .IsKind(
-                            SyntaxKind.PublicKeyword)
-                    || modifier
-                        .IsKind(
-                            SyntaxKind.InternalKeyword)
-                    || modifier
-                        .IsKind(
-                            SyntaxKind.ProtectedKeyword));
+                        .Kind() is SyntaxKind.PublicKeyword
+                            or SyntaxKind.InternalKeyword
+                            or SyntaxKind.ProtectedKeyword);
 
     // Evaluates each CS0414 candidate field against the full safe-subset gate (per-member
     // floor + all-assignments-in-file + every-RHS-side-effect-free + every-write-is-a-simple-

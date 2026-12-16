@@ -609,22 +609,22 @@ public sealed class CaseBodyBraceRewriter
                 .Variables is [
                 { } variable
             ]
-            && (CannotBeRefStruct(
-                declaration
-                    .Declaration
-                    .Type)
-                || declaration
-                    .HasAnnotations(
-                        NotRefStructAnnotationKind))
-            && variable
-                .Initializer
-                ?.Value is not InitializerExpressionSyntax
-            && !variable
-                .DescendantNodes()
-                .Any(
-                    node =>
-                        node is StackAllocArrayCreationExpressionSyntax
-                            or ImplicitStackAllocArrayCreationExpressionSyntax);
+            && IsProvenNotRefStruct(
+                declaration)
+            && HasSplittableInitializer(
+                variable);
+
+    // The declared type is not a ref struct: by its syntax, or by binding
+    // (NotRefStructAnnotationKind).
+    private static bool IsProvenNotRefStruct(
+        LocalDeclarationStatementSyntax declaration)
+        => CannotBeRefStruct(
+            declaration
+                .Declaration
+                .Type)
+            || declaration
+                .HasAnnotations(
+                    NotRefStructAnnotationKind);
 
     /// <summary>
     /// True for type syntax that cannot name a ref struct: the predefined types and
@@ -640,6 +640,20 @@ public sealed class CaseBodyBraceRewriter
             or FunctionPointerTypeSyntax
             or NullableTypeSyntax
             or TupleTypeSyntax;
+
+    // The initializer can move to an assignment: neither an array initializer (not an
+    // expression) nor holding a `stackalloc` (allowed only in a declaration).
+    private static bool HasSplittableInitializer(
+        VariableDeclaratorSyntax variable)
+        => variable
+            .Initializer
+            ?.Value is not InitializerExpressionSyntax
+            && !variable
+                .DescendantNodes()
+                .Any(
+                    node =>
+                        node is StackAllocArrayCreationExpressionSyntax
+                            or ImplicitStackAllocArrayCreationExpressionSyntax);
 
     /// <summary>
     /// Lifts each hoistable shared declaration to a bare <c>Type name;</c> statement
