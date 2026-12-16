@@ -631,41 +631,56 @@ public sealed class MemberReorderRewriter
         => member switch
         {
             FieldDeclarationSyntax field =>
-                !HasModifier(
-                    SyntaxKind.StaticKeyword,
-                    field.Modifiers)
-                && !HasModifier(
-                    SyntaxKind.ConstKeyword,
-                    field.Modifiers),
-            EventFieldDeclarationSyntax eventField => !HasModifier(
-                SyntaxKind.StaticKeyword,
-                eventField.Modifiers),
+                !field
+                    .Modifiers
+                    .Any(
+                        SyntaxKind.StaticKeyword)
+                && !field
+                    .Modifiers
+                    .Any(
+                        SyntaxKind.ConstKeyword),
+            EventFieldDeclarationSyntax eventField =>
+                !eventField
+                    .Modifiers
+                    .Any(
+                        SyntaxKind.StaticKeyword),
             PropertyDeclarationSyntax property =>
-                !HasModifier(
-                    SyntaxKind.StaticKeyword,
-                    property.Modifiers)
-                && !HasModifier(
-                    SyntaxKind.AbstractKeyword,
-                    property.Modifiers)
-                && !HasModifier(
-                    SyntaxKind.ExternKeyword,
-                    property.Modifiers)
-                && (property
-                    .AccessorList
-                    ?.Accessors
-                    .All(
-                        accessor =>
-                            accessor
-                                .Body is null
-                            && accessor
-                                .ExpressionBody is null)
-                    == true
-                    || property
-                        .DescendantNodes()
-                        .OfType<FieldExpressionSyntax>()
-                        .Any()),
+                !property
+                    .Modifiers
+                    .Any(
+                        SyntaxKind.StaticKeyword)
+                && HasCompilerBackingField(
+                    property),
             _ => false,
         };
+
+    // A property the compiler gives a backing field: neither abstract nor extern, and either
+    // every accessor has no body (an auto-property) or the property speaks of `field`, in an
+    // accessor or in an `=>` body.
+    private static bool HasCompilerBackingField(
+        PropertyDeclarationSyntax property)
+        => !property
+            .Modifiers
+            .Any(
+                SyntaxKind.AbstractKeyword)
+            && !property
+                .Modifiers
+                .Any(
+                    SyntaxKind.ExternKeyword)
+            && (property
+                .AccessorList
+                ?.Accessors
+                .All(
+                    accessor =>
+                        accessor
+                            .Body is null
+                        && accessor
+                            .ExpressionBody is null)
+                == true
+                || property
+                    .DescendantNodes()
+                    .OfType<FieldExpressionSyntax>()
+                    .Any());
 
     // Field, auto-property and event-field initializers run in the order written: the
     // static ones when the type is first used, the instance ones in each constructor. One
@@ -754,20 +769,14 @@ public sealed class MemberReorderRewriter
         => member switch
         {
             FieldDeclarationSyntax field
-                when !HasModifier(SyntaxKind.ConstKeyword, field.Modifiers) =>
-                    HasModifier(
-                        SyntaxKind.StaticKeyword,
-                        field.Modifiers)
-                        == isStatic
+                when !field.Modifiers.Any(SyntaxKind.ConstKeyword) =>
+                    field.Modifiers.Any(SyntaxKind.StaticKeyword) == isStatic
                     && field
                         .Declaration
                         .Variables
                         .Any(variable => variable.Initializer is not null),
             EventFieldDeclarationSyntax eventField =>
-                HasModifier(
-                    SyntaxKind.StaticKeyword,
-                    eventField.Modifiers)
-                    == isStatic
+                eventField.Modifiers.Any(SyntaxKind.StaticKeyword) == isStatic
                 && eventField
                     .Declaration
                     .Variables
@@ -775,10 +784,7 @@ public sealed class MemberReorderRewriter
             PropertyDeclarationSyntax property =>
                 property
                     .Initializer is not null
-                && HasModifier(
-                    SyntaxKind.StaticKeyword,
-                    property.Modifiers)
-                    == isStatic,
+                && property.Modifiers.Any(SyntaxKind.StaticKeyword) == isStatic,
             _ => false,
         };
 
@@ -792,35 +798,45 @@ public sealed class MemberReorderRewriter
             && MayRunCodeBySyntax(
                 member);
 
-    // The eight § 4.7 newspaper kind groups: constants, static fields, instance
-    // fields, constructors, properties/indexers, events, methods, nested types.
-    private static int GroupOf(
+    private static MemberGroup GroupOf(
         MemberDeclarationSyntax member)
         => member switch
         {
             FieldDeclarationSyntax field
-                when HasModifier(SyntaxKind.ConstKeyword, field.Modifiers) => 1,
+                when field.Modifiers.Any(SyntaxKind.ConstKeyword) =>
+                    MemberGroup.Constants,
             FieldDeclarationSyntax field
-                when HasModifier(SyntaxKind.StaticKeyword, field.Modifiers) =>
-                    2,
-            FieldDeclarationSyntax => 3,
-            ConstructorDeclarationSyntax => 4,
+                when field.Modifiers.Any(SyntaxKind.StaticKeyword) =>
+                    MemberGroup.StaticFields,
+            FieldDeclarationSyntax => MemberGroup.InstanceFields,
+            ConstructorDeclarationSyntax => MemberGroup.Constructors,
             PropertyDeclarationSyntax
-                or IndexerDeclarationSyntax => 5,
+                or IndexerDeclarationSyntax => MemberGroup.Properties,
             EventDeclarationSyntax
-                or EventFieldDeclarationSyntax => 6,
+                or EventFieldDeclarationSyntax => MemberGroup.Events,
             MethodDeclarationSyntax
                 or DestructorDeclarationSyntax
                 or OperatorDeclarationSyntax
-                or ConversionOperatorDeclarationSyntax => 7,
+                or ConversionOperatorDeclarationSyntax => MemberGroup.Methods,
             BaseTypeDeclarationSyntax
-                or DelegateDeclarationSyntax => 8,
-            _ => 9,
+                or DelegateDeclarationSyntax => MemberGroup.NestedTypes,
+            _ => MemberGroup.Other,
         };
 
-    private static bool HasModifier(
-        SyntaxKind modifier,
-        SyntaxTokenList modifiers)
-        => modifiers
-            .Any(token => token.IsKind(modifier));
+    /// <summary>
+    /// The eight § 4.7 newspaper kind groups, in their order, and a ninth for whatever else
+    /// a type holds. Two members may trade places only within one group.
+    /// </summary>
+    private enum MemberGroup
+    {
+        Constants = 1,
+        StaticFields = 2,
+        InstanceFields = 3,
+        Constructors = 4,
+        Properties = 5,
+        Events = 6,
+        Methods = 7,
+        NestedTypes = 8,
+        Other = 9,
+    }
 }
