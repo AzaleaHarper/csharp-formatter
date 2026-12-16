@@ -340,23 +340,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return constructorInitializerSyntax
             .WithArgumentList(
-                constructorInitializerSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            constructorInitializerSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: constructor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    constructorInitializerSyntax.ArgumentList,
+                    plannedReorder,
+                    constructor!));
     }
 
     public override SyntaxNode? VisitElementAccessExpression(
@@ -376,23 +364,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return elementAccessExpressionSyntax
             .WithArgumentList(
-                elementAccessExpressionSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            elementAccessExpressionSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: accessor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    elementAccessExpressionSyntax.ArgumentList,
+                    plannedReorder,
+                    accessor!));
     }
 
     // `g?[1, "x"]` — the element access of a conditional-access chain references
@@ -415,23 +391,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return elementBindingExpressionSyntax
             .WithArgumentList(
-                elementBindingExpressionSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            elementBindingExpressionSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: accessor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    elementBindingExpressionSyntax.ArgumentList,
+                    plannedReorder,
+                    accessor!));
     }
 
     // `new T { [1, "x"] = 5 }` — an object-initializer indexer assignment
@@ -453,23 +417,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return implicitElementAccessSyntax
             .WithArgumentList(
-                implicitElementAccessSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            implicitElementAccessSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: accessor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    implicitElementAccessSyntax.ArgumentList,
+                    plannedReorder,
+                    accessor!));
     }
 
     // The planned reorder for a node that binds to an indexer, with the get/set
@@ -528,23 +480,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return implicitObjectCreationExpressionSyntax
             .WithArgumentList(
-                implicitObjectCreationExpressionSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            implicitObjectCreationExpressionSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: constructor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    implicitObjectCreationExpressionSyntax.ArgumentList,
+                    plannedReorder,
+                    constructor!));
     }
 
     public override SyntaxNode? VisitIndexerDeclaration(
@@ -660,23 +600,12 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return invocationExpressionSyntax
             .WithArgumentList(
-                invocationExpressionSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            invocationExpressionSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments,
-                                    declared,
-                                    indexShift,
-                                    permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    invocationExpressionSyntax.ArgumentList,
+                    plannedReorder,
+                    declared,
+                    indexShift));
     }
 
     // `Exts.Pick(receiver, …)` passes the receiver ahead of the declared member's parameters.
@@ -949,21 +878,12 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return objectCreationExpressionSyntax
             .WithArgumentList(
-                objectCreationExpressionSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node.ArgumentList!.Arguments,
-                            objectCreationExpressionSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: constructor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node
+                        .ArgumentList!,
+                    objectCreationExpressionSyntax.ArgumentList,
+                    plannedReorder,
+                    constructor!));
     }
 
     // A primary-constructor base specifier `class Derived(...) : Base(args)` is
@@ -989,23 +909,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return primaryConstructorBaseTypeSyntax
             .WithArgumentList(
-                primaryConstructorBaseTypeSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            primaryConstructorBaseTypeSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: constructor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    primaryConstructorBaseTypeSyntax.ArgumentList,
+                    plannedReorder,
+                    constructor!));
     }
 
     public override SyntaxNode? VisitWithElement(
@@ -1025,23 +933,11 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         return withElementSyntax
             .WithArgumentList(
-                withElementSyntax
-                    .ArgumentList
-                    .WithArguments(
-                        Reordered(
-                            node
-                                .ArgumentList
-                                .Arguments,
-                            withElementSyntax
-                                .ArgumentList
-                                .Arguments,
-                            plannedReorder,
-                            (arguments, permutation) =>
-                                RewriteArguments(
-                                    arguments: arguments,
-                                    callee: constructor!,
-                                    indexShift: 0,
-                                    permutation: permutation))));
+                WithReorderedArguments(
+                    node.ArgumentList,
+                    withElementSyntax.ArgumentList,
+                    plannedReorder,
+                    constructor!));
     }
 
     private PlannedReorder? ReorderForConstructorCall(
@@ -1060,6 +956,29 @@ internal sealed class CallSiteAndDeclarationRewriter
             .ReorderFor(
                 constructor.OriginalDefinition);
     }
+
+    // The visited argument list reordered to the plan, the written one's edit recorded: the
+    // tail shared by every visitor whose node binds to a planned method, constructor or indexer.
+    // T spans plain and bracketed argument lists alike.
+    private T WithReorderedArguments<T>(
+        T written,
+        T visited,
+        PlannedReorder plannedReorder,
+        IMethodSymbol callee,
+        int indexShift = 0)
+        where T : BaseArgumentListSyntax
+        => (T)visited
+            .WithArguments(
+                Reordered(
+                    written.Arguments,
+                    visited.Arguments,
+                    plannedReorder,
+                    (arguments, permutation) =>
+                        RewriteArguments(
+                            arguments,
+                            callee,
+                            indexShift,
+                            permutation)));
 
     // Reorders a list as visited, the calls inside it already rewritten, and records the edit:
     // the list as written reordered alone, which another parse of the file must agree with, so
