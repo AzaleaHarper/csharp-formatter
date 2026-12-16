@@ -241,12 +241,10 @@ public static class DaemonAutoSpawn
         TimeSpan endpointWaitTimeout,
         CancellationToken cancellationToken)
     {
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Shutdown,
-                Path: null,
-                Workspace: null);
+        var daemonRequest
+            = DaemonRequest
+                .Control(
+                    DaemonOp.Shutdown);
 
         _
             = await daemonClient
@@ -371,12 +369,10 @@ public static class DaemonAutoSpawn
         DaemonClient daemonClient,
         CancellationToken cancellationToken)
     {
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Ping,
-                Path: null,
-                Workspace: null);
+        var daemonRequest
+            = DaemonRequest
+                .Control(
+                    DaemonOp.Ping);
 
         var contact
             = await daemonClient

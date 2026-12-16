@@ -26,12 +26,10 @@ public static class DaemonStatusCommand
                     socketPath: endpoint,
                     transportFactory: DaemonTransport.Default);
 
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.ListSessions,
-                Path: null,
-                Workspace: null);
+        var daemonRequest
+            = DaemonRequest
+                .Control(
+                    DaemonOp.ListSessions);
 
         var contact
             = await daemonClient
