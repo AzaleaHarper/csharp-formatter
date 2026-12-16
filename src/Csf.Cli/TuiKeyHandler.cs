@@ -274,11 +274,10 @@ internal sealed class TuiKeyHandler
         var daemonResponse
             = await _daemonClient
                 .SendAsync(
-                    new DaemonRequest(
-                        Check: false,
-                        Op: DaemonOp.AddWorkspace,
-                        Path: null,
-                        Workspace: workspaceRoot),
+                    DaemonRequest
+                        .Control(
+                            DaemonOp.AddWorkspace,
+                            workspaceRoot),
                     cancellationToken);
 
         _tuiState
@@ -352,11 +351,10 @@ internal sealed class TuiKeyHandler
         var daemonResponse
             = await _daemonClient
                 .SendAsync(
-                    new DaemonRequest(
-                        Check: false,
-                        Op: DaemonOp.RemoveWorkspace,
-                        Path: null,
-                        Workspace: workspaceRoot),
+                    DaemonRequest
+                        .Control(
+                            DaemonOp.RemoveWorkspace,
+                            workspaceRoot),
                     cancellationToken);
 
         _tuiState
@@ -405,11 +403,10 @@ internal sealed class TuiKeyHandler
         var daemonResponse
             = await _daemonClient
                 .SendAsync(
-                    new DaemonRequest(
-                        Check: false,
-                        Op: DaemonOp.Reload,
-                        Path: null,
-                        Workspace: workspaceRoot),
+                    DaemonRequest
+                        .Control(
+                            DaemonOp.Reload,
+                            workspaceRoot),
                     cancellationToken);
 
         _tuiState

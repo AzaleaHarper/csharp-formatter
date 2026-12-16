@@ -118,6 +118,19 @@ public sealed record DaemonRequest(
     /// </summary>
     [JsonPropertyName("workingDirectory")]
     public string? WorkingDirectory { get; init; }
+
+    /// <summary>
+    /// A control request: <paramref name="op"/> on <paramref name="workspace"/>, or on the
+    /// daemon itself when that is null. No file and no check mode are involved.
+    /// </summary>
+    public static DaemonRequest Control(
+        string op,
+        string? workspace = null)
+        => new(
+            Check: false,
+            Op: op,
+            Path: null,
+            Workspace: workspace);
 }
 
 /// <summary>

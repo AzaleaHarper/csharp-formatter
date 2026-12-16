@@ -92,7 +92,7 @@ public sealed record CommandLineOptions(
         // explicit `--session-idle 0`; any other `--session-idle <dur>` overrides
         // the 1h default. The auto-spawned `csf daemon` passes no --session-idle and
         // therefore inherits 1h automatically.
-        var timeSpan
+        var sessionIdle
             = TimeSpan
                 .FromHours(
                     1);
@@ -164,24 +164,19 @@ public sealed record CommandLineOptions(
             {
                 case "--add-workspace":
                 {
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--add-workspace is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--add-workspace");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --add-workspace requires a workspace root path");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--add-workspace",
+                            ref i,
+                            "a workspace root path");
 
                     daemonAddWorkspace
-                        = argList[i];
+                        = value;
 
                     break;
                 }
@@ -204,30 +199,21 @@ public sealed record CommandLineOptions(
                 }
                 case "--idle-timeout":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --idle-timeout. Reject the flag outside daemon mode where it
-                    // would otherwise parse and be silently ignored.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--idle-timeout is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--idle-timeout");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --idle-timeout requires a value (e.g. 30s, 5m, 2h)");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--idle-timeout",
+                            ref i,
+                            "a value (e.g. 30s, 5m, 2h)");
 
                     idleTimeout
                         = ParseDuration(
                             "--idle-timeout",
-                            argList[i]);
+                            value);
 
                     break;
                 }
@@ -237,11 +223,9 @@ public sealed record CommandLineOptions(
                     // --add-workspace, --remove-workspace). A format run has no JSON output, so
                     // there the flag is refused rather than taken and ignored (audit CLI,
                     // 2026-12-13).
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--json is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--json");
 
                     emitJson
                         = true;
@@ -250,29 +234,20 @@ public sealed record CommandLineOptions(
                 }
                 case "--max-sessions":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --max-sessions. Reject the flag outside daemon mode where it
-                    // would otherwise parse and be silently ignored.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--max-sessions is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--max-sessions");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --max-sessions requires a non-negative integer (0 = unbounded)");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--max-sessions",
+                            ref i,
+                            "a non-negative integer (0 = unbounded)");
 
                     maxSessions
                         = ParseMaxSessions(
-                            argList[i]);
+                            value);
 
                     break;
                 }
@@ -292,48 +267,34 @@ public sealed record CommandLineOptions(
                 }
                 case "--remove-workspace":
                 {
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--remove-workspace is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--remove-workspace");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --remove-workspace requires a workspace root path");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--remove-workspace",
+                            ref i,
+                            "a workspace root path");
 
                     daemonRemoveWorkspace
-                        = argList[i];
+                        = value;
 
                     break;
                 }
                 case "--session-idle":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --session-idle. Reject the flag outside daemon mode where it
-                    // would otherwise parse and be silently ignored.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--session-idle is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--session-idle");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --session-idle requires a value (e.g. 30s, 5m, 2h, or 0 to disable)");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--session-idle",
+                            ref i,
+                            "a value (e.g. 30s, 5m, 2h, or 0 to disable)");
 
                     // `--session-idle 0` is the escape hatch that DISABLES idle
                     // eviction (TimeSpan.Zero → null at the composition root), keeping
@@ -341,27 +302,21 @@ public sealed record CommandLineOptions(
                     // ParseDuration, which rejects a unit-less zero for --idle-timeout
                     // (where 0 would trip the watchdog); here zero is a meaningful
                     // sentinel, not user error.
-                    timeSpan
+                    sessionIdle
                         = IsSessionIdleDisableToken(
-                            argList[i])
+                            value)
                             ? TimeSpan.Zero
                             : ParseDuration(
                                 "--session-idle",
-                                argList[i]);
+                                value);
 
                     break;
                 }
                 case "--status":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --status. Reject the flag outside daemon mode where it would
-                    // otherwise parse and be silently ignored.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--status is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--status");
 
                     daemonStatus
                         = true;
@@ -370,17 +325,12 @@ public sealed record CommandLineOptions(
                 }
                 case "--stop":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --stop. Reject the flag outside daemon mode where it would
-                    // otherwise parse and be silently ignored. Hidden power-user verb
+                    // Hidden power-user verb
                     // (op:shutdown the running daemon); kept out of --help per the
                     // hidden daemon surface.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--stop is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--stop");
 
                     daemonStop
                         = true;
@@ -389,29 +339,20 @@ public sealed record CommandLineOptions(
                 }
                 case "--verify":
                 {
-                    // The 'daemon' subcommand is parsed off the front before this
-                    // loop runs, so daemonServer is always known by the time we hit
-                    // --verify. Reject the flag outside daemon mode where it would
-                    // otherwise parse and be silently ignored.
-                    if (!daemonServer)
-                    {
-                        throw new ArgumentException(
-                            "--verify is only valid with the 'daemon' subcommand");
-                    }
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--verify");
 
-                    if (!HasNextValue(
-                        argList,
-                        i))
-                    {
-                        throw new ArgumentException(
-                            "Option --verify requires a rate value between 0 and 1 (e.g. 0.02, 0.5, 1.0)");
-                    }
-
-                    i++;
+                    var value
+                        = TakeValue(
+                            argList,
+                            "--verify",
+                            ref i,
+                            "a rate value between 0 and 1 (e.g. 0.02, 0.5, 1.0)");
 
                     verifyRate
                         = ParseVerifyRate(
-                            argList[i]);
+                            value);
 
                     break;
                 }
@@ -432,12 +373,7 @@ public sealed record CommandLineOptions(
                     // next arg as a workspace root value and append it. Repeatable flag:
                     // each `--workspace` adds another root for pre-warm (#207 M1).
                     if (daemonServer
-                        && i + 1
-                            < argList
-                                .Count
-                        && !argList[i + 1]
-                            .StartsWith(
-                                '-'))
+                        && HasNextValue(argList, i))
                     {
                         i++;
 
@@ -525,7 +461,7 @@ public sealed record CommandLineOptions(
             idleTimeout,
             maxSessions,
             noDaemon,
-            timeSpan,
+            sessionIdle,
             showHelp,
             showTui,
             showVersion,
@@ -533,6 +469,48 @@ public sealed record CommandLineOptions(
             useWorkspace,
             verifyRate,
             workspaceRoots);
+    }
+
+    /// <summary>
+    /// The 'daemon' subcommand is parsed off the front before the option loop runs, so
+    /// <paramref name="daemonServer"/> is known by the time a daemon-only flag is met. Outside
+    /// daemon mode such a flag would parse and be silently ignored, so it is refused by name.
+    /// </summary>
+    private static void RequireDaemonMode(
+        bool daemonServer,
+        string flag)
+    {
+        if (daemonServer)
+        {
+            return;
+        }
+
+        throw new ArgumentException(
+            $"{flag} is only valid with the 'daemon' subcommand");
+    }
+
+    /// <summary>
+    /// Takes <paramref name="flag"/>'s value from the next argument and moves
+    /// <paramref name="index"/> past it. The end of the list, or another option where the
+    /// value should be, is refused with what the flag <paramref name="requires"/>.
+    /// </summary>
+    private static string TakeValue(
+        List<string> argList,
+        string flag,
+        ref int index,
+        string requires)
+    {
+        if (!HasNextValue(
+            argList,
+            index))
+        {
+            throw new ArgumentException(
+                $"Option {flag} requires {requires}");
+        }
+
+        index++;
+
+        return argList[index];
     }
 
     private static bool HasNextValue(
