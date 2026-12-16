@@ -24,6 +24,48 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class CompilationUsageIndexTests
 {
     [Fact]
+    public void A_Compilation_Without_Disabled_Text_Names_Nothing_In_It()
+    {
+        var (
+            index,
+            _)
+            = IndexForType(
+                "class C { private void M(){} public void Use(){ M(); } }",
+                "C");
+
+        Assert
+            .False(
+                index
+                    .IsNamedInDisabledText(
+                        "M"));
+    }
+
+    [Fact]
+    public void A_Field_Named_By_A_String_Is_Named()
+    {
+        // IsNamedByAString answers for any member name; the rewriter asks it for fields, which the
+        // reachability closure does not cover.
+        var (
+            index,
+            _)
+            = IndexForType(
+                """class C { private int _count; public object Use() => typeof(C).GetField("_count"); }""",
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedByAString(
+                        "_count"));
+
+        Assert
+            .False(
+                index
+                    .IsNamedByAString(
+                        "_other"));
+    }
+
+    [Fact]
     public void A_Method_Called_From_A_Public_Method_Is_Live()
     {
         var (
@@ -117,6 +159,101 @@ public sealed class CompilationUsageIndexTests
                     .IsLive(
                         MethodNamed(
                             "B",
+                            type)));
+    }
+
+    [Fact]
+    public void A_Method_Named_By_A_String_Is_Live()
+    {
+        // Reflection reaches a member by NAME: `GetMethod("Secret")` shows no symbol reference to
+        // Secret, so the string's value anchors it.
+        var (
+            index,
+            type)
+            = IndexForType(
+                """class C { private void Secret(){} public object Use() => typeof(C).GetMethod("Secret"); }""",
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedByAString(
+                        "Secret"));
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Secret",
+                            type)));
+    }
+
+    [Fact]
+    public void A_Method_Named_By_A_String_Keeps_What_It_Calls()
+    {
+        // Secret is kept for the string; Callee is reached only from Secret. Removing Callee would
+        // leave the kept Secret uncompilable, so the anchor's closure reaches Callee too.
+        var (
+            index,
+            type)
+            = IndexForType(
+                """class C { private void Secret(){ Callee(); } private void Callee(){} public object Use() => typeof(C).GetMethod("Secret"); }""",
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Callee",
+                            type)));
+    }
+
+    [Fact]
+    public void A_Method_Named_Only_In_Disabled_Text_Is_Live_And_Keeps_What_It_Calls()
+    {
+        // The only call to Hidden sits in an inactive #if branch: text, not a reference. Hidden is
+        // kept for the configuration csf does not compile, and so is the Callee it needs.
+        var (
+            index,
+            type)
+            = IndexForType(
+                """
+                class C
+                {
+                    private void Hidden(){ Callee(); }
+                    private void Callee(){}
+                    public void Use()
+                    {
+                #if FOO
+                        Hidden();
+                #endif
+                    }
+                }
+                """,
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedInDisabledText(
+                        "Hidden"));
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Hidden",
+                            type)));
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Callee",
                             type)));
     }
 
@@ -250,36 +387,130 @@ public sealed class CompilationUsageIndexTests
                             type)));
     }
 
-    private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTwoTreeType(
-        string generated,
-        string handWritten,
+    [Fact]
+    public void A_String_Of_Another_Compilation_Of_The_Run_Names_A_Method()
+    {
+        // A test project's `GetMethod("Secret")` reaches the product's private Secret: the run's
+        // string values are passed in and count like the compilation's own.
+        var (
+            index,
+            type)
+            = IndexForTypeWithTheRun(
+                """class C { private void Secret(){} public void Use(){} }""",
+                new HashSet<string>(
+                    StringComparer.Ordinal)
+                {
+                    "Secret",
+                },
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedByAString(
+                        "Secret"));
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Secret",
+                            type)));
+    }
+
+    private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTypeWithTheRun(
+        string source,
+        IReadOnlySet<string> stringValuesOfTheRun,
         string typeName)
     {
-        var (
-            compilation,
-            declaringTree)
-            = TwoTreeCompilation(
-                declaringSource: handWritten,
-                otherSource: generated);
+        var syntaxTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    source,
+                    options: DocCommentParseOptions());
+
+        var cSharpCompilation
+            = CompilationOf(
+                syntaxTree);
 
         return (
             CompilationUsageIndex
                 .ForCompilation(
-                    compilation),
+                    cSharpCompilation,
+                    stringValuesOfTheRun),
             TypeNamedIn(
-                compilation,
-                declaringTree,
+                cSharpCompilation,
+                syntaxTree,
                 typeName));
     }
 
-    private static IMethodSymbol MethodNamed(
-        string name,
-        INamedTypeSymbol type)
-        => type
-            .GetMembers(
-                name)
-            .OfType<IMethodSymbol>()
-            .Single();
+    [Fact]
+    public void A_String_That_Only_Resembles_The_Name_Keeps_Nothing()
+    {
+        // Another case, a longer text and an interpolated string with a hole are not the name.
+        var (
+            index,
+            type)
+            = IndexForType(
+                """class C { private void Secret(){} public string Use(int n) => "secret" + "SecretX" + $"Sec{n}ret"; }""",
+                "C");
+
+        Assert
+            .False(
+                index
+                    .IsNamedByAString(
+                        "Secret"));
+
+        Assert
+            .False(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Secret",
+                            type)));
+    }
+
+    [Fact]
+    public void Only_A_Whole_Word_Of_The_Disabled_Text_Is_Named()
+    {
+        var (
+            index,
+            _)
+            = IndexForType(
+                """
+                class C
+                {
+                    public void Use()
+                    {
+                        Visible();
+                #if FOO
+                        HiddenHelper();
+                #endif
+                    }
+                    private void Visible(){}
+                }
+                """,
+                "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedInDisabledText(
+                        "HiddenHelper"));
+
+        Assert
+            .False(
+                index
+                    .IsNamedInDisabledText(
+                        "Hidden"));
+
+        Assert
+            .False(
+                index
+                    .IsNamedInDisabledText(
+                        "Visible"));
+    }
 
     [Fact]
     public void Only_The_Unused_Overload_Is_Dead()
@@ -336,6 +567,78 @@ public sealed class CompilationUsageIndexTests
                 typeName));
     }
 
+    private static IMethodSymbol OverloadWithParameterType(
+        string name,
+        string parameterTypeName,
+        INamedTypeSymbol type)
+        => type
+            .GetMembers(
+                name)
+            .OfType<IMethodSymbol>()
+            .Single(
+                method =>
+                    method.Parameters.Single().Type.Name == parameterTypeName);
+
+    [Fact]
+    public void The_Disabled_Text_Of_Another_Tree_Names_A_Method()
+    {
+        // A partial type's other file calls Hidden in an inactive branch: that text counts for
+        // the whole compilation.
+        var (
+            index,
+            type)
+            = IndexForTwoTreeType(
+                generated: """
+                    partial class C
+                    {
+                        public void G()
+                        {
+                    #if FOO
+                            Hidden();
+                    #endif
+                        }
+                    }
+                    """,
+                handWritten: "partial class C { private void Hidden(){} }",
+                typeName: "C");
+
+        Assert
+            .True(
+                index
+                    .IsNamedInDisabledText(
+                        "Hidden"));
+
+        Assert
+            .True(
+                index
+                    .IsLive(
+                        MethodNamed(
+                            "Hidden",
+                            type)));
+    }
+
+    private static (CompilationUsageIndex Index, INamedTypeSymbol Type) IndexForTwoTreeType(
+        string generated,
+        string handWritten,
+        string typeName)
+    {
+        var (
+            compilation,
+            declaringTree)
+            = TwoTreeCompilation(
+                declaringSource: handWritten,
+                otherSource: generated);
+
+        return (
+            CompilationUsageIndex
+                .ForCompilation(
+                    compilation),
+            TypeNamedIn(
+                compilation,
+                declaringTree,
+                typeName));
+    }
+
     private static INamedTypeSymbol TypeNamedIn(
         CSharpCompilation compilation,
         SyntaxTree syntaxTree,
@@ -354,17 +657,14 @@ public sealed class CompilationUsageIndexTests
             .OfType<INamedTypeSymbol>()
             .First(symbol => symbol.Name == typeName);
 
-    private static IMethodSymbol OverloadWithParameterType(
+    private static IMethodSymbol MethodNamed(
         string name,
-        string parameterTypeName,
         INamedTypeSymbol type)
         => type
             .GetMembers(
                 name)
             .OfType<IMethodSymbol>()
-            .Single(
-                method =>
-                    method.Parameters.Single().Type.Name == parameterTypeName);
+            .Single();
 
     [Fact]
     public void The_Index_Is_Memoized_Per_Compilation()
@@ -386,6 +686,49 @@ public sealed class CompilationUsageIndexTests
                 CompilationUsageIndex
                     .ForCompilation(
                         compilation));
+    }
+
+    [Fact]
+    public void The_Index_With_The_Run_Strings_Is_Memoized_Per_String_Set()
+    {
+        // The same compilation with the same run strings is the same index; another string set
+        // (another run) computes afresh.
+        var (
+            compilation,
+            _)
+            = TwoTreeCompilation(
+                "class C { private void M(){} public void Use(){ M(); } }",
+                "class D {}");
+
+        HashSet<string> stringValuesOfTheRun
+            = new(
+                StringComparer.Ordinal)
+            {
+                "M",
+            };
+
+        Assert
+            .Same(
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation,
+                        stringValuesOfTheRun),
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation,
+                        stringValuesOfTheRun));
+
+        Assert
+            .NotSame(
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation,
+                        stringValuesOfTheRun),
+                CompilationUsageIndex
+                    .ForCompilation(
+                        compilation,
+                        new HashSet<string>(
+                            StringComparer.Ordinal)));
     }
 
     private static (CSharpCompilation Compilation, SyntaxTree DeclaringTree) TwoTreeCompilation(
