@@ -67,25 +67,12 @@ internal sealed class DaemonRunStreamWriter(
 
         responses
             .TryWrite(
-                new DaemonResponse(
-                    Deferred: null,
-                    EndOfLine: null,
-                    Error: null,
-                    Evictions: null,
-                    Files: null,
-                    Identity: null,
-                    InsertFinalNewline: null,
-                    LoadedAt: null,
-                    MaxSessions: null,
-                    Sessions: null,
-                    Status: DaemonStatus.Output,
-                    Text: text,
-                    Utf8Bom: null,
-                    VerifyMismatches: null,
-                    VerifySampled: null,
-                    Workspace: null)
+                DaemonResponse
+                    .OfStatus(
+                        DaemonStatus.Output) with
                 {
                     Stream = stream,
+                    Text = text,
                 });
     }
 }
