@@ -29,10 +29,36 @@ public sealed partial record ProjectFile(
     IReadOnlyList<ProjectReferenceEntry> ProjectReferences,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
+    // The SDK's default C# major table (SdkDefaultCSharpMajor), one constant per row: this is
+    // the row for netstandard2.1 and netcoreapp3.x.
+    private const int CSharp8Major
+        = 8;
+
+    // The table's row for net6.0 and newer: the framework's major plus this (net6.0 → 10 …
+    // net11.0 → 15).
+    private const int CSharpMajorAheadOfNetMajor
+        = 4;
+
+    // The table's row for everything older or unrecognised, which the compiler spells as 7.3.
+    private const int LegacyCSharpMajor
+        = 7;
+
+    private const string LegacyLanguageVersionText
+        = "7.3";
+
+    // The table's row for net5.0.
+    private const int Net5CSharpMajor
+        = 9;
+
     // An effective C# major high enough to permit any feature csf emits, used
     // for the <LangVersion> aliases latest / latestMajor / preview / default.
     private const int UnboundedCSharpMajor
         = 999;
+
+    private static readonly Version NetStandard21
+        = new(
+            2,
+            1);
 
     /// <summary>
     /// The assembly's name when the project says it: the evaluated <c>AssemblyName</c>, or a
@@ -406,9 +432,7 @@ public sealed partial record ProjectFile(
                 .Latest
                 .MapSpecifiedToEffectiveVersion();
 
-        return LangVersionMajor(
-            langVersion)
-            > (int)newest / 100
+        return LangVersionMajor(langVersion) > MajorOf(newest)
             ? newest
             : SdkDefaultLanguageVersion(
                 targetFramework);
@@ -425,8 +449,8 @@ public sealed partial record ProjectFile(
 
         return LanguageVersionFacts
             .TryParse(
-                major == 7
-                    ? "7.3"
+                major == LegacyCSharpMajor
+                    ? LegacyLanguageVersionText
                     : major
                         .ToString(
                             System
@@ -453,22 +477,22 @@ public sealed partial record ProjectFile(
             return version
                 .Major switch
             {
-                >= 6 => version.Major + 4,
-                5 => 9,
-                _ => 7,
+                >= 6 => version.Major + CSharpMajorAheadOfNetMajor,
+                5 => Net5CSharpMajor,
+                _ => LegacyCSharpMajor,
             };
         }
 
         return targetFramework
             .NetStandardVersion is { } standard
-            && standard >= new Version(2, 1)
+            && standard >= NetStandard21
             || targetFramework
                 .NetCoreAppVersion is
             {
                 Major: 3
             }
-            ? 8
-            : 7;
+            ? CSharp8Major
+            : LegacyCSharpMajor;
     }
 
     // A <LangVersion> value's major: numeric forms (10, 10.0, 7.3) truncate to their integer
@@ -507,6 +531,11 @@ public sealed partial record ProjectFile(
             ? (int)version
             : 0;
     }
+
+    // Roslyn's LanguageVersion enum is major * 100 + minor (CSharp7_3 is 703).
+    private static int MajorOf(
+        LanguageVersion version)
+        => (int)version / 100;
 
     public static ProjectFile Parse(
         string projectPath)
@@ -810,10 +839,8 @@ public sealed partial record ProjectFile(
         string projectDirectory)
     {
         var include
-            = compileElement
-                .Attribute(
-                    "Include")
-                ?.Value;
+            = IncludeOf(
+                compileElement);
 
         if (!string
             .IsNullOrEmpty(
@@ -1113,11 +1140,7 @@ public sealed partial record ProjectFile(
             "InternalsVisibleTo",
             xDocument)
             .Select(
-                element =>
-                    element
-                        .Attribute(
-                            "Include")
-                        ?.Value)
+                IncludeOf)
             .Where(
                 include =>
                     !string
@@ -1183,10 +1206,8 @@ public sealed partial record ProjectFile(
         foreach (var element in ElementsNamed("ProjectReference", xDocument))
         {
             var include
-                = element
-                    .Attribute(
-                        "Include")
-                    ?.Value;
+                = IncludeOf(
+                    element);
 
             if (string.IsNullOrEmpty(include))
             {
@@ -1218,6 +1239,14 @@ public sealed partial record ProjectFile(
         return entries;
     }
 
+    // An item's Include attribute, null when the item has none.
+    private static string? IncludeOf(
+        XElement item)
+        => item
+            .Attribute(
+                "Include")
+            ?.Value;
+
     private static string ResolveRelative(
         string projectDirectory,
         string relativePath)
@@ -1239,58 +1268,43 @@ public sealed partial record ProjectFile(
     // element wins if both are present (matches MSBuild precedence).
     private static bool IsPrivateAssetsAll(
         XElement projectReferenceElement)
-    {
-        var fromChild
-            = ElementsNamed(
-                "PrivateAssets",
-                projectReferenceElement)
-                .Select(element => element.Value)
-                .FirstOrDefault();
-
-        var fromAttribute
-            = projectReferenceElement
-                .Attribute(
-                    "PrivateAssets")
-                ?.Value;
-
-        var value
-            = fromChild
-                ?? fromAttribute;
-
-        return string
+        => string
             .Equals(
-                value
+                ChildOrAttributeValue(
+                    projectReferenceElement,
+                    "PrivateAssets")
                     ?.Trim(),
                 "all",
                 StringComparison.OrdinalIgnoreCase);
-    }
 
     // ReferenceOutputAssembly="false" marks an analyzer / build-only ProjectReference whose output
     // assembly is NOT a compile reference (see ProjectReferenceEntry). Like PrivateAssets, MSBuild
     // accepts it as an XML attribute or a nested element; child element wins if both are present.
     private static bool IsReferenceOutputAssemblyFalse(
         XElement projectReferenceElement)
-    {
-        var fromChild
-            = ElementsNamed(
-                "ReferenceOutputAssembly",
-                projectReferenceElement)
-                .Select(element => element.Value)
-                .FirstOrDefault();
-
-        var fromAttribute
-            = projectReferenceElement
-                .Attribute(
-                    "ReferenceOutputAssembly")
-                ?.Value;
-
-        return string
+        => string
             .Equals(
-                (fromChild ?? fromAttribute)
+                ChildOrAttributeValue(
+                    projectReferenceElement,
+                    "ReferenceOutputAssembly")
                     ?.Trim(),
                 "false",
                 StringComparison.OrdinalIgnoreCase);
-    }
+
+    // An item's metadata as MSBuild reads it from a project file: a nested element or an
+    // attribute of the item, the element winning when both are present.
+    private static string? ChildOrAttributeValue(
+        XElement item,
+        string name)
+        => ElementsNamed(
+            name,
+            item)
+            .Select(element => element.Value)
+            .FirstOrDefault()
+            ?? item
+                .Attribute(
+                    name)
+                ?.Value;
 
     private static IEnumerable<XElement> ElementsNamed(
         string localName,
