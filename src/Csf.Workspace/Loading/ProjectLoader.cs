@@ -203,6 +203,13 @@ public static class ProjectLoader
             .ToList();
     }
 
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
+
     // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
     // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
     // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
@@ -283,6 +290,14 @@ public static class ProjectLoader
         RestoreOnceIfAnyStale(
             solutionScope);
 
+        // One `dotnet msbuild` process per global.json group evaluates every project it can
+        // (MSBuildEvaluator.EvaluateAll); a project it leaves out is evaluated on its own below,
+        // as before. On the reference corpus this is the loader's cost: 89 processes before.
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    solutionScope.ProjectPaths);
+
         // Load each project IN PARALLEL: every project's load is independent and dominated by a
         // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
         // subprocess cost once per project, serially — the dominant cost on a large solution (the private
@@ -312,6 +327,7 @@ public static class ProjectLoader
                             = new();
 
                         LoadOneProject(
+                            batchEvaluation.Evaluations,
                             localFailures,
                             localLoaded,
                             solutionScope
@@ -462,6 +478,7 @@ public static class ProjectLoader
     //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
     //    with the parsed ProjectFile.
     private static void LoadOneProject(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         List<ProjectLoadOutcome> failures,
         List<LoadedProject> loadedProjects,
         string projectPath)
@@ -496,6 +513,7 @@ public static class ProjectLoader
         // the <InternalsVisibleTo> grants evaluation does not request.
         var projectFile
             = EvaluatedOrShallowProjectFile(
+                batchEvaluations,
                 projectPath,
                 shallowProjectFile);
 
@@ -572,9 +590,23 @@ public static class ProjectLoader
     // stable per-run set of lines, while a line that appears in one run and not the next is
     // exactly the run-to-run divergence signature (#300) made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         string projectPath,
         ProjectFile shallowProjectFile)
     {
+        if (batchEvaluations
+            .TryGetValue(
+                Path
+                    .GetFullPath(
+                        projectPath),
+                out var batchedEvaluation))
+        {
+            return ProjectFile
+                .FromEvaluation(
+                    shallowProjectFile.InternalsVisibleToAssemblies,
+                    batchedEvaluation);
+        }
+
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
@@ -712,22 +744,6 @@ public static class ProjectLoader
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
-            // True when any built compilation actually carries a generated tree — derived
-            // from the SAME compilations AllFileEntries() hashes into the workspace
-            // fingerprint, so the flag means exactly "a generated tree is in the
-            // fingerprint-able set" (no divergence from the fingerprint). FormatRunner then
-            // folds the workspace fingerprint into the per-file cache key so a regenerated
-            // generated file busts the cache. #150.
-            HasGeneratedTrees: projectCompilations
-                .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .Compilation
-                            .SyntaxTrees
-                            .Any(
-                                syntaxTree =>
-                                    IsUnderGeneratedDirectory(
-                                        syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -1922,13 +1938,6 @@ public static class ProjectLoader
             ?? new Version(
                 0,
                 0);
-
-    private static bool IsUnderGeneratedDirectory(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
 
     private static List<ProjectLoadOutcome> AllOutcomes(
         ConcurrentBag<ProjectLoadOutcome> builtOutcomes,

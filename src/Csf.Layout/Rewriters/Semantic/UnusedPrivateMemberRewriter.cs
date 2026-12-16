@@ -12,7 +12,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// compilation — hand-written siblings AND the SDK-pre-emitted generated trees folded in by
 /// #150 — so a private field used only by a generated partial (MVVM
 /// <c>[ObservableProperty]</c>, <c>[GeneratedRegex]</c>, …) is seen as used and KEPT. This
-/// is csf's first <see cref="RuleScope.CrossFile"/> rule.
+/// is csf's first cross-file rule.
 /// <list type="bullet">
 /// <item><c>CS0169</c> ("the field is never used") — a pure declaration delete (no read, no
 /// write, so no assignment to clean up).</item>
