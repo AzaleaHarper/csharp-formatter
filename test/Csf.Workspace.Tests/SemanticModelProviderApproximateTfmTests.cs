@@ -25,8 +25,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
         // Single-file / no-workspace mode: the floor never fires, so the rule keeps its full fold.
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         Assert
             .False(
@@ -100,8 +99,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: workspaceModel,
-                workspaceFingerprint: "fp");
+                workspace: workspaceModel);
     }
 
     private static SyntaxTree BoundTree()
@@ -113,6 +111,5 @@ public sealed class SemanticModelProviderApproximateTfmTests
     private static void ClearWorkspace()
         => SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 }
