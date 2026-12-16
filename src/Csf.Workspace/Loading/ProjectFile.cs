@@ -910,7 +910,8 @@ public sealed partial record ProjectFile(
         {
             var condition
                 = candidate
-                    ?.Attribute("Condition")
+                    ?.Attribute(
+                        "Condition")
                     ?.Value;
 
             if (condition is null)
