@@ -36,6 +36,21 @@ internal static class Program
             ? $"csf daemon: idle-timeout={(long)configured.TotalSeconds}s; stops after that long without a run"
             : "csf daemon: idle-timeout=none; runs until stopped";
 
+    // The daemon's last line says why it left, so that a log ending without it means the process
+    // died rather than stopped.
+    internal static string DescribeStop(
+        DaemonStopReason? stopReason,
+        TimeSpan? idleTimeout)
+        => stopReason switch
+        {
+            DaemonStopReason.Cancelled => "csf daemon: stopped; cancelled",
+            DaemonStopReason.IdleTimeout =>
+                $"csf daemon: stopped; idle for {(long)(idleTimeout?.TotalSeconds ?? 0)}s without a run",
+            DaemonStopReason.ShutdownRequested =>
+                "csf daemon: stopped; shutdown requested",
+            _ => "csf daemon: stopped",
+        };
+
     public static async Task<int> Main(
         string[] args)
     {
@@ -334,6 +349,13 @@ internal static class Program
             await daemonServer
                 .RunAsync(
                     cancellationTokenSource.Token);
+
+            await Console
+                .Error
+                .WriteLineAsync(
+                    DescribeStop(
+                        daemonServer.StopReason,
+                        commandLineOptions.IdleTimeout));
         }
         catch (DaemonEndpointInUseException daemonEndpointInUseException)
         {
