@@ -1161,6 +1161,16 @@ public sealed class FormatRunner
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ToList();
 
+    /// <summary>
+    /// Builds the result for a file whose default-configuration parse failed. csf parses a
+    /// single preprocessor configuration (no symbols defined); a construct whose closing
+    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
+    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
+    /// will not parse, even though it compiles cleanly under any real build config. Rather
+    /// than ERROR (which the round-trip guard would also do on the output), leave the file
+    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
+    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
+    /// </summary>
     private static FormatResult ParseErrorResult(
         List<Diagnostic> parseErrors,
         string path,
@@ -1269,16 +1279,6 @@ public sealed class FormatRunner
             .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
 
-    /// <summary>
-    /// Builds the result for a file whose default-configuration parse failed. csf parses a
-    /// single preprocessor configuration (no symbols defined); a construct whose closing
-    /// delimiter lives inside an <c>#if</c>/<c>#elif</c> branch — e.g. <c>Foo(a, b</c> ⏎
-    /// <c>#if DEBUG</c> ⏎ <c>?? c);</c> ⏎ <c>#endif</c> (issue #238) — is then unbalanced and
-    /// will not parse, even though it compiles cleanly under any real build config. Rather
-    /// than ERROR (which the round-trip guard would also do on the output), leave the file
-    /// UNCHANGED and report a non-fatal advisory: csf cannot reformat branch-dependent
-    /// syntax under symbol-agnostic parsing, but it must never corrupt it.
-    /// </summary>
     /// <summary>
     /// True when the file parses to an empty compilation unit (no members, no
     /// usings) while its source carries disabled text — the whole-file
@@ -1464,6 +1464,13 @@ public sealed class FormatRunner
                     .ToFullString());
     }
 
+    /// <summary>
+    /// Shared tail of the format paths: reports <see cref="FormatStatus.NoChange"/> or
+    /// <see cref="FormatStatus.Changed"/> against the original on-disk text, writing the file
+    /// unless <paramref name="checkOnly"/>. When <paramref name="captureText"/> is true the
+    /// finalized text is stored in <see cref="FormatResult.FormattedText"/> (the daemon path)
+    /// instead of being written.
+    /// </summary>
     private static async Task<FormatResult> FinishAsync(
         bool captureText,
         bool checkOnly,
@@ -1604,13 +1611,6 @@ public sealed class FormatRunner
             && !whitespace
                 .Utf8Bom;
 
-    /// <summary>
-    /// Shared tail for both the cache-hit and freshly-formatted paths: reports
-    /// <see cref="FormatStatus.NoChange"/> or <see cref="FormatStatus.Changed"/>
-    /// against the original on-disk text, writing the file unless <paramref name="checkOnly"/>.
-    /// When <paramref name="captureText"/> is true the finalized text is stored in
-    /// <see cref="FormatResult.FormattedText"/> (the daemon path) instead of being written.
-    /// </summary>
     /// <summary>
     /// What formatting a text to its fixed point in one preprocessor configuration gave:
     /// the last pass's output, rewritten tree and warnings; whether the output stopped

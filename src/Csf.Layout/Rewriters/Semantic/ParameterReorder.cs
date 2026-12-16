@@ -155,7 +155,7 @@ public static class ParameterReorder
             [
                 ..trailing
                     .Where(
-                        IsComment)
+                        CommentTrivia.IsPlain)
             ];
 
             if (EndsLine(trailing))
@@ -228,7 +228,7 @@ public static class ParameterReorder
             [
                 ..trailing
                     .Where(
-                        IsComment)
+                        CommentTrivia.IsPlain)
             ];
 
             SyntaxTriviaList bareTrailing;
@@ -238,7 +238,7 @@ public static class ParameterReorder
                     separator
                         .LeadingTrivia
                         .Where(
-                            IsComment));
+                            CommentTrivia.IsPlain));
 
             separatorEndsLine[index]
                 = EndsLine(
@@ -449,7 +449,9 @@ public static class ParameterReorder
 
         foreach (var item in trivia)
         {
-            if (IsComment(item)
+            if (CommentTrivia
+                    .IsPlain(
+                        item)
                 || item.IsKind(SyntaxKind.WhitespaceTrivia) && kept.Count > 0 && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 continue;
@@ -478,8 +480,9 @@ public static class ParameterReorder
             index < trivia.Count;
             index++)
         {
-            if (!IsComment(
-                trivia[index]))
+            if (!CommentTrivia
+                .IsPlain(
+                    trivia[index]))
             {
                 kept
                     .Add(
@@ -512,15 +515,6 @@ public static class ParameterReorder
             .TriviaList(
                 kept);
     }
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
 
     // The comma's line comments, then its line break: the list's own when the comma
     // ended a line before, else a new one.
