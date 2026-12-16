@@ -223,13 +223,5 @@ public sealed class BareEmbeddedStatementBraceRewriter
         => body
             .DescendantTrivia()
             .Any(
-                IsConditionalDirective);
-
-    private static bool IsConditionalDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.IfDirectiveTrivia
-                or SyntaxKind.ElifDirectiveTrivia
-                or SyntaxKind.ElseDirectiveTrivia
-                or SyntaxKind.EndIfDirectiveTrivia;
+                ConditionalDirectives.IsConditionalDirective);
 }
