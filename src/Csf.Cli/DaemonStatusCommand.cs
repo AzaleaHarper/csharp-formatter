@@ -111,18 +111,15 @@ public static class DaemonStatusCommand
     private static DaemonResponse NoSessionsResponse()
         => new(
             Deferred: null,
-            EndOfLine: null,
             Error: null,
             Evictions: null,
             Files: null,
             Identity: null,
-            InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
             Sessions: Array.Empty<WorkspaceSessionInfo>(),
             Status: DaemonStatus.Ok,
             Text: null,
-            Utf8Bom: null,
             VerifyMismatches: null,
             VerifySampled: null,
             Workspace: null);

@@ -139,8 +139,8 @@ with the response status and a one-line summary. Vim-style key bindings:
 - **Workspaces.** For now each run loads its own workspace, as a run in its own
   process does; the server's warm process is what makes it quicker. The
   workspace sessions that `csf tui` lists are made by
-  `csf daemon --add-workspace` and serve the per-file protocol. Letting runs
-  reuse them is the next step in
+  `csf daemon --add-workspace`; no run uses them yet. Letting runs reuse them
+  is the next step in
   `docs/plans/`.
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`

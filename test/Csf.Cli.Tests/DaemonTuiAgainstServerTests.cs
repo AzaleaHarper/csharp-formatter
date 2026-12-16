@@ -104,9 +104,7 @@ public sealed class DaemonTuiAgainstServerTests
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
-                            Check: false,
                             Op: DaemonOp.ListSessions,
-                            Path: null,
                             Workspace: null));
 
             tuiState
@@ -151,16 +149,6 @@ public sealed class DaemonTuiAgainstServerTests
     {
         DaemonServer daemonServer
             = new(
-                formatDelegate: (path, check, hint, ct) =>
-                    Task
-                        .FromResult(
-                            new DaemonFormatResult(
-                                EndOfLine: null,
-                                ErrorMessage: null,
-                                FormattedText: null,
-                                InsertFinalNewline: null,
-                                Status: DaemonFormatStatus.NoChange,
-                                Utf8Bom: null)),
                 globalSocketPath: _socketPath,
                 sessionAddEager: workspaceRoot =>
                     {
@@ -217,9 +205,7 @@ public sealed class DaemonTuiAgainstServerTests
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
-                            Check: false,
                             Op: DaemonOp.Ping,
-                            Path: null,
                             Workspace: null));
 
             if (pingResponse.Status != DaemonStatus.Errored)

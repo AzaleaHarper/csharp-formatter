@@ -1,8 +1,5 @@
 ﻿using System.Diagnostics;
-using Csf.Cli;
 using Csf.Daemon.Transport;
-using Csf.Domain;
-using Csf.Workspace;
 using Xunit;
 
 namespace Csf.Daemon.Tests;
@@ -12,22 +9,15 @@ namespace Csf.Daemon.Tests;
 /// (Linux) host via the injectable <see cref="NamedPipeDaemonTransportFactory"/> — on
 /// Linux .NET implements named pipes over Unix domain sockets, so the same code path
 /// that runs on Windows is exercised here. Mirrors the socket-based
-/// <see cref="DaemonServerTests"/>/<see cref="DaemonInvariantTests"/> scenarios over
-/// the pipe transport: handshake/ping, byte-identical warm format, concurrent
-/// same-pipe format (the 100-request invariant), reload, shutdown, idle-timeout, and
-/// the "no daemon" connect signal. The OS-native specifics Linux cannot exercise
+/// <see cref="DaemonServerTests"/> scenarios over the pipe transport: handshake/ping,
+/// back-to-back connections, reload, shutdown, idle-timeout, and the "no daemon"
+/// connect signal. The OS-native specifics Linux cannot exercise
 /// (<c>\\.\pipe\</c> naming, ACL enforcement) are isolated and small; everything else
 /// is covered here.
 /// </summary>
 public sealed class NamedPipeTransportE2ETests
     : IAsyncDisposable
 {
-    private const string AlreadyFormattedSource
-        = "namespace Foo;\n\npublic class Bar { }\n";
-
-    private const string NeedsFormattingSource
-        = "namespace Foo;\n\npublic class Bar  \n{\n}\n";
-
     private static readonly NamedPipeDaemonTransportFactory PipeFactory
         = new();
 
@@ -59,7 +49,6 @@ public sealed class NamedPipeTransportE2ETests
 
         _server
             = new DaemonServer(
-                formatDelegate: StatelessFormatDelegateAsync,
                 identity: "pipe-identity-abc",
                 socketPath: _pipeName,
                 transportFactory: PipeFactory,
@@ -69,58 +58,6 @@ public sealed class NamedPipeTransportE2ETests
             = _server
                 .RunAsync(
                     _cts.Token);
-    }
-
-    /// <summary>
-    /// The 100-request byte-identical invariant over the pipe transport: many
-    /// concurrent format requests on the same pipe must each connect (proving the
-    /// per-accept pipe-instance model serves concurrent clients) and return text
-    /// byte-identical to the sequential baseline.
-    /// </summary>
-    [Fact]
-    public async Task Concurrent_Format_Over_Pipe_Is_Byte_Identical()
-    {
-        await WaitForDaemonAsync();
-
-        var filePath
-            = WriteFile(
-                NeedsFormattingSource,
-                "Concurrent.cs");
-
-        var daemonResponse
-            = await FormatOverPipeAsync(
-                filePath);
-
-        Assert
-            .Equal(
-                DaemonStatus.Changed,
-                daemonResponse.Status);
-
-        Assert
-            .NotNull(
-                daemonResponse.Text);
-
-        var concurrentResponses
-            = await Task
-                .WhenAll(
-                    Enumerable
-                        .Range(
-                            0,
-                            100)
-                        .Select(_ => FormatOverPipeAsync(filePath)));
-
-        foreach (var concurrentResponse in concurrentResponses)
-        {
-            Assert
-                .Equal(
-                    daemonResponse.Status,
-                    concurrentResponse.Status);
-
-            Assert
-                .Equal(
-                    daemonResponse.Text,
-                    concurrentResponse.Text);
-        }
     }
 
     /// <summary>
@@ -196,98 +133,6 @@ public sealed class NamedPipeTransportE2ETests
     }
 
     /// <summary>
-    /// Format over the pipe must be byte-identical to a direct one-shot FormatRunner
-    /// for every fixture — the transport moves bytes and must never perturb output.
-    /// </summary>
-    [Fact]
-    public async Task Format_Over_Pipe_Is_Byte_Identical_To_Direct_FormatRunner()
-    {
-        await WaitForDaemonAsync();
-
-        (string Name, string Source)[] fixtures =
-        [
-            (
-                "trailing-whitespace",
-                "namespace Foo;\n\npublic class Bar  \n{\n}\n"),
-            (
-                "using-sort",
-                "using System.IO;\nusing System;\n\nnamespace Foo;\n\npublic class Bar { }\n"),
-            (
-                "already-formatted",
-                AlreadyFormattedSource),
-            (
-                "method",
-                "namespace Foo;\n\npublic class Bar\n{\n    public void Baz()\n    {\n    }\n}\n"),
-        ];
-
-        foreach (var (name, source) in fixtures)
-        {
-            var filePath
-                = WriteFile(
-                    source,
-                    $"{name}.cs");
-
-            FormatRunner formatRunner
-                = new();
-
-            var formatResult
-                = await formatRunner
-                    .FormatAsync(
-                        cancellationToken: default,
-                        captureText: true,
-                        checkOnly: true,
-                        path: filePath,
-                        useWorkspace: false);
-
-            Assert
-                .NotEqual(
-                    FormatStatus.Errored,
-                    formatResult.Status);
-
-            var daemonResponse
-                = await FormatOverPipeAsync(
-                    filePath);
-
-            Assert
-                .NotEqual(
-                    DaemonStatus.Errored,
-                    daemonResponse.Status);
-
-            Assert
-                .Equal(
-                    formatResult.FormattedText,
-                    daemonResponse.Text);
-        }
-    }
-
-    private string WriteFile(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
-    private async Task<DaemonResponse> FormatOverPipeAsync(
-        string filePath)
-        => await SendOverPipeAsync(
-            new DaemonRequest(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: filePath,
-                Workspace: null));
-
-    /// <summary>
     /// op:ping over the pipe returns ok and echoes the configured identity — the
     /// handshake the version guard depends on, proven over the pipe transport.
     /// </summary>
@@ -327,9 +172,7 @@ public sealed class NamedPipeTransportE2ETests
         var reloadResponse
             = await SendOverPipeAsync(
                 new DaemonRequest(
-                    Check: false,
                     Op: DaemonOp.Reload,
-                    Path: null,
                     Workspace: null));
 
         Assert
@@ -394,9 +237,7 @@ public sealed class NamedPipeTransportE2ETests
         var daemonResponse
             = await SendOverPipeAsync(
                 new DaemonRequest(
-                    Check: false,
                     Op: DaemonOp.Shutdown,
-                    Path: null,
                     Workspace: null));
 
         Assert
@@ -455,84 +296,6 @@ public sealed class NamedPipeTransportE2ETests
 
     private static DaemonRequest PingRequest()
         => new(
-            Check: false,
             Op: DaemonOp.Ping,
-            Path: null,
             Workspace: null);
-
-    private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-    {
-        _
-            = workspaceHint;
-
-        var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        absolutePath
-                    ]);
-
-        var csfOptions
-            = csfConfigResolver
-                .For(
-                    absolutePath);
-
-        FormatRunner formatRunner
-            = new(
-                memberReorderEnabled: csfOptions.ReorderMembers,
-                resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    cancellationToken: cancellationToken,
-                    captureText: true,
-                    checkOnly: checkOnly,
-                    path: absolutePath,
-                    useWorkspace: false);
-
-        return formatResult
-            .Status switch
-        {
-            FormatStatus.Changed => FormatSuccess(
-                DaemonFormatStatus.Changed,
-                formatResult.FormattedText,
-                formatResult.Whitespace ?? csfOptions.Whitespace),
-            FormatStatus.NoChange => FormatSuccess(
-                DaemonFormatStatus.NoChange,
-                formatResult.FormattedText,
-                formatResult.Whitespace ?? csfOptions.Whitespace),
-            _ => new DaemonFormatResult(
-                EndOfLine: null,
-                ErrorMessage: formatResult.ErrorMessage,
-                FormattedText: null,
-                InsertFinalNewline: null,
-                Status: DaemonFormatStatus.Errored,
-                Utf8Bom: null),
-        };
-    }
-
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
 }

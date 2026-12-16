@@ -241,28 +241,11 @@ internal static class Program
         VerifyStats verifyStats
             = new();
 
-        VerifyLog verifyLog
-            = new(
-                VerifyLog.DefaultPath());
-
         var verifyEnabled
             = commandLineOptions.VerifyRate > 0;
 
-        var formatDelegate
-            = verifyEnabled
-                ? DaemonFormatter
-                    .MultiWorkspaceWarmWithVerify(
-                        pool: workspaceSessionPool,
-                        verifyLog: verifyLog,
-                        verifyRate: commandLineOptions.VerifyRate,
-                        verifyStats: verifyStats)
-                : DaemonFormatter
-                    .MultiWorkspaceWarm(
-                        workspaceSessionPool);
-
         using DaemonServer daemonServer
             = new(
-                formatDelegate: formatDelegate,
                 globalSocketPath: globalSocketPath,
                 identity: FormatBuildIdentity
                     .Current
@@ -464,9 +447,7 @@ internal static class Program
             = await daemonClient
                 .RunAsync(
                     new DaemonRequest(
-                        Check: commandLineOptions.CheckOnly,
                         Op: DaemonOp.Run,
-                        Path: null,
                         Workspace: null)
                     {
                         Arguments = args,

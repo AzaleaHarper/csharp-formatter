@@ -392,9 +392,7 @@ public sealed class DaemonRunTests
 
     private static DaemonRequest RunRequest()
         => new(
-            Check: false,
             Op: DaemonOp.Run,
-            Path: null,
             Workspace: null)
         {
             Arguments =
@@ -520,16 +518,6 @@ public sealed class DaemonRunTests
 
             DaemonServer server
                 = new(
-                    formatDelegate: (_, _, _, _) =>
-                        Task
-                            .FromResult(
-                                new DaemonFormatResult(
-                                    EndOfLine: null,
-                                    ErrorMessage: "not used",
-                                    FormattedText: null,
-                                    InsertFinalNewline: null,
-                                    Status: DaemonFormatStatus.Errored,
-                                    Utf8Bom: null)),
                     idleTimeout: idleTimeout,
                     runHandler: runHandler,
                     socketPath: socketPath,

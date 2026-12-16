@@ -239,7 +239,6 @@ public sealed class NamedPipeTransportUnitTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: NoopDelegateAsync,
                     socketPath: $"csf-test-idle-{Guid.NewGuid():N}",
                     workspaceRoot: tempDir,
                     idleTimeout: TimeSpan
@@ -282,21 +281,6 @@ public sealed class NamedPipeTransportUnitTests
             }
         }
     }
-
-    private static Task<DaemonFormatResult> NoopDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 
     /// <summary>
     /// Different user names must produce different pipe names (per-user isolation, so
