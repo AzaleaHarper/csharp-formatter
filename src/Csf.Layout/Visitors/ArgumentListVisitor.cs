@@ -295,10 +295,9 @@ internal static class ArgumentListVisitor
                 [
                     new DocText(
                         $"({NormalizedText
-                            .SafeNormalizedText(
+                            .SafeFlatText(
                                 argumentList
-                                    .Arguments[0])
-                            .Trim()}"),
+                                    .Arguments[0])}"),
                     CommentVisitor
                         .TrailingCommentsBeforeCloser(
                             argumentList.Arguments[0].GetLastToken()),
@@ -387,9 +386,8 @@ internal static class ArgumentListVisitor
             expression)
             ? new DocText(
                 NormalizedText
-                    .SafeNormalizedText(
-                        expression)
-                    .Trim())
+                    .SafeFlatText(
+                        expression))
             : ExpressionVisitor
                 .Build(
                     expression);

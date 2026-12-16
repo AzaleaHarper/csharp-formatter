@@ -72,7 +72,7 @@ internal static class LockFixedUnsafeStatementVisitor
                     new DocConcat(
                         [
                             new DocText(
-                                $"lock ({NormalizedText.SafeNormalizedText(@lock.Expression).Trim()}"),
+                                $"lock ({NormalizedText.SafeFlatText(@lock.Expression)}"),
                             CommentVisitor
                                 .OwnedTrailingComment(
                                     @lock.Expression),
@@ -125,9 +125,9 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed =>
-                $"fixed ({NormalizedText.SafeNormalizedText(@fixed.Declaration).Trim()})",
+                $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)})",
             LockStatementSyntax @lock =>
-                $"lock ({NormalizedText.SafeNormalizedText(@lock.Expression).Trim()})",
+                $"lock ({NormalizedText.SafeFlatText(@lock.Expression)})",
             _ =>
                 throw new ArgumentException(
                     $"HeaderText does not handle {statement.GetType().Name}",

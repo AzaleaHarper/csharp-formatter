@@ -380,9 +380,8 @@ internal static class SwitchExpressionVisitor
 
         var conditionText
             = NormalizedText
-                .SafeNormalizedText(
-                    whenClause.Condition)
-                .Trim();
+                .SafeFlatText(
+                    whenClause.Condition);
 
         return new DocConcat(
             [
