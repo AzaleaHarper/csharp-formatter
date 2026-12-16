@@ -36,9 +36,8 @@ internal static class LocalDeclarationVisitor
         // BlockVisitor already emitted) don't leak into the rendered statement.
         var declarationText
             = NormalizedText
-                .SafeNormalizedText(
-                    local)
-                .Trim();
+                .SafeFlatText(
+                    local);
 
         // No initializer: `Type name;`, the name below a long type (DeclarationHeadDoc, her
         // ruling 2026-12-13) when the pieces of its first declarator give back exactly the
@@ -188,11 +187,9 @@ internal static class LocalDeclarationVisitor
                 .WithoutTrivia();
 
         var withoutInitializer
-            = localDeclarationStatementSyntax
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            = NormalizedText
+                .FlatText(
+                    localDeclarationStatementSyntax);
 
         return withoutInitializer
             .EndsWith(

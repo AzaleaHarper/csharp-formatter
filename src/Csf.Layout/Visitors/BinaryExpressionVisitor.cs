@@ -263,11 +263,9 @@ internal static class BinaryExpressionVisitor
         return FitsOrWraps(
             binary,
             new DocText(
-                binary
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()));
+                NormalizedText
+                    .FlatText(
+                        binary)));
     }
 
     // The one shape NormalizeWhitespace corrupts (issue #238): a VERBATIM interpolated
@@ -425,7 +423,7 @@ internal static class BinaryExpressionVisitor
                                     .Build(
                                         binary.Left),
                                 new DocText(
-                                    $" {binary.OperatorToken.Text} {NormalizedText.SafeNormalizedText(binary.Right).Trim()}")
+                                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
                             ]));
         }
 

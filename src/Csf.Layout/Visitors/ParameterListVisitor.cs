@@ -245,12 +245,9 @@ internal static class ParameterListVisitor
                     .IdentifierText()
                 : $"{parameter
                     .Identifier
-                    .IdentifierText()} {parameter
-                    .Default
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()}";
+                    .IdentifierText()} {NormalizedText
+                    .FlatText(
+                        parameter.Default)}";
 
         var typeAndTail
             = $"{TypeReferenceVisitor
@@ -394,9 +391,8 @@ internal static class ParameterListVisitor
 
             var listText
                 = NormalizedText
-                    .SafeNormalizedText(
-                        list)
-                    .Trim();
+                    .SafeFlatText(
+                        list);
 
             if (!attributesText
                 .AsSpan(

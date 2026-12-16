@@ -33,9 +33,8 @@ internal static class InvocationVisitor
             invocation)
             ? new DocText(
                 NormalizedText
-                    .SafeNormalizedText(
-                        invocation)
-                    .Trim())
+                    .SafeFlatText(
+                        invocation))
             : ChainChop.TryBuild(invocation) ?? BuildSimple(invocation);
 
     private static DocConcat BuildSimple(

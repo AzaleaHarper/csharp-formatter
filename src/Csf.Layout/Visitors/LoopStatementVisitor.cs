@@ -289,9 +289,8 @@ internal static class LoopStatementVisitor
                     "=",
                     new DocText(
                         NormalizedText
-                            .SafeNormalizedText(
-                                headerDeclaration)
-                            .Trim()));
+                            .SafeFlatText(
+                                headerDeclaration)));
         }
 
         // `i = 0` — a single expression initializer is an assignment and takes
@@ -445,9 +444,8 @@ internal static class LoopStatementVisitor
         => clause is null
             ? ""
             : NormalizedText
-                .SafeNormalizedText(
-                    clause)
-                .Trim();
+                .SafeFlatText(
+                    clause);
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)
