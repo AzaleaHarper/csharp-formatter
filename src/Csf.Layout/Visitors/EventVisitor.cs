@@ -60,7 +60,7 @@ internal static class EventVisitor
         var identifier
             = eventDecl
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         // Modifiers preserved in author order; Plan 3 normalizes.
         return DeclarationHeadDoc
