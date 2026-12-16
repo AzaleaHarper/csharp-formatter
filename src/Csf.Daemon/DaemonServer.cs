@@ -28,6 +28,20 @@ public sealed class DaemonServer
     private const double IdleCheckFraction
         = 10;
 
+    /// <summary>
+    /// The most a request line may be, in characters: 64 MiB, which is bytes for the ASCII
+    /// JSON on the wire. A run request for 7,500 files is about 500 KB. A longer line is
+    /// answered <c>errored</c> and its connection closed before the rest of it is read, so a
+    /// stray write into the socket cannot take the daemon's memory.
+    /// </summary>
+    internal const int MaxRequestLineLength
+        = 64
+            * 1024
+            * 1024;
+
+    private const int RequestReadChunk
+        = 16 * 1024;
+
     private static readonly TimeSpan MinIdleCheck
         = TimeSpan
             .FromMilliseconds(
@@ -477,9 +491,9 @@ public sealed class DaemonServer
         try
         {
             var line
-                = await streamReader
-                    .ReadLineAsync(
-                        cancellationToken);
+                = await ReadRequestLineAsync(
+                    streamReader,
+                    cancellationToken);
 
             var daemonRequest
                 = DaemonSerializer
@@ -532,6 +546,78 @@ public sealed class DaemonServer
             {
                 // Best-effort: if we can't write the error, silently drop it.
             }
+        }
+    }
+
+    // Reads the one request line, as StreamReader.ReadLineAsync would (null at an empty
+    // stream, the last line with or without its newline, a \r before the newline dropped),
+    // but gives up as soon as the line passes MaxRequestLineLength, before reading the rest.
+    private static async Task<string?> ReadRequestLineAsync(
+        StreamReader streamReader,
+        CancellationToken cancellationToken)
+    {
+        System.Text.StringBuilder line
+            = new();
+
+        var buffer
+            = new char[RequestReadChunk];
+
+        while (true)
+        {
+            var read
+                = await streamReader
+                    .ReadAsync(
+                        buffer,
+                        cancellationToken);
+
+            if (read == 0)
+            {
+                return line.Length == 0
+                    ? null
+                    : line
+                        .ToString();
+            }
+
+            var chunk
+                = buffer
+                    .AsSpan(
+                        0,
+                        read);
+
+            var newline
+                = chunk
+                    .IndexOf(
+                        '\n');
+
+            var taken
+                = newline < 0
+                    ? chunk
+                    : chunk[..newline];
+
+            if (line.Length + taken.Length > MaxRequestLineLength)
+            {
+                throw new InvalidOperationException(
+                    $"request longer than {MaxRequestLineLength / (1024 * 1024)} MiB: the daemon takes one request line of at most that");
+            }
+
+            line
+                .Append(
+                    taken);
+
+            if (newline < 0)
+            {
+                continue;
+            }
+
+            if (line.Length > 0
+                && line[^1] == '\r')
+            {
+                line
+                    .Length--;
+            }
+
+            return line
+                .ToString();
         }
     }
 
