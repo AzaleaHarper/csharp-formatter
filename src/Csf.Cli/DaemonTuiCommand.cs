@@ -14,9 +14,28 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonTuiCommand
 {
+    // The input loop's answer when the live display must be rebuilt for a new terminal size.
+    private const int RestartForResize
+        = -1;
+
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken)
     {
+        // The TUI needs a terminal at both ends: the keys come from stdin (Console.ReadKey
+        // aborts the process when stdin is not one) and the screen goes to stdout (escape
+        // codes into a pipe or a file are noise). Checked before anything is spawned, so
+        // `csf tui < /dev/null` and `csf tui | cat` leave no daemon behind.
+        if (Console.IsInputRedirected
+            || Console.IsOutputRedirected)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");
+
+            return 2;
+        }
+
         DaemonClient daemonClient;
 
         try
@@ -74,12 +93,39 @@ public static class DaemonTuiCommand
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
+        // A live display pads every line to the widest frame it has shown, so after the
+        // window shrinks the old width stays on screen. The display is therefore rebuilt
+        // when the size changes: the poll loop notices, the input loop returns
+        // RestartForResize, the screen is cleared and a fresh display starts.
+        while (true)
+        {
+            var result
+                = await RunLiveOnceAsync(
+                    daemonClient,
+                    keyReader,
+                    tuiState,
+                    cancellationToken);
+
+            if (result != RestartForResize)
+            {
+                return result;
+            }
+
+            AnsiConsole.Clear();
+        }
+    }
+
+    private static async Task<int> RunLiveOnceAsync(
+        DaemonClient daemonClient,
+        IKeyReader keyReader,
+        TuiState tuiState,
+        CancellationToken cancellationToken)
+    {
         var liveDisplay
             = AnsiConsole
                 .Live(
-                    TuiRenderer
-                        .BuildLayout(
-                            tuiState.Snapshot()))
+                    BuildLayout(
+                        tuiState))
                 .AutoClear(
                     true)
                 .Overflow(
@@ -99,12 +145,27 @@ public static class DaemonTuiCommand
                                 Refresh,
                                 tuiState);
 
+                        // The poll loop ends with the input loop: its next tick is cancelled,
+                        // not waited for. Quitting used to wait the whole 2 s grace below (the
+                        // loop was never told to stop); it takes the key's round trip now.
+                        using var pollCancellation
+                            = CancellationTokenSource
+                                .CreateLinkedTokenSource(
+                                    cancellationToken);
+
+                        // Cancelled by the poll loop when the terminal size changes.
+                        using var resizeCancellation
+                            = CancellationTokenSource
+                                .CreateLinkedTokenSource(
+                                    cancellationToken);
+
                         var task
                             = RunPollLoopAsync(
                                 daemonClient,
                                 liveDisplayContext,
+                                resizeCancellation,
                                 tuiState,
-                                cancellationToken);
+                                pollCancellation.Token);
 
                         var inputResult
                             = await RunInputLoopAsync(
@@ -112,7 +173,20 @@ public static class DaemonTuiCommand
                                 keyReader,
                                 liveDisplayContext,
                                 tuiState,
-                                cancellationToken);
+                                resizeCancellation.Token);
+
+                        if (inputResult == 0
+                            && resizeCancellation
+                                .IsCancellationRequested
+                            && !cancellationToken
+                                .IsCancellationRequested)
+                        {
+                            inputResult
+                                = RestartForResize;
+                        }
+
+                        pollCancellation
+                            .Cancel();
 
                         try
                         {
@@ -134,12 +208,32 @@ public static class DaemonTuiCommand
     private static async Task RunPollLoopAsync(
         DaemonClient daemonClient,
         LiveDisplayContext liveDisplayContext,
+        CancellationTokenSource resizeCancellation,
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
+        var width
+            = AnsiConsole
+                .Profile
+                .Width;
+
+        var height
+            = AnsiConsole
+                .Profile
+                .Height;
+
         while (!cancellationToken
             .IsCancellationRequested)
         {
+            if (AnsiConsole.Profile.Width != width
+                || AnsiConsole.Profile.Height != height)
+            {
+                resizeCancellation
+                    .Cancel();
+
+                return;
+            }
+
             try
             {
                 var listResponse
@@ -161,6 +255,12 @@ public static class DaemonTuiCommand
                                 Path: null,
                                 Workspace: null),
                             cancellationToken);
+
+                // Cancelled while a request was in flight: the display is about to go.
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
 
                 if (listResponse.Status == DaemonStatus.Errored
                     || pingResponse.Status == DaemonStatus.Errored)
@@ -194,6 +294,11 @@ public static class DaemonTuiCommand
             }
             catch
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 tuiState
                     .SetDisconnected(
                         true);
@@ -278,7 +383,15 @@ public static class DaemonTuiCommand
         TuiState tuiState)
         => liveDisplayContext
             .UpdateTarget(
-                TuiRenderer
-                    .BuildLayout(
-                        tuiState.Snapshot()));
+                BuildLayout(
+                    tuiState));
+
+    private static Spectre.Console.Layout BuildLayout(
+        TuiState tuiState)
+        => TuiRenderer
+            .BuildLayout(
+                tuiState.Snapshot(),
+                AnsiConsole
+                    .Profile
+                    .Height);
 }
