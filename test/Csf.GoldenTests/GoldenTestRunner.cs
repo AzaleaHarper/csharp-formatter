@@ -1,6 +1,4 @@
-﻿using Csf.Cli;
-using Csf.Workspace;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.GoldenTests;
 
@@ -11,10 +9,10 @@ namespace Csf.GoldenTests;
 /// who notices a formatter discrepancy and creates a folder.
 /// </summary>
 /// <remarks>
-/// The whole-set pre-passes — parameter reorder (<see cref="WholeSetParameterReorder"/>)
-/// then member reorder (<see cref="WholeSetMemberReorder"/>) — run over the single case
-/// file before the per-file pipeline — the same wiring the CLI uses in workspace mode —
-/// so a case can exercise parameter / argument reordering and § 4.7 member ordering.
+/// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case
+/// folder with a <c>Case.csproj</c> is formatted inside that project, so it can exercise
+/// parameter / argument reordering, § 4.7 member ordering and the rules a sound workspace
+/// gates; a case without one is formatted as a file in no project is.
 /// </remarks>
 public class GoldenTestRunner
 {
@@ -85,178 +83,82 @@ public class GoldenTestRunner
                     caseDir,
                     "expected.cs");
 
-        // Copy input to a temp file so we don't mutate the test fixture.
-        var tempPath
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-golden-{Guid.NewGuid():N}.cs");
+        var actual
+            = await CliRun
+                .FormatAsync(
+                    caseDir,
+                    inputPath);
 
-        File
-            .Copy(
-                inputPath,
-                tempPath,
-                overwrite: true);
-
-        try
-        {
-            FormatRunner formatRunner
-                = new();
-
-            var reorderedSource
-                = RunReorderPrePass(
-                    tempPath);
-
-            var formatResult
-                = await formatRunner
-                    .FormatAsync(
-                        checkOnly: false,
-                        path: tempPath,
-                        presuppliedSource: reorderedSource,
-                        useWorkspace: true);
-
-            Assert
-                .True(
-                    formatResult.Status != FormatStatus.Errored,
-                    $"format errored: {formatResult
-                        .ErrorMessage}");
-
-            // Read both with encoding awareness so the BOM doesn't cause spurious diffs.
-            var actual
-                = StripBom(
-                    await File
-                        .ReadAllTextAsync(
-                            tempPath));
-
-            var expected
-                = StripBom(
+        // Read with encoding awareness so the BOM doesn't cause spurious diffs.
+        var expected
+            = CliRun
+                .StripBom(
                     await File
                         .ReadAllTextAsync(
                             expectedPath));
 
-            // Dev-only golden regeneration: `CSF_UPDATE_GOLDENS=1 dotnet test` rewrites each
-            // expected.cs from the ACTUAL output of THIS exact path (reorder pre-pass + the
-            // workspace pipeline), so a regenerated golden can never drift from what the test
-            // asserts. The CLI alone cannot reproduce it — it does not run RunReorderPrePass.
-            // No-op in CI (the variable is unset there).
-            if (System
-                .Environment
-                .GetEnvironmentVariable(
-                    "CSF_UPDATE_GOLDENS")
-                == "1")
-            {
-                var repoExpectedPath
-                    = Path
-                        .GetFullPath(
-                            Path
-                                .Combine(
-                                    AppContext.BaseDirectory,
-                                    "..",
-                                    "..",
-                                    "..",
-                                    "Cases",
-                                    caseName,
-                                    "expected.cs"));
-
-                // Preserve the fixture's existing BOM presence so regeneration shows only real
-                // content changes, never BOM churn (the harness strips the BOM before asserting
-                // either way, so the fixtures are mixed; don't normalise them here).
-                var hadBom
-                    = (await File
-                        .ReadAllBytesAsync(
-                            repoExpectedPath)) is [
-                        0xEF,
-                        0xBB,
-                        0xBF,
-                        ..
-                    ];
-
-                var utf8Bytes
-                    = System
-                        .Text
-                        .Encoding
-                        .UTF8
-                        .GetBytes(
-                            actual);
-
-                await File
-                    .WriteAllBytesAsync(
-                        repoExpectedPath,
-                        hadBom
-                            ? [
-                                0xEF,
-                                0xBB,
-                                0xBF,
-                                ..utf8Bytes
-                            ]
-                            : utf8Bytes);
-
-                return;
-            }
-
-            Assert
-                .Equal(
-                    expected,
-                    actual);
-        }
-        finally
+        // Dev-only golden regeneration: `CSF_UPDATE_GOLDENS=1 dotnet test` rewrites each
+        // expected.cs from the ACTUAL output of the CLI's run (CliRun), so a regenerated
+        // golden can never drift from what the test asserts. No-op in CI (the variable is
+        // unset there).
+        if (System
+            .Environment
+            .GetEnvironmentVariable(
+                "CSF_UPDATE_GOLDENS")
+            == "1")
         {
-            if (File.Exists(tempPath))
-            {
-                File
-                    .Delete(
-                        tempPath);
-            }
+            var repoExpectedPath
+                = Path
+                    .GetFullPath(
+                        Path
+                            .Combine(
+                                AppContext.BaseDirectory,
+                                "..",
+                                "..",
+                                "..",
+                                "Cases",
+                                caseName,
+                                "expected.cs"));
+
+            // Preserve the fixture's existing BOM presence so regeneration shows only real
+            // content changes, never BOM churn (the harness strips the BOM before asserting
+            // either way, so the fixtures are mixed; don't normalise them here).
+            var hadBom
+                = (await File
+                    .ReadAllBytesAsync(
+                        repoExpectedPath)) is [
+                    0xEF,
+                    0xBB,
+                    0xBF,
+                    ..
+                ];
+
+            var utf8Bytes
+                = System
+                    .Text
+                    .Encoding
+                    .UTF8
+                    .GetBytes(
+                        actual);
+
+            await File
+                .WriteAllBytesAsync(
+                    repoExpectedPath,
+                    hadBom
+                        ? [
+                            0xEF,
+                            0xBB,
+                            0xBF,
+                            ..utf8Bytes
+                        ]
+                        : utf8Bytes);
+
+            return;
         }
+
+        Assert
+            .Equal(
+                expected,
+                actual);
     }
-
-    // Runs the whole-set pre-passes — parameter reorder then member reorder — over the
-    // single case file, returning the rewritten text, or null when neither changed it.
-    private static string? RunReorderPrePass(
-        string path)
-    {
-        var source
-            = File
-                .ReadAllText(
-                    path);
-
-        var paramInput
-            = new[]
-            {
-                new WholeSetParameterReorder.FileText(
-                    path,
-                    source)
-            };
-
-        var afterParams
-            = WholeSetParameterReorder
-                .Run(
-                    paramInput)[0];
-
-        var memberInput
-            = new[]
-            {
-                new WholeSetMemberReorder.FileText(
-                    path,
-                    afterParams.Source),
-            };
-
-        var afterMembers
-            = WholeSetMemberReorder
-                .Run(
-                    memberInput)[0];
-
-        return afterMembers.Source != source
-            ? afterMembers
-                .Source
-            : null;
-    }
-
-    private static string StripBom(
-        string s)
-        => s
-            .StartsWith(
-                '﻿')
-            ? s[1..]
-            : s;
 }
