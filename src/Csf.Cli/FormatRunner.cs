@@ -61,33 +61,11 @@ public sealed class FormatRunner
     private const int MaxFixpointPasses
         = 5;
 
-    /// <summary>
-    /// Sink for the once-per-run advisory emitted when a CrossFile rule fires without
-    /// a workspace fingerprint published — see <see cref="FireRefuseToCacheAdvisoryOnce"/>.
-    /// Defaults to <c>Console.Error.WriteLine</c>; tests inject a capture delegate so the
-    /// wire can be exercised without writing to stderr.
-    /// </summary>
-    internal static Action<string> RefuseToCacheAdvisorySink
-        = message =>
-            Console
-                .Error
-                .WriteLine(
-                    message);
-
-    private readonly FormatCache? _cache;
-
     private readonly bool _isMemberReorderEnabled;
-
-    // Whether this runner has given the refuse-to-cache advisory (0 = not yet, 1 = given). A
-    // run makes one runner, so the advisory comes once per run, in the daemon as in a process
-    // of its own.
-    private int _refuseToCacheAdvisoryFired;
 
     private readonly CsfConfigResolver? _resolver;
 
     /// <summary>
-    /// <paramref name="cache"/> is the incremental format cache, or null to disable
-    /// caching (the default — keeps every existing caller uncached).
     /// <paramref name="memberReorderEnabled"/> is the RUN-level member-reorder flag (spec
     /// § 5): false when ANY in-scope file's <c>.editorconfig</c> set
     /// <c>csf_reorder_members = false</c>, which skips BOTH per-file member-reorder passes.
@@ -97,43 +75,14 @@ public sealed class FormatRunner
     /// file (the default — byte-identical to csf's unconfigured behavior).
     /// </summary>
     public FormatRunner(
-        FormatCache? cache = null,
         bool memberReorderEnabled = true,
         CsfConfigResolver? resolver = null)
     {
-        _cache
-            = cache;
-
         _isMemberReorderEnabled
             = memberReorderEnabled;
 
         _resolver
             = resolver;
-    }
-
-    /// <summary>
-    /// Emits the refuse-to-cache stderr advisory once per run (per runner). Subsequent
-    /// invocations are no-ops. Atomically dedupes via <see cref="System.Threading.Interlocked.Exchange(ref int, int)"/>
-    /// so the message lands at most once even across the parallel format loop.
-    /// </summary>
-    internal void FireRefuseToCacheAdvisoryOnce()
-    {
-        if (System
-            .Threading
-            .Interlocked
-            .Exchange(
-                ref _refuseToCacheAdvisoryFired,
-                1)
-            != 0)
-        {
-            return;
-        }
-
-        RefuseToCacheAdvisorySink(
-            "csf: a cross-file rule is enabled but no workspace fingerprint is "
-                + "available (--no-workspace mode, or workspace failed to load "
-                + "fully Sound). Cache is disabled for this run; format output "
-                + "is still correct.");
     }
 
     /// <summary>
@@ -183,14 +132,12 @@ public sealed class FormatRunner
             }
 
             // Per-file .editorconfig config. A null resolver (the common path:
-            // `new FormatRunner()` / `new FormatRunner(cache)`) yields CsfOptions.Default
-            // — an empty DisabledRuleIds and default whitespace (Space/4) — so the rewrite
-            // and render are byte-identical to today. Resolved before the cache key
-            // because the key must reflect the config (an .editorconfig edit changes the
-            // output, so it must change the key).
+            // `new FormatRunner()`) yields CsfOptions.Default — an empty DisabledRuleIds and
+            // default whitespace (Space/4) — so the rewrite and render are byte-identical to today.
             var csfOptions
                 = _resolver
-                    ?.For(path)
+                    ?.For(
+                        path)
                     ?? CsfOptions.Default;
 
             // Generated files are never formatted (spec § 4.15): the `.editorconfig` key
@@ -247,113 +194,6 @@ public sealed class FormatRunner
                     .ForPipeline(
                         lineEndingStyle,
                         inputText);
-
-            // Incremental cache. A marker-bearing file's output depends on git
-            // blame (TODO author tagging), which the key does not capture, so
-            // such files are never cached. The key folds in the resolved config
-            // fingerprint, so a .editorconfig change invalidates stale entries.
-            var hasCrossFileRules
-                = SemanticRewriterPipeline
-                    .HasCrossFileRules(
-                        csfOptions.DisabledRuleIds);
-
-            // Whether THIS run's output can depend on the workspace at all. Three workspace
-            // dependencies make a file's output environment-sensitive:
-            //   (1) a CrossFile rule (e.g. unused_private_member) runs only on a fully-sound
-            //       workspace and reads sibling files;
-            //   (2) the generated-trees fingerprint fold (#150) — an IntraFile rule's output can
-            //       depend on an SDK-pre-emitted generated tree;
-            //   (3) the multi-TFM removal-safety machinery (spec § 6, Finding 1) — the
-            //       nullable-sensitive removal rule redundant_null_forgiving is RuleScope.IntraFile,
-            //       so it does NOT trip (1), yet its output now depends on the file's OTHER per-TFM
-            //       compilations (the extra models) and on whether the project has a host-fallback
-            //       TFM (the floor). Two workspaces that hand this file identical bytes+config but a
-            //       different TFM/fidelity environment (single-TFM net9 vs multi-TFM with a
-            //       netstandard2.0 host-fallback sibling) must NOT share a cache entry.
-            // All three only matter in workspace mode: in SINGLE-FILE mode (useWorkspace == false)
-            // no workspace is loaded, so none can affect the output and treating them as cache-
-            // relevant is spurious (FIX 2 / EDGE B). Gating on useWorkspace here keeps single-file
-            // caching correct AND silences the refuse-to-cache advisory that would otherwise fire on
-            // every `csf <file.cs>` once a default-on rule trips one of these.
-            var workspaceMayAffectOutput
-                = useWorkspace
-                    && (hasCrossFileRules
-                        || SemanticModelProvider.CurrentWorkspaceHasGeneratedTrees
-                        || SemanticModelProvider
-                            .FileOutputDependsOnTfmRemovalSafety(
-                                path));
-
-            // Fold the workspace fingerprint into the key whenever the file's output is workspace-
-            // dependent (workspaceMayAffectOutput) — a CrossFile rule, SDK-pre-emitted generated
-            // trees (#150), or the multi-TFM removal-safety machinery (spec § 6, Finding 1). The
-            // fingerprint covers the generated files AND the per-project TFM/fidelity shape
-            // (WorkspaceModel.AllFileEntries hashes every compilation's syntax trees plus a shape
-            // entry per (project, TFM)), so a regenerated obj/.../generated/** busts the entry AND a
-            // single-TFM-net9 vs multi-TFM-with-host-fallback environment over the same file bytes
-            // yields a DIFFERENT key — the accurate environment's stripped `!` can never be served
-            // for the floor environment that keeps it. No workspace dependency → null, keeping the
-            // key byte-identical to today. In single-file mode the fold is skipped entirely
-            // (workspaceMayAffectOutput is false).
-            var workspaceFingerprint
-                = workspaceMayAffectOutput
-                    ? SemanticModelProvider.CurrentWorkspaceFingerprint
-                    : null;
-
-            // Cache-key contract: when the file's output depends on the workspace — a CrossFile
-            // rule is enabled, the workspace folded in SDK-pre-emitted generated trees (#150), OR
-            // the file is multi-TFM / floor-engaged (spec § 6, Finding 1) — but no workspace
-            // fingerprint has been published (workspace mode without a pre-pass, or a workspace that
-            // failed to load fully Sound, which publishes a null fingerprint while still reporting
-            // the dependency), there is no fingerprint we could include that would correctly capture
-            // the workspace state — refuse to cache rather than cache under a null key, where a
-            // regenerated generated tree (or a changed TFM/fidelity environment) would never bust
-            // the entry. See spec § "Error handling / degraded mode". A one-line stderr advisory
-            // fires the first time this branch hits per run so users understand why caching never
-            // fires for those files (#184). In SINGLE-FILE mode this is never reached
-            // (workspaceMayAffectOutput is false): no workspace dependency can apply, so caching is
-            // safe and no advisory should print (FIX 2 / EDGE B).
-            var refuseToCache
-                = workspaceMayAffectOutput
-                    && workspaceFingerprint is null;
-
-            if (refuseToCache)
-            {
-                FireRefuseToCacheAdvisoryOnce();
-            }
-
-            var cacheKey
-                = _cache is not null
-                    && !TodoAuthorRewriter
-                        .ContainsMarker(
-                            inputText)
-                    && !refuseToCache
-                    ? FormatCache
-                        .ComputeKey(
-                            csfOptions
-                                .ConfigFingerprint(
-                                    _isMemberReorderEnabled),
-                            inputText,
-                            useWorkspace,
-                            workspaceFingerprint)
-                    : null;
-
-            if (cacheKey is not null
-                && _cache!.TryGet(path, cacheKey) is { } cachedOutput)
-            {
-                // The cache stores the FINALIZED text (line ending / final newline / BOM
-                // already applied), so Finish writes it verbatim via the same whitespace
-                // branch the fresh path uses.
-                return await FinishAsync(
-                    captureText,
-                    checkOnly,
-                    cachedOutput,
-                    sourceFile.InputEncoding,
-                    originalText,
-                    path,
-                    [],
-                    whitespace,
-                    cancellationToken);
-            }
 
             // Build the SemanticModel only when there is semantic-aware work for
             // CSharpDocBuilder.Rewrite to do — reorder, or at least one enabled
@@ -608,7 +448,7 @@ public sealed class FormatRunner
             // settle) keep the common 2-pass cases converging in one extra pass.
             //
             // The FINAL FormatOnce's rewritten tree and warnings are the ones carried forward:
-            // the cache store and FinishAsync run on the FIXED POINT. (RoundTripCheck runs
+            // FinishAsync runs on the FIXED POINT. (RoundTripCheck runs
             // per-pass INSIDE the loop — see below — so a failing pass falls back before its
             // output can be laundered by a later pass.)
             //
@@ -827,7 +667,9 @@ public sealed class FormatRunner
                             passRewrittenRoot,
                             passRenderModel,
                             newlinesInInterpolationsAllowed,
-                            separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups);
+                            separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups,
+                            indentUnit: IndentUnitOf(
+                                csfOptions));
 
                 PerfTimers
                     .Add(
@@ -1281,21 +1123,6 @@ public sealed class FormatRunner
                     formatted,
                     whitespace);
 
-            // Store only zero-warning files: a cache hit returns no warnings,
-            // so an entry must come from a run that itself produced none. The cache
-            // holds the FINALIZED text (the key folds in eol/fn/bom, so each config
-            // owns its entry); for default whitespace finalized == formatted, so the
-            // stored bytes are unchanged.
-            if (cacheKey is not null
-                && warnings.Count == 0)
-            {
-                _cache!
-                    .Store(
-                        path,
-                        finalized,
-                        cacheKey);
-            }
-
             return await FinishAsync(
                 captureText,
                 checkOnly,
@@ -1322,97 +1149,6 @@ public sealed class FormatRunner
                 FormatStatus.Errored,
                 ex.Message);
         }
-    }
-
-    private static async Task<FormatResult> FinishAsync(
-        bool captureText,
-        bool checkOnly,
-        string formatted,
-        SourceEncoding inputEncoding,
-        string originalText,
-        string path,
-        IReadOnlyList<string> warnings,
-        WhitespaceOptions whitespace,
-        CancellationToken cancellationToken)
-    {
-        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
-        {
-            return new FormatResult(
-                path,
-                FormatStatus.NoChange,
-                FormattedText: captureText
-                    ? formatted
-                    : null,
-                Warnings: warnings,
-                Whitespace: whitespace);
-        }
-
-        if (!checkOnly
-            && !captureText)
-        {
-            await WriteFinalizedAsync(
-                formatted,
-                path,
-                whitespace,
-                cancellationToken);
-        }
-
-        return new FormatResult(
-            path,
-            FormatStatus.Changed,
-            FormattedText: captureText
-                ? formatted
-                : null,
-            Warnings: warnings,
-            Whitespace: whitespace);
-    }
-
-    // The file is already in its final form when its text equals the finalized text AND a
-    // requested UTF-8 BOM is already present on disk. The text comparison alone misses a
-    // BOM-only change — the BOM lives in the encoding, not the decoded text — so a
-    // `charset = utf-8-bom` file whose text is otherwise unchanged would wrongly report
-    // NoChange and never get its BOM. The default path (no `charset` override) keeps the
-    // pure text comparison, so it stays byte-identical: csf has never re-added a BOM to a
-    // BOM-less file on an otherwise-clean format, and still does not.
-    private static bool IsAlreadyFinal(
-        string formatted,
-        SourceEncoding inputEncoding,
-        string originalText,
-        WhitespaceOptions whitespace)
-    {
-        if (formatted != originalText)
-        {
-            return false;
-        }
-
-        return !whitespace
-            .Utf8Bom
-            || inputEncoding == SourceEncoding.Utf8Bom;
-    }
-
-    private static async Task WriteFinalizedAsync(
-        string finalized,
-        string path,
-        WhitespaceOptions whitespace,
-        CancellationToken cancellationToken)
-    {
-        if (UsesDefaultSerialization(whitespace))
-        {
-            await SourceFileWriter
-                .WriteAsync(
-                    path,
-                    finalized,
-                    cancellationToken);
-
-            return;
-        }
-
-        await SourceFileWriter
-            .WriteFinalizedAsync(
-                finalized,
-                path,
-                whitespace.Utf8Bom,
-                cancellationToken);
     }
 
     private static List<Diagnostic> ParseErrors(
@@ -1651,6 +1387,18 @@ public sealed class FormatRunner
                 rewrittenRoot.SyntaxTree);
     }
 
+    // One indentation level as text for the layout's literal chain-link prefixes: the
+    // file's indent_style and indent_size, as the renderer's.
+    private static string IndentUnitOf(
+        CsfOptions csfOptions)
+        => csfOptions.Whitespace.IndentStyle == IndentStyle.Tab
+            ? "\t"
+            : new string(
+                ' ',
+                csfOptions
+                    .Whitespace
+                    .IndentSize);
+
     // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
     // normalization. Keeps the in-memory comparison consistent with what is written.
     private static string NormalizeNewlines(
@@ -1714,6 +1462,97 @@ public sealed class FormatRunner
                 rewrittenRoot
                     .NormalizeWhitespace()
                     .ToFullString());
+    }
+
+    private static async Task<FormatResult> FinishAsync(
+        bool captureText,
+        bool checkOnly,
+        string formatted,
+        SourceEncoding inputEncoding,
+        string originalText,
+        string path,
+        IReadOnlyList<string> warnings,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        if (IsAlreadyFinal(formatted, inputEncoding, originalText, whitespace))
+        {
+            return new FormatResult(
+                path,
+                FormatStatus.NoChange,
+                FormattedText: captureText
+                    ? formatted
+                    : null,
+                Warnings: warnings,
+                Whitespace: whitespace);
+        }
+
+        if (!checkOnly
+            && !captureText)
+        {
+            await WriteFinalizedAsync(
+                formatted,
+                path,
+                whitespace,
+                cancellationToken);
+        }
+
+        return new FormatResult(
+            path,
+            FormatStatus.Changed,
+            FormattedText: captureText
+                ? formatted
+                : null,
+            Warnings: warnings,
+            Whitespace: whitespace);
+    }
+
+    // The file is already in its final form when its text equals the finalized text AND a
+    // requested UTF-8 BOM is already present on disk. The text comparison alone misses a
+    // BOM-only change — the BOM lives in the encoding, not the decoded text — so a
+    // `charset = utf-8-bom` file whose text is otherwise unchanged would wrongly report
+    // NoChange and never get its BOM. The default path (no `charset` override) keeps the
+    // pure text comparison, so it stays byte-identical: csf has never re-added a BOM to a
+    // BOM-less file on an otherwise-clean format, and still does not.
+    private static bool IsAlreadyFinal(
+        string formatted,
+        SourceEncoding inputEncoding,
+        string originalText,
+        WhitespaceOptions whitespace)
+    {
+        if (formatted != originalText)
+        {
+            return false;
+        }
+
+        return !whitespace
+            .Utf8Bom
+            || inputEncoding == SourceEncoding.Utf8Bom;
+    }
+
+    private static async Task WriteFinalizedAsync(
+        string finalized,
+        string path,
+        WhitespaceOptions whitespace,
+        CancellationToken cancellationToken)
+    {
+        if (UsesDefaultSerialization(whitespace))
+        {
+            await SourceFileWriter
+                .WriteAsync(
+                    path,
+                    finalized,
+                    cancellationToken);
+
+            return;
+        }
+
+        await SourceFileWriter
+            .WriteFinalizedAsync(
+                finalized,
+                path,
+                whitespace.Utf8Bom,
+                cancellationToken);
     }
 
     /// <summary>

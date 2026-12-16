@@ -60,18 +60,13 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class ChainChop
 {
-    // Chained dots sit a flat one level (+4) past the receiver line, so every
-    // indentation column is a whole multiple of 4 (indent-guide friendly). At
-    // indent level X the receiver line sits at column X*4 and each chopping chain
-    // segment's dot sits at column X*4+4. DocShape.LastLineIndent reads that many
-    // literal spaces at the start of a line as one level.
-    internal const int ChainDotIndent
-        = 4;
-
-    private static readonly string ChainDotIndentText
-        = new(
-            ' ',
-            ChainDotIndent);
+    // Chained dots sit a flat one level past the receiver line, so every indentation
+    // column is a whole multiple of the indent unit (indent-guide friendly). At indent
+    // level X the receiver line sits at level X and each chopping chain segment's dot one
+    // level in, as a literal prefix in the file's indent unit (SemanticContext.IndentUnit).
+    // DocShape.LastLineIndent reads one unit at the start of a line as one level.
+    private static string ChainDotIndentText
+        => SemanticContext.IndentUnit;
 
     /// <summary>
     /// Builds the chopped chain layout for <paramref name="expression"/> when it is the
@@ -123,6 +118,336 @@ internal static class ChainChop
             ? BuildChain(
                 chainLayout)
             : null;
+    }
+
+    /// <summary>
+    /// Walks the left-spine of <paramref name="root"/>, collecting chain segments. The
+    /// spine alternates / interleaves <see cref="InvocationExpressionSyntax"/> (a
+    /// <c>.Method(args)</c> link) and bare <see cref="MemberAccessExpressionSyntax"/>
+    /// (a <c>.Name</c> property/field link). Each segment records whether it chops —
+    /// decided by <see cref="ReceiverClassifier"/> from the link's receiver. Returns
+    /// null when no segment chops (every link is a static-type access, or there are no
+    /// links); otherwise returns the receiver + ordered segment list.
+    /// <para>
+    /// When the chain's innermost receiver is an object creation with a qualified type
+    /// name (<c>new Text.StringBuilder()</c>), each dot inside that qualified name also
+    /// becomes a chain segment, so a wrapped chain outdents the type-name dots too.
+    /// </para>
+    /// </summary>
+    private static ChainLayout? TryFlattenChain(
+        ExpressionSyntax root)
+    {
+        List<ChainSegment> segments
+            = new();
+
+        var expressionSyntax
+            = root;
+
+        while (TryExtractSegment(
+            expressionSyntax,
+            out var inner,
+            out var segment))
+        {
+            segments
+                .Add(
+                    segment);
+
+            expressionSyntax
+                = inner;
+        }
+
+        // The innermost receiver may itself be `new Qualified.Type(args)`, whose
+        // qualified-name dots count as (always-inline) chain links too.
+        var receiver
+            = SplitQualifiedObjectCreation(
+                expressionSyntax,
+                segments)
+                ?? new Lazy<Doc>(
+                    () => ExpressionVisitor.Build(expressionSyntax));
+
+        if (segments.Count == 0)
+        {
+            return null;
+        }
+
+        // The chain's own last token (the outermost link's `)` or name, collected first)
+        // is the caller's to comment on: a binary operand, argument, switch arm or
+        // initializer element splices that token's trailing comment after its own
+        // separator, as it does for every other expression. Emitting it here as well
+        // printed it twice (`F(x) // note // note`) or put the caller's comma after it.
+        segments[0]
+            = segments[0] with
+            {
+                TrailingComment = DocEmpty.Instance,
+            };
+
+        // A chain of 2+ links chops every link — the per-link static/instance test
+        // (and the 1-link static-stays-inline exception) applies ONLY to a chain with
+        // exactly one link. So `Guid.NewGuid().ToString()` (2 links) chops the static
+        // leading link too. A 1-link chain keeps the per-link decision: a lone static
+        // access stays inline, a lone instance access chops.
+        ApplyChainLengthGate(
+            segments);
+
+        if (!AnySegmentChops(
+            segments))
+        {
+            return null;
+        }
+
+        segments
+            .Reverse();
+
+        return new ChainLayout(
+            receiver.Value,
+            segments);
+    }
+
+    /// <summary>
+    /// Peels one chain link off the top of <paramref name="expression"/>: a
+    /// <c>.Method(args)</c> invocation link or a bare <c>.Name</c> member-access link.
+    /// <paramref name="inner"/> is the link's receiver — the expression to the left of
+    /// the dot — which both continues the spine walk and decides whether the link chops.
+    /// We do NOT match <c>?.</c> here — a <c>?.</c>-chain's outer node is a
+    /// <see cref="ConditionalAccessExpressionSyntax"/>, so this detector never sees it.
+    /// </summary>
+    private static bool TryExtractSegment(
+        ExpressionSyntax expression,
+        out ExpressionSyntax inner,
+        out ChainSegment segment)
+    {
+        // `receiver.Name(args)` — an invocation link; segment is `.Name(args)`.
+        if (expression is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax invokedMember
+            } invocation
+            && !LineCommentAfterDot(invokedMember))
+        {
+            inner
+                = invokedMember
+                    .Expression;
+
+            segment
+                = SegmentFrom(
+                    invocation.ArgumentList,
+                    invokedMember,
+                    inner);
+
+            return true;
+        }
+
+        // `receiver.Name` — a bare property/field link; segment is `.Name`.
+        if (expression is MemberAccessExpressionSyntax memberAccess
+            && !LineCommentAfterDot(memberAccess))
+        {
+            inner
+                = memberAccess
+                    .Expression;
+
+            segment
+                = SegmentFrom(
+                    argumentList: null,
+                    memberAccess: memberAccess,
+                    receiver: inner);
+
+            return true;
+        }
+
+        segment
+            = default;
+
+        inner
+            = null!;
+
+        return false;
+    }
+
+    /// <summary>
+    /// A <c>//</c> comment after a dot ends its line, which a text segment cannot do: such a link
+    /// is not a chain segment, and <see cref="MemberAccessVisitor"/> lays it out token by token.
+    /// </summary>
+    private static bool LineCommentAfterDot(
+        MemberAccessExpressionSyntax memberAccess)
+        => CommentVisitor
+            .HasSameLineTrailingLineComment(
+                memberAccess.OperatorToken);
+
+    private static ChainSegment SegmentFrom(
+        ArgumentListSyntax? argumentList,
+        MemberAccessExpressionSyntax memberAccess,
+        ExpressionSyntax receiver)
+        => new(
+            ArgumentList: argumentList,
+            // #305 ruling 2026-08-28: an ARGUMENT-BEARING static method
+            // invocation link chops like a value link — `Factory` ⏎
+            // `.Create(1, 2)` — the glued `Type.Method(` head "looks
+            // weird". Zero-argument calls (`Console.WriteLine()`,
+            // `Guid.NewGuid()`) and type-receiver ACCESSORS
+            // (`Locale.EnGb`) are value atoms and ride inline; 1-link
+            // static calls in ARGUMENT position stay inline via
+            // ArgumentListVisitor's atom rule.
+            Chops: ReceiverClassifier
+                .ReceiverChops(
+                    receiver)
+                || argumentList is
+                {
+                    Arguments.Count: > 0
+                },
+            LeadingComment: CommentVisitor
+                .BuildLeading(
+                    memberAccess.OperatorToken),
+            // A generic link's type arguments stay on its line, however long (her ruling,
+            // 2026-12-12: "Every generic call"): `.AddSingleton<IService, Service>()`.
+            NameText: SimpleNameRendering
+                .TextWithoutTrivia(
+                    memberAccess.Name),
+            OperatorText: DotText(
+                memberAccess.OperatorToken),
+            // A same-line comment after this segment (`.Select(...) // note`) is
+            // parked on its terminal token's trailing trivia — the `)` of an
+            // invocation segment, or the name token of a bare `.Name` segment.
+            TrailingComment: CommentVisitor
+                .BuildTrailing(
+                    argumentList is null
+                        ? memberAccess
+                            .Name
+                            .GetLastToken()
+                        : argumentList
+                            .CloseParenToken));
+
+    /// <summary>
+    /// The segment's dot with the block comments written after it (<c>./* why */ Name</c>): a
+    /// segment is text, so a comment dropped from the dot's trailing trivia failed the round-trip
+    /// check (#384).
+    /// </summary>
+    private static string DotText(
+        SyntaxToken dot)
+        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
+
+    /// <summary>
+    /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
+    /// qualified type name's dots into extra chain segments (appended to
+    /// <paramref name="segments"/>) and returns a lazy bare <c>new &lt;leftmost&gt;</c>
+    /// receiver. Returns null when <paramref name="current"/> is not a qualified-type
+    /// object creation, so the caller builds the receiver itself — and never recurses
+    /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
+    /// <para>
+    /// Each split segment is created with <see cref="ChainSegment.Chops"/> <c>= false</c>;
+    /// the chain-length gate then promotes it along with the outer <c>.Member</c> links
+    /// (a <c>new Qualified.Type()</c> chain always has 2+ segments, so the gate always
+    /// fires) — every dot of the wrapped chain, type-name dots included, outdents.
+    /// </para>
+    /// </summary>
+    private static Lazy<Doc>? SplitQualifiedObjectCreation(
+        ExpressionSyntax current,
+        List<ChainSegment> segments)
+    {
+        if (current is not ObjectCreationExpressionSyntax
+            {
+                Type: QualifiedNameSyntax qualifiedName
+            } creation)
+        {
+            return null;
+        }
+
+        // The rightmost name component carries the object-creation's argument list;
+        // each intermediate component is a bare `.Name` segment; the leftmost stays
+        // with the `new` keyword as the receiver. The chain-length gate sets Chops.
+        segments
+            .Add(
+                new ChainSegment(
+                    ArgumentList: creation.ArgumentList,
+                    Chops: false,
+                    LeadingComment: CommentVisitor
+                        .BuildLeading(
+                            qualifiedName.DotToken),
+                    NameText: SimpleNameRendering
+                        .TextWithoutTrivia(
+                            qualifiedName.Right),
+                    OperatorText: qualifiedName
+                        .DotToken
+                        .Text,
+                    TrailingComment: DocEmpty.Instance));
+
+        var nameSyntax
+            = qualifiedName
+                .Left;
+
+        while (nameSyntax is QualifiedNameSyntax innerQualified)
+        {
+            segments
+                .Add(
+                    new ChainSegment(
+                        ArgumentList: null,
+                        Chops: false,
+                        LeadingComment: CommentVisitor
+                            .BuildLeading(
+                                innerQualified.DotToken),
+                        NameText: SimpleNameRendering
+                            .TextWithoutTrivia(
+                                innerQualified.Right),
+                        OperatorText: innerQualified
+                            .DotToken
+                            .Text,
+                        TrailingComment: DocEmpty.Instance));
+
+            nameSyntax
+                = innerQualified
+                    .Left;
+        }
+
+        var receiverText
+            = $"new {nameSyntax
+                .WithoutTrivia()
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim()}";
+
+        return new Lazy<Doc>(() => new DocText(receiverText));
+    }
+
+    /// <summary>
+    /// Promotes every link in a multi-link chain to chop. A chain with 2 or more links
+    /// chops all of them regardless of receiver kind; the static-stays-inline exception
+    /// survives only for a chain with exactly one link, whose
+    /// <see cref="ChainSegment.Chops"/> flag is left as <see cref="ReceiverClassifier"/>
+    /// decided. Type-name dots split out of a <c>new Qualified.Type()</c> receiver count
+    /// as links and chop with the rest — a wrapped <c>new Text.StringBuilder().ToString()</c>
+    /// outdents <c>.StringBuilder()</c> onto its own line.
+    /// </summary>
+    private static void ApplyChainLengthGate(
+        List<ChainSegment> segments)
+    {
+        if (segments.Count < 2)
+        {
+            return;
+        }
+
+        for (
+            var index = 0;
+            index < segments.Count;
+            index++)
+        {
+            segments[index]
+                = segments[index] with
+                {
+                    Chops = true
+                };
+        }
+    }
+
+    private static bool AnySegmentChops(
+        List<ChainSegment> segments)
+    {
+        foreach (var segment in segments)
+        {
+            if (segment.Chops)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static DocConcat BuildChain(
@@ -217,336 +542,6 @@ internal static class ChainChop
                 chainSegment
                     .TrailingComment,
             ]);
-
-    /// <summary>
-    /// Walks the left-spine of <paramref name="root"/>, collecting chain segments. The
-    /// spine alternates / interleaves <see cref="InvocationExpressionSyntax"/> (a
-    /// <c>.Method(args)</c> link) and bare <see cref="MemberAccessExpressionSyntax"/>
-    /// (a <c>.Name</c> property/field link). Each segment records whether it chops —
-    /// decided by <see cref="ReceiverClassifier"/> from the link's receiver. Returns
-    /// null when no segment chops (every link is a static-type access, or there are no
-    /// links); otherwise returns the receiver + ordered segment list.
-    /// <para>
-    /// When the chain's innermost receiver is an object creation with a qualified type
-    /// name (<c>new Text.StringBuilder()</c>), each dot inside that qualified name also
-    /// becomes a chain segment, so a wrapped chain outdents the type-name dots too.
-    /// </para>
-    /// </summary>
-    private static ChainLayout? TryFlattenChain(
-        ExpressionSyntax root)
-    {
-        List<ChainSegment> segments
-            = new();
-
-        var expressionSyntax
-            = root;
-
-        while (TryExtractSegment(
-            expressionSyntax,
-            out var inner,
-            out var segment))
-        {
-            segments
-                .Add(
-                    segment);
-
-            expressionSyntax
-                = inner;
-        }
-
-        // The innermost receiver may itself be `new Qualified.Type(args)`, whose
-        // qualified-name dots count as (always-inline) chain links too.
-        var receiver
-            = SplitQualifiedObjectCreation(
-                expressionSyntax,
-                segments)
-                ?? new Lazy<Doc>(
-                    () => ExpressionVisitor.Build(expressionSyntax));
-
-        if (segments.Count == 0)
-        {
-            return null;
-        }
-
-        // The chain's own last token (the outermost link's `)` or name, collected first)
-        // is the caller's to comment on: a binary operand, argument, switch arm or
-        // initializer element splices that token's trailing comment after its own
-        // separator, as it does for every other expression. Emitting it here as well
-        // printed it twice (`F(x) // note // note`) or put the caller's comma after it.
-        segments[0]
-            = segments[0] with
-            {
-                TrailingComment = DocEmpty.Instance,
-            };
-
-        // A chain of 2+ links chops every link — the per-link static/instance test
-        // (and the 1-link static-stays-inline exception) applies ONLY to a chain with
-        // exactly one link. So `Guid.NewGuid().ToString()` (2 links) chops the static
-        // leading link too. A 1-link chain keeps the per-link decision: a lone static
-        // access stays inline, a lone instance access chops.
-        ApplyChainLengthGate(
-            segments);
-
-        if (!AnySegmentChops(
-            segments))
-        {
-            return null;
-        }
-
-        segments
-            .Reverse();
-
-        return new ChainLayout(
-            receiver.Value,
-            segments);
-    }
-
-    /// <summary>
-    /// Promotes every link in a multi-link chain to chop. A chain with 2 or more links
-    /// chops all of them regardless of receiver kind; the static-stays-inline exception
-    /// survives only for a chain with exactly one link, whose
-    /// <see cref="ChainSegment.Chops"/> flag is left as <see cref="ReceiverClassifier"/>
-    /// decided. Type-name dots split out of a <c>new Qualified.Type()</c> receiver count
-    /// as links and chop with the rest — a wrapped <c>new Text.StringBuilder().ToString()</c>
-    /// outdents <c>.StringBuilder()</c> onto its own line.
-    /// </summary>
-    private static void ApplyChainLengthGate(
-        List<ChainSegment> segments)
-    {
-        if (segments.Count < 2)
-        {
-            return;
-        }
-
-        for (
-            var index = 0;
-            index < segments.Count;
-            index++)
-        {
-            segments[index]
-                = segments[index] with
-                {
-                    Chops = true
-                };
-        }
-    }
-
-    private static bool AnySegmentChops(
-        List<ChainSegment> segments)
-    {
-        foreach (var segment in segments)
-        {
-            if (segment.Chops)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Peels one chain link off the top of <paramref name="expression"/>: a
-    /// <c>.Method(args)</c> invocation link or a bare <c>.Name</c> member-access link.
-    /// <paramref name="inner"/> is the link's receiver — the expression to the left of
-    /// the dot — which both continues the spine walk and decides whether the link chops.
-    /// We do NOT match <c>?.</c> here — a <c>?.</c>-chain's outer node is a
-    /// <see cref="ConditionalAccessExpressionSyntax"/>, so this detector never sees it.
-    /// </summary>
-    private static bool TryExtractSegment(
-        ExpressionSyntax expression,
-        out ExpressionSyntax inner,
-        out ChainSegment segment)
-    {
-        // `receiver.Name(args)` — an invocation link; segment is `.Name(args)`.
-        if (expression is InvocationExpressionSyntax
-            {
-                Expression: MemberAccessExpressionSyntax invokedMember
-            } invocation
-            && !LineCommentAfterDot(invokedMember))
-        {
-            inner
-                = invokedMember
-                    .Expression;
-
-            segment
-                = SegmentFrom(
-                    invocation.ArgumentList,
-                    invokedMember,
-                    inner);
-
-            return true;
-        }
-
-        // `receiver.Name` — a bare property/field link; segment is `.Name`.
-        if (expression is MemberAccessExpressionSyntax memberAccess
-            && !LineCommentAfterDot(memberAccess))
-        {
-            inner
-                = memberAccess
-                    .Expression;
-
-            segment
-                = SegmentFrom(
-                    argumentList: null,
-                    memberAccess: memberAccess,
-                    receiver: inner);
-
-            return true;
-        }
-
-        segment
-            = default;
-
-        inner
-            = null!;
-
-        return false;
-    }
-
-    /// <summary>
-    /// The segment's dot with the block comments written after it (<c>./* why */ Name</c>): a
-    /// segment is text, so a comment dropped from the dot's trailing trivia failed the round-trip
-    /// check (#384).
-    /// </summary>
-    private static string DotText(
-        SyntaxToken dot)
-        => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
-
-    /// <summary>
-    /// A <c>//</c> comment after a dot ends its line, which a text segment cannot do: such a link
-    /// is not a chain segment, and <see cref="MemberAccessVisitor"/> lays it out token by token.
-    /// </summary>
-    private static bool LineCommentAfterDot(
-        MemberAccessExpressionSyntax memberAccess)
-        => CommentVisitor
-            .HasSameLineTrailingLineComment(
-                memberAccess.OperatorToken);
-
-    private static ChainSegment SegmentFrom(
-        ArgumentListSyntax? argumentList,
-        MemberAccessExpressionSyntax memberAccess,
-        ExpressionSyntax receiver)
-        => new(
-            ArgumentList: argumentList,
-            // #305 ruling 2026-08-28: an ARGUMENT-BEARING static method
-            // invocation link chops like a value link — `Factory` ⏎
-            // `.Create(1, 2)` — the glued `Type.Method(` head "looks
-            // weird". Zero-argument calls (`Console.WriteLine()`,
-            // `Guid.NewGuid()`) and type-receiver ACCESSORS
-            // (`Locale.EnGb`) are value atoms and ride inline; 1-link
-            // static calls in ARGUMENT position stay inline via
-            // ArgumentListVisitor's atom rule.
-            Chops: ReceiverClassifier
-                .ReceiverChops(
-                    receiver)
-                || argumentList is
-                {
-                    Arguments.Count: > 0
-                },
-            LeadingComment: CommentVisitor
-                .BuildLeading(
-                    memberAccess.OperatorToken),
-            // A generic link's type arguments stay on its line, however long (her ruling,
-            // 2026-12-12: "Every generic call"): `.AddSingleton<IService, Service>()`.
-            NameText: SimpleNameRendering
-                .TextWithoutTrivia(
-                    memberAccess.Name),
-            OperatorText: DotText(
-                memberAccess.OperatorToken),
-            // A same-line comment after this segment (`.Select(...) // note`) is
-            // parked on its terminal token's trailing trivia — the `)` of an
-            // invocation segment, or the name token of a bare `.Name` segment.
-            TrailingComment: CommentVisitor
-                .BuildTrailing(
-                    argumentList is null
-                        ? memberAccess
-                            .Name
-                            .GetLastToken()
-                        : argumentList
-                            .CloseParenToken));
-
-    /// <summary>
-    /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
-    /// qualified type name's dots into extra chain segments (appended to
-    /// <paramref name="segments"/>) and returns a lazy bare <c>new &lt;leftmost&gt;</c>
-    /// receiver. Returns null when <paramref name="current"/> is not a qualified-type
-    /// object creation, so the caller builds the receiver itself — and never recurses
-    /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
-    /// <para>
-    /// Each split segment is created with <see cref="ChainSegment.Chops"/> <c>= false</c>;
-    /// the chain-length gate then promotes it along with the outer <c>.Member</c> links
-    /// (a <c>new Qualified.Type()</c> chain always has 2+ segments, so the gate always
-    /// fires) — every dot of the wrapped chain, type-name dots included, outdents.
-    /// </para>
-    /// </summary>
-    private static Lazy<Doc>? SplitQualifiedObjectCreation(
-        ExpressionSyntax current,
-        List<ChainSegment> segments)
-    {
-        if (current is not ObjectCreationExpressionSyntax
-            {
-                Type: QualifiedNameSyntax qualifiedName
-            } creation)
-        {
-            return null;
-        }
-
-        // The rightmost name component carries the object-creation's argument list;
-        // each intermediate component is a bare `.Name` segment; the leftmost stays
-        // with the `new` keyword as the receiver. The chain-length gate sets Chops.
-        segments
-            .Add(
-                new ChainSegment(
-                    ArgumentList: creation.ArgumentList,
-                    Chops: false,
-                    LeadingComment: CommentVisitor
-                        .BuildLeading(
-                            qualifiedName.DotToken),
-                    NameText: SimpleNameRendering
-                        .TextWithoutTrivia(
-                            qualifiedName.Right),
-                    OperatorText: qualifiedName
-                        .DotToken
-                        .Text,
-                    TrailingComment: DocEmpty.Instance));
-
-        var nameSyntax
-            = qualifiedName
-                .Left;
-
-        while (nameSyntax is QualifiedNameSyntax innerQualified)
-        {
-            segments
-                .Add(
-                    new ChainSegment(
-                        ArgumentList: null,
-                        Chops: false,
-                        LeadingComment: CommentVisitor
-                            .BuildLeading(
-                                innerQualified.DotToken),
-                        NameText: SimpleNameRendering
-                            .TextWithoutTrivia(
-                                innerQualified.Right),
-                        OperatorText: innerQualified
-                            .DotToken
-                            .Text,
-                        TrailingComment: DocEmpty.Instance));
-
-            nameSyntax
-                = innerQualified
-                    .Left;
-        }
-
-        var receiverText
-            = $"new {nameSyntax
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim()}";
-
-        return new Lazy<Doc>(() => new DocText(receiverText));
-    }
 
     private readonly record struct ChainLayout(
         Doc Receiver,

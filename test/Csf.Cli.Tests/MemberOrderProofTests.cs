@@ -240,7 +240,6 @@ public sealed class MemberOrderProofTests
                     .Parse(
                         [
                             "--no-daemon",
-                            "--no-cache",
                             target
                         ]),
                 FileDiscovery

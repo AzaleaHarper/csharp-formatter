@@ -34,6 +34,15 @@ public sealed partial record ProjectFile(
     private const int UnboundedCSharpMajor
         = 999;
 
+    /// <summary>
+    /// The assembly's name when the project says it: the evaluated <c>AssemblyName</c>, or a
+    /// literal <c>&lt;AssemblyName&gt;</c> in the shallow parse, or the file name when the
+    /// shallow parse sees a <c>&lt;PackageId&gt;</c> and no <c>&lt;AssemblyName&gt;</c>. Null
+    /// when nothing says. The restore graph names a project after its PackageId when one is
+    /// set, so the assets file's name is not the assembly's (audit PKG, 2026-12-13).
+    /// </summary>
+    public string? AssemblyName { get; init; }
+
     // The project's effective C# major version: the LOWEST over its target frameworks of
     // each one's own version (a multi-targeting project compiles every file under EVERY
     // target, so the minimum wins). No target framework, or an unparseable LangVersion → 0,
@@ -65,6 +74,99 @@ public sealed partial record ProjectFile(
     public IEnumerable<string> ProjectReferencePaths
         => ProjectReferences
             .Select(entry => entry.Path);
+
+    // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element (the plural,
+    // cross-targeting form) the project declares, or an ancestor Directory.Build.props declares
+    // when the project names no framework itself; null for a single `<TargetFramework>`, when
+    // nothing is declared, and when a value is a `$(...)` token. A hint only: the evaluation
+    // reports the truth and the batch checks it against this.
+    internal static IReadOnlyList<string>? DeclaredTargetFrameworksList(
+        string fullProjectPath)
+    {
+        var projectDocument
+            = XDocument
+                .Load(
+                    fullProjectPath);
+
+        if (DeclaresAnyTargetFramework(projectDocument))
+        {
+            return DeclaredPluralTargetFrameworks(
+                projectDocument);
+        }
+
+        foreach (var directory in DirectoryWalk
+                .Ancestors(
+                    Path
+                        .GetDirectoryName(
+                            fullProjectPath)!))
+        {
+            var propsPath
+                = Path
+                    .Combine(
+                        directory,
+                        "Directory.Build.props");
+
+            if (!File
+                .Exists(
+                    propsPath))
+            {
+                continue;
+            }
+
+            var propsDocument
+                = XDocument
+                    .Load(
+                        propsPath);
+
+            if (DeclaresAnyTargetFramework(propsDocument))
+            {
+                return DeclaredPluralTargetFrameworks(
+                    propsDocument);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool DeclaresAnyTargetFramework(
+        XDocument xDocument)
+        => ElementsNamed(
+            "TargetFramework",
+            xDocument)
+            .Any()
+            || ElementsNamed(
+                "TargetFrameworks",
+                xDocument)
+                .Any();
+
+    private static string[]? DeclaredPluralTargetFrameworks(
+        XDocument xDocument)
+    {
+        var element
+            = ElementsNamed(
+                "TargetFrameworks",
+                xDocument)
+                .FirstOrDefault();
+
+        if (element is null)
+        {
+            return null;
+        }
+
+        var monikers
+            = SplitList(
+                element.Value);
+
+        return monikers.Length > 0
+            && monikers
+                .All(
+                    moniker =>
+                        !moniker
+                            .Contains(
+                                '$'))
+            ? monikers
+            : null;
+    }
 
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
@@ -143,7 +245,10 @@ public sealed partial record ProjectFile(
             ProjectFilePath: projectEvaluation.ProjectFilePath,
             ProjectReferences: EvaluatedProjectReferences(
                 projectEvaluation),
-            TargetFrameworks: targetFrameworks);
+            TargetFrameworks: targetFrameworks)
+        {
+            AssemblyName = tfmEvaluation.AssemblyName,
+        };
     }
 
     // The evaluation of the project's NEWEST RESOLVABLE TFM — the highest net{N}.{M}, else
@@ -490,7 +595,13 @@ public sealed partial record ProjectFile(
             ProjectReferences: ProjectReferenceEntries(
                 projectDirectory,
                 xDocument),
-            TargetFrameworks: targetFrameworks);
+            TargetFrameworks: targetFrameworks)
+        {
+            AssemblyName
+                = AssemblyNameValue(
+                    fullProjectPath,
+                    xDocument),
+        };
     }
 
     // Walks up from <paramref name="projectDirectory"/> reading the first
@@ -910,7 +1021,8 @@ public sealed partial record ProjectFile(
         {
             var condition
                 = candidate
-                    ?.Attribute("Condition")
+                    ?.Attribute(
+                        "Condition")
                     ?.Value;
 
             if (condition is null)
@@ -1104,17 +1216,6 @@ public sealed partial record ProjectFile(
         return entries;
     }
 
-    private static IEnumerable<XElement> ElementsNamed(
-        string localName,
-        XDocument xDocument)
-    {
-        return xDocument
-            .Descendants()
-            .Where(
-                element =>
-                    element.Name.LocalName == localName);
-    }
-
     private static string ResolveRelative(
         string projectDirectory,
         string relativePath)
@@ -1197,6 +1298,57 @@ public sealed partial record ProjectFile(
         XElement parent)
     {
         return parent
+            .Descendants()
+            .Where(
+                element =>
+                    element.Name.LocalName == localName);
+    }
+
+    // A literal `<AssemblyName>` (last wins, as MSBuild's); one built from a property stays
+    // unknown. A project that sets `<PackageId>` and no `<AssemblyName>` keeps the SDK's
+    // default, the file name, while the restore graph names it after the package: the
+    // loader's assets fallback would name the compilation after the package and an
+    // [InternalsVisibleTo] grant would miss it (audit PKG, 2026-12-13).
+    private static string? AssemblyNameValue(
+        string fullProjectPath,
+        XDocument xDocument)
+    {
+        var literal
+            = ElementsNamed(
+                "AssemblyName",
+                xDocument)
+                .Select(
+                    element =>
+                        element
+                            .Value
+                            .Trim())
+                .LastOrDefault(value => value.Length > 0);
+
+        if (literal is not null)
+        {
+            return literal
+                .Contains(
+                    "$(",
+                    StringComparison.Ordinal)
+                ? null
+                : literal;
+        }
+
+        return ElementsNamed(
+            "PackageId",
+            xDocument)
+            .Any()
+            ? Path
+                .GetFileNameWithoutExtension(
+                    fullProjectPath)
+            : null;
+    }
+
+    private static IEnumerable<XElement> ElementsNamed(
+        string localName,
+        XDocument xDocument)
+    {
+        return xDocument
             .Descendants()
             .Where(
                 element =>

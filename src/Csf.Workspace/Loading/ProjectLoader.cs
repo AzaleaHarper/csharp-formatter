@@ -151,7 +151,8 @@ public static class ProjectLoader
     // reuse the exact same file set.
     internal static IReadOnlyList<string> GeneratedSourceFiles(
         LoadedProject loadedProject,
-        TargetFramework targetFramework)
+        TargetFramework targetFramework,
+        IReadOnlySet<string>? liveGenerators = null)
     {
         var objDirectory
             = Path
@@ -196,12 +197,28 @@ public static class ProjectLoader
                 ? debugGeneratedFiles
                 : generatedFiles;
 
+        if (liveGenerators is not null)
+        {
+            chosenFiles
+                = FromLiveGenerators(
+                    chosenFiles,
+                    liveGenerators,
+                    loadedProject);
+        }
+
         return chosenFiles
             .OrderBy(
                 file => file,
                 StringComparer.Ordinal)
             .ToList();
     }
+
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
 
     // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
     // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
@@ -237,6 +254,110 @@ public static class ProjectLoader
             .Contains(
                 $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
                 StringComparison.Ordinal);
+
+    // Only the files of generators that run when the project builds. A folder under
+    // generated/ from any other generator is what a package the project no longer
+    // references left behind: declarations the build no longer has, which bound names for
+    // csf and let it remove a using the build needs (audit GEN, 2026-12-13). What is left
+    // out is said once per run and project.
+    private static List<string> FromLiveGenerators(
+        List<string> generatedFiles,
+        IReadOnlySet<string> liveGenerators,
+        LoadedProject loadedProject)
+    {
+        List<string> kept
+            = new();
+
+        SortedSet<string> leftOut
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var file in generatedFiles)
+        {
+            var generator
+                = GeneratorOf(
+                    file);
+
+            if (liveGenerators.Contains(generator))
+            {
+                kept
+                    .Add(
+                        file);
+            }
+            else
+            {
+                leftOut
+                    .Add(
+                        generator);
+            }
+        }
+
+        if (leftOut.Count > 0)
+        {
+            var projectFileName
+                = Path
+                    .GetFileName(
+                        loadedProject
+                            .Project
+                            .ProjectFilePath);
+
+            var generators
+                = string
+                    .Join(
+                        ", ",
+                        leftOut);
+
+            SayOnce(
+                $"generators:{loadedProject.Project.ProjectFilePath}:{generators}",
+                $"csf: the generated files of {projectFileName} from {generators} are left out: the project no longer references {(leftOut.Count == 1 ? "this generator" : "these generators")}");
+        }
+
+        return kept;
+    }
+
+    // The generator assembly's name: the path segment after `generated` (the SDK writes
+    // obj/<config>/<tfm>/generated/<generator assembly>/<generator type>/<hint>.cs).
+    private static string GeneratorOf(
+        string file)
+    {
+        var segments
+            = file
+                .Split(
+                    Path.DirectorySeparatorChar,
+                    Path.AltDirectorySeparatorChar);
+
+        var index
+            = Array
+                .IndexOf(
+                    segments,
+                    "generated");
+
+        return index >= 0
+            && index + 2 < segments.Length
+            ? segments[index + 1]
+            : "";
+    }
+
+    // One stderr line per run for a key, so a multi-targeting project says a thing once.
+    private static void SayOnce(
+        string key,
+        string message)
+    {
+        if (RunScope.Active is { } runScope
+            && !runScope
+                .Said
+                .TryAdd(
+                    key,
+                    0))
+        {
+            return;
+        }
+
+        Console
+            .Error
+            .WriteLine(
+                message);
+    }
 
     /// <summary>
     /// Loads the workspace for <paramref name="formattingScope"/> and returns a
@@ -289,6 +410,14 @@ public static class ProjectLoader
         RestoreOnceIfAnyStale(
             solutionScope);
 
+        // One `dotnet msbuild` process per global.json group evaluates every project it can
+        // (MSBuildEvaluator.EvaluateAll); a project it leaves out is evaluated on its own below,
+        // as before. On the reference corpus this is the loader's cost: 89 processes before.
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    solutionScope.ProjectPaths);
+
         // Load each project IN PARALLEL: every project's load is independent and dominated by a
         // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
         // subprocess cost once per project, serially — the dominant cost on a large solution (the private
@@ -318,6 +447,7 @@ public static class ProjectLoader
                             = new();
 
                         LoadOneProject(
+                            batchEvaluation.Evaluations,
                             localFailures,
                             localLoaded,
                             solutionScope
@@ -520,6 +650,7 @@ public static class ProjectLoader
     //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
     //    with the parsed ProjectFile.
     private static void LoadOneProject(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         List<ProjectLoadOutcome> failures,
         List<LoadedProject> loadedProjects,
         string projectPath)
@@ -562,6 +693,7 @@ public static class ProjectLoader
         // the <InternalsVisibleTo> grants evaluation does not request.
         var projectFile
             = EvaluatedOrShallowProjectFile(
+                batchEvaluations,
                 projectPath,
                 shallowProjectFile);
 
@@ -638,9 +770,23 @@ public static class ProjectLoader
     // stable per-run set of lines, while a line that appears in one run and not the next is
     // exactly the run-to-run divergence signature (#300) made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         string projectPath,
         ProjectFile shallowProjectFile)
     {
+        if (batchEvaluations
+            .TryGetValue(
+                Path
+                    .GetFullPath(
+                        projectPath),
+                out var batchedEvaluation))
+        {
+            return ProjectFile
+                .FromEvaluation(
+                    shallowProjectFile.InternalsVisibleToAssemblies,
+                    batchedEvaluation);
+        }
+
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
@@ -778,22 +924,6 @@ public static class ProjectLoader
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
-            // True when any built compilation actually carries a generated tree — derived
-            // from the SAME compilations AllFileEntries() hashes into the workspace
-            // fingerprint, so the flag means exactly "a generated tree is in the
-            // fingerprint-able set" (no divergence from the fingerprint). FormatRunner then
-            // folds the workspace fingerprint into the per-file cache key so a regenerated
-            // generated file busts the cache. #150.
-            HasGeneratedTrees: projectCompilations
-                .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .Compilation
-                            .SyntaxTrees
-                            .Any(
-                                syntaxTree =>
-                                    IsUnderGeneratedDirectory(
-                                        syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -1240,15 +1370,6 @@ public static class ProjectLoader
                         loadedProject));
         }
 
-        // Source-generated files the SDK already emitted (read-only semantic context;
-        // never formatted). Unconditional — returns empty when none are on disk.
-        syntaxTrees
-            .AddRange(
-                GeneratedSourceTrees(
-                    cSharpParseOptions,
-                    loadedProject,
-                    targetFramework));
-
         WorkspacePhaseTimers
             .Add(
                 WorkspacePhase.TreeParse,
@@ -1272,12 +1393,33 @@ public static class ProjectLoader
                 WorkspacePhase.ReferenceResolve,
                 referenceResolveTimestamp);
 
-        // Prefer the MSBuild-resolved AssemblyName (from project.restore.projectName
-        // in assets.json — picks up <AssemblyName> overrides + SDK defaults like
-        // Directory.Build.props's `$(BaseNamespace).$(MSbuildProjectName)`) so
-        // [InternalsVisibleTo("X")] matches the actual consuming assembly. Fall
-        // back to the project's filename stem only when assets had no name (a
-        // weakly-restored project, or our own tests that fabricate assets).
+        // Source-generated files the SDK already emitted (read-only semantic context;
+        // never formatted), from the generators that still run for this project. After the
+        // references: the reference pack's own generators are read from beside them.
+        var generatedTreeTimestamp
+            = WorkspacePhaseTimers.Now();
+
+        syntaxTrees
+            .AddRange(
+                GeneratedSourceTrees(
+                    cSharpParseOptions,
+                    LiveGeneratorNames(
+                        loadedProject,
+                        references),
+                    loadedProject,
+                    targetFramework));
+
+        WorkspacePhaseTimers
+            .Add(
+                WorkspacePhase.TreeParse,
+                generatedTreeTimestamp);
+
+        // The compilation is named as the build names the assembly, so an
+        // [InternalsVisibleTo("X")] grant in a referenced project matches: the project's own
+        // AssemblyName first (the evaluation's, or a literal element in the shallow parse),
+        // then the assets file's project.restore.projectName, which is the PackageId when
+        // the project sets one and named the compilation after the package (audit PKG,
+        // 2026-12-13), then the file name, the SDK's default.
         var compilationCreateTimestamp
             = WorkspacePhaseTimers.Now();
 
@@ -1285,8 +1427,11 @@ public static class ProjectLoader
             = CSharpCompilation
                 .Create(
                     assemblyName: loadedProject
-                        .Assets
+                        .Project
                         .AssemblyName
+                        ?? loadedProject
+                            .Assets
+                            .AssemblyName
                         ?? Path
                             .GetFileNameWithoutExtension(
                                 loadedProject
@@ -1431,32 +1576,6 @@ public static class ProjectLoader
                 cSharpParseOptions,
                 path: "(csf internals visible to).g.cs");
     }
-
-    // Source-generated files the SDK emits under
-    // obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs when a
-    // project sets <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>. csf
-    // reads them as READ-ONLY semantic context (never formats them — they live under
-    // obj/, excluded from FileDiscovery). Absent (the default) → none, compilation
-    // unchanged. The `generated/` segment excludes GlobalUsings.g.cs /
-    // *.AssemblyAttributes.cs (which sit directly under obj/<config>/<tfm>/ and are
-    // already handled by ImplicitGlobalUsingsTree / InternalsVisibleToTree).
-    private static List<SyntaxTree> GeneratedSourceTrees(
-        CSharpParseOptions cSharpParseOptions,
-        LoadedProject loadedProject,
-        TargetFramework targetFramework)
-        => GeneratedSourceFiles(
-            loadedProject,
-            targetFramework)
-            .Select(
-                file =>
-                    CSharpSyntaxTree
-                        .ParseText(
-                            File
-                                .ReadAllText(
-                                    file),
-                            cSharpParseOptions,
-                            file))
-            .ToList();
 
     // The reference set for one (project, TFM) compilation, plus whether EVERY
     // reference csf expected actually resolved. A shortfall — a package/ref-pack
@@ -1939,6 +2058,126 @@ public static class ProjectLoader
         return null;
     }
 
+    // Source-generated files the SDK emits under
+    // obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs when a
+    // project sets <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>. csf
+    // reads them as READ-ONLY semantic context (never formats them — they live under
+    // obj/, excluded from FileDiscovery). Absent (the default) → none, compilation
+    // unchanged. The `generated/` segment excludes GlobalUsings.g.cs /
+    // *.AssemblyAttributes.cs (which sit directly under obj/<config>/<tfm>/ and are
+    // already handled by ImplicitGlobalUsingsTree / InternalsVisibleToTree).
+    private static List<SyntaxTree> GeneratedSourceTrees(
+        CSharpParseOptions cSharpParseOptions,
+        IReadOnlySet<string> liveGenerators,
+        LoadedProject loadedProject,
+        TargetFramework targetFramework)
+        => GeneratedSourceFiles(
+            loadedProject,
+            targetFramework,
+            liveGenerators)
+            .Select(
+                file =>
+                    CSharpSyntaxTree
+                        .ParseText(
+                            File
+                                .ReadAllText(
+                                    file),
+                            cSharpParseOptions,
+                            file))
+            .ToList();
+
+    // The generators that run when the project builds: its packages' analyzers (the assets
+    // file lists their files), the reference pack's own beside the BCL the compilation
+    // references (System.Text.Json.SourceGeneration and the rest), the projects it
+    // references (an in-repo generator), and the Razor SDK's.
+    private static HashSet<string> LiveGeneratorNames(
+        LoadedProject loadedProject,
+        IReadOnlyList<MetadataReference> references)
+    {
+        HashSet<string> names
+            = new(
+                StringComparer.OrdinalIgnoreCase)
+            {
+                "Microsoft.NET.Sdk.Razor.SourceGenerators",
+            };
+
+        names
+            .UnionWith(
+                loadedProject
+                    .Assets
+                    .AnalyzerAssemblyNames);
+
+        names
+            .UnionWith(
+                loadedProject
+                    .Project
+                    .ProjectReferencePaths
+                    .Select(
+                        Path.GetFileNameWithoutExtension)
+                    .OfType<string>());
+
+        foreach (var analyzersDirectory in references
+                .OfType<PortableExecutableReference>()
+                .Select(reference => reference.FilePath)
+                .OfType<string>()
+                .Select(
+                    RefPackAnalyzersDirectory)
+                .OfType<string>()
+                .Distinct(
+                    StringComparer.Ordinal))
+        {
+            foreach (var dll in Directory
+                    .EnumerateFiles(
+                        analyzersDirectory,
+                        "*.dll",
+                        SearchOption.AllDirectories))
+            {
+                names
+                    .Add(
+                        Path
+                            .GetFileNameWithoutExtension(
+                                dll));
+            }
+        }
+
+        return names;
+    }
+
+    // <pack>/<version>/analyzers/dotnet/cs for a reference assembly under
+    // <pack>/<version>/ref/<tfm>/, else null (a package or host-runtime reference).
+    private static string? RefPackAnalyzersDirectory(
+        string referencePath)
+    {
+        var refDirectory
+            = Path
+                .GetDirectoryName(
+                    Path
+                        .GetDirectoryName(
+                            referencePath));
+
+        if (refDirectory is null
+            || Path.GetFileName(refDirectory) != "ref")
+        {
+            return null;
+        }
+
+        var analyzersDirectory
+            = Path
+                .Combine(
+                    Path
+                        .GetDirectoryName(
+                            refDirectory)!,
+                    "analyzers",
+                    "dotnet",
+                    "cs");
+
+        return Directory
+            .Exists(
+                analyzersDirectory)
+            ? analyzersDirectory
+            : null;
+    }
+
     // The Sound/Degraded outcome for a project that DID build at least one
     // compilation. (Failed is decided earlier, in LoadOneProject, before any
     // compilation is attempted.) A Degraded project carries a human-readable
@@ -2013,13 +2252,6 @@ public static class ProjectLoader
             ?? new Version(
                 0,
                 0);
-
-    private static bool IsUnderGeneratedDirectory(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
 
     private static List<ProjectLoadOutcome> AllOutcomes(
         ConcurrentBag<ProjectLoadOutcome> builtOutcomes,
