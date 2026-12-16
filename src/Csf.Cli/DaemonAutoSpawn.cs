@@ -33,6 +33,33 @@ public static class DaemonAutoSpawn
                 200);
 
     /// <summary>
+    /// <see cref="TryConnectOrSpawnAsync(DaemonSpawnTarget, TimeSpan?, string?, TimeSpan?, CancellationToken)"/>
+    /// for a command that cannot go on without the daemon: the client of the daemon this
+    /// csf reuses or spawns, or null after <c>csf: daemon unavailable: …</c> has gone to
+    /// standard error, so the caller only has to return its failure code.
+    /// </summary>
+    public static async Task<DaemonClient?> ConnectReportingAsync(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await TryConnectOrSpawnAsync(
+                cancellationToken: cancellationToken,
+                spawnTarget: DaemonSpawnTarget.Self());
+        }
+        catch (InvalidOperationException exception)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf: daemon unavailable: {exception.Message}",
+                    cancellationToken);
+
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
     /// daemon. Connects to an already-running daemon when one exists and its build
     /// identity matches this client's; otherwise spawns <c>csf daemon</c> and waits for

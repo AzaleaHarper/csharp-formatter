@@ -46,25 +46,10 @@ public static class DaemonTuiCommand
             return 2;
         }
 
-        DaemonClient daemonClient;
-
-        try
+        if (await DaemonAutoSpawn
+                .ConnectReportingAsync(
+                    cancellationToken) is not { } daemonClient)
         {
-            daemonClient
-                = await DaemonAutoSpawn
-                    .TryConnectOrSpawnAsync(
-                        cancellationToken: cancellationToken,
-                        spawnTarget: DaemonSpawnTarget.Self());
-        }
-        catch (InvalidOperationException exception)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf: daemon unavailable: {exception
-                        .Message}",
-                    cancellationToken);
-
             return 1;
         }
 

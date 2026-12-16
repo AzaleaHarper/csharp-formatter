@@ -198,11 +198,9 @@ public static class FileDiscovery
                     firstWildcard);
 
         var root
-            = lastSeparatorBefore < 0
-                ? "."
-                : lastSeparatorBefore == 0
-                    ? "/"
-                    : normalized[..lastSeparatorBefore];
+            = GlobRoot(
+                lastSeparatorBefore,
+                normalized);
 
         var pattern
             = normalized[(lastSeparatorBefore + 1)..];
@@ -259,6 +257,22 @@ public static class FileDiscovery
                     !ignored
                         .Contains(
                             file));
+    }
+
+    // The folder the walk starts in: the literal folders before the glob's first wildcard,
+    // the filesystem root when the glob starts with '/', the current folder when it has none.
+    private static string GlobRoot(
+        int lastSeparatorBefore,
+        string normalized)
+    {
+        if (lastSeparatorBefore < 0)
+        {
+            return ".";
+        }
+
+        return lastSeparatorBefore == 0
+            ? "/"
+            : normalized[..lastSeparatorBefore];
     }
 
     // `**` crosses folders (alone, or `**/` for any run of them, none included); `*` and `?`
