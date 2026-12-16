@@ -122,20 +122,12 @@ internal static class DocShape
 
         // A chopped chain link's indent is text in the file's unit: a tab, or the unit's
         // width in spaces, is one level.
-        var indentUnit
-            = SemanticContext.IndentUnit;
-
         return lastLineProbe
             .LineIndent is { } lineIndent
             ? lineIndent
                 + lastLineProbe
                     .LeadingTabs
-                + lastLineProbe
-                    .LeadingSpaces
-                    / (indentUnit == "\t"
-                        ? 4
-                        : indentUnit
-                            .Length)
+                + lastLineProbe.LeadingSpaces / SemanticContext.IndentUnitWidth
             : null;
     }
 
