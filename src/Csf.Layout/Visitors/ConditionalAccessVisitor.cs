@@ -52,8 +52,8 @@ internal static class ConditionalAccessVisitor
                 .ReceiverChops(
                     conditionalAccess.Expression)
             || CommentVisitor
-                .SameLineTrailingComments(
-                    conditionalAccess.OperatorToken) is not DocEmpty)
+                .HasSameLineTrailingComment(
+                    conditionalAccess.OperatorToken))
         {
             return BuildInline(
                 conditionalAccess);
@@ -216,16 +216,18 @@ internal static class ConditionalAccessVisitor
         SyntaxToken lastToken)
         => new DocConcat(
             [
-                CommentVisitor.BuildLeading(dot) is DocEmpty
-                    ? DocEmpty.Instance
-                    : new DocConcat(
+                CommentVisitor
+                    .HasLeadingCommentOrDirective(
+                        dot)
+                    ? new DocConcat(
                         [
                             new DocLine(
                                 LineMode.Hard),
                             CommentVisitor
                                 .BuildLeading(
-                                    dot),
-                        ]),
+                                    dot)
+                        ])
+                    : DocEmpty.Instance,
                 CommentVisitor
                     .TokenThen(
                         dot.Text,

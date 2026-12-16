@@ -403,11 +403,6 @@ internal static class CommentVisitor
                     LineMode.Hard));
     }
 
-    private static bool IsDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsDirective;
-
     private static void AppendDirective(
         List<Doc> items,
         SyntaxTrivia trivia)
@@ -541,19 +536,9 @@ internal static class CommentVisitor
 
             if (CommentTrivia.IsAny(trivia))
             {
-                docList
-                    .Add(
-                        new DocText(
-                            " "));
-
-                docList
-                    .Add(
-                        new DocText(
-                            trivia
-                                .ToFullString()
-                                .TrimEnd(
-                                    '\r',
-                                    '\n')));
+                AddSpaceThenComment(
+                    docList,
+                    trivia);
             }
         }
 
@@ -599,19 +584,9 @@ internal static class CommentVisitor
         {
             if (CommentTrivia.IsAny(trivia))
             {
-                docList
-                    .Add(
-                        new DocText(
-                            " "));
-
-                docList
-                    .Add(
-                        new DocText(
-                            trivia
-                                .ToFullString()
-                                .TrimEnd(
-                                    '\r',
-                                    '\n')));
+                AddSpaceThenComment(
+                    docList,
+                    trivia);
             }
         }
 
@@ -619,6 +594,23 @@ internal static class CommentVisitor
             ? DocEmpty.Instance
             : new DocConcat(
                 docList);
+    }
+
+    // The same two texts added to a list being built.
+    private static void AddSpaceThenComment(
+        List<Doc> docList,
+        SyntaxTrivia trivia)
+    {
+        docList
+            .Add(
+                new DocText(
+                    " "));
+
+        docList
+            .Add(
+                new DocText(
+                    CommentText(
+                        trivia)));
     }
 
     /// <summary>
@@ -658,22 +650,27 @@ internal static class CommentVisitor
 
             if (CommentTrivia.IsAny(trivia))
             {
-                return new DocConcat(
-                    [
-                        new DocText(
-                            " "),
-                        new DocText(
-                            trivia
-                                .ToFullString()
-                                .TrimEnd(
-                                    '\r',
-                                    '\n'))
-                    ]);
+                return SpaceThenComment(
+                    trivia);
             }
         }
 
         return DocEmpty.Instance;
     }
+
+    // A same-line comment after what precedes it: the space, then the comment as its own
+    // DocText, since the renderer knows a `//` comment by its text's start and leaves its
+    // width out of the line's measure (one " //…" text would be measured).
+    private static DocConcat SpaceThenComment(
+        SyntaxTrivia trivia)
+        => new(
+            [
+                new DocText(
+                    " "),
+                new DocText(
+                    CommentText(
+                        trivia))
+            ]);
 
     /// <summary>
     /// True when <paramref name="token"/>'s same-line trailing trivia holds a line comment
@@ -768,7 +765,45 @@ internal static class CommentVisitor
                         .IsKind(
                             SyntaxKind.MultiLineCommentTrivia));
 
-    /// <summary>A line, block or documentation comment.</summary>
+    /// <summary>
+    /// True when <paramref name="token"/>'s leading trivia holds anything
+    /// <see cref="BuildLeading(SyntaxToken)"/> would place: a comment, a directive, or
+    /// disabled text. The test a caller makes before building, without building.
+    /// </summary>
+    public static bool HasLeadingCommentOrDirective(
+        SyntaxToken token)
+        => token
+            .LeadingTrivia
+            .Any(
+                PlacesLeading);
+
+    /// <summary>
+    /// As <see cref="HasLeadingCommentOrDirective(SyntaxToken)"/>, for the first token of
+    /// <paramref name="node"/>.
+    /// </summary>
+    public static bool HasLeadingCommentOrDirective(
+        SyntaxNode node)
+        => node
+            .GetLeadingTrivia()
+            .Any(
+                PlacesLeading);
+
+    private static bool PlacesLeading(
+        SyntaxTrivia trivia)
+        => CommentTrivia
+            .IsAny(
+                trivia)
+            || IsDirective(
+                trivia)
+            || trivia
+                .IsKind(
+                    SyntaxKind.DisabledTextTrivia);
+
+    private static bool IsDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .IsDirective;
+
     /// <summary>
     /// True when no comment, directive or disabled text sits inside
     /// <paramref name="pattern"/> (its first token's leading trivia and last token's
@@ -869,6 +904,28 @@ internal static class CommentVisitor
                             SyntaxKind.SingleLineCommentTrivia));
 
     /// <summary>
+    /// True when <paramref name="token"/>'s trailing trivia holds a comment: what
+    /// <see cref="BuildTrailing(SyntaxToken)"/> would place.
+    /// </summary>
+    public static bool HasTrailingComment(
+        SyntaxToken token)
+        => token
+            .TrailingTrivia
+            .Any(
+                CommentTrivia.IsAny);
+
+    /// <summary>
+    /// As <see cref="HasTrailingComment(SyntaxToken)"/>, for the last token of
+    /// <paramref name="node"/>.
+    /// </summary>
+    public static bool HasTrailingComment(
+        SyntaxNode node)
+        => node
+            .GetTrailingTrivia()
+            .Any(
+                CommentTrivia.IsAny);
+
+    /// <summary>
     /// The block comments on <paramref name="token"/>'s line in its trailing trivia as text, a
     /// space after each (<c>/* why */ </c>), for a layout that renders the token and what follows
     /// as one text (a chain segment's <c>.Name</c>); empty when there is none. A <c>//</c> comment
@@ -930,7 +987,7 @@ internal static class CommentVisitor
             parts
                 .Add(
                     new DocText(
-                        " " + trivia.ToFullString().TrimEnd('\r', '\n')));
+                        " " + CommentText(trivia)));
 
             breaksAfter
                 = CommentTrivia
@@ -1130,11 +1187,7 @@ internal static class CommentVisitor
                 docList
                     .Add(
                         new DocText(
-                            $" {trivia
-                                .ToFullString()
-                                .TrimEnd(
-                                    '\r',
-                                    '\n')}"));
+                            $" {CommentText(trivia)}"));
             }
         }
 
@@ -1209,11 +1262,8 @@ internal static class CommentVisitor
             parts
                 .Add(
                     new DocText(
-                        comments[index]
-                            .ToFullString()
-                            .TrimEnd(
-                                '\r',
-                                '\n')));
+                        CommentText(
+                            comments[index])));
         }
 
         if (restOpensItsOwnLine)
@@ -1281,6 +1331,17 @@ internal static class CommentVisitor
             yield return trivia;
         }
     }
+
+    /// <summary>
+    /// A comment's text without the line break that ends a <c>//</c> comment's trivia.
+    /// </summary>
+    private static string CommentText(
+        SyntaxTrivia trivia)
+        => trivia
+            .ToFullString()
+            .TrimEnd(
+                '\r',
+                '\n');
 
     /// <summary>
     /// Every same-line comment after <paramref name="token"/>, and after a <c>//</c> comment
