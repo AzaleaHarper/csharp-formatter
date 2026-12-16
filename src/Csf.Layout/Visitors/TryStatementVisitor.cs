@@ -15,8 +15,7 @@ namespace Csf.Layout.Visitors;
 /// (language-enforced), so there is no bare-body catch case to throw on. The optional
 /// <see cref="CatchClauseSyntax.Declaration"/> renders on the <c>catch</c> line; the
 /// optional <see cref="CatchClauseSyntax.Filter"/> (the <c>when (expr)</c> clause)
-/// renders on its OWN line below the declaration at the same indent (Plan 4 Task 24e
-/// rule 4).
+/// renders on its OWN line below the declaration at the same indent.
 /// </remarks>
 internal static class TryStatementVisitor
 {
@@ -63,7 +62,7 @@ internal static class TryStatementVisitor
         CatchClauseSyntax @catch)
     {
         // Spec § 4.5 Allman: the `catch (...)` clause on its own line above the body
-        // brace. Plan 4 Task 24e rule 4: a `when (expr)` filter renders on its OWN
+        // brace. A `when (expr)` filter renders on its OWN
         // line below the declaration, at the same indent as `catch`.
         List<Doc> docList
             = new(

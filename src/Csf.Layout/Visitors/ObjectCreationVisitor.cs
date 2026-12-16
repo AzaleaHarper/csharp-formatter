@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -11,16 +10,14 @@ namespace Csf.Layout.Visitors;
 ///   <item><see cref="ImplicitObjectCreationExpressionSyntax"/> — <c>new(args) { init }</c>.</item>
 /// </list>
 /// Spec § 4.3 (chop_always argument list when ≥ 1 arg; empty <c>()</c> inline),
-/// § 4.6 (object-initializer brace block chops when ≥ 1 element). Plan 2 /
-/// Task 17.
+/// § 4.6 (object-initializer brace block chops when ≥ 1 element).
 /// </summary>
 /// <remarks>
 /// The argument list and initializer are both optional and independent. A bare
 /// <c>new Type()</c> renders inline; <c>new Type</c> with no <c>()</c> at all
 /// (only a brace initializer) renders as <c>new Type</c> + initializer block.
-/// The rendered <c>Type</c> goes through
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> — generic-type layout
-/// is Task 20's problem. Argument list and initializer delegate to their
+/// The rendered <c>Type</c> is its canonical text, inline. Argument list and
+/// initializer delegate to their
 /// dedicated visitors so chop rules fire identically wherever those nodes appear.
 /// </remarks>
 internal static class ObjectCreationVisitor

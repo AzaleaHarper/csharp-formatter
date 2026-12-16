@@ -7,20 +7,18 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a type declaration. Empty types render inline as
-/// <c>[modifiers] class Name { }</c> (spec § 4.5). Plan 2 / Task 6 added the
-/// minimal expansion for types with method-only members; Tasks 7/8 added
-/// properties and fields; Task 9 added constructors / destructors / events /
-/// indexers / operators. Task 10 generalizes the dispatch and adds support for
-/// nested types, positional records, and bodyless records.
+/// <c>[modifiers] class Name { }</c> (spec § 4.5). Members of every kind — methods,
+/// properties, fields, constructors / destructors / events / indexers / operators,
+/// nested types — dispatch to their visitors; positional records and bodyless
+/// records are covered too.
 /// </summary>
 /// <remarks>
 /// Inter-member blank lines: every pair of consecutive members is separated by
 /// exactly one blank line, in every type kind (class / struct / record /
 /// interface), so all members "breathe". No blank precedes the first member or
-/// follows the last. Task 20 routes the inheritance list through
-/// <see cref="BaseListVisitor"/> so it chops onto its own line per spec § 4.6;
-/// type parameter lists still render inline via <c>NormalizeWhitespace</c> since
-/// multi-line generic param lists are rare.
+/// follows the last. The inheritance list goes through
+/// <see cref="BaseListVisitor"/> so it chops onto its own line per spec § 4.6; the
+/// type parameter list fits or chops through <see cref="TypeParameterVisitor"/>.
 /// </remarks>
 internal static class TypeVisitor
 {
@@ -235,7 +233,7 @@ internal static class TypeVisitor
     private static DocConcat HeaderDoc(
         TypeDeclarationSyntax type)
     {
-        // Modifiers: preserved in author order (Plan 3 normalizes).
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = type.Modifiers.Count == 0
                 ? ""
@@ -257,7 +255,7 @@ internal static class TypeVisitor
                 .IdentifierText();
 
         // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
-        // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
+        // owned by BaseListVisitor so it can chop onto its own line(s). A C# 14
         // extension block is nameless: `extension` hugs its `<T>(receiver)` like a call.
         var head
             = type is ExtensionBlockDeclarationSyntax

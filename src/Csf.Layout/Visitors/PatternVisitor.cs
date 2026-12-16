@@ -8,12 +8,12 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for any <see cref="PatternSyntax"/> kind. Spec § 4.3 — recursive
 /// patterns with ≥ 1 property sub-pattern chop_always, and non-empty list patterns
-/// chop one element per line (Plan 4 Task 24e rule 3); everything else (constants,
+/// chop one element per line; everything else (constants,
 /// types, relational ops, <c>and</c>/<c>or</c>/<c>not</c>, var patterns, declaration
 /// patterns, the discard <c>_</c>) renders inline.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 18. C# has 11 concrete <c>PatternSyntax</c> kinds; this visitor
+/// C# has 11 concrete <c>PatternSyntax</c> kinds; this visitor
 /// dispatches on the runtime type. The chop_always trigger for the recursive
 /// pattern (<c>{ X: 1, Y: 2 }</c>, <c>Type { X: 1 } v</c>, <c>(a, b)</c>) is the
 /// PROPERTY pattern clause — the brace-delimited one. A bare positional clause
@@ -81,7 +81,7 @@ internal static class PatternVisitor
         BinaryPatternSyntax binary,
         int startLineIndent)
     {
-        // Plan 4 Task 24f gap 7: a pattern combinator (`and` / `or`) wraps like a
+        // A pattern combinator (`and` / `or`) wraps like a
         // binary operator — the left pattern stays on the line, the combinator leads
         // a continuation line. That line sits one level deeper than the line the
         // pattern starts on (ruling 2026-12-12: at the line's own indent it read like
@@ -131,7 +131,7 @@ internal static class PatternVisitor
     private static Doc BuildList(
         ListPatternSyntax list)
     {
-        // Plan 4 Task 24e rule 3: a non-empty list pattern chops one element per
+        // A non-empty list pattern chops one element per
         // line, Allman-bracketed — `[` and `]` on their own lines, elements at +1.
         // An empty `[]` stays inline. The optional designation (`[..] rest`) glues
         // to the close-bracket line. Each element recurses so a nested list /
@@ -405,10 +405,9 @@ internal static class PatternVisitor
         // line — it's a simple identifier, not a layout-bearing form.
         //
         // Trailing comma after the last sub-pattern follows the author's
-        // choice (same precedent as InitializerVisitor / § 4.6 line 231): the
-        // spec's "trailing comma after every sub-pattern" rule is a Plan 3
-        // rewriter responsibility — adding a separator here would change the
-        // parsed tree and fail the round-trip check.
+        // choice: TrailingCommaRewriter does not add one to a property pattern, and
+        // adding a separator here would change the parsed tree and fail the
+        // round-trip check.
         // The subpatterns with their comments, as an argument list carries its arguments':
         // a comment above a subpattern, an inline `/* label */` before it (also one that
         // trails the previous comma), and a `// note` after a comma or after the last

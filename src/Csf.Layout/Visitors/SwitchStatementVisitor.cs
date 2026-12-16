@@ -11,7 +11,7 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// The switch-EXPRESSION form (<c>x switch { 1 => "one", _ => "other" }</c>) is a
-/// different syntax kind handled by the Phase D expression layout (Task 17), not this
+/// different syntax kind handled by <see cref="SwitchExpressionVisitor"/>, not this
 /// visitor.
 /// <para>
 /// Spec § 4.3 mandates braces around every case body. Adding braces to a bare

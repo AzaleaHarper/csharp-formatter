@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for the uncommon statement kinds the common-path visitors do not
 /// cover: <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c> (including
 /// <c>goto case</c>/<c>goto default</c>), labeled statements, and the empty
-/// statement. Spec § 4.5 (Allman braces). Surfaced by the Plan 3 self-corpus run.
+/// statement. Spec § 4.5 (Allman braces).
 /// </summary>
 /// <remarks>
 /// The empty statement (a bare <c>;</c>) carries no behaviour, but it is still a node
@@ -66,8 +66,8 @@ internal static class UncommonStatementVisitor
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)
-        // `Label:`, a blank line unless it names a loop/switch, then the statement (Plan 4 Task 24f).
-        // BlockVisitor.AppendStatementSeparator outdents the label (Plan 4 Task 24e rule 6).
+        // `Label:`, a blank line unless it names a loop/switch, then the statement.
+        // BlockVisitor.AppendStatementSeparator outdents the label.
         => new DocConcat(
             [
                 new DocText(

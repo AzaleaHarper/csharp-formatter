@@ -11,8 +11,8 @@ namespace Csf.Layout.Visitors;
 /// around the operator.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 16 introduced the inline form. Plan 4 / Task 24c adds the wrapping
-/// rule for an assignment STATEMENT (an expression statement <c>lhs = rhs;</c>):
+/// <see cref="Build"/> is the inline form. The wrapping rule applies to an assignment
+/// STATEMENT (an expression statement <c>lhs = rhs;</c>):
 /// <see cref="BuildStatement"/> moves the operator onto its own continuation line when
 /// the right-hand side is multi-line (a 2+-link chain, a wrapped binary, a chopped
 /// argument list, etc.), and keeps a simple right-hand side inline.
@@ -119,7 +119,7 @@ internal static class AssignmentVisitor
     }
 
     /// <summary>
-    /// Builds Doc IR for an assignment used as a statement. Plan 4 / Task 24h: the
+    /// Builds Doc IR for an assignment used as a statement. The
     /// operator moves onto its own indented continuation line iff the right-hand side
     /// wraps under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); a simple
     /// right-hand side keeps the assignment inline.

@@ -327,7 +327,7 @@ public sealed class SemanticRewriterPipeline
 
     /// <summary>
     /// Builds the default ordered set of semantic rewriters for the given model.
-    /// Plan 4 Tasks 13–22 each append one rewriter factory.
+    /// Each semantic rule contributes one <see cref="RuleFactory"/>, in the order listed.
     /// </summary>
     /// <remarks>
     /// <see cref="NewspaperOrderRewriter"/> is <em>not</em> in this list: it must

@@ -148,8 +148,7 @@ public static class ProjectLoader
     // generated file exists, else the other config present — mirroring the Debug-then-
     // pick-one idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
     // Sorted by path (Ordinal) for a deterministic load order, since EnumerateFiles'
-    // order is unspecified. Internal so Task 2's cache fingerprint and the loader tests
-    // reuse the exact same file set.
+    // order is unspecified.
     internal static IReadOnlyList<string> GeneratedSourceFiles(
         LoadedProject loadedProject,
         TargetFramework targetFramework,
@@ -2572,8 +2571,8 @@ public static class ProjectLoader
     /// the parallel-list bug class — every project carries the assets it actually
     /// compiles against.
     /// </summary>
-    // internal (not private) so the internal GeneratedSourceFiles — which Task 2's cache
-    // fingerprint and the loader tests reuse — can name it in its signature.
+    // internal (not private) so the internal GeneratedSourceFiles can name it in its
+    // signature.
     internal sealed record LoadedProject(
         AssetsFile Assets,
         ProjectFile Project);

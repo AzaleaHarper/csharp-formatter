@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// <c>~x</c>, <c>++x</c>, <c>--x</c>, <c>^x</c>) and postfix (<c>x++</c>, <c>x--</c>,
 /// <c>x!</c> suppress-nullable). Spec § 4.9 — no space between operator and operand.
 /// </summary>
-/// <remarks>Plan 2 / Task 16. Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>
+/// <remarks>Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>
 internal static class UnaryExpressionVisitor
 {
     public static Doc Build(

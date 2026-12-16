@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// declaration chops_always, mirroring tuple literals.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 18. Two designations are common here:
+/// Two designations are common here:
 /// <list type="bullet">
 ///   <item><see cref="ParenthesizedVariableDesignationSyntax"/> —
 ///     <c>var (a, b) = …</c>; chop when ≥ 2 designators.</item>

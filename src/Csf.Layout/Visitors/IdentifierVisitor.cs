@@ -9,10 +9,10 @@ namespace Csf.Layout.Visitors;
 /// identifiers reproduce the author's text exactly.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 15. Uses <see cref="IdentifierNameSyntax.Identifier"/>.<c>Text</c>
+/// Uses <see cref="IdentifierNameSyntax.Identifier"/>.<c>Text</c>
 /// so the leading <c>@</c> on a verbatim identifier (<c>@class</c>) is preserved.
 /// Generic names (<c>List&lt;int&gt;</c>) are <see cref="GenericNameSyntax"/>, a
-/// distinct node — out of Task 15 scope.
+/// distinct node that <see cref="ExpressionVisitor"/>'s fallback arm renders.
 /// </remarks>
 internal static class IdentifierVisitor
 {

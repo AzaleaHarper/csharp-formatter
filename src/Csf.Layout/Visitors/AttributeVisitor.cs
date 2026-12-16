@@ -5,14 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the attribute lists attached to a declaration. Plan 2 / Task 5:
+/// Builds Doc IR for the attribute lists attached to a declaration:
 /// each <see cref="AttributeSyntax"/> renders on its own line in its own bracket pair
 /// (spec § 4.6 + § 4.9), regardless of whether the author grouped them with commas
 /// inside one <see cref="AttributeListSyntax"/>. Targets (<c>assembly:</c>,
 /// <c>return:</c>, etc.) are preserved on every emitted line. Author order of named
-/// arguments is preserved here; Plan 3 alphabetizes. Plan 2 / Task 17 (May-9 spec
-/// lock-in) routes attribute argument lists through <see cref="ArgumentListVisitor"/>
-/// so the chop_always rule fires identically to ordinary invocations.
+/// arguments is preserved here; <see cref="Rewriters.Semantic.AlphabetizeCallSiteRewriter"/>
+/// sorts them beforehand in workspace mode. Attribute argument lists route through
+/// <see cref="ArgumentListVisitor"/> so the chop_always rule fires identically to
+/// ordinary invocations.
 /// </summary>
 internal static class AttributeVisitor
 {

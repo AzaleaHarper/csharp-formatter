@@ -11,10 +11,10 @@ namespace Csf.Layout;
 
 /// <summary>
 /// Top-level entry: takes a Roslyn <see cref="CompilationUnitSyntax"/> and produces a
-/// <see cref="Doc"/> ready for the renderer. Plan 2 scope: usings + file-scoped namespace
-/// + every type-level construct (classes / structs / records / interfaces / enums /
-/// delegates / nested types) modulo body content (Phase C/D). Throws
-/// <see cref="NotImplementedException"/> for unsupported constructs.
+/// <see cref="Doc"/> ready for the renderer: usings, the namespace (file-scoped or
+/// block-scoped), every type-level construct (classes / structs / records / interfaces /
+/// enums / delegates / nested types) and the bodies of their members. Throws
+/// <see cref="NotImplementedException"/> for a construct no visitor covers.
 /// </summary>
 public static class CSharpDocBuilder
 {
@@ -137,7 +137,7 @@ public static class CSharpDocBuilder
                     .BuildLeading(
                         compilationUnit.EndOfFileToken));
 
-        // Plan 2 / Task 23: final pass collapses any adjacent DocBlankLines to one,
+        // Final pass: collapses any adjacent DocBlankLines to one,
         // implementing spec § 4.8's "max one consecutive blank line" rule.
         return BlankLineNormalizer
             .Normalize(

@@ -1507,7 +1507,7 @@ public sealed class DocRenderer
     private static string StripTrailingSpacesPerLine(
         string source)
     {
-        // Spec § 4.6 (Plan 2 / Task 21): every emitted line has no trailing spaces.
+        // Spec § 4.6: every emitted line has no trailing spaces.
         // The renderer's hard-line emit path indents the NEXT line, which can leave
         // dangling spaces on a blank line; this pass trims them in a single sweep.
         //

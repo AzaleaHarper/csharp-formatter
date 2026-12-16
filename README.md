@@ -462,7 +462,7 @@ test/
 ## Spec & plans
 
 - **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation.
-- **Active plan**: `docs/plans/` — the in-flight work (the corpus reorder-hardening plan).
+- **Active plans**: `docs/plans/` — the in-flight work; every plan and spec opens with a STATUS line saying what the code does today.
 - **Completed roadmap**: `docs/plans/` — the executed plans + their completion docs, from "empty solution" through the project loader.
 
 ## License

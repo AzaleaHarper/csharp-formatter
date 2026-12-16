@@ -12,28 +12,27 @@ namespace Csf.Layout.Visitors;
 /// no dedicated visitor yet.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 15 introduces this dispatcher with eight initial arms (the atomic and
-/// access expressions). Task 16 adds five operator arms (binary, unary prefix/postfix,
-/// ternary, assignment, cast). Task 17 adds invocation, lambda, object-creation,
-/// initializer, and collection-expression arms (plus chain-chop on invocation). Task 18
-/// adds four pattern/switch/tuple arms (is-pattern, switch-expression, tuple-expression,
-/// declaration-expression for <c>var (a, b)</c> deconstruction LHS). Task 19 adds four
-/// arms for strings/ranges/await/checked: interpolated strings (recursive into the
+/// The arms, by family: the atomic and access expressions (identifier, literal,
+/// <c>this</c>, <c>base</c>, parenthesized, member access, element access, conditional
+/// access); the operators (binary, unary prefix/postfix, ternary, assignment, cast,
+/// <c>ref</c>, <c>throw</c>); invocation (with chain-chop), lambda and anonymous method,
+/// object / array / anonymous-object creation, initializer, <c>with</c> and collection
+/// expressions; is-pattern, switch-expression, tuple and declaration expressions
+/// (<c>var (a, b)</c> deconstruction); interpolated strings (recursive into the
 /// <c>{expr}</c> holes), range expressions (tight <c>..</c>), <c>await</c>, and
-/// <c>checked</c>/<c>unchecked</c>. Raw string literals (<c>"""..."""</c>) continue to
-/// flow through the existing <see cref="LiteralVisitor"/> arm, which preserves
-/// <c>Token.Text</c> verbatim. The fallback arm preserves behavior for any kind that
-/// still has no dedicated visitor — every expression still renders, just without
-/// kind-specific layout.
+/// <c>checked</c>/<c>unchecked</c>. Raw string literals (<c>"""..."""</c>) flow through
+/// the <see cref="LiteralVisitor"/> arm, which preserves <c>Token.Text</c> verbatim. The
+/// fallback arm preserves behavior for any kind that still has no dedicated visitor —
+/// every expression still renders, just without kind-specific layout.
 ///
-/// The dispatcher is opt-in: existing callers that read full-expression text via
-/// <c>NormalizeWhitespace</c> directly are unchanged. Migration to <c>ExpressionVisitor.Build</c>
-/// happens piecemeal as later tasks need the kind-specific layout. Task 16 migrates
-/// <see cref="JumpStatementVisitor"/>'s return-with-expression path so the spec § 4.3
-/// ternary-chop shape (<c>return cond\n    ? a\n    : b;</c>) flows through the
-/// dispatcher end-to-end. Task 17 migrates <see cref="LocalDeclarationVisitor"/>,
-/// <see cref="BlockVisitor"/>'s expression-statement arm, and the attribute argument
-/// list path in <see cref="AttributeVisitor"/>.
+/// Callers that only need flat text still read it via <c>NormalizeWhitespace</c>
+/// directly; the statement and member visitors (<see cref="JumpStatementVisitor"/>,
+/// <see cref="LocalDeclarationVisitor"/>, <see cref="BlockVisitor"/>'s
+/// expression-statement arm, the attribute argument list path in
+/// <see cref="AttributeVisitor"/>) route their expressions through <see cref="Build"/>
+/// so kind-specific layout — the spec § 4.3 ternary-chop shape
+/// (<c>return cond\n    ? a\n    : b;</c>), argument-list chops, initializer blocks —
+/// fires end-to-end.
 /// </remarks>
 internal static class ExpressionVisitor
 {
@@ -51,7 +50,7 @@ internal static class ExpressionVisitor
 
     /// <summary>
     /// Builds Doc IR for an expression that is the WHOLE expression of a statement or
-    /// body — a <c>return</c> operand, a switch-arm result, etc. Plan 4 Task 24h: a
+    /// body — a <c>return</c> operand, a switch-arm result, etc. A
     /// binary expression wraps (operator at line start) only when it has 2+ operators;
     /// a single-operator binary renders inline. Every other kind routes through
     /// <see cref="Build"/> unchanged.
@@ -66,7 +65,7 @@ internal static class ExpressionVisitor
 
     /// <summary>
     /// Builds Doc IR for a body-level expression whose keyword (<c>=&gt; </c>,
-    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. Plan 4 Task 24h: a
+    /// <c>= </c>, <c>return </c>) is emitted INLINE before it. A
     /// binary expression with 2+ operators keeps its first operand on the keyword's line
     /// and wraps only the 2nd-and-later operators below, each continuation line at a flat
     /// one-level (+4) indent; a single-operator binary renders fully inline. Every other

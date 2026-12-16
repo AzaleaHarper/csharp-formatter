@@ -17,9 +17,9 @@ namespace Csf.Layout.Visitors;
 /// elements one level deeper — fires identically wherever an initializer appears.
 /// </summary>
 /// <remarks>
-/// Before Plan 4 / Task 24a, array-creation expressions fell through
+/// Without this visitor, array-creation expressions would fall through
 /// <see cref="ExpressionVisitor"/>'s <c>NormalizeWhitespace</c> fallback, which
-/// emitted the initializer braces at column 0 (Roslyn's canonical layout uses a
+/// emits the initializer braces at column 0 (Roslyn's canonical layout uses a
 /// different indent model that the renderer never re-indents). Routing them
 /// through <see cref="InitializerVisitor"/> gives the array initializer the same
 /// statement-aligned brace block as object / collection initializers.

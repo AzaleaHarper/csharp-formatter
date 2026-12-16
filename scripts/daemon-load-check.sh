@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Daemon cold/warm perf + correctness sweep over the 20 external repos
-# (scripts/external-repos.list), exercising the IMPLICIT daemon path that is now
+# (scripts/external-repos.list), exercising the IMPLICIT daemon path that is
 # csf's default (`csf <path>` -> daemon; `--no-daemon` opts out).
 #
 # Per repo it measures three timings:
