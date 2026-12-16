@@ -71,18 +71,14 @@ internal static class InitializerProof
                             postfix
                                 .IsKind(
                                     SyntaxKind.SuppressNullableWarningExpression),
-                        PrefixUnaryExpressionSyntax prefix => prefix
-                            .Kind() is SyntaxKind.UnaryPlusExpression
-                                or SyntaxKind.UnaryMinusExpression
-                                or SyntaxKind.BitwiseNotExpression
-                                or SyntaxKind.LogicalNotExpression,
-                        InvocationExpressionSyntax
-                        {
-                            Expression: IdentifierNameSyntax
-                            {
-                                Identifier.ValueText: "nameof"
-                            }
-                        } => true,
+                        PrefixUnaryExpressionSyntax prefix =>
+                            ExpressionShapes
+                                .IsPureUnaryOperator(
+                                    prefix.Kind()),
+                        InvocationExpressionSyntax invocation =>
+                            ExpressionShapes
+                                .IsNameOf(
+                                    invocation),
                         _ => false,
                     });
 
