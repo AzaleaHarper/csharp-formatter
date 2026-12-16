@@ -33,24 +33,13 @@ internal static class TupleTypeDoc
                     ElementDoc)
                 .ToList();
 
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: ArgumentListVisitor
-                    .BuildChopped(
-                        argumentDocs: elementDocs,
-                        brackets: (
-                            "(",
-                            ")"),
-                        closeLeading: DocEmpty.Instance,
-                        linePrefix: "",
-                        openParenTrailing: DocEmpty.Instance,
-                        separatorComments: elementDocs
-                            .Select(_ => (Doc)DocEmpty.Instance)
-                            .ToList()),
-                WhenFlat: new DocText(
-                    TypeReferenceVisitor
-                        .Render(
-                            tuple))));
+        return ArgumentListVisitor
+            .ChoppedOrFlat(
+                elementDocs,
+                ArgumentListVisitor.RoundBrackets,
+                TypeReferenceVisitor
+                    .Render(
+                        tuple));
     }
 
     // An element: its type, built so a list in it may chop, then its name when it has one, as
@@ -80,8 +69,7 @@ internal static class TupleTypeDoc
     /// </summary>
     public static bool CanChop(
         TupleTypeSyntax tuple)
-        => !SemanticContext.InFlatInterpolationHole
-            && CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    tuple);
+        => CanRebuild
+            .FromParts(
+                tuple);
 }
