@@ -13,6 +13,13 @@ namespace Csf.Cli;
 /// daemon is stopping, or its session was removed under it), loads for itself. The same
 /// resolution serves the admin verbs, so <c>csf daemon --add-workspace root</c> warms the
 /// session a run over the folder uses.
+/// <para>
+/// It also keeps the last pre-pass result made over each model instance it handed out
+/// (<see cref="KeepPrePass"/>): a run over an unchanged workspace, the same files and the
+/// same switches gets it back instead of planning the reorder again, which is most of a run's
+/// time when nothing changed. A load or a refresh is a new model instance, so the kept result
+/// goes with the old one.
+/// </para>
 /// </summary>
 internal sealed class PooledWorkspaceLoader(
     WorkspaceSessionPool pool)
@@ -21,6 +28,11 @@ internal sealed class PooledWorkspaceLoader(
     // What each session's load wrote to stderr, to say again on a reuse; dropped with the session.
     private readonly ConditionalWeakTable<WorkspaceSession, LoadNotes>
         _loadNotes
+            = new();
+
+    // The last pre-pass result over each model instance; dropped with the model.
+    private readonly ConditionalWeakTable<WorkspaceModel, PrePassEntry>
+        _prePasses
             = new();
 
     /// <summary>
@@ -76,6 +88,41 @@ internal sealed class PooledWorkspaceLoader(
                 .Snapshot
                 .TrackedFileCount,
             WorkspaceRoot: located.Key);
+    }
+
+    /// <inheritdoc/>
+    public void KeepPrePass(
+        PrePassCacheKey key,
+        WorkspaceModel model,
+        ParameterReorderPrePass.PrePassResult result)
+        => _prePasses
+            .AddOrUpdate(
+                model,
+                new PrePassEntry(
+                    key,
+                    result));
+
+    /// <inheritdoc/>
+    public ParameterReorderPrePass.PrePassResult? KeptPrePass(
+        PrePassCacheKey key,
+        WorkspaceModel model)
+    {
+        if (!_prePasses
+                .TryGetValue(
+                    model,
+                    out var prePassEntry)
+            || prePassEntry.Key != key)
+        {
+            return null;
+        }
+
+        RunConsole
+            .DaemonError
+            .WriteLine(
+                "csf daemon: pre-pass reused");
+
+        return prePassEntry
+            .Result;
     }
 
     /// <inheritdoc/>
@@ -309,4 +356,8 @@ internal sealed class PooledWorkspaceLoader(
         List<string> Files,
         string Key,
         SolutionScope SolutionScope);
+
+    private sealed record PrePassEntry(
+        PrePassCacheKey Key,
+        ParameterReorderPrePass.PrePassResult Result);
 }
