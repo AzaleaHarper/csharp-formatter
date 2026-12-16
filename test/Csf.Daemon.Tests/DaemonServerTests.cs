@@ -366,6 +366,36 @@ public class DaemonServerTests
                 pingResponse.Status);
     }
 
+    /// <summary>
+    /// The server writes its pid file beside the endpoint as soon as it holds it, and removes
+    /// it when it stops; the transport does not.
+    /// </summary>
+    [Fact]
+    public async Task Server_Writes_Its_Pid_File_Until_It_Stops()
+    {
+        Assert
+            .Equal(
+                Environment.ProcessId,
+                DaemonPidFile
+                    .Read(
+                        _socketPath));
+
+        await _cts
+            .CancelAsync();
+
+        await _serverTask
+            .WaitAsync(
+                TimeSpan
+                    .FromSeconds(
+                        5));
+
+        Assert
+            .Null(
+                DaemonPidFile
+                    .Read(
+                        _socketPath));
+    }
+
     [Fact]
     public async Task Shutdown_Stops_Server()
     {

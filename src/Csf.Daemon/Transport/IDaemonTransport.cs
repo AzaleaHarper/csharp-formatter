@@ -71,13 +71,11 @@ public interface IDaemonTransportFactory
         string endpoint);
 
     /// <summary>
-    /// Transport-agnostic liveness probe: returns <c>true</c> when a daemon appears to
-    /// be reachable at <paramref name="endpoint"/>. This replaces the Unix-only
-    /// <c>File.Exists(socketPath)</c> readiness poll in the auto-spawn / stop paths so
-    /// they work on any transport. The Unix implementation keeps the original
-    /// file-existence semantics (a stale socket file still reads as "present", which the
-    /// callers already tolerate); the named-pipe implementation attempts a short connect,
-    /// since a pipe has no on-disk presence.
+    /// Transport-agnostic liveness probe: returns <c>true</c> when something accepts
+    /// connections at <paramref name="endpoint"/>, as <see cref="DaemonEndpointProbe"/>
+    /// decides it (a connect and a ping), so the auto-spawn, stop and endpoint-gone polls
+    /// work the same on any transport. A Unix socket file nobody answers on reads as not
+    /// listening.
     /// </summary>
     Task<bool> IsListeningAsync(
         string endpoint,

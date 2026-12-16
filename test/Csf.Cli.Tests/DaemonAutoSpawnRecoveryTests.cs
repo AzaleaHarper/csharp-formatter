@@ -78,8 +78,8 @@ public sealed class DaemonAutoSpawnRecoveryTests
                     DaemonStatus.Errored,
                     pingResponse.Status);
 
-            // The file-existence poll took the stale file for a listening daemon at once and
-            // the follow-up ping then failed; the wait is for an answer now.
+            // A file-existence poll once took the stale file for a listening daemon at once
+            // and the follow-up ping then failed; the wait is for an answer now.
             Assert
                 .True(
                     stopwatch.Elapsed < TimeSpan.FromSeconds(9),

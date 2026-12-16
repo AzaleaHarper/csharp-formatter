@@ -22,8 +22,8 @@ namespace Csf.Cli;
 /// is deliberate: <c>op:shutdown</c> cancels the server which can close the
 /// connection before the Ok response is flushed, exactly as
 /// <see cref="DaemonAutoSpawn"/>'s stale-daemon path already assumes. A leftover
-/// stale socket (file present, no listener) never disappears, so it falls through to
-/// the same "no daemon running" outcome.
+/// stale socket (file present, no listener) takes no connection, so it reads as no
+/// daemon listening from the start.
 /// </para>
 /// </summary>
 public static class DaemonStopCommand
@@ -101,8 +101,7 @@ public static class DaemonStopCommand
         return 0;
     }
 
-    // Transport-agnostic "is a daemon listening?" — file-existence on Unix (byte-identical
-    // to the original File.Exists check), a short connect-probe on the named-pipe transport.
+    // Transport-agnostic "is a daemon listening?": a connect and a ping on either transport.
     private static async Task<bool> NoDaemonListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)

@@ -73,40 +73,25 @@ public sealed class UnixSocketDaemonListener
             = false;
 
         DeleteSocketFile();
-
-        DaemonPidFile
-            .Delete(
-                _socketPath);
     }
 
     /// <summary>
     /// Whether a daemon accepts connections on the socket at <paramref name="socketPath"/>.
     /// A connect to a Unix socket ends at once: accepted by a listener, or refused when the
-    /// file has no listener behind it (the daemon died) or does not exist.
+    /// file has no listener behind it (the daemon died) or does not exist. The probe is
+    /// <see cref="DaemonEndpointProbe"/>'s, so a daemon that answers is asked a ping, not
+    /// left with an empty request; waited for here, as <see cref="Start"/> is synchronous
+    /// and holds the bind lock while it asks.
     /// </summary>
     public static bool SomeoneAnswers(
         string socketPath)
-    {
-        using Socket probe
-            = new(
-                AddressFamily.Unix,
-                SocketType.Stream,
-                ProtocolType.Unspecified);
-
-        try
-        {
-            probe
-                .Connect(
-                    new UnixDomainSocketEndPoint(
-                        socketPath));
-
-            return true;
-        }
-        catch (SocketException)
-        {
-            return false;
-        }
-    }
+        => DaemonEndpointProbe
+            .IsListeningAsync(
+                new UnixSocketDaemonConnector(
+                    socketPath),
+                CancellationToken.None)
+            .GetAwaiter()
+            .GetResult();
 
     /// <inheritdoc/>
     /// <exception cref="DaemonEndpointInUseException">Another daemon answers on the endpoint.</exception>
@@ -169,10 +154,6 @@ public sealed class UnixSocketDaemonListener
 
         _isBound
             = true;
-
-        DaemonPidFile
-            .Write(
-                _socketPath);
     }
 
     private void DeleteSocketFile()
@@ -258,16 +239,15 @@ public sealed class UnixSocketDaemonTransportFactory
             endpoint);
 
     /// <inheritdoc/>
-    // Unchanged Unix semantics: the socket file's presence is the readiness signal the
-    // auto-spawn / stop paths have always polled. A stale socket (file present, no
-    // listener) still reads as "listening" here — exactly as before — and the callers'
-    // gone-timeout handles that case.
+    // A socket file nobody answers on, left by a daemon that died, is not a listening
+    // endpoint: the probe connects, as the named-pipe one does, and a refused connect
+    // reads as not listening.
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                File
-                    .Exists(
-                        endpoint));
+        => DaemonEndpointProbe
+            .IsListeningAsync(
+                CreateConnector(
+                    endpoint),
+                cancellationToken);
 }

@@ -11,8 +11,8 @@ internal static class EndpointGone
 {
     /// <summary>
     /// True when <paramref name="endpoint"/> stopped listening within <paramref name="timeout"/>,
-    /// polled every <paramref name="pollInterval"/>; false when it lingered (a stale Unix socket
-    /// with no live daemon behind it never goes away by itself).
+    /// polled every <paramref name="pollInterval"/>; false when it lingered (a daemon still
+    /// finishing a run holds its endpoint until the run ends).
     /// </summary>
     public static async Task<bool> WithinAsync(
         string endpoint,

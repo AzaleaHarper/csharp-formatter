@@ -237,35 +237,12 @@ public sealed class NamedPipeDaemonTransportFactory
             endpoint);
 
     /// <inheritdoc/>
-    // A named pipe has no on-disk presence, so liveness is a short connect attempt: a
-    // successful connect (immediately closed) means a daemon is accepting on the pipe;
-    // a TimeoutException / failure means none is. This is the pipe analogue of the Unix
-    // File.Exists probe.
-    public async Task<bool> IsListeningAsync(
+    public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-    {
-        var iDaemonConnector
-            = CreateConnector(
-                endpoint);
-
-        try
-        {
-            await using var stream
-                = await iDaemonConnector
-                    .ConnectAsync(
-                        cancellationToken);
-
-            return true;
-        }
-        catch (OperationCanceledException)
-        when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+        => DaemonEndpointProbe
+            .IsListeningAsync(
+                CreateConnector(
+                    endpoint),
+                cancellationToken);
 }
