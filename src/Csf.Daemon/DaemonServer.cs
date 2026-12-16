@@ -332,7 +332,7 @@ public sealed class DaemonServer
 
         // The listener owns the OS endpoint: Unix-socket bind/listen (and stale-file
         // cleanup) or named-pipe instance creation. Dispose unlinks the socket file /
-        // releases the pipe — the server no longer touches the filesystem directly.
+        // releases the pipe; the pid file beside the endpoint is the server's own.
         using var iDaemonListener
             = _transportFactory
                 .CreateListener(
@@ -340,6 +340,13 @@ public sealed class DaemonServer
 
         iDaemonListener
             .Start();
+
+        // The pid file is the server's to keep, whatever the transport: written once the
+        // endpoint is held, removed once the last connection has ended, so a client facing
+        // a daemon that accepts and never answers can name the process on either OS.
+        DaemonPidFile
+            .Write(
+                _socketPath);
 
         // Idle watchdog runs alongside the accept loop. It cancels _shutdownSource
         // when (now - lastActivity) > idleTimeout, which unblocks AcceptAsync via the
@@ -408,6 +415,10 @@ public sealed class DaemonServer
             await Task
                 .WhenAll(
                     _connections.Keys);
+
+            DaemonPidFile
+                .Delete(
+                    _socketPath);
         }
     }
 

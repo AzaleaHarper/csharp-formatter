@@ -289,11 +289,10 @@ public static class DaemonAutoSpawn
             $"stale csf daemon endpoint '{endpoint}' did not disappear within {endpointWaitTimeout
                 .TotalMilliseconds:F0}ms after a shutdown request.");
 
-    // Waits for the daemon to answer a ping: the endpoint listening (the socket file on
-    // Unix) and then an answer, polled with a backoff and bounded by endpointWaitTimeout. One
-    // ping after the file appeared is not enough: a daemon that has bound but not yet begun
-    // to accept refuses the connect, and a socket file a dead daemon left behind is there
-    // before any daemon is.
+    // Waits for the daemon to answer a ping: the endpoint taking connections and then an
+    // answer, polled with a backoff and bounded by endpointWaitTimeout. The probe alone is
+    // not enough: a daemon that has bound but not yet begun to accept takes the connection
+    // without answering it.
     private static async Task WaitForDaemonAsync(
         DaemonClient daemonClient,
         string endpoint,
@@ -341,9 +340,8 @@ public static class DaemonAutoSpawn
         }
     }
 
-    // Transport-agnostic liveness: file-existence on Unix, a short connect-probe on the
-    // named-pipe transport. Keeps the auto-spawn readiness polls portable (a named pipe
-    // has no socket file to stat) while leaving the Unix path byte-identical.
+    // Transport-agnostic liveness: a connect and a ping on either transport, which keeps
+    // the auto-spawn readiness polls portable (a named pipe has no socket file to stat).
     private static Task<bool> EndpointListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
