@@ -95,6 +95,16 @@ public static class DaemonStatusCommand
                         ?? Array.Empty<WorkspaceSessionInfo>(),
                     Console.Out);
 
+            // A session holds a solution's compilations: the heap says what they cost.
+            if (daemonResponse
+                    .MemoryBytes is { } memoryBytes)
+            {
+                Console
+                    .Out
+                    .WriteLine(
+                        $"managed memory: {memoryBytes / (1024 * 1024)} MiB");
+            }
+
             Console
                 .Out
                 .WriteLine();

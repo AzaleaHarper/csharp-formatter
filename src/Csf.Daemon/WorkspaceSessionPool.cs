@@ -1,11 +1,11 @@
 ﻿namespace Csf.Daemon;
 
 /// <summary>
-/// Holds <see cref="WorkspaceSession"/> instances keyed by absolute workspace root.
-/// Acquire returns a <see cref="WorkspaceSessionLease"/>; the underlying session lives
-/// until all leases release. Acquire also maintains a head-to-tail LRU ordering (head =
-/// most-recently-acquired) used by eviction in later M2 tasks. M1 had no eviction
-/// (#207 M1); LRU eviction lands in M2 (later tasks in this PR).
+/// Holds <see cref="WorkspaceSession"/> instances by key: the solution a run's files belong
+/// to (<see cref="WorkspaceSessionKey"/>), or an absolute folder for the folder-shaped admin
+/// path. Keys are taken as given. Acquire returns a <see cref="WorkspaceSessionLease"/>; the
+/// underlying session lives until all leases release. Acquire also maintains a head-to-tail
+/// LRU ordering (head = most-recently-acquired) that eviction walks from the tail.
 /// <para>
 /// Lock ordering invariant: pool <c>_lock</c> is acquired before any session
 /// <see cref="WorkspaceSession"/>'s internal lock. Session code never calls
@@ -94,13 +94,17 @@ public sealed class WorkspaceSessionPool
         }
     }
 
+    /// <summary>
+    /// The session for <paramref name="key"/>, made when the pool has none: for a solution key,
+    /// one that loads for <paramref name="seedScope"/> when used with no files of its own; for
+    /// a folder, one over the folder.
+    /// </summary>
     public WorkspaceSessionLease Acquire(
-        string workspaceRoot)
+        string key,
+        IReadOnlyList<string>? seedScope = null)
     {
         var absoluteRoot
-            = Path
-                .GetFullPath(
-                    workspaceRoot);
+            = key;
 
         List<EvictionEvent> pendingEvents;
 
@@ -171,8 +175,12 @@ public sealed class WorkspaceSessionPool
                 {
                     LruNode = lruNode,
                     Session
-                        = new WorkspaceSession(
-                            absoluteRoot),
+                        = seedScope is null
+                            ? new WorkspaceSession(
+                                absoluteRoot)
+                            : new WorkspaceSession(
+                                absoluteRoot,
+                                seedScope),
                 };
 
             entry
@@ -325,6 +333,18 @@ public sealed class WorkspaceSessionPool
         }
     }
 
+    /// <summary>Whether the pool holds a session for <paramref name="key"/>.</summary>
+    public bool Contains(
+        string key)
+    {
+        lock (_lock)
+        {
+            return _sessions
+                .ContainsKey(
+                    key);
+        }
+    }
+
     public void Dispose()
     {
         // Outside the lock: a sweep running on the timer's thread takes the lock itself.
@@ -360,16 +380,11 @@ public sealed class WorkspaceSessionPool
     internal WorkspaceSession? GetSessionForTesting(
         string workspaceRoot)
     {
-        var absoluteRoot
-            = Path
-                .GetFullPath(
-                    workspaceRoot);
-
         lock (_lock)
         {
             return _sessions
                 .TryGetValue(
-                    absoluteRoot,
+                    workspaceRoot,
                     out var entry)
                 ? entry
                     .Session
@@ -412,9 +427,7 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path
-                .GetFullPath(
-                    workspaceRoot);
+            = workspaceRoot;
 
         lock (_lock)
         {
@@ -527,9 +540,7 @@ public sealed class WorkspaceSessionPool
         string workspaceRoot)
     {
         var absoluteRoot
-            = Path
-                .GetFullPath(
-                    workspaceRoot);
+            = workspaceRoot;
 
         EvictionEvent? evictionEvent
             = null;
