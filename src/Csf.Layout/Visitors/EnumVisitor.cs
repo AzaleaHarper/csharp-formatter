@@ -113,13 +113,7 @@ internal static class EnumVisitor
             = @enum
                 .BaseList is null
                 ? ""
-                : " "
-                    + @enum
-                        .BaseList
-                        .WithoutTrivia()
-                        .NormalizeSpacing()
-                        .ToFullString()
-                        .Trim();
+                : " " + NormalizedText.FlatText(@enum.BaseList);
 
         return $"{modifiers}enum {identifier}{baseList}";
     }
@@ -234,9 +228,8 @@ internal static class EnumVisitor
                 .WithoutTrivia();
 
         return NormalizedText
-            .SafeNormalizedText(
-                enumMemberDeclarationSyntax)
-            .Trim();
+            .SafeFlatText(
+                enumMemberDeclarationSyntax);
     }
 
     private static Doc TrailingSeparatorComment(

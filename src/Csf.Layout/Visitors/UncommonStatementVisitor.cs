@@ -61,9 +61,8 @@ internal static class UncommonStatementVisitor
         // interpolated string, which SafeNormalizedText keeps intact (issue #241).
         => new DocText(
             NormalizedText
-                .SafeNormalizedText(
-                    @goto)
-                .Trim());
+                .SafeFlatText(
+                    @goto));
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)

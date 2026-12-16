@@ -63,11 +63,9 @@ internal static class TypeArgumentListDoc
                             .Select(_ => (Doc)DocEmpty.Instance)
                             .ToList()),
                 WhenFlat: new DocText(
-                    typeArguments
-                        .WithoutTrivia()
-                        .NormalizeSpacing()
-                        .ToFullString()
-                        .Trim())));
+                    NormalizedText
+                        .FlatText(
+                            typeArguments))));
     }
 
     /// <summary>

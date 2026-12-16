@@ -33,6 +33,17 @@ namespace Csf.Layout.Visitors;
 internal static class NormalizedText
 {
     /// <summary>
+    /// <paramref name="node"/>'s text on one line, trimmed: trivia dropped, spacing
+    /// normalized. The plain idiom, for a node that cannot hold a verbatim interpolated
+    /// string (a type, a name, a designation); otherwise use <see cref="SafeFlatText"/>.
+    /// </summary>
+    public static string FlatText(
+        SyntaxNode node)
+        => PlainNormalizedText(
+            node)
+            .Trim();
+
+    /// <summary>
     /// The corrupting shape (issue #238 / #241): a VERBATIM interpolated string
     /// (<c>@$"</c> / <c>$@"</c> — its <c>StringStartToken</c> is an
     /// <see cref="SyntaxKind.InterpolatedVerbatimStringStartToken"/>) whose text contains
@@ -58,6 +69,16 @@ internal static class NormalizedText
             .Text
             .Contains(
                 "\"\"");
+
+    /// <summary>
+    /// <see cref="SafeNormalizedText"/>, trimmed: the one-line text of an expression or
+    /// statement that may hold a verbatim interpolated string.
+    /// </summary>
+    public static string SafeFlatText(
+        SyntaxNode node)
+        => SafeNormalizedText(
+            node)
+            .Trim();
 
     /// <summary>
     /// <see cref="SafeNormalizedText"/> as a <see cref="Doc"/> that keeps a line comment

@@ -150,9 +150,8 @@ internal static class ConditionalAccessVisitor
                 tail)
             ? new DocText(
                 NormalizedText
-                    .SafeNormalizedText(
-                        tail)
-                    .Trim())
+                    .SafeFlatText(
+                        tail))
             : TailWithComments(
                 tail,
                 lastToken);
@@ -185,9 +184,8 @@ internal static class ConditionalAccessVisitor
                             lastToken),
                         new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    invocation.ArgumentList)
-                                .Trim()),
+                                .SafeFlatText(
+                                    invocation.ArgumentList)),
                     ]),
             ConditionalAccessExpressionSyntax nested =>
                 new DocConcat(
@@ -205,11 +203,11 @@ internal static class ConditionalAccessVisitor
                                     nested.WhenNotNull,
                                     lastToken)),
                     ]),
-            _ => new DocText(
-                NormalizedText
-                    .SafeNormalizedText(
-                        tail)
-                    .Trim()),
+            _ =>
+                new DocText(
+                    NormalizedText
+                        .SafeFlatText(
+                            tail)),
         };
 
     private static DocConcat DotThenName(
@@ -368,10 +366,7 @@ internal static class ConditionalAccessVisitor
                             new DocText(
                                 $"{operatorText
                                     .TrimEnd(
-                                        '.')}{NormalizedText
-                                    .SafeNormalizedText(
-                                        elementBinding.ArgumentList)
-                                    .Trim()}"),
+                                        '.')}{NormalizedText.SafeFlatText(elementBinding.ArgumentList)}"),
                         ]);
 
                 return true;
@@ -442,9 +437,8 @@ internal static class ConditionalAccessVisitor
                         newLink: false,
                         part: new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    elementAccess.ArgumentList)
-                                .Trim()));
+                                .SafeFlatText(
+                                    elementAccess.ArgumentList)));
             }
             // `inner!` — a null-suppression postfix on the current link.
             case PostfixUnaryExpressionSyntax postfixUnary when postfixUnary
