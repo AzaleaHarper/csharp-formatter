@@ -7,8 +7,8 @@ public class Bar
     public bool IsProd;
 
     private void N(
-        bool has,
-        bool required)
+        bool required,
+        bool has)
     {
         while (!(required
             && !has))
