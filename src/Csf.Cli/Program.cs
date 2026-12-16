@@ -315,9 +315,21 @@ internal static class Program
                         .Cancel();
                 };
 
-        await daemonServer
-            .RunAsync(
-                cancellationTokenSource.Token);
+        try
+        {
+            await daemonServer
+                .RunAsync(
+                    cancellationTokenSource.Token);
+        }
+        catch (DaemonEndpointInUseException daemonEndpointInUseException)
+        {
+            // A second daemon started for the same endpoint, by two clients of a concurrent
+            // first use: the one that answers on it serves them all, and this one leaves.
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
+        }
 
         return 0;
     }
@@ -428,7 +440,7 @@ internal static class Program
             daemonClient
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
-                        DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException invalidOperationException)
         {

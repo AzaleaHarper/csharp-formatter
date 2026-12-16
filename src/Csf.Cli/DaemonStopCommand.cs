@@ -62,9 +62,22 @@ public static class DaemonStopCommand
             return 0;
         }
 
-        await SendShutdownAsync(
-            effectiveEndpoint,
-            cancellationToken);
+        var shutdown
+            = await SendShutdownAsync(
+                effectiveEndpoint,
+                cancellationToken);
+
+        // A daemon that took the connection and never answered will not stop on request;
+        // say so, with the process to end, rather than wait for an endpoint that stays.
+        if (shutdown.TimedOut)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: {DaemonUnresponsive.Describe(effectiveEndpoint, shutdown.Response.Error)}");
+
+            return 1;
+        }
 
         // The daemon releases its endpoint as it exits, so an endpoint that stops listening
         // is the robust proof the stop landed. A stale endpoint (no listener) never goes
@@ -104,15 +117,15 @@ public static class DaemonStopCommand
             .WriteLineAsync(
                 "csf daemon: no daemon running");
 
-    private static async Task SendShutdownAsync(
+    private static async Task<DaemonContact> SendShutdownAsync(
         string endpoint,
         CancellationToken cancellationToken)
     {
         var daemonClient
             = DaemonClient
                 .FromExplicitPath(
-                    endpoint,
-                    DaemonTransport.Default);
+                    socketPath: endpoint,
+                    transportFactory: DaemonTransport.Default);
 
         DaemonRequest daemonRequest
             = new(
@@ -121,14 +134,14 @@ public static class DaemonStopCommand
                 Path: null,
                 Workspace: null);
 
-        // Best-effort: the shutdown reply races the server's teardown (SendAsync
-        // converts a lost connection into an errored response), so the result is
-        // intentionally discarded — the socket-gone wait below is the real signal.
-        _
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest,
-                    cancellationToken);
+        // Best-effort: the shutdown reply races the server's teardown (ContactAsync
+        // converts a lost connection into an errored response), so only a daemon that did
+        // not answer in time is read from the result — the socket-gone wait is the real
+        // signal that the stop landed.
+        return await daemonClient
+            .ContactAsync(
+                daemonRequest,
+                cancellationToken);
     }
 
     // Polls until the endpoint stops listening (the daemon released its socket / pipe on

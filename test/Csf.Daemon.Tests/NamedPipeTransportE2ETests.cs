@@ -134,8 +134,8 @@ public sealed class NamedPipeTransportE2ETests
         var daemonClient
             = DaemonClient
                 .FromExplicitPath(
-                    $"csf-test-absent-{Guid.NewGuid():N}",
-                    PipeFactory);
+                    socketPath: $"csf-test-absent-{Guid.NewGuid():N}",
+                    transportFactory: PipeFactory);
 
         var daemonResponse
             = await daemonClient
@@ -445,8 +445,8 @@ public sealed class NamedPipeTransportE2ETests
         var daemonClient
             = DaemonClient
                 .FromExplicitPath(
-                    _pipeName,
-                    PipeFactory);
+                    socketPath: _pipeName,
+                    transportFactory: PipeFactory);
 
         return await daemonClient
             .SendAsync(
