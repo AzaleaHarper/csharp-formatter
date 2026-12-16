@@ -134,7 +134,7 @@ internal static class LocalDeclarationVisitor
                 headerText: headerText,
                 name: declarator
                     .Identifier
-                    .ValueText,
+                    .IdentifierText(),
                 prefix: string
                     .Concat(
                         new[]

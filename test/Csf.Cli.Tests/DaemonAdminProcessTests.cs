@@ -83,11 +83,37 @@ public sealed class DaemonAdminProcessTests
                         "A.cs"),
                 "namespace N;\n\npublic class A\n{\n}\n");
 
-        // The daemon starts from another folder than the one the workspace is added from.
+        // The daemon starts from another folder than the one the workspace is added from: a
+        // run there starts it (--status starts none).
+        var startFile
+            = Path
+                .Combine(
+                    _root,
+                    "Start.cs");
+
+        await File
+            .WriteAllTextAsync(
+                startFile,
+                "namespace N;\n\npublic class Start\n{\n}\n");
+
+        var started
+            = await CsfProcess
+                .RunAsync(
+                    _root,
+                    [
+                        startFile
+                    ],
+                    RuntimeDirectory);
+
         Assert
-            .Equal(
-                0,
-                (await CsfProcess.RunAsync(_root, ["daemon", "--status", "--json"], RuntimeDirectory)).ExitCode);
+            .True(
+                started.ExitCode == 0
+                    && !started
+                        .StandardError
+                        .Contains(
+                            "daemon unavailable",
+                            StringComparison.Ordinal),
+                started.ToString());
 
         var added
             = await CsfProcess
