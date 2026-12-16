@@ -128,7 +128,7 @@ public sealed class DaemonSessionTablePrinterTests
                 writer.ToString());
     }
 
-    [Fact(Skip = "Observed: the IDLE and MARKED labels start at columns 85 and 97 while the row's idle and mark fields start at columns 87 and 99; the header's trailing gaps are two spaces short of the row's.")]
+    [Fact]
     public void Each_Header_Label_Starts_Where_Its_Row_Column_Starts()
     {
         var row
@@ -297,9 +297,22 @@ public sealed class DaemonSessionTablePrinterTests
     [Fact]
     public void The_Header_Names_The_Columns_In_Order()
     {
+        // The spacing is the row's (see Each_Header_Label_Starts_Where_Its_Row_Column_Starts);
+        // this test pins the labels and their order.
         Assert
             .Equal(
-                "WORKSPACE                              LOADED                       FILES   LEASES   IDLE        MARKED",
-                DaemonSessionTablePrinter.Header);
+                [
+                    "WORKSPACE",
+                    "LOADED",
+                    "FILES",
+                    "LEASES",
+                    "IDLE",
+                    "MARKED"
+                ],
+                DaemonSessionTablePrinter
+                    .Header
+                    .Split(
+                        ' ',
+                        StringSplitOptions.RemoveEmptyEntries));
     }
 }
