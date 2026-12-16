@@ -17,40 +17,10 @@ public delegate Task<int> DaemonRunHandler(
     CancellationToken cancellationToken);
 
 /// <summary>
-/// The result returned by the format delegate the server calls per request.
-/// Kept in <c>Csf.Daemon</c> so the server has no dependency on <c>Csf.Cli</c>.
-/// <see cref="EndOfLine"/> is <c>"crlf"</c> when the file's resolved
-/// <c>end_of_line</c> is CRLF, null otherwise (LF is the default).
-/// <see cref="InsertFinalNewline"/> mirrors <c>insert_final_newline</c>; null means
-/// the default (true). <see cref="Utf8Bom"/> mirrors <c>charset = utf-8-bom</c>; null
-/// means false. These fields are forwarded to <see cref="DaemonResponse"/> so the
-/// client can choose the correct writer without re-resolving .editorconfig.
-/// </summary>
-public sealed record DaemonFormatResult(
-    string? EndOfLine,
-    string? ErrorMessage,
-    string? FormattedText,
-    bool? InsertFinalNewline,
-    DaemonFormatStatus Status,
-    bool? Utf8Bom);
-
-/// <summary>
-/// Status of a format operation, as seen by the daemon server.
-/// </summary>
-public enum DaemonFormatStatus
-{
-    Changed,
-    Errored,
-    NoChange,
-}
-
-/// <summary>
-/// Unix domain socket server that accepts format requests and dispatches them.
-/// Phase 2 holds a warm <see cref="WorkspaceSession"/> across requests and reloads only
-/// when tracked files change (mtime-based invalidation). Each <c>op:"format"</c> request
-/// invokes the injected <see cref="_formatDelegate"/>.
-/// The daemon is a pure <c>path → formatted-text</c> service; all disk I/O
-/// (writing the result) stays on the client side.
+/// The server behind the daemon's endpoint: accepts connections and dispatches their
+/// requests. An <c>op:"run"</c> goes to the injected <see cref="DaemonRunHandler"/>, one at
+/// a time; the admin ops (ping, reload, shutdown, add/remove/list workspaces) act on the
+/// injected pool callbacks, which keep <see cref="WorkspaceSession"/>s warm across runs.
 /// </summary>
 public sealed class DaemonServer
     : IDisposable
@@ -82,23 +52,6 @@ public sealed class DaemonServer
         byte>
             _connections
                 = new();
-
-    /// <summary>
-    /// Delegate called to format a single file. Receives the absolute path,
-    /// <paramref name="checkOnly"/> flag, and an optional <c>workspaceHint</c> from
-    /// the request (used by multi-workspace delegates to route a request to the right
-    /// <see cref="WorkspaceSession"/>; ignored by single-workspace delegates); returns
-    /// a <see cref="DaemonFormatResult"/>. The server calls this per request; the
-    /// delegate must be thread-safe (Phase 1: one connection at a time via the
-    /// stateless path; Phase 4 adds concurrency).
-    /// </summary>
-    private readonly Func<
-        string,
-        bool,
-        string?,
-        CancellationToken,
-        Task<DaemonFormatResult>>
-            _formatDelegate;
 
     private readonly string _identity;
 
@@ -148,7 +101,7 @@ public sealed class DaemonServer
 
     /// <summary>
     /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
-    /// session so the next format request reloads the workspace. Null in Phase 1
+    /// session so its next use reloads the workspace. Null in Phase 1
     /// (stateless server — reload is a no-op acknowledgement). Phase 2 wires this to
     /// <see cref="WorkspaceSession.Invalidate"/> so clients have an escape hatch for
     /// sibling-source changes the mtime tracker does not see (issue #154 covers
@@ -197,15 +150,6 @@ public sealed class DaemonServer
     /// </summary>
     private readonly IDaemonTransportFactory _transportFactory;
 
-    /// <summary>
-    /// Optional delegate that supplies the current verify-mode counters for the
-    /// <c>ping</c> response: the count of files sampled and the count of mismatches
-    /// detected so far during this daemon's lifetime. Null when verify mode is disabled
-    /// (counters are omitted from the wire, preserving protocol back-compat with
-    /// pre-verify-mode clients). Wired to <see cref="VerifyStats"/> by the host.
-    /// </summary>
-    private readonly Func<(long Sampled, long Mismatches)>? _verifyInfo;
-
     private readonly string _workspaceRoot;
 
     /// <summary>
@@ -215,18 +159,13 @@ public sealed class DaemonServer
     /// ctor (below) is for production composition.
     /// </summary>
     internal DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string socketPath,
         string workspaceRoot,
         string identity = "",
         TimeSpan? idleTimeout = null,
         DaemonRunHandler? runHandler = null,
-        IDaemonTransportFactory? transportFactory = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
+        IDaemonTransportFactory? transportFactory = null)
     {
-        _formatDelegate
-            = formatDelegate;
-
         _identity
             = identity;
 
@@ -261,9 +200,6 @@ public sealed class DaemonServer
             = transportFactory
                 ?? new UnixSocketDaemonTransportFactory();
 
-        _verifyInfo
-            = verifyInfo;
-
         _workspaceRoot
             = Path
                 .GetFullPath(
@@ -272,9 +208,9 @@ public sealed class DaemonServer
 
     /// <summary>
     /// Multi-workspace ctor (#207 M1): binds <paramref name="globalSocketPath"/>
-    /// directly as the listening socket. Per-workspace routing happens inside
-    /// <paramref name="formatDelegate"/>, so the server itself holds no per-workspace
-    /// root. <paramref name="identity"/> is the opaque build-identity string echoed on
+    /// directly as the listening socket. The pool callbacks name their workspaces, so
+    /// the server itself holds no per-workspace root. <paramref name="identity"/> is the
+    /// opaque build-identity string echoed on
     /// <c>op:ping</c> (the host computes it; the server never interprets it).
     /// <paramref name="sessionInfo"/> is an optional delegate that returns the
     /// pool's aggregate session info for the <c>ping</c> response.
@@ -283,13 +219,12 @@ public sealed class DaemonServer
     /// </summary>
     // `identity` is deliberately the LAST parameter, not in its alphabetical slot after
     // `globalSocketPath`: a leading `string identity` would give this ctor a
-    // (Func, string, string) prefix identical to the internal test ctor
-    // (formatDelegate, socketPath, workspaceRoot) and make every
-    // `new DaemonServer(delegate, path, root)` call ambiguous (CS0121). Keeping it after
-    // the TimeSpan? breaks the string-string collision. Per the alphabetize rule's own
-    // exception, ordering yields to "would break callers".
+    // (string, string) prefix identical to the internal test ctor
+    // (socketPath, workspaceRoot) and make every `new DaemonServer(path, root)` call
+    // ambiguous (CS0121). Keeping it after the TimeSpan? breaks the string-string
+    // collision. Per the alphabetize rule's own exception, ordering yields to "would
+    // break callers".
     public DaemonServer(
-        Func<string, bool, string?, CancellationToken, Task<DaemonFormatResult>> formatDelegate,
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
         DaemonRunHandler? runHandler = null,
@@ -300,12 +235,8 @@ public sealed class DaemonServer
         Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
         Func<string, RemoveOutcome>? sessionRemove = null,
         IDaemonTransportFactory? transportFactory = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null,
         string identity = "")
     {
-        _formatDelegate
-            = formatDelegate;
-
         _identity
             = identity;
 
@@ -340,12 +271,8 @@ public sealed class DaemonServer
             = transportFactory
                 ?? new UnixSocketDaemonTransportFactory();
 
-        _verifyInfo
-            = verifyInfo;
-
-        // Multi-workspace mode holds no single workspace root — per-request routing
-        // happens inside formatDelegate via the request's workspaceHint. The ping
-        // response's `Workspace` field is therefore empty in multi-workspace mode.
+        // Multi-workspace mode holds no single workspace root: each request names its
+        // own. The ping response's `Workspace` field is therefore empty in this mode.
         _workspaceRoot
             = string.Empty;
     }
@@ -574,9 +501,8 @@ public sealed class DaemonServer
             }
 
             var daemonResponse
-                = await HandleRequestAsync(
-                    daemonRequest,
-                    cancellationToken);
+                = HandleRequest(
+                    daemonRequest);
 
             await streamWriter
                 .WriteLineAsync(
@@ -782,9 +708,8 @@ public sealed class DaemonServer
                     .UtcNow
                     .Ticks);
 
-    private async Task<DaemonResponse> HandleRequestAsync(
-        DaemonRequest? daemonRequest,
-        CancellationToken cancellationToken)
+    private DaemonResponse HandleRequest(
+        DaemonRequest? daemonRequest)
     {
         if (daemonRequest is null)
         {
@@ -797,9 +722,6 @@ public sealed class DaemonServer
         {
             DaemonOp.AddWorkspace => HandleAddWorkspace(
                 daemonRequest),
-            DaemonOp.Format => await HandleFormatAsync(
-                daemonRequest,
-                cancellationToken),
             DaemonOp.ListSessions => HandleListSessions(),
             DaemonOp.Ping => HandlePing(),
             DaemonOp.Reload => HandleReload(
@@ -857,74 +779,6 @@ public sealed class DaemonServer
         }
     }
 
-    private async Task<DaemonResponse> HandleFormatAsync(
-        DaemonRequest daemonRequest,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(daemonRequest.Path))
-        {
-            return ErrorResponse(
-                "format request missing path");
-        }
-
-        if ((RelativePathError(
-                daemonRequest.Path)
-                ?? RelativePathError(
-                    daemonRequest.Workspace)) is { } relativePathError)
-        {
-            return relativePathError;
-        }
-
-        var absolutePath
-            = Path
-                .GetFullPath(
-                    daemonRequest.Path);
-
-        var daemonFormatResult
-            = await _formatDelegate(
-                absolutePath,
-                daemonRequest.Check,
-                daemonRequest.Workspace,
-                cancellationToken);
-
-        return daemonFormatResult
-            .Status switch
-        {
-            DaemonFormatStatus.Changed => FormatResponse(
-                daemonFormatResult,
-                DaemonStatus.Changed),
-            DaemonFormatStatus.Errored => ErrorResponse(
-                daemonFormatResult.ErrorMessage ?? "format error"),
-            DaemonFormatStatus.NoChange => FormatResponse(
-                daemonFormatResult,
-                DaemonStatus.NoChange),
-            _ => ErrorResponse(
-                $"unexpected format status: {daemonFormatResult
-                    .Status}"),
-        };
-    }
-
-    private static DaemonResponse FormatResponse(
-        DaemonFormatResult daemonFormatResult,
-        string status)
-        => new(
-            Deferred: null,
-            EndOfLine: daemonFormatResult.EndOfLine,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: daemonFormatResult.InsertFinalNewline,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: status,
-            Text: daemonFormatResult.FormattedText,
-            Utf8Bom: daemonFormatResult.Utf8Bom,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
-
     private DaemonResponse HandleListSessions()
     {
         var sessions
@@ -950,23 +804,14 @@ public sealed class DaemonServer
             = _sessionInfo
                 ?.Invoke();
 
-        // Capture the verify counters in a single snapshot — calling _verifyInfo
-        // twice would race against in-flight VerifyStats.Increment* writers and
-        // could report inconsistent (Sampled, Mismatches) pairs to the client.
-        var verifySnapshot
-            = _verifyInfo
-                ?.Invoke();
-
         return new DaemonResponse(
             Deferred: null,
-            EndOfLine: null,
             Error: null,
             Evictions: poolSnapshot
                 ?.Evictions,
             Files: poolSnapshot
                 ?.TotalTrackedFiles,
             Identity: _identity,
-            InsertFinalNewline: null,
             LoadedAt: poolSnapshot is not null
                 ? poolSnapshot
                     .OldestLoadedAt
@@ -979,11 +824,6 @@ public sealed class DaemonServer
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: verifySnapshot
-                ?.Mismatches,
-            VerifySampled: verifySnapshot
-                ?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -1058,20 +898,15 @@ public sealed class DaemonServer
 
         return new DaemonResponse(
             Deferred: removeOutcome.Deferred,
-            EndOfLine: null,
             Error: null,
             Evictions: null,
             Files: null,
             Identity: null,
-            InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
             Sessions: sessions,
             Status: DaemonStatus.Ok,
             Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
             Workspace: null);
     }
 

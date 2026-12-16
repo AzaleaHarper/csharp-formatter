@@ -1,7 +1,4 @@
-﻿using Csf.Cli;
-using Csf.Domain;
-using Csf.Workspace;
-using Xunit;
+﻿using Xunit;
 
 namespace Csf.Daemon.Tests;
 
@@ -12,15 +9,6 @@ namespace Csf.Daemon.Tests;
 public class DaemonServerTests
     : IAsyncDisposable
 {
-    // An already-formatted file — daemon should report NoChange.
-    // This is csf's canonical output for a simple class (single-line body, no workspace).
-    private const string AlreadyFormattedSource
-        = "namespace Foo;\n\npublic class Bar { }\n";
-
-    // A file that needs formatting — trailing space forces a change.
-    private const string NeedsFormattingSource
-        = "namespace Foo;\n\npublic class Bar  \n{\n}\n";
-
     private readonly CancellationTokenSource _cts
         = new();
 
@@ -52,7 +40,6 @@ public class DaemonServerTests
 
         _server
             = new DaemonServer(
-                StatelessFormatDelegateAsync,
                 _socketPath,
                 _tempDir);
 
@@ -82,9 +69,7 @@ public class DaemonServerTests
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Ping,
-                Path: null,
                 Workspace: null);
 
         var daemonResponse
@@ -146,269 +131,6 @@ public class DaemonServerTests
     }
 
     [Fact]
-    public async Task Format_Already_Formatted_File_Returns_NoChange()
-    {
-        await WaitForSocketAsync();
-
-        var filePath
-            = WriteFile(
-                AlreadyFormattedSource,
-                "AlreadyFormatted.cs");
-
-        var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    _socketPath);
-
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: filePath,
-                Workspace: null);
-
-        var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest);
-
-        Assert
-            .Equal(
-                DaemonStatus.NoChange,
-                daemonResponse.Status);
-
-        Assert
-            .Null(
-                daemonResponse.Error);
-
-        Assert
-            .NotNull(
-                daemonResponse.Text);
-    }
-
-    [Fact]
-    public async Task Format_Missing_Path_Returns_Errored()
-    {
-        await WaitForSocketAsync();
-
-        var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    _socketPath);
-
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: null,
-                Workspace: null);
-
-        var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest);
-
-        Assert
-            .Equal(
-                DaemonStatus.Errored,
-                daemonResponse.Status);
-
-        Assert
-            .NotNull(
-                daemonResponse.Error);
-    }
-
-    [Fact]
-    public async Task Format_Unformatted_File_Returns_Changed_With_Text()
-    {
-        await WaitForSocketAsync();
-
-        var filePath
-            = WriteFile(
-                NeedsFormattingSource,
-                "NeedsFormatting.cs");
-
-        var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    _socketPath);
-
-        DaemonRequest daemonRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: filePath,
-                Workspace: null);
-
-        var daemonResponse
-            = await daemonClient
-                .SendAsync(
-                    daemonRequest);
-
-        Assert
-            .Equal(
-                DaemonStatus.Changed,
-                daemonResponse.Status);
-
-        Assert
-            .NotNull(
-                daemonResponse.Text);
-
-        // The daemon returns the formatted text but does NOT write to disk.
-        Assert
-            .Equal(
-                NeedsFormattingSource,
-                await File
-                    .ReadAllTextAsync(
-                        filePath));
-    }
-
-    private string WriteFile(
-        string content,
-        string name)
-    {
-        var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    name);
-
-        File
-            .WriteAllText(
-                path,
-                content);
-
-        return path;
-    }
-
-    [Fact]
-    public async Task Ping_Includes_Verify_Counters_When_VerifyInfo_Supplied()
-    {
-        var tempDirectory
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-ping-verify-{Guid.NewGuid():N}");
-
-        Directory
-            .CreateDirectory(
-                tempDirectory);
-
-        try
-        {
-            var socketPath
-                = Path
-                    .Combine(
-                        tempDirectory,
-                        "ping.sock");
-
-            using CancellationTokenSource cts
-                = new();
-
-            using DaemonServer daemonServer
-                = new(
-                    formatDelegate: (path, check, workspaceHint, token) =>
-                        Task
-                            .FromResult(
-                                new DaemonFormatResult(
-                                    EndOfLine: null,
-                                    ErrorMessage: null,
-                                    FormattedText: "",
-                                    InsertFinalNewline: null,
-                                    Status: DaemonFormatStatus.NoChange,
-                                    Utf8Bom: null)),
-                    socketPath: socketPath,
-                    verifyInfo: () => (Sampled: 127L, Mismatches: 1L),
-                    workspaceRoot: tempDirectory);
-
-            var task
-                = daemonServer
-                    .RunAsync(
-                        cts.Token);
-
-            using CancellationTokenSource socketWaitCts
-                = new(
-                    TimeSpan
-                        .FromSeconds(
-                            10));
-
-            while (!File
-                .Exists(
-                    socketPath))
-            {
-                await Task
-                    .Delay(
-                        10,
-                        socketWaitCts.Token);
-            }
-
-            var daemonClient
-                = DaemonClient
-                    .FromExplicitPath(
-                        socketPath);
-
-            var daemonResponse
-                = await daemonClient
-                    .SendAsync(
-                        new DaemonRequest(
-                            Check: false,
-                            Op: DaemonOp.Ping,
-                            Path: null,
-                            Workspace: null));
-
-            Assert
-                .Equal(
-                    DaemonStatus.Ok,
-                    daemonResponse.Status);
-
-            Assert
-                .Equal(
-                    127,
-                    daemonResponse.VerifySampled);
-
-            Assert
-                .Equal(
-                    1,
-                    daemonResponse.VerifyMismatches);
-
-            Assert
-                .Equal(
-                    tempDirectory,
-                    daemonResponse.Workspace);
-
-            Assert
-                .NotNull(
-                    daemonResponse.LoadedAt);
-
-            await cts
-                .CancelAsync();
-
-            try
-            {
-                await task
-                    .WaitAsync(
-                        TimeSpan
-                            .FromSeconds(
-                                5));
-            }
-            catch (OperationCanceledException)
-            {
-                // Expected.
-            }
-        }
-        finally
-        {
-            if (Directory.Exists(tempDirectory))
-            {
-                Directory
-                    .Delete(
-                        tempDirectory,
-                        recursive: true);
-            }
-        }
-    }
-
-    [Fact]
     public async Task Ping_Returns_Configured_Identity()
     {
         var tempDirectory
@@ -434,16 +156,6 @@ public class DaemonServerTests
 
             using DaemonServer daemonServer
                 = new(
-                    formatDelegate: (path, check, workspaceHint, token) =>
-                        Task
-                            .FromResult(
-                                new DaemonFormatResult(
-                                    EndOfLine: null,
-                                    ErrorMessage: null,
-                                    FormattedText: "",
-                                    InsertFinalNewline: null,
-                                    Status: DaemonFormatStatus.NoChange,
-                                    Utf8Bom: null)),
                     identity: "build-identity-xyz",
                     socketPath: socketPath,
                     workspaceRoot: tempDirectory);
@@ -478,9 +190,7 @@ public class DaemonServerTests
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
-                            Check: false,
                             Op: DaemonOp.Ping,
-                            Path: null,
                             Workspace: null));
 
             Assert
@@ -533,9 +243,7 @@ public class DaemonServerTests
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Ping,
-                Path: null,
                 Workspace: null);
 
         var daemonResponse
@@ -644,9 +352,7 @@ public class DaemonServerTests
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Ping,
-                Path: null,
                 Workspace: null);
 
         var pingResponse
@@ -672,9 +378,7 @@ public class DaemonServerTests
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Shutdown,
-                Path: null,
                 Workspace: null);
 
         var daemonResponse
@@ -707,9 +411,7 @@ public class DaemonServerTests
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: "unknown-op-xyz",
-                Path: null,
                 Workspace: null);
 
         var daemonResponse
@@ -748,85 +450,4 @@ public class DaemonServerTests
                     cancellationTokenSource.Token);
         }
     }
-
-    /// <summary>
-    /// Stateless format delegate: builds a fresh FormatRunner per call.
-    /// Used by DaemonServer in test (Phase 1 stateless path).
-    /// </summary>
-    private static async Task<DaemonFormatResult> StatelessFormatDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-    {
-        // workspaceHint ignored — DaemonServerTests stub uses a single workspace root.
-        _
-            = workspaceHint;
-
-        var csfConfigResolver
-            = CsfConfigResolver
-                .ForScope(
-                    [
-                        absolutePath
-                    ]);
-
-        var csfOptions
-            = csfConfigResolver
-                .For(
-                    absolutePath);
-
-        FormatRunner formatRunner
-            = new(
-                memberReorderEnabled: csfOptions.ReorderMembers,
-                resolver: csfConfigResolver);
-
-        var formatResult
-            = await formatRunner
-                .FormatAsync(
-                    cancellationToken: cancellationToken,
-                    captureText: true,
-                    checkOnly: checkOnly,
-                    path: absolutePath,
-                    useWorkspace: false);
-
-        return formatResult
-            .Status switch
-        {
-            FormatStatus.Changed => FormatSuccess(
-                DaemonFormatStatus.Changed,
-                formatResult.FormattedText,
-                formatResult.Whitespace ?? csfOptions.Whitespace),
-            FormatStatus.NoChange => FormatSuccess(
-                DaemonFormatStatus.NoChange,
-                formatResult.FormattedText,
-                formatResult.Whitespace ?? csfOptions.Whitespace),
-            _ => new DaemonFormatResult(
-                EndOfLine: null,
-                ErrorMessage: formatResult.ErrorMessage,
-                FormattedText: null,
-                InsertFinalNewline: null,
-                Status: DaemonFormatStatus.Errored,
-                Utf8Bom: null),
-        };
-    }
-
-    private static DaemonFormatResult FormatSuccess(
-        DaemonFormatStatus daemonFormatStatus,
-        string? formattedText,
-        WhitespaceOptions whitespace)
-        => new(
-            EndOfLine: whitespace.LineEnding == LineEnding.Crlf
-                ? "crlf"
-                : null,
-            ErrorMessage: null,
-            FormattedText: formattedText,
-            InsertFinalNewline: whitespace
-                .InsertFinalNewline
-                ? null
-                : false,
-            Status: daemonFormatStatus,
-            Utf8Bom: whitespace
-                .Utf8Bom
-                ? true
-                : null);
 }

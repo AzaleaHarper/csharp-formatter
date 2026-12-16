@@ -5,7 +5,7 @@ namespace Csf.Daemon.Tests;
 /// <summary>
 /// The daemon serves clients in any folder and stands in none of theirs, so a relative path
 /// in a request names no folder the client meant. Each op that takes one refuses it, before it
-/// reaches a session or a file.
+/// reaches a session.
 /// </summary>
 public sealed class DaemonRelativePathTests
     : IAsyncDisposable
@@ -27,42 +27,6 @@ public sealed class DaemonRelativePathTests
         = new();
 
     [Theory]
-    [InlineData(
-        "A.cs",
-        null)]
-    [InlineData(
-        "/abs/A.cs",
-        "proj")]
-    public async Task A_Relative_Path_To_Format_Is_Refused(
-        string path,
-        string? workspace)
-    {
-        var response
-            = await Client()
-                .SendAsync(
-                    new DaemonRequest(
-                        Check: false,
-                        Op: DaemonOp.Format,
-                        Path: path,
-                        Workspace: workspace));
-
-        Assert
-            .Equal(
-                DaemonStatus.Errored,
-                response.Status);
-
-        Assert
-            .StartsWith(
-                "the daemon takes absolute paths only",
-                response.Error,
-                StringComparison.Ordinal);
-
-        Assert
-            .Empty(
-                _calls);
-    }
-
-    [Theory]
     [InlineData(DaemonOp.AddWorkspace)]
     [InlineData(DaemonOp.Reload)]
     [InlineData(DaemonOp.RemoveWorkspace)]
@@ -73,9 +37,7 @@ public sealed class DaemonRelativePathTests
             = await Client()
                 .SendAsync(
                     new DaemonRequest(
-                        Check: false,
                         Op: op,
-                        Path: null,
                         Workspace: "proj"));
 
         Assert
@@ -107,9 +69,7 @@ public sealed class DaemonRelativePathTests
             = await Client()
                 .SendAsync(
                     new DaemonRequest(
-                        Check: false,
                         Op: DaemonOp.AddWorkspace,
-                        Path: null,
                         Workspace: root));
 
         Assert
@@ -136,25 +96,6 @@ public sealed class DaemonRelativePathTests
 
         _server
             = new DaemonServer(
-                formatDelegate: (path, _, _, _) =>
-                    {
-                        lock (_calls)
-                        {
-                            _calls
-                                .Add(
-                                    $"format {path}");
-                        }
-
-                        return Task
-                            .FromResult(
-                                new DaemonFormatResult(
-                                    EndOfLine: null,
-                                    ErrorMessage: null,
-                                    FormattedText: null,
-                                    InsertFinalNewline: null,
-                                    Status: DaemonFormatStatus.NoChange,
-                                    Utf8Bom: null));
-                    },
                 globalSocketPath: socketPath,
                 sessionAddEager: root =>
                     {

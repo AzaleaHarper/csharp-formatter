@@ -41,9 +41,7 @@ public sealed class DaemonClientTimeoutTests
 
     private static DaemonRequest Ping
         => new(
-            Check: false,
             Op: DaemonOp.Ping,
-            Path: null,
             Workspace: null);
 
     private string SocketPath
@@ -99,9 +97,7 @@ public sealed class DaemonClientTimeoutTests
             = await daemonClient
                 .RunAsync(
                     new DaemonRequest(
-                        Check: true,
                         Op: DaemonOp.Run,
-                        Path: null,
                         Workspace: null),
                     TextWriter.Null,
                     TextWriter.Null);

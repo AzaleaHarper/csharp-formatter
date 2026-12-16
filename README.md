@@ -81,7 +81,7 @@ one if none is running):
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ csf daemon — 3 sessions · 12 evictions · verify 2/127                │
+│ csf daemon — 3 sessions · 12 evictions                               │
 ├──────────────────────────────────────────────────────────────────────┤
 │  WORKSPACE                       LOADED       FILES LEASES  IDLE  M  │
 │> /home/.../proj-a                2026-05-31…    124      0  2m 4s  -  │
@@ -139,13 +139,13 @@ with the response status and a one-line summary. Vim-style key bindings:
 - **Workspaces.** For now each run loads its own workspace, as a run in its own
   process does; the server's warm process is what makes it quicker. The
   workspace sessions that `csf tui` lists are made by
-  `csf daemon --add-workspace` and serve the per-file protocol. Letting runs
-  reuse them is the next step in
+  `csf daemon --add-workspace`; no run uses them yet. Letting runs reuse them
+  is the next step in
   `docs/plans/`.
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
-`--max-sessions`, `--session-idle`, `--idle-timeout`, `--verify`,
+`--max-sessions`, `--session-idle`, `--idle-timeout`,
 `--workspace`) remain for scripting and are left out of `--help`. A relative
 folder given to them is resolved against the folder csf runs in. `--status`
 never starts a server: with none running it says so and exits 0, and

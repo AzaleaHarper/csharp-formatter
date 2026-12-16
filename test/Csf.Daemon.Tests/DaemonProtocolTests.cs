@@ -10,97 +10,15 @@ public class DaemonProtocolTests
 {
     // --- Response serialization ---
     [Fact]
-    public void Changed_Response_Round_Trips()
-    {
-        DaemonResponse changedResponse
-            = new(
-                Deferred: null,
-                EndOfLine: null,
-                Error: null,
-                Evictions: null,
-                Files: null,
-                Identity: null,
-                InsertFinalNewline: null,
-                LoadedAt: null,
-                MaxSessions: null,
-                Sessions: null,
-                Status: DaemonStatus.Changed,
-                Text: "namespace Foo;\n",
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
-                Workspace: null);
-
-        var line
-            = DaemonSerializer
-                .SerializeResponse(
-                    changedResponse);
-
-        var deserialized
-            = DaemonSerializer
-                .DeserializeResponse(
-                    line);
-
-        Assert
-            .NotNull(
-                deserialized);
-
-        Assert
-            .Equal(
-                DaemonStatus.Changed,
-                deserialized.Status);
-
-        Assert
-            .Equal(
-                "namespace Foo;\n",
-                deserialized.Text);
-
-        Assert
-            .Null(
-                deserialized.Error);
-    }
-
-    [Fact]
-    public void Check_True_Request_Round_Trips()
-    {
-        DaemonRequest checkRequest
-            = new(
-                Check: true,
-                Op: DaemonOp.Format,
-                Path: "/abs/File.cs",
-                Workspace: null);
-
-        var line
-            = DaemonSerializer
-                .SerializeRequest(
-                    checkRequest);
-
-        var deserialized
-            = DaemonSerializer
-                .DeserializeRequest(
-                    line);
-
-        Assert
-            .NotNull(
-                deserialized);
-
-        Assert
-            .True(
-                deserialized.Check);
-    }
-
-    [Fact]
     public void DaemonResponse_ListSessions_RoundTrip()
     {
         DaemonResponse original
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: null,
                 Files: null,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
                 Sessions: [
@@ -121,9 +39,6 @@ public class DaemonProtocolTests
                 ],
                 Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var serialized
@@ -205,20 +120,15 @@ public class DaemonProtocolTests
         DaemonResponse erroredResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: "parse error: unexpected token",
                 Evictions: null,
                 Files: null,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
                 Sessions: null,
                 Status: DaemonStatus.Errored,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -246,97 +156,13 @@ public class DaemonProtocolTests
                 deserialized.Error);
     }
 
-    // --- Request serialization ---
-    [Fact]
-    public void Format_Request_Round_Trips()
-    {
-        DaemonRequest formatRequest
-            = new(
-                Check: false,
-                Op: DaemonOp.Format,
-                Path: "/abs/File.cs",
-                Workspace: null);
-
-        var line
-            = DaemonSerializer
-                .SerializeRequest(
-                    formatRequest);
-
-        var deserialized
-            = DaemonSerializer
-                .DeserializeRequest(
-                    line);
-
-        Assert
-            .NotNull(
-                deserialized);
-
-        Assert
-            .Equal(
-                DaemonOp.Format,
-                deserialized.Op);
-
-        Assert
-            .Equal(
-                "/abs/File.cs",
-                deserialized.Path);
-
-        Assert
-            .False(
-                deserialized.Check);
-    }
-
-    [Fact]
-    public void NoChange_Response_Round_Trips()
-    {
-        DaemonResponse noChangeResponse
-            = new(
-                Deferred: null,
-                EndOfLine: null,
-                Error: null,
-                Evictions: null,
-                Files: null,
-                Identity: null,
-                InsertFinalNewline: null,
-                LoadedAt: null,
-                MaxSessions: null,
-                Sessions: null,
-                Status: DaemonStatus.NoChange,
-                Text: "namespace Foo;\n",
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
-                Workspace: null);
-
-        var line
-            = DaemonSerializer
-                .SerializeResponse(
-                    noChangeResponse);
-
-        var deserialized
-            = DaemonSerializer
-                .DeserializeResponse(
-                    line);
-
-        Assert
-            .NotNull(
-                deserialized);
-
-        Assert
-            .Equal(
-                DaemonStatus.NoChange,
-                deserialized.Status);
-    }
-
     // --- Null-field omission in serialized output ---
     [Fact]
     public void Null_Fields_Are_Omitted_From_Serialized_Request()
     {
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Ping,
-                Path: null,
                 Workspace: null);
 
         var line
@@ -344,10 +170,10 @@ public class DaemonProtocolTests
                 .SerializeRequest(
                     daemonRequest);
 
-        // Null path should be omitted, not serialized as "path":null
+        // A null workspace is omitted, not serialized as "workspace":null.
         Assert
             .DoesNotContain(
-                "\"path\"",
+                "\"workspace\"",
                 line);
     }
 
@@ -357,20 +183,15 @@ public class DaemonProtocolTests
         DaemonResponse daemonResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: null,
                 Files: null,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: null,
                 MaxSessions: null,
                 Sessions: null,
-                Status: DaemonStatus.NoChange,
+                Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -392,16 +213,6 @@ public class DaemonProtocolTests
             .DoesNotContain(
                 "\"text\"",
                 line);
-
-        Assert
-            .DoesNotContain(
-                "\"verifyMismatches\"",
-                line);
-
-        Assert
-            .DoesNotContain(
-                "\"verifySampled\"",
-                line);
     }
 
     [Fact]
@@ -409,9 +220,7 @@ public class DaemonProtocolTests
     {
         DaemonRequest pingRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Ping,
-                Path: null,
                 Workspace: null);
 
         var line
@@ -435,7 +244,7 @@ public class DaemonProtocolTests
 
         Assert
             .Null(
-                deserialized.Path);
+                deserialized.Workspace);
     }
 
     [Fact]
@@ -444,20 +253,15 @@ public class DaemonProtocolTests
         DaemonResponse pingResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: null,
                 Files: 42,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: "2026-05-28T00:00:00Z",
                 MaxSessions: null,
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: "/abs/root");
 
         var line
@@ -501,20 +305,15 @@ public class DaemonProtocolTests
         DaemonResponse pingResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: null,
                 Files: null,
                 Identity: "abc123def456",
-                InsertFinalNewline: null,
                 LoadedAt: "2026-06-02T00:00:00Z",
                 MaxSessions: null,
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: "/abs/root");
 
         var line
@@ -548,9 +347,7 @@ public class DaemonProtocolTests
     {
         DaemonRequest shutdownRequest
             = new(
-                Check: false,
                 Op: DaemonOp.Shutdown,
-                Path: null,
                 Workspace: null);
 
         var line

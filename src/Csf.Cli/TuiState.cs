@@ -35,10 +35,6 @@ internal sealed class TuiState
     private readonly object _stateLock
         = new();
 
-    private long? _verifyMismatches;
-
-    private long? _verifySampled;
-
     public void AddEvent(
         TuiEventEntry entry)
     {
@@ -171,9 +167,7 @@ internal sealed class TuiState
                 MaxSessions: _maxSessions,
                 OldestLoadedAt: _oldestLoadedAt,
                 SelectionIndex: _selectionIndex,
-                Sessions: _sessions,
-                VerifyMismatches: _verifyMismatches,
-                VerifySampled: _verifySampled);
+                Sessions: _sessions);
         }
     }
 
@@ -236,14 +230,6 @@ internal sealed class TuiState
             _oldestLoadedAt
                 = pingResponse
                     .LoadedAt;
-
-            _verifyMismatches
-                = pingResponse
-                    .VerifyMismatches;
-
-            _verifySampled
-                = pingResponse
-                    .VerifySampled;
         }
     }
 }
@@ -258,6 +244,4 @@ internal sealed record TuiSnapshot(
     int? MaxSessions,
     string? OldestLoadedAt,
     int SelectionIndex,
-    IReadOnlyList<WorkspaceSessionInfo> Sessions,
-    long? VerifyMismatches,
-    long? VerifySampled);
+    IReadOnlyList<WorkspaceSessionInfo> Sessions);

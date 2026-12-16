@@ -21,7 +21,6 @@ public sealed record CommandLineOptions(
     bool ShowVersion,
     IReadOnlyList<string> Paths,
     bool UseWorkspace,
-    double VerifyRate,
     IReadOnlyList<string> WorkspaceRoots)
 {
     public const string HelpText
@@ -108,9 +107,6 @@ public sealed record CommandLineOptions(
 
         var useWorkspace
             = true;
-
-        var verifyRate
-            = 0.02;
 
         List<string> paths
             = new();
@@ -337,25 +333,6 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
-                case "--verify":
-                {
-                    RequireDaemonMode(
-                        daemonServer,
-                        "--verify");
-
-                    var value
-                        = TakeValue(
-                            argList,
-                            "--verify",
-                            ref i,
-                            "a rate value between 0 and 1 (e.g. 0.02, 0.5, 1.0)");
-
-                    verifyRate
-                        = ParseVerifyRate(
-                            value);
-
-                    break;
-                }
                 case "--version":
                 case "-V":
                 {
@@ -467,7 +444,6 @@ public sealed record CommandLineOptions(
             showVersion,
             paths,
             useWorkspace,
-            verifyRate,
             workspaceRoots);
     }
 
@@ -650,40 +626,6 @@ public sealed record CommandLineOptions(
                     raw,
                     "0h",
                     StringComparison.Ordinal);
-
-    /// <summary>
-    /// Parses a sampling rate in <c>[0, 1]</c>. Rejects negative, &gt;1,
-    /// non-numeric, and empty.
-    /// </summary>
-    private static double ParseVerifyRate(
-        string raw)
-    {
-        if (!double
-                .TryParse(
-                    raw,
-                    System
-                        .Globalization
-                        .NumberStyles
-                        .Float,
-                    System
-                        .Globalization
-                        .CultureInfo
-                        .InvariantCulture,
-                    out var rate)
-            || rate < 0.0
-            || rate > 1.0)
-        {
-            throw InvalidVerifyRate(
-                raw);
-        }
-
-        return rate;
-    }
-
-    private static ArgumentException InvalidVerifyRate(
-        string raw)
-        => new(
-            $"Invalid --verify value: '{raw}'. Expected a number between 0 and 1 (e.g. 0.02, 0.5, 1.0).");
 
     // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
     // harnesses that can't always rewrite argv can still force in-process
