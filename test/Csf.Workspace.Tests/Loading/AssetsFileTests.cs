@@ -6,6 +6,91 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class AssetsFileTests
 {
     [Fact]
+    public void Parse_Gives_No_Restore_Errors_Without_Logs()
+    {
+        var directory
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var assetsPath
+                = Path
+                    .Combine(
+                        directory.FullName,
+                        "project.assets.json");
+
+            File
+                .WriteAllText(
+                    assetsPath,
+                    """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
+
+            Assert
+                .Empty(
+                    AssetsFile
+                        .Parse(
+                            assetsPath)
+                        .RestoreErrors);
+        }
+        finally
+        {
+            directory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Parse_Reads_The_Restore_Errors_From_The_Logs()
+    {
+        var directory
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var assetsPath
+                = Path
+                    .Combine(
+                        directory.FullName,
+                        "project.assets.json");
+
+            File
+                .WriteAllText(
+                    assetsPath,
+                    """
+                    {
+                      "targets": { "net9.0": {} },
+                      "libraries": {},
+                      "packageFolders": {},
+                      "logs": [
+                        { "code": "NU1603", "level": "Warning", "message": "App depends on Pkg (>= 1.0.0) but Pkg 1.0.0 was not found." },
+                        { "code": "NU1101", "level": "Error", "message": "Unable to find package No.Such.Package. No packages exist with this id in source(s): local", "libraryId": "No.Such.Package", "targetGraphs": [ "net9.0" ] },
+                        { "level": "Error", "message": "a message without a code" }
+                      ]
+                    }
+                    """);
+
+            var assetsFile
+                = AssetsFile
+                    .Parse(
+                        assetsPath);
+
+            Assert
+                .Equal(
+                    [
+                        "NU1101: Unable to find package No.Such.Package. No packages exist with this id in source(s): local",
+                        "a message without a code",
+                    ],
+                    assetsFile.RestoreErrors);
+        }
+        finally
+        {
+            directory
+                .Delete(
+                    recursive: true);
+        }
+    }
+
+    [Fact]
     public void Parse_Resolves_A_Library_Against_A_Non_First_Package_Folder()
     {
         var directory
