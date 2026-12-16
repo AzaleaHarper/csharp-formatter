@@ -55,9 +55,13 @@ public sealed class CommandLineSessionIdleCompositionTests
                         .FromMilliseconds(
                             100));
 
+        ManualClock manualClock
+            = new();
+
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                sessionIdle: poolSessionIdle);
+                sessionIdle: poolSessionIdle,
+                timeProvider: manualClock);
 
         workspaceSessionPool
             .Acquire(
@@ -65,9 +69,16 @@ public sealed class CommandLineSessionIdleCompositionTests
                     "ws-a"))
             .Dispose();
 
-        Thread
-            .Sleep(
-                300);
+        // The idle passes on the test's own clock, and the sweep runs when asked: a real
+        // timer on a loaded machine may not have fired yet, and a real sleep proves nothing.
+        manualClock
+            .Advance(
+                TimeSpan
+                    .FromMilliseconds(
+                        300));
+
+        workspaceSessionPool
+            .SweepIdleNow();
 
         workspaceSessionPool
             .Acquire(
@@ -191,5 +202,48 @@ public sealed class CommandLineSessionIdleCompositionTests
         Assert
             .Null(
                 poolSessionIdle);
+    }
+
+    // A clock the test moves by hand; the pool's own sweep timer is a no-op under it.
+    private sealed class ManualClock
+        : TimeProvider
+    {
+        private DateTimeOffset _now
+            = new(
+                2026,
+                1,
+                1,
+                0,
+                0,
+                0,
+                TimeSpan.Zero);
+
+        public void Advance(
+            TimeSpan by)
+            => _now += by;
+
+        public override ITimer CreateTimer(
+            TimerCallback callback,
+            object? state,
+            TimeSpan dueTime,
+            TimeSpan period)
+            => new NoTimer();
+
+        public override DateTimeOffset GetUtcNow()
+            => _now;
+
+        private sealed class NoTimer
+            : ITimer
+        {
+            public bool Change(
+                TimeSpan dueTime,
+                TimeSpan period)
+                => true;
+
+            public void Dispose() { }
+
+            public ValueTask DisposeAsync()
+                => ValueTask.CompletedTask;
+        }
     }
 }

@@ -127,9 +127,6 @@ public sealed class DaemonTuiBehaviourPtyTests
                     stringBuilder,
                     process);
 
-            var stopwatch
-                = Stopwatch.StartNew();
-
             await PtyTuiTestHelpers
                 .WriteKeyAsync(
                     (byte)'q',
@@ -139,9 +136,6 @@ public sealed class DaemonTuiBehaviourPtyTests
                 = process
                     .WaitForExit(
                         PtyTuiTestHelpers.ReadDeadlineMs);
-
-            stopwatch
-                .Stop();
 
             await PtyTuiTestHelpers
                 .DrainStdoutAsync(
@@ -154,10 +148,12 @@ public sealed class DaemonTuiBehaviourPtyTests
                     $"TUI did not exit. Captured stdout: {stringBuilder}");
 
             // The poll loop's tick used to be waited for (1 s tick plus a 2 s grace: 2.1 s).
+            // A wall-clock budget cannot tell that apart from a loaded machine, so the
+            // mechanism is asserted instead: quitting says when the poll loop did not stop.
             Assert
-                .True(
-                    stopwatch.ElapsedMilliseconds < 1500,
-                    $"quitting took {stopwatch.ElapsedMilliseconds} ms");
+                .DoesNotContain(
+                    DaemonTuiCommand.PollLoopDidNotStopMessage,
+                    stringBuilder.ToString());
         }
         finally
         {
