@@ -66,6 +66,99 @@ public sealed partial record ProjectFile(
         => ProjectReferences
             .Select(entry => entry.Path);
 
+    // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element (the plural,
+    // cross-targeting form) the project declares, or an ancestor Directory.Build.props declares
+    // when the project names no framework itself; null for a single `<TargetFramework>`, when
+    // nothing is declared, and when a value is a `$(...)` token. A hint only: the evaluation
+    // reports the truth and the batch checks it against this.
+    internal static IReadOnlyList<string>? DeclaredTargetFrameworksList(
+        string fullProjectPath)
+    {
+        var projectDocument
+            = XDocument
+                .Load(
+                    fullProjectPath);
+
+        if (DeclaresAnyTargetFramework(projectDocument))
+        {
+            return DeclaredPluralTargetFrameworks(
+                projectDocument);
+        }
+
+        foreach (var directory in DirectoryWalk
+                .Ancestors(
+                    Path
+                        .GetDirectoryName(
+                            fullProjectPath)!))
+        {
+            var propsPath
+                = Path
+                    .Combine(
+                        directory,
+                        "Directory.Build.props");
+
+            if (!File
+                .Exists(
+                    propsPath))
+            {
+                continue;
+            }
+
+            var propsDocument
+                = XDocument
+                    .Load(
+                        propsPath);
+
+            if (DeclaresAnyTargetFramework(propsDocument))
+            {
+                return DeclaredPluralTargetFrameworks(
+                    propsDocument);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool DeclaresAnyTargetFramework(
+        XDocument xDocument)
+        => ElementsNamed(
+            "TargetFramework",
+            xDocument)
+            .Any()
+            || ElementsNamed(
+                "TargetFrameworks",
+                xDocument)
+                .Any();
+
+    private static string[]? DeclaredPluralTargetFrameworks(
+        XDocument xDocument)
+    {
+        var element
+            = ElementsNamed(
+                "TargetFrameworks",
+                xDocument)
+                .FirstOrDefault();
+
+        if (element is null)
+        {
+            return null;
+        }
+
+        var monikers
+            = SplitList(
+                element.Value);
+
+        return monikers.Length > 0
+            && monikers
+                .All(
+                    moniker =>
+                        !moniker
+                            .Contains(
+                                '$'))
+            ? monikers
+            : null;
+    }
+
     /// <summary>
     /// The preprocessor constants in effect for <paramref name="targetFramework"/>:
     /// the unconditional <see cref="DefineConstants"/> plus every

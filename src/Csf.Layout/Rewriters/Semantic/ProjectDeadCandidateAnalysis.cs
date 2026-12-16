@@ -13,7 +13,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 /// <remarks>
 /// <para>
-/// WHY. The rule is csf's only <see cref="RuleScope.CrossFile"/> rule: to decide one file it binds
+/// WHY. The rule is csf's only cross-file rule: to decide one file it binds
 /// the WHOLE project (<c>Compilation.GetDiagnostics()</c> for the fields + the reachability walk
 /// over every tree for the methods). Each per-file invocation rebinds a fresh compilation
 /// (<c>ReplaceSyntaxTree</c>), so the <see cref="CompilationUsageIndex"/> memo never shares across
