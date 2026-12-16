@@ -14,6 +14,13 @@
 /// </remarks>
 public static class GitBlameProvider
 {
+    // A porcelain header line is "<sha> <original line> <final line> [<group size>]".
+    private const int HeaderFieldCount
+        = 3;
+
+    private const int Sha1HexLength
+        = 40;
+
     private const int TimeoutMilliseconds
         = 10_000;
 
@@ -143,8 +150,8 @@ public static class GitBlameProvider
                 .Split(
                     ' ');
 
-        if (parts.Length < 3
-            || parts[0].Length != 40)
+        if (parts.Length < HeaderFieldCount
+            || parts[0].Length != Sha1HexLength)
         {
             return false;
         }
