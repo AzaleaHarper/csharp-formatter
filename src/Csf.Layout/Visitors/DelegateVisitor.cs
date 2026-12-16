@@ -79,7 +79,7 @@ internal static class DelegateVisitor
         var identifier
             = @delegate
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         var typeParameters
             = TypeParameterVisitor

@@ -159,7 +159,7 @@ internal static class FieldVisitor
         var name
             = declarator
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         return DeclarationHeadDoc
             .BuildWhenItIsTheText(

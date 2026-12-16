@@ -12,9 +12,51 @@ namespace Csf.Cli;
 /// </summary>
 internal static class TuiRenderer
 {
+    // The event log takes what the header and key-hint lines and the sessions table (at
+    // least SessionsRows: its header, the rule under it and four sessions) leave, up to
+    // its full size.
+    private const int EventLogRows
+        = 12;
+
+    /// <summary>
+    /// The fewest rows that show the header, the sessions table with a few rows, a
+    /// three-row event log and the key hints.
+    /// </summary>
+    public const int MinimumHeight
+        = 11;
+
+    private const int SessionsRows
+        = 6;
+
+    /// <summary>
+    /// Lays the screen out for a terminal <paramref name="height"/> rows tall. The event log
+    /// shrinks first (12 rows down to 3), so the header and the sessions table stay on
+    /// screen down to <see cref="MinimumHeight"/> rows; a smaller terminal gets one line
+    /// saying what it needs instead of a clipped layout without header or table.
+    /// </summary>
     public static SpectreLayout BuildLayout(
-        TuiSnapshot snapshot)
+        TuiSnapshot snapshot,
+        int height)
     {
+        if (height < MinimumHeight)
+        {
+            return new SpectreLayout(
+                "Root")
+                .Update(
+                    new Markup(
+                        TuiTheme
+                            .Themed(
+                                TuiTheme.Warning,
+                                $"csf tui: the terminal has {height} rows, {MinimumHeight} are needed. [[q]] quits.")));
+        }
+
+        var eventLogRows
+            = Math
+                .Clamp(
+                    height - 2 - SessionsRows,
+                    3,
+                    EventLogRows);
+
         var layout
             = new SpectreLayout(
                 "Root")
@@ -31,7 +73,7 @@ internal static class TuiRenderer
                             new SpectreLayout(
                                 "EventLog")
                                 .Size(
-                                    12)),
+                                    eventLogRows)),
                     new SpectreLayout(
                         "Keys")
                         .Size(

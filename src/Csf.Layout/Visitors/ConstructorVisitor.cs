@@ -64,7 +64,7 @@ internal static class ConstructorVisitor
         var identifier
             = constructor
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         return $"{modifiers}{identifier}";
     }
