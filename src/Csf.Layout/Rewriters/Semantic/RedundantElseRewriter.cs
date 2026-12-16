@@ -245,22 +245,7 @@ public sealed class RedundantElseRewriter
         SyntaxTriviaList triviaList)
         => triviaList
             .Any(
-                IsComment);
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.SingleLineDocumentationCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineDocumentationCommentTrivia);
+                CommentTrivia.IsAny);
 
     private bool ThenAlwaysExits(
         IfStatementSyntax originalIf)
