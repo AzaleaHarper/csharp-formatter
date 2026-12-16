@@ -98,6 +98,11 @@ public sealed class DaemonServerIdleTimeoutTests
             .Cancel();
 
         await runTask;
+
+        Assert
+            .Equal(
+                DaemonStopReason.Cancelled,
+                daemonServer.StopReason);
     }
 
     [Fact]
@@ -132,6 +137,11 @@ public sealed class DaemonServerIdleTimeoutTests
         Assert
             .False(
                 _cts.IsCancellationRequested);
+
+        Assert
+            .Equal(
+                DaemonStopReason.IdleTimeout,
+                daemonServer.StopReason);
 
         Assert
             .True(
