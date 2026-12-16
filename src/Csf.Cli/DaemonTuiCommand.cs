@@ -239,21 +239,17 @@ public static class DaemonTuiCommand
                 var listResponse
                     = await daemonClient
                         .SendAsync(
-                            new DaemonRequest(
-                                Check: false,
-                                Op: DaemonOp.ListSessions,
-                                Path: null,
-                                Workspace: null),
+                            DaemonRequest
+                                .Control(
+                                    DaemonOp.ListSessions),
                             cancellationToken);
 
                 var pingResponse
                     = await daemonClient
                         .SendAsync(
-                            new DaemonRequest(
-                                Check: false,
-                                Op: DaemonOp.Ping,
-                                Path: null,
-                                Workspace: null),
+                            DaemonRequest
+                                .Control(
+                                    DaemonOp.Ping),
                             cancellationToken);
 
                 // Cancelled while a request was in flight: the display is about to go.
