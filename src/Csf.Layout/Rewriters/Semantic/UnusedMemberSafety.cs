@@ -170,7 +170,8 @@ internal static class UnusedMemberSafety
         => SemanticEntryPointMatch(
             methodSymbol,
             model)
-            || methodSymbol.IsStatic && methodSymbol.Name == "Main";
+            || IsStaticMain(
+                methodSymbol);
 
     private static bool SemanticEntryPointMatch(
         IMethodSymbol methodSymbol,
@@ -386,8 +387,10 @@ internal static class UnusedMemberSafety
             LiteralExpressionSyntax => true,
             DefaultExpressionSyntax => true,
             ThisExpressionSyntax => true,
-            InvocationExpressionSyntax invocation => IsNameOf(
-                invocation),
+            InvocationExpressionSyntax invocation =>
+                ExpressionShapes
+                    .IsNameOf(
+                        invocation),
             // A bare identifier is pure only when it resolves to a STORAGE read (field / local /
             // parameter / const) — never a property (a getter) or an unresolved name.
             IdentifierNameSyntax identifierName => IsPureSymbolReference(
@@ -408,8 +411,9 @@ internal static class UnusedMemberSafety
                     binary.Right,
                     model),
             PrefixUnaryExpressionSyntax prefixUnary =>
-                IsPureUnaryOperator(
-                    prefixUnary)
+                ExpressionShapes
+                    .IsPureUnaryOperator(
+                        prefixUnary.Kind())
                 && IsSideEffectFree(
                     prefixUnary.Operand,
                     model),
@@ -435,17 +439,6 @@ internal static class UnusedMemberSafety
             // Anything not on the whitelist — invocation, object creation, await, indexer,
             // ++/--, assignment, lambda, collection/array creation, … — is conservatively impure.
             _ => false,
-        };
-
-    // A `nameof(x)` is a compile-time constant string — pure — even though it parses as an
-    // InvocationExpression. Its callee is the contextual `nameof` keyword surfaced as an
-    // IdentifierName, never a bound method, so a real call is distinguished from it here.
-    private static bool IsNameOf(
-        InvocationExpressionSyntax invocation)
-        => invocation
-            .Expression is IdentifierNameSyntax
-        {
-            Identifier.ValueText: "nameof"
         };
 
     // A member access `receiver.Name` is pure only when the receiver is itself pure AND the bound
@@ -488,14 +481,11 @@ internal static class UnusedMemberSafety
                 or SymbolKind.Namespace
                 or SymbolKind.TypeParameter;
 
-    // The prefix unary operators that merely transform a value without an observable effect:
-    // `!`, unary `-`/`+`, and bitwise `~`. (`++`/`--` are SyntaxKind.PreIncrement/Decrement —
-    // NOT in this set — so a pre-increment RHS falls through to the impure default.)
-    private static bool IsPureUnaryOperator(
-        PrefixUnaryExpressionSyntax prefixUnary)
-        => prefixUnary
-            .Kind() is SyntaxKind.LogicalNotExpression
-                or SyntaxKind.UnaryMinusExpression
-                or SyntaxKind.UnaryPlusExpression
-                or SyntaxKind.BitwiseNotExpression;
+    // The syntactic shape of a C# entry point: a static method named `Main`, whatever its
+    // signature. The planner and the unused-member gate both must keep such a method.
+    internal static bool IsStaticMain(
+        IMethodSymbol method)
+        => method
+            .IsStatic
+            && method.Name == "Main";
 }
