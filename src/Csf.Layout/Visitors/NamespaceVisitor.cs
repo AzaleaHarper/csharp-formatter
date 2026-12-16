@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -182,12 +181,9 @@ internal static class NamespaceVisitor
     /// </summary>
     private static string NameText(
         BaseNamespaceDeclarationSyntax ns)
-        => ns
-            .Name
-            .WithoutTrivia()
-            .NormalizeSpacing()
-            .ToFullString()
-            .Trim();
+        => NormalizedText
+            .FlatText(
+                ns.Name);
 
     private static DocConcat BuildIndentedMembers(
         NamespaceDeclarationSyntax ns)

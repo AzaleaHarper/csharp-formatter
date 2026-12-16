@@ -140,9 +140,8 @@ internal static class LambdaVisitor
         // (issue #241).
         => new DocText(
             NormalizedText
-                .SafeNormalizedText(
-                    lambda)
-                .Trim());
+                .SafeFlatText(
+                    lambda));
 
     /// <summary>
     /// Builds the wrapped form — <c>header =&gt;</c> then the body on the next line at
@@ -375,11 +374,9 @@ internal static class LambdaVisitor
 
     private static string ListText(
         ParameterListSyntax parameterList)
-        => parameterList
-            .WithoutTrivia()
-            .NormalizeSpacing()
-            .ToFullString()
-            .Trim();
+        => NormalizedText
+            .FlatText(
+                parameterList);
 
     /// <summary>
     /// True when <paramref name="lambda"/> renders fully on a single line — its body does

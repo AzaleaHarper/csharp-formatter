@@ -47,12 +47,9 @@ internal static class ArrayCreationVisitor
         // the optional `{ … }` initializer delegates so its brace block aligns
         // with the statement.
         var headerText
-            = $"new {explicitCreation
-                .Type
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim()}";
+            = $"new {NormalizedText
+                .FlatText(
+                    explicitCreation.Type)}";
 
         return BuildWithHeader(
             headerText,

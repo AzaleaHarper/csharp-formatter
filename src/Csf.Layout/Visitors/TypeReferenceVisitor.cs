@@ -144,11 +144,9 @@ internal static class TypeReferenceVisitor
             // rendered type text — and CommentVisitor.BuildLeading then renders them a
             // second time at the enclosing declaration level.
             _ =>
-                type
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim(),
+                NormalizedText
+                    .FlatText(
+                        type),
         };
 
     private static string RenderArray(
