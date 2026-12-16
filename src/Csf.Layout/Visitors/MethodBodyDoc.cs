@@ -17,11 +17,9 @@ namespace Csf.Layout.Visitors;
 /// </list>
 /// </summary>
 /// <remarks>
-/// Expression bodies (<c>=&gt; expr;</c>) currently flow through verbatim via
-/// <see cref="ExpressionVisitor"/>; the spec's eventual rewrite to
-/// <c>{ return expr; }</c> form is Plan 3 scope. Until then, expression bodies
-/// render with <c>=&gt;</c> at line end and the expression on the next line at +1
-/// indent — matching the lambda / switch-arm wrap shape from spec § 4.3.
+/// Expression bodies (<c>=&gt; expr;</c>) are kept, not rewritten to
+/// <c>{ return expr; }</c>: the <c>=&gt;</c> opens its own line at +1 indent with the
+/// expression after it, through <see cref="ExpressionBodyDoc"/>.
 /// </remarks>
 internal static class MethodBodyDoc
 {
@@ -54,7 +52,7 @@ internal static class MethodBodyDoc
                 ";");
         }
 
-        // Plan 4 Task 24e rule 1: an empty function body collapses to ` { }` on the
+        // An empty function body collapses to ` { }` on the
         // header line; a populated body keeps the Allman block shape.
         return BlockVisitor
             .BuildFunctionBody(
@@ -66,7 +64,7 @@ internal static class MethodBodyDoc
         // Shape: `\n        => expr;` — the `=>` lands at the start of the next line
         // at +1 above the method's own indent (i.e. the body level, matching where a
         // block-bodied method's statements would live). Delegates to the shared
-        // ExpressionBodyDoc builder so the Plan 4 Task 24f gap-1 inline-first binary
+        // ExpressionBodyDoc builder so the inline-first binary
         // layout applies identically to methods, properties, accessors, and indexers.
         => ExpressionBodyDoc
             .IndentedArrowLine(

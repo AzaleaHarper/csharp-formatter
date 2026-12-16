@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -10,10 +9,9 @@ namespace Csf.Layout.Visitors;
 /// brackets.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 15. Recurses into the receiver via <see cref="ExpressionVisitor"/>.
-/// The argument list (<c>BracketedArgumentListSyntax</c>) renders via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> as a placeholder; Task 17
-/// introduces a dedicated argument-list visitor.
+/// Recurses into the receiver via <see cref="ExpressionVisitor"/>. The argument list
+/// (<c>BracketedArgumentListSyntax</c>) renders flat via
+/// <c>NormalizedText.SafeFlatText</c>; indexer arguments never chop.
 /// </remarks>
 internal static class ElementAccessVisitor
 {

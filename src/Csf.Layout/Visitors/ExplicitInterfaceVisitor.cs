@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// <see cref="EventVisitor"/> all need.
 /// </summary>
 /// <remarks>
-/// Plan 4 / Task 5. Dropping the specifier silently changes the member from an
+/// Dropping the specifier silently changes the member from an
 /// interface implementation to an ordinary member, which changes semantics and can
 /// create an uncompilable duplicate. The rendered text already includes the trailing
 /// <c>.</c>, so callers splice it directly before the identifier slot

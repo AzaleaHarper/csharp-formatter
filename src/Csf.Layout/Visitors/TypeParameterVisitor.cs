@@ -12,16 +12,16 @@ namespace Csf.Layout.Visitors;
 /// are rare.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 20. Consolidates the <c>NormalizeWhitespace().ToFullString().Trim()</c>
-/// pattern that <see cref="TypeVisitor"/>, <see cref="MethodVisitor"/>, and
-/// <see cref="DelegateVisitor"/> were duplicating.
+/// Consolidates the <c>NormalizeWhitespace().ToFullString().Trim()</c> pattern that
+/// <see cref="TypeVisitor"/>, <see cref="MethodVisitor"/>, and
+/// <see cref="DelegateVisitor"/> would otherwise duplicate.
 /// </remarks>
 internal static class TypeParameterVisitor
 {
     /// <summary>
     /// The list as a Doc: the text <see cref="Render"/> gives while it fits, otherwise one
     /// type parameter per line one level in, the closing <c>&gt;</c> on the last one's
-    /// line (spec § 4.3 fits-or-chop; wrap to 80, plan family 2). A list of one type
+    /// line (spec § 4.3 fits-or-chop; wrap to 80). A list of one type
     /// parameter, and a list holding a comment, stay the text they always were: a list of
     /// one never chops (her rulings, 2026-12-12, as <see cref="TypeArgumentListDoc.CanChop"/>).
     /// </summary>

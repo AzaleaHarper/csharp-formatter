@@ -11,7 +11,7 @@ namespace Csf.Layout.Visitors;
 /// <see cref="ExpressionVisitor"/> so embedded whitespace tightens to canonical form.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 19. Roslyn shape: <see cref="InterpolatedStringExpressionSyntax"/> has
+/// Roslyn shape: <see cref="InterpolatedStringExpressionSyntax"/> has
 /// a <c>StringStartToken</c> (one of <c>$"</c>, <c>$@"</c>, <c>@$"</c>, <c>$"""</c>,
 /// <c>$$"""</c>, ...), an ordered list of <c>Contents</c> entries, and a
 /// <c>StringEndToken</c> (<c>"</c> or <c>"""</c>). Each content entry is either:

@@ -9,15 +9,15 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a field declaration. Handles both
 /// <see cref="FieldDeclarationSyntax"/> (regular and <c>const</c> fields) and
 /// <see cref="EventFieldDeclarationSyntax"/> (the <c>event EventHandler Foo;</c>
-/// shape, NOT the property-like accessor form). Spec § 4.6 — modifier order is
-/// preserved as authored in Plan 2; Plan 3 normalizes.
+/// shape, NOT the property-like accessor form). Spec § 4.6 — modifiers come in tree
+/// order (<see cref="Rewriters.ModifierOrderRewriter"/> has already sorted them).
 /// </summary>
 /// <remarks>
 /// A field declaration with no initializer (or with multiple declarators) is a leaf:
 /// the whole body renders on a single line via
 /// <see cref="SyntaxNodeExtensions.NormalizeWhitespace{TNode}"/> for canonical spacing.
 /// <para>
-/// Plan 4 / Task 24c: a single-declarator field WITH an initializer always wraps the
+/// A single-declarator field WITH an initializer always wraps the
 /// <c>=</c> onto its own indented continuation line — <c>private const int Pi</c> /
 /// <c>    = 3;</c>. The header (<c>[attrs] modifiers Type name</c>) renders via
 /// NormalizeWhitespace; the initializer value routes through
@@ -111,9 +111,9 @@ internal static class FieldVisitor
             return null;
         }
 
-        // Plan 4 / Task 24c: a field declaration with an initializer wraps the `=`
-        // onto its own indented continuation line — except a lambda initializer
-        // (Plan 4 Task 24f gap 5), which stays inline. The clause goes with the name, so
+        // A field declaration with an initializer wraps the `=`
+        // onto its own indented continuation line — except a lambda initializer,
+        // which stays inline. The clause goes with the name, so
         // a name below a long type takes it one level deeper (her ruling 2026-12-13).
         var doc
             = HeadDoc(

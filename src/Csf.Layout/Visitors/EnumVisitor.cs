@@ -11,7 +11,8 @@ namespace Csf.Layout.Visitors;
 /// inline; non-empty enums chop with each member on its own line.
 /// </summary>
 /// <remarks>
-/// Modifier order is preserved as authored (Plan 3 normalizes via Task 20). The
+/// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
+/// already sorted them). The
 /// optional <c>: int</c> base type appears immediately after the identifier with
 /// canonical spacing. Each member's optional <c>= value</c> initializer is
 /// preserved via <c>NormalizeWhitespace</c>; member-level attributes render on
@@ -89,7 +90,7 @@ internal static class EnumVisitor
     private static string HeaderText(
         EnumDeclarationSyntax @enum)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = @enum.Modifiers.Count == 0
                 ? ""

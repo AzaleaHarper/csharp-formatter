@@ -17,7 +17,7 @@ namespace Csf.Layout.Visitors;
 /// (<c>.Name</c>) or <see cref="ElementBindingExpressionSyntax"/> (<c>[i]</c>), with
 /// invocations / element accesses / <c>!</c> suppressions / further bindings layered
 /// on top — so <see cref="ChainChop"/>'s member-access spine walk never sees it and it
-/// shipped flat (spec § 4.4 promised the chop from day one; the Task 15 placeholder
+/// shipped flat (spec § 4.4 promised the chop from day one; the first visitor
 /// rendered <c>WhenNotNull</c> as one normalized string, #303 ruling 2, 2026-08-27).
 /// <para>
 /// The chop decision mirrors <see cref="ReceiverClassifier"/>: the first link chops iff

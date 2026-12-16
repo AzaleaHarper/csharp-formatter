@@ -13,8 +13,7 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// Reuses <see cref="AccessorListVisitor"/>: the accessor list is keyword-agnostic and
 /// works identically for property <c>get</c>/<c>set</c>/<c>init</c> and event
-/// <c>add</c>/<c>remove</c>. Non-empty accessor block bodies throw
-/// <see cref="NotImplementedException"/> until Task 11 (Phase C / <c>BlockVisitor</c>).
+/// <c>add</c>/<c>remove</c>, block bodies included (<see cref="BlockVisitor"/>).
 /// </remarks>
 internal static class EventVisitor
 {
@@ -62,7 +61,7 @@ internal static class EventVisitor
                 .Identifier
                 .IdentifierText();
 
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         return DeclarationHeadDoc
             .Build(
                 afterName: DocEmpty.Instance,

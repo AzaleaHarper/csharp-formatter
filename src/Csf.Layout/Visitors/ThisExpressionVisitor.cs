@@ -7,7 +7,6 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for the <c>this</c> expression. Spec § 4.2 — keyword is rendered
 /// verbatim.
 /// </summary>
-/// <remarks>Plan 2 / Task 15.</remarks>
 internal static class ThisExpressionVisitor
 {
     public static Doc Build(

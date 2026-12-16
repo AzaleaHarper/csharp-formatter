@@ -10,8 +10,8 @@ namespace Csf.Layout.Visitors;
 /// modifiers other than <c>extern</c>; the parameter list always renders inline.
 /// </summary>
 /// <remarks>
-/// Statement bodies and expression bodies throw <see cref="NotImplementedException"/>
-/// until Phase C / Task 11 lands <c>BlockVisitor</c>.
+/// The body renders through <see cref="MethodBodyDoc"/>: a block through
+/// <see cref="BlockVisitor"/>, an expression body as <c>=&gt; expr;</c>.
 /// </remarks>
 internal static class DestructorVisitor
 {

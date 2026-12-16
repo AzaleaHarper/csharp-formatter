@@ -47,7 +47,7 @@ internal static class ExpressionBodyDoc
         // A switch expression carries its own multi-line, comment-preserving layout
         // (every arm on its own line). A binary expression with 2+ operators keeps its
         // first operand on the `=>` line and wraps only the later operators below; a
-        // single-operator binary renders fully inline (Plan 4 Task 24h). An invocation /
+        // single-operator binary renders fully inline. An invocation /
         // member-access chain of 2+ links chops; a single link stays inline. An object
         // creation (`=> new X(args)`) chops its argument list and a conditional chops to
         // three lines. Anything that does not wrap under the unified rule keeps the flat

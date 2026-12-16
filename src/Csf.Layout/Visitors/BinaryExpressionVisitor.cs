@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// <c>&amp;</c>, <c>|</c>, <c>^</c>, <c>&lt;&lt;</c>, <c>&gt;&gt;</c>, <c>??</c>).
 /// </summary>
 /// <remarks>
-/// Plan 4 / Task 24b — expression wrapping. A binary expression with 2+ operands
+/// Expression wrapping: a binary expression with 2+ operands
 /// ALWAYS wraps: each operand renders on its own line at a flat one-level (+4) indent,
 /// the operator at the START of every continuation line. The first operand sits on
 /// its own line too, so a body-level caller (<c>return</c>, expression body, condition)
@@ -21,7 +21,7 @@ namespace Csf.Layout.Visitors;
 /// <para>
 /// <see cref="Build"/> is the wrapping form. <see cref="BuildInline"/> renders the
 /// expression flat on a single line — used when a binary appears inside an inline
-/// lambda body, where rule 1's wrapping is suppressed (Plan 4 Task 24b rule 3).
+/// lambda body, where the wrapping above is suppressed.
 /// </para>
 /// Sequences of the SAME operator (<c>a + b + c</c>) flatten to a single operand list
 /// so every operator aligns at the same column. Mixed operators are not flattened
@@ -88,7 +88,7 @@ internal static class BinaryExpressionVisitor
     }
 
     /// <summary>
-    /// Body-level form (Plan 4 Task 24f gap 1): the binary is the right-hand side of an
+    /// Body-level form: the binary is the right-hand side of an
     /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
     /// caller emits its keyword text (<c>"return "</c> / <c>"=&gt; "</c> / <c>"= "</c>)
     /// and then this Doc, so the keyword and first operand share a line — and only the
@@ -195,10 +195,10 @@ internal static class BinaryExpressionVisitor
 
     /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda
-    /// body where wrapping is suppressed (rule 3). A typed list pattern
+    /// body where wrapping is suppressed. A typed list pattern
     /// (<c>value is int[] [1, 2, ..]</c>) is the one exception — Roslyn parses it as an
     /// <c>is</c>-expression with an array-type right-hand side, and the list portion
-    /// chops one element per line (Plan 4 Task 24g gap 3).
+    /// chops one element per line.
     /// </summary>
     public static Doc BuildInline(
         BinaryExpressionSyntax binary)
@@ -351,7 +351,7 @@ internal static class BinaryExpressionVisitor
                     expression.GetLastToken()));
 
     /// <summary>
-    /// Wrap to 80 (spec § 4.2, plan family 3): a binary csf renders on one line stays
+    /// Wrap to 80 (spec § 4.2): a binary csf renders on one line stays
     /// there while the line fits, and otherwise wraps as a chain of two operators always
     /// does (<see cref="BuildBodyLevelInline"/>): the first operand where it is, each
     /// operator leading a continuation line one level in. A type test (<c>is</c>, <c>as</c>)

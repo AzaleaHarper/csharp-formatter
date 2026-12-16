@@ -98,7 +98,7 @@ internal static class ConditionDoc
             // A typed list pattern (`value is int[] [1, 2, ..]`) — Roslyn parses the
             // element list as an array-rank specifier. Route through ExpressionVisitor
             // so the list portion chops; the parens sit at +1 so the bracket block
-            // lands at +2 from the surrounding statement (Plan 4 Task 24g gap 3).
+            // lands at +2 from the surrounding statement.
             return new DocConcat(
                 [
                     new DocIndent(
@@ -367,7 +367,7 @@ internal static class ConditionDoc
         }
 
         // A one-operator comparison or sum (`x.Kind == Kind.Value`) stays on the operand's
-        // line while it fits and otherwise wraps at its operator (plan family 3).
+        // line while it fits and otherwise wraps at its operator.
         return operand is BinaryExpressionSyntax binary
             ? BinaryExpressionVisitor
                 .BuildInline(

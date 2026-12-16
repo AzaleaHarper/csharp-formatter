@@ -1,6 +1,5 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -16,12 +15,10 @@ namespace Csf.Layout.Visitors;
 /// its place, at the parameters' indent, as a method's <c>=&gt;</c> line is.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 17. The parameter portion (single bare-name parameter or a
-/// parenthesized list with optional types and modifiers) renders via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> — its layout is
-/// covered by the parameter list once Task 20 lands generic-aware types; for
-/// now NormalizeWhitespace gives the canonical inline form. The body recurses
-/// via <see cref="ExpressionVisitor"/> (expression body) or
+/// The parameter portion is a single bare name, or a parenthesized list (optional
+/// types and modifiers) that keeps its canonical inline text while its line fits and
+/// otherwise chops through <see cref="ParameterListVisitor"/> as a method's does. The
+/// body recurses via <see cref="ExpressionVisitor"/> (expression body) or
 /// <see cref="BlockVisitor"/> (block body).
 /// </remarks>
 internal static class LambdaVisitor
@@ -390,7 +387,7 @@ internal static class LambdaVisitor
     /// <summary>
     /// True when <paramref name="lambda"/> renders fully on a single line — its body does
     /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
-    /// a block. Plan 4 Task 24f gap 6: an argument list whose only argument is such a
+    /// a block. An argument list whose only argument is such a
     /// lambda stays inline rather than chopping.
     /// </summary>
     public static bool IsInlineLambda(
