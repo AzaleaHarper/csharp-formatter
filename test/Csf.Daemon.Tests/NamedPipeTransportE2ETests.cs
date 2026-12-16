@@ -161,6 +161,41 @@ public sealed class NamedPipeTransportE2ETests
     }
 
     /// <summary>
+    /// The liveness probe over the pipe: true while the server runs, false once it has
+    /// stopped and released the pipe name.
+    /// </summary>
+    [Fact]
+    public async Task Probe_Over_Pipe_Follows_The_Server()
+    {
+        await WaitForDaemonAsync();
+
+        Assert
+            .True(
+                await PipeFactory
+                    .IsListeningAsync(
+                        _pipeName,
+                        CancellationToken.None));
+
+        await SendOverPipeAsync(
+            new DaemonRequest(
+                Op: DaemonOp.Shutdown,
+                Workspace: null));
+
+        await _serverTask
+            .WaitAsync(
+                TimeSpan
+                    .FromSeconds(
+                        5));
+
+        Assert
+            .False(
+                await PipeFactory
+                    .IsListeningAsync(
+                        _pipeName,
+                        CancellationToken.None));
+    }
+
+    /// <summary>
     /// op:reload over the pipe is acknowledged ok (the stateless test server has no
     /// session to drop, but the request must round-trip and the server stay alive).
     /// </summary>
@@ -224,6 +259,41 @@ public sealed class NamedPipeTransportE2ETests
                         .Status} ({daemonResponse
                         .Error})");
         }
+    }
+
+    /// <summary>
+    /// The pid file is written by the server, so a daemon on a named pipe has one too: the
+    /// pid --status and --stop name for a daemon that accepts and never answers. It goes
+    /// when the server stops.
+    /// </summary>
+    [Fact]
+    public async Task Server_Over_Pipe_Writes_Its_Pid_File_Until_It_Stops()
+    {
+        await WaitForDaemonAsync();
+
+        Assert
+            .Equal(
+                Environment.ProcessId,
+                DaemonPidFile
+                    .Read(
+                        _pipeName));
+
+        await SendOverPipeAsync(
+            new DaemonRequest(
+                Op: DaemonOp.Shutdown,
+                Workspace: null));
+
+        await _serverTask
+            .WaitAsync(
+                TimeSpan
+                    .FromSeconds(
+                        5));
+
+        Assert
+            .Null(
+                DaemonPidFile
+                    .Read(
+                        _pipeName));
     }
 
     /// <summary>
