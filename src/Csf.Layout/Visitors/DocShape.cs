@@ -250,8 +250,7 @@ internal static class DocShape
 
                     Visit(
                         assumeFlat,
-                        new DocText(
-                            " "),
+                        DocText.Space,
                         indent);
 
                     Visit(

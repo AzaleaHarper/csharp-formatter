@@ -64,8 +64,7 @@ internal static class LoopStatementVisitor
                     "do"),
                 BuildBracedBody(
                     @do.Statement),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "while "),
                 ConditionDoc
@@ -230,20 +229,17 @@ internal static class LoopStatementVisitor
         // multi-incrementor clauses keep the flat rendering.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 ForInitializerDoc(
                     @for),
                 new DocText(
                     ";"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 ForConditionDoc(
                     @for),
                 new DocText(
                     ";"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 ForIncrementorDoc(
                     @for),
             ]);

@@ -62,8 +62,7 @@ internal static class AccessorListVisitor
         // an accessor, a comment after an accessor on its line, the lines above `}`.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 CommentVisitor
@@ -73,8 +72,7 @@ internal static class AccessorListVisitor
                     1,
                     BuildAccessorList(
                         accessorList)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -91,8 +89,7 @@ internal static class AccessorListVisitor
         {
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             // The comment and directive lines above the accessor (above its attributes,
             // when it has any: AttributeVisitor leaves the first list's to the caller).

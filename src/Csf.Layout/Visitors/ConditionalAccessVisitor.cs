@@ -72,8 +72,7 @@ internal static class ConditionalAccessVisitor
         {
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(
@@ -98,8 +97,7 @@ internal static class ConditionalAccessVisitor
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
+                                DocLine.Hard,
                                 new DocText(
                                     $"{tailAssignment
                                         .OperatorToken
@@ -221,8 +219,7 @@ internal static class ConditionalAccessVisitor
                         dot)
                     ? new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
                                     dot)

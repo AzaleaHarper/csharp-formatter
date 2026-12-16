@@ -72,8 +72,7 @@ internal static class UsingsVisitor
             // TrimEnd: NormalizeWhitespace appends trailing newline trivia we don't want.
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             previousGroupKey
                 = groupKey;

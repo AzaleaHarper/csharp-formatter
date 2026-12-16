@@ -105,8 +105,7 @@ internal static class IfStatementVisitor
         {
             return new DocConcat(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     new DocText(
                         "else "),
                     Build(
@@ -117,8 +116,7 @@ internal static class IfStatementVisitor
         // Plain `else { ... }` — Allman: `else` on its own line above the body.
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "else"),
                 BuildBody(

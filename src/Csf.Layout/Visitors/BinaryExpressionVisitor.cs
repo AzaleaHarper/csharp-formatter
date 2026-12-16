@@ -60,8 +60,7 @@ internal static class BinaryExpressionVisitor
             = new(
                 operands.Count * 4)
             {
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 operands[0]
                     .Doc,
                 operands[0]
@@ -168,8 +167,7 @@ internal static class BinaryExpressionVisitor
         Operand operand)
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 operand
                     .LeadingComment,
                 new DocText(
@@ -193,8 +191,7 @@ internal static class BinaryExpressionVisitor
         List<Doc> docList)
         => docList
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
 
     /// <summary>
     /// Flat form: the whole binary expression on one line. Used inside an inline lambda

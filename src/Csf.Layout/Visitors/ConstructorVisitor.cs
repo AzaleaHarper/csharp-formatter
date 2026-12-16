@@ -90,8 +90,7 @@ internal static class ConstructorVisitor
             1,
             new DocConcat(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     new DocText(
                         $": {keyword}"),
                     ArgumentListVisitor

@@ -148,8 +148,7 @@ internal static class PropertyVisitor
                 1,
                 new DocConcat(
                     [
-                        new DocLine(
-                            LineMode.Hard),
+                        DocLine.Hard,
                         new DocText(
                             "= "),
                         ExpressionVisitor
@@ -174,8 +173,7 @@ internal static class PropertyVisitor
             1,
             new DocConcat(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     FlatWhileItFits
                         .Build(
                             property.Initializer,

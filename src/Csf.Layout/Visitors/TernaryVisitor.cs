@@ -32,8 +32,7 @@ internal static class TernaryVisitor
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             // A comment on its own line above `?` or `:` stays above it.
                             CommentVisitor
                                 .BuildLeading(
@@ -53,8 +52,7 @@ internal static class TernaryVisitor
                                     ternary
                                         .WhenTrue
                                         .GetLastToken()),
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
                                     ternary.ColonToken),
