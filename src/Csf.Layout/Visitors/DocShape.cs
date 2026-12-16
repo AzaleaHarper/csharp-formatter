@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// or a <c>DocRenderer</c> reference.
 /// </summary>
 /// <remarks>
-/// Plan 4 / Task 24c. The <c>=</c>-newline rule for assignment statements wraps only
+/// The <c>=</c>-newline rule for assignment statements wraps only
 /// when the right-hand side is multi-line; <see cref="IsMultiLine"/> answers that by
 /// scanning the RHS Doc for a hard line break (or a blank line). A chain, a wrapped
 /// binary, a chopped argument list, a ternary, a switch expression, and a braced

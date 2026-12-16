@@ -7,8 +7,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for an <see cref="InitializerExpressionSyntax"/> — the brace-
 /// delimited list that follows <c>new Type</c> in object/collection initializers
 /// or appears as <c>{ … }</c> inside an array/collection literal. Spec § 4.3
-/// (chop_always when ≥ 1 element; empty <c>{ }</c> stays inline). Plan 2 /
-/// Task 17.
+/// (chop_always when ≥ 1 element; empty <c>{ }</c> stays inline).
 /// </summary>
 /// <remarks>
 /// The visitor emits a leading hard line so callers can place the brace block
@@ -30,12 +29,10 @@ namespace Csf.Layout.Visitors;
 /// Spec § 4.6 line 147 calls for a trailing comma on every multi-element list
 /// (the "Add trailing comma" rewrite, spec § 4.6 line 231). That is a SYNTAX
 /// REWRITE — adding a comma changes the parsed tree and would fail the spec
-/// § 8 round-trip equivalence check. The plan defers that rewrite to Plan 3
-/// (the Trivia &amp; Reorder rewriters / "Mega-pass 2"); Plan 2 preserves the
-/// author's trailing-comma choice. Once the rewriter lands, every multi-element
-/// initializer reaches this visitor with a trailing comma already present, so
-/// the layout we emit (no additional trailing comma here) becomes correct
-/// without any change to this file.
+/// § 8 round-trip equivalence check — so <see cref="Rewriters.TrailingCommaRewriter"/>
+/// makes it before layout: every multi-element initializer reaches this visitor with
+/// the trailing comma already in the tree, and this visitor emits only the commas
+/// the tree holds.
 /// </para>
 ///
 /// The four <see cref="InitializerExpressionSyntax"/> kinds (object, collection,
@@ -85,8 +82,8 @@ internal static class InitializerVisitor
         // Shape: `\n{\n    elem1,\n    elem2\n}`. The brace block aligns with the
         // enclosing statement (Allman: `{` and `}` at the statement's own indent
         // level); elements sit at +1 inside the braces. The trailing comma after
-        // the last element is a Plan 3 rewrite (see remarks); Plan 2 preserves the
-        // author's choice by emitting `,` between elements but not after the last one.
+        // the last element comes from TrailingCommaRewriter (see remarks); this visitor
+        // emits `,` between elements and after the last one only when the tree has it.
         var hasTrailingComma
             = initializer
                 .Expressions

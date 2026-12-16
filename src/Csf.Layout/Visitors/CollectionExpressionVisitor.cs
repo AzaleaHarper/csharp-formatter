@@ -6,8 +6,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a C# 12 collection expression: <c>[1, 2, 3]</c>. Spec § 4.3
 /// (chop_always when ≥ 1 element; empty <c>[]</c> stays inline) — same rule as
-/// argument lists and initializer braces, just with square brackets. Plan 2 /
-/// Task 17.
+/// argument lists and initializer braces, just with square brackets.
 /// </summary>
 /// <remarks>
 /// Each element is a <see cref="CollectionElementSyntax"/> — a plain
@@ -186,8 +185,8 @@ internal static class CollectionExpressionVisitor
                         elements[index]));
 
             // Trailing comma preserved when the author wrote one (spec § 4.6:
-            // "trailing comma required on every multi-element list"). Plan 3's
-            // rewriter will make this unconditional; until then we preserve.
+            // "trailing comma required on every multi-element list");
+            // TrailingCommaRewriter does not add one to a collection expression.
             if (!isLast
                 || hasTrailingComma)
             {

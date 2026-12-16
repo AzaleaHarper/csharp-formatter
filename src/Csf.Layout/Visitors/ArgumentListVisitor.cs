@@ -14,7 +14,7 @@ namespace Csf.Layout.Visitors;
 /// so attribute usages with arguments now chop instead of staying inline.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 17. The two argument-list kinds share a single chopper that
+/// The two argument-list kinds share a single chopper that
 /// takes a pre-rendered list of argument <see cref="Doc"/>s and emits them
 /// chopped at +1 indent, comma-separated, with the closing <c>)</c> at the end
 /// of the last argument's line (not on its own line). C# disallows trailing
@@ -48,7 +48,7 @@ internal static class ArgumentListVisitor
     /// Renders an argument list, prefixing each chopped argument's line with
     /// <paramref name="linePrefix"/> literal text. A chain segment passes the
     /// chain-dot outdent text so a wrapped argument sits a full +1 indent (4 spaces)
-    /// past the <c>.Method(</c> it belongs to — Plan 4 Task 24i. An empty prefix
+    /// past the <c>.Method(</c> it belongs to. An empty prefix
     /// keeps the standard +1-indent chop used everywhere else.
     /// </summary>
     public static Doc Build(
@@ -91,7 +91,7 @@ internal static class ArgumentListVisitor
 
     /// <summary>
     /// True when the list holds exactly one argument and that argument is a simple
-    /// (non-chain-bodied) lambda. Plan 4 Task 24f gap 6: such a list renders inline —
+    /// (non-chain-bodied) lambda. Such a list renders inline —
     /// <c>.Where(item =&gt; item &gt; 0)</c> on one line — rather than chopping.
     /// </summary>
     private static bool IsSingleInlineLambdaArgument(

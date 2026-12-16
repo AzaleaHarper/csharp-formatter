@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared layout for the <c>= value</c> clause of an assignment or an initialized
-/// declaration. Spec § 4.9 — single space around <c>=</c>. Plan 4 / Task 24c adds the
+/// declaration. Spec § 4.9 — single space around <c>=</c>. There is also the
 /// wrapping form: the operator moves onto its own continuation line, indented one level
 /// past the assignment target.
 /// </summary>
@@ -20,7 +20,7 @@ namespace Csf.Layout.Visitors;
 /// <c>;</c>) sit one indent level deeper.
 /// <para>
 /// <see cref="BuildInline"/> is the flat <c>target = value</c> form; <see cref="BuildWrapped"/>
-/// is the broken form. <see cref="BuildClause"/> picks between them: Plan 4 Task 24h — a
+/// is the broken form. <see cref="BuildClause"/> picks between them: a
 /// declaration or an assignment statement wraps the <c>=</c> iff its right-hand side wraps
 /// under the unified rule (<see cref="ExpressionWrapping.Wraps"/>); there is no
 /// "declarations always wrap" special case. A <c>Member = value</c> entry inside <c>{ }</c>
@@ -32,7 +32,7 @@ internal static class EqualsClauseDoc
 {
     /// <summary>
     /// Builds the <c>= value</c> clause for an initialized declaration or an assignment,
-    /// choosing the shape from the right-hand side. Plan 4 Task 24h: the <c>=</c> moves
+    /// choosing the shape from the right-hand side. The <c>=</c> moves
     /// onto its own continuation line iff the right-hand side wraps under the unified rule
     /// (<see cref="ExpressionWrapping.Wraps"/>) — a 2+-link chain, a 2+-operator binary,
     /// a conditional, a switch expression. A simple right-hand side (a literal, an

@@ -11,7 +11,7 @@ namespace Csf.Layout.Visitors;
 /// else stays inline.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 18. The legacy non-pattern <c>is</c> form (<c>request is Foo</c>)
+/// The legacy non-pattern <c>is</c> form (<c>request is Foo</c>)
 /// and the <c>as</c> operator are <see cref="BinaryExpressionSyntax"/> nodes
 /// handled by <see cref="BinaryExpressionVisitor"/>; this visitor is strictly for
 /// the C# 8+ pattern-bearing form. Pattern layout is delegated to

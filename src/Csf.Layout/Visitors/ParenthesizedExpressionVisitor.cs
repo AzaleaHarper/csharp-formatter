@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a parenthesized expression: <c>(inner)</c>. Spec § 4.9 — no
 /// space inside the parens.
 /// </summary>
-/// <remarks>Plan 2 / Task 15. Recurses into the inner expression via
+/// <remarks>Recurses into the inner expression via
 /// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class ParenthesizedExpressionVisitor
 {

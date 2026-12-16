@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// § 4.9 — no space inside the parentheses; the keyword sits directly against the
 /// opening paren.
 /// </summary>
-/// <remarks>Plan 2 / Task 19. Recurses into the inner expression via
+/// <remarks>Recurses into the inner expression via
 /// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class CheckedExpressionVisitor
 {

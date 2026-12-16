@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -17,11 +16,11 @@ namespace Csf.Layout.Visitors;
 /// </list>
 /// </summary>
 /// <remarks>
-/// Plan 2 leaf rendering: keyword tokens come from <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>
-/// of the surrounding statement and the trailing semicolon, with the embedded expression
-/// (if any) rendered by <see cref="ExpressionVisitor"/> so kind-specific layout fires
-/// — chiefly the ternary chop (spec § 4.3) on <c>return cond ? a : b;</c>. The other
-/// four jump kinds keep the simple full-text path until they need it. Surrounding
+/// A <c>return</c> or <c>throw</c> with an expression renders its keyword inline and the
+/// expression through <see cref="ExpressionVisitor"/>, so kind-specific layout fires —
+/// chiefly the ternary chop (spec § 4.3) on <c>return cond ? a : b;</c>; a
+/// <c>yield return</c> stays flat while its line fits. The other jump kinds render as
+/// flat normalized text. Surrounding
 /// blank lines are NOT added by this visitor — that is <see cref="BlockVisitor"/>'s
 /// responsibility (it sees the boundary between adjacent statements).
 /// </remarks>
@@ -106,7 +105,7 @@ internal static class JumpStatementVisitor
     private static DocConcat BuildReturnWithExpression(
         ReturnStatementSyntax @return)
     {
-        // Plan 4 Task 24f gap 1: a `return` of a binary expression keeps the first
+        // A `return` of a binary expression keeps the first
         // operand on the `return` line; only the 2nd-and-later operators wrap below.
         // Every other expression keeps the inline `return <expr>;` form.
         var expressionSyntax
@@ -131,7 +130,7 @@ internal static class JumpStatementVisitor
     private static DocConcat BuildThrowWithExpression(
         ThrowStatementSyntax @throw)
     {
-        // Plan 4 Task 24g gap 1: the thrown expression routes through the dispatcher
+        // The thrown expression routes through the dispatcher
         // so an object creation (`throw new X(args)`) chops its argument list and a
         // binary expression keeps its first operand on the `throw` line.
         var expressionSyntax

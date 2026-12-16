@@ -23,7 +23,7 @@ namespace Csf.Layout.Visitors;
 /// <see cref="IfStatementVisitor"/>'s bare-body case.
 /// <para>
 /// A <c>for</c> header chops into its three clauses — initializer, condition,
-/// incrementor — each on its own line at +1 indent (Plan 4 Task 24e rule 2). A
+/// incrementor — each on its own line at +1 indent. A
 /// <c>foreach</c> header renders inline via
 /// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>. <c>while</c> and
 /// <c>do…while</c> route their condition through <see cref="ConditionDoc"/> and chop
@@ -202,7 +202,7 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildFor(
         ForStatementSyntax @for)
-        // Plan 4 Task 24e rule 2: a `for` header's three clauses each render on
+        // A `for` header's three clauses each render on
         // their own line — `for (` then the initializer, condition, and
         // incrementor clauses at +1, the close paren glued to the incrementor.
         => new DocConcat(

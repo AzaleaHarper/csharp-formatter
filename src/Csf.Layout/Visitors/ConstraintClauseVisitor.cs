@@ -5,11 +5,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for `where T : ...` constraint clauses on generic methods and types.
-/// Plan 2: each clause on its own line, indented +1 from the declaration header.
+/// Builds Doc IR for `where T : ...` constraint clauses on generic methods and types:
+/// each clause on its own line, indented +1 from the declaration header.
 /// Renders each clause via NormalizeWhitespace, but for a generic list in a type
-/// constraint, which fits or chops (spec § 4.3, 2026-12-12); full rewrite handling
-/// (canonical clause ordering) is Task 20 / Plan 3.
+/// constraint, which fits or chops (spec § 4.3, 2026-12-12). Clauses keep the order
+/// and content the author wrote; no rewriter canonicalizes them.
 /// </summary>
 internal static class ConstraintClauseVisitor
 {
@@ -27,8 +27,7 @@ internal static class ConstraintClauseVisitor
 
         foreach (var clause in clauses)
         {
-            // TODO(Task 20): Plan 2 preserves constraint clauses as written via
-            // NormalizeWhitespace; Plan 3 may alphabetize or otherwise rewrite.
+            // Constraint clauses are preserved as written via NormalizeWhitespace.
             docList
                 .Add(
                     DocLine.Hard);

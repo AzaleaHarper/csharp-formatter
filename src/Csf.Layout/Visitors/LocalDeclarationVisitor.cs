@@ -11,13 +11,13 @@ namespace Csf.Layout.Visitors;
 /// the visitor preserves the author's <c>var</c>/explicit-type choice as written.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 17 migrates the single-initializer path to render the right-hand
+/// The single-initializer path renders the right-hand
 /// side via <see cref="ExpressionVisitor.Build"/>, so invocation arg-list chop,
 /// initializer brace blocks, ternary chops etc. fire end-to-end through the local
 /// declaration. Multi-declarator declarations (<c>int a, b;</c>, <c>int a = 1, b = 2;</c>)
-/// and the rare <c>int[] x[5]</c> argument-list form continue to use
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> for now — kind-specific
-/// layout for those is a future refinement and they are uncommon in real code.
+/// are split one per statement by <see cref="Rewriters.SplitVariableDeclarationRewriter"/>
+/// before layout; the rare <c>int[] x[5]</c> argument-list form renders via
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> with no kind-specific layout.
 /// </remarks>
 internal static class LocalDeclarationVisitor
 {
@@ -89,9 +89,9 @@ internal static class LocalDeclarationVisitor
             return null;
         }
 
-        // Plan 4 / Task 24c: a local declaration with an initializer wraps the `=`
+        // A local declaration with an initializer wraps the `=`
         // onto its own indented continuation line — EXCEPT a lambda initializer
-        // (Plan 4 Task 24f gap 5), which keeps `name = params =>` on one line and
+        // which keeps `name = params =>` on one line and
         // lets the lambda's own layout wrap any chain body below. The clause goes with
         // the name, so a name below a long type takes it one level deeper (her ruling
         // 2026-12-13).

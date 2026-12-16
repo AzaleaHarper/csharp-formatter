@@ -10,7 +10,7 @@ namespace Csf.Layout.Visitors;
 /// tuple-deconstructing foreach: <c>foreach ((var a, var b) in pairs)</c>. The
 /// loop variable is an arbitrary <see cref="ExpressionSyntax"/> (a tuple or
 /// declaration expression) rather than the typed identifier of the ordinary
-/// <see cref="ForEachStatementSyntax"/>. Plan 4 / Task 7.
+/// <see cref="ForEachStatementSyntax"/>.
 /// </summary>
 internal static class ForEachVariableStatementVisitor
 {

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// The single unified wrapping predicate (Plan 4 / Task 24h). An expression wraps onto
+/// The single unified wrapping predicate. An expression wraps onto
 /// multiple lines iff at least one of its chain links chops; anything that renders fully
 /// inline does not wrap. Every visitor that owns a layout decision — the <c>=</c>
 /// clause, the <c>=&gt;</c> expression body, a <c>return</c>, a switch-expression arm —

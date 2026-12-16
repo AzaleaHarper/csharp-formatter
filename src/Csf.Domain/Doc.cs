@@ -154,8 +154,8 @@ public sealed record DocEmpty
 /// produces one visually blank line. Spec § 4.8.
 /// </summary>
 /// <remarks>
-/// Introduced by Plan 2 / Task 23 to replace the <c>DocOutdent(1024, DocLine(Hard))</c>
-/// workaround that earlier tasks used (see <c>LayoutConstants.BlankLine</c>). Having a
+/// Replaces the <c>DocOutdent(1024, DocLine(Hard))</c> workaround the visitors once
+/// used (see <c>LayoutConstants.BlankLine</c>). Having a
 /// dedicated primitive lets <c>BlankLineNormalizer</c> identify and collapse adjacent
 /// blank lines at the IR level rather than scrubbing rendered text.
 /// </remarks>

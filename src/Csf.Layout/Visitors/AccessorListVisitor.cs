@@ -14,7 +14,7 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// Accessor-level attributes render on their own line ABOVE the accessor keyword
-/// (Plan 4 Task 24e rule 5) — their presence forces the multi-line accessor-list
+/// — their presence forces the multi-line accessor-list
 /// shape. Block-bodied accessors (with or without statements) delegate to
 /// <see cref="BlockVisitor"/> for the body shape — including the spec § 4.8 blank-line-
 /// around-control-transfer rule when the body contains return/throw/etc. The visitor
@@ -99,7 +99,7 @@ internal static class AccessorListVisitor
                         .BuildLeading(
                             accessor));
 
-            // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the
+            // An accessor-level attribute renders on the
             // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
             // followed by a hard line, so the keyword lands on the next line.
             docList
@@ -160,7 +160,7 @@ internal static class AccessorListVisitor
     private static string AccessorPrefix(
         AccessorDeclarationSyntax accessor)
     {
-        // Modifiers (e.g. `private`) preserved in author order; Plan 3 / Task 20 normalizes.
+        // Modifiers (e.g. `private`) in tree order; ModifierOrderRewriter already sorted them.
         var modifiers
             = accessor.Modifiers.Count == 0
                 ? ""

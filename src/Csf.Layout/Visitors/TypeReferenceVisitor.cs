@@ -13,10 +13,10 @@ namespace Csf.Layout.Visitors;
 /// <see cref="Render"/> is the default used by every header-text consumer today.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 20. Most type forms are single-token in practice
+/// Most type forms are single-token in practice
 /// (<c>int</c>, <c>List&lt;int&gt;</c>, <c>int?</c>, <c>int[]</c>, <c>int*</c>,
 /// <c>(int X, string Y)</c>) and stay inline. <see cref="Build"/> chops an overflowing
-/// generic argument list (wrap to 80, plan family 2) wherever a caller places a Doc;
+/// generic argument list (wrap to 80) wherever a caller places a Doc;
 /// callsites that only need text use <see cref="Render"/>.
 /// </remarks>
 internal static class TypeReferenceVisitor

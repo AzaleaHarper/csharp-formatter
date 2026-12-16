@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -9,9 +8,9 @@ namespace Csf.Layout.Visitors;
 /// the parentheses, no space between the closing paren and the expression.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 16. The type renders via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>
-/// since generic-type layout (<c>(List&lt;int&gt;)x</c>) is owned by Task 20. The cast
-/// expression recurses via <see cref="ExpressionVisitor"/>.
+/// The type renders via <see cref="TypeReferenceVisitor"/> (<c>(List&lt;int&gt;)x</c>
+/// keeps its canonical generic text). The cast expression recurses via
+/// <see cref="ExpressionVisitor"/>.
 /// </remarks>
 internal static class CastVisitor
 {

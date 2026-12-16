@@ -17,11 +17,11 @@ namespace Csf.Layout.Visitors;
 /// </list>
 /// </summary>
 /// <remarks>
-/// Block-bodied accessors with statements throw <see cref="NotImplementedException"/>
-/// — same staging as <see cref="MethodVisitor"/>; full support arrives with
-/// <c>BlockVisitor</c> in Plan 2 / Task 11. Property initializers (<c>= 0;</c>) are
-/// preserved via <c>NormalizeWhitespace</c> as a placeholder; expression handling
-/// is later.
+/// Block-bodied accessors render through <see cref="AccessorListVisitor"/> and
+/// <see cref="BlockVisitor"/>. A property initializer (<c>= 0;</c>) follows the
+/// accessor list with its <c>=</c> on a continuation line: a value that wraps
+/// (<see cref="ExpressionWrapping.Wraps"/>) renders through
+/// <see cref="ExpressionVisitor"/>, any other stays flat text while its line fits.
 /// </remarks>
 internal static class PropertyVisitor
 {
@@ -228,7 +228,7 @@ internal static class PropertyVisitor
                 .Identifier
                 .IdentifierText();
 
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         return DeclarationHeadDoc
             .Build(
                 afterName: afterName,

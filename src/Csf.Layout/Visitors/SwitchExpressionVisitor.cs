@@ -11,7 +11,7 @@ namespace Csf.Layout.Visitors;
 /// trailing comma after every arm including the last.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 18. The switch-EXPRESSION is distinct from the
+/// The switch-EXPRESSION is distinct from the
 /// switch-STATEMENT (<see cref="SwitchStatementSyntax"/>); the two share the
 /// keyword but have different layout rules and live in different visitors.
 /// <para>
@@ -99,9 +99,8 @@ internal static class SwitchExpressionVisitor
         // last — but adding one when the author omitted it is a SYNTAX REWRITE
         // (the parsed tree gains a separator) and would fail the round-trip
         // safety check. Same precedent as InitializerVisitor (and § 4.6 line 231):
-        // Plan 2 preserves the author's trailing-comma choice; Plan 3's "Add
-        // trailing comma" rewriter normalizes the input shape so this code
-        // becomes correct without modification once that lands.
+        // TrailingCommaRewriter adds the comma to the tree before layout, and this
+        // code emits only the comma the tree holds.
         var hasTrailingComma
             = arms
                 .HasTrailingComma();
@@ -151,7 +150,7 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArm(
         SwitchExpressionArmSyntax arm)
     {
-        // Plan 4 Task 24h: `=>` wraps iff the arm's result expression wraps under the
+        // `=>` wraps iff the arm's result expression wraps under the
         // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
         // result keeps `=>` at line end with the result on the next line at +1 indent.
         // The trailing comma after every arm is added by BuildArmList, not here.

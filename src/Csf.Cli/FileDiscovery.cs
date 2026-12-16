@@ -6,7 +6,7 @@ namespace Csf.Cli;
 
 /// <summary>
 /// Resolves command-line paths into the set of formattable files: a file, a directory (walked),
-/// or a glob. Plan 1: only `.cs`. Future plans add `.csx`, `.cshtml`, `.razor`.
+/// or a glob. Only `.cs` files are formattable.
 /// </summary>
 /// <remarks>
 /// Each file is in the set once. A directory walk follows no symbolic link, to a directory
