@@ -286,31 +286,22 @@ public sealed class StripRedundantParensRewriter
             .OpenParenToken
             .TrailingTrivia
             .Any(
-                IsComment)
+                CommentTrivia.IsPlain)
             || parenthesizedExpression
                 .Expression
                 .GetLeadingTrivia()
                 .Any(
-                    IsComment)
+                    CommentTrivia.IsPlain)
             || parenthesizedExpression
                 .Expression
                 .GetTrailingTrivia()
                 .Any(
-                    IsComment)
+                    CommentTrivia.IsPlain)
             || parenthesizedExpression
                 .CloseParenToken
                 .LeadingTrivia
                 .Any(
-                    IsComment);
-
-    private static bool IsComment(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
+                    CommentTrivia.IsPlain);
 
     /// <summary>
     /// True when the parens are the operand a postfix operator applies to: the receiver of

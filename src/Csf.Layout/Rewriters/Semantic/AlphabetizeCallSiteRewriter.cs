@@ -422,8 +422,9 @@ public sealed class AlphabetizeCallSiteRewriter
                     token.TrailingTrivia)
                 .Any(
                     trivia =>
-                        IsComment(
-                            trivia)
+                        CommentTrivia
+                            .IsPlain(
+                                trivia)
                         && !items
                             .Any(
                                 item =>
@@ -472,7 +473,12 @@ public sealed class AlphabetizeCallSiteRewriter
                     == lastLine;
             token = token.GetNextToken())
         {
-            if (token.LeadingTrivia.Concat(token.TrailingTrivia).Any(IsComment))
+            if (token
+                .LeadingTrivia
+                .Concat(
+                    token.TrailingTrivia)
+                .Any(
+                    CommentTrivia.IsPlain))
             {
                 return true;
             }
@@ -480,15 +486,6 @@ public sealed class AlphabetizeCallSiteRewriter
 
         return false;
     }
-
-    private static bool IsComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
 
     // A field, or an auto-property declared in source: assigning it runs no code. A virtual,
     // abstract or overriding property does not count, even when it is an auto-property: an

@@ -1,5 +1,4 @@
-﻿using Csf.Layout.Visitors;
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Csf.Layout.Rewriters;
@@ -29,7 +28,7 @@ internal static class SplitTrivia
         foreach (var comment in separator
                 .LeadingTrivia
                 .Where(
-                    IsPlainComment))
+                    CommentTrivia.IsPlain))
         {
             trivia
                 .Add(
@@ -45,7 +44,7 @@ internal static class SplitTrivia
             foreach (var comment in separator
                     .TrailingTrivia
                     .Where(
-                        IsPlainComment))
+                        CommentTrivia.IsPlain))
             {
                 trivia
                     .Add(
@@ -85,7 +84,7 @@ internal static class SplitTrivia
             foreach (var comment in separator
                     .TrailingTrivia
                     .Where(
-                        IsPlainComment))
+                        CommentTrivia.IsPlain))
             {
                 trivia
                     .Add(
@@ -118,19 +117,6 @@ internal static class SplitTrivia
             .Any(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
-    /// A line or block comment: the kinds that can sit next to a comma. A doc comment
-    /// only ever starts a line, so it travels with an item's leading trivia.
-    /// </summary>
-    private static bool IsPlainComment(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.SingleLineCommentTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
-
-    /// <summary>
     /// <paramref name="node"/> with every comment removed from its trivia: a part shared by
     /// all the pieces (a declaration's type and modifiers, an attribute target) keeps its
     /// comments on the first piece only.
@@ -152,15 +138,15 @@ internal static class SplitTrivia
                     .LeadingTrivia
                     .Where(
                         static trivia =>
-                            !CommentVisitor
-                                .IsComment(
+                            !CommentTrivia
+                                .IsAny(
                                     trivia)))
             .WithTrailingTrivia(
                 token
                     .TrailingTrivia
                     .Where(
                         static trivia =>
-                            !CommentVisitor
-                                .IsComment(
+                            !CommentTrivia
+                                .IsAny(
                                     trivia)));
 }
