@@ -460,9 +460,11 @@ public sealed class StripRedundantParensRewriter
                 .GetFirstToken()
                 .GetPreviousToken();
 
-        if (IsEmpty(previousToken.TrailingTrivia)
-            && IsEmpty(leadingTrivia)
-            && RunTogether(previousToken, expressionSyntax.GetFirstToken()))
+        if (NeedsSeparatingSpace(
+            after: leadingTrivia,
+            before: previousToken.TrailingTrivia,
+            left: previousToken,
+            right: expressionSyntax.GetFirstToken()))
         {
             leadingTrivia
                 = SyntaxFactory
@@ -479,9 +481,11 @@ public sealed class StripRedundantParensRewriter
                 .GetLastToken()
                 .GetNextToken();
 
-        if (IsEmpty(trailingTrivia)
-            && IsEmpty(nextToken.LeadingTrivia)
-            && RunTogether(expressionSyntax.GetLastToken(), nextToken))
+        if (NeedsSeparatingSpace(
+            after: nextToken.LeadingTrivia,
+            before: trailingTrivia,
+            left: expressionSyntax.GetLastToken(),
+            right: nextToken))
         {
             trailingTrivia
                 = SyntaxFactory
@@ -495,6 +499,22 @@ public sealed class StripRedundantParensRewriter
             .WithTrailingTrivia(
                 trailingTrivia);
     }
+
+    // Whether dropping the parenthesis would run `left` into `right`: nothing between them
+    // (`before` is left's trailing trivia, `after` is right's leading trivia) and a word
+    // character on each side.
+    private static bool NeedsSeparatingSpace(
+        SyntaxTriviaList after,
+        SyntaxTriviaList before,
+        SyntaxToken left,
+        SyntaxToken right)
+        => IsEmpty(
+            before)
+            && IsEmpty(
+                after)
+            && RunTogether(
+                left,
+                right);
 
     private static bool IsEmpty(
         SyntaxTriviaList syntaxTriviaList)

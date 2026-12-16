@@ -154,15 +154,10 @@ internal static class NormalizedText
                     descendIntoTrivia: true)
                 .Any(
                     static trivia =>
-                        !trivia
-                            .IsKind(
-                                SyntaxKind.SingleLineCommentTrivia)
-                        && !trivia
-                            .IsKind(
-                                SyntaxKind.EndOfLineTrivia)
-                        && !trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia)
+                        trivia
+                            .Kind() is not (SyntaxKind.SingleLineCommentTrivia
+                                or SyntaxKind.EndOfLineTrivia
+                                or SyntaxKind.WhitespaceTrivia)
                         && trivia
                             .ToFullString()
                             .Contains(

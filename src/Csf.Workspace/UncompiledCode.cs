@@ -546,22 +546,26 @@ internal sealed class UncompiledReferences
     private static bool IsQualifier(
         int index,
         SyntaxToken[] tokens)
-        => index + 1 < tokens.Length
-            && tokens[index + 1]
-                .Kind() is SyntaxKind.DotToken
-                    or SyntaxKind.ColonColonToken;
+        => NextIs(
+            index,
+            SyntaxKind.DotToken,
+            tokens)
+            || NextIs(
+                index,
+                SyntaxKind.ColonColonToken,
+                tokens);
 
     // `()`: an argument list that passes nothing.
     private static bool OpensAnEmptyCall(
         int index,
         SyntaxToken[] tokens)
-        => index + 1 < tokens.Length
-            && tokens[index]
-                .IsKind(
-                    SyntaxKind.OpenParenToken)
-            && tokens[index + 1]
-                .IsKind(
-                    SyntaxKind.CloseParenToken);
+        => tokens[index]
+            .IsKind(
+                SyntaxKind.OpenParenToken)
+            && NextIs(
+                index,
+                SyntaxKind.CloseParenToken,
+                tokens);
 
     // The type a `typeof` at index names, or null for a keyword type (`typeof(int)`) or text
     // that ends first.
@@ -672,10 +676,10 @@ internal sealed class UncompiledReferences
                 }
                 case SyntaxKind.GreaterThanToken when --angles == 0:
                 {
-                    return next + 1 < tokens.Length
-                        && tokens[next + 1]
-                            .IsKind(
-                                SyntaxKind.OpenParenToken)
+                    return NextIs(
+                        next,
+                        SyntaxKind.OpenParenToken,
+                        tokens)
                         && parentheses == 0
                         ? names
                         : null;
@@ -719,4 +723,14 @@ internal sealed class UncompiledReferences
 
         return null;
     }
+
+    // Whether the token after `index` exists and is of `kind`.
+    private static bool NextIs(
+        int index,
+        SyntaxKind kind,
+        SyntaxToken[] tokens)
+        => index + 1 < tokens.Length
+            && tokens[index + 1]
+                .IsKind(
+                    kind);
 }
