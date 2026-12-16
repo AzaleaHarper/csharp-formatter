@@ -162,16 +162,23 @@ public static class SolutionLocator
         }
     }
 
+    // A solution that lists no project (new, or emptied) does not stand for the projects
+    // below it: with it the scope was empty and every file formatted without type
+    // information, in silence; the reachable project graph answers instead.
     private static SolutionScope? NearestSolutionScope(
         FolderLookups folders,
         IReadOnlyList<string> formattedFiles)
         => NearestSolution(
             folders,
             formattedFiles) is { } solutionPath
+            && SolutionFile
+                .ProjectPaths(
+                    solutionPath) is
+            {
+                Count: > 0
+            } projectPaths
             ? new SolutionScope(
-                SolutionFile
-                    .ProjectPaths(
-                        solutionPath),
+                projectPaths,
                 solutionPath)
             : null;
 

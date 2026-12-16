@@ -520,10 +520,14 @@ public static class ProjectLoader
 
         if (restoreResult.Succeeded)
         {
-            // The target's restore does not reach a consumer the locator found elsewhere in
-            // the repository; such a project gets its own restore if it still needs one.
+            // The target's restore reaches its own graph only: the projects a solution lists,
+            // or the first project and its references. A second root with no solution above
+            // (audit NST, 2026-12-13: a nested repository's project sorted first and the outer
+            // project was never restored, so it formatted without type information and the
+            // reorder was limited), or a consumer the repository scan found elsewhere, gets its
+            // own restore if it still needs one.
             RestoreStaleProjectsIndividually(
-                solutionScope.AddedByRepositoryScan);
+                solutionScope.ProjectPaths);
 
             return;
         }
@@ -564,22 +568,20 @@ public static class ProjectLoader
         return false;
     }
 
-    // Restores each still-stale project individually, in parallel — the fallback
-    // for a failed solution-level restore. Per-project `dotnet restore <csproj>`
-    // works on any SDK (no solution-format parsing involved) and restores
-    // transitive ProjectReferences; NuGet handles concurrent restores safely.
-    // Still BEST-EFFORT: an individual failure surfaces as that project
-    // classifying Failed, exactly as above. The IsAssetsStale answers come from
-    // RestoreInvoker's process-wide stat cache, populated BEFORE the failed
-    // solution restore — so "stale" means stale at run start, precisely the set
-    // the solution restore was supposed to cover.
+    // Restores each still-stale project individually, in parallel: what the target's
+    // restore did not reach, and every project when a solution-level restore failed.
+    // Per-project `dotnet restore <csproj>` works on any SDK (no solution-format parsing
+    // involved) and restores transitive ProjectReferences; NuGet handles concurrent
+    // restores safely. Still BEST-EFFORT: an individual failure surfaces as that project
+    // classifying Failed, exactly as above. Each assets file's time is read afresh: the
+    // run's cache saw it before the target's restore, which may just have written it.
     private static void RestoreStaleProjectsIndividually(
         IReadOnlyList<string> projectPaths)
     {
         var staleProjectPaths
             = projectPaths
                 .Where(
-                    RestoreInvoker.IsAssetsStale)
+                    RestoreInvoker.IsAssetsStaleNow)
                 .ToList();
 
         ConcurrentDictionary<string, RestoreResult> failedRestores
