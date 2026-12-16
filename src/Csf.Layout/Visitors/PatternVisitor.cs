@@ -422,12 +422,22 @@ internal static class PatternVisitor
         // spec's "trailing comma after every sub-pattern" rule is a Plan 3
         // rewriter responsibility — adding a separator here would change the
         // parsed tree and fail the round-trip check.
+        // The subpatterns with their comments, as an argument list carries its arguments':
+        // a comment above a subpattern, an inline `/* label */` before it (also one that
+        // trails the previous comma), and a `// note` after a comma or after the last
+        // subpattern. Left out, the round-trip check refused the file (audit L5,
+        // 2026-12-13).
         var subpatternDocs
-            = propertyClause
-                .Subpatterns
-                .Select(
-                    BuildSubpattern)
-                .ToList();
+            = ArgumentListVisitor
+                .RenderArguments(
+                    propertyClause.Subpatterns,
+                    propertyClause.OpenBraceToken,
+                    BuildSubpattern);
+
+        var separatorComments
+            = ArgumentListVisitor
+                .SeparatorComments(
+                    propertyClause.Subpatterns);
 
         var hasTrailingComma
             = propertyClause
@@ -450,13 +460,20 @@ internal static class PatternVisitor
                         LineMode.Hard),
                     new DocText(
                         "{"),
+                    ArgumentListVisitor
+                        .OpenParenTrailing(
+                            propertyClause.OpenBraceToken),
                     new DocIndent(
                         1,
                         BuildSubpatternList(
                             hasTrailingComma,
+                            separatorComments,
                             subpatternDocs)),
                     new DocLine(
                         LineMode.Hard),
+                    ArgumentListVisitor
+                        .CloseLeading(
+                            propertyClause.CloseBraceToken),
                     new DocText(
                         $"}}{designationText}"),
                 ]);
@@ -489,13 +506,25 @@ internal static class PatternVisitor
             = Build(
                 subpattern.Pattern);
 
+        var leading
+            = CommentVisitor
+                .BuildArgumentLeading(
+                    subpattern);
+
         if (labelText.Length == 0)
         {
-            return doc;
+            return leading is DocEmpty
+                ? doc
+                : new DocConcat(
+                    [
+                        leading,
+                        doc,
+                    ]);
         }
 
         return new DocConcat(
             [
+                leading,
                 new DocText(
                     labelText),
                 doc
@@ -528,7 +557,7 @@ internal static class PatternVisitor
             return $"{nameColon
                 .Name
                 .Identifier
-                .ValueText}: ";
+                .IdentifierText()}: ";
         }
 
         return "";
@@ -536,6 +565,7 @@ internal static class PatternVisitor
 
     private static DocConcat BuildSubpatternList(
         bool hasTrailingComma,
+        Doc[] separatorComments,
         List<Doc> subpatternDocs)
     {
         List<Doc> docList
@@ -568,6 +598,10 @@ internal static class PatternVisitor
                         new DocText(
                             ","));
             }
+
+            docList
+                .Add(
+                    separatorComments[index]);
         }
 
         return new DocConcat(
@@ -590,4 +624,27 @@ internal static class PatternVisitor
                     unary.Pattern,
                     startLineIndent),
             ]);
+
+    /// <summary>
+    /// True when a property pattern of <paramref name="pattern"/> holds a <c>//</c> comment
+    /// between its braces: no flat rendering can keep the comment, so the pattern chops
+    /// (<see cref="BuildRecursiveWithProperties"/>) however short it is. A flat text of it
+    /// put the next subpattern on a nine-space continuation (audit L5, 2026-12-13).
+    /// </summary>
+    internal static bool HoldsALineComment(
+        PatternSyntax pattern)
+        => pattern is RecursivePatternSyntax
+        {
+            PropertyPatternClause:
+            {
+                Subpatterns.Count: > 0
+            } propertyClause,
+        }
+            && propertyClause
+                .DescendantTrivia()
+                .Any(
+                    trivia =>
+                        trivia
+                            .IsKind(
+                                SyntaxKind.SingleLineCommentTrivia));
 }

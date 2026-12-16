@@ -39,6 +39,35 @@ public sealed class NewspaperOrderRewriterTests
     }
 
     [Fact]
+    public void Emits_An_Extension_Helper_Called_On_Its_Receiver_Under_Its_Caller()
+    {
+        // Helper is a private extension method called as `s.Helper()`. The call binds to
+        // the reduced form of the method, a symbol of its own, so the declaration went
+        // unmatched and Helper dropped to an orphan after Other; called as `Helper(s)` it
+        // trailed Run (audit L6).
+        const string source
+            = """
+            static class C
+            {
+                public static int Run(string s) { return s.Helper() + Other(s); }
+                private static int Helper(this string s) { return s.Length; }
+                private static int Other(string s) { return s.Length; }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Run",
+                    "Helper",
+                    "Other"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    [Fact]
     public void Emits_Private_Callees_In_First_Use_Order()
     {
         // A's body calls Second before First — the helpers trail A in that

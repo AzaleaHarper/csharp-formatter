@@ -29,7 +29,13 @@ internal static class SemanticContext
     private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot
         = new();
 
+    private static readonly AsyncLocal<string?> IndentUnitSlot
+        = new();
+
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
+        = new();
+
+    private static readonly AsyncLocal<LambdaBodyDocs?> LambdaBodyDocsSlot
         = new();
 
     private static readonly AsyncLocal<bool> SeparateImportDirectiveGroupsSlot
@@ -51,6 +57,26 @@ internal static class SemanticContext
     /// </summary>
     public static bool InFlatInterpolationHole
         => InFlatInterpolationHoleSlot
+            .Value;
+
+    /// <summary>
+    /// One indentation level as text, the file's <c>indent_style</c> and <c>indent_size</c>:
+    /// a tab, or that many spaces. Four spaces when no scope set it. The chopped links of a
+    /// chain carry their indent as text (<see cref="ChainChop"/>), which followed neither
+    /// option before (audit L2, 2026-12-13: tabs plus four spaces; four spaces under a size
+    /// of two).
+    /// </summary>
+    public static string IndentUnit
+        => IndentUnitSlot
+            .Value
+            ?? "    ";
+
+    /// <summary>
+    /// The lambda-body layouts built so far in the current <see cref="Scope"/>, one per body
+    /// (<see cref="LambdaBodyDocs"/>); null outside a scope, where every form lays its body out.
+    /// </summary>
+    public static LambdaBodyDocs? LambdaBodies
+        => LambdaBodyDocsSlot
             .Value;
 
     /// <summary>
@@ -81,9 +107,11 @@ internal static class SemanticContext
     /// </summary>
     public static Scope Enter(
         SemanticModel? model,
+        string? indentUnit = null,
         bool newlinesInInterpolationsAllowed = true,
         bool separateImportDirectiveGroups = false)
         => new(
+            indentUnit,
             model,
             newlinesInInterpolationsAllowed,
             separateImportDirectiveGroups);
@@ -123,13 +151,26 @@ internal static class SemanticContext
 
         private readonly bool _isPreviousSeparate;
 
+        private readonly LambdaBodyDocs? _previousLambdaBodies;
+
         private readonly SemanticModel? _previousModel;
 
+        private readonly string? _previousIndentUnit;
+
         public Scope(
+            string? indentUnit,
             SemanticModel? model,
             bool newlinesInInterpolationsAllowed,
             bool separateImportDirectiveGroups)
         {
+            _previousIndentUnit
+                = IndentUnitSlot
+                    .Value;
+
+            IndentUnitSlot
+                .Value
+                = indentUnit;
+
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot
                     .Value;
@@ -142,9 +183,17 @@ internal static class SemanticContext
                 = Slot
                     .Value;
 
+            _previousLambdaBodies
+                = LambdaBodyDocsSlot
+                    .Value;
+
             ForbidNewlinesInInterpolationsSlot
                 .Value
                 = !newlinesInInterpolationsAllowed;
+
+            LambdaBodyDocsSlot
+                .Value
+                = new LambdaBodyDocs();
 
             SeparateImportDirectiveGroupsSlot
                 .Value
@@ -157,6 +206,10 @@ internal static class SemanticContext
 
         public void Dispose()
         {
+            IndentUnitSlot
+                .Value
+                = _previousIndentUnit;
+
             ForbidNewlinesInInterpolationsSlot
                 .Value
                 = _isPreviousForbidNewlines;
@@ -168,6 +221,10 @@ internal static class SemanticContext
             Slot
                 .Value
                 = _previousModel;
+
+            LambdaBodyDocsSlot
+                .Value
+                = _previousLambdaBodies;
         }
     }
 }

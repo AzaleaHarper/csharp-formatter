@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -102,10 +103,10 @@ public sealed class DaemonTuiPtyTests
 
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    $"add-workspace {workspaceDir}",
-                    stringBuilder,
-                    process,
-                    normalizeVisibleText: true);
+                    expectedSubstring: $"add-workspace {workspaceDir}",
+                    normalizeVisibleText: true,
+                    stdoutBuffer: stringBuilder,
+                    tuiProcess: process);
 
             await PtyTuiTestHelpers
                 .WriteKeyAsync(
@@ -472,10 +473,10 @@ public sealed class DaemonTuiPtyTests
             // we don't assert on status, only on the op showing up.
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    $"add-workspace {workspaceDir}",
-                    stringBuilder,
-                    process,
-                    normalizeVisibleText: true);
+                    expectedSubstring: $"add-workspace {workspaceDir}",
+                    normalizeVisibleText: true,
+                    stdoutBuffer: stringBuilder,
+                    tuiProcess: process);
 
             await PtyTuiTestHelpers
                 .WriteKeyAsync(
@@ -1023,10 +1024,10 @@ public sealed class DaemonTuiDisconnectionPtyTests
 
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    "DISCONNECTED",
-                    stringBuilder,
-                    process,
-                    deadlineMs: 10000);
+                    deadlineMs: 10000,
+                    expectedSubstring: "DISCONNECTED",
+                    stdoutBuffer: stringBuilder,
+                    tuiProcess: process);
 
             await PtyTuiTestHelpers
                 .WriteKeyAsync(
@@ -1081,14 +1082,9 @@ public sealed class DaemonTuiAutoSpawnPtyTests
         }
 
         var xdgRuntimeDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-tui-pty-autospawn-{Guid.NewGuid():N}");
-
-        Directory
-            .CreateDirectory(
-                xdgRuntimeDir);
+            = PtyTuiTestHelpers
+                .CreateShortRuntimeDir(
+                    "csf-tui-as");
 
         using var process
             = PtyTuiTestHelpers
@@ -1104,10 +1100,10 @@ public sealed class DaemonTuiAutoSpawnPtyTests
             // first ping) so allow 12s for the header to land.
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    "csf daemon",
-                    stringBuilder,
-                    process,
-                    deadlineMs: 12000);
+                    deadlineMs: 12000,
+                    expectedSubstring: "csf daemon",
+                    stdoutBuffer: stringBuilder,
+                    tuiProcess: process);
 
             await PtyTuiTestHelpers
                 .WriteKeyAsync(
@@ -1178,10 +1174,23 @@ internal static class PtyTuiTestHelpers
     private const string ScriptBinaryPath
         = "/usr/bin/script";
 
+    // sun_path holds 108 bytes, the terminating NUL included.
+    private const int SocketPathByteLimit
+        = 107;
+
     public static readonly TimeSpan PerKeyDelay
         = TimeSpan
             .FromMilliseconds(
                 30);
+
+    // One reader per TUI process, started with it (StartTuiInPty): the terminal output is
+    // drained from the first byte to the process's exit, whatever the test is doing in
+    // between. Every test used to read only while it waited for a substring; once it had
+    // sent `q` it waited for the exit without reading, the pipe from script(1) filled (the
+    // final redraw and the alternate-screen exit are several KiB), script(1) blocked on its
+    // write and never exited, and all 13 tests failed on "did not exit within 8000ms".
+    private static readonly ConditionalWeakTable<Process, PtyOutput> Outputs
+        = new();
 
     /// <summary>
     /// Creates a tempdir with a single empty <c>.sln</c> file so the daemon's
@@ -1212,6 +1221,84 @@ internal static class PtyTuiTestHelpers
         return workspaceDir;
     }
 
+    /// <summary>
+    /// A fresh runtime directory for one daemon whose socket path,
+    /// <c>&lt;dir&gt;/csf/global.sock</c>, fits a Unix socket address (107 bytes). The
+    /// temp folder is tried first, then shorter well-known folders; when none fits, the
+    /// test fails with the lengths, instead of every test failing on a bind error.
+    /// </summary>
+    public static string CreateShortRuntimeDir(
+        string prefix)
+    {
+        var suffix
+            = Guid
+                .NewGuid()
+                .ToString(
+                    "N")[..8];
+
+        string[] baseDirs =
+        [
+            Path.GetTempPath(),
+            "/dev/shm",
+            "/tmp",
+        ];
+
+        List<string> tooLong
+            = new();
+
+        foreach (var baseDir in baseDirs
+                .Select(
+                    Path.GetFullPath)
+                .Distinct())
+        {
+            if (!Directory
+                .Exists(
+                    baseDir))
+            {
+                continue;
+            }
+
+            var runtimeDir
+                = Path
+                    .Combine(
+                        baseDir,
+                        $"{prefix}-{suffix}");
+
+            var socketPathBytes
+                = Encoding
+                    .UTF8
+                    .GetByteCount(
+                        Path
+                            .Combine(
+                                runtimeDir,
+                                "csf",
+                                "global.sock"));
+
+            if (socketPathBytes > SocketPathByteLimit)
+            {
+                tooLong
+                    .Add(
+                        $"{runtimeDir} ({socketPathBytes} bytes)");
+
+                continue;
+            }
+
+            Directory
+                .CreateDirectory(
+                    runtimeDir);
+
+            return runtimeDir;
+        }
+
+        throw new InvalidOperationException(
+            $"No folder gives the daemon a socket path within {SocketPathByteLimit} bytes: "
+                + string
+                    .Join(
+                        ", ",
+                        tooLong)
+                + ". Point TMPDIR at a shorter folder.");
+    }
+
     public static void DeleteFakeWorkspace(
         string workspaceDir)
     {
@@ -1228,34 +1315,36 @@ internal static class PtyTuiTestHelpers
         }
     }
 
+    /// <summary>
+    /// Copies everything the terminal produced into <paramref name="stdoutBuffer"/>, waiting
+    /// at most <see cref="ReadDeadlineMs"/> for the output to end (the process's exit closes
+    /// the pipe). Bounded: a process that never exits does not hang the test here.
+    /// </summary>
     public static async Task DrainStdoutAsync(
         StringBuilder stdoutBuffer,
         Process tuiProcess)
     {
-        var buffer
-            = new char[4096];
+        var ptyOutput
+            = OutputOf(
+                tuiProcess);
 
-        while (tuiProcess.StandardOutput.Peek() > -1)
+        try
         {
-            var n
-                = await tuiProcess
-                    .StandardOutput
-                    .ReadAsync(
-                        buffer,
-                        0,
-                        buffer.Length);
-
-            if (n <= 0)
-            {
-                return;
-            }
-
-            stdoutBuffer
-                .Append(
-                    buffer,
-                    0,
-                    n);
+            await ptyOutput
+                .Completed
+                .WaitAsync(
+                    TimeSpan
+                        .FromMilliseconds(
+                            ReadDeadlineMs));
         }
+        catch (TimeoutException)
+        {
+            // The process is still writing; what has arrived so far is copied.
+        }
+
+        ptyOutput
+            .CopyNewTo(
+                stdoutBuffer);
     }
 
     /// <summary>
@@ -1288,8 +1377,10 @@ internal static class PtyTuiTestHelpers
     }
 
     /// <summary>
-    /// Returns true when the host can run PTY tests: Linux + <c>script(1)</c>
-    /// available. Other platforms early-return from tests via this guard.
+    /// True when the host can run PTY tests: Linux with <c>script(1)</c>. Another
+    /// platform returns false and the tests return early (they are Linux-only by design).
+    /// Linux WITHOUT script(1) throws, so the suite fails and says why: returning false
+    /// there made all 13 tests pass without running anything.
     /// </summary>
     public static bool IsPtyHostSupported()
     {
@@ -1300,9 +1391,16 @@ internal static class PtyTuiTestHelpers
             return false;
         }
 
-        return File
+        if (!File
             .Exists(
-                ScriptBinaryPath);
+                ScriptBinaryPath))
+        {
+            throw new InvalidOperationException(
+                $"The PtyTests need script(1) at {ScriptBinaryPath} (package util-linux or bsdutils). "
+                    + """Install it, or exclude the PtyTests explicitly with --filter "FullyQualifiedName!~PtyTests".""");
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -1449,10 +1547,12 @@ internal static class PtyTuiTestHelpers
     /// <summary>
     /// Spawns <c>script(1) -q -e -f -c "csf tui" /dev/null</c> with
     /// <paramref name="xdgRuntimeDir"/> injected so the TUI talks to the right
-    /// socket. The <c>-f</c> flush flag is critical for our line-by-line PTY reads.
+    /// socket, and starts the reader that drains its terminal output until it exits.
+    /// The <c>-f</c> flush flag is critical for our line-by-line PTY reads.
     /// </summary>
     public static Process StartTuiInPty(
-        string xdgRuntimeDir)
+        string xdgRuntimeDir,
+        string arguments = "tui")
     {
         var csfPath
             = CsfBinaryPath.Resolve();
@@ -1491,7 +1591,7 @@ internal static class PtyTuiTestHelpers
         processStartInfo
             .ArgumentList
             .Add(
-                $"{csfPath} tui");
+                $"{csfPath} {arguments}");
 
         processStartInfo
             .ArgumentList
@@ -1502,11 +1602,20 @@ internal static class PtyTuiTestHelpers
             .EnvironmentVariables["XDG_RUNTIME_DIR"]
             = xdgRuntimeDir;
 
-        return Process
-            .Start(
-                processStartInfo)
-            ?? throw new InvalidOperationException(
-                "Failed to start TUI process via script(1)");
+        var process
+            = Process
+                .Start(
+                    processStartInfo)
+                ?? throw new InvalidOperationException(
+                    "Failed to start TUI process via script(1)");
+
+        Outputs
+            .Add(
+                process,
+                new PtyOutput(
+                    process));
+
+        return process;
     }
 
     /// <summary>
@@ -1531,11 +1640,17 @@ internal static class PtyTuiTestHelpers
         }
     }
 
+    /// <summary>
+    /// Waits until <paramref name="expectedSubstring"/> has appeared in the terminal
+    /// output, copying everything that arrives into <paramref name="stdoutBuffer"/> on
+    /// the way. Fails when the TUI exits first, or at the deadline.
+    /// </summary>
     public static async Task WaitForOutputAsync(
         string expectedSubstring,
         StringBuilder stdoutBuffer,
         Process tuiProcess,
         int? deadlineMs = null,
+        int fromIndex = 0,
         bool normalizeVisibleText = false)
     {
         var effectiveDeadlineMs
@@ -1548,64 +1663,96 @@ internal static class PtyTuiTestHelpers
                 .AddMilliseconds(
                     effectiveDeadlineMs);
 
-        var buffer
-            = new char[4096];
+        var ptyOutput
+            = OutputOf(
+                tuiProcess);
 
-        while (DateTime.UtcNow < deadline)
+        while (true)
         {
-            if (tuiProcess
-                    .HasExited
-                && tuiProcess.StandardOutput.Peek() == -1)
+            var outputEnded
+                = ptyOutput
+                    .Completed
+                    .IsCompleted;
+
+            ptyOutput
+                .CopyNewTo(
+                    stdoutBuffer);
+
+            // fromIndex: only output after that point counts (a second look for text that was
+            // on the first screen too).
+            var captured
+                = stdoutBuffer.Length > fromIndex
+                    ? stdoutBuffer
+                        .ToString(
+                            fromIndex,
+                            stdoutBuffer.Length - fromIndex)
+                    : "";
+
+            var haystack
+                = normalizeVisibleText
+                    ? NormalizeVisibleText(
+                        captured)
+                    : captured;
+
+            if (haystack.Contains(expectedSubstring))
             {
+                return;
+            }
+
+            if (outputEnded)
+            {
+                tuiProcess
+                    .WaitForExit(
+                        1000);
+
                 throw new InvalidOperationException(
-                    $"TUI exited (code {tuiProcess.ExitCode}) before '{expectedSubstring}' appeared. "
+                    $"TUI exited (code {(tuiProcess.HasExited ? tuiProcess.ExitCode : -1)}) before '{expectedSubstring}' appeared. "
                         + $"Captured: {stdoutBuffer}");
             }
 
-            if (tuiProcess.StandardOutput.Peek() > -1)
+            if (DateTime.UtcNow >= deadline)
             {
-                var n
-                    = await tuiProcess
-                        .StandardOutput
-                        .ReadAsync(
-                            buffer,
-                            0,
-                            buffer.Length);
-
-                if (n > 0)
-                {
-                    stdoutBuffer
-                        .Append(
-                            buffer,
-                            0,
-                            n);
-                }
-
-                var haystack
-                    = normalizeVisibleText
-                        ? NormalizeVisibleText(
-                            stdoutBuffer.ToString())
-                        : stdoutBuffer
-                            .ToString();
-
-                if (haystack.Contains(expectedSubstring))
-                {
-                    return;
-                }
+                throw new InvalidOperationException(
+                    $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. "
+                        + $"Captured: {stdoutBuffer}");
             }
-            else
-            {
-                await Task
-                    .Delay(
-                        TimeSpan
-                            .FromMilliseconds(
-                                50));
-            }
+
+            await Task
+                .Delay(
+                    TimeSpan
+                        .FromMilliseconds(
+                            25));
         }
+    }
 
-        throw new InvalidOperationException(
-            $"Did not observe '{expectedSubstring}' in TUI output within {effectiveDeadlineMs}ms. "
-                + $"Captured: {stdoutBuffer}");
+    private static PtyOutput OutputOf(
+        Process tuiProcess)
+        => Outputs
+            .TryGetValue(
+                tuiProcess,
+                out var ptyOutput)
+            ? ptyOutput
+            : throw new InvalidOperationException(
+                "The process was not started by StartTuiInPty.");
+
+    /// <summary>
+    /// Writes several bytes in one write, as a terminal delivers keys pressed together
+    /// (an escape sequence, or Escape followed at once by a letter).
+    /// </summary>
+    public static async Task WriteBytesAsync(
+        byte[] bytes,
+        Process tuiProcess)
+    {
+        await tuiProcess
+            .StandardInput
+            .BaseStream
+            .WriteAsync(
+                bytes);
+
+        await tuiProcess
+            .StandardInput
+            .BaseStream
+            .FlushAsync();
     }
 
     public static async Task WriteKeyAsync(
@@ -1632,5 +1779,97 @@ internal static class PtyTuiTestHelpers
             .StandardInput
             .BaseStream
             .FlushAsync();
+    }
+
+    // The terminal output of one TUI process, read by a task of its own from start to exit.
+    // stderr is read too, so neither pipe can fill. The copy to a test's own buffer is
+    // incremental: a test sees every byte exactly once, in order.
+    private sealed class PtyOutput
+    {
+        private readonly StringBuilder _all
+            = new();
+
+        private int _copied;
+
+        private readonly object _lock
+            = new();
+
+        public PtyOutput(
+            Process process)
+        {
+            Completed
+                = Task
+                    .Run(() => ReadToEndAsync(process.StandardOutput));
+
+            _
+                = Task
+                    .Run(
+                        () =>
+                            process
+                                .StandardError
+                                .ReadToEndAsync());
+        }
+
+        public Task Completed { get; }
+
+        public void CopyNewTo(
+            StringBuilder target)
+        {
+            lock (_lock)
+            {
+                if (_all.Length > _copied)
+                {
+                    target
+                        .Append(
+                            _all,
+                            _copied,
+                            _all.Length - _copied);
+
+                    _copied
+                        = _all
+                            .Length;
+                }
+            }
+        }
+
+        private async Task ReadToEndAsync(
+            StreamReader reader)
+        {
+            var buffer
+                = new char[4096];
+
+            while (true)
+            {
+                int read;
+
+                try
+                {
+                    read
+                        = await reader
+                            .ReadAsync(
+                                buffer,
+                                0,
+                                buffer.Length);
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (read <= 0)
+                {
+                    return;
+                }
+
+                lock (_lock)
+                {
+                    _all
+                        .Append(
+                            buffer,
+                            0,
+                            read);
+                }
+            }
+        }
     }
 }

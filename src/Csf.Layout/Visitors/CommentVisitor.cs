@@ -530,31 +530,40 @@ internal static class CommentVisitor
     public static Doc BuildSameLineTrailing(
         SyntaxToken token)
     {
+        // Every comment before the line ends, not only the first (`a /* x */ /* y */ + b`).
+        List<Doc> docList
+            = new();
+
         foreach (var trivia in token
                 .TrailingTrivia)
         {
             if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
             {
-                return DocEmpty.Instance;
+                break;
             }
 
             if (IsComment(trivia))
             {
-                return new DocConcat(
-                    [
+                docList
+                    .Add(
                         new DocText(
-                            " "),
+                            " "));
+
+                docList
+                    .Add(
                         new DocText(
                             trivia
                                 .ToFullString()
                                 .TrimEnd(
                                     '\r',
-                                    '\n'))
-                    ]);
+                                    '\n')));
             }
         }
 
-        return DocEmpty.Instance;
+        return docList.Count == 0
+            ? DocEmpty.Instance
+            : new DocConcat(
+                docList);
     }
 
     /// <summary>
@@ -577,28 +586,42 @@ internal static class CommentVisitor
         SyntaxToken token)
         => BuildTrailingFromTriviaList(token.TrailingTrivia);
 
+    // Every comment of the list, a space before each: a token's trailing trivia is one line,
+    // so each is a same-line comment. Only the first was built, so `A = 1, /* x */ // y` (the
+    // shape one pass of the formatter makes) lost its second on the next pass, and the
+    // round-trip check refused the file (audit RF3, 2026-12-13). Each comment is its own
+    // DocText: the renderer knows a `//` comment by its text's start and leaves its width
+    // out of the line's measure.
     private static Doc BuildTrailingFromTriviaList(
         SyntaxTriviaList triviaList)
     {
+        List<Doc> docList
+            = new();
+
         foreach (var trivia in triviaList)
         {
             if (IsComment(trivia))
             {
-                return new DocConcat(
-                    [
+                docList
+                    .Add(
                         new DocText(
-                            " "),
+                            " "));
+
+                docList
+                    .Add(
                         new DocText(
                             trivia
                                 .ToFullString()
                                 .TrimEnd(
                                     '\r',
-                                    '\n'))
-                    ]);
+                                    '\n')));
             }
         }
 
-        return DocEmpty.Instance;
+        return docList.Count == 0
+            ? DocEmpty.Instance
+            : new DocConcat(
+                docList);
     }
 
     /// <summary>
