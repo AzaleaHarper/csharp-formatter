@@ -110,6 +110,25 @@ public sealed class WhitespaceNormalizerTests
                 normalized);
     }
 
+    // Roslyn writes `new delegate*<int, int> [2]`, `delegate*<int, int> *` and
+    // `sizeof(delegate*<int, int> )`; a generic's `>` is glued to what follows it.
+    [Theory]
+    [InlineData("var table = new delegate*<int, int>[2];")]
+    [InlineData("var typed = new delegate* managed<int, int>[3];")]
+    [InlineData("var grid = new delegate* unmanaged<int, void>[2][];")]
+    [InlineData("var filled = new delegate*<int, int>[] { null };")]
+    [InlineData("var nested = new delegate*<int, int>*[2];")]
+    [InlineData("var cast = (delegate*<int, int>*)null;")]
+    [InlineData("var size = sizeof(delegate*<int, int>);")]
+    [InlineData("var inner = new delegate*<delegate*<int, int>, delegate*<int, int>>[2];")]
+    public void Keeps_A_Function_Pointer_Type_Glued_To_What_Follows_It(
+        string statement)
+        => Assert
+            .Equal(
+                statement,
+                NormalizeStatement(
+                    statement));
+
     [Theory]
     [InlineData("foreach (var (a, b) in xs) { }")]
     [InlineData("foreach ((int a, int b) in xs) { }")]
@@ -280,6 +299,8 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("int[,,] a = null;")]
     [InlineData("var a = typeof(Dictionary<,>);")]
     [InlineData("var a = typeof(Func<,,>);")]
+    [InlineData("var a = (delegate*<int, int>)null;")]
+    [InlineData("var a = new Func<int>[2];")]
     [InlineData(
         "int[, ] a = null;",
         "int[,] a = null;")]
