@@ -340,7 +340,6 @@ public sealed class WorkspaceSession
             TrackedFileCount: sessionState
                 .TrackedFileMtimes
                 .Count,
-            WorkspaceFingerprint: sessionState.WorkspaceFingerprint,
             WorkspaceModel: sessionState.WorkspaceModel);
     }
 
@@ -379,25 +378,6 @@ public sealed class WorkspaceSession
             = CollectTrackedFiles(
                 workspaceModel);
 
-        // Compute the fingerprint ONCE at load time. The daemon's warm path then
-        // reads the cached value per request instead of re-walking every syntax
-        // tree on every format call (the prior shape — closes #185).
-        //
-        // Gate on full soundness: a fingerprint is published only when every loaded
-        // project is Sound. Degraded/Failed projects publish null fingerprint so
-        // FormatRunner refuses to cache for any future CrossFile rule rather than
-        // caching with a fingerprint that omits the failed projects (#183).
-        var workspaceFingerprint
-            = workspaceModel is null
-                || !workspaceModel
-                    .IsFullySound
-                ? null
-                : Csf
-                    .Workspace
-                    .WorkspaceFingerprint
-                    .Compute(
-                        workspaceModel.AllFileEntries());
-
         LoadCountForTesting++;
 
         _state
@@ -405,7 +385,6 @@ public sealed class WorkspaceSession
                 csfConfigResolver,
                 DateTimeOffset.UtcNow,
                 trackedFiles,
-                workspaceFingerprint,
                 workspaceModel);
     }
 
@@ -664,7 +643,6 @@ public sealed class WorkspaceSession
         CsfConfigResolver csfConfigResolver,
         DateTimeOffset loadedAt,
         Dictionary<string, DateTime> trackedFileMtimes,
-        string? workspaceFingerprint,
         WorkspaceModel? workspaceModel)
     {
         public CsfConfigResolver CsfConfigResolver { get; }
@@ -675,9 +653,6 @@ public sealed class WorkspaceSession
 
         public Dictionary<string, DateTime> TrackedFileMtimes { get; }
             = trackedFileMtimes;
-
-        public string? WorkspaceFingerprint { get; }
-            = workspaceFingerprint;
 
         public WorkspaceModel? WorkspaceModel { get; }
             = workspaceModel;
