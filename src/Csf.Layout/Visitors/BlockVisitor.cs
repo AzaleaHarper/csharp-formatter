@@ -110,8 +110,12 @@ internal static class BlockVisitor
     private static bool IsCollapsibleEmptyBody(
         BlockSyntax block)
         => block.Statements.Count == 0
-            && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
-            && CommentVisitor.BuildLeading(block.OpenBraceToken) is DocEmpty
+            && !CommentVisitor
+                .HasLeadingCommentOrDirective(
+                    block.CloseBraceToken)
+            && !CommentVisitor
+                .HasLeadingCommentOrDirective(
+                    block.OpenBraceToken)
             && !CommentVisitor
                 .HasSameLineTrailingLineComment(
                     block.OpenBraceToken)
