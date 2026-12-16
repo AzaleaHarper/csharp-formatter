@@ -26,8 +26,7 @@ internal static class ElementAccessVisitor
                         elementAccess.Expression),
                 new DocText(
                     NormalizedText
-                        .SafeNormalizedText(
-                            elementAccess.ArgumentList)
-                        .Trim()),
+                        .SafeFlatText(
+                            elementAccess.ArgumentList)),
             ]);
 }

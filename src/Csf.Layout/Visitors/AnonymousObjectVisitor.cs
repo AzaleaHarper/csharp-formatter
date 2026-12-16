@@ -137,9 +137,8 @@ internal static class AnonymousObjectVisitor
                     [
                         new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    member.Expression)
-                                .Trim()),
+                                .SafeFlatText(
+                                    member.Expression)),
                         CommentVisitor
                             .OwnedTrailingCommentOfText(
                                 member.Expression),

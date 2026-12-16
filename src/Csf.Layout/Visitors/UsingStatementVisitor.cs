@@ -62,9 +62,8 @@ internal static class UsingStatementVisitor
             = resource is null
                 ? ""
                 : NormalizedText
-                    .SafeNormalizedText(
-                        resource)
-                    .Trim();
+                    .SafeFlatText(
+                        resource);
 
         // The comment after the resource's last token is its last value's to print, before `)`.
         var lastValue
