@@ -59,7 +59,7 @@ public sealed class FrameworkReferencesTests
     }
 
     [Fact]
-    public void RefAssemblies_Falls_Back_To_The_Tpa_For_An_Unknown_Tfm()
+    public void RefAssemblies_Falls_Back_To_The_Host_Bcl_For_An_Unknown_Tfm()
     {
         var refAssemblies
             = FrameworkReferences
@@ -69,6 +69,16 @@ public sealed class FrameworkReferencesTests
 
         Assert
             .NotEmpty(
+                refAssemblies);
+
+        // The fallback is the host's reference pack, the same list the NativeAOT binary reads;
+        // the runtime's loaded assemblies were the fallback before and are empty under NativeAOT
+        // (audit AOT2: a project whose own ref pack is absent bound nothing there).
+        Assert
+            .Equal(
+                FrameworkReferences
+                    .HostBclRefAssemblies(
+                        out _),
                 refAssemblies);
     }
 
