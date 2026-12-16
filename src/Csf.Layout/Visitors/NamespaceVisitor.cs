@@ -6,8 +6,9 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a namespace declaration in either form: file-scoped
 /// (<c>namespace Foo;</c>) and block-scoped (<c>namespace Foo { … }</c>).
-/// Plan 2 / Task 22 added the block-scoped form; Plan 3 will rewrite the
-/// block-scoped form to file-scoped per spec § 4.6.
+/// <see cref="Rewriters.FileScopedNamespaceRewriter"/> turns a lone block-scoped
+/// namespace into the file-scoped form (spec § 4.6) before layout; the block-scoped
+/// form remains for the files where the grammar disallows that.
 /// </summary>
 internal static class NamespaceVisitor
 {
@@ -63,7 +64,7 @@ internal static class NamespaceVisitor
                 .Add(
                     DocLine.Hard);
 
-            // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level
+            // A blank line separates every sibling top-level
             // type declaration. Each member visitor already emits its own trailing
             // hard line, so a blank line BEFORE each member after the first produces
             // exactly one visually blank line between them.
@@ -204,7 +205,7 @@ internal static class NamespaceVisitor
                             ns.Usings));
         }
 
-        // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
+        // A blank line separates every sibling top-level type.
         for (
             var index = 0;
             index < ns.Members.Count;

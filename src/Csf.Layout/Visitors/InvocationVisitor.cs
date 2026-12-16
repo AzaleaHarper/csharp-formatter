@@ -10,7 +10,7 @@ namespace Csf.Layout.Visitors;
 /// with outdented dots).
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 17. Chain-chop detection is shared with
+/// Chain-chop detection is shared with
 /// <see cref="MemberAccessVisitor"/> through <see cref="ChainChop"/>: when this
 /// invocation is the root of a chain of 2+ <c>.</c> operators the layout chops, the
 /// receiver on the first line and each <c>.Method(args)</c> / <c>.Name</c> segment on

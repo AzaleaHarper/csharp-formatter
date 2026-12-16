@@ -10,7 +10,7 @@ namespace Csf.Layout.Visitors;
 /// <c>.</c> operators chops, identical in shape to an invocation chain.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 15. Recurses into the receiver via <see cref="ExpressionVisitor"/>.
+/// Recurses into the receiver via <see cref="ExpressionVisitor"/>.
 /// The member name (<see cref="SimpleNameSyntax"/>, including <see cref="GenericNameSyntax"/>)
 /// renders via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>.
 ///

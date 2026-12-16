@@ -46,7 +46,7 @@ internal static class IndexerVisitor
     private static string HeaderText(
         IndexerDeclarationSyntax indexer)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = indexer.Modifiers.Count == 0
                 ? ""

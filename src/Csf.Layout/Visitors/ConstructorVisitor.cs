@@ -10,11 +10,10 @@ namespace Csf.Layout.Visitors;
 /// its own line indented +1), § 4.6 (block-bodied only).
 /// </summary>
 /// <remarks>
-/// The constructor initializer's argument list is rendered via NormalizeWhitespace as
-/// a placeholder; Task 17 (<c>ArgumentListVisitor</c>) replaces this with proper
-/// chop_always behavior. Statement bodies and expression bodies throw
-/// <see cref="NotImplementedException"/> until Phase C / Task 11 lands
-/// <c>BlockVisitor</c>.
+/// The constructor initializer's argument list chops through
+/// <see cref="ArgumentListVisitor"/> like any other argument list. The body renders
+/// through <see cref="MethodBodyDoc"/>: a block through <see cref="BlockVisitor"/>, an
+/// expression body as <c>=&gt; expr;</c>.
 /// </remarks>
 internal static class ConstructorVisitor
 {
@@ -49,7 +48,7 @@ internal static class ConstructorVisitor
     private static string HeaderText(
         ConstructorDeclarationSyntax constructor)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = constructor.Modifiers.Count == 0
                 ? ""
@@ -78,7 +77,7 @@ internal static class ConstructorVisitor
         }
 
         // Spec § 4.5: `: base(...)` / `: this(...)` on its own line indented +1 from
-        // the constructor header. Plan 4 Task 24f gap 3: the initializer's argument
+        // the constructor header. The initializer's argument
         // list chops exactly like any other argument list (each argument on its own
         // line at +1), via the shared ArgumentListVisitor.
         var keyword

@@ -18,10 +18,10 @@ namespace Csf.Layout.Visitors;
 /// conversion operators. Both may carry a C# 11 <c>checked</c> between <c>operator</c>
 /// and that segment (<c>operator checked +</c>, <c>explicit operator checked int</c>) and
 /// an explicit interface before <c>operator</c> (<c>static S IAdd&lt;S&gt;.operator +</c>);
-/// the header dropped both until 2026-12-16, and the round-trip token count caught the
-/// loss. <see cref="HeaderText"/> dispatches on the syntax kind.
-/// Statement bodies and expression bodies throw <see cref="NotImplementedException"/>
-/// until Phase C / Task 11 lands <c>BlockVisitor</c>.
+/// the header keeps both, and the round-trip token count would catch their loss.
+/// <see cref="HeaderText"/> dispatches on the syntax kind.
+/// The body renders through <see cref="MethodBodyDoc"/>: a block through
+/// <see cref="BlockVisitor"/>, an expression body as <c>=&gt; expr;</c>.
 /// </remarks>
 internal static class OperatorVisitor
 {

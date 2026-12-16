@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// A generic type argument list in a type, <c>&lt;A, B&gt;</c>, fits-or-chop (spec § 4.3): on
 /// one line while that fits, otherwise one argument per line one level in, the closing
 /// <c>&gt;</c> on the last one's line, as an argument or parameter list chops
-/// (<see cref="ArgumentListVisitor.BuildChopped"/>). Wrap to 80, plan family 2. Only a type
+/// (<see cref="ArgumentListVisitor.BuildChopped"/>). Wrap to 80. Only a type
 /// builds it (a declaration's, a base list's, a constraint's): a generic method call's list
 /// stays on its line however long (her ruling, 2026-12-12: "Every generic call").
 /// </summary>

@@ -12,10 +12,10 @@ namespace Csf.Layout.Visitors;
 /// deeper — fires identically to object and collection initializers.
 /// </summary>
 /// <remarks>
-/// Before Plan 4 / Task 24a, <c>with</c> expressions fell through
+/// Without this visitor, <c>with</c> expressions would fall through
 /// <see cref="ExpressionVisitor"/>'s <c>NormalizeWhitespace</c> fallback, which
-/// emitted the initializer braces at column 0. Routing them through
-/// <see cref="InitializerVisitor"/> fixes the brace indent.
+/// emits the initializer braces at column 0. Routing them through
+/// <see cref="InitializerVisitor"/> gives the brace block the statement's indent.
 /// </remarks>
 internal static class WithExpressionVisitor
 {

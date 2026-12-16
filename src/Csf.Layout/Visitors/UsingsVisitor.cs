@@ -6,11 +6,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds the Doc IR for a file's using directives. Plan 1: emit each using's
-/// normalized text on its own line, in author's order. Note: author trivia
-/// (inline comments, #pragma annotations, etc. attached to using directives)
-/// is dropped by <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>.
-/// Plan 3 will introduce the 4-block sort (System / others / using-static / aliases).
+/// Builds the Doc IR for a file's using directives: each using's normalized text on
+/// its own line, in tree order — <see cref="Rewriters.AlphabetizeUsingsRewriter"/> has
+/// already sorted them within their blocks (global / regular / static / alias) — with a
+/// blank line at a group boundary when <c>dotnet_separate_import_directive_groups</c>
+/// asks for one. Comments above a directive are emitted; other trivia attached to it
+/// (inline comments, <c>#pragma</c> annotations) is dropped by
+/// <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>.
 /// </summary>
 internal static class UsingsVisitor
 {
@@ -49,8 +51,7 @@ internal static class UsingsVisitor
             }
 
             // Leading trivia (file-top comments, comments above a specific using) emit
-            // here so file-level commentary doesn't get dropped. Plan 3's 4-block sort
-            // rebuilds using text from scratch and will re-route trivia accordingly.
+            // here so file-level commentary doesn't get dropped.
             items
                 .Add(
                     CommentVisitor

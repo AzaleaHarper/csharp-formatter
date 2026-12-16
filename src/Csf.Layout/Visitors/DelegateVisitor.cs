@@ -11,8 +11,10 @@ namespace Csf.Layout.Visitors;
 /// render on their own line indented one level below the header per § 4.6.
 /// </summary>
 /// <remarks>
-/// Modifiers, return type, and type-parameter list are preserved as authored;
-/// Plan 3 / Task 20 normalizes modifier order. <see cref="Build"/> emits a
+/// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
+/// already sorted them); the return type and type-parameter list render through
+/// <see cref="TypeReferenceVisitor"/> and <see cref="TypeParameterVisitor"/>.
+/// <see cref="Build"/> emits a
 /// trailing hard line so consecutive top-level delegates stack one per line;
 /// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
 /// Attribute lists render on their own lines via <see cref="AttributeVisitor"/>
@@ -58,7 +60,7 @@ internal static class DelegateVisitor
     private static string HeaderText(
         DelegateDeclarationSyntax @delegate)
     {
-        // Modifiers preserved in author order; Plan 3 normalizes.
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = @delegate.Modifiers.Count == 0
                 ? ""

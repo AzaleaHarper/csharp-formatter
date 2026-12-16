@@ -10,12 +10,12 @@ namespace Csf.Layout.Visitors;
 /// the same one-level indent as the <c>:</c> line, aligned with the colon.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 20. The continuation indent is one whole column unit (+4), the same
+/// The continuation indent is one whole column unit (+4), the same
 /// indent as the <c>:</c> line — multiple inheritance needs no extra level past the
 /// single indent that already marks the inheritance list. Each base type renders through
 /// <see cref="TypeReferenceVisitor.Build"/>: its canonical text, a generic argument list
 /// in it chopping one type per line one level past the base when the line does not fit
-/// (wrap to 80, plan family 2).
+/// (wrap to 80).
 /// </remarks>
 internal static class BaseListVisitor
 {

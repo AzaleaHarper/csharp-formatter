@@ -6,8 +6,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
-/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), Plan 4 Task 24i
-/// ("statements breathe" — one blank line between EVERY pair of consecutive statements
+/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), "statements breathe"
+/// (one blank line between EVERY pair of consecutive statements
 /// in a block body; never before the first nor after the last), § 4.9 (canonical
 /// spacing inside individual statements via
 /// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>). The narrower § 4.8 rule
@@ -76,7 +76,7 @@ internal static class BlockVisitor
     /// <summary>
     /// Renders a function body block (method / constructor / destructor / operator /
     /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
-    /// the header — spec § 4.5 / Plan 4 Task 24e rule 1; a populated body keeps the
+    /// the header — spec § 4.5; a populated body keeps the
     /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
     /// stays Allman so the comments survive on their own line.
     /// </summary>
@@ -192,7 +192,7 @@ internal static class BlockVisitor
     /// <summary>
     /// True for "block statements" — control-flow statements that introduce their own
     /// braced body. Used by the top-level (compilation-unit) blank-line rule; block
-    /// bodies blank between every statement pair (Plan 4 Task 24i).
+    /// bodies blank between every statement pair.
     /// </summary>
     private static bool IsBlockStatement(
         StatementSyntax statement)
@@ -435,7 +435,7 @@ internal static class BlockVisitor
         List<Doc> docList,
         StatementSyntax? previous)
     {
-        // Plan 4 Task 24i — "statements breathe": within a block body a blank line
+        // "Statements breathe": within a block body a blank line
         // separates EVERY pair of consecutive statements. The blank never precedes
         // the first statement (previous is null) nor follows the last (the close
         // brace is emitted directly, not through this boundary).
@@ -446,7 +446,7 @@ internal static class BlockVisitor
                     LayoutConstants.BlankLine());
         }
 
-        // Plan 4 Task 24e rule 6: a labeled statement's label de-indents one level
+        // A labeled statement's label de-indents one level
         // out from the surrounding statements, so the line break that places the
         // label is rendered at -1 indent. The labeled statement's own body emits a
         // further hard line back at the block indent before the inner statement.
@@ -467,7 +467,7 @@ internal static class BlockVisitor
         ExpressionStatementSyntax expressionStatement)
         // The expression visitor doesn't see (or render) the trailing
         // semicolon — that's part of the statement node, not the expression
-        // — so we glue it on here. Plan 4 / Task 24c: an assignment statement
+        // — so we glue it on here. An assignment statement
         // routes through AssignmentVisitor.BuildStatement so the `=` wraps onto
         // its own line when the right-hand side is multi-line.
         => new DocConcat(

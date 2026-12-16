@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Spec § 4.9 — the <c>..</c> token renders tight (no surrounding spaces), matching the
 /// idiomatic BCL form (e.g. <c>s[1..^1]</c>). Either operand may be omitted.
 /// </summary>
-/// <remarks>Plan 2 / Task 19. Recurses into present operands via <see cref="ExpressionVisitor"/>;
+/// <remarks>Recurses into present operands via <see cref="ExpressionVisitor"/>;
 /// absent operands contribute nothing.</remarks>
 internal static class RangeExpressionVisitor
 {

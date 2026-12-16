@@ -8,13 +8,14 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for comment trivia attached to a syntax node: single-line
 /// (<c>//</c>), multi-line (<c>/* */</c>), and XML doc (<c>///</c>, <c>/** */</c>).
-/// Spec § 4.6 — XML doc preserved as written; § 4.12 (Plan 3) lifts long trailing
-/// comments to their own line. Plan 2 preserves comments in place; this visitor
+/// Spec § 4.6 — XML doc preserved as written. Comments stay in place: this visitor
 /// emits leading-trivia comments on their own line(s) before the parent
-/// declaration / statement.
+/// declaration / statement, and a same-line trailing comment stays on its line
+/// (the § 4.12 lift of an over-long trailing comment to its own line is not
+/// implemented).
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 21. Roslyn attaches comments as <see cref="SyntaxTrivia"/> on
+/// Roslyn attaches comments as <see cref="SyntaxTrivia"/> on
 /// the surrounding tokens — typically the leading trivia of a declaration's
 /// first significant token. <see cref="BuildLeading"/> walks the leading trivia
 /// of <paramref name="node"/>'s first token, extracts comment trivia (ignoring
@@ -430,7 +431,7 @@ internal static class CommentVisitor
         SyntaxTrivia trivia)
     {
         // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
-        // and into DisabledTextTrivia. Per the Plan 2 "active-branch-only" strategy
+        // and into DisabledTextTrivia. Per the "active-branch-only" strategy
         // (spec § 4.14), we preserve disabled text verbatim at the author's original
         // indent: the literal leading whitespace is baked into the trivia text.
         //

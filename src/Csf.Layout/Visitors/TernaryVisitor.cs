@@ -9,7 +9,7 @@ namespace Csf.Layout.Visitors;
 /// the condition on its own line, then <c>?</c> and <c>:</c> at line start indented +1.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 16. Recurses into all three sub-expressions via <see cref="ExpressionVisitor"/>.
+/// Recurses into all three sub-expressions via <see cref="ExpressionVisitor"/>.
 /// The shape is fixed (no <see cref="DocGroup"/>); the renderer always emits three lines.
 /// </remarks>
 internal static class TernaryVisitor

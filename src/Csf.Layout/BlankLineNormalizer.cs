@@ -9,7 +9,7 @@ namespace Csf.Layout;
 /// control-transfer statements get one blank line around them.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 23. Visitors emit per-context blank lines directly via
+/// Visitors emit per-context blank lines directly via
 /// <see cref="DocBlankLine"/> / <see cref="Csf.Layout.Visitors.LayoutConstants.BlankLine"/>;
 /// this normalizer collapses any adjacent <see cref="DocBlankLine"/>s in a
 /// <see cref="DocConcat"/> down to a single one, implementing the "max one blank

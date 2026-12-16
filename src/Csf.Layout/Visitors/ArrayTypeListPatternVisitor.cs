@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// rather than the omitted sizes of a plain <c>int[]</c>.
 /// </summary>
 /// <remarks>
-/// Plan 4 Task 24g gap 3. The list portion chops one element per line, Allman-bracketed
+/// The list portion chops one element per line, Allman-bracketed
 /// — identical to the standalone <see cref="ListPatternSyntax"/> chop in
 /// <see cref="PatternVisitor"/>. The element-type rank specifiers (the plain <c>[]</c>
 /// of <c>int[]</c>) stay inline on the header line; only the element-bearing rank

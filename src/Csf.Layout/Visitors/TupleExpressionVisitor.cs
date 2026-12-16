@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// inline.
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 18. The chopped shape mirrors the argument-list chopper:
+/// The chopped shape mirrors the argument-list chopper:
 /// <c>(\n    item1,\n    item2,\n    itemN)</c> — items at +1 indent, closing
 /// <c>)</c> glued to the last item, no trailing comma (C# disallows it on
 /// tuple expressions).

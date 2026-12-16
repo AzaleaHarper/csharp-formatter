@@ -10,7 +10,7 @@ namespace Csf.Layout.Visitors;
 /// rewriting of <c>0xFF</c> → decimal, <c>"A"</c> → <c>"A"</c>, etc.).
 /// </summary>
 /// <remarks>
-/// Plan 2 / Task 15. Reads <see cref="LiteralExpressionSyntax.Token"/>'s
+/// Reads <see cref="LiteralExpressionSyntax.Token"/>'s
 /// <c>Text</c> rather than <c>ValueText</c> so escape sequences and numeric prefixes
 /// stay exactly as the author wrote them.
 /// </remarks>

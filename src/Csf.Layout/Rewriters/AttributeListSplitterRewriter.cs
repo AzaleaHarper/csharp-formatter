@@ -27,16 +27,15 @@ public sealed class AttributeListSplitterRewriter
     // IndexerDecl, OperatorDecl, ConversionOperatorDecl, DestructorDecl,
     // EnumDecl, EnumMemberDecl, DelegateDecl, GlobalStatement) which exposes
     // both `AttributeLists` and a virtual `WithAttributeLists`. One branch
-    // here covers ~15 syntax kinds, so future Phase A tasks (Methods,
-    // Properties, Fields, Ctors, …) inherit splitter support without
-    // touching this file.
+    // here covers ~15 syntax kinds (methods, properties, fields, constructors, …),
+    // so every member kind inherits splitter support without touching this file.
     //
-    // TODO(@azalea): Hosts NOT covered by MemberDeclarationSyntax need their own
-    // arms when their visitors land:
-    //   * CompilationUnitSyntax (assembly attributes) — Task 22.
-    //   * ParameterSyntax (parameter attributes) — Task 6.
-    //   * TypeParameterSyntax (type-parameter attributes) — Task 20.
-    //   * AccessorDeclarationSyntax (accessor attributes) — Task 7.
+    // Hosts NOT covered by MemberDeclarationSyntax have no arm here; their attribute
+    // lists reach the layout as written:
+    //   * CompilationUnitSyntax (assembly attributes)
+    //   * ParameterSyntax (parameter attributes)
+    //   * TypeParameterSyntax (type-parameter attributes)
+    //   * AccessorDeclarationSyntax (accessor attributes)
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {

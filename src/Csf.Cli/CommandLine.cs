@@ -1,8 +1,8 @@
 ﻿namespace Csf.Cli;
 
 /// <summary>
-/// Plan 1 surface: just the args we need for end-to-end. Plan 6 expands to the full
-/// CLI from spec § 9 (--workspace, --workspace-strict, --json, daemon, etc.).
+/// The parsed command line: the CLI of spec § 9 (<c>--check</c>, <c>--json</c>, the
+/// <c>daemon</c> verbs, etc.).
 /// </summary>
 public sealed record CommandLineOptions(
     bool CheckOnly,

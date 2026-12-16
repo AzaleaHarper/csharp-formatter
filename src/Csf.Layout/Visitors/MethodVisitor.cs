@@ -6,15 +6,14 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a method declaration. Spec § 4.3 (chop_always parameter list),
-/// § 4.5 (Allman braces), § 4.6 (block-bodied only — expression bodies <c>=&gt; expr;</c>
-/// are rewritten to <c>{ return expr; }</c> by Plan 3, so this visitor refuses them).
-/// Bodies with statements are out of scope until Phase C / Task 11 lands
-/// <c>BlockVisitor</c>; this visitor throws for that case.
+/// § 4.5 (Allman braces), § 4.6. The body — block, expression body or bare <c>;</c> —
+/// renders through <see cref="MethodBodyDoc"/>.
 /// </summary>
 /// <remarks>
-/// Modifier order, type-parameter list, and constraint clauses are preserved as
-/// authored (no rewriting). Plan 3 normalizes modifier order (Task 20). Constraint
-/// clauses each render on their own line indented one level below the method header.
+/// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
+/// already sorted them); the type-parameter list and constraint clauses are preserved
+/// as authored. Constraint clauses each render on their own line indented one level
+/// below the method header.
 /// The visitor does NOT emit a trailing newline; the enclosing <see cref="TypeVisitor"/>
 /// arranges separation between members.
 /// </remarks>
@@ -52,7 +51,7 @@ internal static class MethodVisitor
     private static string HeaderText(
         MethodDeclarationSyntax method)
     {
-        // Modifiers: preserved in author order (Plan 3 normalizes).
+        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = method.Modifiers.Count == 0
                 ? ""
@@ -64,7 +63,7 @@ internal static class MethodVisitor
                             .Select(m => m.ValueText))
                     + """ """;
 
-        // Return type + type parameter list go through the central renderers (Task 20)
+        // Return type + type parameter list go through the central renderers
         // so canonicalization (e.g. `int[,]` not `int[, ]`) stays consistent across visitors.
         var returnType
             = TypeReferenceVisitor
