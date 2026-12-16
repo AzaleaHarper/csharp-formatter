@@ -39,6 +39,108 @@ public static class FrameworkReferences
     ];
 
     /// <summary>
+    /// The host's BCL reference assemblies: the installed <c>Microsoft.NETCore.App.Ref</c> pack
+    /// for the running runtime's major version, else the newest installed one, else (JIT only)
+    /// the runtime's own trusted-platform assemblies. The same list on both builds of csf: a
+    /// NativeAOT binary has no trusted-platform assemblies, so until it read the ref pack it
+    /// bound nothing for a file outside a project and formatted it differently from the JIT
+    /// build (audit AOT1). Empty only where no .NET SDK or targeting pack is installed at all.
+    /// </summary>
+    public static IReadOnlyList<string> HostBclRefAssemblies(
+        out bool fromTrustedPlatformAssemblies)
+        => HostBclReferences(out fromTrustedPlatformAssemblies);
+
+    private static List<string> HostBclReferences(
+        out bool fromTrustedPlatformAssemblies)
+    {
+        if (HostBclRefDirectory() is { } refDirectory)
+        {
+            fromTrustedPlatformAssemblies
+                = false;
+
+            return SortedDlls(
+                refDirectory);
+        }
+
+        fromTrustedPlatformAssemblies
+            = true;
+
+        return TrustedPlatformAssemblies();
+    }
+
+    // The ref directory of the host's BCL pack: the first root that has a pack for the running
+    // major wins (a NativeAOT binary reports the major it was published against), else the
+    // first root that has any pack, its newest major. Within a root the newest patch wins, as
+    // for a project's TFM.
+    private static string? HostBclRefDirectory()
+    {
+        var refPackName
+            = $"{DefaultRefPackName}{RefPackSuffix}";
+
+        var runningMajor
+            = Environment
+                .Version
+                .Major;
+
+        string? newestAnywhere
+            = null;
+
+        foreach (var dotnetRoot in DotnetRoots())
+        {
+            var refPackRoot
+                = Path
+                    .Combine(
+                        dotnetRoot,
+                        "packs",
+                        refPackName);
+
+            if (!Directory
+                .Exists(
+                    refPackRoot))
+            {
+                continue;
+            }
+
+            if (NewestRefDirectory(
+                    runningMajor,
+                    $"net{runningMajor}.0",
+                    refPackRoot) is { } running)
+            {
+                return running;
+            }
+
+            newestAnywhere
+                ??= NewestRefDirectoryOfAnyMajor(
+                    refPackRoot);
+        }
+
+        return newestAnywhere;
+    }
+
+    private static string? NewestRefDirectoryOfAnyMajor(
+        string refPackRoot)
+        => Directory
+            .EnumerateDirectories(
+                refPackRoot)
+            .Select(
+                directory =>
+                    (
+                        Version: ParsedVersion(
+                            directory),
+                        Directory: directory))
+            .Where(candidate => candidate.Version is not null)
+            .OrderByDescending(candidate => candidate.Version)
+            .Select(
+                candidate =>
+                    Path
+                        .Combine(
+                            candidate.Directory,
+                            "ref",
+                            $"net{candidate.Version!.Major}.0"))
+            .FirstOrDefault(
+                ContainsRefDlls);
+
+    /// <summary>
     /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
     /// <paramref name="targetFramework"/>. Equivalent to a project with only the
     /// default framework reference and no explicit ones — back-compat shape that
