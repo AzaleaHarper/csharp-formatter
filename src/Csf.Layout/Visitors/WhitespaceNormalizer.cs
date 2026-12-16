@@ -11,7 +11,9 @@ namespace Csf.Layout.Visitors;
 /// <c>(a, b)in xs</c>, <c>F(v)select v</c>) and a bracket to some words
 /// (<c>var(a, b)</c>, <c>return[1, 2]</c>), and it spaces a comma before an omitted
 /// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>) and a nullable
-/// element type from its rank (<c>object? []</c>). csf renders many nodes as normalized text,
+/// element type from its rank (<c>object? []</c>) and a function pointer type from what
+/// follows it (<c>new delegate*&lt;int, int&gt; [2]</c>, <c>delegate*&lt;int, int&gt; *</c>,
+/// <c>sizeof(delegate*&lt;int, int&gt; )</c>). csf renders many nodes as normalized text,
 /// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
 /// 2026-12-12). It also takes out the space Roslyn puts after the <c>with</c> of a C# 15
 /// collection argument (<c>[with (capacity), x]</c>): csf hugs it like a call. And it ends
@@ -63,7 +65,8 @@ internal static class WhitespaceNormalizer
                                 SyntaxFactory.Space);
                 }
                 else if (IsSpaceBeforeAnOmittedSize(previous, token)
-                    || IsSpaceAfterANullableType(previous, token))
+                    || IsSpaceAfterANullableType(previous, token)
+                    || IsSpaceAfterAFunctionPointerType(previous, token))
                 {
                     // Empty: the token's trailing whitespace goes. Only all-whitespace
                     // trivia gets here, so a comment after the token is never touched.
@@ -213,6 +216,36 @@ internal static class WhitespaceNormalizer
                     or SyntaxKind.CommaToken => true,
                 SyntaxKind.OpenBracketToken =>
                     right.Parent is ArrayRankSpecifierSyntax,
+                _ => false,
+            }
+            && IsSpacing(
+                left.TrailingTrivia);
+
+    /// <summary>
+    /// Roslyn glues a generic's closing <c>&gt;</c> to the token after it (<c>new Func&lt;int&gt;[2]</c>,
+    /// <c>Func&lt;int&gt;*</c>) but spaces a function pointer's: <c>new delegate*&lt;int, int&gt; [2]</c>,
+    /// a pointer to one as <c>delegate*&lt;int, int&gt; *</c>, and <c>sizeof(delegate*&lt;int, int&gt; )</c>
+    /// (2026-12-16). A cast's <c>)</c> is already glued. An array creation, a cast and a
+    /// parameter render their type as normalized text, so the space reached csf's output;
+    /// a declared array type never did, since <see cref="TypeReferenceVisitor"/> writes its
+    /// rank itself.
+    /// </summary>
+    private static bool IsSpaceAfterAFunctionPointerType(
+        SyntaxToken left,
+        SyntaxToken right)
+        => left
+            .IsKind(
+                SyntaxKind.GreaterThanToken)
+            && left.Parent is FunctionPointerParameterListSyntax
+            && right
+                .Kind() switch
+            {
+                SyntaxKind.CloseParenToken
+                    or SyntaxKind.CommaToken
+                    or SyntaxKind.GreaterThanToken => true,
+                SyntaxKind.OpenBracketToken =>
+                    right.Parent is ArrayRankSpecifierSyntax,
+                SyntaxKind.AsteriskToken => right.Parent is PointerTypeSyntax,
                 _ => false,
             }
             && IsSpacing(
