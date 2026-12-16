@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using CompilationCache = System.Collections.Concurrent.ConcurrentDictionary<(string ProjectFilePath, string Moniker), Microsoft.CodeAnalysis.CSharp.CSharpCompilation>;
 
 namespace Csf.Workspace.Loading;
 
@@ -883,15 +884,12 @@ public static class ProjectLoader
         // Build per-(project, TFM) compilations level-by-level. Within a
         // level, every project depends only on EARLIER levels, so they're
         // independent and built in parallel. The shared `alreadyBuilt` cache
-        // is a ConcurrentDictionary; CompilationReference creation is
+        // is a CompilationCache (a ConcurrentDictionary); CompilationReference creation is
         // thread-safe; MetadataReferenceCache.Get is already documented
         // thread-safe. Cross-level dependencies are honoured by the outer
         // sequential loop.
-        ConcurrentDictionary<
-            (string ProjectFilePath, string Moniker),
-            CSharpCompilation>
-                alreadyBuilt
-                    = new();
+        CompilationCache alreadyBuilt
+            = new();
 
         ConcurrentBag<ProjectCompilation> projectCompilations
             = new();
@@ -1251,9 +1249,7 @@ public static class ProjectLoader
     // compilations had an unresolved reference (soundness is per-project, the
     // conservative choice for the reorder gate), else Sound.
     private static void BuildLevelEntry(
-        ConcurrentDictionary<
-            (string ProjectFilePath, string Moniker),
-            CSharpCompilation> alreadyBuilt,
+        CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         ConcurrentBag<ProjectLoadOutcome> outcomes,
@@ -1266,8 +1262,8 @@ public static class ProjectLoader
                 loadedProject.Project))
         {
             var (
-                cSharpCompilation,
                 allResolved,
+                cSharpCompilation,
                 referencesAreApproximate)
                 = BuildCompilation(
                     alreadyBuilt,
@@ -1311,10 +1307,8 @@ public static class ProjectLoader
     // reference resolved (propagated from ReferencesFor). AllResolved == false ⇒
     // the project is Degraded for this TFM (any-TFM shortfall degrades the whole
     // project — soundness is per-project, see BuildLevelEntry).
-    private static (CSharpCompilation Compilation, bool AllResolved, bool ReferencesAreApproximate) BuildCompilation(
-        ConcurrentDictionary<
-            (string ProjectFilePath, string Moniker),
-            CSharpCompilation> alreadyBuilt,
+    private static BuiltCompilation BuildCompilation(
+        CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1400,8 +1394,8 @@ public static class ProjectLoader
             = WorkspacePhaseTimers.Now();
 
         var (
-            references,
             allResolved,
+            references,
             referencesAreApproximate)
             = ReferencesFor(
                 alreadyBuilt,
@@ -1471,9 +1465,9 @@ public static class ProjectLoader
                 WorkspacePhase.CompilationCreate,
                 compilationCreateTimestamp);
 
-        return (
-            cSharpCompilation,
+        return new BuiltCompilation(
             allResolved,
+            cSharpCompilation,
             referencesAreApproximate);
     }
 
@@ -1603,10 +1597,8 @@ public static class ProjectLoader
     // DLL candidate absent from disk, or a ProjectReference that resolves to
     // nothing — leaves AllResolved false, which the caller turns into a Degraded
     // classification (positive proof of completeness only; absence ⇒ not Sound).
-    private static (List<MetadataReference> References, bool AllResolved, bool ReferencesAreApproximate) ReferencesFor(
-        ConcurrentDictionary<
-            (string ProjectFilePath, string Moniker),
-            CSharpCompilation> alreadyBuilt,
+    private static ResolvedReferences ReferencesFor(
+        CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1755,9 +1747,9 @@ public static class ProjectLoader
                 &= projectRefResolved;
         }
 
-        return (
-            references,
+        return new ResolvedReferences(
             allResolved,
+            references,
             referencesAreApproximate);
     }
 
@@ -1973,9 +1965,7 @@ public static class ProjectLoader
     // anything unresolved alone, preferable to failing the whole load on a
     // single weakly-coupled project reference.
     private static bool AddProjectReference(
-        ConcurrentDictionary<
-            (string ProjectFilePath, string Moniker),
-            CSharpCompilation> alreadyBuilt,
+        CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
         string referencedProjectPath,
         List<MetadataReference> references,
@@ -2568,6 +2558,15 @@ public static class ProjectLoader
                     lowLink[childNode]);
     }
 
+    // One (project, TFM) compilation with the two reference-fidelity signals its
+    // references carried: AllResolved (every expected reference resolved, see
+    // ReferencesFor) and ReferencesAreApproximate (the BCL came from the host
+    // fallback, see FrameworkReferences).
+    private readonly record struct BuiltCompilation(
+        bool AllResolved,
+        CSharpCompilation Compilation,
+        bool ReferencesAreApproximate);
+
     /// <summary>
     /// A parsed project paired with its restored package-assets file. Pairing avoids
     /// the parallel-list bug class — every project carries the assets it actually
@@ -2578,6 +2577,13 @@ public static class ProjectLoader
     internal sealed record LoadedProject(
         AssetsFile Assets,
         ProjectFile Project);
+
+    // The reference set for one (project, TFM) compilation plus the same two
+    // fidelity signals, which BuildCompilation passes through unchanged.
+    private readonly record struct ResolvedReferences(
+        bool AllResolved,
+        List<MetadataReference> References,
+        bool ReferencesAreApproximate);
 
     // One node's frame on the explicit DFS work stack used by StrongConnect. Holds the node
     // and a MUTABLE cursor into its out-edge list (how many edges have been processed), so
