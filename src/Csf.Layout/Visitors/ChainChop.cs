@@ -496,8 +496,7 @@ internal static class ChainChop
         // glued to the segment's line. The last segment's belongs to the caller.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 chainSegment
                     .LeadingComment,
                 LinkText(

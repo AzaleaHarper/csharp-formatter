@@ -36,8 +36,7 @@ internal static class NamespaceVisitor
                 new DocText(
                     $"namespace {NameText(
                         fileScoped)};"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
             };
 
         // A using after a file-scoped namespace declaration is scoped to that
@@ -49,8 +48,7 @@ internal static class NamespaceVisitor
         {
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(
@@ -63,8 +61,7 @@ internal static class NamespaceVisitor
         {
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level
             // type declaration. Each member visitor already emits its own trailing
@@ -121,8 +118,7 @@ internal static class NamespaceVisitor
             [
                 BuildBlockScopedAsMember(
                     ns),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
             ]);
 
     /// <summary>
@@ -143,16 +139,14 @@ internal static class NamespaceVisitor
                 new DocText(
                     $"namespace {NameText(
                         ns)}"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildIndentedMembers(
                         ns)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 // Leading trivia of the close brace catches a directive or comment
                 // stranded between the last member and the namespace's `}` — e.g. an
                 // `#endregion` opened around the namespace's types. Mirrors the
@@ -201,8 +195,7 @@ internal static class NamespaceVisitor
         {
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(
@@ -226,8 +219,7 @@ internal static class NamespaceVisitor
 
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(

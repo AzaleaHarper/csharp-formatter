@@ -147,8 +147,7 @@ internal static class AttributeVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
         }
 
         // An own-line comment before the list's `]` (the arguments' `)` on one line, the

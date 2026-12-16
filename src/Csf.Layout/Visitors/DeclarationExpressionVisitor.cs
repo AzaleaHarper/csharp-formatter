@@ -102,8 +102,7 @@ internal static class DeclarationExpressionVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

@@ -53,8 +53,7 @@ internal static class BaseListVisitor
             = new(
                 4 + (types.Count - 1) * 5)
             {
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
                         baseList.ColonToken),
@@ -87,8 +86,7 @@ internal static class BaseListVisitor
 
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(

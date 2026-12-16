@@ -42,8 +42,7 @@ internal static class BlockVisitor
         // failed the round-trip check and the whole file went unformatted.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
                         block.OpenBraceToken),
@@ -333,8 +332,7 @@ internal static class BlockVisitor
                     new DocText(
                         "{"),
                     openBraceComment,
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     new DocText(
                         "}"),
                 ]);
@@ -348,8 +346,7 @@ internal static class BlockVisitor
                 new DocIndent(
                     1,
                     doc),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -369,8 +366,7 @@ internal static class BlockVisitor
                     1,
                     BuildInnerBody(
                         block)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);

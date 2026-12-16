@@ -27,8 +27,7 @@ internal static class EnumVisitor
             [
                 BuildAsMember(
                     @enum),
-                new DocLine(
-                    LineMode.Hard)
+                DocLine.Hard
             ]);
 
     public static Doc BuildAsMember(
@@ -72,16 +71,14 @@ internal static class EnumVisitor
                 new DocText(
                     HeaderText(
                         @enum)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildMemberList(
                         @enum.Members)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
                 TypeVisitor
@@ -132,8 +129,7 @@ internal static class EnumVisitor
         {
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

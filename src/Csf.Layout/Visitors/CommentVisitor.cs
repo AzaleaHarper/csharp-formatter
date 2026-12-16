@@ -99,8 +99,7 @@ internal static class CommentVisitor
                             trivia
                                 .ToFullString()
                                 .Trim()),
-                        new DocText(
-                            " "),
+                        DocText.Space,
                     ]);
             }
         }
@@ -202,8 +201,7 @@ internal static class CommentVisitor
                             trivia
                                 .ToFullString()
                                 .Trim()),
-                        new DocText(
-                            " "),
+                        DocText.Space,
                     ]);
             }
         }
@@ -242,8 +240,7 @@ internal static class CommentVisitor
 
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 TrimTrailingHardLine(
                     doc)
             ]);
@@ -274,8 +271,7 @@ internal static class CommentVisitor
         // one and prepend a leading line instead.
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 TrimTrailingHardLine(
                     doc)
             ]);
@@ -388,8 +384,7 @@ internal static class CommentVisitor
 
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(
@@ -399,8 +394,7 @@ internal static class CommentVisitor
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
     }
 
     private static void AppendDirective(
@@ -428,8 +422,7 @@ internal static class CommentVisitor
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
     }
 
     private static void AppendDisabledText(
@@ -481,8 +474,7 @@ internal static class CommentVisitor
 
         items
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
     }
 
     private static Doc TrimTrailingHardLine(
@@ -603,8 +595,7 @@ internal static class CommentVisitor
     {
         docList
             .Add(
-                new DocText(
-                    " "));
+                DocText.Space);
 
         docList
             .Add(
@@ -665,8 +656,7 @@ internal static class CommentVisitor
         SyntaxTrivia trivia)
         => new(
             [
-                new DocText(
-                    " "),
+                DocText.Space,
                 new DocText(
                     CommentText(
                         trivia))
@@ -1009,8 +999,7 @@ internal static class CommentVisitor
         {
             parts
                 .Add(
-                    new DocText(
-                        " "));
+                    DocText.Space);
 
             parts
                 .Add(
@@ -1041,8 +1030,7 @@ internal static class CommentVisitor
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             ownLine,
                             valueDoc,
                         ])));
@@ -1255,8 +1243,7 @@ internal static class CommentVisitor
             {
                 parts
                     .Add(
-                        new DocText(
-                            " "));
+                        DocText.Space);
             }
 
             parts
@@ -1290,8 +1277,7 @@ internal static class CommentVisitor
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
+                                DocLine.Hard,
                                 rest
                             ])));
 
@@ -1301,8 +1287,7 @@ internal static class CommentVisitor
 
         parts
             .Add(
-                new DocText(
-                    " "));
+                DocText.Space);
 
         parts
             .Add(
@@ -1360,8 +1345,7 @@ internal static class CommentVisitor
                         token)
                         ? new DocIndent(
                             1,
-                            new DocLine(
-                                LineMode.Hard))
+                            DocLine.Hard)
                         : DocEmpty.Instance,
                 ])
             : DocEmpty.Instance;
