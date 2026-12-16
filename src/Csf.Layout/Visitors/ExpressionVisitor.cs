@@ -303,9 +303,7 @@ internal static class ExpressionVisitor
     private static DocText FlatText(
         ExpressionSyntax expression)
         => new(
-            expression
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim());
+            NormalizedText
+                .FlatText(
+                    expression));
 }

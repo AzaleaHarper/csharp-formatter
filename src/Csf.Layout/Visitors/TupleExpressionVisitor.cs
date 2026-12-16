@@ -49,9 +49,8 @@ internal static class TupleExpressionVisitor
         TupleExpressionSyntax tuple)
         => new DocText(
             NormalizedText
-                .SafeNormalizedText(
-                    tuple)
-                .Trim());
+                .SafeFlatText(
+                    tuple));
 
     private static Doc BuildChopped(
         SyntaxToken openParen,

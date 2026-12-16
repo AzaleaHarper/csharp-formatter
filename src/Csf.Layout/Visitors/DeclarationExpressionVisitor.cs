@@ -51,12 +51,9 @@ internal static class DeclarationExpressionVisitor
         // identifiers (or nested parenthesized designations); we render each
         // via NormalizeWhitespace which produces the trimmed name.
         var typeText
-            = declaration
-                .Type
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            = NormalizedText
+                .FlatText(
+                    declaration.Type);
 
         var parenthesizedVariableDesignationSyntax
             = (ParenthesizedVariableDesignationSyntax)declaration
@@ -83,11 +80,9 @@ internal static class DeclarationExpressionVisitor
     private static Doc BuildDesignator(
         VariableDesignationSyntax designator)
         => new DocText(
-            designator
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim());
+            NormalizedText
+                .FlatText(
+                    designator));
 
     private static DocConcat BuildChoppedItems(
         List<Doc> designatorDocs)
@@ -129,9 +124,7 @@ internal static class DeclarationExpressionVisitor
     private static DocText BuildInline(
         DeclarationExpressionSyntax declaration)
         => new DocText(
-            declaration
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim());
+            NormalizedText
+                .FlatText(
+                    declaration));
 }

@@ -203,11 +203,9 @@ internal static class FieldVisitor
                 .WithoutTrivia();
 
         var withoutInitializer
-            = baseFieldDeclarationSyntax
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            = NormalizedText
+                .FlatText(
+                    baseFieldDeclarationSyntax);
 
         return withoutInitializer
             .EndsWith(
@@ -233,8 +231,7 @@ internal static class FieldVisitor
                 .WithoutTrivia();
 
         return NormalizedText
-            .SafeNormalizedText(
-                baseFieldDeclarationSyntax)
-            .Trim();
+            .SafeFlatText(
+                baseFieldDeclarationSyntax);
     }
 }

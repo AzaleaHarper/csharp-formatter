@@ -76,9 +76,8 @@ internal static class ExpressionBodyDoc
                     [
                         new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    expression)
-                                .Trim()),
+                                .SafeFlatText(
+                                    expression)),
                         CommentVisitor
                             .OwnedTrailingComment(
                                 expression),
