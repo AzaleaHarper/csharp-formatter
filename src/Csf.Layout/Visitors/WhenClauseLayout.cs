@@ -64,9 +64,8 @@ internal static class WhenClauseLayout
                         "when "),
                     new DocText(
                         NormalizedText
-                            .SafeNormalizedText(
-                                condition)
-                            .Trim()),
+                            .SafeFlatText(
+                                condition)),
                     CommentVisitor
                         .OwnedTrailingCommentOfText(
                             condition),

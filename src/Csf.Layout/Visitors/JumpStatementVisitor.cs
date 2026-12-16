@@ -61,11 +61,9 @@ internal static class JumpStatementVisitor
 
         DocText statementText
             = new(
-                statement
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim());
+                NormalizedText
+                    .FlatText(
+                        statement));
 
         // `yield return expr;` stays on one line while the line fits, and otherwise breaks
         // as `return expr;` does (wrap to 80).
