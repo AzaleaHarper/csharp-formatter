@@ -419,7 +419,7 @@ internal static class TypeVisitor
                 nestedType),
             _ =>
                 throw new NotImplementedException(
-                    $"member kind {member.GetType().Name} is Plan 3+ scope"),
+                    $"member kind {member.GetType().Name} is not supported"),
         };
 
     /// <summary>
