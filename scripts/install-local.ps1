@@ -18,15 +18,15 @@ function Fail([string]$message) {
 
 function Assert-DotnetSdk {
     if ($null -eq (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        Fail "dotnet not found — install the .NET SDK 9+ (https://dotnet.microsoft.com/download or 'winget install Microsoft.DotNet.SDK.9')"
+        Fail "dotnet not found — install the .NET SDK 11 (https://dotnet.microsoft.com/download or 'winget install Microsoft.DotNet.SDK.11')"
     }
     $sdkVersion = (& dotnet --version)
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sdkVersion)) {
-        Fail "'dotnet --version' failed — install the .NET SDK 9+ (https://dotnet.microsoft.com/download)"
+        Fail "'dotnet --version' failed — install the .NET SDK 11 (https://dotnet.microsoft.com/download)"
     }
     $majorVersion = [int]($sdkVersion.Trim().Split('.')[0])
-    if ($majorVersion -lt 9) {
-        Fail ".NET SDK $sdkVersion found, but NativeAOT publish needs SDK 9+ — install it (https://dotnet.microsoft.com/download or 'winget install Microsoft.DotNet.SDK.9')"
+    if ($majorVersion -lt 11) {
+        Fail ".NET SDK $sdkVersion found, but global.json pins SDK 11 — install it (https://dotnet.microsoft.com/download or 'winget install Microsoft.DotNet.SDK.11')"
     }
 }
 
