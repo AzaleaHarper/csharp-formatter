@@ -51,7 +51,6 @@ public sealed class ProgramRoutingTests
                     .RunInProcessAsync(
                         OptionsFor(
                             "--no-daemon",
-                            "--no-cache",
                             "--check",
                             file),
                         [
@@ -93,7 +92,6 @@ public sealed class ProgramRoutingTests
                     .RunInProcessAsync(
                         OptionsFor(
                             "--no-daemon",
-                            "--no-cache",
                             file),
                         [
                             file

@@ -6,8 +6,7 @@ namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
 /// Pins the <see cref="WorkspaceModel.IsFullySound"/> contract — the gate that
-/// decides whether <see cref="Csf.Workspace.WorkspaceFingerprint"/> publishes a
-/// real fingerprint or null. A workspace is fully Sound iff at least one project
+/// decides whether the cross-file rule may remove anything. A workspace is fully Sound iff at least one project
 /// loaded AND every loaded project's <see cref="ProjectLoadOutcome.Soundness"/>
 /// is <see cref="ProjectSoundness.Sound"/> — matches the loader's reorder gate.
 /// </summary>

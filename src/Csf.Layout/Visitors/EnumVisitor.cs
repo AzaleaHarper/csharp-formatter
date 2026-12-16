@@ -107,7 +107,7 @@ internal static class EnumVisitor
         var identifier
             = @enum
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         var baseList
             = @enum
@@ -215,7 +215,7 @@ internal static class EnumVisitor
                             new DocText(
                                 member
                                     .Identifier
-                                    .ValueText),
+                                    .IdentifierText()),
                             ExpressionVisitor
                                 .BuildBodyLevelInline(
                                     equalsValueClause.Value)));

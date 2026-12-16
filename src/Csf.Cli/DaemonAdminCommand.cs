@@ -54,14 +54,14 @@ public static class DaemonAdminCommand
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
                         cancellationToken: cancellationToken,
-                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        spawnTarget: DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException exception)
         {
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon not running and auto-spawn failed: {exception
+                    $"csf: daemon unavailable: {exception
                         .Message}",
                     cancellationToken);
 

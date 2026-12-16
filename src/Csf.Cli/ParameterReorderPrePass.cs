@@ -45,8 +45,7 @@ internal static class ParameterReorderPrePass
     public static async Task<PrePassResult> RunAsync(
         IReadOnlyList<string> files,
         bool memberReorderEnabled,
-        bool parameterReorderEnabled,
-        Csf.Io.FormatCache? formatCache = null)
+        bool parameterReorderEnabled)
     {
         var scope
             = files
@@ -57,8 +56,7 @@ internal static class ParameterReorderPrePass
         var (
             reorderDisabledReason,
             paramRewrites,
-            workspaceModel,
-            workspaceFingerprint)
+            workspaceModel)
             = ParameterReorder(
                 parameterReorderEnabled,
                 scope);
@@ -143,10 +141,7 @@ internal static class ParameterReorderPrePass
         var deadCandidateFiles
             = DeadCandidateFiles
                 .For(
-                    diskCache: formatCache,
-                    diskCacheAnchorPath: scope.FirstOrDefault(),
-                    workspaceFingerprint: workspaceFingerprint,
-                    workspaceModel: workspaceModel);
+                    workspaceModel);
 
         if (deadCandidateStopwatch is not null)
         {
@@ -168,19 +163,18 @@ internal static class ParameterReorderPrePass
             inScope,
             outOfScope,
             reorderDisabledReason,
-            workspaceFingerprint,
             workspaceModel,
             deadCandidateFiles);
     }
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
     // Returns the per-file rewrites (path -> text, changed files only), the reason
-    // the reorder was skipped (if it was), and the loaded workspace model + its
-    // fingerprint. The CALLER publishes the model via SemanticModelProvider in its
+    // the reorder was skipped (if it was), and the loaded workspace model. The CALLER
+    // publishes the model via SemanticModelProvider in its
     // own AsyncLocal context — under the AsyncLocal refactor (#207 M1), writes
     // inside an awaited callee don't flow back to the awaiter, so publishing here
     // would be invisible to the caller's parallel format loop.
-    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel, string? WorkspaceFingerprint) ParameterReorder(
+    private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel) ParameterReorder(
         bool parameterReorderEnabled,
         IReadOnlyList<string> scope)
     {
@@ -224,34 +218,8 @@ internal static class ParameterReorderPrePass
             return (
                 null,
                 EmptyRewrites,
-                null,
                 null);
         }
-
-        // Compute the FINGERPRINT only when the workspace is fully Sound (every loaded
-        // project is Sound, none Degraded/Failed). A future CrossFile rule running on a
-        // degraded workspace then takes FormatRunner's refuse-to-cache branch — better
-        // than caching with a fingerprint that omits the failed projects (#183).
-        // The CALLER publishes the model + fingerprint via SemanticModelProvider in its
-        // own AsyncLocal context (see method-level comment above).
-        var fingerprintTimestamp
-            = WorkspacePhaseTimers.Now();
-
-        var workspaceFingerprint
-            = loadResult
-                .Model
-                .IsFullySound
-                ? WorkspaceFingerprint
-                    .Compute(
-                        loadResult
-                            .Model
-                            .AllFileEntries())
-                : null;
-
-        WorkspacePhaseTimers
-            .Add(
-                WorkspacePhase.Fingerprint,
-                fingerprintTimestamp);
 
         var workspaceModel
             = loadResult
@@ -303,8 +271,7 @@ internal static class ParameterReorderPrePass
                 return (
                     undecodableRewrite,
                     EmptyRewrites,
-                    workspaceModel,
-                    workspaceFingerprint);
+                    workspaceModel);
             }
 
             // #308: the calls in inactive #if code that a reorder made here cannot rewrite.
@@ -321,9 +288,7 @@ internal static class ParameterReorderPrePass
             // format into the published compilation, so publishing the pre-reorder model would bind
             // post-reorder call sites against stale sibling declarations — the broken-bind
             // compilation the redundant_null_forgiving strip-diff wrongly "proved" redundancy
-            // against. The fingerprint stays the PRE-reorder hash computed above: the reorder is a
-            // pure function of the loaded workspace + config, so it keys the cache just as
-            // deterministically without re-hashing every rewritten file. Fold cost is
+            // against. Fold cost is
             // O(rewrites x TFM compilations containing them) — one incremental re-parse +
             // ReplaceSyntaxTree per (rewritten file, containing compilation), a one-off per run.
             var foldTimestamp
@@ -345,8 +310,7 @@ internal static class ParameterReorderPrePass
                         loadResult.Model)
                     : null,
                 paramRewrites,
-                postReorderModel,
-                workspaceFingerprint);
+                postReorderModel);
         }
         catch (ReorderConflictException reorderConflictException)
         {
@@ -354,8 +318,7 @@ internal static class ParameterReorderPrePass
                 reorderConflictException
                     .Message,
                 EmptyRewrites,
-                workspaceModel,
-                workspaceFingerprint);
+                workspaceModel);
         }
     }
 
@@ -553,12 +516,6 @@ internal static class ParameterReorderPrePass
     /// <param name="ReorderDisabledReason">
     /// Non-null when the parameter reorder was skipped for the whole run.
     /// </param>
-    /// <param name="WorkspaceFingerprint">
-    /// The fingerprint of the loaded workspace, non-null only when the workspace is
-    /// fully Sound. The caller publishes this via <see cref="SemanticModelProvider.SetActiveWorkspace"/>
-    /// after awaiting <see cref="RunAsync"/> so the value lives in the caller's
-    /// AsyncLocal context (writes inside the awaited callee don't flow back).
-    /// </param>
     /// <param name="WorkspaceModel">
     /// The loaded workspace model, null only in true file-only mode (no enclosing project).
     /// The caller publishes this via <see cref="SemanticModelProvider.SetActiveWorkspace"/>
@@ -568,7 +525,7 @@ internal static class ParameterReorderPrePass
     /// <param name="DeadCandidateFiles">
     /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
     /// candidate, computed ONCE here over the loaded compilations (non-null only when the workspace
-    /// is fully Sound, like <see cref="WorkspaceFingerprint"/>). The caller publishes it via
+    /// is fully Sound). The caller publishes it via
     /// <see cref="SemanticModelProvider.SetActiveWorkspace"/>; the rule short-circuits its
     /// whole-compilation work for any file absent from it. Null disables the optimization (the rule
     /// runs its full per-file path).
@@ -577,7 +534,6 @@ internal static class ParameterReorderPrePass
         IReadOnlyDictionary<string, string> InScope,
         IReadOnlyDictionary<string, string> OutOfScope,
         string? ReorderDisabledReason,
-        string? WorkspaceFingerprint,
         WorkspaceModel? WorkspaceModel,
         IReadOnlySet<string>? DeadCandidateFiles = null);
 }

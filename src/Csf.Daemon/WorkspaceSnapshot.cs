@@ -17,5 +17,4 @@ public sealed record WorkspaceSnapshot(
     CsfConfigResolver CsfConfigResolver,
     DateTimeOffset LoadedAt,
     int TrackedFileCount,
-    string? WorkspaceFingerprint,
     WorkspaceModel? WorkspaceModel);

@@ -189,9 +189,9 @@ internal static class LambdaVisitor
                     header),
                 new DocIndent(
                     1,
-                    BlockVisitor
-                        .Build(
-                            block)),
+                    BodyDoc(
+                        block,
+                        static node => BlockVisitor.Build((BlockSyntax)node))),
             ]);
 
     private static DocConcat BuildExpressionBodied(
@@ -222,9 +222,12 @@ internal static class LambdaVisitor
                 [
                     HeaderAndArrow(
                         header),
-                    BinaryExpressionVisitor
-                        .Build(
-                            binary),
+                    BodyDoc(
+                        binary,
+                        static node =>
+                            BinaryExpressionVisitor
+                                .Build(
+                                    (BinaryExpressionSyntax)node)),
                 ]);
         }
 
@@ -240,9 +243,12 @@ internal static class LambdaVisitor
                         [
                             new DocLine(
                                 LineMode.Hard),
-                            ExpressionVisitor
-                                .Build(
-                                    expression),
+                            BodyDoc(
+                                expression,
+                                static node =>
+                                    ExpressionVisitor
+                                        .Build(
+                                            (ExpressionSyntax)node)),
                         ])),
             ]);
     }
@@ -256,6 +262,22 @@ internal static class LambdaVisitor
                 new DocText(
                     " =>"),
             ]);
+
+    // The body's layout, built once per document build and shared by the lambda's inline and
+    // wrapped forms (LambdaBodyDocs): a lambda in argument position is assembled in each form,
+    // and a body holding such a lambda would otherwise be laid out twice per level of nesting.
+    // Inside a flat interpolation hole the layout depends on that scope, so it is built in place.
+    private static Doc BodyDoc(
+        SyntaxNode body,
+        Func<SyntaxNode, Doc> build)
+        => SemanticContext.LambdaBodies is { } bodies
+            && !SemanticContext.InFlatInterpolationHole
+            ? bodies
+                .GetOrBuild(
+                    body,
+                    build)
+            : build(
+                body);
 
     /// <summary>
     /// The header, everything before <c>=&gt;</c>: the text it always was while its line fits;
