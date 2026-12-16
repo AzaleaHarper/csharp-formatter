@@ -110,13 +110,8 @@ public sealed class MemberReorderRewriter
             {
                 Expression: PredefinedTypeSyntax
             } => true,
-            InvocationExpressionSyntax
-            {
-                Expression: IdentifierNameSyntax
-                {
-                    Identifier.ValueText: "nameof"
-                }
-            } => true,
+            InvocationExpressionSyntax invocation
+                when ExpressionShapes.IsNameOf(invocation) => true,
             ParenthesizedExpressionSyntax parenthesized => RunsNoCode(
                 parenthesized.Expression),
             CheckedExpressionSyntax @checked => RunsNoCode(
@@ -126,13 +121,10 @@ public sealed class MemberReorderRewriter
                     SyntaxKind.SuppressNullableWarningExpression) =>
                 RunsNoCode(
                     postfix.Operand),
-            PrefixUnaryExpressionSyntax prefix when prefix
-                .Kind() is SyntaxKind.UnaryMinusExpression
-                    or SyntaxKind.UnaryPlusExpression
-                    or SyntaxKind.BitwiseNotExpression
-                    or SyntaxKind.LogicalNotExpression =>
-                RunsNoCode(
-                    prefix.Operand),
+            PrefixUnaryExpressionSyntax prefix
+                when ExpressionShapes.IsPureUnaryOperator(prefix.Kind()) =>
+                    RunsNoCode(
+                        prefix.Operand),
             BinaryExpressionSyntax binary =>
                 RunsNoCode(
                     binary.Left)

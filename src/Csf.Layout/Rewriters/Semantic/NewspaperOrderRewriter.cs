@@ -596,12 +596,7 @@ public sealed class NewspaperOrderRewriter
             .Ancestors()
             .OfType<InvocationExpressionSyntax>()
             .Any(
-                invocation =>
-                    invocation
-                        .Expression is IdentifierNameSyntax
-                    {
-                        Identifier.ValueText: "nameof"
-                    });
+                ExpressionShapes.IsNameOf);
 
     /// <summary>
     /// The method a name binds to or, when the compiler cannot bind it to one, each
