@@ -17,7 +17,7 @@ namespace Csf.Cli.Tests;
 /// </summary>
 /// <remarks>
 /// Publishes the process-global active workspace, so it runs serialised under the assembly's
-/// <c>ActiveWorkspace</c> collection (mirrors <see cref="FormatRunnerMultiTfmRemovalSafetyCacheTests"/>).
+/// <c>ActiveWorkspace</c> collection.
 /// </remarks>
 [Collection("ActiveWorkspace")]
 public sealed class UnusedPrivateMemberRunStringsTests
@@ -135,12 +135,10 @@ public sealed class UnusedPrivateMemberRunStringsTests
                             libFile,
                             appFile
                         ]),
-                    "fingerprint-two-projects",
                     isFullySound: true);
 
             var formatResult
                 = await new FormatRunner(
-                    cache: null,
                     resolver: CsfConfigResolver
                         .ForScope(
                             [
@@ -243,6 +241,5 @@ public sealed class UnusedPrivateMemberRunStringsTests
     private static void ClearWorkspace()
         => SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 }

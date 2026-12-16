@@ -12,9 +12,13 @@ namespace Csf.Workspace;
 /// <remarks>
 /// <para>
 /// <c>MSBuildWorkspace</c> evaluates MSBuild projects via reflection at runtime, which
-/// NativeAOT forbids. Instead the references come from
-/// <c>AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")</c> — the same trusted-platform
-/// list Roslyn scripting uses — so the compilation sees the BCL without touching MSBuild.
+/// NativeAOT forbids. Instead the references are the host's BCL reference assemblies
+/// (<see cref="Loading.FrameworkReferences.HostBclRefAssemblies"/>: the installed
+/// <c>Microsoft.NETCore.App.Ref</c> pack, else the runtime's own loaded assemblies), so the
+/// compilation sees the BCL without touching MSBuild. The pack is the same for the JIT build
+/// and the NativeAOT binary on one machine; the runtime's loaded assemblies, the only source
+/// before, are empty under NativeAOT, which bound nothing and formatted 22 of csf's golden
+/// inputs differently from the JIT build (audit AOT1).
 /// </para>
 /// <para>
 /// This is deliberately <em>less</em> accurate than a full project load: it has no
@@ -29,8 +33,8 @@ public static class FileSetCompilation
         = "Csf.Workspace.FileSet";
 
     /// <summary>
-    /// The trusted-platform-assemblies reference set. It never changes within a process
-    /// run, so it is built once and reused.
+    /// The host's BCL reference set. It never changes within a process run, so it is built
+    /// once and reused.
     /// </summary>
     private static readonly Lazy<ImmutableArray<MetadataReference>>
         PlatformReferences
@@ -74,20 +78,26 @@ public static class FileSetCompilation
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
-        if (AppContext
-                .GetData(
-                    "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+        var paths
+            = Loading
+                .FrameworkReferences
+                .HostBclRefAssemblies(
+                    out _);
+
+        if (paths.Count == 0)
         {
-            return [];
+            // No reference pack and no runtime to borrow from: a NativeAOT binary on a machine
+            // without a .NET SDK. Said once, where it used to bind nothing in silence.
+            Console
+                .Error
+                .WriteLine(
+                    "csf: no .NET reference assemblies were found (set DOTNET_ROOT, or put dotnet on PATH): files outside a project are formatted without type information");
         }
 
         var references
             = ImmutableArray.CreateBuilder<MetadataReference>();
 
-        foreach (var path in trustedPlatformAssemblies
-                .Split(
-                    Path.PathSeparator,
-                    StringSplitOptions.RemoveEmptyEntries))
+        foreach (var path in paths)
         {
             AddReferenceIfReadable(
                 path,
