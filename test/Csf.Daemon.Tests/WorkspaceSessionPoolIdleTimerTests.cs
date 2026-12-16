@@ -266,7 +266,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         public void FireTimer()
             => _timerCallback
-                ?.Invoke(null);
+                ?.Invoke(
+                    null);
 
         public override DateTimeOffset GetUtcNow()
             => _now;

@@ -18,6 +18,68 @@ public class PatternVisitorTests
         = new();
 
     [Fact]
+    public void A_Property_Pattern_Holding_A_Line_Comment_Is_Known_To_Chop()
+    {
+        Assert
+            .True(
+                PatternVisitor
+                    .HoldsALineComment(
+                        ParsePattern(
+                            "{ Length: 1, // one\n Rank: 2 }")));
+
+        Assert
+            .False(
+                PatternVisitor
+                    .HoldsALineComment(
+                        ParsePattern(
+                            "{ Length: 1, /* one */ Rank: 2 }")));
+
+        Assert
+            .False(
+                PatternVisitor
+                    .HoldsALineComment(
+                        ParsePattern(
+                            "{ Length: 1, Rank: 2 }")));
+    }
+
+    [Fact]
+    public void A_Property_Pattern_Keeps_A_Comment_After_Its_Last_Subpattern_And_Above_One()
+    {
+        var patternSyntax
+            = ParsePattern(
+                "{\n // above\n Length: 1,\n Rank: 2, // two\n }");
+
+        Assert
+            .Equal(
+                "\n{\n    // above\n    Length: 1,\n    Rank: 2, // two\n}",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                patternSyntax)));
+    }
+
+    [Fact]
+    public void A_Property_Pattern_Keeps_A_Line_Comment_After_A_Separator()
+    {
+        // Audit L5 (2026-12-13): the comment was lost in the chopped form, so the file was
+        // refused; in an expression body the flat text put `Rank` on a nine-space
+        // continuation. The comment rides on its subpattern's line, after the comma.
+        var patternSyntax
+            = ParsePattern(
+                "{ Length: 1, // one\n Rank: 2 }");
+
+        Assert
+            .Equal(
+                "\n{\n    Length: 1, // one\n    Rank: 2\n}",
+                _renderer
+                    .Render(
+                        PatternVisitor
+                            .Build(
+                                patternSyntax)));
+    }
+
+    [Fact]
     public void Binary_And_Pattern_Wraps_Combinator_To_Continuation_Line()
     {
         // Plan 4 Task 24f gap 7: an `and` / `or` combinator wraps like a binary

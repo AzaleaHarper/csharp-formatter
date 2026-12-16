@@ -35,9 +35,11 @@ public static class GlobalSocketPath
             .CreateDirectory(
                 socketDir);
 
-        return Path
-            .Combine(
-                socketDir,
-                "global.sock");
+        return UnixSocketPathLimit
+            .Check(
+                Path
+                    .Combine(
+                        socketDir,
+                        "global.sock"));
     }
 }
