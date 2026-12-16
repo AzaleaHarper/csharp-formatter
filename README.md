@@ -1,4 +1,4 @@
-﻿# csf — opinionated C# / Razor formatter
+# csf — opinionated C# / Razor formatter
 
 `csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
