@@ -136,7 +136,8 @@ public sealed class FormatRunner
             // default whitespace (Space/4) — so the rewrite and render are byte-identical to today.
             var csfOptions
                 = _resolver
-                    ?.For(path)
+                    ?.For(
+                        path)
                     ?? CsfOptions.Default;
 
             // Generated files are never formatted (spec § 4.15): the `.editorconfig` key
@@ -666,7 +667,9 @@ public sealed class FormatRunner
                             passRewrittenRoot,
                             passRenderModel,
                             newlinesInInterpolationsAllowed,
-                            separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups);
+                            separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups,
+                            indentUnit: IndentUnitOf(
+                                csfOptions));
 
                 PerfTimers
                     .Add(
@@ -1383,6 +1386,18 @@ public sealed class FormatRunner
             .ForSingleTree(
                 rewrittenRoot.SyntaxTree);
     }
+
+    // One indentation level as text for the layout's literal chain-link prefixes: the
+    // file's indent_style and indent_size, as the renderer's.
+    private static string IndentUnitOf(
+        CsfOptions csfOptions)
+        => csfOptions.Whitespace.IndentStyle == IndentStyle.Tab
+            ? "\t"
+            : new string(
+                ' ',
+                csfOptions
+                    .Whitespace
+                    .IndentSize);
 
     // Collapse \r\n and bare \r to \n, matching SourceFileWriter's write-time
     // normalization. Keeps the in-memory comparison consistent with what is written.
