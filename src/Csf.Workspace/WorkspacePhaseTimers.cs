@@ -40,21 +40,20 @@ public enum WorkspacePhase
 /// </remarks>
 public static class WorkspacePhaseTimers
 {
-    /// <summary>
-    /// Whether sub-phase timing is on for this process (<c>CSF_PHASE_TIMINGS=1</c>).
-    /// Read once at startup; when false every other member is a no-op.
-    /// </summary>
-    public static readonly bool Enabled
-        = string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
-
     private static readonly long[] PhaseTicks
         = new long[Enum.GetValues<WorkspacePhase>().Length];
+
+    private static volatile bool _enabled
+        = EnvironmentSaysOn();
+
+    /// <summary>
+    /// Whether sub-phase timing is on (<c>CSF_PHASE_TIMINGS=1</c>): as the environment was
+    /// when the current run began (<see cref="Loading.RunScope.Begin"/> reads it again, so a
+    /// run the daemon serves goes by its own client's), or at the start of the process outside
+    /// a run. When false every other member is a no-op.
+    /// </summary>
+    public static bool Enabled
+        => _enabled;
 
     /// <summary>Accumulates the elapsed ticks since <paramref name="startTimestamp"/> onto <paramref name="phase"/>.</summary>
     public static void Add(
@@ -71,6 +70,10 @@ public static class WorkspacePhaseTimers
                 ref PhaseTicks[(int)phase],
                 Stopwatch.GetTimestamp() - startTimestamp);
     }
+
+    /// <summary>Reads <c>CSF_PHASE_TIMINGS</c> again, for the run that begins.</summary>
+    internal static void ReadEnvironment()
+        => _enabled = EnvironmentSaysOn();
 
     /// <summary>
     /// A timestamp to pass to <see cref="Add"/>, or 0 when timing is off (so the
@@ -111,6 +114,15 @@ public static class WorkspacePhaseTimers
                     WorkspacePhase.ReorderExtract)} postReorderFold={Seconds(
                     WorkspacePhase.PostReorderFold)} (wall-s)");
     }
+
+    private static bool EnvironmentSaysOn()
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     private static string Seconds(
         WorkspacePhase phase)

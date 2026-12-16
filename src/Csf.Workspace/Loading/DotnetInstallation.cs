@@ -17,17 +17,25 @@ namespace Csf.Workspace.Loading;
 /// </remarks>
 internal static class DotnetInstallation
 {
-    private static readonly Lazy<string> ResolvedExecutable
+    private static readonly Lazy<string> ProcessExecutable
         = new(
             ResolveExecutable);
 
     /// <summary>
     /// The <c>dotnet</c> executable to start: the one on <c>PATH</c>, else the one in the first
     /// dotnet root that has it, else the bare name (so the start fails with the usual message).
+    /// Found once per run (<see cref="RunScope"/>), from the run's <c>PATH</c> and
+    /// <c>DOTNET_ROOT</c>: a daemon applies each client's environment to the run it serves, and
+    /// a user who installs or points at another SDK gets it on their next run, not after the
+    /// daemon is restarted. Outside a run, once per process.
     /// </summary>
     public static string Executable
-        => ResolvedExecutable
-            .Value;
+        => RunScope.Active is { } runScope
+            ? runScope
+                .DotnetExecutable
+                .Value
+            : ProcessExecutable
+                .Value;
 
     /// <summary>Every dotnet root on this machine, in priority order, each one existing.</summary>
     public static IEnumerable<string> Roots()
@@ -278,7 +286,7 @@ internal static class DotnetInstallation
         yield return "/opt/homebrew/opt/dotnet/libexec";
     }
 
-    private static string ResolveExecutable()
+    internal static string ResolveExecutable()
     {
         var path
             = Environment
