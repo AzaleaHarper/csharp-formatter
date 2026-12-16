@@ -25,6 +25,14 @@ internal static class Program
             ?.InformationalVersion
             ?? "0.0.1";
 
+    // The daemon's start line about its lifetime: how long without a run it stays up, or
+    // that it stays up until stopped.
+    internal static string DescribeIdleTimeout(
+        TimeSpan? idleTimeout)
+        => idleTimeout is { } configured
+            ? $"csf daemon: idle-timeout={(long)configured.TotalSeconds}s; stops after that long without a run"
+            : "csf daemon: idle-timeout=none; runs until stopped";
+
     public static async Task<int> Main(
         string[] args)
     {
@@ -215,6 +223,14 @@ internal static class Program
             .Error
             .WriteLineAsync(
                 $"csf daemon: pid={Environment.ProcessId}");
+
+        // The lifetime is in the log so that nobody has to guess it: the auto-started daemon
+        // is given no idle timeout and runs until it is stopped.
+        await Console
+            .Error
+            .WriteLineAsync(
+                DescribeIdleTimeout(
+                    commandLineOptions.IdleTimeout));
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(

@@ -112,6 +112,13 @@ public sealed class DaemonLogProcessTests
                 log,
                 StringComparison.Ordinal);
 
+        // The daemon a run starts has no idle timeout, and its log says so.
+        Assert
+            .Contains(
+                "csf daemon: idle-timeout=none; runs until stopped",
+                log,
+                StringComparison.Ordinal);
+
         var status
             = await CsfProcess
                 .RunAsync(
