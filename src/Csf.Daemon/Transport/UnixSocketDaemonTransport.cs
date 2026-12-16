@@ -32,7 +32,7 @@ public sealed class UnixSocketDaemonListener
     /// </summary>
     public UnixSocketDaemonListener(
         string socketPath)
-        => _socketPath = socketPath;
+        => _socketPath = UnixSocketPathLimit.Check(socketPath);
 
     /// <inheritdoc/>
     public async Task<Stream> AcceptAsync(

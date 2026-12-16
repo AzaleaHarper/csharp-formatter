@@ -183,6 +183,8 @@ internal static class Program
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)
     {
+        PosixSession.Detach();
+
         // OS-appropriate endpoint identity (Unix socket path / Windows pipe name) and
         // the matching transport, both selected by OperatingSystem.IsWindows().
         var globalSocketPath
