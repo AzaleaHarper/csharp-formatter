@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Net.Sockets;
 using Csf.Daemon;
 using Csf.Daemon.Transport;
 
@@ -37,8 +38,10 @@ public static class DaemonAutoSpawn
     /// identity matches this client's; otherwise spawns <c>csf daemon</c> (passing
     /// through <paramref name="idleTimeout"/> as <c>--idle-timeout</c> so the
     /// auto-spawned process does not become a long-lived leak from a one-shot
-    /// invocation) and waits for its socket to appear at
-    /// <see cref="GlobalSocketPath.Resolve"/>.
+    /// invocation) and waits for it to answer at
+    /// <see cref="GlobalSocketPath.Resolve"/>. A socket file left by a daemon that died
+    /// without cleaning up is removed first, and the daemon counts as ready when it
+    /// answers a ping, not when its socket file exists.
     /// <para>
     /// Version guard (the immortal daemon must never serve stale formatting rules):
     /// when a daemon responds but advertises a different build identity than this
@@ -80,8 +83,11 @@ public static class DaemonAutoSpawn
         CancellationToken cancellationToken = default)
     {
         var effectiveEndpoint
-            = socketPath
-                ?? GlobalEndpoint.Current;
+            = socketPath is null
+                ? GlobalEndpoint.Current
+                : UnixSocketPathLimit
+                    .Check(
+                        socketPath);
 
         var daemonClient
             = DaemonClient
@@ -170,6 +176,9 @@ public static class DaemonAutoSpawn
                 secondPing);
         }
 
+        RemoveStaleSocketFile(
+            effectiveEndpoint);
+
         SpawnDaemon(
             idleTimeout,
             spawnTarget);
@@ -251,8 +260,8 @@ public static class DaemonAutoSpawn
             cancellationToken);
     }
 
-    // Polls until the endpoint stops listening, which
-    // is how a shut-down daemon signals it has released its socket / pipe. Gating the
+    // Polls until the endpoint stops listening (the socket file is gone, the pipe is
+    // closed), which is how a shut-down daemon signals it has released it. Gating the
     // respawn on this (rather than the shutdown reply) avoids binding an endpoint the
     // dying daemon still holds.
     private static async Task WaitForEndpointGoneAsync(
@@ -263,7 +272,11 @@ public static class DaemonAutoSpawn
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (await EndpointListeningAsync(endpoint, cancellationToken))
+        while (await DaemonTransport
+            .Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken))
         {
             if (stopwatch.Elapsed >= endpointWaitTimeout)
             {
@@ -389,6 +402,59 @@ public static class DaemonAutoSpawn
         => new(
             $"csf daemon at '{endpoint}' did not answer within {endpointWaitTimeout
                 .TotalMilliseconds:F0}ms (spawn target: {spawnTarget}).");
+
+    // A socket file nobody listens on, left by a daemon that died without cleaning up (its
+    // terminal closed, a `kill -9`), is removed before the spawn. The daemon removes it too
+    // before binding; removing it here as well keeps a client that polls the file from
+    // taking the old file for the new daemon. Only a refused connection proves the file
+    // stale: a daemon that holds the socket but does not answer keeps it.
+    private static void RemoveStaleSocketFile(
+        string endpoint)
+    {
+        if (OperatingSystem.IsWindows()
+            || !File
+                .Exists(
+                    endpoint))
+        {
+            return;
+        }
+
+        try
+        {
+            using Socket socket
+                = new(
+                    AddressFamily.Unix,
+                    SocketType.Stream,
+                    ProtocolType.Unspecified);
+
+            socket
+                .Connect(
+                    new UnixDomainSocketEndPoint(
+                        endpoint));
+        }
+        catch (SocketException socketException)
+        when (socketException.SocketErrorCode == SocketError.ConnectionRefused)
+        {
+            try
+            {
+                File
+                    .Delete(
+                        endpoint);
+            }
+            catch (IOException)
+            {
+                // The daemon being spawned removes it before binding.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Same.
+            }
+        }
+        catch (SocketException)
+        {
+            // Something answers, or the failure is not a refusal: the file stays.
+        }
+    }
 
     private static void SpawnDaemon(
         TimeSpan? idleTimeout,

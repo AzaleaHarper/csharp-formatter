@@ -56,18 +56,17 @@ jobs:
           dotnet restore "$d/ns"
           rm -rf "$d"
 
-      # EXCLUDED, NOT SKIPPED SILENTLY: the DaemonTui PTY test family (all
-      # classes ending *PtyTests) fails nondeterministically with "TUI did
-      # not exit within 8000ms" in this containerised environment — the same
-      # env regression seen on the NAS dev box since 2026-07-29 (the TUI
-      # banner paints, input never registers; script(1) IS present, so the
-      # loud PTY-host guard above does not catch it). They pass on machines
-      # with a healthy PTY stack. Re-include the filter-free invocation when
-      # that regression is understood. Everything else in Csf.sln runs.
+      # The whole suite, the TUI's PTY tests included. Those run csf inside script(1)
+      # (bsdutils, in the job image; the resize test also uses python3) and need the
+      # daemon's socket path to fit a Unix socket address: the tests pick a short
+      # runtime folder themselves and fail with the lengths when none fits. They were
+      # excluded here as a PTY-stack regression ("TUI did not exit within 8000ms");
+      # the cause was in their helpers, which stopped reading the terminal after the
+      # quit key so that script(1) blocked on the full pipe. A run without script(1)
+      # fails instead of passing with nothing exercised.
       - name: Test
         run: >-
           dotnet test Csf.sln --no-build --configuration Release --verbosity normal
-          --filter "FullyQualifiedName!~PtyTests"
 
       # Both pre-commit hooks end to end, in sandbox repos: a reordered method's
       # caller is committed with it, a partially staged file or a dirty caller
