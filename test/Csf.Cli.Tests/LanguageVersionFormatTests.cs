@@ -578,8 +578,7 @@ public sealed class LanguageVersionFormatTests
     {
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         var directoryInfo
             = Directory
@@ -689,19 +688,13 @@ public sealed class LanguageVersionFormatTests
 
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    hasGeneratedTrees: prePassResult
-                        .WorkspaceModel
-                        ?.HasGeneratedTrees
-                        ?? false,
                     isFullySound: prePassResult
                         .WorkspaceModel
                         ?.IsFullySound
                         ?? false,
-                    workspace: prePassResult.WorkspaceModel,
-                    workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+                    workspace: prePassResult.WorkspaceModel);
 
             return await new FormatRunner(
-                cache: null,
                 resolver: CsfConfigResolver
                     .ForScope(
                         [
@@ -717,8 +710,7 @@ public sealed class LanguageVersionFormatTests
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
+                    workspace: null);
 
             foreach (var file in directoryInfo
                     .EnumerateFiles(

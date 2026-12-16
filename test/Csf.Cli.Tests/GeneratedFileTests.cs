@@ -117,7 +117,6 @@ public sealed class GeneratedFileTests
     private static async Task<FormatResult> FormatAsync(
         string file)
         => await new FormatRunner(
-            cache: null,
             resolver: CsfConfigResolver
                 .ForScope(
                     [
