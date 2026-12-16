@@ -141,27 +141,6 @@ internal static class TuiRenderer
                     $"{evictions} evictions");
         }
 
-        if (snapshot.VerifySampled is { } verifySampled
-            && verifySampled > 0)
-        {
-            var verifyMismatches
-                = snapshot
-                    .VerifyMismatches
-                    ?? 0;
-
-            var color
-                = verifyMismatches > 0
-                    ? TuiTheme.Warning
-                    : TuiTheme.Dim;
-
-            headerParts
-                .Add(
-                    TuiTheme
-                        .Themed(
-                            color,
-                            $"verify {verifyMismatches}/{verifySampled}"));
-        }
-
         return new Markup(
             string
                 .Join(

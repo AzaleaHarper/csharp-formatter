@@ -305,9 +305,7 @@ public class DaemonTuiUnitTests
                 MaxSessions: null,
                 OldestLoadedAt: null,
                 SelectionIndex: 0,
-                Sessions: Array.Empty<WorkspaceSessionInfo>(),
-                VerifyMismatches: null,
-                VerifySampled: null);
+                Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
             = TuiRenderer
@@ -356,9 +354,7 @@ public class DaemonTuiUnitTests
                 MaxSessions: null,
                 OldestLoadedAt: null,
                 SelectionIndex: 0,
-                Sessions: Array.Empty<WorkspaceSessionInfo>(),
-                VerifyMismatches: null,
-                VerifySampled: null);
+                Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
             = TuiRenderer
@@ -408,9 +404,7 @@ public class DaemonTuiUnitTests
                 MaxSessions: null,
                 OldestLoadedAt: null,
                 SelectionIndex: 0,
-                Sessions: Array.Empty<WorkspaceSessionInfo>(),
-                VerifyMismatches: null,
-                VerifySampled: null);
+                Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
             = TuiRenderer
@@ -449,9 +443,7 @@ public class DaemonTuiUnitTests
                 MaxSessions: null,
                 OldestLoadedAt: null,
                 SelectionIndex: 0,
-                Sessions: Array.Empty<WorkspaceSessionInfo>(),
-                VerifyMismatches: null,
-                VerifySampled: null);
+                Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
             = TuiRenderer
@@ -539,9 +531,7 @@ public class DaemonTuiUnitTests
                 MaxSessions: null,
                 OldestLoadedAt: null,
                 SelectionIndex: 0,
-                Sessions: Array.Empty<WorkspaceSessionInfo>(),
-                VerifyMismatches: null,
-                VerifySampled: null);
+                Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
             = TuiRenderer
@@ -672,9 +662,7 @@ public class DaemonTuiUnitTests
             MaxSessions: null,
             OldestLoadedAt: null,
             SelectionIndex: 0,
-            Sessions: Array.Empty<WorkspaceSessionInfo>(),
-            VerifyMismatches: null,
-            VerifySampled: null);
+            Sessions: Array.Empty<WorkspaceSessionInfo>());
 
     [Fact]
     public void TuiRenderer_TallTerminal_KeepsTheFullEventLog()
@@ -895,20 +883,15 @@ public class DaemonTuiUnitTests
         DaemonResponse daemonResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: 42,
                 Files: null,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: "2026-05-31T00:00:00+00:00",
                 MaxSessions: 16,
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: 3,
-                VerifySampled: 127,
                 Workspace: null);
 
         tuiState
@@ -933,16 +916,6 @@ public class DaemonTuiUnitTests
             .Equal(
                 "2026-05-31T00:00:00+00:00",
                 tuiSnapshot.OldestLoadedAt);
-
-        Assert
-            .Equal(
-                3,
-                tuiSnapshot.VerifyMismatches);
-
-        Assert
-            .Equal(
-                127,
-                tuiSnapshot.VerifySampled);
     }
 
     private sealed class QueuedKeyReader

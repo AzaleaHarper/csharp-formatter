@@ -11,9 +11,6 @@ public static class DaemonOp
     public const string AddWorkspace
         = "add-workspace";
 
-    public const string Format
-        = "format";
-
     public const string ListSessions
         = "list-sessions";
 
@@ -50,14 +47,8 @@ public static class DaemonStatus
     public const string Busy
         = "busy";
 
-    public const string Changed
-        = "changed";
-
     public const string Errored
         = "errored";
-
-    public const string NoChange
-        = "nochange";
 
     public const string Ok
         = "ok";
@@ -80,17 +71,14 @@ public static class DaemonStatus
 
 /// <summary>
 /// A request the client sends to the daemon over the socket (one JSON object per line).
-/// <see cref="Check"/> mirrors <c>--check</c>: true means report whether the file would
-/// change without writing it. <see cref="Op"/> is one of the <see cref="DaemonOp"/>
-/// constants. <see cref="Path"/> is the absolute path of the file to format
-/// (only meaningful for <c>op:"format"</c>). An <c>op:"run"</c> request carries the run in
-/// <see cref="Arguments"/>, <see cref="Files"/>, <see cref="WorkingDirectory"/> and
-/// <see cref="EnvironmentVariables"/>, and leaves the other fields at their defaults.
+/// <see cref="Op"/> is one of the <see cref="DaemonOp"/> constants. <see cref="Workspace"/>
+/// is the absolute root of the workspace an admin op acts on (null for the daemon itself).
+/// An <c>op:"run"</c> request carries the run in <see cref="Arguments"/>, <see cref="Files"/>,
+/// <see cref="WorkingDirectory"/> and <see cref="EnvironmentVariables"/>, and leaves the
+/// other fields at their defaults.
 /// </summary>
 public sealed record DaemonRequest(
-    [property: JsonPropertyName("check")] bool Check,
     [property: JsonPropertyName("op")] string Op,
-    [property: JsonPropertyName("path")] string? Path,
     [property: JsonPropertyName("workspace")] string? Workspace)
 {
     /// <summary>
@@ -121,15 +109,13 @@ public sealed record DaemonRequest(
 
     /// <summary>
     /// A control request: <paramref name="op"/> on <paramref name="workspace"/>, or on the
-    /// daemon itself when that is null. No file and no check mode are involved.
+    /// daemon itself when that is null.
     /// </summary>
     public static DaemonRequest Control(
         string op,
         string? workspace = null)
         => new(
-            Check: false,
             Op: op,
-            Path: null,
             Workspace: workspace);
 }
 
@@ -146,10 +132,7 @@ public static class DaemonStreamName
 }
 
 /// <summary>
-/// A response the daemon sends back (one JSON object per line).
-/// For <c>op:"format"</c>: <see cref="Status"/> is <c>changed</c>, <c>nochange</c>,
-/// or <c>errored</c>; <see cref="Text"/> carries the formatted source (non-null when
-/// changed/nochange and the client should write/compare it); <see cref="Error"/> is
+/// A response the daemon sends back (one JSON object per line). <see cref="Error"/> is
 /// non-null on <c>errored</c>.
 /// For <c>op:"run"</c>: <c>started</c> once the run has begun, before anything it writes;
 /// from then on its files may be written. Then any number of <c>output</c> responses, each
@@ -166,31 +149,22 @@ public static class DaemonStreamName
 /// <see cref="Evictions"/> is the pool's lifetime LRU-eviction count and
 /// <see cref="MaxSessions"/> mirrors the pool cap (0 = unbounded) so clients can read
 /// memory pressure (#207 M2).
-/// Whitespace metadata (<see cref="EndOfLine"/>, <see cref="InsertFinalNewline"/>,
-/// <see cref="Utf8Bom"/>) mirrors the file's resolved .editorconfig settings so the
-/// client can dispatch to the correct writer (<see cref="SourceFileWriter.WriteAsync"/>
-/// vs. <see cref="SourceFileWriter.WriteFinalizedAsync"/>) without re-resolving the
-/// config. <see cref="Deferred"/> is non-null only on <c>op:remove-workspace</c>
+/// <see cref="Deferred"/> is non-null only on <c>op:remove-workspace</c>
 /// responses; <c>true</c> when active leases prevented immediate eviction and the
 /// session was marked for eviction instead. Null / default values are omitted from the
 /// wire format.
 /// </summary>
 public sealed record DaemonResponse(
     [property: JsonPropertyName("deferred")] bool? Deferred,
-    [property: JsonPropertyName("endOfLine")] string? EndOfLine,
     [property: JsonPropertyName("error")] string? Error,
     [property: JsonPropertyName("evictions")] long? Evictions,
     [property: JsonPropertyName("files")] int? Files,
     [property: JsonPropertyName("identity")] string? Identity,
-    [property: JsonPropertyName("insertFinalNewline")] bool? InsertFinalNewline,
     [property: JsonPropertyName("loadedAt")] string? LoadedAt,
     [property: JsonPropertyName("maxSessions")] int? MaxSessions,
     [property: JsonPropertyName("sessions")] WorkspaceSessionInfo[]? Sessions,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("text")] string? Text,
-    [property: JsonPropertyName("utf8Bom")] bool? Utf8Bom,
-    [property: JsonPropertyName("verifyMismatches")] long? VerifyMismatches,
-    [property: JsonPropertyName("verifySampled")] long? VerifySampled,
     [property: JsonPropertyName("workspace")] string? Workspace)
 {
     /// <summary>
@@ -223,20 +197,15 @@ public sealed record DaemonResponse(
         string status)
         => new(
             Deferred: null,
-            EndOfLine: null,
             Error: null,
             Evictions: null,
             Files: null,
             Identity: null,
-            InsertFinalNewline: null,
             LoadedAt: null,
             MaxSessions: null,
             Sessions: null,
             Status: status,
             Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
             Workspace: null);
 }
 

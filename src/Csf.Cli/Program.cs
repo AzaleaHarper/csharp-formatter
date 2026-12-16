@@ -238,31 +238,8 @@ internal static class Program
             .SetCurrentDirectory(
                 Path.GetPathRoot(Path.GetTempPath()) ?? "/");
 
-        VerifyStats verifyStats
-            = new();
-
-        VerifyLog verifyLog
-            = new(
-                VerifyLog.DefaultPath());
-
-        var verifyEnabled
-            = commandLineOptions.VerifyRate > 0;
-
-        var formatDelegate
-            = verifyEnabled
-                ? DaemonFormatter
-                    .MultiWorkspaceWarmWithVerify(
-                        pool: workspaceSessionPool,
-                        verifyLog: verifyLog,
-                        verifyRate: commandLineOptions.VerifyRate,
-                        verifyStats: verifyStats)
-                : DaemonFormatter
-                    .MultiWorkspaceWarm(
-                        workspaceSessionPool);
-
         using DaemonServer daemonServer
             = new(
-                formatDelegate: formatDelegate,
                 globalSocketPath: globalSocketPath,
                 identity: FormatBuildIdentity
                     .Current
@@ -297,19 +274,7 @@ internal static class Program
                             WorkspaceSessionSnapshotToInfo)
                         .ToList(),
                 sessionRemove: workspaceSessionPool.Remove,
-                transportFactory: DaemonTransport.Default,
-                verifyInfo: verifyEnabled
-                    ? () => (verifyStats.Sampled, verifyStats.Mismatches)
-                    : null);
-
-        if (verifyEnabled)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf daemon: verify-rate={commandLineOptions
-                        .VerifyRate}");
-        }
+                transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource cancellationTokenSource
             = new();
@@ -464,9 +429,7 @@ internal static class Program
             = await daemonClient
                 .RunAsync(
                     new DaemonRequest(
-                        Check: commandLineOptions.CheckOnly,
                         Op: DaemonOp.Run,
-                        Path: null,
                         Workspace: null)
                     {
                         Arguments = args,
