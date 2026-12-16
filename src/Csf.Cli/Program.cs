@@ -546,9 +546,16 @@ internal static class Program
     // Internal so the fallback target can be exercised directly in tests without
     // standing up a daemon socket.
     // -------------------------------------------------------------------------
+    /// <summary>
+    /// The whole of a csf run over <paramref name="files"/>: the config, the whole-set
+    /// pre-pass over the workspace <paramref name="workspaceLoader"/> gives (a load of its own
+    /// when none is given), then every file. The daemon runs it for its clients with the
+    /// pool's loader; the output is the same wherever the workspace came from.
+    /// </summary>
     internal static async Task<int> RunInProcessAsync(
         CommandLineOptions commandLineOptions,
-        List<string> files)
+        List<string> files,
+        IWorkspaceLoader? workspaceLoader = null)
     {
         // What the run reads from disk is kept for the run alone: a daemon serves the next run
         // from the same process, and it must see the projects as they are then.
@@ -637,7 +644,8 @@ internal static class Program
                     .RunAsync(
                         files,
                         memberReorderEnabled,
-                        parameterReorderEnabled)
+                        parameterReorderEnabled,
+                        workspaceLoader)
                 : EmptyPrePassResult;
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),

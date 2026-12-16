@@ -45,7 +45,8 @@ internal static class ParameterReorderPrePass
     public static async Task<PrePassResult> RunAsync(
         IReadOnlyList<string> files,
         bool memberReorderEnabled,
-        bool parameterReorderEnabled)
+        bool parameterReorderEnabled,
+        IWorkspaceLoader? workspaceLoader = null)
     {
         var scope
             = files
@@ -59,7 +60,8 @@ internal static class ParameterReorderPrePass
             workspaceModel)
             = ParameterReorder(
                 parameterReorderEnabled,
-                scope);
+                scope,
+                workspaceLoader ?? ProjectWorkspaceLoader.Instance);
 
         var phaseTimings
             = string
@@ -176,7 +178,8 @@ internal static class ParameterReorderPrePass
     // would be invisible to the caller's parallel format loop.
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel) ParameterReorder(
         bool parameterReorderEnabled,
-        IReadOnlyList<string> scope)
+        IReadOnlyList<string> scope,
+        IWorkspaceLoader workspaceLoader)
     {
         var phaseTimings
             = string
@@ -196,7 +199,7 @@ internal static class ParameterReorderPrePass
                 : null;
 
         var loadResult
-            = ProjectLoader
+            = workspaceLoader
                 .Load(
                     scope);
 
