@@ -105,6 +105,173 @@ public class FileDiscoveryTests
     }
 
     [Fact]
+    public void A_Glob_Matches_Files_Under_Its_Literal_Folders()
+    {
+        // Audit DOC2 (2026-12-13): the help promised globs and csf answered "Path not found".
+        var direct
+            = WriteSource(
+                Path
+                    .Combine(
+                        "src",
+                        "Orchard.cs"));
+
+        var nested
+            = WriteSource(
+                Path
+                    .Combine(
+                        "src",
+                        "Trees",
+                        "Apple.cs"));
+
+        WriteSource(
+            Path
+                .Combine(
+                    "test",
+                    "Harvest.cs"));
+
+        Assert
+            .Equal(
+                [
+                    direct,
+                    nested
+                ],
+                FileDiscovery
+                    .Discover(
+                        [
+                            Path
+                                .Combine(
+                                    _tempDir,
+                                    "src",
+                                    "**",
+                                    "*.cs")
+                        ])
+                    .OrderBy(
+                        path => path,
+                        StringComparer.Ordinal)
+                    .ToList());
+    }
+
+    [Fact]
+    public void A_Glob_Star_Stays_Within_A_Folder_Name()
+    {
+        var direct
+            = WriteSource(
+                Path
+                    .Combine(
+                        "src",
+                        "Orchard.cs"));
+
+        WriteSource(
+            Path
+                .Combine(
+                    "src",
+                    "Trees",
+                    "Apple.cs"));
+
+        Assert
+            .Equal(
+                [
+                    direct
+                ],
+                FileDiscovery
+                    .Discover(
+                        [
+                            Path
+                                .Combine(
+                                    _tempDir,
+                                    "src",
+                                    "*.cs")
+                        ])
+                    .ToList());
+
+        Assert
+            .Equal(
+                [
+                    direct
+                ],
+                FileDiscovery
+                    .Discover(
+                        [
+                            Path
+                                .Combine(
+                                    _tempDir,
+                                    "src",
+                                    "Orch?rd.cs")
+                        ])
+                    .ToList());
+    }
+
+    [Fact]
+    public void A_Glob_That_Matches_No_File_Throws()
+    {
+        WriteSource(
+            Path
+                .Combine(
+                    "src",
+                    "Orchard.cs"));
+
+        var exception
+            = Assert
+                .Throws<FileNotFoundException>(
+                    () =>
+                        FileDiscovery
+                            .Discover(
+                                [
+                                    Path
+                                        .Combine(
+                                            _tempDir,
+                                            "src",
+                                            "*.vb")
+                                ])
+                            .ToList());
+
+        Assert
+            .StartsWith(
+                "No files match: ",
+                exception.Message);
+    }
+
+    [Fact]
+    public void A_Glob_Walk_Skips_What_A_Directory_Walk_Skips()
+    {
+        var source
+            = WriteSource(
+                Path
+                    .Combine(
+                        "src",
+                        "Orchard.cs"));
+
+        WriteSource(
+            Path
+                .Combine(
+                    "src",
+                    "obj",
+                    "Generated.cs"));
+
+        WriteSource(
+            Path
+                .Combine(
+                    "src",
+                    "Notes.txt"));
+
+        Assert
+            .Equal(
+                [
+                    source
+                ],
+                FileDiscovery
+                    .Discover(
+                        [
+                            Path
+                                .Combine(
+                                    _tempDir,
+                                    "src",
+                                    "**")
+                        ])
+                    .ToList());
+    }
+
+    [Fact]
     public void A_Link_Loop_Ends_The_Walk_With_Each_File_Once()
     {
         if (!CanLink)
