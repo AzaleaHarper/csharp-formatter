@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -21,7 +22,18 @@ internal static class FlatWhileItFits
         SyntaxNode code,
         Doc flat,
         Func<Doc> wrapped)
-        => SemanticContext.InFlatInterpolationHole
+    {
+        // A binary chain holding a `//` comment its wrapped form places never keeps the
+        // flat text: that text carries the comment's line break (BinaryExpressionVisitor).
+        if (code is BinaryExpressionSyntax binary
+            && BinaryExpressionVisitor
+                .HoldsALineCommentTheWrappedFormPlaces(
+                    binary))
+        {
+            return wrapped();
+        }
+
+        return SemanticContext.InFlatInterpolationHole
             || !CommentVisitor
                 .HasNothingButWhitespaceInside(
                     code)
@@ -29,4 +41,5 @@ internal static class FlatWhileItFits
             : new DocFirstLineChoice(
                 Otherwise: wrapped(),
                 WhenFirstLineFits: flat);
+    }
 }
