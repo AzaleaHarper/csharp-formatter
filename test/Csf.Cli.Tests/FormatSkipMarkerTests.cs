@@ -104,7 +104,6 @@ public sealed class FormatSkipMarkerTests
 
         var result
             = await new FormatRunner(
-                cache: null,
                 resolver: CsfConfigResolver
                     .ForScope(
                         [

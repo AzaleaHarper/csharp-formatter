@@ -342,7 +342,6 @@ public sealed class SourceEncodingFormatTests
                     .Parse(
                         [
                             "--no-daemon",
-                            "--no-cache",
                             target
                         ]),
                 FileDiscovery

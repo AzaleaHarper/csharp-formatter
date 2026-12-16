@@ -3,8 +3,7 @@
 # (scripts/external-repos.list), exercising the IMPLICIT daemon path that is now
 # csf's default (`csf <path>` -> daemon; `--no-daemon` opts out).
 #
-# Per repo it measures three timings (all with --no-cache, to isolate the
-# daemon's warm-WORKSPACE value from the format cache):
+# Per repo it measures three timings:
 #   stateless : csf <repo> --no-daemon   — in-process; loads the workspace every run
 #   cold      : csf <repo>               — daemon, first touch; loads + pools the workspace
 #   warm      : csf <repo>               — daemon, second touch; reuses the pooled workspace
@@ -97,16 +96,16 @@ while IFS= read -r line; do
   UNFORMATTED_HASH="$(hash_cs "$DIR")"
 
   # stateless (in-process): fresh workspace load every run.
-  T_STATELESS="$(time_csf "$DIR" --no-daemon --no-cache)"
+  T_STATELESS="$(time_csf "$DIR" --no-daemon)"
   ( cd "$DIR" && git checkout -- . 2>/dev/null ) || true
 
   # cold (daemon, first touch): loads + pools this repo's workspace.
-  T_COLD="$(time_csf "$DIR" --no-cache)"
+  T_COLD="$(time_csf "$DIR")"
   COLD_HASH="$(hash_cs "$DIR")"
   ( cd "$DIR" && git checkout -- . 2>/dev/null ) || true
 
   # warm (daemon, second touch): reuses the pooled workspace.
-  T_WARM="$(time_csf "$DIR" --no-cache)"
+  T_WARM="$(time_csf "$DIR")"
   WARM_HASH="$(hash_cs "$DIR")"
 
   # cold/warm byte-identical parity guard — and reject the degenerate case where
