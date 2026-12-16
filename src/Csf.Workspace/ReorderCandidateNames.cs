@@ -33,6 +33,12 @@ namespace Csf.Workspace;
 internal sealed class ReorderCandidateNames
 {
     /// <summary>
+    /// The method a collection initializer or expression calls with no token naming it.
+    /// </summary>
+    internal const string CollectionAddMethodName
+        = "Add";
+
+    /// <summary>
     /// Upper bound on the candidate-name count for which <see cref="TreeTextPrefilterNames"/>
     /// engages. Per-tree text scanning costs O(names × source length); past a handful of
     /// names (a cold, candidate-rich run) the per-node walk the prefilter replaces is
@@ -105,6 +111,17 @@ internal sealed class ReorderCandidateNames
     public bool HasIndexerCandidate { get; private set; }
 
     /// <summary>
+    /// True when every candidate is a named method or local function, so a tree whose text
+    /// holds none of the names cannot reference one: no <c>Add</c> candidate, no collection
+    /// builder, no indexer, no constructor (<see cref="TreeTextPrefilterNames"/>).
+    /// </summary>
+    private bool PrefilterIsSound
+        => !HasAddCandidate
+            && !HasCollectionBuilderShapedCandidate
+            && !HasIndexerCandidate
+            && _constructedTypeNames.Count == 0;
+
+    /// <summary>
     /// The candidate method names to use as a per-TREE text pre-filter in the safety gate,
     /// or null when tree-level filtering is unsound or unprofitable. Non-null ONLY when
     /// every candidate is a named method / local function — no <c>Add</c> candidate (a
@@ -118,10 +135,7 @@ internal sealed class ReorderCandidateNames
     /// binding it.
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
-        => !HasAddCandidate
-            && !HasCollectionBuilderShapedCandidate
-            && !HasIndexerCandidate
-            && _constructedTypeNames.Count == 0
+        => PrefilterIsSound
             && _methodNames.Count >= 1
             && _methodNames.Count <= TreeTextPrefilterMaxNames
             ? _methodNames
@@ -182,13 +196,8 @@ internal sealed class ReorderCandidateNames
             _familyKeysByMethodName,
             method.Name);
 
-        if (!(method.Name == "Add"))
-        {
-            return;
-        }
-
         HasAddCandidate
-            = true;
+            |= method.Name == CollectionAddMethodName;
     }
 
     private void AddConstructedTypeName(

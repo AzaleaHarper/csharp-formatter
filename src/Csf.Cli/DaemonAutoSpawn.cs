@@ -334,12 +334,8 @@ public static class DaemonAutoSpawn
                     cancellationToken);
 
             delay
-                = TimeSpan
-                    .FromMilliseconds(
-                        Math
-                            .Min(
-                                delay.TotalMilliseconds * 2,
-                                MaxPollInterval.TotalMilliseconds));
+                = NextPollDelay(
+                    delay);
         }
     }
 
@@ -388,6 +384,18 @@ public static class DaemonAutoSpawn
         => new(
             $"csf daemon at '{endpoint}' did not answer within {endpointWaitTimeout
                 .TotalMilliseconds:F0}ms (spawn target: {spawnTarget}).");
+
+    /// <summary>
+    /// The next poll waits twice as long as the last, up to <see cref="MaxPollInterval"/>.
+    /// </summary>
+    private static TimeSpan NextPollDelay(
+        TimeSpan delay)
+        => TimeSpan
+            .FromMilliseconds(
+                Math
+                    .Min(
+                        delay.TotalMilliseconds * 2,
+                        MaxPollInterval.TotalMilliseconds));
 
     // A socket file nobody listens on, left by a daemon that died without cleaning up (its
     // terminal closed, a `kill -9`), is removed before the spawn. The daemon removes it too
