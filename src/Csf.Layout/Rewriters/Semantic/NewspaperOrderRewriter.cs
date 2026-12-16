@@ -562,8 +562,11 @@ public sealed class NewspaperOrderRewriter
                         .GetSymbolInfo(
                             name)))
             {
+                // An extension method called as `s.Helper()` binds to its reduced form, a
+                // symbol of its own; the declaration is the method it was reduced from (audit
+                // L6, 2026-12-13: the helper lost its place under its caller).
                 var iMethodSymbol
-                    = used
+                    = (used.ReducedFrom ?? used)
                         .OriginalDefinition;
 
                 if (privateBySymbol
