@@ -1,10 +1,12 @@
 ﻿using System.IO.Enumeration;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Csf.Cli;
 
 /// <summary>
-/// Resolves command-line paths into the set of formattable files. Plan 1: only `.cs`.
-/// Future plans add `.csx`, `.cshtml`, `.razor`.
+/// Resolves command-line paths into the set of formattable files: a file, a directory (walked),
+/// or a glob. Plan 1: only `.cs`. Future plans add `.csx`, `.cshtml`, `.razor`.
 /// </summary>
 /// <remarks>
 /// Each file is in the set once. A directory walk follows no symbolic link, to a directory
@@ -18,6 +20,13 @@ namespace Csf.Cli;
 /// <para>
 /// A walk skips the files git ignores (<see cref="GitIgnoredFiles"/>), as git would leave
 /// them out of the repository, and never enters git's own <c>.git</c> folder.
+/// </para>
+/// <para>
+/// A glob (<c>*</c> and <c>?</c> within a name, <c>**</c> across folders) is a walk of the
+/// folders before its first wildcard, kept to the files whose path under them matches; the
+/// walk's skips apply. A shell expands an unquoted glob itself; PowerShell and cmd hand it to
+/// csf as written, and so does a quoted one (audit DOC2, 2026-12-13: the help promised globs
+/// and csf answered "Path not found").
 /// </para>
 /// </remarks>
 public static class FileDiscovery
@@ -139,6 +148,16 @@ public static class FileDiscovery
             yield break;
         }
 
+        if (IsGlob(path))
+        {
+            foreach (var file in FilesMatching(path, warn))
+            {
+                yield return file;
+            }
+
+            yield break;
+        }
+
         throw new FileNotFoundException(
             $"Path not found: {path}");
     }
@@ -147,6 +166,164 @@ public static class FileDiscovery
         string path)
         => SupportedExtensions
             .Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsGlob(
+        string path)
+        => path.AsSpan().IndexOfAny('*', '?') >= 0;
+
+    // The files under the glob's literal folders whose path there matches the rest of it.
+    private static IEnumerable<string> FilesMatching(
+        string glob,
+        Action<string>? warn)
+    {
+        var normalized
+            = Path.DirectorySeparatorChar == '\\'
+                ? glob
+                    .Replace(
+                        '\\',
+                        '/')
+                : glob;
+
+        var firstWildcard
+            = normalized
+                .AsSpan()
+                .IndexOfAny(
+                    '*',
+                    '?');
+
+        var lastSeparatorBefore
+            = normalized
+                .LastIndexOf(
+                    '/',
+                    firstWildcard);
+
+        var root
+            = lastSeparatorBefore < 0
+                ? "."
+                : lastSeparatorBefore == 0
+                    ? "/"
+                    : normalized[..lastSeparatorBefore];
+
+        var pattern
+            = normalized[(lastSeparatorBefore + 1)..];
+
+        if (!Directory
+            .Exists(
+                root))
+        {
+            throw new FileNotFoundException(
+                $"No files match: {glob}");
+        }
+
+        var rootFullPath
+            = Path
+                .GetFullPath(
+                    root);
+
+        var regex
+            = GlobRegex(
+                pattern);
+
+        var found
+            = SupportedFilesUnder(
+                root)
+                .Where(
+                    file =>
+                        regex
+                            .IsMatch(
+                                Path
+                                    .GetRelativePath(
+                                        rootFullPath,
+                                        file)
+                                    .Replace(
+                                        Path.DirectorySeparatorChar,
+                                        '/')))
+                .ToList();
+
+        if (found.Count == 0)
+        {
+            throw new FileNotFoundException(
+                $"No files match: {glob}");
+        }
+
+        var ignored
+            = GitIgnoredFiles
+                .Among(
+                    found,
+                    root,
+                    warn);
+
+        return found
+            .Where(
+                file =>
+                    !ignored
+                        .Contains(
+                            file));
+    }
+
+    // `**` crosses folders (alone, or `**/` for any run of them, none included); `*` and `?`
+    // stay within a name. Case follows the platform's rule, as the walk's extension test does.
+    private static Regex GlobRegex(
+        string pattern)
+    {
+        StringBuilder regex
+            = new(
+                "^");
+
+        for (
+            var index = 0;
+            index < pattern.Length;
+            index++)
+        {
+            var c
+                = pattern[index];
+
+            if (c == '*'
+                && index + 1
+                    < pattern
+                        .Length
+                && pattern[index + 1] == '*')
+            {
+                var crossesFolders
+                    = index + 2 < pattern.Length
+                        && pattern[index + 2] == '/';
+
+                regex
+                    .Append(
+                        crossesFolders
+                            ? "(?:.*/)?"
+                            : ".*");
+
+                index
+                    += crossesFolders
+                        ? 2
+                        : 1;
+            }
+            else
+            {
+                regex
+                    .Append(
+                        c switch
+                        {
+                            '*' => "[^/]*",
+                            '?' => "[^/]",
+                            _ =>
+                                Regex
+                                    .Escape(
+                                        c.ToString()),
+                        });
+            }
+        }
+
+        return new Regex(
+            regex
+                .Append(
+                    '$')
+                .ToString(),
+            PlatformIgnoresCase
+                ? RegexOptions.IgnoreCase
+                : RegexOptions.None);
+    }
 
     private static FileSystemEnumerable<string> SupportedFilesUnder(
         string directory)
