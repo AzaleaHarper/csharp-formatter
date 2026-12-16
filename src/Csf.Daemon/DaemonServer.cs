@@ -1021,7 +1021,8 @@ public sealed class DaemonServer
                 .Workspace is { } workspaceHint)
         {
             _sessionInvalidateOne
-                ?.Invoke(workspaceHint);
+                ?.Invoke(
+                    workspaceHint);
         }
         else
         {

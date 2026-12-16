@@ -126,11 +126,19 @@ internal static class ExpressionWrapping
                 RawKind: (int)SyntaxKind.LogicalNotExpression
             } logicalNot => Wraps(
                 logicalNot.Operand),
+            // An anonymous method is laid out by its visitor, never as flat text: the
+            // normalized text of its block puts `delegate`, `{` and `}` on three lines
+            // however short the body (audit L4, 2026-12-13).
+            AnonymousMethodExpressionSyntax => true,
             LambdaExpressionSyntax lambda => LambdaBodyWraps(
                 lambda),
             MemberAccessExpressionSyntax memberAccess => ChainWraps(
                 memberAccess),
             SwitchExpressionSyntax => true,
+            IsPatternExpressionSyntax isPattern =>
+                PatternVisitor
+                    .HoldsALineComment(
+                        isPattern.Pattern),
             _ => false,
         };
 

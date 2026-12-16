@@ -333,6 +333,15 @@ public static class SolutionLocator
                 or UnauthorizedAccessException
                 or NotSupportedException)
             {
+                // Said here, where each project is met once: before this a malformed
+                // project vanished without a word (audit RST, 2026-12-13).
+                Console
+                    .Error
+                    .WriteLine(
+                        $"csf: {Path
+                            .GetFileName(
+                                projectPath)} could not be read ({exception.Message}); the project is left out and its files are formatted without type information");
+
                 continue;
             }
 

@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace Csf.Workspace.Loading;
 
@@ -8,7 +9,7 @@ namespace Csf.Workspace.Loading;
 /// AOT-safe — unlike <c>MSBuildWorkspace</c>, it does not load MSBuild via reflection
 /// into this process.
 /// </summary>
-public static class RestoreInvoker
+public static partial class RestoreInvoker
 {
     private static readonly string[] BuildPropFileNames =
     [
@@ -29,6 +30,56 @@ public static class RestoreInvoker
                                 projectPath))!,
                 "obj",
                 "project.assets.json");
+
+    /// <summary>
+    /// The first <c>error XX0000:</c> line of a failed restore's output (NuGet's
+    /// <c>error NU1101: …</c>, MSBuild's <c>error MSB4025: …</c>) without the project path
+    /// NuGet writes before it (<c>path : error</c>) or MSBuild does (<c>path(2,3): error</c>)
+    /// and the <c>[path]</c> after it; the last non-empty line when no line is an error.
+    /// </summary>
+    internal static string? FirstErrorLine(
+        string standardError,
+        string standardOutput)
+    {
+        string? lastLine
+            = null;
+
+        foreach (var line in Lines(
+                standardOutput)
+                .Concat(
+                    Lines(
+                        standardError)))
+        {
+            var match
+                = ErrorLine()
+                    .Match(
+                        line);
+
+            if (match.Success)
+            {
+                return match
+                    .Groups["error"]
+                    .Value
+                    .Trim();
+            }
+
+            lastLine
+                = line;
+        }
+
+        return lastLine;
+    }
+
+    private static IEnumerable<string> Lines(
+        string text)
+        => text
+            .Split(
+                '\n')
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0);
+
+    [GeneratedRegex(@"^(?:.*?: )?(?<error>error [A-Z]+\d+:.*?)(?: \[[^\]]*\])?$")]
+    private static partial Regex ErrorLine();
 
     /// <summary>
     /// True when <paramref name="projectPath"/>'s <c>obj/project.assets.json</c> is
@@ -121,9 +172,12 @@ public static class RestoreInvoker
 
     /// <summary>
     /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or
-    /// <c>.csproj</c>). Returns <c>true</c> when restore exits 0.
+    /// <c>.csproj</c>) and says how it ended: the exit code and, when it failed, the first
+    /// error line it printed (<see cref="FirstErrorLine"/>) or why the process could not
+    /// start. Before this the answer was a bare <c>bool</c>, and a failed restore left no
+    /// word anywhere while changing the output (audit RST, 2026-12-13).
     /// </summary>
-    public static bool Restore(
+    public static RestoreResult Restore(
         string targetPath)
     {
         ProcessStartInfo processStartInfo
@@ -158,7 +212,9 @@ public static class RestoreInvoker
 
             if (process is null)
             {
-                return false;
+                return new RestoreResult(
+                    -1,
+                    "dotnet could not be started");
             }
 
             // Drain both streams concurrently before WaitForExit to prevent
@@ -176,22 +232,30 @@ public static class RestoreInvoker
             process
                 .WaitForExit();
 
-            _
+            var standardError
                 = standardErrorTask
                     .Result;
 
-            _
+            var standardOutput
                 = standardOutputTask
                     .Result;
 
-            return process.ExitCode == 0;
+            return new RestoreResult(
+                process.ExitCode,
+                process.ExitCode == 0
+                    ? null
+                    : FirstErrorLine(
+                        standardError,
+                        standardOutput));
         }
         catch (Exception exception)
         when (exception is System.ComponentModel.Win32Exception
             or InvalidOperationException)
         {
             // `dotnet` is not on PATH, or the process could not be started.
-            return false;
+            return new RestoreResult(
+                -1,
+                $"dotnet could not be started: {exception.Message}");
         }
     }
 
@@ -206,4 +270,19 @@ public static class RestoreInvoker
     internal static void WithoutReusedNodes(
         ProcessStartInfo processStartInfo)
         => processStartInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+}
+
+/// <summary>How a <c>dotnet restore</c> run ended.</summary>
+/// <param name="ExitCode">The process's exit code; -1 when it could not be started.</param>
+/// <param name="FirstError">
+/// The first error line of a failed run, or why the process could not start; null when the
+/// restore succeeded.
+/// </param>
+public sealed record RestoreResult(
+    int ExitCode,
+    string? FirstError)
+{
+    /// <summary>True when the restore exited 0.</summary>
+    public bool Succeeded
+        => ExitCode == 0;
 }

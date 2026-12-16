@@ -16,6 +16,25 @@ public class CommentVisitorTests
         = new();
 
     [Fact]
+    public void A_Trailing_Line_Comment_Does_Not_Count_Toward_The_Width()
+    {
+        // The flat body with its comment runs past 80 columns; the comment's width is not
+        // the body's, so it stays flat. A comment built as one DocText with its leading space
+        // hid the `//` from the renderer and chopped the arguments.
+        var source
+            = "public class C { public N D(N node) => WithExplicitAccess(SyntaxKind.InternalKeyword, node); // enum members keep no access\n}";
+
+        Assert
+            .Equal(
+                "public class C\n{\n    public N D(\n        N node)\n        => WithExplicitAccess(SyntaxKind.InternalKeyword, node); // enum members keep no access\n}\n",
+                _renderer
+                    .Render(
+                        CSharpDocBuilder
+                            .BuildFromSource(
+                                source)));
+    }
+
+    [Fact]
     public void Block_Comment_Preserved()
     {
         var classDeclarationSyntax
@@ -30,6 +49,37 @@ public class CommentVisitorTests
                         CommentVisitor
                             .BuildLeading(
                                 classDeclarationSyntax)));
+    }
+
+    [Fact]
+    public void Every_Trailing_Comment_Of_A_Token_Is_Built()
+    {
+        // `A = 1, /* x */ // y`: the shape the first pass makes of an initializer entry with a
+        // comment of its own and one on its comma. Only the first was built, so the second
+        // pass dropped one and the round-trip check refused the file.
+        var token
+            = SyntaxFactory
+                .ParseStatement(
+                    "x++; /* x */ // y\n")
+                .GetLastToken();
+
+        Assert
+            .Equal(
+                " /* x */ // y",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildTrailing(
+                                token)));
+
+        Assert
+            .Equal(
+                " /* x */ // y",
+                _renderer
+                    .Render(
+                        CommentVisitor
+                            .BuildSameLineTrailing(
+                                token)));
     }
 
     // The trivia inside the part set aside does not count; its first token's leading trivia
