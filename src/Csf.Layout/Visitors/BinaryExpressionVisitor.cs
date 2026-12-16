@@ -374,14 +374,13 @@ internal static class BinaryExpressionVisitor
                 binary);
         }
 
-        if (SemanticContext.InFlatInterpolationHole
+        if (!CanRebuild
+                .FromParts(
+                    binary)
             || flat
                 .Value
                 .Contains(
-                    '\n')
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    binary))
+                    '\n'))
         {
             return flat;
         }

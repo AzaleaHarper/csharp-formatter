@@ -111,56 +111,12 @@ internal static class ConditionDoc
                 ]);
         }
 
-        if (condition is PrefixUnaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.LogicalNotExpression,
-                Operand: ParenthesizedExpressionSyntax negatedParenthesized
-            }
-            && IsCompoundLogical(negatedParenthesized.Expression))
+        if (TryUnwrapCompound(condition, out var openText, out var compound))
         {
-            // `if (!(a && b))` — chop-always sees through the negation and its
-            // parens (#305 ruling, 2026-08-28); the `!(` wrapper is preserved and
-            // the compound chops exactly like a bare condition.
-            return new DocConcat(
-                [
-                    new DocText(
-                        "!("),
-                    BuildChoppedCondition(
-                        negatedParenthesized.Expression),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            negatedParenthesized.Expression),
-                    new DocText(
-                        ")"),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            condition),
-                    new DocText(
-                        ")"),
-                ]);
-        }
-
-        if (condition is ParenthesizedExpressionSyntax parenthesizedCondition
-            && IsCompoundLogical(parenthesizedCondition.Expression))
-        {
-            // `if ((a && b))` — same see-through for a bare redundant paren.
-            return new DocConcat(
-                [
-                    new DocText(
-                        "("),
-                    BuildChoppedCondition(
-                        parenthesizedCondition.Expression),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            parenthesizedCondition.Expression),
-                    new DocText(
-                        ")"),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            condition),
-                    new DocText(
-                        ")"),
-                ]);
+            return WrappedChop(
+                compound,
+                condition,
+                openText);
         }
 
         if (condition is PrefixUnaryExpressionSyntax)
@@ -206,6 +162,43 @@ internal static class ConditionDoc
                                 ")")
                         ]));
     }
+
+    private static bool IsArrayTypeListPatternCondition(
+        ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.IsExpression,
+            Right: TypeSyntax type
+        }
+            && ArrayTypeListPatternVisitor
+                .IsArrayTypeListPattern(
+                    type);
+
+    /// <summary>
+    /// The wrapper's opening text, the compound chopped exactly as a bare condition is, then
+    /// the two closing parentheses, each after the comment its expression owns.
+    /// </summary>
+    private static DocConcat WrappedChop(
+        ExpressionSyntax compound,
+        ExpressionSyntax condition,
+        string openText)
+        => new DocConcat(
+            [
+                new DocText(
+                    openText),
+                BuildChoppedCondition(
+                    compound),
+                CommentVisitor
+                    .OwnedTrailingComment(
+                        compound),
+                new DocText(
+                    ")"),
+                CommentVisitor
+                    .OwnedTrailingComment(
+                        condition),
+                new DocText(
+                    ")"),
+            ]);
 
     private static DocIndent BuildChoppedCondition(
         ExpressionSyntax condition)
@@ -432,17 +425,6 @@ internal static class ConditionDoc
                             operand)),
         };
 
-    private static bool IsArrayTypeListPatternCondition(
-        ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax
-        {
-            RawKind: (int)SyntaxKind.IsExpression,
-            Right: TypeSyntax type
-        }
-            && ArrayTypeListPatternVisitor
-                .IsArrayTypeListPattern(
-                    type);
-
     /// <summary>
     /// True for a condition chopped by its shape whatever the width: a compound
     /// <c>&amp;&amp;</c>/<c>||</c>, seen through a redundant pair of parentheses and through a
@@ -453,16 +435,60 @@ internal static class ConditionDoc
         ExpressionSyntax condition)
         => IsCompoundLogical(
             condition)
-            || condition is PrefixUnaryExpressionSyntax
+            || TryUnwrapCompound(
+                condition,
+                out _,
+                out _);
+
+    /// <summary>
+    /// True when <paramref name="condition"/> is a compound seen through a wrapper the chop
+    /// keeps: a redundant pair of parentheses (<c>((a &amp;&amp; b))</c>) or a negation's
+    /// (<c>!(a &amp;&amp; b)</c>, the #305 ruling of 2026-08-28). <paramref name="openText"/>
+    /// is the wrapper's opening text and <paramref name="compound"/> the compound inside it.
+    /// </summary>
+    private static bool TryUnwrapCompound(
+        ExpressionSyntax condition,
+        out string openText,
+        out ExpressionSyntax compound)
+    {
+        if (condition is PrefixUnaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.LogicalNotExpression,
                 Operand: ParenthesizedExpressionSyntax negatedParenthesized
             }
-                && IsCompoundLogical(
-                    negatedParenthesized.Expression)
-            || condition is ParenthesizedExpressionSyntax parenthesized
-                && IsCompoundLogical(
-                    parenthesized.Expression);
+            && IsCompoundLogical(negatedParenthesized.Expression))
+        {
+            openText
+                = "!(";
+
+            compound
+                = negatedParenthesized
+                    .Expression;
+
+            return true;
+        }
+
+        if (condition is ParenthesizedExpressionSyntax parenthesized
+            && IsCompoundLogical(parenthesized.Expression))
+        {
+            openText
+                = "(";
+
+            compound
+                = parenthesized
+                    .Expression;
+
+            return true;
+        }
+
+        openText
+            = "";
+
+        compound
+            = condition;
+
+        return false;
+    }
 
     private static bool IsCompoundLogical(
         ExpressionSyntax expression)
