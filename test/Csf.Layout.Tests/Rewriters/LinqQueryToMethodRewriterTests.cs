@@ -95,6 +95,32 @@ public sealed class LinqQueryToMethodRewriterTests
                 rewritten);
     }
 
+    [Fact]
+    public void Keeps_A_Verbatim_Range_Variable_Verbatim()
+    {
+        // The lambda's parameter is the range variable's own token: a token rebuilt from its
+        // value text read `class`, which does not parse (audit RF1, 2026-12-13).
+        var source
+            = Probe(
+                """var numbers = new List<int> { 1, 2, 3 }; var query = from @class in numbers where @class > 1 select @class; return string.Join(",", query);""");
+
+        var rewritten
+            = Rewrite(
+                source);
+
+        Assert
+            .Contains(
+                "Where(@class",
+                rewritten);
+
+        Assert
+            .Equal(
+                "2,3",
+                Executed
+                    .Run(
+                        rewritten));
+    }
+
     private static string Probe(
         string body)
         => $$"""

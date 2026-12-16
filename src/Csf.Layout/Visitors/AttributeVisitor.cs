@@ -168,7 +168,7 @@ internal static class AttributeVisitor
             ? ""
             : $"{target
                 .Identifier
-                .ValueText}: ";
+                .IdentifierText()}: ";
 
     private static DocConcat BuildAttribute(
         AttributeSyntax attribute,

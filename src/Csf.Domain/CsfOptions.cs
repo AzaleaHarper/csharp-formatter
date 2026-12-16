@@ -57,53 +57,6 @@ public sealed record CsfOptions(
             SortSystemDirectivesFirst: true,
             Whitespace: WhitespaceOptions.Default);
 
-    /// <summary>
-    /// A deterministic string of every config dimension that changes formatted output,
-    /// for the incremental format-cache key (so a <c>.editorconfig</c> edit invalidates
-    /// stale cached output). <paramref name="memberReorderEnabled"/> is the RUN-level
-    /// member-reorder flag, which is not on this per-file record but still shapes output.
-    /// Distinct configs yield distinct strings; identical configs yield identical strings.
-    /// Every whitespace field is included — even the ones csf does not yet honor — so the
-    /// key is future-proof when they start to matter (harmless until then).
-    /// <para>
-    /// <c>ReorderParameters</c> is intentionally absent: parameter reorder runs only in the
-    /// whole-set pre-pass, whose rewritten text becomes this file's hashed input, so its
-    /// effect is already captured by the input segment of the key — unlike member reorder,
-    /// which ALSO runs per-file inside the format pipeline and so must be folded in here.
-    /// </para>
-    /// </summary>
-    public string ConfigFingerprint(
-        bool memberReorderEnabled)
-    {
-        string[] dimensions =
-        [
-            ..DisabledRuleIds
-                .OrderBy(
-                    ruleId => ruleId,
-                    StringComparer.Ordinal),
-            $"mr={memberReorderEnabled}",
-            $"sepgroups={SeparateImportDirectiveGroups}",
-            $"sysfirst={SortSystemDirectivesFirst}",
-            $"is={Whitespace
-                .IndentSize}",
-            $"st={Whitespace
-                .IndentStyle}",
-            $"eol={Whitespace
-                .LineEnding}",
-            $"fn={Whitespace
-                .InsertFinalNewline}",
-            $"tt={Whitespace
-                .TrimTrailingWhitespace}",
-            $"bom={Whitespace
-                .Utf8Bom}"
-        ];
-
-        return string
-            .Join(
-                "|",
-                dimensions);
-    }
-
     /// <summary>Whether <paramref name="ruleId"/> (a snake_case rewriter id) is enabled.</summary>
     public bool RuleEnabled(
         string ruleId)

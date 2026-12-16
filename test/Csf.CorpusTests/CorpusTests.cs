@@ -18,8 +18,8 @@ namespace Csf.CorpusTests;
 /// corpus root; without it the test skips.
 /// <para>
 /// Acceptance per the plan: ≥ 95% of files format without error (no parse
-/// errors, no round-trip failures) and the full corpus completes in &lt; 30 s
-/// on a warm cache. Failing files are catalogued in the test output so they
+/// errors, no round-trip failures) and the full corpus completes in &lt; 30 s.
+/// Failing files are catalogued in the test output so they
 /// become candidate goldens for Plan 3.
 /// </para>
 /// </remarks>
@@ -390,15 +390,12 @@ public class CorpusTests
                         corpusSubpath);
 
             // Pass 1: format, then commit the result as the idempotency
-            // baseline. --no-cache is REQUIRED — with the cache on, pass 2 would
-            // be served pass 1's cached output and the test would pass without
-            // exercising idempotency at all. --no-daemon keeps this an in-process
-            // one-shot: the daemon is the default execution path now, but this
-            // test must not auto-spawn one onto the (possibly CI) host.
+            // baseline. --no-daemon keeps this an in-process one-shot: the daemon is
+            // the default execution path now, but this test must not auto-spawn one
+            // onto the (possibly CI) host.
             await Program
                 .Main(
                     [
-                        "--no-cache",
                         "--no-daemon",
                         worktreeCorpus
                     ]);
@@ -419,7 +416,6 @@ public class CorpusTests
             await Program
                 .Main(
                     [
-                        "--no-cache",
                         "--no-daemon",
                         worktreeCorpus
                     ]);

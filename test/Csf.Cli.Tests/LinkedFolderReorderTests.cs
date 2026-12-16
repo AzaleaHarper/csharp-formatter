@@ -116,7 +116,6 @@ public sealed class LinkedFolderReorderTests
                             .Parse(
                                 [
                                     "--no-daemon",
-                                    "--no-cache",
                                     root
                                 ]),
                         files);

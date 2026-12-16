@@ -104,7 +104,6 @@ public sealed class StringPieceRecutRuleTests
     private static async Task<FormatResult> FormatAsync(
         string file)
         => await new FormatRunner(
-            cache: null,
             resolver: CsfConfigResolver
                 .ForScope(
                     [
