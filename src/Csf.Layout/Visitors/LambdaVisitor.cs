@@ -28,13 +28,21 @@ internal static class LambdaVisitor
 {
     public static Doc Build(
         LambdaExpressionSyntax lambda)
-        => BuildForBody(
+    {
+        var header
+            = Header(
+                lambda);
+
+        return BuildForBody(
+            header,
             HeaderDoc(
-                lambda),
+                header),
             lambda);
+    }
 
     private static Doc BuildForBody(
-        Doc header,
+        LambdaHeader header,
+        Doc headerDoc,
         LambdaExpressionSyntax lambda)
     {
         var cSharpSyntaxNode
@@ -45,15 +53,13 @@ internal static class LambdaVisitor
         {
             return BuildBlockBodied(
                 block,
-                header);
+                headerDoc);
         }
 
         if (cSharpSyntaxNode is not ExpressionSyntax expression)
         {
-            throw new NotImplementedException(
-                $"lambda body kind {cSharpSyntaxNode
-                    .GetType()
-                    .Name} is not supported");
+            throw UnsupportedBody(
+                lambda);
         }
 
         // A lambda renders fully inline unless its body wraps as a lambda body —
@@ -64,7 +70,7 @@ internal static class LambdaVisitor
         {
             return BuildExpressionBodied(
                 expression,
-                header);
+                headerDoc);
         }
 
         // An inline lambda stays on one line when the line fits in the width; when it
@@ -92,26 +98,18 @@ internal static class LambdaVisitor
             .HasNothingButWhitespaceInside(
                 lambda))
         {
-            var parameterList
-                = ListTheHeaderLaysOut(
-                    HeaderText(
-                        lambda),
-                    lambda);
-
-            if (parameterList is null
+            if (header.LaidOutList is null
                 || !CommentVisitor
                     .HasNothingButWhitespaceInside(
-                        except: parameterList,
+                        except: header.LaidOutList,
                         node: lambda))
             {
                 return inline;
             }
 
             listBreaks
-                = ListText(
-                    parameterList)
-                    .Contains(
-                        '\n');
+                = header
+                    .ListBreaks;
         }
 
         if (!listBreaks
@@ -127,7 +125,7 @@ internal static class LambdaVisitor
             new DocIfBreak(
                 WhenBroken: BuildExpressionBodied(
                     expression,
-                    header),
+                    headerDoc),
                 WhenFlat: inline),
             ShouldBreak: listBreaks);
     }
@@ -155,7 +153,8 @@ internal static class LambdaVisitor
         LambdaExpressionSyntax lambda)
         => BuildForBodyWrapped(
             HeaderDoc(
-                lambda),
+                Header(
+                    lambda)),
             lambda);
 
     private static DocConcat BuildForBodyWrapped(
@@ -170,9 +169,7 @@ internal static class LambdaVisitor
             ExpressionSyntax expression => BuildExpressionBodied(
                 expression,
                 header),
-            _ =>
-                throw new NotImplementedException(
-                    $"lambda body kind {lambda.Body.GetType().Name} is not supported"),
+            _ => throw UnsupportedBody(lambda),
         };
 
     private static DocConcat BuildBlockBodied(
@@ -279,6 +276,11 @@ internal static class LambdaVisitor
             : build(
                 body);
 
+    private static NotImplementedException UnsupportedBody(
+        LambdaExpressionSyntax lambda)
+        => new(
+            $"lambda body kind {lambda.Body.GetType().Name} is not supported");
+
     /// <summary>
     /// The header, everything before <c>=&gt;</c>: the text it always was while its line fits;
     /// a parenthesized lambda's parameter list too long for that line chops as a method's does
@@ -289,28 +291,14 @@ internal static class LambdaVisitor
     /// interpolation hole stays the text.
     /// </summary>
     private static Doc HeaderDoc(
-        LambdaExpressionSyntax lambda)
+        LambdaHeader header)
     {
-        var headerText
-            = HeaderText(
-                lambda);
-
-        var parameterList
-            = SemanticContext.InFlatInterpolationHole
-                ? null
-                : ListTheHeaderLaysOut(
-                    headerText,
-                    lambda);
-
-        if (parameterList is null)
+        if (header
+                .LaidOutList is null)
         {
             return new DocText(
-                headerText);
+                header.Text);
         }
-
-        var listText
-            = ListText(
-                parameterList);
 
         // A list whose text holds a line break (a line comment, a directive) cannot be one
         // line: it takes the chopped form, which keeps each comment where it was and a list
@@ -320,16 +308,61 @@ internal static class LambdaVisitor
                 WhenBroken: new DocConcat(
                     [
                         new DocText(
-                            headerText[..^listText.Length]),
+                            header
+                                .Text[..^header.LaidOutListText.Length]),
                         ParameterListVisitor
                             .Build(
-                                parameterList),
+                                header.LaidOutList),
                     ]),
                 WhenFlat: new DocText(
-                    headerText)),
-            ShouldBreak: listText
-                .Contains(
-                    '\n'));
+                    header.Text)),
+            ShouldBreak: header.ListBreaks);
+    }
+
+    /// <summary>
+    /// The header once: its text, and the parameter list it lays out with
+    /// <see cref="ParameterListVisitor"/> — a parenthesized lambda's list of one or more
+    /// parameters whose text ends the header's — with that list's text. No list for any other
+    /// lambda, nor in an interpolation hole: the header then stays its text.
+    /// </summary>
+    private static LambdaHeader Header(
+        LambdaExpressionSyntax lambda)
+    {
+        var text
+            = HeaderText(
+                lambda);
+
+        if (SemanticContext.InFlatInterpolationHole
+            || lambda is not ParenthesizedLambdaExpressionSyntax
+            {
+                ParameterList:
+                {
+                    Parameters.Count: > 0
+                } parameterList
+            })
+        {
+            return new LambdaHeader(
+                LaidOutList: null,
+                LaidOutListText: "",
+                Text: text);
+        }
+
+        var listText
+            = ListText(
+                parameterList);
+
+        return text
+            .EndsWith(
+                listText,
+                StringComparison.Ordinal)
+            ? new LambdaHeader(
+                LaidOutList: parameterList,
+                LaidOutListText: listText,
+                Text: text)
+            : new LambdaHeader(
+                LaidOutList: null,
+                LaidOutListText: "",
+                Text: text);
     }
 
     private static string HeaderText(
@@ -350,29 +383,6 @@ internal static class LambdaVisitor
             .Trim();
     }
 
-    /// <summary>
-    /// The parameter list the header lays out with <see cref="ParameterListVisitor"/>: a
-    /// parenthesized lambda's list of one or more parameters whose text ends the header's.
-    /// Null for any other lambda, whose header stays its text.
-    /// </summary>
-    private static ParameterListSyntax? ListTheHeaderLaysOut(
-        string headerText,
-        LambdaExpressionSyntax lambda)
-        => lambda is ParenthesizedLambdaExpressionSyntax
-        {
-            ParameterList:
-            {
-                Parameters.Count: > 0
-            } parameterList
-        }
-            && headerText
-                .EndsWith(
-                    ListText(
-                        parameterList),
-                    StringComparison.Ordinal)
-            ? parameterList
-            : null;
-
     private static string ListText(
         ParameterListSyntax parameterList)
         => parameterList
@@ -392,4 +402,23 @@ internal static class LambdaVisitor
         => !ExpressionWrapping
             .Wraps(
                 lambda);
+
+    /// <summary>
+    /// A lambda's header, everything before its arrow, and the parameter list it lays out
+    /// when it lays one out (<see cref="Header"/>).
+    /// </summary>
+    private readonly record struct LambdaHeader(
+        ParameterListSyntax? LaidOutList,
+        string LaidOutListText,
+        string Text)
+    {
+        /// <summary>
+        /// True when the list cannot be one line (a line comment, a directive): its text
+        /// holds a line break.
+        /// </summary>
+        public bool ListBreaks
+            => LaidOutListText
+                .Contains(
+                    '\n');
+    }
 }
