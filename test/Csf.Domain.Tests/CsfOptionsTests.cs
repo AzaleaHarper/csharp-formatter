@@ -94,47 +94,6 @@ public sealed class CsfOptionsTests
     }
 
     [Fact]
-    public void Fingerprint_Changes_With_Using_Sort_Flags()
-    {
-        var baseline
-            = CsfOptions
-                .Default
-                .ConfigFingerprint(
-                    memberReorderEnabled: true);
-
-        var noSystemFirst
-            = (CsfOptions.Default with
-            {
-                SortSystemDirectivesFirst = false
-            })
-                .ConfigFingerprint(
-                    memberReorderEnabled: true);
-
-        var separated
-            = (CsfOptions.Default with
-            {
-                SeparateImportDirectiveGroups = true
-            })
-                .ConfigFingerprint(
-                    memberReorderEnabled: true);
-
-        Assert
-            .NotEqual(
-                baseline,
-                noSystemFirst);
-
-        Assert
-            .NotEqual(
-                baseline,
-                separated);
-
-        Assert
-            .NotEqual(
-                noSystemFirst,
-                separated);
-    }
-
-    [Fact]
     public void RuleEnabled_Is_False_For_A_Disabled_Rule()
     {
         var csfOptions

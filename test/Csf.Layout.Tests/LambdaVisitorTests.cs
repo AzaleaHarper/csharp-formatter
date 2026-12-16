@@ -103,6 +103,27 @@ public class LambdaVisitorTests
     }
 
     [Fact]
+    public void A_Nest_Of_Lambdas_That_Fits_Stays_On_One_Line()
+    {
+        using var scope
+            = SemanticContext
+                .Enter(
+                    model: null);
+
+        Assert
+            .Equal(
+                "Run(v1 => Run(v2 => Run(v3 => Run(v4 => 1))))",
+                _renderer
+                    .Render(
+                        ExpressionVisitor
+                            .Build(
+                                SyntaxFactory
+                                    .ParseExpression(
+                                        Nested(
+                                            4)))));
+    }
+
+    [Fact]
     public void A_Parameter_List_That_Fits_Stays_On_Its_Line()
     {
         Assert
@@ -296,6 +317,50 @@ public class LambdaVisitorTests
                         LambdaVisitor
                             .Build(
                                 simpleLambdaExpressionSyntax)));
+    }
+
+    // A lambda in argument position is assembled in three forms (inline, wrapped, and the
+    // argument list's own inline form); each form once laid the body out again, so a nest d
+    // deep cost 2^d body layouts (depth 12: 22 s). Within a document build each body is laid
+    // out once now, whatever its depth and however many forms share it.
+    [Fact]
+    public void Each_Nested_Lambdas_Body_Is_Laid_Out_Once()
+    {
+        using var scope
+            = SemanticContext
+                .Enter(
+                    model: null);
+
+        ExpressionVisitor
+            .Build(
+                SyntaxFactory
+                    .ParseExpression(
+                        Nested(
+                            12)));
+
+        Assert
+            .Equal(
+                12,
+                SemanticContext.LambdaBodies!.Builds);
+    }
+
+    // Run(v1 => Run(v2 => ... Run(vN => 1)))
+    private static string Nested(
+        int depth)
+    {
+        var expression
+            = "1";
+
+        for (
+            var level = depth;
+            level >= 1;
+            level--)
+        {
+            expression
+                = $"Run(v{level} => {expression})";
+        }
+
+        return expression;
     }
 
     [Fact]

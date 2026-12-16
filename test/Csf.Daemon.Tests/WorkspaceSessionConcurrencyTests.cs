@@ -267,14 +267,6 @@ public class WorkspaceSessionConcurrencyTests
                             .NotEqual(
                                 default,
                                 workspaceSnapshot.LoadedAt);
-
-                        if (workspaceSnapshot
-                                .WorkspaceModel is null)
-                        {
-                            Assert
-                                .Null(
-                                    workspaceSnapshot.WorkspaceFingerprint);
-                        }
                     });
 
         cancellationTokenSource

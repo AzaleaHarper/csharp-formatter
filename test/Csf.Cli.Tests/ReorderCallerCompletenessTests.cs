@@ -242,7 +242,6 @@ public sealed class ReorderCallerCompletenessTests
                     .Parse(
                         [
                             "--no-daemon",
-                            "--no-cache",
                             folder
                         ]),
                 FileDiscovery
