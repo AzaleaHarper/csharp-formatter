@@ -14,6 +14,32 @@ public class BlockVisitorTests
         = new();
 
     [Fact]
+    public void A_Comment_On_The_Open_Braces_Line_Stays_There()
+        // `{ // note` is the brace's trailing trivia; it was dropped and the round-trip check
+        // refused the file (found with audit L4, 2026-12-16).
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void M(\n        int x)\n    { // note\n        x++;\n    }\n}\n",
+                Render(
+                    "public class C { public void M(int x) { // note\n x++; } }"));
+
+    [Fact]
+    public void An_Empty_Body_Keeps_An_Inline_Comment_Between_Its_Braces()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void M() { /* nothing yet */ }\n}\n",
+                Render(
+                    "public class C { public void M() { /* nothing yet */ } }"));
+
+    [Fact]
+    public void An_Empty_Body_With_A_Line_Comment_After_Its_Brace_Stays_Allman()
+        => Assert
+            .Equal(
+                "public class C\n{\n    public void M()\n    { // note\n    }\n}\n",
+                Render(
+                    "public class C { public void M() { // note\n } }"));
+
+    [Fact]
     public void Blank_Line_Inserted_After_Return_When_Statement_Follows()
     {
         // Spec § 4.8: blank line AFTER a control-transfer when something else follows
