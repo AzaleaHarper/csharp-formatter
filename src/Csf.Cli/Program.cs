@@ -15,7 +15,6 @@ internal static class Program
                 InScope: new Dictionary<string, string>(),
                 OutOfScope: new Dictionary<string, string>(),
                 ReorderDisabledReason: null,
-                WorkspaceFingerprint: null,
                 WorkspaceModel: null);
 
     public static async Task<int> Main(
@@ -121,21 +120,6 @@ internal static class Program
                 commandLineOptions);
         }
 
-        if (commandLineOptions.ClearCache)
-        {
-            foreach (var path in commandLineOptions
-                    .Paths)
-            {
-                Csf
-                    .Io
-                    .FormatCache
-                    .Clear(
-                        path);
-            }
-
-            return 0;
-        }
-
         List<string> files;
 
         try
@@ -199,6 +183,8 @@ internal static class Program
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)
     {
+        PosixSession.Detach();
+
         // OS-appropriate endpoint identity (Unix socket path / Windows pipe name) and
         // the matching transport, both selected by OperatingSystem.IsWindows().
         var globalSocketPath
@@ -331,9 +317,21 @@ internal static class Program
                         .Cancel();
                 };
 
-        await daemonServer
-            .RunAsync(
-                cancellationTokenSource.Token);
+        try
+        {
+            await daemonServer
+                .RunAsync(
+                    cancellationTokenSource.Token);
+        }
+        catch (DaemonEndpointInUseException daemonEndpointInUseException)
+        {
+            // A second daemon started for the same endpoint, by two clients of a concurrent
+            // first use: the one that answers on it serves them all, and this one leaves.
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
+        }
 
         return 0;
     }
@@ -444,7 +442,7 @@ internal static class Program
             daemonClient
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
-                        DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException invalidOperationException)
         {
@@ -533,7 +531,7 @@ internal static class Program
 
     // -------------------------------------------------------------------------
     // In-process formatter (the --no-daemon path AND the daemon-unavailable
-    // fallback). Owns the cache-identity setup, .editorconfig resolution, and the
+    // fallback). Owns the .editorconfig resolution and the
     // parallel format loop. Extracted from Main so the two callers share it (DRY).
     // Internal so the fallback target can be exercised directly in tests without
     // standing up a daemon socket.
@@ -550,18 +548,6 @@ internal static class Program
                 .Loading
                 .RunScope
                 .Begin();
-
-        // Namespace the format cache by the identity of every assembly that
-        // shapes formatted output, so a change to any of them invalidates it.
-        // (FormatCache's own MVID does not move when only Csf.Layout/Workspace
-        // change under a deterministic build.) FormatBuildIdentity.Current is the
-        // single source of truth for that identity — the daemon handshake advertises
-        // the same value, so the two paths cannot drift.
-        Csf
-            .Io
-            .FormatCache
-            .UseBuildIdentity(
-                FormatBuildIdentity.Current);
 
         // Resolve each file's .editorconfig config once for the whole run. A scope with
         // no .editorconfig yields a resolver that returns CsfOptions.Default for every
@@ -602,17 +588,8 @@ internal static class Program
                                         file))
                             .ReorderParameters);
 
-        // One FormatCache instance shared by the per-file runner and the pre-pass's
-        // dead-candidate disk layer, so both anchor the same .csf-cache preparation.
-        var formatCache
-            = commandLineOptions
-                .NoCache
-                ? null
-                : new Csf.Io.FormatCache();
-
         FormatRunner formatRunner
             = new(
-                cache: formatCache,
                 memberReorderEnabled: memberReorderEnabled,
                 resolver: csfConfigResolver);
 
@@ -650,8 +627,7 @@ internal static class Program
                     .RunAsync(
                         files,
                         memberReorderEnabled,
-                        parameterReorderEnabled,
-                        formatCache)
+                        parameterReorderEnabled)
                 : EmptyPrePassResult;
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),
@@ -665,9 +641,7 @@ internal static class Program
             SemanticModelProvider
                 .SetActiveWorkspace(
                     prePassResult.WorkspaceModel,
-                    prePassResult.WorkspaceFingerprint,
                     prePassResult.DeadCandidateFiles,
-                    prePassResult.WorkspaceModel?.HasGeneratedTrees ?? false,
                     prePassResult.WorkspaceModel?.IsFullySound ?? false);
         }
 

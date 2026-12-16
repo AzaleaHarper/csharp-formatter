@@ -242,10 +242,10 @@ internal static class ParameterListVisitor
                 .Default is null
                 ? parameter
                     .Identifier
-                    .ValueText
+                    .IdentifierText()
                 : $"{parameter
                     .Identifier
-                    .ValueText} {parameter
+                    .IdentifierText()} {parameter
                     .Default
                     .WithoutTrivia()
                     .NormalizeSpacing()
@@ -297,7 +297,7 @@ internal static class ParameterListVisitor
                             .Build(
                                 code: equalsValueClause,
                                 flat: new DocText(
-                                    tail[parameter.Identifier.ValueText.Length..]),
+                                    tail[parameter.Identifier.IdentifierText().Length..]),
                                 wrapped: () =>
                                     EqualsClauseDoc
                                         .BuildWrapped(
@@ -308,7 +308,7 @@ internal static class ParameterListVisitor
                                                     equalsValueClause.Value))),
                         name: parameter
                             .Identifier
-                            .ValueText,
+                            .IdentifierText(),
                         nameStays: true,
                         prefix: modifiers,
                         type: parameter.Type),

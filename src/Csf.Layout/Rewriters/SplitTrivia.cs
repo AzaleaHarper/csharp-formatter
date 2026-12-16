@@ -139,7 +139,9 @@ internal static class SplitTrivia
         T? node)
         where T : SyntaxNode
         => node
-            ?.ReplaceTokens(node.DescendantTokens(), static (_, token) => WithoutComments(token));
+            ?.ReplaceTokens(
+                node.DescendantTokens(),
+                static (_, token) => WithoutComments(token));
 
     /// <summary><paramref name="token"/> with the comments removed from its trivia.</summary>
     public static SyntaxToken WithoutComments(

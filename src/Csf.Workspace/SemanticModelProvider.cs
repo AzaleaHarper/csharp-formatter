@@ -33,22 +33,6 @@ public static class SemanticModelProvider
         ActiveWorkspaceDeadCandidateFiles
             = new();
 
-    // The fingerprint of the workspace's input file set, captured at the same moment
-    // the model itself was published. Read by Csf.Cli.FormatRunner when a cross-file
-    // rewriter is enabled (see FormatCache L1 spec). Same AsyncLocal scoping as
-    // ActiveWorkspace — set + cleared together via SetActiveWorkspace.
-    private static readonly AsyncLocal<string?> ActiveWorkspaceFingerprint
-        = new();
-
-    // Whether the active workspace folded any SDK-pre-emitted generated trees into a
-    // project compilation (#150). Read by Csf.Cli.FormatRunner: when true, an IntraFile
-    // rule's output can depend on a generated tree, so the per-file cache key must fold
-    // in CurrentWorkspaceFingerprint (which covers the generated files) even with no
-    // cross-file rule enabled. Same AsyncLocal scoping as ActiveWorkspace — set + cleared
-    // together via SetActiveWorkspace.
-    private static readonly AsyncLocal<bool> ActiveWorkspaceHasGeneratedTrees
-        = new();
-
     // Whether the active workspace loaded fully sound — every project, reference, and
     // partial resolved (WorkspaceModel.IsFullySound). Read by the unused_private_member
     // rule: a removal acting on absence-of-usage is only safe on a complete picture, so a
@@ -98,31 +82,6 @@ public static class SemanticModelProvider
     /// </summary>
     public static IReadOnlySet<string>? CurrentWorkspaceDeadCandidateFiles
         => ActiveWorkspaceDeadCandidateFiles
-            .Value;
-
-    /// <summary>
-    /// The fingerprint of the currently-active workspace's input file set, or
-    /// <c>null</c> when no workspace has been published. Updated together with
-    /// <see cref="SetActiveWorkspace"/>. The two <c>AsyncLocal.Value</c> writes are NOT
-    /// atomic together; the format loop's calling pattern (publish-once →
-    /// parallel work → clear-once) is what makes the read of this property
-    /// consistent with the workspace observed by <see cref="ForSingleTree"/>.
-    /// </summary>
-    public static string? CurrentWorkspaceFingerprint
-        => ActiveWorkspaceFingerprint
-            .Value;
-
-    /// <summary>
-    /// Whether the currently-active workspace contributed any SDK-pre-emitted generated
-    /// trees (#150) — set together with <see cref="SetActiveWorkspace"/>. When <c>true</c>,
-    /// <see cref="Csf.Cli.FormatRunner"/> folds <see cref="CurrentWorkspaceFingerprint"/>
-    /// into the per-file cache key even with no cross-file rule enabled, so a regenerated
-    /// <c>obj/.../generated/**</c> busts the cache. <c>false</c> when no workspace is
-    /// published, keeping the unconfigured/no-generated-trees cache key byte-identical to
-    /// today.
-    /// </summary>
-    public static bool CurrentWorkspaceHasGeneratedTrees
-        => ActiveWorkspaceHasGeneratedTrees
             .Value;
 
     /// <summary>
@@ -270,45 +229,6 @@ public static class SemanticModelProvider
     }
 
     /// <summary>
-    /// Whether <paramref name="filePath"/>'s formatted output can depend on the multi-TFM
-    /// removal-safety machinery (spec § 6) — i.e. it is parsed under more than one TFM compilation
-    /// (its <see cref="AllModelsForTree"/> would carry extra models) OR any of its TFM compilations
-    /// resolved to APPROXIMATE host-fallback references (the floor engages). When <c>true</c> the
-    /// nullable-sensitive removal rules' decision for the file depends on the workspace's TFM/fidelity
-    /// environment, so <see cref="Csf.Cli.FormatRunner"/> must fold
-    /// <see cref="CurrentWorkspaceFingerprint"/> into the per-file cache key (Finding 1) — the
-    /// fingerprint now captures that environment via the per-project shape entries
-    /// (<see cref="WorkspaceModel.AllFileEntries"/>). <c>false</c> for a single-TFM accurate project,
-    /// the no-workspace single-file path, or a file not in the loaded set — keeping the cache key
-    /// byte-identical to today there.
-    /// </summary>
-    /// <remarks>
-    /// Path-based (not tree-based) so the cache-key gate can call it BEFORE parsing the file: a file's
-    /// TFM set and per-TFM fidelity are properties of its path within the workspace, independent of
-    /// its content. Threaded to <see cref="Csf.Layout"/> as a single bool the same way the existing
-    /// per-file workspace gates are.
-    /// </remarks>
-    public static bool FileOutputDependsOnTfmRemovalSafety(
-        string filePath)
-    {
-        var projectCompilations
-            = WorkspaceCompilationsContaining(
-                filePath);
-
-        if (projectCompilations is null)
-        {
-            return false;
-        }
-
-        return projectCompilations.Count > 1
-            || projectCompilations
-                .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .ReferencesAreApproximate);
-    }
-
-    /// <summary>
     /// Builds a <see cref="SemanticModel"/> for a single tree. When a workspace
     /// has been published via <see cref="SetActiveWorkspace"/> and that
     /// workspace contains the tree's file, the returned model is bound against
@@ -447,7 +367,8 @@ public static class SemanticModelProvider
         => (WorkspaceCompilationsContaining(
             filePath)
             ?[0]
-            .SyntaxTreeFor(filePath)
+            .SyntaxTreeFor(
+                filePath)
             ?.Options as CSharpParseOptions)
             ?.LanguageVersion;
 
@@ -529,10 +450,6 @@ public static class SemanticModelProvider
     /// <see cref="ForSingleTree"/> calls bind syntax trees against the project's
     /// full reference set (project refs, NuGet packages, etc.) instead of the
     /// BCL-only fallback. Pass <c>null</c> to clear at the end of a run.
-    /// <paramref name="hasGeneratedTrees"/> publishes
-    /// <see cref="CurrentWorkspaceHasGeneratedTrees"/> (from
-    /// <see cref="WorkspaceModel.HasGeneratedTrees"/>); it defaults to <c>false</c> so
-    /// the clear call and any caller that does not load a workspace stay byte-identical.
     /// <paramref name="isFullySound"/> publishes
     /// <see cref="CurrentWorkspaceIsFullySound"/> (from
     /// <see cref="WorkspaceModel.IsFullySound"/>); it also defaults to <c>false</c> so the
@@ -550,22 +467,12 @@ public static class SemanticModelProvider
     /// </remarks>
     public static void SetActiveWorkspace(
         WorkspaceModel? workspace,
-        string? workspaceFingerprint,
         IReadOnlySet<string>? deadCandidateFiles = null,
-        bool hasGeneratedTrees = false,
         bool isFullySound = false)
     {
         ActiveWorkspace
             .Value
             = workspace;
-
-        ActiveWorkspaceFingerprint
-            .Value
-            = workspaceFingerprint;
-
-        ActiveWorkspaceHasGeneratedTrees
-            .Value
-            = hasGeneratedTrees;
 
         ActiveWorkspaceIsFullySound
             .Value

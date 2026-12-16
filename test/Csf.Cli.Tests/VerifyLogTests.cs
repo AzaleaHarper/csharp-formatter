@@ -150,6 +150,38 @@ public class VerifyLogTests
     }
 
     [Fact]
+    public async Task WriteAsync_Starts_A_New_Log_Without_A_Byte_Order_Mark()
+    {
+        var logFilePath
+            = Path
+                .Combine(
+                    _tempStateDirectory,
+                    "csf",
+                    "verify-mismatches.log");
+
+        VerifyLog verifyLog
+            = new(
+                logFilePath);
+
+        await verifyLog
+            .WriteAsync(
+                NewEntry(
+                    "/a.cs"),
+                CancellationToken.None);
+
+        var bytes
+            = await File
+                .ReadAllBytesAsync(
+                    logFilePath);
+
+        // The first line of a log of JSON lines must begin with the JSON, not with EF BB BF.
+        Assert
+            .Equal(
+                (byte)'{',
+                bytes[0]);
+    }
+
+    [Fact]
     public async Task WriteAsync_Survives_Unwritable_Directory()
     {
         // Path inside a file (not a directory) — any write attempt fails;

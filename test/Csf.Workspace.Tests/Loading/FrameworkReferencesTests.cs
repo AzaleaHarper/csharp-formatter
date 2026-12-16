@@ -6,7 +6,60 @@ namespace Csf.Workspace.Tests.Loading;
 public sealed class FrameworkReferencesTests
 {
     [Fact]
-    public void RefAssemblies_Falls_Back_To_The_Tpa_For_An_Unknown_Tfm()
+    public void HostBclRefAssemblies_Come_From_The_Running_Majors_Reference_Pack()
+    {
+        var refAssemblies
+            = FrameworkReferences
+                .HostBclRefAssemblies(
+                    out var fromTrustedPlatformAssemblies);
+
+        Assert
+            .False(
+                fromTrustedPlatformAssemblies);
+
+        Assert
+            .NotEmpty(
+                refAssemblies);
+
+        var expectedSegment
+            = Path
+                .Combine(
+                    "Microsoft.NETCore.App.Ref",
+                    string.Empty);
+
+        var runningMoniker
+            = $"net{Environment.Version.Major}.0";
+
+        Assert
+            .All(
+                refAssemblies,
+                path =>
+                    {
+                        Assert
+                            .Contains(
+                                expectedSegment,
+                                path);
+
+                        Assert
+                            .Contains(
+                                Path
+                                    .Combine(
+                                        "ref",
+                                        runningMoniker),
+                                path);
+                    });
+
+        Assert
+            .Equal(
+                refAssemblies
+                    .OrderBy(
+                        path => path,
+                        StringComparer.Ordinal),
+                refAssemblies);
+    }
+
+    [Fact]
+    public void RefAssemblies_Falls_Back_To_The_Host_Bcl_For_An_Unknown_Tfm()
     {
         var refAssemblies
             = FrameworkReferences
@@ -16,6 +69,16 @@ public sealed class FrameworkReferencesTests
 
         Assert
             .NotEmpty(
+                refAssemblies);
+
+        // The fallback is the host's reference pack, the same list the NativeAOT binary reads;
+        // the runtime's loaded assemblies were the fallback before and are empty under NativeAOT
+        // (audit AOT2: a project whose own ref pack is absent bound nothing there).
+        Assert
+            .Equal(
+                FrameworkReferences
+                    .HostBclRefAssemblies(
+                        out _),
                 refAssemblies);
     }
 

@@ -653,7 +653,12 @@ public sealed class MemberReorderRewriter
                 && (property
                     .AccessorList
                     ?.Accessors
-                    .All(accessor => accessor.Body is null && accessor.ExpressionBody is null)
+                    .All(
+                        accessor =>
+                            accessor
+                                .Body is null
+                            && accessor
+                                .ExpressionBody is null)
                     == true
                     || property
                         .DescendantNodes()
