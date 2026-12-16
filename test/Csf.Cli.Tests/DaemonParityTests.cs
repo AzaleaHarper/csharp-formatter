@@ -162,6 +162,55 @@ public sealed class DaemonParityTests
                 run.StandardError);
     }
 
+    // Between the runs the callee's parameters are put out of order in its own file: the
+    // second run must see the edit in the warm workspace, reorder them, and follow the call
+    // in the other file.
+    [Fact]
+    public async Task A_Callee_Edited_Between_Two_Runs_Has_Its_Callers_In_Other_Files_Follow()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Calc.cs"] = OrderedCalc,
+                ["Use.cs"] = Use,
+            },
+            folder => Write(folder, "Calc.cs", Calc),
+            [
+                "Calc.cs",
+                "Use.cs"
+            ]);
+
+        var use
+            = string
+                .Concat(
+                    File
+                        .ReadAllText(
+                            Path
+                                .Combine(
+                                    _root,
+                                    "daemon",
+                                    "Use.cs"))
+                        .Where(
+                            character =>
+                                !char
+                                    .IsWhiteSpace(
+                                        character)));
+
+        Assert
+            .Contains(
+                "Calc.Sub(2,1)",
+                use);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (first use)");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            " refreshed ");
+    }
+
     [Fact]
     public Task A_Directory_Build_Props_Added_Between_Two_Runs_Is_Read()
         => AssertParityAcrossAChangeAsync(
@@ -262,6 +311,40 @@ public sealed class DaemonParityTests
             ]);
 
     [Fact]
+    public async Task A_Project_File_Changed_Between_Two_Runs_Loads_The_Session_Again()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Csharp73Project,
+                ["A.cs"] = BlockNamespace,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "App.csproj",
+                        Project);
+
+                    Write(
+                        folder,
+                        "A.cs",
+                        BlockNamespace);
+                },
+            [
+                "A.cs"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (first use)");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "App.csproj changed)");
+    }
+
+    [Fact]
     public Task A_Project_Reads_The_Environment_Of_The_Caller()
         => AssertParityAsync(
             new Dictionary<string, string>
@@ -314,6 +397,73 @@ public sealed class DaemonParityTests
                 "Lib"
             ]);
 
+    // Nothing is written by --check and nothing changes between the runs, so the second run
+    // takes the loaded workspace as it is, and the pre-pass result the first run made over it.
+    [Fact]
+    public async Task A_Second_Check_Run_Reuses_The_Workspace_And_The_Pre_Pass()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Calc.cs"] = Calc,
+                ["Use.cs"] = Use,
+                ["B.cs"] = Misindented,
+            },
+            _ =>
+                {
+                },
+            [
+                "--check",
+                "Calc.cs",
+                "Use.cs",
+                "B.cs"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (first use)");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            " reused ");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "pre-pass reused");
+    }
+
+    // The first run writes the files it formats; the second finds them changed, parses them
+    // again into the loaded workspace, and has nothing left to do, as in-process has not.
+    [Fact]
+    public async Task A_Second_Format_Run_Refreshes_The_Files_The_First_Wrote()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Calc.cs"] = Calc,
+                ["Use.cs"] = Use,
+                ["B.cs"] = Misindented,
+            },
+            _ =>
+                {
+                },
+            [
+                "Calc.cs",
+                "Use.cs",
+                "B.cs"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (first use)");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            " refreshed ");
+    }
+
     [Fact]
     public Task A_Solution_At_The_Root_Has_Its_Nested_Project_Read_At_Its_Csharp_Version()
         => AssertParityAsync(
@@ -328,6 +478,87 @@ public sealed class DaemonParityTests
                 "src/App/A.cs"
             ]);
 
+    // A caller added in a new file between the runs is outside the scope, so only a workspace
+    // that knows the file rewrites its call; the warm workspace must load again to know it.
+    [Fact]
+    public async Task A_Source_File_Added_Between_Two_Runs_Is_Loaded()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Calc.cs"] = Calc,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "Calc.cs",
+                        Calc);
+
+                    Write(
+                        folder,
+                        "Use.cs",
+                        Use);
+                },
+            [
+                "Calc.cs"
+            ]);
+
+        Assert
+            .True(
+                File
+                    .ReadAllText(
+                        Path
+                            .Combine(
+                                _root,
+                                "daemon",
+                                "Use.cs"))
+                    .Contains(
+                        "Sub(2, 1)",
+                        StringComparison.Ordinal),
+                "the caller added between the runs was not rewritten");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (a file was added or removed)");
+    }
+
+    // The caller's file goes between the runs: a workspace that still held it would rewrite a
+    // file that is not there.
+    [Fact]
+    public async Task A_Source_File_Removed_Between_Two_Runs_Is_Loaded()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["P.csproj"] = Project,
+                ["Calc.cs"] = Calc,
+                ["Use.cs"] = Use,
+            },
+            folder =>
+                {
+                    File
+                        .Delete(
+                            Path
+                                .Combine(
+                                    folder,
+                                    "Use.cs"));
+
+                    Write(
+                        folder,
+                        "Calc.cs",
+                        Calc);
+                },
+            [
+                "Calc.cs"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "loaded (a file was added or removed)");
+    }
+
     [Fact]
     public Task A_Sub_Folder_Editorconfig_Applies_To_Its_Files()
         => AssertParityAsync(
@@ -341,6 +572,40 @@ public sealed class DaemonParityTests
             [
                 "sub/B.cs"
             ]);
+
+    // The config is read by every run, so the output follows either way; the session loads
+    // again too, as the planner reads .editorconfig files for the files it may rewrite.
+    [Fact]
+    public async Task A_Sub_Folder_Editorconfig_Changed_Between_Two_Runs_Is_Read_Again()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["App.csproj"] = Project,
+                [".editorconfig"] = "root = true\n\n[*.cs]\nindent_size = 4\n",
+                ["sub/.editorconfig"] = "[*.cs]\nindent_size = 2\n",
+                ["sub/B.cs"] = Misindented,
+            },
+            folder =>
+                {
+                    Write(
+                        folder,
+                        "sub/.editorconfig",
+                        "[*.cs]\nindent_size = 4\n");
+
+                    Write(
+                        folder,
+                        "sub/B.cs",
+                        Misindented);
+                },
+            [
+                "sub/B.cs"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            ".editorconfig changed)");
+    }
 
     [Fact]
     public Task A_Type_Changed_In_Another_File_Between_Two_Runs_Is_Read_Again()
@@ -493,47 +758,6 @@ public sealed class DaemonParityTests
                 ["PARITY_LANG_VERSION"] = "latest",
             });
 
-    // Formats both copies, changes each the same way, and formats them again: the in-process
-    // copy with a csf process for each run, the other through the one daemon for both. So a
-    // daemon that keeps anything it read in the first run past the change fails here.
-    private async Task AssertParityAcrossAChangeAsync(
-        IReadOnlyDictionary<string, string> layout,
-        Action<string> change,
-        IReadOnlyList<string> arguments,
-        IReadOnlyDictionary<string, string>? environmentBefore = null,
-        IReadOnlyDictionary<string, string>? environmentAfter = null)
-    {
-        var inProcessCopy
-            = WriteLayout(
-                "in-process",
-                layout);
-
-        var daemonCopy
-            = WriteLayout(
-                "daemon",
-                layout);
-
-        await AssertSameRunAsync(
-            inProcessCopy,
-            daemonCopy,
-            arguments,
-            environmentBefore,
-            "the run before the change");
-
-        change(
-            inProcessCopy);
-
-        change(
-            daemonCopy);
-
-        await AssertSameRunAsync(
-            inProcessCopy,
-            daemonCopy,
-            arguments,
-            environmentAfter ?? environmentBefore,
-            "the run after the change");
-    }
-
     public async Task InitializeAsync()
     {
         Directory
@@ -650,6 +874,127 @@ public sealed class DaemonParityTests
             environment,
             "the run");
 
+    // Two runs over different parts of one solution share its session: the first reorders in
+    // Lib and rewrites App's call, the second formats App.
+    [Fact]
+    public async Task Two_Scopes_Of_One_Solution_Share_A_Session_And_Format_As_In_Process()
+    {
+        await AssertParityAcrossAChangeAsync(
+            new Dictionary<string, string>
+            {
+                ["All.slnx"]
+                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n",
+                ["Lib/Lib.csproj"] = Project,
+                ["Lib/Calc.cs"] = Calc,
+                ["App/App.csproj"] = ProjectReferencingLib,
+                ["App/Use.cs"]
+                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
+            },
+            _ =>
+                {
+                },
+            [
+                "Lib"
+            ],
+            argumentsAfter: [
+                "App"
+            ]);
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "All.slnx loaded (first use)");
+
+        await AssertDaemonLogCountAsync(
+            1,
+            "All.slnx refreshed ");
+    }
+
+    // Formats both copies, changes each the same way, and formats them again: the in-process
+    // copy with a csf process for each run, the other through the one daemon for both. So a
+    // daemon that keeps anything it read in the first run past the change fails here.
+    private async Task AssertParityAcrossAChangeAsync(
+        IReadOnlyDictionary<string, string> layout,
+        Action<string> change,
+        IReadOnlyList<string> arguments,
+        IReadOnlyDictionary<string, string>? environmentBefore = null,
+        IReadOnlyDictionary<string, string>? environmentAfter = null,
+        IReadOnlyList<string>? argumentsAfter = null)
+    {
+        var inProcessCopy
+            = WriteLayout(
+                "in-process",
+                layout);
+
+        var daemonCopy
+            = WriteLayout(
+                "daemon",
+                layout);
+
+        await AssertSameRunAsync(
+            inProcessCopy,
+            daemonCopy,
+            arguments,
+            environmentBefore,
+            "the run before the change");
+
+        change(
+            inProcessCopy);
+
+        change(
+            daemonCopy);
+
+        await AssertSameRunAsync(
+            inProcessCopy,
+            daemonCopy,
+            argumentsAfter ?? arguments,
+            environmentAfter ?? environmentBefore,
+            "the run after the change");
+    }
+
+    private string WriteLayout(
+        string copy,
+        IReadOnlyDictionary<string, string> layout)
+    {
+        var folder
+            = Path
+                .Combine(
+                    _root,
+                    copy);
+
+        foreach (var (relativePath, text) in layout)
+        {
+            Write(
+                folder,
+                relativePath,
+                text);
+        }
+
+        return folder;
+    }
+
+    private static void Write(
+        string folder,
+        string relativePath,
+        string text)
+    {
+        var path
+            = Path
+                .Combine(
+                    folder,
+                    relativePath);
+
+        Directory
+            .CreateDirectory(
+                Path
+                    .GetDirectoryName(
+                        path)!);
+
+        File
+            .WriteAllText(
+                path,
+                text);
+    }
+
     // Runs csf in each copy, in-process and through the daemon, then compares the exit codes,
     // both streams and every file.
     private async Task<CsfRun> AssertSameRunAsync(
@@ -714,15 +1059,6 @@ public sealed class DaemonParityTests
         return inProcess;
     }
 
-    private string DaemonOutput()
-    {
-        lock (_daemonOutput)
-        {
-            return _daemonOutput
-                .ToString();
-        }
-    }
-
     private static IEnumerable<string> Lines(
         string text)
         => text
@@ -768,47 +1104,46 @@ public sealed class DaemonParityTests
                         path =>
                             $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
 
-    private string WriteLayout(
-        string copy,
-        IReadOnlyDictionary<string, string> layout)
-    {
-        var folder
-            = Path
-                .Combine(
-                    _root,
-                    copy);
-
-        foreach (var (relativePath, text) in layout)
-        {
-            Write(
-                folder,
-                relativePath,
-                text);
-        }
-
-        return folder;
-    }
-
-    private static void Write(
-        string folder,
-        string relativePath,
+    // The daemon says on its own stderr what each run got from its workspace session
+    // (loaded, refreshed, reused) and when it reused a pre-pass result; the lines are drained
+    // as they come, so a line a run made may land a moment after the run's exit.
+    private async Task AssertDaemonLogCountAsync(
+        int count,
         string text)
     {
-        var path
-            = Path
-                .Combine(
-                    folder,
-                    relativePath);
+        var deadline
+            = DateTime
+                .UtcNow
+                .AddSeconds(
+                    5);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        while (DaemonLogCount(text) < count
+            && DateTime.UtcNow < deadline)
+        {
+            await Task
+                .Delay(
+                    50);
+        }
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        Assert
+            .True(
+                DaemonLogCount(text) == count,
+                $"expected {count} daemon log line(s) with '{text}'\ndaemon log:\n{DaemonOutput()}");
+    }
+
+    private int DaemonLogCount(
+        string text)
+        => DaemonOutput()
+            .Split(
+                '\n')
+            .Count(line => line.Contains(text, StringComparison.Ordinal));
+
+    private string DaemonOutput()
+    {
+        lock (_daemonOutput)
+        {
+            return _daemonOutput
+                .ToString();
+        }
     }
 }
