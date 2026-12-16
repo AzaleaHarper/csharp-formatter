@@ -20,5 +20,6 @@
   <ItemGroup>
     <Compile Remove="Cases\**\*.cs" />
     <None Include="Cases\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Cases\**\Case.csproj" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
