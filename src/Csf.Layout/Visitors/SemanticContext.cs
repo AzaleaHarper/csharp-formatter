@@ -23,6 +23,13 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class SemanticContext
 {
+    private const string DefaultIndentUnit
+        = "    ";
+
+    /// <summary>The space columns a tab indent counts for when a line's indent is read back.</summary>
+    private const int TabWidth
+        = 4;
+
     // Stored inverted (default false = "allowed") because AsyncLocal<bool> defaults to
     // false: an unentered scope (file-only mode, direct visitor unit tests) must leave
     // newlines-in-interpolations ALLOWED so csf's default behaviour is unchanged.
@@ -30,6 +37,10 @@ internal static class SemanticContext
         = new();
 
     private static readonly AsyncLocal<string?> IndentUnitSlot
+        = new();
+
+    // Boxed once per scope so the width is set with the unit and read without recomputing it.
+    private static readonly AsyncLocal<int?> IndentUnitWidthSlot
         = new();
 
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
@@ -69,7 +80,18 @@ internal static class SemanticContext
     public static string IndentUnit
         => IndentUnitSlot
             .Value
-            ?? "    ";
+            ?? DefaultIndentUnit;
+
+    /// <summary>
+    /// The number of space columns one <see cref="IndentUnit"/> covers: <see cref="TabWidth"/>
+    /// for a tab, else the unit's length. Computed once per <see cref="Scope"/>, so a probe
+    /// that reads it per line (<see cref="DocShape.LastLineIndent"/>) does no string compare.
+    /// </summary>
+    public static int IndentUnitWidth
+        => IndentUnitWidthSlot
+            .Value
+            ?? DefaultIndentUnit
+                .Length;
 
     /// <summary>
     /// The lambda-body layouts built so far in the current <see cref="Scope"/>, one per body
@@ -124,6 +146,13 @@ internal static class SemanticContext
     public static FlatHoleScope EnterFlatInterpolationHole()
         => new();
 
+    private static int WidthOf(
+        string indentUnit)
+        => indentUnit == "\t"
+            ? TabWidth
+            : indentUnit
+                .Length;
+
     internal readonly struct FlatHoleScope
         : IDisposable
     {
@@ -157,6 +186,8 @@ internal static class SemanticContext
 
         private readonly string? _previousIndentUnit;
 
+        private readonly int? _previousIndentUnitWidth;
+
         public Scope(
             string? indentUnit,
             SemanticModel? model,
@@ -167,9 +198,20 @@ internal static class SemanticContext
                 = IndentUnitSlot
                     .Value;
 
+            _previousIndentUnitWidth
+                = IndentUnitWidthSlot
+                    .Value;
+
             IndentUnitSlot
                 .Value
                 = indentUnit;
+
+            IndentUnitWidthSlot
+                .Value
+                = indentUnit is null
+                    ? null
+                    : WidthOf(
+                        indentUnit);
 
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot
@@ -209,6 +251,10 @@ internal static class SemanticContext
             IndentUnitSlot
                 .Value
                 = _previousIndentUnit;
+
+            IndentUnitWidthSlot
+                .Value
+                = _previousIndentUnitWidth;
 
             ForbidNewlinesInInterpolationsSlot
                 .Value

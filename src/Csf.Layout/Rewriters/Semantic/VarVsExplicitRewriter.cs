@@ -252,29 +252,14 @@ public sealed class VarVsExplicitRewriter
     private static bool IsTargetTypedInitializer(
         ExpressionSyntax initializer)
         => initializer
-            .IsKind(
-                SyntaxKind.CollectionExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.DefaultLiteralExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.ImplicitObjectCreationExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.ImplicitStackAllocArrayCreationExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.NullLiteralExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.ParenthesizedLambdaExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.SimpleLambdaExpression)
-            || initializer
-                .IsKind(
-                    SyntaxKind.StackAllocArrayCreationExpression);
+            .Kind() is SyntaxKind.CollectionExpression
+                or SyntaxKind.DefaultLiteralExpression
+                or SyntaxKind.ImplicitObjectCreationExpression
+                or SyntaxKind.ImplicitStackAllocArrayCreationExpression
+                or SyntaxKind.NullLiteralExpression
+                or SyntaxKind.ParenthesizedLambdaExpression
+                or SyntaxKind.SimpleLambdaExpression
+                or SyntaxKind.StackAllocArrayCreationExpression;
 
     private static IdentifierNameSyntax BuildVarType(
         TypeSyntax existingType)
