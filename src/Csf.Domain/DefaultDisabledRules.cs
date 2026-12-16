@@ -7,13 +7,12 @@
 /// over plain string ids — no Roslyn, no rule-pipeline dependency. Consulted by BOTH
 /// <see cref="CsfOptions.Default"/> (single-file / null-resolver mode) and
 /// <c>Csf.Workspace.CsfConfigResolver</c> (the resolved per-file config), so every consumer
-/// of <see cref="CsfOptions.DisabledRuleIds"/> — the semantic pipeline filter,
-/// <c>HasCrossFileRules</c>, the cache-key fingerprint — agrees on the default-off set without
+/// of <see cref="CsfOptions.DisabledRuleIds"/> (the semantic pipeline filter) agrees on the default-off set without
 /// an explicit enable.
 /// </summary>
 /// <remarks>
 /// The set is EMPTY: every registered rule now ships ON by default. <c>unused_private_member</c>
-/// (csf's first <c>RuleScope.CrossFile</c> rule, which removes a private member on PROVEN
+/// (csf's first cross-file rule, which removes a private member on PROVEN
 /// non-usage) was the last default-off entry; it shipped off only until its validation gate was
 /// green — the 20-repo build check is structurally blind to a member reached via
 /// reflection/serialization, so the flip waited on the runtime test-suite gate (the MediatR

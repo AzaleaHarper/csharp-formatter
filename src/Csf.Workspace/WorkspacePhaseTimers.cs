@@ -18,7 +18,6 @@ public enum WorkspacePhase
     CompilationCreate,
     // Whole-set pre-pass stages, each wrapped OUTSIDE its (internally parallel)
     // region — wall-clock exclusive.
-    Fingerprint,
     ReorderCollect,
     ReorderGate,
     ReorderExtract,
@@ -106,8 +105,7 @@ public static class WorkspacePhaseTimers
 
         writer
             .WriteLine(
-                $"[phase]     pre-pass detail: fingerprint={Seconds(
-                    WorkspacePhase.Fingerprint)} reorderCollect={Seconds(
+                $"[phase]     pre-pass detail: reorderCollect={Seconds(
                     WorkspacePhase.ReorderCollect)} reorderGate={Seconds(
                     WorkspacePhase.ReorderGate)} reorderExtract={Seconds(
                     WorkspacePhase.ReorderExtract)} postReorderFold={Seconds(

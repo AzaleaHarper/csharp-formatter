@@ -6,7 +6,6 @@
 /// </summary>
 public sealed record CommandLineOptions(
     bool CheckOnly,
-    bool ClearCache,
     string? DaemonAddWorkspace,
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
@@ -15,7 +14,6 @@ public sealed record CommandLineOptions(
     bool EmitJson,
     TimeSpan? IdleTimeout,
     int MaxSessions,
-    bool NoCache,
     bool NoDaemon,
     TimeSpan SessionIdle,
     bool ShowHelp,
@@ -40,8 +38,6 @@ public sealed record CommandLineOptions(
               --no-daemon    Format in-process instead of via the background server
               --no-workspace Disable the semantic layer; semantic rewrites degrade
                              to warnings
-              --no-cache     Disable the incremental format cache for this run
-              --clear-cache  Delete each target repo's .csf-cache and exit
           -V, --version      Print version and exit
           -h, --help         Show this help
 
@@ -58,9 +54,6 @@ public sealed record CommandLineOptions(
         string[] args)
     {
         var checkOnly
-            = false;
-
-        var clearCache
             = false;
 
         string? daemonAddWorkspace
@@ -86,9 +79,6 @@ public sealed record CommandLineOptions(
 
         var maxSessions
             = 16;
-
-        var noCache
-            = false;
 
         var noDaemon
             = false;
@@ -201,13 +191,6 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
-                case "--clear-cache":
-                {
-                    clearCache
-                        = true;
-
-                    break;
-                }
                 case "--help":
                 case "-h":
                 case "-?":
@@ -282,13 +265,6 @@ public sealed record CommandLineOptions(
                     maxSessions
                         = ParseMaxSessions(
                             argList[i]);
-
-                    break;
-                }
-                case "--no-cache":
-                {
-                    noCache
-                        = true;
 
                     break;
                 }
@@ -532,7 +508,6 @@ public sealed record CommandLineOptions(
 
         return new CommandLineOptions(
             checkOnly,
-            clearCache,
             daemonAddWorkspace,
             daemonRemoveWorkspace,
             daemonServer,
@@ -541,7 +516,6 @@ public sealed record CommandLineOptions(
             emitJson,
             idleTimeout,
             maxSessions,
-            noCache,
             noDaemon,
             timeSpan,
             showHelp,
