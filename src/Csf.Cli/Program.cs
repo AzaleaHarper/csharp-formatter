@@ -238,12 +238,6 @@ internal static class Program
             .SetCurrentDirectory(
                 Path.GetPathRoot(Path.GetTempPath()) ?? "/");
 
-        VerifyStats verifyStats
-            = new();
-
-        var verifyEnabled
-            = commandLineOptions.VerifyRate > 0;
-
         using DaemonServer daemonServer
             = new(
                 globalSocketPath: globalSocketPath,
@@ -280,19 +274,7 @@ internal static class Program
                             WorkspaceSessionSnapshotToInfo)
                         .ToList(),
                 sessionRemove: workspaceSessionPool.Remove,
-                transportFactory: DaemonTransport.Default,
-                verifyInfo: verifyEnabled
-                    ? () => (verifyStats.Sampled, verifyStats.Mismatches)
-                    : null);
-
-        if (verifyEnabled)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf daemon: verify-rate={commandLineOptions
-                        .VerifyRate}");
-        }
+                transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource cancellationTokenSource
             = new();

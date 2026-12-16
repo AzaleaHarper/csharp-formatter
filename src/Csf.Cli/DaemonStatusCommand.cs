@@ -120,8 +120,6 @@ public static class DaemonStatusCommand
             Sessions: Array.Empty<WorkspaceSessionInfo>(),
             Status: DaemonStatus.Ok,
             Text: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
             Workspace: null);
 
     // An empty pool returns status=ok with sessions=[], the happy "no warm sessions" path;

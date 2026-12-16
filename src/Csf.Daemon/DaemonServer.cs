@@ -150,15 +150,6 @@ public sealed class DaemonServer
     /// </summary>
     private readonly IDaemonTransportFactory _transportFactory;
 
-    /// <summary>
-    /// Optional delegate that supplies the current verify-mode counters for the
-    /// <c>ping</c> response: the count of files sampled and the count of mismatches
-    /// detected so far during this daemon's lifetime. Null when verify mode is disabled
-    /// (counters are omitted from the wire, preserving protocol back-compat with
-    /// pre-verify-mode clients). Wired to <see cref="VerifyStats"/> by the host.
-    /// </summary>
-    private readonly Func<(long Sampled, long Mismatches)>? _verifyInfo;
-
     private readonly string _workspaceRoot;
 
     /// <summary>
@@ -173,8 +164,7 @@ public sealed class DaemonServer
         string identity = "",
         TimeSpan? idleTimeout = null,
         DaemonRunHandler? runHandler = null,
-        IDaemonTransportFactory? transportFactory = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null)
+        IDaemonTransportFactory? transportFactory = null)
     {
         _identity
             = identity;
@@ -209,9 +199,6 @@ public sealed class DaemonServer
         _transportFactory
             = transportFactory
                 ?? new UnixSocketDaemonTransportFactory();
-
-        _verifyInfo
-            = verifyInfo;
 
         _workspaceRoot
             = Path
@@ -248,7 +235,6 @@ public sealed class DaemonServer
         Func<IReadOnlyList<WorkspaceSessionInfo>>? sessionList = null,
         Func<string, RemoveOutcome>? sessionRemove = null,
         IDaemonTransportFactory? transportFactory = null,
-        Func<(long Sampled, long Mismatches)>? verifyInfo = null,
         string identity = "")
     {
         _identity
@@ -284,9 +270,6 @@ public sealed class DaemonServer
         _transportFactory
             = transportFactory
                 ?? new UnixSocketDaemonTransportFactory();
-
-        _verifyInfo
-            = verifyInfo;
 
         // Multi-workspace mode holds no single workspace root: each request names its
         // own. The ping response's `Workspace` field is therefore empty in this mode.
@@ -821,13 +804,6 @@ public sealed class DaemonServer
             = _sessionInfo
                 ?.Invoke();
 
-        // Capture the verify counters in a single snapshot — calling _verifyInfo
-        // twice would race against in-flight VerifyStats.Increment* writers and
-        // could report inconsistent (Sampled, Mismatches) pairs to the client.
-        var verifySnapshot
-            = _verifyInfo
-                ?.Invoke();
-
         return new DaemonResponse(
             Deferred: null,
             Error: null,
@@ -848,10 +824,6 @@ public sealed class DaemonServer
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
-            VerifyMismatches: verifySnapshot
-                ?.Mismatches,
-            VerifySampled: verifySnapshot
-                ?.Sampled,
             Workspace: _workspaceRoot);
     }
 
@@ -935,8 +907,6 @@ public sealed class DaemonServer
             Sessions: sessions,
             Status: DaemonStatus.Ok,
             Text: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
             Workspace: null);
     }
 

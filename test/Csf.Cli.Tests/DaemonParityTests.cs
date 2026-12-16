@@ -10,7 +10,7 @@ namespace Csf.Cli.Tests;
 /// <c>csf --no-daemon</c> and the other through a running daemon, then compares every file,
 /// both output streams and the exit code. Both runs start the built csf binary as a separate
 /// process, as a user runs it, from the copy's folder with relative paths. The daemon runs on a
-/// private runtime folder, with verify sampling off so a result never depends on chance.
+/// private runtime folder.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonParityTests
@@ -545,9 +545,7 @@ public sealed class DaemonParityTests
                 .StartInfo(
                     _root,
                     [
-                        "daemon",
-                        "--verify",
-                        "0"
+                        "daemon"
                     ],
                     RuntimeDirectory);
 
