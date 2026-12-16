@@ -17,7 +17,8 @@ internal static class CsfProcess
         string folder,
         IReadOnlyList<string> arguments,
         string runtimeDirectory,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null,
+        IReadOnlyList<string>? command = null)
     {
         using var process
             = Process
@@ -26,7 +27,8 @@ internal static class CsfProcess
                         folder,
                         arguments,
                         runtimeDirectory,
-                        environment))
+                        environment,
+                        command))
                 ?? throw new InvalidOperationException("csf did not start");
 
         var standardOutput
@@ -89,15 +91,26 @@ internal static class CsfProcess
     /// <paramref name="runtimeDirectory"/>, without the <c>CSF_NO_DAEMON</c> the test run
     /// sets, and with <paramref name="environment"/> added.
     /// </summary>
+    /// <summary>
+    /// The start info of a csf run: the csf executable, or <paramref name="command"/> (a
+    /// file and the arguments before csf's own, such as <c>dotnet csf.dll</c>) when given.
+    /// </summary>
     public static ProcessStartInfo StartInfo(
         string folder,
         IReadOnlyList<string> arguments,
         string runtimeDirectory,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null,
+        IReadOnlyList<string>? command = null)
     {
+        var effectiveCommand
+            = command
+                ?? [
+                    CsfBinaryPath.Resolve()
+                ];
+
         ProcessStartInfo startInfo
             = new(
-                CsfBinaryPath.Resolve())
+                effectiveCommand[0])
             {
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
@@ -105,7 +118,11 @@ internal static class CsfProcess
                 WorkingDirectory = folder,
             };
 
-        foreach (var argument in arguments)
+        foreach (var argument in effectiveCommand
+                .Skip(
+                    1)
+                .Concat(
+                    arguments))
         {
             startInfo
                 .ArgumentList
