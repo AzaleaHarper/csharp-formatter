@@ -4,7 +4,7 @@
 
 > **Status:** csf formats `.cs` and `.csx` files end to end: every rule in
 > § 4 of the spec, the semantic rewrites, whole-solution member and parameter
-> reordering backed by a project loader, and an incremental format cache. It
+> reordering backed by a project loader. It
 > builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
 > not yet implemented** (see the parked spec). The numbered, citable spec is
 > `docs/formatting-spec.md`; the active
@@ -67,8 +67,6 @@ runs it in csf's own process.
 | `-c`, `--check` | Don't write changes; exit 1 if any file would be reformatted. CI-friendly. |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Disable the semantic layer; semantic rewriters degrade to warnings and fall back to a BCL-only compilation. |
-| `--no-cache` | Disable the incremental format cache for this run. |
-| `--clear-cache` | Delete each target repo's `.csf-cache/` and exit without formatting. |
 | `-V`, `--version` | Print the version and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
@@ -208,13 +206,6 @@ Both forms work; `csf_rule_unused_private_member` takes precedence over the
 `dotnet_diagnostic.<id>.severity` alias if you set both (so
 `csf_rule_unused_private_member = true` re-enables the rule even alongside
 `dotnet_diagnostic.IDE0051.severity = none`).
-
-> **Cache note.** `unused_private_member` is a *cross-file* rule: its verdict for
-> one file can depend on its siblings, so when the rule is enabled (the default)
-> `csf` folds the workspace fingerprint into each file's cache-key in workspace
-> mode. A change anywhere in the compilation that could revive or kill a private
-> member therefore correctly busts the cache. In single-file mode no fingerprint
-> is folded (the rule cannot run), so single-file cache keys are unchanged.
 
 ### Choosing rewrites per repository
 
@@ -383,31 +374,6 @@ so unformatted code fails the build. The `.githooks/pre-commit` hook above and
 `.github/workflows/` in this repository are working references for wiring `csf`
 into a project.
 
-## Caching
-
-`csf` keeps an incremental format cache so repeated runs skip files it has
-already formatted. Each file whose exact content was formatted before by the
-same `csf` build (and, in workspace mode, against the same workspace
-fingerprint — see the cache note under
-[`unused_private_member`](#unused_private_member)) is served from the cache and
-the formatting pipeline is skipped — speeding up the pre-commit hook,
-editor-on-save, the CI check, and repeated `csf .` runs.
-
-The cache lives in a `.csf-cache/` directory at the git repository root of the
-files being formatted. It is self-ignoring — `csf` writes a
-`.csf-cache/.gitignore` containing `*`, so it never shows up in `git status`
-and you do not edit your own `.gitignore`. Files outside any git repository are
-formatted normally, uncached.
-
-The cache holds **one entry per file** — each file's entry is superseded in
-place every time the file is reformatted — so the cache is bounded by the
-number of files `csf` has formatted in the repository, not by edit churn.
-Entries from older `csf` builds are dropped automatically. To reclaim space,
-run `csf --clear-cache .` or delete the `.csf-cache/` directory.
-
-- `--no-cache` — disable the cache for one run.
-- `--clear-cache` — delete the `.csf-cache/` of each given path's repository and exit.
-
 ## Native binary
 
 Build a single-binary native version:
@@ -451,7 +417,7 @@ CSF_PHASE_TIMINGS=1 CSF_FINE_TIMINGS=1 csf --no-daemon --check src/ 2>&1 | grep 
 src/
   Csf.Domain/     ← Doc IR types, spec constants, PerfTimers
   Csf.Render/     ← Wadler/Hughes pretty-printer
-  Csf.Io/         ← read/write with BOM-aware encoding, the format cache
+  Csf.Io/         ← read/write with BOM-aware encoding, git blame
   Csf.Layout/     ← SyntaxTree → Doc IR (per spec § 4), the rewriters
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol

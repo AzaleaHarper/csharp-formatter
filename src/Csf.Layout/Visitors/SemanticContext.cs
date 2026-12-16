@@ -32,6 +32,9 @@ internal static class SemanticContext
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
         = new();
 
+    private static readonly AsyncLocal<LambdaBodyDocs?> LambdaBodyDocsSlot
+        = new();
+
     private static readonly AsyncLocal<bool> SeparateImportDirectiveGroupsSlot
         = new();
 
@@ -51,6 +54,14 @@ internal static class SemanticContext
     /// </summary>
     public static bool InFlatInterpolationHole
         => InFlatInterpolationHoleSlot
+            .Value;
+
+    /// <summary>
+    /// The lambda-body layouts built so far in the current <see cref="Scope"/>, one per body
+    /// (<see cref="LambdaBodyDocs"/>); null outside a scope, where every form lays its body out.
+    /// </summary>
+    public static LambdaBodyDocs? LambdaBodies
+        => LambdaBodyDocsSlot
             .Value;
 
     /// <summary>
@@ -123,6 +134,8 @@ internal static class SemanticContext
 
         private readonly bool _isPreviousSeparate;
 
+        private readonly LambdaBodyDocs? _previousLambdaBodies;
+
         private readonly SemanticModel? _previousModel;
 
         public Scope(
@@ -142,9 +155,17 @@ internal static class SemanticContext
                 = Slot
                     .Value;
 
+            _previousLambdaBodies
+                = LambdaBodyDocsSlot
+                    .Value;
+
             ForbidNewlinesInInterpolationsSlot
                 .Value
                 = !newlinesInInterpolationsAllowed;
+
+            LambdaBodyDocsSlot
+                .Value
+                = new LambdaBodyDocs();
 
             SeparateImportDirectiveGroupsSlot
                 .Value
@@ -168,6 +189,10 @@ internal static class SemanticContext
             Slot
                 .Value
                 = _previousModel;
+
+            LambdaBodyDocsSlot
+                .Value
+                = _previousLambdaBodies;
         }
     }
 }

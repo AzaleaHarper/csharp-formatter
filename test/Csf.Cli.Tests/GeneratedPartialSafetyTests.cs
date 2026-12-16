@@ -34,7 +34,7 @@ namespace Csf.Cli.Tests;
 /// it is what makes the headline guarantee non-vacuous.</item>
 /// </list>
 /// <para>
-/// Mirrors <see cref="FormatRunnerGeneratedCacheTests"/>'s harness exactly: a restored project
+/// The harness: a restored project
 /// with a non-stale obj/project.assets.json, a generated file at the SDK's
 /// EmitCompilerGeneratedFiles layout, the real <see cref="ProjectLoader"/>, and the
 /// load→publish-in-caller-context→FormatRunner thread (the AsyncLocal workspace state does NOT
@@ -168,8 +168,7 @@ public sealed class GeneratedPartialSafetyTests
     {
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         var directoryInfo
             = Directory
@@ -219,8 +218,7 @@ public sealed class GeneratedPartialSafetyTests
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
+                    workspace: null);
 
             directoryInfo
                 .Delete(
@@ -292,8 +290,7 @@ public sealed class GeneratedPartialSafetyTests
     {
         SemanticModelProvider
             .SetActiveWorkspace(
-                workspace: null,
-                workspaceFingerprint: null);
+                workspace: null);
 
         var directoryInfo
             = Directory
@@ -332,8 +329,7 @@ public sealed class GeneratedPartialSafetyTests
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
+                    workspace: null);
 
             directoryInfo
                 .Delete(
@@ -341,10 +337,8 @@ public sealed class GeneratedPartialSafetyTests
         }
     }
 
-    // Mirrors FormatRunnerGeneratedCacheTests.WriteRestoredProject: a project plus a minimal
-    // non-stale obj/project.assets.json so the loader treats it as already restored, plus a
-    // .git marker so FormatCache is live (not strictly needed here — these tests run the
-    // pipeline without a poisoned cache — but kept identical to the sibling fixture).
+    // A project plus a minimal non-stale obj/project.assets.json so the loader treats it as
+    // already restored, plus a .git marker so the folder is a repository root.
     private static void WriteRestoredProject(
         string projectDirectory)
     {
@@ -403,8 +397,7 @@ public sealed class GeneratedPartialSafetyTests
     }
 
     // Writes the generated file at the SDK's EmitCompilerGeneratedFiles layout
-    // (obj/Debug/net9.0/generated/<gen-asm>/<gen-asm>/<hint>) — mirrors
-    // FormatRunnerGeneratedCacheTests.WriteGeneratedSourceFile.
+    // (obj/Debug/net9.0/generated/<gen-asm>/<gen-asm>/<hint>).
     private static void WriteGeneratedSourceFile(
         string projectDirectory,
         string source)
@@ -472,12 +465,7 @@ public sealed class GeneratedPartialSafetyTests
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                hasGeneratedTrees: prePassResult
-                    .WorkspaceModel
-                    ?.HasGeneratedTrees
-                    ?? false,
-                workspace: prePassResult.WorkspaceModel,
-                workspaceFingerprint: prePassResult.WorkspaceFingerprint);
+                workspace: prePassResult.WorkspaceModel);
 
         var formatResult
             = await new FormatRunner()

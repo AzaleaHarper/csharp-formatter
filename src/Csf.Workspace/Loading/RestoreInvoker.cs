@@ -128,7 +128,7 @@ public static class RestoreInvoker
     {
         ProcessStartInfo processStartInfo
             = new(
-                "dotnet")
+                DotnetInstallation.Executable)
             {
                 CreateNoWindow = true,
                 RedirectStandardError = true,
