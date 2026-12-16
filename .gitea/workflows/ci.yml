@@ -228,9 +228,7 @@ jobs:
       # every push.
       #
       # Requires the `GITEA_TOKEN` repo secret to be configured; if it is
-      # absent the helper skips the comment cleanly. NOTE: the Gitea Actions
-      # runner infrastructure for this repo is currently DOWN, so this step
-      # will not actually execute until it is restored.
+      # absent the helper skips the comment cleanly.
       - name: Comment benchmark results on the PR
         if: ${{ always() && github.event_name == 'pull_request' }}
         env:
