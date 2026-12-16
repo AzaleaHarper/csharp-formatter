@@ -1,6 +1,4 @@
-﻿using System.Runtime.InteropServices;
-
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// Resolves the shared-framework reference assemblies for a target framework. The
@@ -39,6 +37,23 @@ public static class FrameworkReferences
         "Microsoft.AspNetCore.App",
         "Microsoft.WindowsDesktop.App",
     ];
+
+    // No reference pack and no runtime to borrow from (a NativeAOT binary on a machine without a
+    // .NET SDK): the project's types will not bind. Said once per run, not once per project,
+    // where it used to be silent (audit AOT3).
+    private static int _noBclSaid;
+
+    /// <summary>
+    /// The host's BCL reference assemblies: the installed <c>Microsoft.NETCore.App.Ref</c> pack
+    /// for the running runtime's major version, else the newest installed one, else (JIT only)
+    /// the runtime's own trusted-platform assemblies. The same list on both builds of csf: a
+    /// NativeAOT binary has no trusted-platform assemblies, so until it read the ref pack it
+    /// bound nothing for a file outside a project and formatted it differently from the JIT
+    /// build (audit AOT1). Empty only where no .NET SDK or targeting pack is installed at all.
+    /// </summary>
+    public static IReadOnlyList<string> HostBclRefAssemblies(
+        out bool fromTrustedPlatformAssemblies)
+        => HostBclReferences(out fromTrustedPlatformAssemblies);
 
     /// <summary>
     /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
@@ -164,11 +179,15 @@ public static class FrameworkReferences
                 refDirectory);
         }
 
-        // Last-resort fallback for the BCL: the TPA assemblies the host runtime
-        // has loaded. Useful for csf running outside a full SDK install.
-        return HostFallback(
+        // Last-resort fallback for the BCL: the host's own BCL (the ref pack of the running
+        // runtime, else the runtime's loaded assemblies). Useful for csf running outside a
+        // full SDK install.
+        return SayingOnceWhenEmpty(
+            HostFallback(
+                frameworkReferenceName,
+                out usedHostFallback),
             frameworkReferenceName,
-            out usedHostFallback);
+            targetFramework);
     }
 
     // The real netstandard reference facade for a netstandard{N}.{M} moniker if one is on
@@ -185,9 +204,12 @@ public static class FrameworkReferences
         if (frameworkReferenceName != DefaultRefPackName
             || targetFramework.NetStandardVersion is not { } netStandardVersion)
         {
-            return HostFallback(
+            return SayingOnceWhenEmpty(
+                HostFallback(
+                    frameworkReferenceName,
+                    out usedHostFallback),
                 frameworkReferenceName,
-                out usedHostFallback);
+                targetFramework);
         }
 
         var refDirectory
@@ -198,9 +220,12 @@ public static class FrameworkReferences
 
         if (refDirectory is null)
         {
-            return HostFallback(
+            return SayingOnceWhenEmpty(
+                HostFallback(
+                    frameworkReferenceName,
+                    out usedHostFallback),
                 frameworkReferenceName,
-                out usedHostFallback);
+                targetFramework);
         }
 
         usedHostFallback
@@ -210,16 +235,32 @@ public static class FrameworkReferences
             refDirectory);
     }
 
-    // The host runtime's TPA assemblies for the BCL ref-pack name, else an empty list (a
-    // non-BCL shared framework has no TPA equivalent — and is not part of the BCL fidelity
-    // signal: an absent additional shared-framework pack is a plain resolution shortfall the
-    // loader already records via AllResolved). usedHostFallback is true exactly when this BCL
-    // fallback BRANCH is taken — i.e. csf could not resolve a real on-disk ref pack and resorted
-    // to the host TPA (a netstandard*/net4x moniker, or a net{N}.{M} whose ref pack is absent).
-    // It is keyed on the branch being taken, NOT on the TPA being non-empty: under a self-
-    // contained NativeAOT publish TRUSTED_PLATFORM_ASSEMBLIES is empty, yet the references are
-    // even LESS accurate there (no annotations at all), so the approximate signal must still
-    // fire — the nullable-sensitive removal rules gate on it (spec § 6 host-fallback floor).
+    private static List<string> SayingOnceWhenEmpty(
+        List<string> references,
+        string frameworkReferenceName,
+        TargetFramework targetFramework)
+    {
+        if (references.Count == 0
+            && frameworkReferenceName == DefaultRefPackName
+            && Interlocked.Exchange(ref _noBclSaid, 1) == 0)
+        {
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: no .NET reference assemblies were found for {targetFramework.BaseMoniker} under any dotnet root (set DOTNET_ROOT, or put dotnet on PATH): the project's types do not bind, and the type-aware rules stay off");
+        }
+
+        return references;
+    }
+
+    // The host's BCL for the BCL ref-pack name, else an empty list (a non-BCL shared framework
+    // has no host equivalent — and is not part of the BCL fidelity signal: an absent additional
+    // shared-framework pack is a plain resolution shortfall the loader already records via
+    // AllResolved). usedHostFallback is true exactly when this BCL fallback BRANCH is taken —
+    // i.e. csf could not resolve the TFM's own ref pack and resorted to the host's BCL (a
+    // netstandard*/net4x moniker, or a net{N}.{M} whose ref pack is absent): that BCL is a
+    // different TFM's, so the references are APPROXIMATE whatever it binds, and the
+    // nullable-sensitive removal rules gate on the signal (spec § 6 host-fallback floor).
     private static List<string> HostFallback(
         string frameworkReferenceName,
         out bool usedHostFallback)
@@ -235,8 +276,110 @@ public static class FrameworkReferences
         usedHostFallback
             = true;
 
+        return HostBclReferences(
+            out _);
+    }
+
+    private static List<string> HostBclReferences(
+        out bool fromTrustedPlatformAssemblies)
+    {
+        if (HostBclRefDirectory() is { } refDirectory)
+        {
+            fromTrustedPlatformAssemblies
+                = false;
+
+            return SortedDlls(
+                refDirectory);
+        }
+
+        fromTrustedPlatformAssemblies
+            = true;
+
         return TrustedPlatformAssemblies();
     }
+
+    // The ref directory of the host's BCL pack: the first root that has a pack for the running
+    // major wins (a NativeAOT binary reports the major it was published against), else the
+    // first root that has any pack, its newest major. Within a root the newest patch wins, as
+    // for a project's TFM.
+    private static string? HostBclRefDirectory()
+    {
+        var refPackName
+            = $"{DefaultRefPackName}{RefPackSuffix}";
+
+        var runningMajor
+            = Environment
+                .Version
+                .Major;
+
+        string? newestAnywhere
+            = null;
+
+        foreach (var dotnetRoot in DotnetRoots())
+        {
+            var refPackRoot
+                = Path
+                    .Combine(
+                        dotnetRoot,
+                        "packs",
+                        refPackName);
+
+            if (!Directory
+                .Exists(
+                    refPackRoot))
+            {
+                continue;
+            }
+
+            if (NewestRefDirectory(
+                    runningMajor,
+                    $"net{runningMajor}.0",
+                    refPackRoot) is { } running)
+            {
+                return running;
+            }
+
+            newestAnywhere
+                ??= NewestRefDirectoryOfAnyMajor(
+                    refPackRoot);
+        }
+
+        return newestAnywhere;
+    }
+
+    private static string? NewestRefDirectoryOfAnyMajor(
+        string refPackRoot)
+        => Directory
+            .EnumerateDirectories(
+                refPackRoot)
+            .Select(
+                directory =>
+                    (
+                        Version: ParsedVersion(
+                            directory),
+                        Directory: directory))
+            .Where(candidate => candidate.Version is not null)
+            .OrderByDescending(candidate => candidate.Version)
+            .Select(
+                candidate =>
+                    Path
+                        .Combine(
+                            candidate.Directory,
+                            "ref",
+                            $"net{candidate.Version!.Major}.0"))
+            .FirstOrDefault(
+                ContainsRefDlls);
+
+    private static List<string> SortedDlls(
+        string refDirectory)
+        => Directory
+            .EnumerateFiles(
+                refDirectory,
+                "*.dll")
+            .OrderBy(
+                path => path,
+                StringComparer.Ordinal)
+            .ToList();
 
     private static List<string> TrustedPlatformAssemblies()
     {
@@ -326,99 +469,12 @@ public static class FrameworkReferences
         return null;
     }
 
-    // Every dotnet root we can probe, in priority order: the explicit env-var,
-    // the system root, and the user-local root. Real installations frequently
-    // split between the two — e.g. the SDK in /usr/share/dotnet but ref packs
-    // for newer frameworks (AspNetCore.App) under ~/.dotnet.
+    // Every dotnet root to probe, in priority order (DotnetInstallation): the explicit env-var,
+    // the running runtime's root, the root of the dotnet on PATH, the user-local root, the
+    // distributions' usual folders. Real installations frequently split between them — e.g. the
+    // SDK in /usr/share/dotnet but ref packs for newer frameworks (AspNetCore.App) under ~/.dotnet.
     private static IEnumerable<string> DotnetRoots()
-    {
-        HashSet<string> seen
-            = new(
-                StringComparer.Ordinal);
-
-        var envRoot
-            = Environment
-                .GetEnvironmentVariable(
-                    "DOTNET_ROOT");
-
-        if (!string
-                .IsNullOrEmpty(
-                    envRoot)
-            && seen
-                .Add(
-                    envRoot)
-            && Directory
-                .Exists(
-                    envRoot))
-        {
-            yield return envRoot;
-        }
-
-        var runtimeRoot
-            = RuntimeBasedDotnetRoot();
-
-        if (runtimeRoot is not null
-            && seen
-                .Add(
-                    runtimeRoot)
-            && Directory
-                .Exists(
-                    runtimeRoot))
-        {
-            yield return runtimeRoot;
-        }
-
-        var userHome
-            = Environment
-                .GetEnvironmentVariable(
-                    "HOME")
-                ?? Environment
-                    .GetEnvironmentVariable(
-                        "USERPROFILE");
-
-        if (userHome is null)
-        {
-            yield break;
-        }
-
-        var userRoot
-            = Path
-                .Combine(
-                    userHome,
-                    ".dotnet");
-
-        if (seen
-                .Add(
-                    userRoot)
-            && Directory
-                .Exists(
-                    userRoot))
-        {
-            yield return userRoot;
-        }
-    }
-
-    private static string? RuntimeBasedDotnetRoot()
-    {
-        var runtimeDirectory
-            = RuntimeEnvironment.GetRuntimeDirectory();
-
-        var sharedVersion
-            = Path
-                .GetDirectoryName(
-                    runtimeDirectory
-                        .TrimEnd(
-                            Path.DirectorySeparatorChar));
-
-        var shared
-            = Path
-                .GetDirectoryName(
-                    sharedVersion);
-
-        return Path
-            .GetDirectoryName(
-                shared);
-    }
+        => DotnetInstallation.Roots();
 
     private static string? NewestRefDirectory(
         int major,
@@ -499,17 +555,6 @@ public static class FrameworkReferences
                     directory,
                     "*.dll")
                 .Any();
-
-    private static List<string> SortedDlls(
-        string refDirectory)
-        => Directory
-            .EnumerateFiles(
-                refDirectory,
-                "*.dll")
-            .OrderBy(
-                path => path,
-                StringComparer.Ordinal)
-            .ToList();
 
     /// <summary>
     /// Maps the simple assembly name (filename stem) of every reference assembly
