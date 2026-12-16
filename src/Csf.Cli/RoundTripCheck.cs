@@ -48,6 +48,16 @@ namespace Csf.Cli;
 public static partial class RoundTripCheck
 {
     /// <summary>
+    /// Test-only seam: when set on the calling async flow, the tree-based
+    /// <c>IsSafe</c> fails with this reason instead of checking, so a test can drive the
+    /// CLI's round-trip failure paths without a layout bug to lean on. Async-local, not a
+    /// plain static, so a test's forced failure never reaches a run on another flow (the
+    /// test collections run in parallel). Null in production: one read and a null check.
+    /// </summary>
+    internal static readonly AsyncLocal<string?> ForcedFailureReasonForTesting
+        = new();
+
+    /// <summary>
     /// Returns <c>true</c> when <paramref name="formattedSource"/> parses without
     /// errors AND its token stream equals <paramref name="originalTree"/>'s AND
     /// every comment / preprocessor directive is preserved (modulo whitespace
@@ -59,6 +69,15 @@ public static partial class RoundTripCheck
         SyntaxTree originalTree,
         CSharpParseOptions? parseOptions = null)
     {
+        if (ForcedFailureReasonForTesting
+                .Value is { } forcedFailureReason)
+        {
+            failureReason
+                = forcedFailureReason;
+
+            return false;
+        }
+
         // The output is parsed in the configuration the original was: a pass formatting an
         // #if branch (spec § 4.14) defines symbols, and the rewritten tree it is compared
         // with no longer carries its parse options.
