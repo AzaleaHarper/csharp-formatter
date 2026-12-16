@@ -11,6 +11,485 @@ namespace Csf.Workspace.Tests.Loading;
 /// </summary>
 public sealed class MSBuildEvaluatorTests
 {
+    // A self-contained temp project directory: outside the repo tree, so no ambient
+    // Directory.Build.props is imported, and cleaned up on Dispose.
+    [Fact]
+    public void EvaluateAll_GivesEvaluateResult_ForSingleAndMultiFrameworkProjects()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        // Three shapes in one batch: the ordinary single-framework project (with references
+        // carrying PrivateAssets and ReferenceOutputAssembly), a two-framework project with a
+        // conditional constant and a `;` in a file name, and a one-entry `<TargetFrameworks>`
+        // (cross-targeting with one framework). The batch must give what Evaluate gives for each.
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+                <LangVersion>12</LangVersion>
+                <DefineConstants>$(DefineConstants);ONLY_A;WITH_SEMI</DefineConstants>
+              </PropertyGroup>
+              <ItemGroup>
+                <ProjectReference Include="Multi/Multi.csproj" PrivateAssets="All" />
+                <ProjectReference Include="Plural/Plural.csproj" ReferenceOutputAssembly="false" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        var multiPath
+            = projectFixture
+                .WriteFile(
+                    """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
+                    <Nullable>enable</Nullable>
+                    <DefineConstants Condition="'$(TargetFramework)' == 'netstandard2.0'">$(DefineConstants);STD</DefineConstants>
+                  </PropertyGroup>
+                </Project>
+                """,
+                    "Multi/Multi.csproj");
+
+        projectFixture
+            .WriteFile(
+                "namespace Multi; public class A {}",
+                "Multi/A.cs");
+
+        var oddName
+            = projectFixture
+                .WriteFile(
+                    "namespace Multi; public class B {}",
+                    "Multi/Odd name;here.cs");
+
+        var pluralPath
+            = projectFixture
+                .WriteFile(
+                    """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFrameworks>net9.0</TargetFrameworks>
+                    <RootNamespace>Cee.Root</RootNamespace>
+                  </PropertyGroup>
+                </Project>
+                """,
+                    "Plural/Plural.csproj");
+
+        projectFixture
+            .WriteFile(
+                "namespace Cee; public class C {}",
+                "Plural/C.cs");
+
+        string[] projectPaths =
+        [
+            projectFixture
+                .ProjectPath,
+            multiPath,
+            pluralPath
+        ];
+
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    projectPaths);
+
+        Assert
+            .Equal(
+                1,
+                batchEvaluation.ProcessesStarted);
+
+        Assert
+            .Equal(
+                3,
+                batchEvaluation
+                    .Evaluations
+                    .Count);
+
+        foreach (var projectPath in projectPaths)
+        {
+            var single
+                = MSBuildEvaluator
+                    .Evaluate(
+                        projectPath);
+
+            Assert
+                .True(
+                    single.IsSuccess,
+                    single.FailureReason);
+
+            AssertSameEvaluation(
+                single
+                    .Evaluation!,
+                batchEvaluation
+                    .Evaluations[projectPath]);
+        }
+
+        var multi
+            = batchEvaluation
+                .Evaluations[multiPath];
+
+        Assert
+            .Equal(
+                [
+                    "net9.0",
+                    "netstandard2.0"
+                ],
+                multi.TargetFrameworks);
+
+        Assert
+            .Contains(
+                oddName,
+                multi.TfmEvaluations["netstandard2.0"].Compile);
+
+        Assert
+            .Contains(
+                "STD",
+                DefineConstantList(
+                    multi,
+                    "netstandard2.0"));
+
+        Assert
+            .DoesNotContain(
+                "STD",
+                DefineConstantList(
+                    multi,
+                    "net9.0"));
+    }
+
+    [Fact]
+    public void EvaluateAll_LeavesOutAProjectThatCannotBeEvaluated_AndKeepsTheOthers()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        // A missing import is an evaluation error: MSBuild cannot build this project at all.
+        var brokenPath
+            = projectFixture
+                .WriteFile(
+                    """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <Import Project="does-not-exist.props" />
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                  </PropertyGroup>
+                </Project>
+                """,
+                    "Broken/Broken.csproj");
+
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    [
+                        projectFixture
+                            .ProjectPath,
+                        brokenPath
+                    ]);
+
+        Assert
+            .True(
+                batchEvaluation
+                    .Evaluations
+                    .ContainsKey(
+                        projectFixture.ProjectPath));
+
+        Assert
+            .False(
+                batchEvaluation
+                    .Evaluations
+                    .ContainsKey(
+                        brokenPath));
+
+        // Left to Evaluate, which reports the failure as before.
+        Assert
+            .False(
+                MSBuildEvaluator
+                    .Evaluate(
+                        brokenPath)
+                    .IsSuccess);
+    }
+
+    [Fact]
+    public void EvaluateAll_LeavesOutAProjectThatTurnsOffUserImports_WhichEvaluateStillServes()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        // The batch reaches a project through the user-extensions ImportAfter of
+        // Microsoft.Common.targets; a project that turns that import off never runs csf's target.
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+                <ImportUserLocationsByWildcardAfterMicrosoftCommonTargets>false</ImportUserLocationsByWildcardAfterMicrosoftCommonTargets>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    [
+                        projectFixture
+                            .ProjectPath
+                    ]);
+
+        Assert
+            .Empty(
+                batchEvaluation.Evaluations);
+
+        Assert
+            .True(
+                MSBuildEvaluator
+                    .Evaluate(
+                        projectFixture.ProjectPath)
+                    .IsSuccess);
+    }
+
+    [Fact]
+    public void EvaluateAll_LeavesOutAProjectWhoseDeclaredFrameworksTheEvaluationContradicts()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        // The shallow parse reads the first `<TargetFrameworks>` (two frameworks); MSBuild's last
+        // assignment wins (one). The batch evaluated both and the evaluation names one: not the
+        // picture Evaluate gives, so the project is left to Evaluate.
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
+              </PropertyGroup>
+              <PropertyGroup>
+                <TargetFrameworks>net9.0</TargetFrameworks>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    [
+                        projectFixture
+                            .ProjectPath
+                    ]);
+
+        Assert
+            .Empty(
+                batchEvaluation.Evaluations);
+
+        var single
+            = MSBuildEvaluator
+                .Evaluate(
+                    projectFixture.ProjectPath);
+
+        Assert
+            .Equal(
+                [
+                    "net9.0"
+                ],
+                single.Evaluation!.TargetFrameworks);
+    }
+
+    [Fact]
+    public void EvaluateAll_StartsOneProcessPerGlobalJsonGroup()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        // A second project under its own global.json (one every installed SDK satisfies): the
+        // SDK is resolved from the working directory, so this project needs a process of its own.
+        projectFixture
+            .WriteFile(
+                """{ "sdk": { "version": "1.0.0", "rollForward": "latestMajor" } }""",
+                "Pinned/global.json");
+
+        var pinnedPath
+            = projectFixture
+                .WriteFile(
+                    """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net9.0</TargetFramework>
+                    <RootNamespace>Pinned.Root</RootNamespace>
+                  </PropertyGroup>
+                </Project>
+                """,
+                    "Pinned/Pinned.csproj");
+
+        projectFixture
+            .WriteFile(
+                "namespace Pinned; public class P {}",
+                "Pinned/P.cs");
+
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    [
+                        projectFixture
+                            .ProjectPath,
+                        pinnedPath
+                    ]);
+
+        Assert
+            .Equal(
+                2,
+                batchEvaluation.ProcessesStarted);
+
+        Assert
+            .Equal(
+                2,
+                batchEvaluation
+                    .Evaluations
+                    .Count);
+
+        Assert
+            .Equal(
+                "Pinned.Root",
+                batchEvaluation.Evaluations[pinnedPath].TfmEvaluations["net9.0"].RootNamespace);
+
+        AssertSameEvaluation(
+            MSBuildEvaluator
+                .Evaluate(
+                    pinnedPath)
+                .Evaluation!,
+            batchEvaluation
+                .Evaluations[pinnedPath]);
+    }
+
+    // Field by field: the records hold lists, whose equality is by reference.
+    private static void AssertSameEvaluation(
+        ProjectEvaluation expected,
+        ProjectEvaluation actual)
+    {
+        Assert
+            .Equal(
+                expected.ProjectFilePath,
+                actual.ProjectFilePath);
+
+        Assert
+            .Equal(
+                expected.TargetFrameworks,
+                actual.TargetFrameworks);
+
+        Assert
+            .Equal(
+                expected
+                    .TfmEvaluations
+                    .Keys
+                    .Order(),
+                actual
+                    .TfmEvaluations
+                    .Keys
+                    .Order());
+
+        foreach (var (targetFramework, expectedTfm) in expected.TfmEvaluations)
+        {
+            var actualTfm
+                = actual
+                    .TfmEvaluations[targetFramework];
+
+            Assert
+                .Equal(
+                    expectedTfm.AssemblyName,
+                    actualTfm.AssemblyName);
+
+            Assert
+                .Equal(
+                    expectedTfm
+                        .Compile
+                        .Order(),
+                    actualTfm
+                        .Compile
+                        .Order());
+
+            Assert
+                .Equal(
+                    expectedTfm.DefineConstants,
+                    actualTfm.DefineConstants);
+
+            Assert
+                .Equal(
+                    expectedTfm.ImplicitUsings,
+                    actualTfm.ImplicitUsings);
+
+            Assert
+                .Equal(
+                    expectedTfm.LangVersion,
+                    actualTfm.LangVersion);
+
+            Assert
+                .Equal(
+                    expectedTfm.Nullable,
+                    actualTfm.Nullable);
+
+            Assert
+                .Equal(
+                    expectedTfm.OutputType,
+                    actualTfm.OutputType);
+
+            Assert
+                .Equal(
+                    expectedTfm.ProjectReferences,
+                    actualTfm.ProjectReferences);
+
+            Assert
+                .Equal(
+                    expectedTfm.RootNamespace,
+                    actualTfm.RootNamespace);
+        }
+    }
+
     [Fact]
     public void Evaluate_BadSdkPin_ReturnsFailure_WithoutThrowing()
     {
@@ -397,8 +876,6 @@ public sealed class MSBuildEvaluatorTests
                 tfmEvaluation.DefineConstants);
     }
 
-    // A self-contained temp project directory: outside the repo tree, so no ambient
-    // Directory.Build.props is imported, and cleaned up on Dispose.
     private sealed class ProjectFixture
         : System.IDisposable
     {
@@ -427,6 +904,12 @@ public sealed class MSBuildEvaluatorTests
                     .Combine(
                         directoryInfo.FullName,
                         fileName);
+
+            Directory
+                .CreateDirectory(
+                    Path
+                        .GetDirectoryName(
+                            path)!);
 
             File
                 .WriteAllText(

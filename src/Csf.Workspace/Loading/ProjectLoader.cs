@@ -283,6 +283,14 @@ public static class ProjectLoader
         RestoreOnceIfAnyStale(
             solutionScope);
 
+        // One `dotnet msbuild` process per global.json group evaluates every project it can
+        // (MSBuildEvaluator.EvaluateAll); a project it leaves out is evaluated on its own below,
+        // as before. On the reference corpus this is the loader's cost: 89 processes before.
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    solutionScope.ProjectPaths);
+
         // Load each project IN PARALLEL: every project's load is independent and dominated by a
         // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
         // subprocess cost once per project, serially — the dominant cost on a large solution (the private
@@ -312,6 +320,7 @@ public static class ProjectLoader
                             = new();
 
                         LoadOneProject(
+                            batchEvaluation.Evaluations,
                             localFailures,
                             localLoaded,
                             solutionScope
@@ -462,6 +471,7 @@ public static class ProjectLoader
     //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
     //    with the parsed ProjectFile.
     private static void LoadOneProject(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         List<ProjectLoadOutcome> failures,
         List<LoadedProject> loadedProjects,
         string projectPath)
@@ -496,6 +506,7 @@ public static class ProjectLoader
         // the <InternalsVisibleTo> grants evaluation does not request.
         var projectFile
             = EvaluatedOrShallowProjectFile(
+                batchEvaluations,
                 projectPath,
                 shallowProjectFile);
 
@@ -572,9 +583,23 @@ public static class ProjectLoader
     // stable per-run set of lines, while a line that appears in one run and not the next is
     // exactly the run-to-run divergence signature (#300) made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         string projectPath,
         ProjectFile shallowProjectFile)
     {
+        if (batchEvaluations
+            .TryGetValue(
+                Path
+                    .GetFullPath(
+                        projectPath),
+                out var batchedEvaluation))
+        {
+            return ProjectFile
+                .FromEvaluation(
+                    shallowProjectFile.InternalsVisibleToAssemblies,
+                    batchedEvaluation);
+        }
+
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
