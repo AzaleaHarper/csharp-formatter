@@ -1,4 +1,4 @@
-# csf — opinionated C# / Razor formatter
+﻿# csf — opinionated C# / Razor formatter
 
 `csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
@@ -125,7 +125,9 @@ with the response status and a one-line summary. Vim-style key bindings:
   started, so a rebuilt csf never talks to an old server.
 - **Lifetime.** The server runs until it is stopped or killed; it does not stop
   when idle (unless it was started with `--idle-timeout`). It holds none of the streams of the run that started it, so
-  `$(csf ...)`, a pipe or a git hook ends when its run ends.
+  `$(csf ...)`, a pipe or a git hook ends when its run ends. Several `csf` runs
+  starting at once with no server start one server between them: the first takes
+  the spawn lock beside the socket and starts it, the others wait for it to answer.
 - **Workspaces.** For now each run loads its own workspace, as a run in its own
   process does; the server's warm process is what makes it quicker. The
   workspace sessions that `csf tui` lists are made by
