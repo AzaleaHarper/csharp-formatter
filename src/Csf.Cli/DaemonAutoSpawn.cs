@@ -267,26 +267,16 @@ public static class DaemonAutoSpawn
         TimeSpan endpointWaitTimeout,
         CancellationToken cancellationToken)
     {
-        var stopwatch
-            = Stopwatch.StartNew();
-
-        while (await DaemonTransport
-            .Default
-            .IsListeningAsync(
+        if (!await EndpointGone
+            .WithinAsync(
                 endpoint,
+                EndpointPollInterval,
+                endpointWaitTimeout,
                 cancellationToken))
         {
-            if (stopwatch.Elapsed >= endpointWaitTimeout)
-            {
-                throw EndpointGoneTimedOut(
-                    endpoint,
-                    endpointWaitTimeout);
-            }
-
-            await Task
-                .Delay(
-                    EndpointPollInterval,
-                    cancellationToken);
+            throw EndpointGoneTimedOut(
+                endpoint,
+                endpointWaitTimeout);
         }
     }
 

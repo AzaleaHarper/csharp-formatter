@@ -204,6 +204,40 @@ public sealed record DaemonResponse(
     /// </summary>
     [JsonPropertyName("stream")]
     public string? Stream { get; init; }
+
+    /// <summary>
+    /// An errored response that says what went wrong.
+    /// </summary>
+    public static DaemonResponse Errored(
+        string error)
+        => OfStatus(DaemonStatus.Errored) with
+        {
+            Error = error
+        };
+
+    /// <summary>
+    /// A response that carries <paramref name="status"/> and nothing else; a caller adds
+    /// fields with <c>with</c>.
+    /// </summary>
+    public static DaemonResponse OfStatus(
+        string status)
+        => new(
+            Deferred: null,
+            EndOfLine: null,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            Identity: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: null,
+            Status: status,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
 }
 
 /// <summary>

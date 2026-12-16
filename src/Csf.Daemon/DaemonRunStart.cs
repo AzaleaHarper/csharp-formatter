@@ -49,23 +49,9 @@ internal sealed class DaemonRunStart(
 
             responses
                 .TryWrite(
-                    new DaemonResponse(
-                        Deferred: null,
-                        EndOfLine: null,
-                        Error: null,
-                        Evictions: null,
-                        Files: null,
-                        Identity: null,
-                        InsertFinalNewline: null,
-                        LoadedAt: null,
-                        MaxSessions: null,
-                        Sessions: null,
-                        Status: DaemonStatus.Started,
-                        Text: null,
-                        Utf8Bom: null,
-                        VerifyMismatches: null,
-                        VerifySampled: null,
-                        Workspace: null));
+                    DaemonResponse
+                        .OfStatus(
+                            DaemonStatus.Started));
         }
     }
 }
