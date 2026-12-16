@@ -276,14 +276,14 @@ internal static class SwitchExpressionVisitor
     private static bool HasCommentAroundArrow(
         SwitchExpressionArmSyntax arm)
         => CommentVisitor
-            .BuildLeading(
-                arm.EqualsGreaterThanToken) is not DocEmpty
+            .HasLeadingCommentOrDirective(
+                arm.EqualsGreaterThanToken)
             || CommentVisitor
-                .BuildTrailing(
-                    arm.EqualsGreaterThanToken) is not DocEmpty
+                .HasTrailingComment(
+                    arm.EqualsGreaterThanToken)
             || CommentVisitor
-                .BuildLeading(
-                    arm.Expression) is not DocEmpty;
+                .HasLeadingCommentOrDirective(
+                    arm.Expression);
 
     // `=>` ends the line (a same-line comment stays on it); every own-line comment takes a
     // line of its own at +1 indent, then the result, which always wraps here: an inline
