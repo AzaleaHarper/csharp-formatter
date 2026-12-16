@@ -39,8 +39,6 @@ public class DaemonProtocolTests
                 ],
                 Status: DaemonStatus.Ok,
                 Text: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var serialized
@@ -131,8 +129,6 @@ public class DaemonProtocolTests
                 Sessions: null,
                 Status: DaemonStatus.Errored,
                 Text: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -196,8 +192,6 @@ public class DaemonProtocolTests
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: null);
 
         var line
@@ -218,16 +212,6 @@ public class DaemonProtocolTests
         Assert
             .DoesNotContain(
                 "\"text\"",
-                line);
-
-        Assert
-            .DoesNotContain(
-                "\"verifyMismatches\"",
-                line);
-
-        Assert
-            .DoesNotContain(
-                "\"verifySampled\"",
                 line);
     }
 
@@ -278,8 +262,6 @@ public class DaemonProtocolTests
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: "/abs/root");
 
         var line
@@ -332,8 +314,6 @@ public class DaemonProtocolTests
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
                 Workspace: "/abs/root");
 
         var line

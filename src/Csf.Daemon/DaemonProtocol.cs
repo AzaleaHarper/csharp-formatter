@@ -165,8 +165,6 @@ public sealed record DaemonResponse(
     [property: JsonPropertyName("sessions")] WorkspaceSessionInfo[]? Sessions,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("text")] string? Text,
-    [property: JsonPropertyName("verifyMismatches")] long? VerifyMismatches,
-    [property: JsonPropertyName("verifySampled")] long? VerifySampled,
     [property: JsonPropertyName("workspace")] string? Workspace)
 {
     /// <summary>
@@ -208,8 +206,6 @@ public sealed record DaemonResponse(
             Sessions: null,
             Status: status,
             Text: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
             Workspace: null);
 }
 
