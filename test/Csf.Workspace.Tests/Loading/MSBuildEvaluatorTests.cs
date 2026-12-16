@@ -143,6 +143,61 @@ public sealed class MSBuildEvaluatorTests
                         .StringSplitOptions
                         .TrimEntries);
 
+    // A multi-TFM project still needs one call per framework after the first: the first call
+    // evaluates the outer build, whose items and symbols are not any framework's.
+    [Fact]
+    public void Evaluate_MultiTargetFramework_StartsOneProcessPerFrameworkAfterTheFirst()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFrameworks>net9.0;netstandard2.0</TargetFrameworks>
+                <DefineConstants Condition="'$(TargetFramework)' == 'netstandard2.0'">$(DefineConstants);FIXTURE_STANDARD</DefineConstants>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        projectFixture
+            .WriteFile(
+                "namespace App; public static class Program {}",
+                "Program.cs");
+
+        var evaluationResult
+            = MSBuildEvaluator
+                .Evaluate(
+                    projectFixture.ProjectPath);
+
+        Assert
+            .True(
+                evaluationResult.IsSuccess,
+                evaluationResult.FailureReason);
+
+        Assert
+            .Equal(
+                3,
+                evaluationResult.ProcessesStarted);
+
+        var tfmEvaluations
+            = evaluationResult
+                .Evaluation!
+                .TfmEvaluations;
+
+        Assert
+            .Contains(
+                "FIXTURE_STANDARD",
+                tfmEvaluations["netstandard2.0"].DefineConstants);
+
+        Assert
+            .DoesNotContain(
+                "FIXTURE_STANDARD",
+                tfmEvaluations["net9.0"].DefineConstants);
+    }
+
     [Fact]
     public void Evaluate_PhantomConditionTargetFrameworks_ResolvesWithoutDollarToken()
     {
@@ -277,6 +332,69 @@ public sealed class MSBuildEvaluatorTests
             .Contains(
                 sourcePath,
                 tfmEvaluation.Compile);
+    }
+
+    // One `dotnet msbuild` process per single-TFM project: the first call carries the
+    // per-framework properties and items, so there is no second call. On the reference corpus
+    // the evaluation processes were the loader's whole cost (234 CPU-s over 89 compilations).
+    [Fact]
+    public void Evaluate_SingleTargetFramework_StartsOneProcess()
+    {
+        using ProjectFixture projectFixture
+            = new();
+
+        projectFixture
+            .WriteProject(
+                """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net9.0</TargetFramework>
+                <LangVersion>12</LangVersion>
+                <DefineConstants>$(DefineConstants);FIXTURE_SINGLE</DefineConstants>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        var sourcePath
+            = projectFixture
+                .WriteFile(
+                    "namespace App; public static class Program {}",
+                    "Program.cs");
+
+        var evaluationResult
+            = MSBuildEvaluator
+                .Evaluate(
+                    projectFixture.ProjectPath);
+
+        Assert
+            .True(
+                evaluationResult.IsSuccess,
+                evaluationResult.FailureReason);
+
+        Assert
+            .Equal(
+                1,
+                evaluationResult.ProcessesStarted);
+
+        var tfmEvaluation
+            = evaluationResult
+                .Evaluation!
+                .TfmEvaluations["net9.0"];
+
+        Assert
+            .Equal(
+                "12",
+                tfmEvaluation.LangVersion);
+
+        Assert
+            .Contains(
+                sourcePath,
+                tfmEvaluation.Compile);
+
+        Assert
+            .Contains(
+                "FIXTURE_SINGLE",
+                tfmEvaluation.DefineConstants);
     }
 
     // A self-contained temp project directory: outside the repo tree, so no ambient
