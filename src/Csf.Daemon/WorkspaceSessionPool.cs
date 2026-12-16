@@ -236,7 +236,8 @@ public sealed class WorkspaceSessionPool
                     = entry
                         .Session
                         .LastLoadedAtOrNull
-                        ?.ToString("o")
+                        ?.ToString(
+                            "o")
                         ?? string.Empty;
 
                 entry
@@ -482,7 +483,8 @@ public sealed class WorkspaceSessionPool
                 = entry
                     .Session
                     .LastLoadedAtOrNull
-                    ?.ToString("o")
+                    ?.ToString(
+                        "o")
                     ?? string.Empty;
 
             entry
@@ -574,7 +576,8 @@ public sealed class WorkspaceSessionPool
                     = entry
                         .Session
                         .LastLoadedAtOrNull
-                        ?.ToString("o")
+                        ?.ToString(
+                            "o")
                         ?? string.Empty;
 
                 entry
@@ -663,7 +666,8 @@ public sealed class WorkspaceSessionPool
             LeaseCount: entry.LeaseCount,
             LoadedAt: workspaceSnapshot
                 ?.LoadedAt
-                .ToString("o"),
+                .ToString(
+                    "o"),
             MarkedForEviction: entry.MarkedForEviction,
             TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
             WorkspaceRoot: workspaceRoot);
@@ -714,7 +718,8 @@ public sealed class WorkspaceSessionPool
                 Evictions: _evictions,
                 MaxSessions: _maxSessions,
                 OldestLoadedAt: oldestLoadedAt
-                    ?.ToString("o"),
+                    ?.ToString(
+                        "o"),
                 SessionCount: sessionCount,
                 TotalTrackedFiles: totalTrackedFiles);
         }
@@ -749,7 +754,8 @@ public sealed class WorkspaceSessionPool
                             LeaseCount: entry.LeaseCount,
                             LoadedAt: workspaceSnapshot
                                 ?.LoadedAt
-                                .ToString("o"),
+                                .ToString(
+                                    "o"),
                             MarkedForEviction: entry.MarkedForEviction,
                             TrackedFileCount: workspaceSnapshot
                                 ?.TrackedFileCount
@@ -825,7 +831,8 @@ public sealed class WorkspaceSessionPool
                     = entry
                         .Session
                         .LastLoadedAtOrNull
-                        ?.ToString("o")
+                        ?.ToString(
+                            "o")
                         ?? string.Empty;
 
                 entry

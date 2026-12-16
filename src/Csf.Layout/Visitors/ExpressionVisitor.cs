@@ -137,6 +137,10 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
         => expression switch
         {
+            AnonymousMethodExpressionSyntax anonymousMethod =>
+                AnonymousMethodVisitor
+                    .Build(
+                        anonymousMethod),
             AnonymousObjectCreationExpressionSyntax anonymousObject =>
                 AnonymousObjectVisitor
                     .Build(

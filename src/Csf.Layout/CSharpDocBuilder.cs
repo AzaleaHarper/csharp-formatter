@@ -43,12 +43,14 @@ public static class CSharpDocBuilder
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model,
         bool newlinesInInterpolationsAllowed,
-        bool separateImportDirectiveGroups = false)
+        bool separateImportDirectiveGroups = false,
+        string? indentUnit = null)
     {
         using var scope
             = SemanticContext
                 .Enter(
                     model,
+                    indentUnit,
                     newlinesInInterpolationsAllowed,
                     separateImportDirectiveGroups);
 

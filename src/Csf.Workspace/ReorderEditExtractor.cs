@@ -93,7 +93,8 @@ internal static class ReorderEditExtractor
         }
 
         disagreeingFamilies
-            ?.UnionWith(disagreeing.Keys);
+            ?.UnionWith(
+                disagreeing.Keys);
 
         return rewrites;
     }

@@ -3339,7 +3339,9 @@ internal sealed class ReorderPlanner
         ParameterListSyntax? parameterList)
         => parameterList
             ?.Parameters
-            .Any(parameter => parameter.Identifier.ValueText == name)
+            .Any(
+                parameter =>
+                    parameter.Identifier.ValueText == name)
             ?? false;
 
     // The receiver one member-access or parameterless-invocation hop back —
@@ -3403,7 +3405,8 @@ internal sealed class ReorderPlanner
                     callee,
                     indexShift,
                     toCalleePermutation
-                        ?.Invoke(permutation)
+                        ?.Invoke(
+                            permutation)
                         ?? permutation) is { } slots
             && ArgumentEvaluationOrder
                 .Changes(
