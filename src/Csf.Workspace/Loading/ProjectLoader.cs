@@ -213,6 +213,13 @@ public static class ProjectLoader
             .ToList();
     }
 
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
+
     // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
     // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
     // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
@@ -851,22 +858,6 @@ public static class ProjectLoader
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
-            // True when any built compilation actually carries a generated tree — derived
-            // from the SAME compilations AllFileEntries() hashes into the workspace
-            // fingerprint, so the flag means exactly "a generated tree is in the
-            // fingerprint-able set" (no divergence from the fingerprint). FormatRunner then
-            // folds the workspace fingerprint into the per-file cache key so a regenerated
-            // generated file busts the cache. #150.
-            HasGeneratedTrees: projectCompilations
-                .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .Compilation
-                            .SyntaxTrees
-                            .Any(
-                                syntaxTree =>
-                                    IsUnderGeneratedDirectory(
-                                        syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -2170,13 +2161,6 @@ public static class ProjectLoader
             ?? new Version(
                 0,
                 0);
-
-    private static bool IsUnderGeneratedDirectory(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
 
     private static List<ProjectLoadOutcome> AllOutcomes(
         ConcurrentBag<ProjectLoadOutcome> builtOutcomes,

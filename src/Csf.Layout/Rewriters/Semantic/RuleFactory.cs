@@ -14,5 +14,4 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed record RuleFactory(
     Func<SemanticModel, CSharpSyntaxRewriter> Create,
     string Id,
-    SyntaxKind? PrefilterKind = null,
-    RuleScope Scope = RuleScope.IntraFile);
+    SyntaxKind? PrefilterKind = null);

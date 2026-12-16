@@ -10,30 +10,13 @@ namespace Csf.Workspace.Loading;
 /// arguments), and the file universe (every <c>.cs</c> file in the enclosing
 /// solution).
 /// </summary>
-/// <param name="HasGeneratedTrees">
-/// <c>true</c> when at least one loaded project contributed SDK-pre-emitted generated
-/// trees (#150) — i.e. <see cref="ProjectLoader.GeneratedSourceFiles"/> was non-empty for
-/// some (project, TFM). The generated files are already folded into each compilation's
-/// syntax trees (so <see cref="AllFileEntries"/> hashes them into the
-/// <see cref="Csf.Workspace.WorkspaceFingerprint"/>); this flag tells
-/// <see cref="Csf.Cli.FormatRunner"/> to actually fold that fingerprint into the per-file
-/// cache key even with no cross-file rule enabled, so a regenerated generated file busts
-/// the cache. <c>false</c> (the default) → the cache key is byte-identical to today.
-/// </param>
 public sealed record WorkspaceModel(
     IReadOnlyList<ProjectCompilation> Compilations,
     IReadOnlyList<string> FormattingScope,
     IReadOnlyList<string> Universe,
     IReadOnlyList<ProjectFile>? DeclaredProjects = null,
-    bool HasGeneratedTrees = false,
     IReadOnlyList<ProjectLoadOutcome>? LoadOutcomes = null)
 {
-    // The synthetic-path prefix under which AllFileEntries emits one project-SHAPE entry per
-    // (project, TFM) compilation. It cannot collide with a real source path (those are .cs files)
-    // because of the `::` segment, so the shape entries never alias or dedupe against a file entry.
-    private const string ShapeEntryPathPrefix
-        = "::csf-project-shape::";
-
     private static readonly IReadOnlyList<ProjectCompilation> Empty
         = Array.Empty<ProjectCompilation>();
 
@@ -67,93 +50,6 @@ public sealed record WorkspaceModel(
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
         => LoadOutcomes
             ?? Array.Empty<ProjectLoadOutcome>();
-
-    /// <summary>
-    /// Every loaded file as a (path, source) pair, deduplicated across multi-TFM
-    /// compilations (a file shared by two projects appears once), PLUS one synthetic
-    /// project-SHAPE entry per (project, TFM) compilation. Used by
-    /// <see cref="Csf.Workspace.WorkspaceFingerprint"/> to hash the active workspace
-    /// for cache-key invalidation.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Iterates each compilation's <see cref="CSharpCompilation.SyntaxTrees"/>, so the
-    /// SDK-pre-emitted generated trees the loader folds into the compilation (#150) are
-    /// hashed here automatically — keyed by their real <c>obj/.../generated/**</c> path,
-    /// deduplicated like any other tree. A regenerated generated file therefore changes
-    /// the fingerprint with no extra work at this call site.
-    /// </para>
-    /// <para>
-    /// The file entries alone do NOT distinguish a single-TFM <c>net9.0</c> environment from a
-    /// multi-TFM environment whose sibling TFM resolved to APPROXIMATE host-fallback references:
-    /// both parse the same file bytes (the deduped <c>(path, source)</c> pairs are identical), yet
-    /// the nullable-sensitive removal rules produce DIFFERENT output across them (the floor keeps a
-    /// <c>!</c> the accurate environment strips — spec § 6). The per-(project, TFM) shape entry
-    /// folds the project's TFM set + each TFM's reference fidelity
-    /// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>) into the fingerprint, so the two
-    /// environments hash to DIFFERENT values and the on-disk cache cannot serve one's output for
-    /// the other (Finding 1). A single-TFM accurate project's shape is a stable function of its TFM
-    /// moniker, so its fingerprint is byte-stable across runs.
-    /// </para>
-    /// </remarks>
-    internal IReadOnlyList<WorkspaceFingerprint.FileEntry> AllFileEntries()
-    {
-        HashSet<string> seenPaths
-            = new(
-                System
-                    .StringComparer
-                    .Ordinal);
-
-        List<WorkspaceFingerprint.FileEntry> entries
-            = new();
-
-        foreach (var projectCompilation in Compilations)
-        {
-            AppendProjectShapeEntry(
-                entries,
-                projectCompilation);
-
-            foreach (var syntaxTree in projectCompilation
-                    .Compilation
-                    .SyntaxTrees)
-            {
-                if (seenPaths.Add(syntaxTree.FilePath))
-                {
-                    entries
-                        .Add(
-                            new WorkspaceFingerprint.FileEntry(
-                                Path: syntaxTree.FilePath,
-                                Source: syntaxTree
-                                    .GetText()
-                                    .ToString()));
-                }
-            }
-        }
-
-        return entries;
-    }
-
-    // Appends the project-SHAPE entry for one (project, TFM) compilation: a synthetic FileEntry
-    // whose path keys the (project file, TFM moniker) pair and whose source encodes the TFM's
-    // reference fidelity. Folding these in makes the fingerprint capture the project's TFM SET and
-    // per-TFM accuracy — so a single-TFM-net9 environment and a multi-TFM-with-host-fallback
-    // environment over the same file bytes hash differently (Finding 1). The path uses the
-    // ShapeEntryPathPrefix sentinel so it can never collide with a real .cs file path.
-    private static void AppendProjectShapeEntry(
-        List<WorkspaceFingerprint.FileEntry> entries,
-        ProjectCompilation projectCompilation)
-        => entries
-            .Add(
-                new WorkspaceFingerprint.FileEntry(
-                    Path: $"{ShapeEntryPathPrefix}{projectCompilation
-                        .Project
-                        .ProjectFilePath}::{projectCompilation
-                        .TargetFramework
-                        .Moniker}",
-                    Source: projectCompilation
-                        .ReferencesAreApproximate
-                        ? "approximate"
-                        : "accurate"));
 
     /// <summary>
     /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
@@ -457,7 +353,6 @@ public sealed record WorkspaceModel(
                 .ToList(),
             DeclaredProjects: DeclaredProjects,
             FormattingScope: FormattingScope,
-            HasGeneratedTrees: HasGeneratedTrees,
             LoadOutcomes: LoadOutcomes,
             Universe: Universe);
     }
