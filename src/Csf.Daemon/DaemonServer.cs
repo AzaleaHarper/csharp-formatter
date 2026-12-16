@@ -152,6 +152,10 @@ public sealed class DaemonServer
 
     private readonly string _socketPath;
 
+    // Why RunAsync returned, for the daemon's last log line: set by the path that stops the server
+    // before it cancels, read once the loop has ended. Null while the server runs.
+    private DaemonStopReason? _stopReason;
+
     /// <summary>
     /// Produces the <see cref="IDaemonListener"/> the accept loop binds. Defaults to
     /// <see cref="UnixSocketDaemonTransportFactory"/> (the original Unix-socket
@@ -296,6 +300,12 @@ public sealed class DaemonServer
     public string SocketPath
         => _socketPath;
 
+    /// <summary>
+    /// Why <see cref="RunAsync"/> returned; null while the server runs.
+    /// </summary>
+    public DaemonStopReason? StopReason
+        => _stopReason;
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -416,6 +426,10 @@ public sealed class DaemonServer
             DaemonPidFile
                 .Delete(
                     _socketPath);
+
+            // Neither the watchdog nor a shutdown request stopped the loop: the token from outside did.
+            _stopReason
+                ??= DaemonStopReason.Cancelled;
         }
     }
 
@@ -450,6 +464,9 @@ public sealed class DaemonServer
             if (idleFor >= idleTimeout
                 && _runGate.CurrentCount > 0)
             {
+                _stopReason
+                    = DaemonStopReason.IdleTimeout;
+
                 _shutdownSource
                     .Cancel();
 
@@ -1035,6 +1052,9 @@ public sealed class DaemonServer
 
     private DaemonResponse HandleShutdown()
     {
+        _stopReason
+            = DaemonStopReason.ShutdownRequested;
+
         _shutdownSource
             .Cancel();
 
