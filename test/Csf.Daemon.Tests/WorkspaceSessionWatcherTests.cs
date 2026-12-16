@@ -108,12 +108,15 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Does_Not_Reload_On_Cs_Write_Storm()
     {
-        // Regression for the reload-storm fix: the daemon FORMAT flow has the client
-        // write formatted .cs back to disk. Simulate a multi-file batch by rewriting
-        // several .cs files under the (watched) workspace root and assert the warm
-        // session does NOT reload — LoadCountForTesting must stay at 1. A .csproj
-        // rewrite in the SAME harness SHOULD still reload, proving the watcher is
+        // Regression for the reload-storm fix: a run writes the formatted .cs files back to
+        // disk. Simulate a multi-file batch by rewriting several .cs files under the (watched)
+        // workspace root and assert the warm session does NOT reload — LoadCountForTesting
+        // must stay at 1 (an edited source is folded into the model by the next use, never a
+        // reload; a NEW source file is a reload, so the files exist before the first load).
+        // A .csproj rewrite in the SAME harness SHOULD still reload, proving the watcher is
         // narrowed, not deafened.
+        WriteSeveralCsFiles();
+
         _session
             .Snapshot();
 

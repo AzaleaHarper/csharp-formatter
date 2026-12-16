@@ -876,7 +876,9 @@ public sealed class DaemonServer
             .OfStatus(
                 DaemonStatus.Ok) with
         {
-            Sessions = sessions.ToArray()
+            MemoryBytes
+                = ManagedMemoryBytes(),
+            Sessions = sessions.ToArray(),
         };
     }
 
@@ -910,8 +912,19 @@ public sealed class DaemonServer
             Sessions: null,
             Status: DaemonStatus.Ok,
             Text: null,
-            Workspace: _workspaceRoot);
+            Workspace: _workspaceRoot)
+        {
+            MemoryBytes
+                = ManagedMemoryBytes(),
+        };
     }
+
+    // The managed heap as it is, without a collection: a cheap number for what the warm
+    // sessions cost, not a measurement.
+    private static long ManagedMemoryBytes()
+        => GC
+            .GetTotalMemory(
+                forceFullCollection: false);
 
     private DaemonResponse HandleReload(
         DaemonRequest daemonRequest)

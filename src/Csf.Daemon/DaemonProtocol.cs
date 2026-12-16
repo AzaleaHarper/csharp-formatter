@@ -174,6 +174,13 @@ public sealed record DaemonResponse(
     public int? ExitCode { get; init; }
 
     /// <summary>
+    /// The daemon's managed heap in bytes on an <c>op:"ping"</c> or <c>op:"list-sessions"</c>
+    /// response: a session holds a solution's compilations, so this is what the sessions cost.
+    /// </summary>
+    [JsonPropertyName("memoryBytes")]
+    public long? MemoryBytes { get; init; }
+
+    /// <summary>
     /// The <see cref="DaemonStreamName"/> an <c>output</c> response's text was written to.
     /// </summary>
     [JsonPropertyName("stream")]

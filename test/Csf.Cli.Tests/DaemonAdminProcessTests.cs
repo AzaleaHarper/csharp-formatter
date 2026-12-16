@@ -131,15 +131,20 @@ public sealed class DaemonAdminProcessTests
                 added.ExitCode == 0,
                 added.ToString());
 
+        // The session is the one a run over the folder uses: keyed by its project, as the
+        // folder holds no solution.
         Assert
             .Equal(
                 [
-                    project
+                    Path
+                        .Combine(
+                            project,
+                            "P.csproj")
                 ],
                 await SessionRootsAsync());
     }
 
-    // The workspace roots the daemon lists, as `csf daemon --status --json` prints them.
+    // The workspace keys the daemon lists, as `csf daemon --status --json` prints them.
     private async Task<IReadOnlyList<string>> SessionRootsAsync()
     {
         var status

@@ -192,12 +192,11 @@ internal static class Program
     // -------------------------------------------------------------------------
     /// <summary>
     /// Runs the daemon server (the <c>csf daemon [--workspace root]...</c> subcommand).
-    /// Binds the shared <see cref="GlobalSocketPath"/> and serves format requests for
-    /// any workspace via per-request routing (#207 M1). Repeatable <c>--workspace</c>
-    /// flags eagerly pre-warm the named workspaces into the
-    /// <see cref="WorkspaceSessionPool"/>; their workspace state actually loads on the
-    /// first format request that touches each pre-warmed root (lazy
-    /// <see cref="WorkspaceSession.Snapshot"/> inside the format delegate).
+    /// Binds the shared <see cref="GlobalSocketPath"/> and serves runs for any workspace:
+    /// each run takes its workspace from the <see cref="WorkspaceSessionPool"/> through a
+    /// <see cref="PooledWorkspaceLoader"/>, keyed by the solution its files belong to.
+    /// Repeatable <c>--workspace</c> flags reserve the sessions runs over those folders use;
+    /// each loads on its first use.
     /// </summary>
     private static async Task<int> RunDaemonServerAsync(
         CommandLineOptions commandLineOptions)
@@ -242,6 +241,10 @@ internal static class Program
                 sessionIdle: ResolvePoolSessionIdle(
                     commandLineOptions.SessionIdle));
 
+        PooledWorkspaceLoader pooledWorkspaceLoader
+            = new(
+                workspaceSessionPool);
+
         foreach (var root in commandLineOptions
                 .WorkspaceRoots)
         {
@@ -250,15 +253,14 @@ internal static class Program
                     .GetFullPath(
                         root);
 
-            using var workspaceSessionLease
-                = workspaceSessionPool
-                    .Acquire(
-                        absoluteRoot);
-
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf daemon: prewarm={absoluteRoot}");
+                    pooledWorkspaceLoader
+                        .Reserve(
+                            absoluteRoot) is { } key
+                        ? $"csf daemon: prewarm={key}"
+                        : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
         }
 
         // Each run writes to its own client's streams, and stands in its client's working
@@ -277,35 +279,40 @@ internal static class Program
                     .Current
                     .ToString(),
                 idleTimeout: commandLineOptions.IdleTimeout,
-                runHandler: RunForClientAsync,
-                sessionAddEager: workspaceRoot =>
-                    {
-                        var workspaceSnapshot
-                            = workspaceSessionPool
-                                .AddEagerly(
-                                    workspaceRoot);
-
-                        return new WorkspaceSessionInfo(
-                            LastAcquiredAt: null,
-                            LeaseCount: 0,
-                            LoadedAt: workspaceSnapshot
-                                .LoadedAt
-                                .ToString(
-                                    "o"),
-                            MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot.TrackedFileCount,
-                            WorkspaceRoot: workspaceRoot);
-                    },
+                runHandler: (
+                    error,
+                    output,
+                    daemonRequest,
+                    started,
+                    cancellationToken) =>
+                    RunForClientAsync(
+                        error,
+                        output,
+                        daemonRequest,
+                        started,
+                        pooledWorkspaceLoader,
+                        cancellationToken),
+                sessionAddEager: pooledWorkspaceLoader.AddEagerly,
                 sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool.Invalidate,
+                sessionInvalidateOne: keyOrRoot =>
+                    workspaceSessionPool
+                        .Invalidate(
+                            pooledWorkspaceLoader
+                                .ResolveKey(
+                                    keyOrRoot)),
                 sessionList: () =>
                     workspaceSessionPool
                         .SnapshotSessions()
                         .Select(
                             WorkspaceSessionSnapshotToInfo)
                         .ToList(),
-                sessionRemove: workspaceSessionPool.Remove,
+                sessionRemove: keyOrRoot =>
+                    workspaceSessionPool
+                        .Remove(
+                            pooledWorkspaceLoader
+                                .ResolveKey(
+                                    keyOrRoot)),
                 transportFactory: DaemonTransport.Default);
 
         using CancellationTokenSource cancellationTokenSource
@@ -356,12 +363,14 @@ internal static class Program
 
     // Serves a client's run in the daemon: the same RunInProcessAsync the client would run
     // itself, with its arguments, files, working directory and environment, and writing to
-    // its streams. The run goes to its end once begun, as it would in the client's process.
+    // its streams, but with its workspace from the pool. The run goes to its end once begun,
+    // as it would in the client's process.
     private static async Task<int> RunForClientAsync(
         TextWriter error,
         TextWriter output,
         DaemonRequest daemonRequest,
         Action started,
+        IWorkspaceLoader workspaceLoader,
         CancellationToken cancellationToken)
     {
         // A client folder the daemon cannot stand in fails the run before it begins: the
@@ -392,7 +401,8 @@ internal static class Program
                     ]),
             [
                 ..daemonRequest.Files ?? []
-            ]);
+            ],
+            workspaceLoader);
     }
 
     // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
@@ -546,9 +556,16 @@ internal static class Program
     // Internal so the fallback target can be exercised directly in tests without
     // standing up a daemon socket.
     // -------------------------------------------------------------------------
+    /// <summary>
+    /// The whole of a csf run over <paramref name="files"/>: the config, the whole-set
+    /// pre-pass over the workspace <paramref name="workspaceLoader"/> gives (a load of its own
+    /// when none is given), then every file. The daemon runs it for its clients with the
+    /// pool's loader; the output is the same wherever the workspace came from.
+    /// </summary>
     internal static async Task<int> RunInProcessAsync(
         CommandLineOptions commandLineOptions,
-        List<string> files)
+        List<string> files,
+        IWorkspaceLoader? workspaceLoader = null)
     {
         // What the run reads from disk is kept for the run alone: a daemon serves the next run
         // from the same process, and it must see the projects as they are then.
@@ -637,7 +654,8 @@ internal static class Program
                     .RunAsync(
                         files,
                         memberReorderEnabled,
-                        parameterReorderEnabled)
+                        parameterReorderEnabled,
+                        workspaceLoader)
                 : EmptyPrePassResult;
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),

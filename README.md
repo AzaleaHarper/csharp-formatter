@@ -84,8 +84,8 @@ one if none is running):
 │ csf daemon — 3 sessions · 12 evictions                               │
 ├──────────────────────────────────────────────────────────────────────┤
 │  WORKSPACE                       LOADED       FILES LEASES  IDLE  M  │
-│> /home/.../proj-a                2026-05-31…    124      0  2m 4s  -  │
-│  /home/.../proj-b                2026-05-30…     45      1  0m 5s  -  │
+│> /home/.../proj-a/All.slnx       2026-05-31…   7631      0  2m 4s  -  │
+│  /home/.../proj-b/B.csproj       2026-05-30…    245      1  0m 5s  -  │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Event log                                                            │
 │ 17:42:01  list-sessions          ok       (3 entries)                │
@@ -95,9 +95,14 @@ one if none is running):
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The session table auto-refreshes every second; the header shows the pool
-aggregate. The event log records every TUI-initiated op (add / remove / reload)
-with the response status and a one-line summary. Vim-style key bindings:
+Each row is a workspace session: the solution (or, with none, the projects) the
+files of a run belong to, when it was loaded, and the files it watches for the
+next run (its sources and its project inputs). A run makes the session for its
+solution on first use and refreshes it on every use; `a` makes the session a run
+over a folder would use, loaded now. The session table auto-refreshes every
+second; the header shows the pool aggregate. The event log records every
+TUI-initiated op (add / remove / reload) with the response status and a
+one-line summary. Vim-style key bindings:
 
 | Key | Action |
 |---|---|
@@ -143,12 +148,21 @@ with the response status and a one-line summary. Vim-style key bindings:
   and never answers is reported, with its process id, and the run formats
   in-process; `csf daemon --stop` and `--status` report it and exit 1. No second
   server is started over it: end it, and the next run starts a fresh one.
-- **Workspaces.** For now each run loads its own workspace, as a run in its own
-  process does; the server's warm process is what makes it quicker. The
-  workspace sessions that `csf tui` lists are made by
-  `csf daemon --add-workspace`; no run uses them yet. Letting runs reuse them
-  is the next step in
-  `docs/plans/`.
+- **Workspaces.** A run takes its workspace from a session keyed by the
+  solution its files belong to (the project set, with no solution), made by the
+  first run over it and listed by `csf tui` and `csf daemon --status`. Before
+  each run the session compares what the workspace was built from with the
+  disk: a changed source file is parsed again into the loaded compilations; a
+  changed, added or removed project input (project, solution, props, targets,
+  `global.json`, assets and lock files, `.editorconfig`, those above the
+  project folders included), a source file added or removed, a changed
+  environment or project set loads the workspace again. The run's own writes
+  are seen by the next run. A run over an unchanged workspace, the same files
+  and the same reorder switches also gets the earlier run's reorder plan back
+  instead of planning again. `.editorconfig` is still read by every run.
+  `csf daemon --add-workspace <root>` loads the session a run over the folder
+  would use; `--status` shows the server's managed memory, which is mostly the
+  sessions' compilations.
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
