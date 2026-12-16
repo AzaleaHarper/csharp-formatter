@@ -1074,6 +1074,15 @@ public sealed class DaemonServer
             = _sessionRemove(
                 daemonRequest.Workspace);
 
+        // Nothing was loaded for the path: the request removed nothing, and the client says so
+        // (audit DM12, 2026-12-13: `--remove-workspace` of a folder never added said "removed").
+        if (!removeOutcome
+            .Affected)
+        {
+            return ErrorResponse(
+                $"no warm session for workspace {daemonRequest.Workspace}");
+        }
+
         var sessions
             = removeOutcome
                 .SessionInfo is null
