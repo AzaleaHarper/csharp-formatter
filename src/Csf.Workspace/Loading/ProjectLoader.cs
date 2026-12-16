@@ -203,6 +203,13 @@ public static class ProjectLoader
             .ToList();
     }
 
+    private static bool IsUnderGeneratedDirectory(
+        string file)
+        => file
+            .Contains(
+                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
+
     // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
     // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
     // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
@@ -257,6 +264,12 @@ public static class ProjectLoader
             or System.Text.Json.JsonException
             or UnauthorizedAccessException)
         {
+            // The last net under the whole load; it used to close in silence (audit RST).
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
+
             return LoadResult.FileOnly;
         }
     }
@@ -282,6 +295,14 @@ public static class ProjectLoader
         // it — the rest of the workspace still loads and gets rich models.
         RestoreOnceIfAnyStale(
             solutionScope);
+
+        // One `dotnet msbuild` process per global.json group evaluates every project it can
+        // (MSBuildEvaluator.EvaluateAll); a project it leaves out is evaluated on its own below,
+        // as before. On the reference corpus this is the loader's cost: 89 processes before.
+        var batchEvaluation
+            = MSBuildEvaluator
+                .EvaluateAll(
+                    solutionScope.ProjectPaths);
 
         // Load each project IN PARALLEL: every project's load is independent and dominated by a
         // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
@@ -312,6 +333,7 @@ public static class ProjectLoader
                             = new();
 
                         LoadOneProject(
+                            batchEvaluation.Evaluations,
                             localFailures,
                             localLoaded,
                             solutionScope
@@ -377,7 +399,12 @@ public static class ProjectLoader
                 ?? solutionScope
                     .ProjectPaths[0];
 
-        if (RestoreInvoker.Restore(restoreTarget))
+        var restoreResult
+            = RestoreInvoker
+                .Restore(
+                    restoreTarget);
+
+        if (restoreResult.Succeeded)
         {
             // The target's restore does not reach a consumer the locator found elsewhere in
             // the repository; such a project gets its own restore if it still needs one.
@@ -398,6 +425,10 @@ public static class ProjectLoader
         if (solutionScope
                 .SolutionPath is null)
         {
+            SayRestoreFailed(
+                restoreTarget,
+                restoreResult);
+
             return;
         }
 
@@ -437,6 +468,10 @@ public static class ProjectLoader
                     RestoreInvoker.IsAssetsStale)
                 .ToList();
 
+        ConcurrentDictionary<string, RestoreResult> failedRestores
+            = new(
+                StringComparer.Ordinal);
+
         Parallel
             .ForEach(
                 staleProjectPaths,
@@ -444,8 +479,45 @@ public static class ProjectLoader
                 {
                     MaxDegreeOfParallelism = Environment.ProcessorCount
                 },
-                projectPath => RestoreInvoker.Restore(projectPath));
+                projectPath =>
+                    {
+                        var restoreResult
+                            = RestoreInvoker
+                                .Restore(
+                                    projectPath);
+
+                        if (!restoreResult
+                            .Succeeded)
+                        {
+                            failedRestores[projectPath]
+                                = restoreResult;
+                        }
+                    });
+
+        foreach (var projectPath in failedRestores
+                .Keys
+                .Order(
+                    StringComparer.Ordinal))
+        {
+            SayRestoreFailed(
+                projectPath,
+                failedRestores[projectPath]);
+        }
     }
+
+    // One line on stderr per failed restore, beside the evaluation and reference messages.
+    // Before this a failed restore was silent: the project it left without restore output
+    // formatted without type information, one it left restored with errors went without
+    // the parameter reorder, and nothing said why (audit RST, 2026-12-13).
+    private static void SayRestoreFailed(
+        string targetPath,
+        RestoreResult restoreResult)
+        => Console
+            .Error
+            .WriteLine(
+                $"csf: dotnet restore of {Path
+                    .GetFileName(
+                        targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
 
     // Attempts to load one project's (parsed .csproj + restored assets) pair. Never
     // fatal: a project that cannot be loaded is classified Failed and appended to
@@ -462,6 +534,7 @@ public static class ProjectLoader
     //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
     //    with the parsed ProjectFile.
     private static void LoadOneProject(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         List<ProjectLoadOutcome> failures,
         List<LoadedProject> loadedProjects,
         string projectPath)
@@ -483,7 +556,15 @@ public static class ProjectLoader
         {
             // No ProjectFile to attach to an outcome — the project drops out of the
             // workspace entirely (the most graceful degradation possible without a
-            // parsed project to describe).
+            // parsed project to describe), and says so: before this a malformed project
+            // vanished without a word (audit RST, 2026-12-13).
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: {Path
+                        .GetFileName(
+                            projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
+
             return;
         }
 
@@ -496,6 +577,7 @@ public static class ProjectLoader
         // the <InternalsVisibleTo> grants evaluation does not request.
         var projectFile
             = EvaluatedOrShallowProjectFile(
+                batchEvaluations,
                 projectPath,
                 shallowProjectFile);
 
@@ -572,9 +654,23 @@ public static class ProjectLoader
     // stable per-run set of lines, while a line that appears in one run and not the next is
     // exactly the run-to-run divergence signature (#300) made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
+        IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         string projectPath,
         ProjectFile shallowProjectFile)
     {
+        if (batchEvaluations
+            .TryGetValue(
+                Path
+                    .GetFullPath(
+                        projectPath),
+                out var batchedEvaluation))
+        {
+            return ProjectFile
+                .FromEvaluation(
+                    shallowProjectFile.InternalsVisibleToAssemblies,
+                    batchedEvaluation);
+        }
+
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
@@ -712,22 +808,6 @@ public static class ProjectLoader
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
-            // True when any built compilation actually carries a generated tree — derived
-            // from the SAME compilations AllFileEntries() hashes into the workspace
-            // fingerprint, so the flag means exactly "a generated tree is in the
-            // fingerprint-able set" (no divergence from the fingerprint). FormatRunner then
-            // folds the workspace fingerprint into the per-file cache key so a regenerated
-            // generated file busts the cache. #150.
-            HasGeneratedTrees: projectCompilations
-                .Any(
-                    projectCompilation =>
-                        projectCompilation
-                            .Compilation
-                            .SyntaxTrees
-                            .Any(
-                                syntaxTree =>
-                                    IsUnderGeneratedDirectory(
-                                        syntaxTree.FilePath))),
             // Every attempted project's soundness: the Sound/Degraded outcomes from the
             // projects that built (builtOutcomes) plus the Failed outcomes that never
             // reached compilation (failures). A project in a non-trivial SCC (a genuine
@@ -1876,11 +1956,39 @@ public static class ProjectLoader
     // The Sound/Degraded outcome for a project that DID build at least one
     // compilation. (Failed is decided earlier, in LoadOneProject, before any
     // compilation is attempted.) A Degraded project carries a human-readable
-    // cause naming the first kind of shortfall.
+    // cause naming the first kind of shortfall. A restore that failed still writes
+    // the assets file, so the project loads, with a hole in its package graph where
+    // the error is: Degraded, with the restore's first error (audit RST, 2026-12-13).
     private static ProjectLoadOutcome LoadedProjectOutcome(
         bool everyTfmResolved,
         LoadedProject loadedProject)
-        => everyTfmResolved
+    {
+        var projectFileName
+            = Path
+                .GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath);
+
+        var restoreErrors
+            = loadedProject
+                .Assets
+                .RestoreErrors;
+
+        if (restoreErrors.Count > 0)
+        {
+            var more
+                = restoreErrors.Count > 1
+                    ? $" and {restoreErrors.Count - 1} more"
+                    : "";
+
+            return new ProjectLoadOutcome(
+                loadedProject.Project,
+                ProjectSoundness.Degraded,
+                Detail: $"restore of {projectFileName} reported {restoreErrors[0]}{more}");
+        }
+
+        return everyTfmResolved
             ? new ProjectLoadOutcome(
                 loadedProject.Project,
                 ProjectSoundness.Sound,
@@ -1888,11 +1996,8 @@ public static class ProjectLoader
             : new ProjectLoadOutcome(
                 loadedProject.Project,
                 ProjectSoundness.Degraded,
-                Detail: $"one or more references did not resolve for {Path
-                    .GetFileName(
-                        loadedProject
-                            .Project
-                            .ProjectFilePath)}");
+                Detail: $"one or more references did not resolve for {projectFileName}");
+    }
 
     // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
     // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
@@ -1922,13 +2027,6 @@ public static class ProjectLoader
             ?? new Version(
                 0,
                 0);
-
-    private static bool IsUnderGeneratedDirectory(
-        string file)
-        => file
-            .Contains(
-                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                StringComparison.Ordinal);
 
     private static List<ProjectLoadOutcome> AllOutcomes(
         ConcurrentBag<ProjectLoadOutcome> builtOutcomes,

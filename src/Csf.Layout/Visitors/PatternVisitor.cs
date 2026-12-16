@@ -528,7 +528,7 @@ internal static class PatternVisitor
             return $"{nameColon
                 .Name
                 .Identifier
-                .ValueText}: ";
+                .IdentifierText()}: ";
         }
 
         return "";

@@ -10,7 +10,7 @@ namespace Csf.Daemon.Tests;
 /// produces byte-for-byte the same output as a direct in-process <see cref="FormatRunner"/>
 /// call across every base fixture. If this test fails, the warm session has diverged
 /// from the cold one — a correctness violation introduced by session-caching changes
-/// (LoadSession / Snapshot / Invalidate / the cached <c>WorkspaceFingerprint</c>).
+/// (LoadSession / Snapshot / Invalidate).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -240,7 +240,7 @@ public class DaemonWarmInvariantTests
 
             // Byte-identical: the warm daemon output must exactly match the direct
             // FormatRunner output for the same on-disk input. The session cache
-            // (WorkspaceModel + WorkspaceFingerprint + CsfConfigResolver) must not
+            // (WorkspaceModel + CsfConfigResolver) must not
             // perturb the formatted bytes for any of the base fixtures.
             Assert
                 .Equal(

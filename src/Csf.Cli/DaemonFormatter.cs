@@ -164,16 +164,11 @@ public static class DaemonFormatter
                 deadCandidateFiles: DeadCandidateFiles
                     .For(
                         workspaceSnapshot.WorkspaceModel),
-                hasGeneratedTrees: workspaceSnapshot
-                    .WorkspaceModel
-                    ?.HasGeneratedTrees
-                    ?? false,
                 isFullySound: workspaceSnapshot
                     .WorkspaceModel
                     ?.IsFullySound
                     ?? false,
-                workspace: workspaceSnapshot.WorkspaceModel,
-                workspaceFingerprint: workspaceSnapshot.WorkspaceFingerprint);
+                workspace: workspaceSnapshot.WorkspaceModel);
 
         try
         {
@@ -205,15 +200,14 @@ public static class DaemonFormatter
         {
             SemanticModelProvider
                 .SetActiveWorkspace(
-                    workspace: null,
-                    workspaceFingerprint: null);
+                    workspace: null);
         }
     }
 
     /// <summary>
     /// Returns a verify-mode wrapped format delegate. On each request, runs
     /// the warm path; samples per <paramref name="verifyRate"/> and on a
-    /// sampled request also runs a fresh cacheless format, comparing
+    /// sampled request also runs a fresh format, comparing
     /// <c>(FormattedText, Status)</c>. On mismatch: logs to stderr + the
     /// <paramref name="verifyLog"/>, calls <see cref="WorkspaceSession.Invalidate"/>
     /// on <paramref name="workspaceSession"/>, and returns the fresh result
@@ -258,11 +252,6 @@ public static class DaemonFormatter
                 .For(
                     absolutePath);
 
-        // No cache: this method is also used as the verify-mode fresh delegate
-        // (DaemonFormatter.WarmWithVerify → WarmWithVerifyCore freshDelegate). Adding
-        // a FormatCache here would let a cached entry satisfy the fresh side of the
-        // verify comparison, silently disarming mismatch detection. Keep cache = null
-        // unconditionally. See spec §1 cache discipline.
         FormatRunner formatRunner
             = new(
                 memberReorderEnabled: csfOptions.ReorderMembers,
