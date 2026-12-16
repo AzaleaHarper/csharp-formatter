@@ -359,51 +359,12 @@ public sealed class FormatRunner
                     syntaxTree,
                     useWorkspace);
 
-            // Single-file mode (no workspace) allows every feature; a workspace answers
-            // from the file's project's effective language version.
-            bool Allows(
-                LanguageFeature feature)
-                => !useWorkspace
-                    || SemanticModelProvider
-                        .Allows(
-                            feature,
-                            path);
-
-            // Version-gated syntax upgrades must respect the file's project's
-            // effective C# version, or the output fails to compile under the real
-            // language version (file-scoped namespaces need C# 10 → CS8370; raw
-            // string literals need C# 11 → CS8936/CS8967). A multi-targeting
-            // library that also targets netstandard2.0 / net4xx compiles every
-            // file under the LOWEST version. In single-file mode (no workspace)
-            // both return true and csf keeps its default behaviour. Per-project →
-            // computed once before the loop.
-            var fileScopedNamespacesAllowed
-                = Allows(
-                    LanguageFeature.FileScopedNamespaces);
-
-            var newlinesInInterpolationsAllowed
-                = Allows(
-                    LanguageFeature.NewlinesInInterpolations);
-
-            var notPatternAllowed
-                = Allows(
-                    LanguageFeature.NotPattern);
-
-            var rawStringLiteralsAllowed
-                = Allows(
-                    LanguageFeature.RawStringLiterals);
-
-            var switchExpressionAllowed
-                = Allows(
-                    LanguageFeature.SwitchExpression);
-
-            var targetTypedDefaultAllowed
-                = Allows(
-                    LanguageFeature.TargetTypedDefault);
-
-            var targetTypedNewAllowed
-                = Allows(
-                    LanguageFeature.TargetTypedNew);
+            // Which version-gated syntax upgrades the file's project allows (LanguageGatesFor).
+            // Per-project → computed once before the loop.
+            var languageGates
+                = LanguageGatesFor(
+                    path,
+                    useWorkspace);
 
             // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
             // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
@@ -593,22 +554,22 @@ public sealed class FormatRunner
                             disabledRuleIds: csfOptions.DisabledRuleIds,
                             extraTfmModels: extraTfmModels,
                             fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
-                            fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
+                            fileScopedNamespacesAllowed: languageGates.FileScopedNamespaces,
                             finalModel: out var passRewriteFinalModel,
                             memberReorderAllowed: _isMemberReorderEnabled,
                             model: passModel,
-                            notPatternAllowed: notPatternAllowed,
+                            notPatternAllowed: languageGates.NotPattern,
                             projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
-                            rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+                            rawStringLiteralsAllowed: languageGates.RawStringLiterals,
                             sortSystemDirectivesFirst: csfOptions.SortSystemDirectivesFirst,
                             // The string values of every compilation of the run: unused_private_member
                             // keeps a private member another project names by reflection. Asked for
                             // only when that rule weighs a removal; memoized per workspace model.
                             stringValuesOfTheRun: () =>
                                 SemanticModelProvider.CurrentWorkspaceStringValues,
-                            switchExpressionAllowed: switchExpressionAllowed,
-                            targetTypedDefaultAllowed: targetTypedDefaultAllowed,
-                            targetTypedNewAllowed: targetTypedNewAllowed,
+                            switchExpressionAllowed: languageGates.SwitchExpression,
+                            targetTypedDefaultAllowed: languageGates.TargetTypedDefault,
+                            targetTypedNewAllowed: languageGates.TargetTypedNew,
                             warnings: out var passWarnings,
                             // The unused_private_member rule removes code on PROVEN non-usage, so it
                             // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
@@ -655,7 +616,7 @@ public sealed class FormatRunner
                         .Build(
                             passRewrittenRoot,
                             passRenderModel,
-                            newlinesInInterpolationsAllowed,
+                            languageGates.NewlinesInInterpolations,
                             separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups,
                             indentUnit: IndentUnitOf(
                                 csfOptions));
@@ -1339,6 +1300,43 @@ public sealed class FormatRunner
     }
 
     /// <summary>
+    /// Which version-gated syntax upgrades the file's project allows. They must respect the
+    /// project's effective C# version, or the output fails to compile under the real
+    /// language version (file-scoped namespaces need C# 10 → CS8370; raw string literals
+    /// need C# 11 → CS8936/CS8967). A multi-targeting library that also targets
+    /// netstandard2.0 / net4xx compiles every file under the LOWEST version. Single-file
+    /// mode (no workspace) allows every feature, so csf keeps its default behaviour there.
+    /// </summary>
+    private static LanguageGates LanguageGatesFor(
+        string path,
+        bool useWorkspace)
+    {
+        bool Allows(
+            LanguageFeature feature)
+            => !useWorkspace
+                || SemanticModelProvider
+                    .Allows(
+                        feature,
+                        path);
+
+        return new LanguageGates(
+            FileScopedNamespaces: Allows(
+                LanguageFeature.FileScopedNamespaces),
+            NewlinesInInterpolations: Allows(
+                LanguageFeature.NewlinesInInterpolations),
+            NotPattern: Allows(
+                LanguageFeature.NotPattern),
+            RawStringLiterals: Allows(
+                LanguageFeature.RawStringLiterals),
+            SwitchExpression: Allows(
+                LanguageFeature.SwitchExpression),
+            TargetTypedDefault: Allows(
+                LanguageFeature.TargetTypedDefault),
+            TargetTypedNew: Allows(
+                LanguageFeature.TargetTypedNew));
+    }
+
+    /// <summary>
     /// Returns the <see cref="SemanticModel"/> to use for the render phase (chain-chop
     /// receiver classification). Reuses <paramref name="rewriteFinalModel"/> from the
     /// rewrite phase when its <see cref="SemanticModel.SyntaxTree"/> reference-equals
@@ -1614,4 +1612,17 @@ public sealed class FormatRunner
         CompilationUnitSyntax RewrittenRoot,
         bool RoundTripFailed,
         IReadOnlyList<string> Warnings);
+
+    /// <summary>
+    /// The version-gated syntax upgrades the file's project's effective C# version allows
+    /// (see <see cref="LanguageGatesFor"/>); every gate is true in single-file mode.
+    /// </summary>
+    private readonly record struct LanguageGates(
+        bool FileScopedNamespaces,
+        bool NewlinesInInterpolations,
+        bool NotPattern,
+        bool RawStringLiterals,
+        bool SwitchExpression,
+        bool TargetTypedDefault,
+        bool TargetTypedNew);
 }
