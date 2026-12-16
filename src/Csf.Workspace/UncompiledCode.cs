@@ -335,18 +335,8 @@ internal sealed class UncompiledReferences
                             .Name)
                 || IsNamedForReflection(
                     constructor),
-            IMethodSymbol method =>
-                _names
-                    .Contains(
-                        SimpleName(
-                            method))
-                || SimpleName(method) == "Add" && (_hasBrace || _hasBracket)
-                || _hasBracket
-                    && ReorderCandidateNames
-                        .IsCollectionBuilderShaped(
-                            method)
-                || IsNamedForReflection(
-                    method),
+            IMethodSymbol method => CouldReachMethod(
+                method),
             IPropertySymbol
             {
                 IsIndexer: true
@@ -357,13 +347,25 @@ internal sealed class UncompiledReferences
             _ => true,
         };
 
-    private bool IsNamedForReflection(
-        ISymbol member)
-        => member
-            .ContainingType is { } containingType
-            && _reflectedTypeNames
-                .Contains(
-                    containingType.Name);
+    // By its name; by a collection initializer or expression, which call Add or a builder
+    // with no token naming it; or by reflection over its type.
+    private bool CouldReachMethod(
+        IMethodSymbol method)
+    {
+        var name
+            = SimpleName(
+                method);
+
+        return _names
+            .Contains(
+                name)
+            || CouldBeCalledByCollectionInitializer(
+                name)
+            || CouldBeCalledByCollectionExpression(
+                method)
+            || IsNamedForReflection(
+                method);
+    }
 
     // A method's name as a call spells it: an explicit interface implementation goes by
     // the member it implements.
@@ -375,6 +377,28 @@ internal sealed class UncompiledReferences
             ?.Name
             ?? method
                 .Name;
+
+    // `{ a, b }` and `[a, b]` call Add with no token naming it.
+    private bool CouldBeCalledByCollectionInitializer(
+        string simpleName)
+        => (_hasBrace || _hasBracket)
+            && simpleName == ReorderCandidateNames.CollectionAddMethodName;
+
+    // `[a, b]` calls a collection builder's method with no token naming it.
+    private bool CouldBeCalledByCollectionExpression(
+        IMethodSymbol method)
+        => _hasBracket
+            && ReorderCandidateNames
+                .IsCollectionBuilderShaped(
+                    method);
+
+    private bool IsNamedForReflection(
+        ISymbol member)
+        => member
+            .ContainingType is { } containingType
+            && _reflectedTypeNames
+                .Contains(
+                    containingType.Name);
 
     /// <summary>
     /// Adds the targets of every alias an uncompiled identifier names, until no alias adds a
