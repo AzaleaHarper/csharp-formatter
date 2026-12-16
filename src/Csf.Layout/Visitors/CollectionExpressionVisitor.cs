@@ -76,12 +76,10 @@ internal static class CollectionExpressionVisitor
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             doc,
                         ])),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "]"),
             ]);
@@ -100,8 +98,7 @@ internal static class CollectionExpressionVisitor
                     1,
                     BuildElementList(
                         collection)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "]"),
             ]);
@@ -130,8 +127,7 @@ internal static class CollectionExpressionVisitor
 
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "["),
                 CommentVisitor
@@ -141,8 +137,7 @@ internal static class CollectionExpressionVisitor
                     1,
                     BuildElementList(
                         collection)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "]"),
             ]);
@@ -174,8 +169,7 @@ internal static class CollectionExpressionVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             // An own-line comment above an element (`// note\n2`) is parked in the
             // element's leading trivia — emit it on its own line(s) above so it

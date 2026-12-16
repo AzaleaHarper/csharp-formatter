@@ -50,16 +50,14 @@ internal static class ArrayTypeListPatternVisitor
             [
                 new DocText(
                     headerText),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "["),
                 new DocIndent(
                     1,
                     BuildElements(
                         arrayRankSpecifierSyntax)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "]"),
             ]);
@@ -83,8 +81,7 @@ internal static class ArrayTypeListPatternVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

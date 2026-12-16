@@ -69,8 +69,7 @@ internal static class TryStatementVisitor
             = new(
                 4)
             {
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     CatchDeclarationText(
                         @catch)),
@@ -139,8 +138,7 @@ internal static class TryStatementVisitor
 
         docList
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
 
         // The filter stays on its line while the line fits, and otherwise its condition
         // breaks as an if condition does (wrap to 80).
@@ -185,8 +183,7 @@ internal static class TryStatementVisitor
         // Spec § 4.5 Allman: `finally` keyword on its own line above the body brace.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "finally"),
                 BlockVisitor

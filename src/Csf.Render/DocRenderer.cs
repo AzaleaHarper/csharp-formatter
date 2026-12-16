@@ -683,8 +683,7 @@ public sealed class DocRenderer
                 [
                     docBreakBeforeTail
                         .Head,
-                    new DocText(
-                        " "),
+                    DocText.Space,
                     docBreakBeforeTail
                         .Tail,
                 ]);
@@ -758,8 +757,7 @@ public sealed class DocRenderer
             renderState);
 
         Walk(
-            new DocText(
-                " "),
+            DocText.Space,
             isFlat,
             renderState);
 
@@ -1157,8 +1155,7 @@ public sealed class DocRenderer
         Walk(
             new DocConcat(
                 [
-                    new DocText(
-                        " "),
+                    DocText.Space,
                     docBreakBeforeTail
                         .Tail,
                 ]),
@@ -1181,8 +1178,7 @@ public sealed class DocRenderer
                 new RestFrame(
                     isFlat: false,
                     items: [
-                        new DocLine(
-                            LineMode.Hard)
+                        DocLine.Hard
                     ]));
 
         Walk(
@@ -1234,8 +1230,7 @@ public sealed class DocRenderer
                 levels,
                 new DocConcat(
                     [
-                        new DocLine(
-                            LineMode.Hard),
+                        DocLine.Hard,
                         docBreakBeforeTail
                             .Tail,
                     ])),

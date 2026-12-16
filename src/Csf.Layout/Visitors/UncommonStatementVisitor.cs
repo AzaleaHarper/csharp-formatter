@@ -78,8 +78,7 @@ internal static class UncommonStatementVisitor
                     labeled)
                     ? DocEmpty.Instance
                     : LayoutConstants.BlankLine(),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 BlockVisitor
                     .BuildTopLevelStatement(
                         labeled.Statement),

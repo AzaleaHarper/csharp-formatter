@@ -15,15 +15,30 @@ public abstract record Doc
     protected private Doc() { }
 }
 
-/// <summary>Literal text. Never contains newlines (use <see cref="DocLine"/> for those).</summary>
+/// <summary>
+/// Literal text. A line break belongs in a <see cref="DocLine"/>; a text that holds one
+/// anyway (disabled text, a verbatim string) is written as it is.
+/// </summary>
 public sealed record DocText(
     string Value)
-    : Doc;
+    : Doc
+{
+    /// <summary>The single space between two things on a line: one instance for all.</summary>
+    public static readonly DocText Space
+        = new(
+            " ");
+}
 
 /// <summary>A potential line break whose behavior depends on its enclosing group.</summary>
 public sealed record DocLine(
     LineMode Mode)
-    : Doc;
+    : Doc
+{
+    /// <summary>A line break in every form: one instance for all.</summary>
+    public static readonly DocLine Hard
+        = new(
+            LineMode.Hard);
+}
 
 /// <summary>
 /// A unit of layout that either fits flat or breaks. The renderer tries flat first.

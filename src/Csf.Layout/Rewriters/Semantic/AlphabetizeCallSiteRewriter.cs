@@ -265,15 +265,7 @@ public sealed class AlphabetizeCallSiteRewriter
             || HasCommentAmongItems(node.Expressions)
             || !assignments
                 .All(
-                    assignment =>
-                        assignment.Left is IdentifierNameSyntax
-                        && assignment
-                            .Right is not InitializerExpressionSyntax
-                        && IsPlainStorage(
-                            _model
-                                .GetSymbolInfo(
-                                    assignment.Left)
-                                .Symbol))
+                    IsPlainMemberAssignment)
             || ArgumentEvaluationOrder
                 .Changes(
                     [
@@ -486,6 +478,19 @@ public sealed class AlphabetizeCallSiteRewriter
 
         return false;
     }
+
+    // `Name = value` where the name is a field or auto-property and the value is not a
+    // nested initializer: an element a reorder may move.
+    private bool IsPlainMemberAssignment(
+        AssignmentExpressionSyntax assignment)
+        => assignment.Left is IdentifierNameSyntax
+            && assignment
+                .Right is not InitializerExpressionSyntax
+            && IsPlainStorage(
+                _model
+                    .GetSymbolInfo(
+                        assignment.Left)
+                    .Symbol);
 
     // A field, or an auto-property declared in source: assigning it runs no code. A virtual,
     // abstract or overriding property does not count, even when it is an auto-property: an

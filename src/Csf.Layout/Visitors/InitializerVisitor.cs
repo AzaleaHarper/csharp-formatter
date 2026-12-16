@@ -94,8 +94,7 @@ internal static class InitializerVisitor
 
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 CommentVisitor
@@ -106,8 +105,7 @@ internal static class InitializerVisitor
                     BuildInnerBody(
                         hasTrailingComma,
                         initializer)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -140,8 +138,7 @@ internal static class InitializerVisitor
         return new DocConcat(
             [
                 docConcat,
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 doc,
             ]);
     }
@@ -165,8 +162,7 @@ internal static class InitializerVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             // An own-line comment above a member (`// note\nB = 1`) is parked in the
             // member expression's leading trivia — emit it on its own line(s) above

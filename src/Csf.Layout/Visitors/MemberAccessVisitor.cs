@@ -76,8 +76,7 @@ internal static class MemberAccessVisitor
 
         return new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 doc
             ]);
     }

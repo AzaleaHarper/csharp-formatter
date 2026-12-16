@@ -31,8 +31,7 @@ internal static class ConstraintClauseVisitor
             // NormalizeWhitespace; Plan 3 may alphabetize or otherwise rewrite.
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             // Comments stay where they were: own-line comments above a clause (its leading
             // trivia) go on their own lines above it, a `// note` after it (its trailing

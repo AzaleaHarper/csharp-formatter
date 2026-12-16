@@ -262,11 +262,8 @@ internal static class ArgumentListVisitor
             = argument
                 .NameColon is null
                 ? ""
-                : $"{argument
-                    .NameColon
-                    .Name
-                    .Identifier
-                    .Text}: ";
+                : NameColonPrefix(
+                    argument.NameColon);
 
         var refKind
             = argument
@@ -431,15 +428,18 @@ internal static class ArgumentListVisitor
         if (argument
                 .NameColon is not null)
         {
-            return $"{argument
-                .NameColon
-                .Name
-                .Identifier
-                .Text}: ";
+            return NameColonPrefix(
+                argument.NameColon);
         }
 
         return "";
     }
+
+    // `name: ` — `.Text` rather than `.ValueText` keeps a leading `@` on an identifier that
+    // collides with a keyword (`@implicit: value`).
+    private static string NameColonPrefix(
+        NameColonSyntax nameColon)
+        => $"{nameColon.Name.Identifier.Text}: ";
 
     /// <summary>
     /// Chops a bracketed, comma-separated list one item per line. Shared by argument lists
@@ -507,8 +507,7 @@ internal static class ArgumentListVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             if (linePrefix.Length > 0)
             {
@@ -552,8 +551,7 @@ internal static class ArgumentListVisitor
                 {
                     docList
                         .Add(
-                            new DocLine(
-                                LineMode.Hard));
+                            DocLine.Hard);
 
                     docList
                         .Add(
@@ -563,8 +561,7 @@ internal static class ArgumentListVisitor
                 {
                     docList
                         .Add(
-                            new DocLine(
-                                LineMode.Hard));
+                            DocLine.Hard);
                 }
 
                 docList

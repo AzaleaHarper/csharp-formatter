@@ -30,8 +30,7 @@ internal static class TypeVisitor
             [
                 BuildAsMember(
                     type),
-                new DocLine(
-                    LineMode.Hard)
+                DocLine.Hard
             ]);
 
     /// <summary>
@@ -170,8 +169,7 @@ internal static class TypeVisitor
                 ConstraintClauseVisitor
                     .Build(
                         type.ConstraintClauses),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
                         type.OpenBraceToken),
@@ -182,8 +180,7 @@ internal static class TypeVisitor
                     CommentVisitor
                         .BuildLeadingAsPreceding(
                             type.CloseBraceToken)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
                 StraySemicolon(
@@ -215,8 +212,7 @@ internal static class TypeVisitor
                 ConstraintClauseVisitor
                     .Build(
                         type.ConstraintClauses),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
                         type.OpenBraceToken),
@@ -226,8 +222,7 @@ internal static class TypeVisitor
                     1,
                     BuildMemberList(
                         type.Members)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
                         type.CloseBraceToken),
@@ -369,8 +364,7 @@ internal static class TypeVisitor
 
         docList
             .Add(
-                new DocLine(
-                    LineMode.Hard));
+                DocLine.Hard);
     }
 
     private static Doc BuildMember(
