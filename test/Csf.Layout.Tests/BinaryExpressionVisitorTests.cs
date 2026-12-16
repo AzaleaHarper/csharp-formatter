@@ -134,6 +134,43 @@ public class BinaryExpressionVisitorTests
                                 binaryExpressionSyntax)));
     }
 
+    [Theory]
+    [InlineData(
+        "a // first\n && b",
+        "a // first\n    && b")]
+    [InlineData(
+        "a\n // before\n && b",
+        "a\n    // before\n    && b")]
+    [InlineData(
+        "a &&\n // after\n b",
+        "a\n    // after\n    && b")]
+    public void BuildInline_Wraps_A_Binary_Holding_A_Line_Comment_Its_Wrapped_Form_Places(
+        string expression,
+        string expected)
+    {
+        // Audit RF3c (2026-12-16): the flat text of such a binary carries the comment's line
+        // break and whatever indentation the source had after it; the wrapped form puts the
+        // comment where it belongs and the operator one level in.
+        Assert
+            .Equal(
+                expected,
+                RenderInline(
+                    expression));
+    }
+
+    [Fact]
+    public void BuildInline_Wraps_A_Binary_Whose_Operand_Holds_A_Line_Comment_Its_Own_Layout_Places()
+    {
+        // The comment sits inside the operand, after an argument's comma: the operand's own
+        // layout (the argument list) keeps it, and the chain wraps at its operator; the flat
+        // text would have carried the source's line break and indentation.
+        Assert
+            .Equal(
+                "Count(\n    x, // why\n    y)\n    > 1",
+                RenderInline(
+                    "Count(x, // why\n y) > 1"));
+    }
+
     [Fact]
     public void BuildInline_Wraps_At_Its_Operator_When_The_Line_Does_Not_Fit()
     {
