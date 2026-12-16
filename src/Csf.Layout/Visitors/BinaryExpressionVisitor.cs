@@ -576,7 +576,7 @@ internal static class BinaryExpressionVisitor
         => token
             .LeadingTrivia
             .Any(
-                CommentVisitor.IsComment);
+                CommentTrivia.IsAny);
 
     /// <summary>
     /// True when a <c>//</c> comment sits inside the chain where the wrapped form places it:
