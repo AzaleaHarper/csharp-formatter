@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using Csf.Daemon;
+﻿using Csf.Daemon;
 using Csf.Daemon.Transport;
 
 namespace Csf.Cli;
@@ -82,10 +81,12 @@ public static class DaemonStopCommand
         // The daemon releases its endpoint as it exits, so an endpoint that stops listening
         // is the robust proof the stop landed. A stale endpoint (no listener) never goes
         // away; treat that timeout as "there was no live daemon" rather than a hard error.
-        if (await EndpointDisappearedAsync(
-            effectiveEndpoint,
-            endpointGoneTimeout,
-            cancellationToken))
+        if (await EndpointGone
+            .WithinAsync(
+                effectiveEndpoint,
+                EndpointPollInterval,
+                endpointGoneTimeout,
+                cancellationToken))
         {
             Console
                 .Out
@@ -140,36 +141,5 @@ public static class DaemonStopCommand
             .ContactAsync(
                 daemonRequest,
                 cancellationToken);
-    }
-
-    // Polls until the endpoint stops listening (the daemon released its socket / pipe on
-    // exit) or the timeout elapses. Returns true when the daemon actually stopped, false
-    // when it lingered (a stale Unix socket with no live daemon behind it).
-    private static async Task<bool> EndpointDisappearedAsync(
-        string endpoint,
-        TimeSpan endpointGoneTimeout,
-        CancellationToken cancellationToken)
-    {
-        var stopwatch
-            = Stopwatch.StartNew();
-
-        while (await DaemonTransport
-            .Default
-            .IsListeningAsync(
-                endpoint,
-                cancellationToken))
-        {
-            if (stopwatch.Elapsed >= endpointGoneTimeout)
-            {
-                return false;
-            }
-
-            await Task
-                .Delay(
-                    EndpointPollInterval,
-                    cancellationToken);
-        }
-
-        return true;
     }
 }

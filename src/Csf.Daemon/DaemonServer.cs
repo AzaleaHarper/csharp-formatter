@@ -710,27 +710,6 @@ public sealed class DaemonServer
         await delivery;
     }
 
-    // A response that carries its status and nothing else.
-    private static DaemonResponse StatusResponse(
-        string status)
-        => new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: status,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
-
     // Writes a run's responses to its client in the order the run made them. A client that
     // has gone away gets nothing more; the run goes on.
     private static async Task DeliverAsync(
@@ -840,25 +819,15 @@ public sealed class DaemonServer
                 = _sessionAddEager(
                     daemonRequest.Workspace);
 
-            return new DaemonResponse(
-                Deferred: null,
-                EndOfLine: null,
-                Error: null,
-                Evictions: null,
-                Files: null,
-                Identity: null,
-                InsertFinalNewline: null,
-                LoadedAt: null,
-                MaxSessions: null,
-                Sessions: [
+            return DaemonResponse
+                .OfStatus(
+                    DaemonStatus.Ok) with
+            {
+                Sessions =
+                [
                     workspaceSessionInfo
-                ],
-                Status: DaemonStatus.Ok,
-                Text: null,
-                Utf8Bom: null,
-                VerifyMismatches: null,
-                VerifySampled: null,
-                Workspace: null);
+                ]
+            };
         }
         catch (Exception exception)
         {
@@ -942,23 +911,12 @@ public sealed class DaemonServer
                 ?.Invoke()
                 ?? Array.Empty<WorkspaceSessionInfo>();
 
-        return new DaemonResponse(
-            Deferred: null,
-            EndOfLine: null,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: sessions.ToArray(),
-            Status: DaemonStatus.Ok,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
+        return DaemonResponse
+            .OfStatus(
+                DaemonStatus.Ok) with
+        {
+            Sessions = sessions.ToArray()
+        };
     }
 
     private DaemonResponse HandlePing()
@@ -1030,23 +988,8 @@ public sealed class DaemonServer
                 ?.Invoke();
         }
 
-        return new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Ok,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
+        return StatusResponse(
+            DaemonStatus.Ok);
     }
 
     private DaemonResponse HandleRemoveWorkspace(
@@ -1125,45 +1068,23 @@ public sealed class DaemonServer
 
     private static DaemonResponse ErrorResponse(
         string message)
-        => new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: message,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Errored,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
+        => DaemonResponse
+            .Errored(
+                message);
 
     private DaemonResponse HandleShutdown()
     {
         _shutdownSource
             .Cancel();
 
-        return new DaemonResponse(
-            Deferred: null,
-            EndOfLine: null,
-            Error: null,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Ok,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
+        return StatusResponse(
+            DaemonStatus.Ok);
     }
+
+    // A response that carries its status and nothing else.
+    private static DaemonResponse StatusResponse(
+        string status)
+        => DaemonResponse
+            .OfStatus(
+                status);
 }
