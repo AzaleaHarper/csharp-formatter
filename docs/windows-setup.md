@@ -6,8 +6,9 @@ and there is no release hosting yet — that is Phase B). Update flow is
 
 ## Prerequisites
 
-- **.NET SDK 9+** — `winget install Microsoft.DotNet.SDK.9` or
-  <https://dotnet.microsoft.com/download>.
+- **.NET SDK 11** — `winget install Microsoft.DotNet.SDK.11` or
+  <https://dotnet.microsoft.com/download>. `global.json` pins 11.0.100 and rolls
+  forward within 11.0; with an older SDK alone, `dotnet` fails inside the repo.
 - **Visual Studio Build Tools** with the **"Desktop development with C++"**
   workload — NativeAOT hard-requires the MSVC linker on Windows.
   <https://visualstudio.microsoft.com/downloads/> → Tools for Visual Studio →

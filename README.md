@@ -2,7 +2,7 @@
 
 `csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
-> **Status:** csf formats `.cs` and `.csx` files end to end: every rule in
+> **Status:** csf formats `.cs` files end to end: every rule in
 > § 4 of the spec, the semantic rewrites, whole-solution member and parameter
 > reordering backed by a project loader. It
 > builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
@@ -21,7 +21,7 @@ scripts/install-local.sh
 # Format files or folders in place
 csf path/to/file.cs src/
 
-# Check mode, for CI: exits 1 if anything would change, and writes nothing
+# Check mode, for CI: exits 1 if anything would change, and writes no source file
 csf --check src/
 
 # Open the interactive dashboard
@@ -47,11 +47,15 @@ There are three things you type:
 
 ```text
 csf [OPTIONS] <PATH>...     Format the given files/directories in place
-csf --check <PATH>...       Report what would change; write nothing
+csf --check <PATH>...       Report what would change; write no source file
 csf tui                     Open the interactive dashboard
 ```
 
-`PATH` arguments are files, directories (formatted recursively), or globs.
+`PATH` arguments are files, directories (formatted recursively), or globs:
+`*` and `?` match within a name, `**` across folders (`src/**/*.cs`,
+`'**/*Tests.cs'`). A glob is a walk of the folders before its first wildcard,
+kept to the files whose path under them matches, with a walk's skips; a shell
+expands an unquoted glob itself, PowerShell and cmd hand it to csf as written.
 A directory walk skips `bin`, `obj`, `node_modules` and `.git`, skips the files
 git ignores (never a file git tracks), and follows no symbolic link; each file is
 formatted once, however many of the paths reach it. A file named on the command
@@ -64,10 +68,10 @@ runs it in csf's own process.
 
 | Flag | Description |
 |------|-------------|
-| `-c`, `--check` | Don't write changes; exit 1 if any file would be reformatted. CI-friendly. |
+| `-c`, `--check` | Write no source file; exit 1 if any file would be reformatted. CI-friendly. Loading a project still restores it when its assets are missing or stale, which writes `obj/`. |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
-| `--no-workspace` | Disable the semantic layer; semantic rewriters degrade to warnings and fall back to a BCL-only compilation. |
-| `-V`, `--version` | Print the version and exit. |
+| `--no-workspace` | Format without loading projects. The file binds against the BCL alone, at the newest C# (an older project's file may get syntax it cannot compile); there is no reorder across files and no unused-member removal. Nothing is reported about what was left out. |
+| `-V`, `--version` | Print the version and the build's commit (`csf 0.0.1+<git describe>`; `0.0.1` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
 ### `csf tui` — interactive dashboard

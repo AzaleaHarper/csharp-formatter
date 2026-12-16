@@ -30,15 +30,16 @@ public sealed record CommandLineOptions(
 
         USAGE:
           csf [OPTIONS] <PATH>...     Format the given files/directories in place
-          csf --check <PATH>...       Report what would change; write nothing
+          csf --check <PATH>...       Report what would change; write no source file
           csf tui                     Open the interactive dashboard
 
         OPTIONS:
-          -c, --check        Don't write changes; exit 1 if changes would be made
+          -c, --check        Write no source file; exit 1 if changes would be made
               --no-daemon    Format in-process instead of via the background server
-              --no-workspace Disable the semantic layer; semantic rewrites degrade
-                             to warnings
-          -V, --version      Print version and exit
+              --no-workspace Format without loading projects: the file binds against
+                             the BCL alone, at the newest C#; no reorder across
+                             files, no unused-member removal
+          -V, --version      Print the version and the build's commit, and exit
           -h, --help         Show this help
 
         TUI:
@@ -47,7 +48,8 @@ public sealed record CommandLineOptions(
                              key bindings (j/k select, a add, d remove, r reload,
                              g/G top/bot, ? help, q quit).
 
-        PATHS: files, directories (recursive), or globs.
+        PATHS: files, directories (walked), or globs: * and ? within a name, ** across
+               folders; a glob is a walk, with a walk's skips.
         """;
 
     public static CommandLineOptions Parse(

@@ -1,4 +1,5 @@
-﻿using Csf.Daemon;
+﻿using System.Reflection;
+using Csf.Daemon;
 using Csf.Daemon.Transport;
 using Csf.Workspace;
 
@@ -6,9 +7,6 @@ namespace Csf.Cli;
 
 internal static class Program
 {
-    private const string Version
-        = "0.0.1";
-
     private static readonly ParameterReorderPrePass.PrePassResult
         EmptyPrePassResult
             = new(
@@ -16,6 +14,16 @@ internal static class Program
                 OutOfScope: new Dictionary<string, string>(),
                 ReorderDisabledReason: null,
                 WorkspaceModel: null);
+
+    // The informational version names the build: 0.0.1+<commit> when the build ran in a clone
+    // (Csf.Cli.csproj, CsfSourceRevision), 0.0.1 otherwise. Audit DOC (2026-12-13): the constant
+    // "0.0.1" told two builds apart from nothing.
+    private static string Version
+        => typeof(Program)
+            .Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion
+            ?? "0.0.1";
 
     public static async Task<int> Main(
         string[] args)
@@ -52,7 +60,7 @@ internal static class Program
         {
             Console
                 .WriteLine(
-                    Version);
+                    $"csf {Version}");
 
             return 0;
         }
