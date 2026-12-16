@@ -10,6 +10,9 @@ namespace Csf.Cli;
 /// </summary>
 internal sealed class TuiKeyHandler
 {
+    private const string UnknownError
+        = "(unknown error)";
+
     private readonly DaemonClient _daemonClient;
 
     private readonly IKeyReader _keyReader;
@@ -311,7 +314,7 @@ internal sealed class TuiKeyHandler
         {
             return daemonResponse
                 .Error
-                ?? "(unknown error)";
+                ?? UnknownError;
         }
 
         var sessions
@@ -328,44 +331,12 @@ internal sealed class TuiKeyHandler
             .LoadedAt}";
     }
 
-    private async Task HandleRemoveAsync(
+    private Task HandleRemoveAsync(
         CancellationToken cancellationToken)
-    {
-        var workspaceRoot
-            = _tuiState
-                .TryGetSelectedWorkspaceRoot();
-
-        if (workspaceRoot is null)
-        {
-            _tuiState
-                .AddEvent(
-                    new TuiEventEntry(
-                        Op: "remove-workspace",
-                        Status: "skipped",
-                        Summary: "no session selected",
-                        Timestamp: DateTimeOffset.UtcNow));
-
-            return;
-        }
-
-        var daemonResponse
-            = await _daemonClient
-                .SendAsync(
-                    DaemonRequest
-                        .Control(
-                            DaemonOp.RemoveWorkspace,
-                            workspaceRoot),
-                    cancellationToken);
-
-        _tuiState
-            .AddEvent(
-                new TuiEventEntry(
-                    Op: $"remove-workspace {workspaceRoot}",
-                    Status: daemonResponse.Status,
-                    Summary: BuildRemoveSummary(
-                        daemonResponse),
-                    Timestamp: DateTimeOffset.UtcNow));
-    }
+        => SendForSelectedWorkspaceAsync(
+            DaemonOp.RemoveWorkspace,
+            BuildRemoveSummary,
+            cancellationToken);
 
     private static string BuildRemoveSummary(
         DaemonResponse daemonResponse)
@@ -374,13 +345,24 @@ internal sealed class TuiKeyHandler
         {
             return daemonResponse
                 .Error
-                ?? "(unknown error)";
+                ?? UnknownError;
         }
 
         return $"deferred={daemonResponse.Deferred ?? false}";
     }
 
-    private async Task HandleReloadAsync(
+    private Task HandleReloadAsync(
+        CancellationToken cancellationToken)
+        => SendForSelectedWorkspaceAsync(
+            DaemonOp.Reload,
+            daemonResponse => daemonResponse.Error ?? "",
+            cancellationToken);
+
+    // Sends op for the selected session's workspace and logs the outcome under "op root";
+    // with no session selected the event says so instead.
+    private async Task SendForSelectedWorkspaceAsync(
+        string op,
+        Func<DaemonResponse, string> summarize,
         CancellationToken cancellationToken)
     {
         var workspaceRoot
@@ -392,7 +374,7 @@ internal sealed class TuiKeyHandler
             _tuiState
                 .AddEvent(
                     new TuiEventEntry(
-                        Op: "reload",
+                        Op: op,
                         Status: "skipped",
                         Summary: "no session selected",
                         Timestamp: DateTimeOffset.UtcNow));
@@ -405,16 +387,17 @@ internal sealed class TuiKeyHandler
                 .SendAsync(
                     DaemonRequest
                         .Control(
-                            DaemonOp.Reload,
+                            op,
                             workspaceRoot),
                     cancellationToken);
 
         _tuiState
             .AddEvent(
                 new TuiEventEntry(
-                    Op: $"reload {workspaceRoot}",
+                    Op: $"{op} {workspaceRoot}",
                     Status: daemonResponse.Status,
-                    Summary: daemonResponse.Error ?? "",
+                    Summary: summarize(
+                        daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
     }
 }
