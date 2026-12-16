@@ -160,9 +160,8 @@ jobs:
     # regression is noticeable in the job summary. Make it a hard gate only once
     # there is a stable dedicated perf runner.
     #
-    # NOTE: the Gitea Actions runner infrastructure hosting this repo is
-    # currently DOWN, so this job will not actually execute until it is
-    # restored. The configuration is still correct and will run as-is then.
+    # Runs on every push to main and every pull request; the results are
+    # informational, published to the job summary (and a PR comment below).
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
