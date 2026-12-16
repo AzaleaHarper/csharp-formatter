@@ -14,15 +14,22 @@ namespace Csf.Layout.Rewriters;
 /// </summary>
 internal static class ConditionalDirectives
 {
+    /// <summary>
+    /// One of the four directives that bound a conditional branch:
+    /// <c>#if</c>, <c>#elif</c>, <c>#else</c> or <c>#endif</c>.
+    /// </summary>
+    public static bool IsConditionalDirective(
+        SyntaxTrivia trivia)
+        => trivia
+            .Kind() is SyntaxKind.IfDirectiveTrivia
+                or SyntaxKind.ElifDirectiveTrivia
+                or SyntaxKind.ElseDirectiveTrivia
+                or SyntaxKind.EndIfDirectiveTrivia;
+
     public static bool Spans(
         SyntaxNode node)
         => node
             .DescendantTrivia()
             .Any(
-                trivia =>
-                    trivia
-                        .Kind() is SyntaxKind.IfDirectiveTrivia
-                            or SyntaxKind.ElifDirectiveTrivia
-                            or SyntaxKind.ElseDirectiveTrivia
-                            or SyntaxKind.EndIfDirectiveTrivia);
+                IsConditionalDirective);
 }

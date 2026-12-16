@@ -139,22 +139,7 @@ public sealed class AlphabetizeUsingsRewriter(
                         .Concat(
                             usingDirective.GetTrailingTrivia())
                         .Any(
-                            IsConditionalDirective));
-
-    private static bool IsConditionalDirective(
-        SyntaxTrivia trivia)
-        => trivia
-            .IsKind(
-                SyntaxKind.IfDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.ElifDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.ElseDirectiveTrivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.EndIfDirectiveTrivia);
+                            ConditionalDirectives.IsConditionalDirective));
 
     private IEnumerable<UsingDirectiveSyntax> SortBlock(
         IGrouping<int, UsingDirectiveSyntax> block)
