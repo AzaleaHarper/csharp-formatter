@@ -240,7 +240,7 @@ public class DaemonAddRemoveOpsTests
     }
 
     [Fact]
-    public async Task RemoveWorkspaceOp_OnAbsentWorkspace_ReturnsOkUnaffected()
+    public async Task RemoveWorkspaceOp_OnAbsentWorkspace_ReturnsErroredNamingTheWorkspace()
     {
         var daemonClient
             = await StartPoolBackedServerAsync();
@@ -256,20 +256,13 @@ public class DaemonAddRemoveOpsTests
 
         Assert
             .Equal(
-                DaemonStatus.Ok,
+                DaemonStatus.Errored,
                 daemonResponse.Status);
 
         Assert
-            .False(
-                daemonResponse.Deferred);
-
-        Assert
-            .NotNull(
-                daemonResponse.Sessions);
-
-        Assert
-            .Empty(
-                daemonResponse.Sessions);
+            .Equal(
+                "no warm session for workspace /nonexistent",
+                daemonResponse.Error);
     }
 
     [Fact]
