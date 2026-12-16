@@ -324,20 +324,6 @@ internal static class ChainChop
         SyntaxToken dot)
         => $"{dot.Text}{CommentVisitor.InlineBlockCommentsAfter(dot)}";
 
-    /// <summary>
-    /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
-    /// qualified type name's dots into extra chain segments (appended to
-    /// <paramref name="segments"/>) and returns a lazy bare <c>new &lt;leftmost&gt;</c>
-    /// receiver. Returns null when <paramref name="current"/> is not a qualified-type
-    /// object creation, so the caller builds the receiver itself — and never recurses
-    /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
-    /// <para>
-    /// Each split segment is created with <see cref="ChainSegment.Chops"/> <c>= false</c>;
-    /// the chain-length gate then promotes it along with the outer <c>.Member</c> links
-    /// (a <c>new Qualified.Type()</c> chain always has 2+ segments, so the gate always
-    /// fires) — every dot of the wrapped chain, type-name dots included, outdents.
-    /// </para>
-    /// </summary>
     private static Lazy<Doc>? SplitQualifiedObjectCreation(
         ExpressionSyntax current,
         List<ChainSegment> segments)
@@ -355,19 +341,9 @@ internal static class ChainChop
         // with the `new` keyword as the receiver. The chain-length gate sets Chops.
         segments
             .Add(
-                new ChainSegment(
-                    ArgumentList: creation.ArgumentList,
-                    Chops: false,
-                    LeadingComment: CommentVisitor
-                        .BuildLeading(
-                            qualifiedName.DotToken),
-                    NameText: SimpleNameRendering
-                        .TextWithoutTrivia(
-                            qualifiedName.Right),
-                    OperatorText: qualifiedName
-                        .DotToken
-                        .Text,
-                    TrailingComment: DocEmpty.Instance));
+                QualifiedNameSegment(
+                    creation.ArgumentList,
+                    qualifiedName));
 
         var nameSyntax
             = qualifiedName
@@ -377,19 +353,9 @@ internal static class ChainChop
         {
             segments
                 .Add(
-                    new ChainSegment(
-                        ArgumentList: null,
-                        Chops: false,
-                        LeadingComment: CommentVisitor
-                            .BuildLeading(
-                                innerQualified.DotToken),
-                        NameText: SimpleNameRendering
-                            .TextWithoutTrivia(
-                                innerQualified.Right),
-                        OperatorText: innerQualified
-                            .DotToken
-                            .Text,
-                        TrailingComment: DocEmpty.Instance));
+                    QualifiedNameSegment(
+                        null,
+                        innerQualified));
 
             nameSyntax
                 = innerQualified
@@ -401,6 +367,39 @@ internal static class ChainChop
 
         return new Lazy<Doc>(() => new DocText(receiverText));
     }
+
+    /// <summary>
+    /// When <paramref name="current"/> is <c>new Qualified.Type(args)</c>, splits the
+    /// qualified type name's dots into extra chain segments (appended to
+    /// <paramref name="segments"/>) and returns a lazy bare <c>new &lt;leftmost&gt;</c>
+    /// receiver. Returns null when <paramref name="current"/> is not a qualified-type
+    /// object creation, so the caller builds the receiver itself — and never recurses
+    /// back through <see cref="ExpressionVisitor"/> until after the chain-length check.
+    /// <para>
+    /// Each split segment is created with <see cref="ChainSegment.Chops"/> <c>= false</c>;
+    /// the chain-length gate then promotes it along with the outer <c>.Member</c> links
+    /// (a <c>new Qualified.Type()</c> chain always has 2+ segments, so the gate always
+    /// fires) — every dot of the wrapped chain, type-name dots included, outdents.
+    /// </para>
+    /// </summary>
+    // One dot of a qualified type name as a chain link, `.Name`, with the object creation's
+    // argument list on the rightmost one. The chain-length gate sets Chops.
+    private static ChainSegment QualifiedNameSegment(
+        ArgumentListSyntax? argumentList,
+        QualifiedNameSyntax qualified)
+        => new(
+            ArgumentList: argumentList,
+            Chops: false,
+            LeadingComment: CommentVisitor
+                .BuildLeading(
+                    qualified.DotToken),
+            NameText: SimpleNameRendering
+                .TextWithoutTrivia(
+                    qualified.Right),
+            OperatorText: qualified
+                .DotToken
+                .Text,
+            TrailingComment: DocEmpty.Instance);
 
     /// <summary>
     /// Promotes every link in a multi-link chain to chop. A chain with 2 or more links
@@ -501,17 +500,12 @@ internal static class ChainChop
                     LineMode.Hard),
                 chainSegment
                     .LeadingComment,
-                new DocText(
-                    $"{ChainDotIndentText}{chainSegment
-                        .OperatorText}{chainSegment
-                        .NameText}"),
-                chainSegment
-                    .ArgumentList is null
-                    ? DocEmpty.Instance
-                    : ArgumentListVisitor
-                        .Build(
-                            chainSegment.ArgumentList,
-                            ChainDotIndentText),
+                LinkText(
+                    ChainDotIndentText,
+                    chainSegment),
+                LinkArguments(
+                    ChainDotIndentText,
+                    chainSegment),
                 chainSegment
                     .TrailingComment,
             ]);
@@ -525,19 +519,37 @@ internal static class ChainChop
             [
                 chainSegment
                     .LeadingComment,
-                new DocText(
-                    $"{chainSegment
-                        .OperatorText}{chainSegment
-                        .NameText}"),
-                chainSegment
-                    .ArgumentList is null
-                    ? DocEmpty.Instance
-                    : ArgumentListVisitor
-                        .Build(
-                            chainSegment.ArgumentList),
+                LinkText(
+                    "",
+                    chainSegment),
+                LinkArguments(
+                    "",
+                    chainSegment),
                 chainSegment
                     .TrailingComment,
             ]);
+
+    // `<prefix>.Name`: the link's dot and name, after the chain-dot indent of a chopping
+    // link, or after nothing for an inline one.
+    private static DocText LinkText(
+        string prefix,
+        ChainSegment chainSegment)
+        => new(
+            $"{prefix}{chainSegment.OperatorText}{chainSegment.NameText}");
+
+    // The link's argument list, chopping with <paramref name="prefix"/> on each of its
+    // lines so a wrapped argument lands a full indent past the link's `.Method(`; nothing
+    // for a bare `.Name`.
+    private static Doc LinkArguments(
+        string prefix,
+        ChainSegment chainSegment)
+        => chainSegment
+            .ArgumentList is null
+            ? DocEmpty.Instance
+            : ArgumentListVisitor
+                .Build(
+                    chainSegment.ArgumentList,
+                    prefix);
 
     private readonly record struct ChainLayout(
         Doc Receiver,
