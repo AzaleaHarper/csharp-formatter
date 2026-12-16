@@ -9,8 +9,8 @@ public class Bar
     public bool Ready;
 
     private int M(
-        int command,
-        Bar model)
+        Bar model,
+        int command)
     {
         return command switch
         {
