@@ -128,9 +128,9 @@ public static class MSBuildEvaluator
     private static readonly string[] PerFrameworkProperties =
     [
         "AssemblyName",
-        "DefineConstants",
+        MsBuildProperty.DefineConstants,
         "ImplicitUsings",
-        "LangVersion",
+        MsBuildProperty.LangVersion,
         "Nullable",
         "OutputType",
         "RootNamespace",
@@ -209,7 +209,7 @@ public static class MSBuildEvaluator
                 && string
                     .IsNullOrEmpty(
                         PropertyOrNull(
-                            "TargetFrameworks",
+                            MsBuildProperty.TargetFrameworks,
                             firstCall
                                 .Result!
                                 .Properties
@@ -258,8 +258,8 @@ public static class MSBuildEvaluator
                 fullProjectPath: fullProjectPath,
                 items: PerFrameworkItems,
                 properties: [
-                    "TargetFrameworks",
-                    "TargetFramework",
+                    MsBuildProperty.TargetFrameworks,
+                    MsBuildProperty.TargetFramework,
                     ..PerFrameworkProperties
                 ],
                 targetFramework: null);
@@ -322,7 +322,7 @@ public static class MSBuildEvaluator
 
         var targetFrameworks
             = PropertyOrNull(
-                "TargetFrameworks",
+                MsBuildProperty.TargetFrameworks,
                 properties);
 
         if (targetFrameworks is not null)
@@ -333,7 +333,7 @@ public static class MSBuildEvaluator
 
         var targetFramework
             = PropertyOrNull(
-                "TargetFramework",
+                MsBuildProperty.TargetFramework,
                 properties);
 
         return targetFramework is null
@@ -1231,7 +1231,7 @@ public static class MSBuildEvaluator
             var targetFramework
                 = row
                     .Property(
-                        "TargetFramework");
+                        MsBuildProperty.TargetFramework);
 
             if (string
                     .IsNullOrEmpty(
@@ -1240,7 +1240,7 @@ public static class MSBuildEvaluator
                     .IsNullOrEmpty(
                         row
                             .Property(
-                                "TargetFrameworks")))
+                                MsBuildProperty.TargetFrameworks)))
             {
                 return null;
             }
@@ -1282,7 +1282,7 @@ public static class MSBuildEvaluator
             var targetFramework
                 = row
                     .Property(
-                        "TargetFramework");
+                        MsBuildProperty.TargetFramework);
 
             if (string
                     .IsNullOrEmpty(
@@ -1302,7 +1302,10 @@ public static class MSBuildEvaluator
 
             var list
                 = SplitList(
-                    row.Property("TargetFrameworks") ?? string.Empty);
+                    row
+                        .Property(
+                            MsBuildProperty.TargetFrameworks)
+                        ?? string.Empty);
 
             if (evaluatedList is null)
             {
@@ -1353,7 +1356,7 @@ public static class MSBuildEvaluator
                 "Compile",
                 msBuildResult),
             DefineConstants: PropertyOrNull(
-                "DefineConstants",
+                MsBuildProperty.DefineConstants,
                 properties)
                 ?? string.Empty,
             ImplicitUsings: ImplicitUsingsEnabled(
@@ -1361,7 +1364,7 @@ public static class MSBuildEvaluator
                     "ImplicitUsings",
                     properties)),
             LangVersion: PropertyOrNull(
-                "LangVersion",
+                MsBuildProperty.LangVersion,
                 properties),
             Nullable: PropertyOrNull(
                 "Nullable",
