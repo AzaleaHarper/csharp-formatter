@@ -115,8 +115,7 @@ public sealed class SemanticRewriterPipeline
                 ? [
                     new RuleFactory(
                         Create: _ => new LongStringToRawRewriter(),
-                        Id: "long_string_to_raw",
-                        Scope: RuleScope.IntraFile)
+                        Id: "long_string_to_raw")
                 ]
                 : [];
 
@@ -132,8 +131,7 @@ public sealed class SemanticRewriterPipeline
                         Create: semanticModel =>
                             new TargetTypedDefaultRewriter(
                                 semanticModel),
-                        Id: "target_typed_default",
-                        Scope: RuleScope.IntraFile)
+                        Id: "target_typed_default")
                 ]
                 : [];
 
@@ -150,8 +148,7 @@ public sealed class SemanticRewriterPipeline
                             new SwitchToExpressionRewriter(
                                 semanticModel),
                         Id: "switch_to_expression",
-                        PrefilterKind: SyntaxKind.SwitchStatement,
-                        Scope: RuleScope.IntraFile)
+                        PrefilterKind: SyntaxKind.SwitchStatement)
                 ]
                 : [];
 
@@ -166,8 +163,7 @@ public sealed class SemanticRewriterPipeline
                         Create: semanticModel =>
                             new TargetTypedNewRewriter(
                                 semanticModel),
-                        Id: "target_typed_new",
-                        Scope: RuleScope.IntraFile)
+                        Id: "target_typed_new")
                 ]
                 : [];
 
@@ -176,41 +172,35 @@ public sealed class SemanticRewriterPipeline
                 Create: semanticModel =>
                     new CompoundAssignmentRewriter(
                         semanticModel),
-                Id: "compound_assignment",
-                Scope: RuleScope.IntraFile),
+                Id: "compound_assignment"),
             new RuleFactory(
                 Create: semanticModel =>
                     new ConcatToInterpolationRewriter(
                         semanticModel,
                         concatMergeLedger),
                 Id: "concat_to_interpolation",
-                PrefilterKind: SyntaxKind.AddExpression,
-                Scope: RuleScope.IntraFile),
+                PrefilterKind: SyntaxKind.AddExpression),
             new RuleFactory(
                 Create: semanticModel => new InvertIfRewriter(semanticModel),
-                Id: "invert_if",
-                Scope: RuleScope.IntraFile),
+                Id: "invert_if"),
             new RuleFactory(
                 Create: semanticModel =>
                     new LinqQueryToMethodRewriter(
                         semanticModel),
                 Id: "linq_query_to_method",
-                PrefilterKind: SyntaxKind.QueryExpression,
-                Scope: RuleScope.IntraFile),
+                PrefilterKind: SyntaxKind.QueryExpression),
             ..longStringToRaw,
             new RuleFactory(
                 Create: semanticModel =>
                     new NullCheckToPatternRewriter(
                         semanticModel,
                         notPatternAllowed),
-                Id: "null_check_to_pattern",
-                Scope: RuleScope.IntraFile),
+                Id: "null_check_to_pattern"),
             new RuleFactory(
                 Create: semanticModel =>
                     new RedundantBaseQualifierRewriter(
                         semanticModel),
-                Id: "redundant_base_qualifier",
-                Scope: RuleScope.IntraFile),
+                Id: "redundant_base_qualifier"),
             new RuleFactory(
                 // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
                 // this file's models in the project's OTHER TFM compilations, so a cast identity under
@@ -227,14 +217,12 @@ public sealed class SemanticRewriterPipeline
                             extraTfmModels,
                             semanticModel),
                         projectHasApproximateTfmReferences),
-                Id: "redundant_cast",
-                Scope: RuleScope.IntraFile),
+                Id: "redundant_cast"),
             new RuleFactory(
                 Create: semanticModel =>
                     new RedundantElseRewriter(
                         semanticModel),
-                Id: "redundant_else",
-                Scope: RuleScope.IntraFile),
+                Id: "redundant_else"),
             new RuleFactory(
                 // Multi-TFM safety (spec § 6): element 0 is the rebound primary model (every
                 // existing self-gate is decided against it); the extras are this file's models in
@@ -251,14 +239,12 @@ public sealed class SemanticRewriterPipeline
                             semanticModel),
                         projectHasApproximateTfmReferences),
                 Id: "redundant_null_forgiving",
-                PrefilterKind: SyntaxKind.SuppressNullableWarningExpression,
-                Scope: RuleScope.IntraFile),
+                PrefilterKind: SyntaxKind.SuppressNullableWarningExpression),
             new RuleFactory(
                 Create: semanticModel =>
                     new StripRedundantParensRewriter(
                         semanticModel),
-                Id: "strip_redundant_parens",
-                Scope: RuleScope.IntraFile),
+                Id: "strip_redundant_parens"),
             ..switchToExpression,
             ..targetTypedDefault,
             ..targetTypedNew,
@@ -266,8 +252,7 @@ public sealed class SemanticRewriterPipeline
                 Create: semanticModel =>
                     new ThisQualifierStripRewriter(
                         semanticModel),
-                Id: "this_qualifier_strip",
-                Scope: RuleScope.IntraFile),
+                Id: "this_qualifier_strip"),
             new RuleFactory(
                 // Multi-TFM safety (spec § 6), CONSERVATIVE GATE — not a fold. element 0 is the
                 // rebound primary model (all removal logic uses it); the extras are this file's models
@@ -288,8 +273,7 @@ public sealed class SemanticRewriterPipeline
                         workspaceIsFullySound,
                         fileHasDeadMemberCandidates,
                         stringValuesOfTheRun),
-                Id: "unused_private_member",
-                Scope: RuleScope.CrossFile),
+                Id: "unused_private_member"),
             new RuleFactory(
                 // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
                 // this file's models in the project's OTHER TFM compilations, so a using needed only
@@ -304,22 +288,19 @@ public sealed class SemanticRewriterPipeline
                         WithExtraTfmModels(
                             extraTfmModels,
                             semanticModel)),
-                Id: "unused_using",
-                Scope: RuleScope.IntraFile),
+                Id: "unused_using"),
             new RuleFactory(
                 Create: semanticModel =>
                     new VarVsExplicitRewriter(
                         semanticModel),
-                Id: VarVsExplicitRuleId,
-                Scope: RuleScope.IntraFile),
+                Id: VarVsExplicitRuleId),
             new RuleFactory(
                 // Last: it reads the final arguments and values, after every rule that rewrites
                 // them (a cast dropped, a concatenation turned into an interpolation).
                 Create: semanticModel =>
                     new AlphabetizeCallSiteRewriter(
                         semanticModel),
-                Id: "alphabetize_call_sites",
-                Scope: RuleScope.IntraFile),
+                Id: "alphabetize_call_sites"),
         ];
     }
 
@@ -403,48 +384,6 @@ public sealed class SemanticRewriterPipeline
             model,
             ruleFactories);
     }
-
-    /// <summary>
-    /// Public-facing: <c>true</c> iff any rule whose <see cref="RuleFactory.Scope"/> is
-    /// <see cref="RuleScope.CrossFile"/> is enabled (i.e. not in <paramref
-    /// name="disabledRuleIds"/>) under csf's production rule set.
-    ///
-    /// Uses the SUPERSET of rule factories — every language-version gate at <c>true</c>
-    /// — so that a CrossFile rule which is version-gated OUT for the current project
-    /// still contributes to the cache-key decision. Over-inclusion is safe (extra cache
-    /// misses); under-inclusion would risk a stale hit and is strictly worse.
-    /// </summary>
-    public static bool HasCrossFileRules(
-        IReadOnlySet<string> disabledRuleIds)
-    {
-        ArgumentNullException
-            .ThrowIfNull(
-                disabledRuleIds);
-
-        return HasCrossFileRules(
-            disabledRuleIds,
-            ruleFactories: AllRuleFactories(
-                notPatternAllowed: true,
-                rawStringLiteralsAllowed: true,
-                switchExpressionAllowed: true,
-                targetTypedDefaultAllowed: true,
-                targetTypedNewAllowed: true));
-    }
-
-    /// <summary>
-    /// Test-seam parameterized form: caller supplies the factory list explicitly.
-    /// Production callers should use the no-factory-list overload above.
-    /// </summary>
-    internal static bool HasCrossFileRules(
-        IReadOnlySet<string> disabledRuleIds,
-        IReadOnlyList<RuleFactory> ruleFactories)
-        => ruleFactories
-            .Where(
-                ruleFactory =>
-                    !disabledRuleIds
-                        .Contains(
-                            ruleFactory.Id))
-            .Any(ruleFactory => ruleFactory.Scope == RuleScope.CrossFile);
 
     /// <summary>
     /// Returns the ids of the rules that would be included in the pipeline for the

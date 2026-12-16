@@ -426,7 +426,6 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable)
         => SimpleLambdaExpression(
             Parameter(
-                Identifier(
-                    rangeVariable.ValueText)),
+                rangeVariable.WithoutTrivia()),
             body.WithoutTrivia());
 }

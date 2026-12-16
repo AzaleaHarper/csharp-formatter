@@ -125,7 +125,7 @@ internal static class TupleExpressionVisitor
                     .NameColon
                     .Name
                     .Identifier
-                    .ValueText}: ";
+                    .IdentifierText()}: ";
 
         var doc
             = ExpressionVisitor
