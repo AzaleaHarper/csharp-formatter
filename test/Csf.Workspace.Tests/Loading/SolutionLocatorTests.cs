@@ -63,6 +63,74 @@ public sealed class SolutionLocatorTests
         }
     }
 
+    // An empty solution above the files (new, or emptied) made the scope empty: every file
+    // formatted without type information, and nothing said so.
+    [Fact]
+    public void Locate_Falls_Back_To_The_Owning_Project_When_The_Nearest_Solution_Lists_No_Project()
+    {
+        var directoryInfo
+            = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File
+                .WriteAllText(
+                    Path
+                        .Combine(
+                            directoryInfo.FullName,
+                            "Empty.slnx"),
+                    "<Solution>\n</Solution>\n");
+
+            var projectPath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Lib.csproj");
+
+            File
+                .WriteAllText(
+                    projectPath,
+                    "<Project />");
+
+            var sourcePath
+                = Path
+                    .Combine(
+                        directoryInfo.FullName,
+                        "Thing.cs");
+
+            File
+                .WriteAllText(
+                    sourcePath,
+                    "class Thing { }");
+
+            var solutionScope
+                = SolutionLocator
+                    .Locate(
+                        [
+                            sourcePath
+                        ]);
+
+            Assert
+                .Null(
+                    solutionScope.SolutionPath);
+
+            Assert
+                .Equal(
+                    [
+                        Path
+                            .GetFullPath(
+                                projectPath)
+                    ],
+                    solutionScope.ProjectPaths);
+        }
+        finally
+        {
+            directoryInfo
+                .Delete(
+                    recursive: true);
+        }
+    }
+
     [Fact]
     public void Locate_Finds_A_Slnx_And_Prefers_It_Over_A_Colocated_Sln()
     {
