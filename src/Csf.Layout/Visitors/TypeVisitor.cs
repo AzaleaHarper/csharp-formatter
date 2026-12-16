@@ -144,11 +144,11 @@ internal static class TypeVisitor
     private static bool BodyHasComments(
         TypeDeclarationSyntax type)
         => CommentVisitor
-            .BuildLeading(
-                type.CloseBraceToken) is not DocEmpty
+            .HasLeadingCommentOrDirective(
+                type.CloseBraceToken)
             || CommentVisitor
-                .BuildLeading(
-                    type.OpenBraceToken) is not DocEmpty;
+                .HasLeadingCommentOrDirective(
+                    type.OpenBraceToken);
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
