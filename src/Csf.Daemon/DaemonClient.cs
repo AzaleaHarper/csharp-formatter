@@ -242,8 +242,9 @@ public sealed class DaemonClient
         catch (ResponseTimedOutException responseTimedOutException)
         {
             return new DaemonContact(
-                ErroredResponse(
-                    responseTimedOutException.Message),
+                DaemonResponse
+                    .Errored(
+                        responseTimedOutException.Message),
                 TimedOut: true,
                 Unreachable: false);
         }
@@ -255,8 +256,9 @@ public sealed class DaemonClient
             // relies on this: it re-checks the token itself before spawning so a
             // cancelled ping does not leave an orphaned daemon.
             return new DaemonContact(
-                ErroredResponse(
-                    $"daemon connect failed: {ex.Message}"),
+                DaemonResponse
+                    .Errored(
+                        $"daemon connect failed: {ex.Message}"),
                 TimedOut: false,
                 Unreachable: true);
         }
@@ -390,43 +392,9 @@ public sealed class DaemonClient
 
     private static DaemonResponse MalformedResponseError(
         string? responseLine)
-        => new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: $"daemon returned malformed response: {responseLine}",
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Errored,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
-
-    private static DaemonResponse ErroredResponse(
-        string error)
-        => new(
-            Deferred: null,
-            EndOfLine: null,
-            Error: error,
-            Evictions: null,
-            Files: null,
-            Identity: null,
-            InsertFinalNewline: null,
-            LoadedAt: null,
-            MaxSessions: null,
-            Sessions: null,
-            Status: DaemonStatus.Errored,
-            Text: null,
-            Utf8Bom: null,
-            VerifyMismatches: null,
-            VerifySampled: null,
-            Workspace: null);
+        => DaemonResponse
+            .Errored(
+                $"daemon returned malformed response: {responseLine}");
 }
 
 /// <summary>
