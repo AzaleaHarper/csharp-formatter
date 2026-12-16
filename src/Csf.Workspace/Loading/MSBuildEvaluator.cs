@@ -67,7 +67,8 @@ public static class MSBuildEvaluator
     // The target the batch injects into every project's Microsoft.Common.targets, through the
     // ImportAfter wildcard under MSBuildUserExtensionsPath. It writes the project's evaluation as
     // lines; the values go through MSBuild's own escaping so a `;` in a property value or a path
-    // stays one value, and a tab (%09) separates the fields.
+    // stays one value, and a tab (%09) separates the fields. Each line's first field is its tag
+    // and its field count is fixed per tag: Row names both for the reader, BatchRow.Read.
     private const string EvaluateTargets
         = """
         <Project>
@@ -1606,7 +1607,7 @@ public static class MSBuildEvaluator
 
                 switch (parts[0])
                 {
-                    case "project" when parts.Length == 2:
+                    case Row.Project when parts.Length == Row.ProjectFields:
                     {
                         row
                             .ProjectPath
@@ -1614,7 +1615,7 @@ public static class MSBuildEvaluator
 
                         break;
                     }
-                    case "prop" when parts.Length == 3:
+                    case Row.Prop when parts.Length == Row.PropFields:
                     {
                         row
                             ._properties[parts[1]]
@@ -1622,7 +1623,7 @@ public static class MSBuildEvaluator
 
                         break;
                     }
-                    case "compile" when parts.Length == 2:
+                    case Row.Compile when parts.Length == Row.CompileFields:
                     {
                         row
                             ._compile
@@ -1633,7 +1634,7 @@ public static class MSBuildEvaluator
 
                         break;
                     }
-                    case "projref" when parts.Length == 4:
+                    case Row.ProjRef when parts.Length == Row.ProjRefFields:
                     {
                         row
                             ._projectReferences
@@ -1672,6 +1673,35 @@ public static class MSBuildEvaluator
                     ["ProjectReference"] = _projectReferences,
                 },
                 Properties: _properties);
+    }
+
+    // The tab-row protocol between EvaluateTargets and BatchRow.Read: a line's tag (its first
+    // field) and the number of fields a line with that tag has.
+    private static class Row
+    {
+        public const string Compile
+            = "compile";
+
+        public const int CompileFields
+            = 2;
+
+        public const string ProjRef
+            = "projref";
+
+        public const int ProjRefFields
+            = 4;
+
+        public const string Project
+            = "project";
+
+        public const int ProjectFields
+            = 2;
+
+        public const string Prop
+            = "prop";
+
+        public const int PropFields
+            = 3;
     }
 }
 

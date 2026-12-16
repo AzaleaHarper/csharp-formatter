@@ -283,24 +283,8 @@ public static class StringPieceRecut
         // A line break stays on the side of a cut the source keeps its breaks: at the start of
         // a piece when its pieces open with them, else at the end.
         var leadingLineBreaks
-            = original
-                .Skip(
-                    1)
-                .Any(
-                    piece =>
-                        piece
-                            .Regular
-                        && StartsWithLineBreak(
-                            piece.Text))
-                && !original
-                    .SkipLast(
-                        1)
-                    .Any(
-                        piece =>
-                            piece
-                                .Regular
-                            && EndsWithLineBreak(
-                                piece.Text));
+            = KeepsBreaksAtPieceStarts(
+                original);
 
         // Each regular piece in turn: one past the limit keeps what fits and hands the rest on,
         // to the start of the next piece when that is regular, goes on with the same text line
@@ -334,15 +318,9 @@ public static class StringPieceRecut
                     : null;
 
             var newPiece
-                = next is not
-                {
-                    Regular: true
-                }
-                    || EndsWithLineBreak(
-                        piece.Text)
-                    || StartsWithLineBreak(
-                        next.Text)
-                    || !(piece.Text.EndsWith(' ') || next.Text.StartsWith(' '));
+                = RestOpensANewPiece(
+                    next: next,
+                    piece: piece);
 
             // The suffix moves on with the rest, so the kept part has the line to itself.
             var cut
@@ -569,16 +547,71 @@ public static class StringPieceRecut
                         or ']'
                         or '}');
 
-    private static bool StartsWithLineBreak(
-        string text)
-        => text
-            .StartsWith(
-                "\\n",
-                StringComparison.Ordinal)
-            || text
-                .StartsWith(
-                    "\\r\\n",
-                    StringComparison.Ordinal);
+    // True when the source keeps its line breaks at the start of a piece: a piece after the
+    // first opens with one and no piece before the last ends with one.
+    private static bool KeepsBreaksAtPieceStarts(
+        List<Piece> original)
+        => AnyLaterPieceOpensWithLineBreak(
+            original)
+            && !AnyEarlierPieceEndsWithLineBreak(
+                original);
+
+    // True when a regular piece after the first starts with a line break.
+    private static bool AnyLaterPieceOpensWithLineBreak(
+        List<Piece> original)
+    {
+        for (
+            var index = 1;
+            index < original.Count;
+            index++)
+        {
+            if (original[index]
+                    .Regular
+                && StartsWithLineBreak(original[index].Text))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // True when a regular piece before the last ends with a line break.
+    private static bool AnyEarlierPieceEndsWithLineBreak(
+        List<Piece> original)
+    {
+        for (
+            var index = 0;
+            index
+                < original.Count - 1;
+            index++)
+        {
+            if (original[index]
+                    .Regular
+                && EndsWithLineBreak(original[index].Text))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Where the rest a piece past the limit hands on goes: to the start of the next piece
+    // when that is regular, goes on with the same text line and was cut from this one
+    // between two words (a space on either side of the cut); else to a new piece after it.
+    private static bool RestOpensANewPiece(
+        Piece? next,
+        Piece piece)
+        => next is not
+        {
+            Regular: true
+        }
+            || EndsWithLineBreak(
+                piece.Text)
+            || StartsWithLineBreak(
+                next.Text)
+            || !(piece.Text.EndsWith(' ') || next.Text.StartsWith(' '));
 
     private static bool EndsWithLineBreak(
         string text)
@@ -608,6 +641,17 @@ public static class StringPieceRecut
 
         return endsWithLineBreak;
     }
+
+    private static bool StartsWithLineBreak(
+        string text)
+        => text
+            .StartsWith(
+                "\\n",
+                StringComparison.Ordinal)
+            || text
+                .StartsWith(
+                    "\\r\\n",
+                    StringComparison.Ordinal);
 
     // Where to cut `text` so its first part fits in `room`: at the last of its own line
     // breaks that fits (before it when `leadingLineBreaks`, else after it), else after a
@@ -709,11 +753,11 @@ public static class StringPieceRecut
                     {
                         lineCuts
                             .Add(
-                                !leadingLineBreaks
-                                    ? index + 1
-                                    : carriageReturnStart >= 0
-                                        ? carriageReturnStart
-                                        : escapeStart);
+                                LineCutIndex(
+                                    afterBreak: index + 1,
+                                    carriageReturnStart: carriageReturnStart,
+                                    escapeStart: escapeStart,
+                                    leadingLineBreaks: leadingLineBreaks));
                     }
 
                     carriageReturnStart
@@ -767,6 +811,24 @@ public static class StringPieceRecut
         return (
             lineCuts,
             wordCuts);
+    }
+
+    // Where a `\n` escape cuts the text: after it, or, `leadingLineBreaks`, before the
+    // break, which begins at the `\r` escape ending just before it when there is one.
+    private static int LineCutIndex(
+        int afterBreak,
+        int carriageReturnStart,
+        int escapeStart,
+        bool leadingLineBreaks)
+    {
+        if (!leadingLineBreaks)
+        {
+            return afterBreak;
+        }
+
+        return carriageReturnStart >= 0
+            ? carriageReturnStart
+            : escapeStart;
     }
 
     // Whether `text` holds anything but line breaks (`\n` and `\r` escapes).

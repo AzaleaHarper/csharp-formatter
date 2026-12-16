@@ -184,12 +184,9 @@ internal static class WhitespaceNormalizer
         => left
             .IsKind(
                 SyntaxKind.CommaToken)
-            && (right
-                .IsKind(
-                    SyntaxKind.OmittedArraySizeExpressionToken)
-                || right
-                    .IsKind(
-                        SyntaxKind.OmittedTypeArgumentToken))
+            && right
+                .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
+                    or SyntaxKind.OmittedTypeArgumentToken
             && IsSpacing(
                 left.TrailingTrivia);
 
@@ -320,17 +317,22 @@ internal static class WhitespaceNormalizer
             .Any(trivia => trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
             && triviaList
                 .All(
-                    trivia =>
-                        trivia
-                            .IsKind(
-                                SyntaxKind.WhitespaceTrivia)
-                        || trivia
-                            .IsKind(
-                                SyntaxKind.MultiLineCommentTrivia)
-                            && !trivia
-                                .ToFullString()
-                                .Contains(
-                                    '\n'));
+                    IsSpacingOrSingleLineBlockComment);
+
+    // Whitespace, or a block comment that stays on its line.
+    private static bool IsSpacingOrSingleLineBlockComment(
+        SyntaxTrivia trivia)
+        => trivia
+            .Kind() switch
+        {
+            SyntaxKind.MultiLineCommentTrivia =>
+                !trivia
+                    .ToFullString()
+                    .Contains(
+                        '\n'),
+            SyntaxKind.WhitespaceTrivia => true,
+            _ => false,
+        };
 
     private static bool SameComments(
         SyntaxTriviaList normalized,
@@ -617,11 +619,8 @@ internal static class WhitespaceNormalizer
             .All(
                 static item =>
                     item
-                        .IsKind(
-                            SyntaxKind.EndOfLineTrivia)
-                    || item
-                        .IsKind(
-                            SyntaxKind.WhitespaceTrivia));
+                        .Kind() is SyntaxKind.EndOfLineTrivia
+                            or SyntaxKind.WhitespaceTrivia);
 
     // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
     // the one after them when the lists are not there. Unknown counts as no: the break was the

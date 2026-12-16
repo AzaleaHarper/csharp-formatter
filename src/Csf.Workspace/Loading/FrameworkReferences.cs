@@ -182,12 +182,10 @@ public static class FrameworkReferences
         // Last-resort fallback for the BCL: the host's own BCL (the ref pack of the running
         // runtime, else the runtime's loaded assemblies). Useful for csf running outside a
         // full SDK install.
-        return SayingOnceWhenEmpty(
-            HostFallback(
-                frameworkReferenceName,
-                out usedHostFallback),
+        return HostFallbackSayingOnce(
             frameworkReferenceName,
-            targetFramework);
+            targetFramework,
+            out usedHostFallback);
     }
 
     // The real netstandard reference facade for a netstandard{N}.{M} moniker if one is on
@@ -204,12 +202,10 @@ public static class FrameworkReferences
         if (frameworkReferenceName != DefaultRefPackName
             || targetFramework.NetStandardVersion is not { } netStandardVersion)
         {
-            return SayingOnceWhenEmpty(
-                HostFallback(
-                    frameworkReferenceName,
-                    out usedHostFallback),
+            return HostFallbackSayingOnce(
                 frameworkReferenceName,
-                targetFramework);
+                targetFramework,
+                out usedHostFallback);
         }
 
         var refDirectory
@@ -220,12 +216,10 @@ public static class FrameworkReferences
 
         if (refDirectory is null)
         {
-            return SayingOnceWhenEmpty(
-                HostFallback(
-                    frameworkReferenceName,
-                    out usedHostFallback),
+            return HostFallbackSayingOnce(
                 frameworkReferenceName,
-                targetFramework);
+                targetFramework,
+                out usedHostFallback);
         }
 
         usedHostFallback
@@ -234,6 +228,18 @@ public static class FrameworkReferences
         return SortedDlls(
             refDirectory);
     }
+
+    // The host-BCL fallback, saying once (per process) when it yields nothing for the BCL.
+    private static List<string> HostFallbackSayingOnce(
+        string frameworkReferenceName,
+        TargetFramework targetFramework,
+        out bool usedHostFallback)
+        => SayingOnceWhenEmpty(
+            HostFallback(
+                frameworkReferenceName,
+                out usedHostFallback),
+            frameworkReferenceName,
+            targetFramework);
 
     private static List<string> SayingOnceWhenEmpty(
         List<string> references,

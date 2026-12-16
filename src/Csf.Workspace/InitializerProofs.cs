@@ -1,4 +1,5 @@
-﻿using Csf.Layout.Rewriters.Semantic;
+﻿using System.Diagnostics.CodeAnalysis;
+using Csf.Layout.Rewriters.Semantic;
 using Csf.Workspace.Loading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -77,21 +78,15 @@ public sealed class InitializerProofs(
 internal sealed class FileInitializerProof(
     IReadOnlyList<(Compilation Compilation, SyntaxTree Tree)> bindings)
 {
-    // `member` is from a tree parsed from the same text, so the member the compilation
-    // holds has the same span and kind; one parsed differently (a region `#if` leaves out
-    // in the project) proves nothing.
     internal bool RunsNoCode(
         MemberDeclarationSyntax member)
         => bindings
             .All(
                 binding =>
-                    binding
-                        .Tree
-                        .GetRoot()
-                        .FindNode(
-                            member.Span) is MemberDeclarationSyntax bound
-                    && bound.RawKind == member.RawKind
-                    && bound.Span == member.Span
+                    BindsTheSameMember(
+                        binding,
+                        out var bound,
+                        member)
                     && InitializerProof
                         .RunsNoCode(
                             binding
@@ -99,4 +94,24 @@ internal sealed class FileInitializerProof(
                                 .GetSemanticModel(
                                     binding.Tree),
                             bound));
+
+    // `member` is from a tree parsed from the same text, so the member the compilation
+    // holds has the same span and kind; one parsed differently (a region `#if` leaves out
+    // in the project) proves nothing.
+    private static bool BindsTheSameMember(
+        (Compilation Compilation, SyntaxTree Tree) binding,
+        [NotNullWhen(true)] out MemberDeclarationSyntax? bound,
+        MemberDeclarationSyntax member)
+    {
+        bound
+            = binding
+                .Tree
+                .GetRoot()
+                .FindNode(
+                    member.Span) as MemberDeclarationSyntax;
+
+        return bound is not null
+            && bound.RawKind == member.RawKind
+            && bound.Span == member.Span;
+    }
 }
