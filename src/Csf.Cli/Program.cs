@@ -456,7 +456,7 @@ internal static class Program
             daemonClient
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
-                        DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException invalidOperationException)
         {

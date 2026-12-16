@@ -236,14 +236,16 @@ public sealed class DaemonClient
                 await ConnectAndSendAsync(
                     daemonRequest,
                     cancellationToken),
-                TimedOut: false);
+                TimedOut: false,
+                Unreachable: false);
         }
         catch (ResponseTimedOutException responseTimedOutException)
         {
             return new DaemonContact(
                 ErroredResponse(
                     responseTimedOutException.Message),
-                TimedOut: true);
+                TimedOut: true,
+                Unreachable: false);
         }
         catch (Exception ex)
         {
@@ -255,7 +257,8 @@ public sealed class DaemonClient
             return new DaemonContact(
                 ErroredResponse(
                     $"daemon connect failed: {ex.Message}"),
-                TimedOut: false);
+                TimedOut: false,
+                Unreachable: true);
         }
     }
 
@@ -428,9 +431,11 @@ public sealed class DaemonClient
 
 /// <summary>
 /// What came of a request: the daemon's <see cref="Response"/> (an errored one when it could
-/// not be reached), and whether the daemon took the connection and then did not answer within
-/// the client's response timeout.
+/// not be reached), whether the daemon took the connection and then did not answer within
+/// the client's response timeout (<see cref="TimedOut"/>), and whether no connection could
+/// be made at all (<see cref="Unreachable"/>: no daemon, or a socket file nobody answers on).
 /// </summary>
 public sealed record DaemonContact(
     DaemonResponse Response,
-    bool TimedOut);
+    bool TimedOut,
+    bool Unreachable);

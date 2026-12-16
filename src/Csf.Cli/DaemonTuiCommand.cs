@@ -25,7 +25,7 @@ public static class DaemonTuiCommand
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
                         cancellationToken: cancellationToken,
-                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        spawnTarget: DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException exception)
         {

@@ -1,43 +1,30 @@
 ﻿using Csf.Daemon;
+using Csf.Daemon.Transport;
 
 namespace Csf.Cli;
 
 /// <summary>
-/// Composition root for <c>csf daemon --status</c> (#207 M3 slice 3, IDLE column
-/// added in M4 slice 2). Connects to the global daemon socket (auto-spawning a
-/// daemon when one is not already listening), sends <see cref="DaemonOp.ListSessions"/>,
-/// and writes a tab-separated table — or, when <c>emitJson</c> is set, the raw
-/// protocol response — to stdout. Returns <c>0</c> on success; <c>1</c> when the
-/// daemon cannot be reached, when auto-spawn fails, or when the daemon reports an
-/// error response.
+/// <c>csf daemon --status</c>: the running daemon's workspace sessions. It starts no daemon:
+/// a status that spawned one reported a daemon running whenever it was asked, and left that
+/// daemon behind. With no daemon it says so and exits 0; <c>--json</c> prints an empty
+/// session list, so a script reads the same shape either way.
 /// </summary>
 public static class DaemonStatusCommand
 {
     public static async Task<int> RunAsync(
         bool emitJson,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? socketPath = null)
     {
-        DaemonClient daemonClient;
+        var endpoint
+            = socketPath
+                ?? GlobalEndpoint.Current;
 
-        try
-        {
-            daemonClient
-                = await DaemonAutoSpawn
-                    .TryConnectOrSpawnAsync(
-                        cancellationToken: cancellationToken,
-                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
-        }
-        catch (InvalidOperationException ex)
-        {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf: daemon unavailable: {ex
-                        .Message}",
-                    cancellationToken);
-
-            return 1;
-        }
+        var daemonClient
+            = DaemonClient
+                .FromExplicitPath(
+                    socketPath: endpoint,
+                    transportFactory: DaemonTransport.Default);
 
         DaemonRequest daemonRequest
             = new(
@@ -46,11 +33,43 @@ public static class DaemonStatusCommand
                 Path: null,
                 Workspace: null);
 
-        var daemonResponse
+        var contact
             = await daemonClient
-                .SendAsync(
+                .ContactAsync(
                     daemonRequest,
                     cancellationToken);
+
+        if (contact.TimedOut)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    $"csf: daemon unavailable: {DaemonUnresponsive.Describe(endpoint, contact.Response.Error)}",
+                    cancellationToken);
+
+            return 1;
+        }
+
+        if (contact.Unreachable)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    "csf daemon: no daemon running",
+                    cancellationToken);
+
+            if (emitJson)
+            {
+                WriteJsonResponse(
+                    NoSessionsResponse());
+            }
+
+            return 0;
+        }
+
+        var daemonResponse
+            = contact
+                .Response;
 
         if (DaemonReturnedError(daemonResponse))
         {
@@ -81,13 +100,6 @@ public static class DaemonStatusCommand
         return 0;
     }
 
-    // Predicate for control-flow extraction (rule 2). An empty pool returns
-    // status=ok with sessions=[], which is the happy "no warm sessions" path —
-    // we only fail when the daemon itself signals errored.
-    private static bool DaemonReturnedError(
-        DaemonResponse daemonResponse)
-        => daemonResponse.Status == DaemonStatus.Errored;
-
     private static void WriteJsonResponse(
         DaemonResponse daemonResponse)
         => Console
@@ -96,4 +108,30 @@ public static class DaemonStatusCommand
                 DaemonSerializer
                     .SerializeResponse(
                         daemonResponse));
+
+    // What a daemon with no sessions answers, for --json with no daemon at all.
+    private static DaemonResponse NoSessionsResponse()
+        => new(
+            Deferred: null,
+            EndOfLine: null,
+            Error: null,
+            Evictions: null,
+            Files: null,
+            Identity: null,
+            InsertFinalNewline: null,
+            LoadedAt: null,
+            MaxSessions: null,
+            Sessions: Array.Empty<WorkspaceSessionInfo>(),
+            Status: DaemonStatus.Ok,
+            Text: null,
+            Utf8Bom: null,
+            VerifyMismatches: null,
+            VerifySampled: null,
+            Workspace: null);
+
+    // An empty pool returns status=ok with sessions=[], the happy "no warm sessions" path;
+    // only the daemon's own errored status is a failure.
+    private static bool DaemonReturnedError(
+        DaemonResponse daemonResponse)
+        => daemonResponse.Status == DaemonStatus.Errored;
 }
