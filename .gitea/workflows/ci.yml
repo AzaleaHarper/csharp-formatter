@@ -127,6 +127,19 @@ jobs:
           ./publish/linux-x64/csf --version
           ./publish/linux-x64/csf --help
 
+      # The AOT binary must format exactly as the JIT build that build-and-test tests: it once
+      # bound no BCL for a file outside a project and formatted 22 golden inputs differently
+      # (audit AOT1). The goldens' inputs are the corpus; one difference fails the job.
+      - name: Build the JIT formatter for the parity check
+        run: dotnet build src/Csf.Cli/Csf.Cli.csproj -c Release
+
+      - name: AOT and JIT format the golden inputs identically
+        run: |
+          scripts/aot-parity-check.sh \
+            ./publish/linux-x64/csf \
+            src/Csf.Cli/bin/Release/net11.0/csf.dll \
+            test/Csf.GoldenTests/Cases
+
       # Artifact upload deferred to Plan 6 (release pipeline using Gitea's
       # native release-asset API). Tested upload-artifact @v3, @v4, the
       # forgejo fork, and the gitea.com fork on Gitea 1.25.5 — all fail with
