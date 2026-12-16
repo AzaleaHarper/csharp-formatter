@@ -95,8 +95,9 @@ public class WorkspaceSessionTests
                 .Snapshot();
 
         Assert
-            .NotNull(
-                workspaceSnapshot.CsfConfigResolver);
+            .Equal(
+                1,
+                workspaceSnapshot.Version);
 
         Assert
             .True(

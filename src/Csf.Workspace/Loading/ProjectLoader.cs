@@ -359,24 +359,49 @@ public static class ProjectLoader
                 message);
     }
 
+    // Whether <paramref name="exception"/> is one a load, or locating its solution, fails with
+    // when the disk or a file is not as expected; the run then formats without type information.
+    internal static bool IsLoadFailure(
+        Exception exception)
+        => exception is IOException
+            or NotSupportedException
+            or System.Xml.XmlException
+            or System.Text.Json.JsonException
+            or UnauthorizedAccessException;
+
     /// <summary>
     /// Loads the workspace for <paramref name="formattingScope"/> and returns a
     /// <see cref="LoadResult"/>. Never throws.
     /// </summary>
     public static LoadResult Load(
         IReadOnlyList<string> formattingScope)
+        => Guarded(
+            () =>
+                LoadCore(
+                    formattingScope,
+                    SolutionLocator
+                        .Locate(
+                            formattingScope)));
+
+    /// <summary>
+    /// Loads the workspace for <paramref name="formattingScope"/> whose solution the caller
+    /// has located already (<see cref="SolutionLocator.Locate"/>), so that locating it, and
+    /// what it says, happens once. Never throws.
+    /// </summary>
+    public static LoadResult Load(
+        IReadOnlyList<string> formattingScope,
+        SolutionScope solutionScope)
+        => Guarded(() => LoadCore(formattingScope, solutionScope));
+
+    private static LoadResult Guarded(
+        Func<LoadResult> load)
     {
         try
         {
-            return LoadCore(
-                formattingScope);
+            return load();
         }
         catch (Exception exception)
-        when (exception is IOException
-            or NotSupportedException
-            or System.Xml.XmlException
-            or System.Text.Json.JsonException
-            or UnauthorizedAccessException)
+        when (IsLoadFailure(exception))
         {
             // The last net under the whole load; it used to close in silence (audit RST).
             Console
@@ -389,13 +414,9 @@ public static class ProjectLoader
     }
 
     private static LoadResult LoadCore(
-        IReadOnlyList<string> formattingScope)
+        IReadOnlyList<string> formattingScope,
+        SolutionScope solutionScope)
     {
-        var solutionScope
-            = SolutionLocator
-                .Locate(
-                    formattingScope);
-
         // The ONLY genuine file-only case: no project encloses the formatted files.
         // Every other problem (missing restore, an unresolved reference, a dangling
         // project reference) degrades a single project, not the whole run.
