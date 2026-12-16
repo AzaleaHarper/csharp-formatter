@@ -20,11 +20,11 @@ public sealed class DaemonFixture
                 "csf",
                 "global.sock");
 
+    // Short on purpose: the socket path must fit a Unix socket address (PtyTuiTestHelpers).
     public string XdgRuntimeDir { get; }
-        = Path
-            .Combine(
-                Path.GetTempPath(),
-                $"csf-tui-pty-{Guid.NewGuid():N}");
+        = PtyTuiTestHelpers
+            .CreateShortRuntimeDir(
+                "csf-tui-pty");
 
     public Task DisposeAsync()
     {
