@@ -198,40 +198,29 @@ public sealed class InvertIfRewriter
             .IfKeyword
             .TrailingTrivia
             .Any(
-                IsCommentOrDirective)
+                CommentTrivia.IsPlainOrDirective)
             || ifStatement
                 .Condition
                 .GetLeadingTrivia()
                 .Any(
-                    IsCommentOrDirective)
+                    CommentTrivia.IsPlainOrDirective)
             || ifStatement
                 .Condition
                 .GetTrailingTrivia()
                 .Any(
-                    IsCommentOrDirective)
+                    CommentTrivia.IsPlainOrDirective)
             || rebuiltTokens
                 .Any(
                     static token =>
                         token
                             .LeadingTrivia
                             .Any(
-                                IsCommentOrDirective)
+                                CommentTrivia.IsPlainOrDirective)
                         || token
                             .TrailingTrivia
                             .Any(
-                                IsCommentOrDirective));
+                                CommentTrivia.IsPlainOrDirective));
     }
-
-    private static bool IsCommentOrDirective(
-        SyntaxTrivia syntaxTrivia)
-        => syntaxTrivia
-            .IsDirective
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.SingleLineCommentTrivia)
-            || syntaxTrivia
-                .IsKind(
-                    SyntaxKind.MultiLineCommentTrivia);
 
     private bool ReturnsVoid(
         SyntaxNode? methodOrLocalFunction)
