@@ -42,25 +42,24 @@ public enum PerfPhase
 /// </remarks>
 public static class PerfTimers
 {
-    /// <summary>
-    /// Whether fine-grained timing is on for this process (<c>CSF_FINE_TIMINGS=1</c>). Read once at
-    /// startup; when false every other member is a no-op.
-    /// </summary>
-    public static readonly bool Enabled
-        = string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_FINE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
-
     private static readonly long[] PhaseTicks
         = new long[Enum.GetValues<PerfPhase>().Length];
 
     private static readonly ConcurrentDictionary<string, long> RuleTicks
         = new(
             StringComparer.Ordinal);
+
+    private static volatile bool _enabled
+        = EnvironmentSaysOn();
+
+    /// <summary>
+    /// Whether fine-grained timing is on (<c>CSF_FINE_TIMINGS=1</c>): as the environment was when
+    /// the current run began (the run reads it again through <see cref="ReadEnvironment"/>, so a run
+    /// the daemon serves goes by its own client's), or at the start of the process outside a run.
+    /// When false every other member is a no-op.
+    /// </summary>
+    public static bool Enabled
+        => _enabled;
 
     /// <summary>Accumulates the elapsed ticks since <paramref name="startTimestamp"/> onto <paramref name="phase"/>.</summary>
     public static void Add(
@@ -99,6 +98,13 @@ public static class PerfTimers
     }
 
     /// <summary>
+    /// Reads <c>CSF_FINE_TIMINGS</c> again, for the run that begins. The runs of one process are
+    /// served one at a time, so the value is the current run's.
+    /// </summary>
+    public static void ReadEnvironment()
+        => _enabled = EnvironmentSaysOn();
+
+    /// <summary>
     /// A timestamp to pass to <see cref="Add"/>/<see cref="AddRule"/>, or 0 when timing is off (so
     /// the surrounding work is not measured and pays nothing).
     /// </summary>
@@ -106,6 +112,15 @@ public static class PerfTimers
         => Enabled
             ? Stopwatch.GetTimestamp()
             : 0L;
+
+    private static bool EnvironmentSaysOn()
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_FINE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     /// <summary>
     /// Writes the accumulated breakdown to <paramref name="writer"/> (the per-file seams, the

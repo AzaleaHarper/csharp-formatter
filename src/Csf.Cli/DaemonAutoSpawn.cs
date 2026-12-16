@@ -35,11 +35,12 @@ public static class DaemonAutoSpawn
     /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
     /// daemon. Connects to an already-running daemon when one exists and its build
-    /// identity matches this client's; otherwise spawns <c>csf daemon</c> (passing
-    /// through <paramref name="idleTimeout"/> as <c>--idle-timeout</c> so the
-    /// auto-spawned process does not become a long-lived leak from a one-shot
-    /// invocation) and waits for it to answer at
-    /// <see cref="GlobalSocketPath.Resolve"/>. A socket file left by a daemon that died
+    /// identity matches this client's; otherwise spawns <c>csf daemon</c> and waits for
+    /// it to answer at <see cref="GlobalSocketPath.Resolve"/>. The spawned daemon runs
+    /// until it is stopped: the production caller passes no <paramref name="idleTimeout"/>,
+    /// and the daemon has no idle timeout of its own (README, "Lifetime"). A caller that
+    /// passes one has it forwarded as <c>--idle-timeout</c>, which the daemon says in its
+    /// log. A socket file left by a daemon that died
     /// without cleaning up is removed first, and the daemon counts as ready when it
     /// answers a ping, not when its socket file exists.
     /// <para>
@@ -51,7 +52,7 @@ public static class DaemonAutoSpawn
     /// </summary>
     /// <param name="cancellationToken">Cancels the detection ping and the socket-wait poll.</param>
     /// <param name="csfExecutablePath">Path of the csf executable to start when no daemon is running.</param>
-    /// <param name="idleTimeout">When non-null, passed to the spawned daemon as <c>--idle-timeout</c>.</param>
+    /// <param name="idleTimeout">When non-null, passed to the spawned daemon as <c>--idle-timeout</c>; null, the production value, starts a daemon that runs until stopped.</param>
     /// <param name="socketPath">When non-null, overrides the global socket path. Test-only seam — production callers leave this null so the helper resolves <see cref="GlobalSocketPath"/>.</param>
     /// <param name="socketWaitTimeout">Total wall-clock budget for the daemon to answer after spawn. Defaults to 10s.</param>
     /// <exception cref="InvalidOperationException">The spawn failed or the daemon did not answer within <paramref name="socketWaitTimeout"/>.</exception>
@@ -180,6 +181,7 @@ public static class DaemonAutoSpawn
             effectiveEndpoint);
 
         SpawnDaemon(
+            effectiveEndpoint,
             idleTimeout,
             spawnTarget);
 
@@ -451,6 +453,7 @@ public static class DaemonAutoSpawn
     }
 
     private static void SpawnDaemon(
+        string endpoint,
         TimeSpan? idleTimeout,
         DaemonSpawnTarget spawnTarget)
     {
@@ -458,8 +461,9 @@ public static class DaemonAutoSpawn
         // Inheriting this process's would keep them open for as long as the daemon lives,
         // and whatever reads csf's output to its end would wait that long: `$(csf ...)`,
         // `csf ... | head`, an editor or a git client running a hook. The daemon reads no
-        // input, and the runtime drops what it writes to a closed pipe; a run's output goes
-        // to its client over the socket.
+        // input, and the runtime drops what it writes to a closed pipe, so it is given a log
+        // file beside its socket for what it says outside a run; a run's output goes to its
+        // client over the socket.
         ProcessStartInfo processStartInfo
             = new()
             {
@@ -472,6 +476,7 @@ public static class DaemonAutoSpawn
             };
 
         AppendArguments(
+            endpoint,
             idleTimeout,
             processStartInfo,
             spawnTarget);
@@ -516,6 +521,7 @@ public static class DaemonAutoSpawn
     }
 
     private static void AppendArguments(
+        string endpoint,
         TimeSpan? idleTimeout,
         ProcessStartInfo processStartInfo,
         DaemonSpawnTarget spawnTarget)
@@ -533,6 +539,18 @@ public static class DaemonAutoSpawn
             .ArgumentList
             .Add(
                 "daemon");
+
+        processStartInfo
+            .ArgumentList
+            .Add(
+                "--log");
+
+        processStartInfo
+            .ArgumentList
+            .Add(
+                DaemonLogFile
+                    .PathFor(
+                        endpoint));
 
         if (!(idleTimeout is { } configuredIdleTimeout))
         {
