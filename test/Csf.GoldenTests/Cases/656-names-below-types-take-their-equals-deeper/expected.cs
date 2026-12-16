@@ -24,9 +24,7 @@ public sealed class GreenhouseClimate
 
     public event EventHandler<OrchardHarvestPredictionCompositeEventArgs>
         OrchardHarvestPredictionCompositeChanged
-            = delegate
-            {
-            };
+            = delegate { };
 
     public void Measure(
         OrchardHarvestPredictionComposite expectedOrchardHarvestPredictionComposite

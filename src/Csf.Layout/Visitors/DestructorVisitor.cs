@@ -60,7 +60,7 @@ internal static class DestructorVisitor
         var identifier
             = destructor
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         return $"{modifiers}~{identifier}";
     }

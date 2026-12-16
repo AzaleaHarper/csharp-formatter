@@ -246,11 +246,30 @@ internal static class ConditionDoc
                     new DocLine(
                         LineMode.Hard));
 
+            // A comment on its own line before the operator, or at the start of the operand
+            // after it, goes above the operator's line as BinaryExpressionVisitor puts it.
+            // Left out, the round-trip check refused the file (audit RF3, 2026-12-13).
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildLeading(
+                            operands[index].Operator!.Value));
+
+            docList
+                .Add(
+                    CommentVisitor
+                        .BuildLeading(
+                            operands[index]
+                                .Operand
+                                .GetFirstToken()));
+
             docList
                 .Add(
                     new DocText(
                         $"{operands[index]
-                            .Operator} "));
+                            .Operator!
+                            .Value
+                            .ValueText} "));
 
             docList
                 .Add(
@@ -264,7 +283,7 @@ internal static class ConditionDoc
                 docList));
     }
 
-    private static List<(string Operator, ExpressionSyntax Operand)> FlattenCompound(
+    private static List<(SyntaxToken? Operator, ExpressionSyntax Operand)> FlattenCompound(
         ExpressionSyntax condition)
     {
         // Roslyn parses `a && b && c` left-associatively as `((a && b) && c)`, so we
@@ -272,13 +291,13 @@ internal static class ConditionDoc
         // the deepest left-operand on top. We only descend through operators of the
         // SAME kind as the top — so `a && b || c` (which Roslyn parses as
         // `(a && b) || c`) chops at the OUTER `||` only, preserving the precedence
-        // grouping visually. The first entry has a sentinel empty operator string —
+        // grouping visually. The first entry has no operator (null) —
         // the caller renders it without a leading operator.
         var syntaxKind
             = ((BinaryExpressionSyntax)condition)
                 .Kind();
 
-        Stack<(string Operator, ExpressionSyntax Operand)> stack
+        Stack<(SyntaxToken? Operator, ExpressionSyntax Operand)> stack
             = new();
 
         var expressionSyntax
@@ -293,8 +312,7 @@ internal static class ConditionDoc
                 .Push(
                     (
                         binary
-                            .OperatorToken
-                            .ValueText,
+                            .OperatorToken,
                         binary
                             .Right));
 
@@ -303,12 +321,12 @@ internal static class ConditionDoc
                     .Left;
         }
 
-        List<(string Operator, ExpressionSyntax Operand)> operands
+        List<(SyntaxToken? Operator, ExpressionSyntax Operand)> operands
             = new(
                 stack.Count + 1)
             {
                 (
-                    string.Empty,
+                    null,
                     expressionSyntax),
             };
 

@@ -101,7 +101,7 @@ public static class WorkspacePhaseTimers
                     WorkspacePhase.AssetsParse)} treeParse={Seconds(
                     WorkspacePhase.TreeParse)} referenceResolve={Seconds(
                     WorkspacePhase.ReferenceResolve)} compilationCreate={Seconds(
-                    WorkspacePhase.CompilationCreate)} (thread-s, summed)");
+                    WorkspacePhase.CompilationCreate)} (thread-s, summed; {Loading.MSBuildEvaluator.ProcessCount} msbuild processes, {Loading.MSBuildEvaluator.BatchedEvaluationCount} evaluations batched)");
 
         writer
             .WriteLine(

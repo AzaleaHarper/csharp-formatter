@@ -33,6 +33,10 @@ public sealed class RunScope
     internal ConcurrentDictionary<string, ProjectFile> ParsedProjects { get; }
         = new(StringComparer.Ordinal);
 
+    // The keys of what the run has already said on stderr, so a thing is said once.
+    internal ConcurrentDictionary<string, byte> Said { get; }
+        = new(StringComparer.Ordinal);
+
     /// <summary>Begins the scope of a run in this async flow; disposing it ends the scope.</summary>
     public static RunScope Begin()
     {
