@@ -7,6 +7,9 @@ namespace Csf.Cli;
 
 internal static class Program
 {
+    internal const string BusyFallbackMessage
+        = "csf: the daemon is serving another run; formatting in this process";
+
     private static readonly ParameterReorderPrePass.PrePassResult
         EmptyPrePassResult
             = new(
@@ -24,6 +27,14 @@ internal static class Program
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion
             ?? "0.0.1";
+
+    // The daemon's start line about its lifetime: how long without a run it stays up, or
+    // that it stays up until stopped.
+    internal static string DescribeIdleTimeout(
+        TimeSpan? idleTimeout)
+        => idleTimeout is { } configured
+            ? $"csf daemon: idle-timeout={(long)configured.TotalSeconds}s; stops after that long without a run"
+            : "csf daemon: idle-timeout=none; runs until stopped";
 
     public static async Task<int> Main(
         string[] args)
@@ -198,10 +209,31 @@ internal static class Program
         var globalSocketPath
             = GlobalEndpoint.Current;
 
+        // What the daemon says outside a run: its stderr, or the file `--log` names (the
+        // auto-started daemon's, beside its socket). Opened before the first line, and before
+        // RunConsole takes the console, so that a run's writes still go to its client.
+        using var daemonLog
+            = DaemonLog
+                .Begin(
+                    commandLineOptions.DaemonLogPath);
+
         await Console
             .Error
             .WriteLineAsync(
                 $"csf daemon: socket={globalSocketPath}");
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon: pid={Environment.ProcessId}");
+
+        // The lifetime is in the log so that nobody has to guess it: the auto-started daemon
+        // is given no idle timeout and runs until it is stopped.
+        await Console
+            .Error
+            .WriteLineAsync(
+                DescribeIdleTimeout(
+                    commandLineOptions.IdleTimeout));
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
@@ -309,9 +341,9 @@ internal static class Program
         return 0;
     }
 
-    // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
-    // gives operators a visible trail of which workspaces were dropped, when they were
-    // first loaded, and why — without forcing a separate logging dependency.
+    // The pool's onEvict callback (#207 M2 slice 7): one line per LRU eviction, on the
+    // daemon's stderr or in its log file, gives operators a visible trail of which
+    // workspaces were dropped, when they were first loaded, and why.
     private static void WriteEvictionToStderr(
         EvictionEvent evictionEvent)
         => Console
@@ -444,6 +476,13 @@ internal static class Program
         {
             case DaemonRunOutcome.Busy:
             {
+                // The slowest path, taken exactly when the machine is already busy: say why
+                // this run takes the cold start, so that it is not read as csf being slow.
+                await Console
+                    .Error
+                    .WriteLineAsync(
+                        BusyFallbackMessage);
+
                 return await RunInProcessAsync(
                     commandLineOptions,
                     files);
