@@ -177,12 +177,9 @@ internal static class AttributeVisitor
         // The closing `]` glues to whatever the argument-list visitor emitted
         // (which itself ends with `)` glued to the last argument's line).
         var nameText
-            = attribute
-                .Name
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            = NormalizedText
+                .FlatText(
+                    attribute.Name);
 
         List<Doc> docList
             = new(

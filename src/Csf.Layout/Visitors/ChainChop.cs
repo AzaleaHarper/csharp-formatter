@@ -363,11 +363,7 @@ internal static class ChainChop
         }
 
         var receiverText
-            = $"new {nameSyntax
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim()}";
+            = $"new {NormalizedText.FlatText(nameSyntax)}";
 
         return new Lazy<Doc>(() => new DocText(receiverText));
     }

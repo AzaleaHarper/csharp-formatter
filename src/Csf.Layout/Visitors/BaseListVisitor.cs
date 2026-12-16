@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -136,11 +135,10 @@ internal static class BaseListVisitor
                 TypeReferenceVisitor
                     .Build(
                         simple.Type),
-            _ => new DocText(
-                baseType
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()),
+            _ =>
+                new DocText(
+                    NormalizedText
+                        .FlatText(
+                            baseType)),
         };
 }

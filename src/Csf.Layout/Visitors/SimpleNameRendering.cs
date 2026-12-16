@@ -1,5 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+﻿using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
@@ -28,9 +27,7 @@ internal static class SimpleNameRendering
             ? identifierName
                 .Identifier
                 .Text
-            : simpleName
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            : NormalizedText
+                .FlatText(
+                    simpleName);
 }

@@ -147,12 +147,9 @@ internal static class PatternVisitor
             = list
                 .Designation is null
                 ? ""
-                : $" {list
-                    .Designation
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()}";
+                : $" {NormalizedText
+                    .FlatText(
+                        list.Designation)}";
 
         return new DocConcat(
             [
@@ -316,9 +313,8 @@ internal static class PatternVisitor
             = recursive
                 .PositionalPatternClause is { } positionalPatternClause
                 ? NormalizedText
-                    .SafeNormalizedText(
+                    .SafeFlatText(
                         positionalPatternClause)
-                    .Trim()
                 : "";
 
         return $"{typeText}{positionalText}";
@@ -328,9 +324,8 @@ internal static class PatternVisitor
         SyntaxNode pattern)
         => new DocText(
             NormalizedText
-                .SafeNormalizedText(
-                    pattern)
-                .Trim());
+                .SafeFlatText(
+                    pattern));
 
     /// <summary>
     /// A positional pattern too long for its line (<c>(Kind.A, Reason.B, false)</c>, a
@@ -389,10 +384,7 @@ internal static class PatternVisitor
             items
                 .Add(
                     new DocText(
-                        $" {NormalizedText
-                            .SafeNormalizedText(
-                                designation)
-                            .Trim()}"));
+                        $" {NormalizedText.SafeFlatText(designation)}"));
         }
 
         return new DocConcat(
@@ -447,11 +439,7 @@ internal static class PatternVisitor
         var designationText
             = designation is null
                 ? ""
-                : $" {designation
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()}";
+                : $" {NormalizedText.FlatText(designation)}";
 
         DocConcat docConcat
             = new(
@@ -541,12 +529,9 @@ internal static class PatternVisitor
                 .ExpressionColon is { } expressionColon)
         {
             var expressionText
-                = expressionColon
-                    .Expression
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim();
+                = NormalizedText
+                    .FlatText(
+                        expressionColon.Expression);
 
             return $"{expressionText}: ";
         }
