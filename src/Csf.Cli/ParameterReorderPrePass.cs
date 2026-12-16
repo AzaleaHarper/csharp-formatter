@@ -103,37 +103,8 @@ internal static class ParameterReorderPrePass
                     .StartNew()
                 : null;
 
-        // The types whose serialized member order a program can observe, found once over the
-        // loaded compilations: both member reorder passes keep their serialized members in the
-        // order written. Memoized on the model, so the daemon pays it once per session load.
-        var serializedOrderStopwatch
-            = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
-                : null;
-
-        var keptMemberOrderTypes
-            = memberReorderEnabled
-                ? SerializedTypeOrder
-                    .For(
-                        workspaceModel)
-                : null;
-
-        if (serializedOrderStopwatch is not null)
-        {
-            Console
-                .Error
-                .WriteLine(
-                    $"[phase]   serialized-order scan: {serializedOrderStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({keptMemberOrderTypes?.Count ?? 0} types keep their written order)");
-        }
-
         var inScope
             = MemberReorderInScope(
-                keptMemberOrderTypes,
                 memberReorderEnabled,
                 originalText,
                 paramRewrites,
@@ -199,8 +170,7 @@ internal static class ParameterReorderPrePass
             reorderDisabledReason,
             workspaceFingerprint,
             workspaceModel,
-            deadCandidateFiles,
-            keptMemberOrderTypes);
+            deadCandidateFiles);
     }
 
     // Loads the workspace and runs the parameter reorder over the whole universe.
@@ -485,7 +455,6 @@ internal static class ParameterReorderPrePass
     // member reorder is config-disabled for the run the reorder is skipped, so only
     // a parameter rewrite (if any) survives into the in-scope set.
     private static Dictionary<string, string> MemberReorderInScope(
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes,
         bool memberReorderEnabled,
         Dictionary<string, string> originalText,
         IReadOnlyDictionary<string, string> paramRewrites,
@@ -514,8 +483,7 @@ internal static class ParameterReorderPrePass
                         workspaceModel is null
                             ? null
                             : new InitializerProofs(
-                                workspaceModel),
-                        keptMemberOrderTypes)
+                                workspaceModel))
                 : memberInputs;
 
         Dictionary<string, string> inScope
@@ -605,19 +573,11 @@ internal static class ParameterReorderPrePass
     /// whole-compilation work for any file absent from it. Null disables the optimization (the rule
     /// runs its full per-file path).
     /// </param>
-    /// <param name="KeptMemberOrderTypes">
-    /// The types whose serialized member order a program can observe
-    /// (<see cref="SerializedTypeOrder"/>), keyed by <c>MemberOrderKey</c> with the reason, or
-    /// null without a workspace or with member reorder off. The caller publishes it via
-    /// <see cref="SemanticModelProvider.SetActiveWorkspace"/> so the per-file member reorder
-    /// keeps the same types as the whole-set pass did.
-    /// </param>
     public sealed record PrePassResult(
         IReadOnlyDictionary<string, string> InScope,
         IReadOnlyDictionary<string, string> OutOfScope,
         string? ReorderDisabledReason,
         string? WorkspaceFingerprint,
         WorkspaceModel? WorkspaceModel,
-        IReadOnlySet<string>? DeadCandidateFiles = null,
-        IReadOnlyDictionary<string, string>? KeptMemberOrderTypes = null);
+        IReadOnlySet<string>? DeadCandidateFiles = null);
 }

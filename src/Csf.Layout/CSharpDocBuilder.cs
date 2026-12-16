@@ -274,10 +274,6 @@ public static class CSharpDocBuilder
     /// syntactic <c>MemberReorderRewriter</c> (via <see cref="RewriterPipeline.For"/>)
     /// and the semantic newspaper-order pass — off together when the run disabled
     /// <c>csf_reorder_members</c>. It is a RUN-level flag, not the per-file option.
-    /// <paramref name="keptMemberOrderTypes"/> names the types whose serialized member order
-    /// the loaded workspace can observe (<c>Csf.Workspace.SerializedTypeOrder</c>): the
-    /// syntactic member reorder keeps their serialized members in the order written, and each
-    /// one the sort would have moved is reported in <paramref name="warnings"/>.
     /// <paramref name="finalModel"/> receives the last <see cref="SemanticModel"/>
     /// produced by any semantic pass; it is bound to the last tree that a semantic
     /// rewriter emitted, which may or may not equal the <paramref name="compilationUnit"/>
@@ -301,7 +297,6 @@ public static class CSharpDocBuilder
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
         bool fileScopedNamespacesAllowed = true,
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null,
         bool memberReorderAllowed = true,
         bool notPatternAllowed = true,
         bool projectHasApproximateTfmReferences = false,
@@ -316,31 +311,23 @@ public static class CSharpDocBuilder
         var rewriterPipeline
             = RewriterPipeline
                 .For(
+                    fileScopedNamespacesAllowed,
                     codeMovesAllowed: codeMovesAllowed,
                     disabledRuleIds: disabledRuleIds,
-                    fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
-                    keptMemberOrderTypes: keptMemberOrderTypes,
                     memberReorderAllowed: memberReorderAllowed,
                     sortSystemDirectivesFirst: sortSystemDirectivesFirst);
 
         if (model is null)
         {
-            var syntacticOnly
-                = rewriterPipeline
-                    .Run(
-                        compilationUnit);
-
             warnings
-                = KeptMemberOrderNotes(
-                    codeMovesAllowed,
-                    keptMemberOrderTypes,
-                    memberReorderAllowed,
-                    syntacticOnly);
+                = [];
 
             finalModel
                 = null;
 
-            return syntacticOnly;
+            return rewriterPipeline
+                .Run(
+                    compilationUnit);
         }
 
         // IDEMPOTENCY GUARD: split multi-variable declarations BEFORE the semantic
@@ -427,16 +414,6 @@ public static class CSharpDocBuilder
                 .Run(
                     semanticallyRewritten);
 
-        warnings =
-        [
-            ..warnings,
-            ..KeptMemberOrderNotes(
-                codeMovesAllowed,
-                keptMemberOrderTypes,
-                memberReorderAllowed,
-                syntacticallyRewritten),
-        ];
-
         PerfTimers
             .Add(
                 PerfPhase.SyntacticPipeline,
@@ -514,21 +491,6 @@ public static class CSharpDocBuilder
 
         return newspaperOrdered;
     }
-
-    // The report lines of the serialized types the member reorder left as written, when the
-    // member reorder ran at all (it is skipped with member reorder off or code moves disallowed).
-    private static IReadOnlyList<string> KeptMemberOrderNotes(
-        bool codeMovesAllowed,
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes,
-        bool memberReorderAllowed,
-        SyntaxNode rewritten)
-        => memberReorderAllowed
-            && codeMovesAllowed
-            ? MemberReorderRewriter
-                .KeptTypeNotes(
-                    rewritten,
-                    keptMemberOrderTypes)
-            : [];
 
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)

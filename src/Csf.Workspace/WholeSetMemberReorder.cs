@@ -39,14 +39,11 @@ public static class WholeSetMemberReorder
     /// returned unchanged — the per-file pipeline reports its parse error.
     /// <paramref name="initializerProofs"/>, from the loaded project, proves which
     /// initializers run no code where the syntax alone cannot; without it the
-    /// syntax decides. <paramref name="keptMemberOrderTypes"/>, from the same project
-    /// (<see cref="SerializedTypeOrder"/>), names the types whose serialized member order a
-    /// program can observe; their serialized members keep the order written.
+    /// syntax decides.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files,
-        InitializerProofs? initializerProofs = null,
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes = null)
+        InitializerProofs? initializerProofs = null)
     {
         ArgumentNullException
             .ThrowIfNull(
@@ -99,8 +96,7 @@ public static class WholeSetMemberReorder
                             = KindGroupedTreeOrOriginal(
                                 syntaxTree,
                                 files[index],
-                                initializerProofs,
-                                keptMemberOrderTypes);
+                                initializerProofs);
                     });
 
         var usableKindGroupedTrees
@@ -156,8 +152,7 @@ public static class WholeSetMemberReorder
     private static SyntaxTree KindGroupedTreeOrOriginal(
         SyntaxTree originalTree,
         FileText file,
-        InitializerProofs? initializerProofs,
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes)
+        InitializerProofs? initializerProofs)
     {
         if (SyntaxTreeErrors.HasError(originalTree))
         {
@@ -169,8 +164,7 @@ public static class WholeSetMemberReorder
                 .GetRoot();
 
         var kindGrouped
-            = new MemberReorderRewriter(
-                keptMemberOrderTypes)
+            = new MemberReorderRewriter()
                 .Visit(
                     root);
 
@@ -178,7 +172,6 @@ public static class WholeSetMemberReorder
             && ProvenMembers(
                 file,
                 initializerProofs,
-                keptMemberOrderTypes,
                 kindGrouped,
                 root) is
             {
@@ -186,8 +179,7 @@ public static class WholeSetMemberReorder
             } provenMembers)
         {
             kindGrouped
-                = new MemberReorderRewriter(
-                    keptMemberOrderTypes)
+                = new MemberReorderRewriter()
                     .Visit(
                         Marked(
                             provenMembers,
@@ -205,7 +197,6 @@ public static class WholeSetMemberReorder
     private static List<MemberDeclarationSyntax> ProvenMembers(
         FileText file,
         InitializerProofs initializerProofs,
-        IReadOnlyDictionary<string, string>? keptMemberOrderTypes,
         SyntaxNode kindGrouped,
         SyntaxNode root)
     {
@@ -232,8 +223,7 @@ public static class WholeSetMemberReorder
         if (candidates.Count == 0
             || string
                 .Equals(
-                    new MemberReorderRewriter(
-                        keptMemberOrderTypes)
+                    new MemberReorderRewriter()
                         .Visit(
                             Marked(
                                 candidates,
