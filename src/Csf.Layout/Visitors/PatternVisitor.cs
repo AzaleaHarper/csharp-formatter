@@ -274,9 +274,8 @@ internal static class PatternVisitor
                 {
                     Subpatterns.Count: >= 2
                 } positional
-                && !SemanticContext.InFlatInterpolationHole
-                && CommentVisitor
-                    .HasNothingButWhitespaceInside(
+                && CanRebuild
+                    .FromParts(
                         recursive)
                 ? new DocGroup(
                     new DocIfBreak(
