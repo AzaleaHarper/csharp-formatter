@@ -46,11 +46,9 @@ internal static class TypeParameterVisitor
                 .Select(
                     parameter =>
                         (Doc)new DocText(
-                            parameter
-                                .WithoutTrivia()
-                                .NormalizeSpacing()
-                                .ToFullString()
-                                .Trim()))
+                            NormalizedText
+                                .FlatText(
+                                    parameter)))
                 .ToList();
 
         return new DocGroup(
@@ -76,9 +74,7 @@ internal static class TypeParameterVisitor
         TypeParameterListSyntax? list)
         => list is null
             ? ""
-            : list
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString()
-                .Trim();
+            : NormalizedText
+                .FlatText(
+                    list);
 }

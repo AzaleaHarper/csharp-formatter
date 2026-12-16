@@ -187,8 +187,9 @@ internal static class ConditionDoc
                 new DocConcat(
                     [
                         new DocText(
-                            OperandText(
-                                condition)),
+                            NormalizedText
+                                .SafeFlatText(
+                                    condition)),
                         CommentVisitor
                             .OwnedTrailingComment(
                                 condition),
@@ -358,8 +359,9 @@ internal static class ConditionDoc
                 .HasNothingButWhitespaceInside(
                     operand)
                 ? new DocText(
-                    OperandText(
-                        operand))
+                    NormalizedText
+                        .SafeFlatText(
+                            operand))
                 : BuildLogicalSubGroup(
                     operand);
         }
@@ -381,8 +383,9 @@ internal static class ConditionDoc
                 .Build(
                     operand,
                     new DocText(
-                        OperandText(
-                            operand)),
+                        NormalizedText
+                            .SafeFlatText(
+                                operand)),
                     () => ExpressionVisitor.BuildBodyLevelInline(operand));
     }
 
@@ -424,16 +427,10 @@ internal static class ConditionDoc
                         binary),
             _ =>
                 new DocText(
-                    OperandText(
-                        operand)),
+                    NormalizedText
+                        .SafeFlatText(
+                            operand)),
         };
-
-    private static string OperandText(
-        ExpressionSyntax operand)
-        => NormalizedText
-            .SafeNormalizedText(
-                operand)
-            .Trim();
 
     private static bool IsArrayTypeListPatternCondition(
         ExpressionSyntax condition)

@@ -123,11 +123,9 @@ internal static class TryStatementVisitor
 
         pieces
             .Add(
-                declaration
-                    .WithoutTrivia()
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim());
+                NormalizedText
+                    .FlatText(
+                        declaration));
     }
 
     private static void AppendFilterLine(
@@ -153,9 +151,8 @@ internal static class TryStatementVisitor
                         filter,
                         new DocText(
                             NormalizedText
-                                .SafeNormalizedText(
-                                    filter)
-                                .Trim()),
+                                .SafeFlatText(
+                                    filter)),
                         () =>
                             new DocConcat(
                                 [
