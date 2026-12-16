@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
 
+[Collection("RunScope")]
 public sealed class RestoreInvokerTests
 {
     [Fact]

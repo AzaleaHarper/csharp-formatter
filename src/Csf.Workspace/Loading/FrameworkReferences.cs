@@ -23,6 +23,13 @@ public static class FrameworkReferences
     private const string NetStandardRefPackName
         = "NETStandard.Library.Ref";
 
+    // No reference pack and no runtime to borrow from (a NativeAOT binary on a machine without a
+    // .NET SDK): the project's types will not bind. Said once per run (RunScope.NotYetSaid), not
+    // once per project, where it used to be silent (audit AOT3), and not once per process, where
+    // a daemon's first client heard it and the rest did not.
+    private const string NoBclSaidKey
+        = "FrameworkReferences.NoBcl";
+
     private const string RefPackSuffix
         = ".Ref";
 
@@ -37,11 +44,6 @@ public static class FrameworkReferences
         "Microsoft.AspNetCore.App",
         "Microsoft.WindowsDesktop.App",
     ];
-
-    // No reference pack and no runtime to borrow from (a NativeAOT binary on a machine without a
-    // .NET SDK): the project's types will not bind. Said once per run, not once per project,
-    // where it used to be silent (audit AOT3).
-    private static int _noBclSaid;
 
     /// <summary>
     /// The host's BCL reference assemblies: the installed <c>Microsoft.NETCore.App.Ref</c> pack
@@ -229,7 +231,7 @@ public static class FrameworkReferences
             refDirectory);
     }
 
-    // The host-BCL fallback, saying once (per process) when it yields nothing for the BCL.
+    // The host-BCL fallback, saying once per run when it yields nothing for the BCL.
     private static List<string> HostFallbackSayingOnce(
         string frameworkReferenceName,
         TargetFramework targetFramework,
@@ -248,7 +250,9 @@ public static class FrameworkReferences
     {
         if (references.Count == 0
             && frameworkReferenceName == DefaultRefPackName
-            && Interlocked.Exchange(ref _noBclSaid, 1) == 0)
+            && RunScope
+                .NotYetSaid(
+                    NoBclSaidKey))
         {
             Console
                 .Error
