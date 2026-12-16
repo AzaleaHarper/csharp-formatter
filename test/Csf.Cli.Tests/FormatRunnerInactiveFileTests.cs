@@ -162,7 +162,6 @@ public sealed class FormatRunnerInactiveFileTests
                 source);
 
         return await new FormatRunner(
-            cache: null,
             resolver: CsfConfigResolver
                 .ForScope(
                     [

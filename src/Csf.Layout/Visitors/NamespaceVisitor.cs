@@ -118,6 +118,22 @@ internal static class NamespaceVisitor
 
     private static DocConcat BuildBlockScoped(
         NamespaceDeclarationSyntax ns)
+        => new(
+            [
+                BuildBlockScopedAsMember(
+                    ns),
+                new DocLine(
+                    LineMode.Hard),
+            ]);
+
+    /// <summary>
+    /// A block-scoped namespace without the hard line a top-level member ends with. Nested in
+    /// another block-scoped namespace (<c>namespace A { namespace B { } }</c>, legal C# that
+    /// was refused as an unsupported member kind, audit RF2, 2026-12-13) it is a member like a
+    /// type, and the enclosing member list places the lines around it.
+    /// </summary>
+    private static DocConcat BuildBlockScopedAsMember(
+        NamespaceDeclarationSyntax ns)
     {
         List<Doc> items
             = new()
@@ -152,8 +168,6 @@ internal static class NamespaceVisitor
                 TypeVisitor
                     .StraySemicolon(
                         ns.SemicolonToken),
-                new DocLine(
-                    LineMode.Hard),
             };
 
         return new DocConcat(
@@ -242,6 +256,8 @@ internal static class NamespaceVisitor
                 EnumVisitor
                     .BuildAsMember(
                         @enum),
+            NamespaceDeclarationSyntax nested => BuildBlockScopedAsMember(
+                nested),
             TypeDeclarationSyntax type =>
                 TypeVisitor
                     .BuildAsMember(

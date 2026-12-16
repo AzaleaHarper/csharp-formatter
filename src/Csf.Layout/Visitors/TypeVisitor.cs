@@ -259,7 +259,7 @@ internal static class TypeVisitor
         var name
             = type
                 .Identifier
-                .ValueText;
+                .IdentifierText();
 
         // The type parameter list fits or chops (TypeParameterVisitor.Build). Base list is
         // owned by BaseListVisitor (Task 20) so it can chop onto its own line(s). A C# 14
