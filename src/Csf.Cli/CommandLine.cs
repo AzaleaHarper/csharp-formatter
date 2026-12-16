@@ -233,10 +233,16 @@ public sealed record CommandLineOptions(
                 }
                 case "--json":
                 {
-                    // --json gates tool-friendly output on csf daemon --status. It is
-                    // accepted here in any mode (no daemon-only guard) so future one-shot
-                    // callers can reuse it without a parser change; today only
-                    // DaemonStatusCommand consumes it.
+                    // --json gates tool-friendly output on the daemon admin verbs (--status,
+                    // --add-workspace, --remove-workspace). A format run has no JSON output, so
+                    // there the flag is refused rather than taken and ignored (audit CLI,
+                    // 2026-12-13).
+                    if (!daemonServer)
+                    {
+                        throw new ArgumentException(
+                            "--json is only valid with the 'daemon' subcommand");
+                    }
+
                     emitJson
                         = true;
 

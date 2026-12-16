@@ -744,13 +744,15 @@ internal static class Program
                         .Elapsed
                         .TotalSeconds:F2}s over {files
                         .Count} files");
-
-            Csf
-                .Domain
-                .PerfTimers
-                .Report(
-                    Console.Error);
         }
+
+        // A no-op unless CSF_FINE_TIMINGS=1; on its own, not only beside CSF_PHASE_TIMINGS
+        // (audit CLI, 2026-12-13: the fine profile printed nothing without the phase one).
+        Csf
+            .Domain
+            .PerfTimers
+            .Report(
+                Console.Error);
 
         // The callers outside the formatting scope belong to the reorders already written
         // in scope, so they are written even when some file errored: a file the reorder
