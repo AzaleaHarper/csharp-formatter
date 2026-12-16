@@ -86,8 +86,19 @@ internal static class BlockVisitor
     {
         if (IsCollapsibleEmptyBody(block))
         {
-            return new DocText(
-                " { }");
+            // A comment after the `{` stays between the braces (` { /* why */ }`), as an
+            // empty initializer keeps its own; it was dropped, and the round-trip check
+            // refused the file (found with audit L4, 2026-12-16).
+            return new DocConcat(
+                [
+                    new DocText(
+                        " {"),
+                    CommentVisitor
+                        .TrailingCommentsBeforeCloser(
+                            block.OpenBraceToken),
+                    new DocText(
+                        " }"),
+                ]);
         }
 
         return Build(
@@ -101,6 +112,9 @@ internal static class BlockVisitor
         => block.Statements.Count == 0
             && CommentVisitor.BuildLeading(block.CloseBraceToken) is DocEmpty
             && CommentVisitor.BuildLeading(block.OpenBraceToken) is DocEmpty
+            && !CommentVisitor
+                .HasSameLineTrailingLineComment(
+                    block.OpenBraceToken)
             && !CommentVisitor
                 .EndsWithLineComment(
                     block
@@ -296,6 +310,13 @@ internal static class BlockVisitor
         // the empty braces (e.g. `{ // No rules }`), route them through
         // CommentVisitor at +1 indent so they survive round-trip, the `}` on the line
         // after the last one (the preceding shape: no blank line before the `}`).
+        // A comment on the `{`'s line (`{ // note`) stays there; left out, the round-trip
+        // check refused the file (found with audit L4, 2026-12-16).
+        var openBraceComment
+            = CommentVisitor
+                .BuildTrailing(
+                    block.OpenBraceToken);
+
         var doc
             = CommentVisitor
                 .BuildLeadingAsPreceding(
@@ -307,6 +328,7 @@ internal static class BlockVisitor
                 [
                     new DocText(
                         "{"),
+                    openBraceComment,
                     new DocLine(
                         LineMode.Hard),
                     new DocText(
@@ -318,6 +340,7 @@ internal static class BlockVisitor
             [
                 new DocText(
                     "{"),
+                openBraceComment,
                 new DocIndent(
                     1,
                     doc),
@@ -330,10 +353,14 @@ internal static class BlockVisitor
 
     private static DocConcat BuildPopulated(
         BlockSyntax block)
+        // A comment on the `{`'s line (`{ // note`) stays there, ahead of the statements.
         => new DocConcat(
             [
                 new DocText(
                     "{"),
+                CommentVisitor
+                    .BuildTrailing(
+                        block.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(
