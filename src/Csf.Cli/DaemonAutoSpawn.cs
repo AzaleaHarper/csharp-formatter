@@ -79,8 +79,8 @@ public static class DaemonAutoSpawn
         var daemonClient
             = DaemonClient
                 .FromExplicitPath(
-                    effectiveEndpoint,
-                    DaemonTransport.Default);
+                    socketPath: effectiveEndpoint,
+                    transportFactory: DaemonTransport.Default);
 
         var timeSpan
             = socketWaitTimeout
@@ -94,6 +94,15 @@ public static class DaemonAutoSpawn
         if (CanReuseRunningDaemon(pingResult))
         {
             return daemonClient;
+        }
+
+        // A daemon that took the connection and did not answer is alive on the endpoint: a
+        // spawn could not bind it, and every client would wait on it in turn. Report it.
+        if (pingResult.TimedOut)
+        {
+            throw DaemonDidNotAnswer(
+                effectiveEndpoint,
+                pingResult);
         }
 
         // DaemonClient.SendAsync converts OperationCanceledException into a
@@ -137,12 +146,21 @@ public static class DaemonAutoSpawn
         }
 
         // The daemon may have come up between the first ping and the lock.
-        if (CanReuseRunningDaemon(
-            await PingAsync(
+        var secondPing
+            = await PingAsync(
                 daemonClient,
-                cancellationToken)))
+                cancellationToken);
+
+        if (CanReuseRunningDaemon(secondPing))
         {
             return daemonClient;
+        }
+
+        if (secondPing.TimedOut)
+        {
+            throw DaemonDidNotAnswer(
+                effectiveEndpoint,
+                secondPing);
         }
 
         SpawnDaemon(
@@ -168,6 +186,15 @@ public static class DaemonAutoSpawn
             .Responded
             && IdentityMatchesCurrent(
                 pingResult.Identity);
+
+    private static InvalidOperationException DaemonDidNotAnswer(
+        string endpoint,
+        PingResult pingResult)
+        => new(
+            DaemonUnresponsive
+                .Describe(
+                    endpoint,
+                    pingResult.Error));
 
     // A daemon that responded but on a different identity is "stale": it is alive on
     // the endpoint (so we must shut it down before spawning) but running the wrong build.
@@ -331,15 +358,21 @@ public static class DaemonAutoSpawn
                 Path: null,
                 Workspace: null);
 
-        var daemonResponse
+        var contact
             = await daemonClient
-                .SendAsync(
+                .ContactAsync(
                     daemonRequest,
                     cancellationToken);
 
         return new PingResult(
-            Identity: daemonResponse.Identity,
-            Responded: daemonResponse.Status != DaemonStatus.Errored);
+            Error: contact
+                .Response
+                .Error,
+            Identity: contact
+                .Response
+                .Identity,
+            Responded: contact.Response.Status != DaemonStatus.Errored,
+            TimedOut: contact.TimedOut);
     }
 
     private static InvalidOperationException EndpointTimedOut(
@@ -457,6 +490,8 @@ public static class DaemonAutoSpawn
     /// decide reuse-vs-respawn from one ping rather than a bare bool.
     /// </summary>
     private readonly record struct PingResult(
+        string? Error,
         string? Identity,
-        bool Responded);
+        bool Responded,
+        bool TimedOut);
 }

@@ -73,6 +73,10 @@ public sealed class UnixSocketDaemonListener
             = false;
 
         DeleteSocketFile();
+
+        DaemonPidFile
+            .Delete(
+                _socketPath);
     }
 
     /// <summary>
@@ -165,6 +169,10 @@ public sealed class UnixSocketDaemonListener
 
         _isBound
             = true;
+
+        DaemonPidFile
+            .Write(
+                _socketPath);
     }
 
     private void DeleteSocketFile()

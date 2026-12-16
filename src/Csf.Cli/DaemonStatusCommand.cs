@@ -32,7 +32,7 @@ public static class DaemonStatusCommand
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon not running and auto-spawn failed: {ex
+                    $"csf: daemon unavailable: {ex
                         .Message}",
                     cancellationToken);
 

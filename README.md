@@ -128,6 +128,11 @@ with the response status and a one-line summary. Vim-style key bindings:
   `$(csf ...)`, a pipe or a git hook ends when its run ends. Several `csf` runs
   starting at once with no server start one server between them: the first takes
   the spawn lock beside the socket and starts it, the others wait for it to answer.
+- **Bounded waits.** A run waits ten seconds for the server to take its
+  connection and send its first response. A server that takes the connection
+  and never answers is reported, with its process id, and the run formats
+  in-process; `csf daemon --stop` and `--status` report it and exit 1. No second
+  server is started over it: end it, and the next run starts a fresh one.
 - **Workspaces.** For now each run loads its own workspace, as a run in its own
   process does; the server's warm process is what makes it quicker. The
   workspace sessions that `csf tui` lists are made by
