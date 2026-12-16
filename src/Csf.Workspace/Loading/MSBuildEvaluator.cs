@@ -34,19 +34,24 @@ namespace Csf.Workspace.Loading;
 /// }
 /// </code>
 /// <para>
-/// THE OUTER CALL (<c>-getProperty:TargetFrameworks -getProperty:TargetFramework</c>) returns
-/// the resolved TFM list: <c>TargetFrameworks</c> is the evaluated semicolon-list for a
+/// THE FIRST CALL asks for everything at once: the TFM properties and the per-framework
+/// properties and items. <c>TargetFrameworks</c> is the evaluated semicolon-list for a
 /// multi-TFM project (with the #237 <c>$(LibraryFrameworks)</c> phantom GONE — the condition
 /// is evaluated), and is empty for a single-TFM project, where <c>TargetFramework</c> carries
-/// the single moniker instead.
+/// the single moniker instead. For a single-TFM project this one evaluation IS the project's
+/// evaluation — it is what <c>dotnet build</c> evaluates, no global property added — so the
+/// result is used as it stands and the project costs one <c>dotnet msbuild</c> process, not
+/// two. (On the 7,506-file reference corpus the evaluation processes were the loader's whole
+/// cost: 234 CPU-s over 89 compilations, about 1.7 s each.)
 /// </para>
 /// <para>
-/// THE PER-TFM CALL requires <c>-p:TargetFramework=T</c>: WITHOUT it a multi-TFM project
-/// returns an empty <c>Compile</c> set and an empty <c>TargetFramework</c>, and the
-/// <c>DefineConstants</c> are not the per-framework symbols. WITH it, each TFM yields its
-/// own fully-evaluated <c>DefineConstants</c> (net8.0 → <c>...;NET8_0;NETCOREAPP</c>;
-/// netstandard2.0 → <c>...;NETSTANDARD2_0</c>; they DIFFER — the #245/#246 capability) and
-/// its own <c>Compile</c> set.
+/// THE PER-TFM CALL, made only for a multi-TFM project, requires <c>-p:TargetFramework=T</c>:
+/// WITHOUT it a multi-TFM project returns an empty <c>Compile</c> set and an empty
+/// <c>TargetFramework</c>, and the <c>DefineConstants</c> are not the per-framework symbols.
+/// WITH it, each TFM yields its own fully-evaluated <c>DefineConstants</c> (net8.0 →
+/// <c>...;NET8_0;NETCOREAPP</c>; netstandard2.0 → <c>...;NETSTANDARD2_0</c>; they DIFFER — the
+/// #245/#246 capability) and its own <c>Compile</c> set. The first call's items and
+/// per-framework properties are those of the outer build and are not used.
 /// </para>
 /// <para>
 /// FAILURE: a <c>global.json</c> pinning an absent SDK exits non-zero (155) and prints the
@@ -71,6 +76,36 @@ public static class MSBuildEvaluator
             .FromSeconds(
                 60);
 
+    // What a framework's evaluation must answer: the items and properties the model is built from.
+    private static readonly string[] PerFrameworkItems =
+    [
+        "Compile",
+        "ProjectReference",
+    ];
+
+    private static readonly string[] PerFrameworkProperties =
+    [
+        "AssemblyName",
+        "DefineConstants",
+        "ImplicitUsings",
+        "LangVersion",
+        "Nullable",
+        "OutputType",
+        "RootNamespace",
+    ];
+
+    private static int _processCount;
+
+    /// <summary>
+    /// How many <c>dotnet msbuild</c> processes this process has started for evaluation: one
+    /// per single-TFM project, one plus one per framework for a multi-TFM project. Tests pin
+    /// the count; the <c>CSF_PHASE_TIMINGS=1</c> loader detail line reports it.
+    /// </summary>
+    public static int ProcessCount
+        => Volatile
+            .Read(
+                ref _processCount);
+
     /// <summary>
     /// Fully evaluates <paramref name="projectPath"/> via <c>dotnet msbuild</c>. Returns
     /// <see cref="EvaluationResult.Success"/> with the <see cref="ProjectEvaluation"/> when
@@ -90,21 +125,51 @@ public static class MSBuildEvaluator
                     .GetFullPath(
                         projectPath);
 
-            var targetFrameworksResult
+            var firstCall
                 = ResolveTargetFrameworks(
                     fullProjectPath);
 
-            if (targetFrameworksResult
+            if (firstCall
                     .Reason is { } reason)
             {
                 return EvaluationResult
                     .Failure(
-                        reason);
+                        reason,
+                        processesStarted: 1);
+            }
+
+            // A single-TFM project is evaluated by its first call, the way `dotnet build`
+            // evaluates it: no second process.
+            if (firstCall.TargetFrameworks.Count == 1
+                && string
+                    .IsNullOrEmpty(
+                        PropertyOrNull(
+                            "TargetFrameworks",
+                            firstCall
+                                .Result!
+                                .Properties
+                                ?? new Dictionary<string, string>(
+                                    StringComparer.Ordinal))))
+            {
+                return EvaluationResult
+                    .Success(
+                        new ProjectEvaluation(
+                            ProjectFilePath: fullProjectPath,
+                            TargetFrameworks: firstCall.TargetFrameworks,
+                            TfmEvaluations: new Dictionary<string, TfmEvaluation>(
+                                StringComparer.Ordinal)
+                            {
+                                [firstCall.TargetFrameworks[0]]
+                                    = ToTfmEvaluation(
+                                        firstCall.Result),
+                            }),
+                        processesStarted: 1);
             }
 
             return EvaluateEachTargetFramework(
-                fullProjectPath,
-                targetFrameworksResult.TargetFrameworks);
+                fullProjectPath: fullProjectPath,
+                processesStarted: 1,
+                targetFrameworks: firstCall.TargetFrameworks);
         }
         finally
         {
@@ -115,20 +180,22 @@ public static class MSBuildEvaluator
         }
     }
 
-    // The outer call: resolve the TFM list. A multi-TFM project names them in
-    // `TargetFrameworks` (semicolon-list); a single-TFM project leaves that empty and
+    // The first call: resolve the TFM list, and carry the per-framework properties and items
+    // so a single-TFM project needs no second call. A multi-TFM project names its frameworks
+    // in `TargetFrameworks` (semicolon-list); a single-TFM project leaves that empty and
     // names the one moniker in `TargetFramework`. Either yields a non-empty list, or this
     // is a failure (a project with no resolvable TFM is not something csf can model).
-    private static (string? Reason, IReadOnlyList<string> TargetFrameworks) ResolveTargetFrameworks(
+    private static (string? Reason, IReadOnlyList<string> TargetFrameworks, MSBuildResult? Result) ResolveTargetFrameworks(
         string fullProjectPath)
     {
         var msBuildOutput
             = RunMSBuild(
                 fullProjectPath: fullProjectPath,
-                items: [],
+                items: PerFrameworkItems,
                 properties: [
                     "TargetFrameworks",
-                    "TargetFramework"
+                    "TargetFramework",
+                    ..PerFrameworkProperties
                 ],
                 targetFramework: null);
 
@@ -137,7 +204,8 @@ public static class MSBuildEvaluator
         {
             return (
                 reason,
-                []);
+                [],
+                null);
         }
 
         var msBuildResult
@@ -149,7 +217,8 @@ public static class MSBuildEvaluator
         {
             return (
                 "MSBuild produced unparseable output for the TFM resolution call.",
-                []);
+                [],
+                null);
         }
 
         var targetFrameworks
@@ -160,12 +229,14 @@ public static class MSBuildEvaluator
         {
             return (
                 "MSBuild resolved no target frameworks for the project.",
-                []);
+                [],
+                null);
         }
 
         return (
             null,
-            targetFrameworks);
+            targetFrameworks,
+            msBuildResult);
     }
 
     // The resolved TFM list: the semicolon-split `TargetFrameworks` for a multi-TFM
@@ -221,6 +292,7 @@ public static class MSBuildEvaluator
     // caller never sees a half-populated model.
     private static EvaluationResult EvaluateEachTargetFramework(
         string fullProjectPath,
+        int processesStarted,
         IReadOnlyList<string> targetFrameworks)
     {
         Dictionary<string, TfmEvaluation> tfmEvaluations
@@ -234,12 +306,15 @@ public static class MSBuildEvaluator
                     fullProjectPath,
                     targetFramework);
 
+            processesStarted++;
+
             if (tfmEvaluationResult
                     .Reason is { } reason)
             {
                 return EvaluationResult
                     .Failure(
-                        reason);
+                        reason,
+                        processesStarted);
             }
 
             tfmEvaluations
@@ -254,7 +329,8 @@ public static class MSBuildEvaluator
                 new ProjectEvaluation(
                     ProjectFilePath: fullProjectPath,
                     TargetFrameworks: targetFrameworks,
-                    TfmEvaluations: tfmEvaluations));
+                    TfmEvaluations: tfmEvaluations),
+                processesStarted);
     }
 
     private static (string? Reason, TfmEvaluation? Evaluation) EvaluateTargetFramework(
@@ -264,19 +340,8 @@ public static class MSBuildEvaluator
         var msBuildOutput
             = RunMSBuild(
                 fullProjectPath: fullProjectPath,
-                items: [
-                    "Compile",
-                    "ProjectReference"
-                ],
-                properties: [
-                    "AssemblyName",
-                    "DefineConstants",
-                    "ImplicitUsings",
-                    "LangVersion",
-                    "Nullable",
-                    "OutputType",
-                    "RootNamespace",
-                ],
+                items: PerFrameworkItems,
+                properties: PerFrameworkProperties,
                 targetFramework: targetFramework);
 
         if (msBuildOutput
@@ -321,6 +386,10 @@ public static class MSBuildEvaluator
                 items,
                 properties,
                 targetFramework);
+
+        Interlocked
+            .Increment(
+                ref _processCount);
 
         try
         {
@@ -724,22 +793,27 @@ public static class MSBuildEvaluator
 /// </summary>
 public sealed record EvaluationResult(
     ProjectEvaluation? Evaluation,
-    string? FailureReason)
+    string? FailureReason,
+    int ProcessesStarted = 0)
 {
     public bool IsSuccess
         => Evaluation is not null;
 
     public static EvaluationResult Failure(
-        string failureReason)
+        string failureReason,
+        int processesStarted = 0)
         => new(
             Evaluation: null,
-            FailureReason: failureReason);
+            FailureReason: failureReason,
+            ProcessesStarted: processesStarted);
 
     public static EvaluationResult Success(
-        ProjectEvaluation projectEvaluation)
+        ProjectEvaluation projectEvaluation,
+        int processesStarted = 0)
         => new(
             Evaluation: projectEvaluation,
-            FailureReason: null);
+            FailureReason: null,
+            ProcessesStarted: processesStarted);
 }
 
 /// <summary>
