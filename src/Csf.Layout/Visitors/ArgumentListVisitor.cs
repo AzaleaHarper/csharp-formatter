@@ -81,13 +81,12 @@ internal static class ArgumentListVisitor
             argumentDocs: RenderArguments(
                 argumentList),
             brackets: RoundBrackets,
-            closeLeading: CloseLeading(
-                argumentList.CloseParenToken),
-            linePrefix: linePrefix,
-            openParenTrailing: OpenParenTrailing(
-                argumentList.OpenParenToken),
-            separatorComments: SeparatorComments(
-                argumentList.Arguments));
+            comments: ListComments
+                .Of(
+                    close: argumentList.CloseParenToken,
+                    items: argumentList.Arguments,
+                    open: argumentList.OpenParenToken),
+            linePrefix: linePrefix);
     }
 
     /// <summary>
@@ -168,13 +167,12 @@ internal static class ArgumentListVisitor
                         argumentList.OpenParenToken),
                 ],
                 brackets: RoundBrackets,
-                closeLeading: CloseLeading(
-                    argumentList.CloseParenToken),
-                linePrefix: linePrefix,
-                openParenTrailing: OpenParenTrailing(
-                    argumentList.OpenParenToken),
-                separatorComments: SeparatorComments(
-                    argumentList.Arguments));
+                comments: ListComments
+                    .Of(
+                        close: argumentList.CloseParenToken,
+                        items: argumentList.Arguments,
+                        open: argumentList.OpenParenToken),
+                linePrefix: linePrefix);
 
         return new DocGroup(
             new DocIfBreak(
@@ -316,13 +314,12 @@ internal static class ArgumentListVisitor
                 argumentList.OpenParenToken,
                 RenderAttributeArgument),
             brackets: RoundBrackets,
-            closeLeading: CloseLeading(
-                argumentList.CloseParenToken),
-            linePrefix: "",
-            openParenTrailing: OpenParenTrailing(
-                argumentList.OpenParenToken),
-            separatorComments: SeparatorComments(
-                argumentList.Arguments));
+            comments: ListComments
+                .Of(
+                    close: argumentList.CloseParenToken,
+                    items: argumentList.Arguments,
+                    open: argumentList.OpenParenToken),
+            linePrefix: "");
     }
 
     private static Doc RenderAttributeArgument(
@@ -440,6 +437,23 @@ internal static class ArgumentListVisitor
     private static string NameColonPrefix(
         NameColonSyntax nameColon)
         => $"{nameColon.Name.Identifier.Text}: ";
+
+    /// <summary>
+    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>
+    /// with the list's comments gathered by <see cref="ListComments.Of"/>.
+    /// </summary>
+    internal static DocConcat BuildChopped(
+        List<Doc> argumentDocs,
+        (string Open, string Close) brackets,
+        in ListComments comments,
+        string linePrefix)
+        => BuildChopped(
+            argumentDocs: argumentDocs,
+            brackets: brackets,
+            closeLeading: comments.CloseLeading,
+            linePrefix: linePrefix,
+            openParenTrailing: comments.OpenTrailing,
+            separatorComments: comments.Separators);
 
     /// <summary>
     /// Chops a bracketed, comma-separated list one item per line. Shared by argument lists
@@ -799,5 +813,34 @@ internal static class ArgumentListVisitor
         }
 
         return comments;
+    }
+
+    /// <summary>
+    /// The comments a chopped list carries besides its items, in the order
+    /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>
+    /// takes them: before the closing bracket (<see cref="ArgumentListVisitor.CloseLeading"/>),
+    /// after the opening one (<see cref="ArgumentListVisitor.OpenParenTrailing"/>) and after
+    /// each item (<see cref="ArgumentListVisitor.SeparatorComments{TNode}"/>).
+    /// </summary>
+    internal readonly record struct ListComments(
+        Doc CloseLeading,
+        Doc OpenTrailing,
+        Doc[] Separators)
+    {
+        public static ListComments Of<TNode>(
+            SyntaxToken close,
+            SeparatedSyntaxList<TNode> items,
+            SyntaxToken open)
+            where TNode : SyntaxNode
+            => new(
+                CloseLeading: ArgumentListVisitor
+                    .CloseLeading(
+                        close),
+                OpenTrailing: ArgumentListVisitor
+                    .OpenParenTrailing(
+                        open),
+                Separators: ArgumentListVisitor
+                    .SeparatorComments(
+                        items));
     }
 }
