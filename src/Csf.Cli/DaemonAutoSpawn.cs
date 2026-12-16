@@ -180,6 +180,7 @@ public static class DaemonAutoSpawn
             effectiveEndpoint);
 
         SpawnDaemon(
+            effectiveEndpoint,
             idleTimeout,
             spawnTarget);
 
@@ -451,6 +452,7 @@ public static class DaemonAutoSpawn
     }
 
     private static void SpawnDaemon(
+        string endpoint,
         TimeSpan? idleTimeout,
         DaemonSpawnTarget spawnTarget)
     {
@@ -458,8 +460,9 @@ public static class DaemonAutoSpawn
         // Inheriting this process's would keep them open for as long as the daemon lives,
         // and whatever reads csf's output to its end would wait that long: `$(csf ...)`,
         // `csf ... | head`, an editor or a git client running a hook. The daemon reads no
-        // input, and the runtime drops what it writes to a closed pipe; a run's output goes
-        // to its client over the socket.
+        // input, and the runtime drops what it writes to a closed pipe, so it is given a log
+        // file beside its socket for what it says outside a run; a run's output goes to its
+        // client over the socket.
         ProcessStartInfo processStartInfo
             = new()
             {
@@ -472,6 +475,7 @@ public static class DaemonAutoSpawn
             };
 
         AppendArguments(
+            endpoint,
             idleTimeout,
             processStartInfo,
             spawnTarget);
@@ -516,6 +520,7 @@ public static class DaemonAutoSpawn
     }
 
     private static void AppendArguments(
+        string endpoint,
         TimeSpan? idleTimeout,
         ProcessStartInfo processStartInfo,
         DaemonSpawnTarget spawnTarget)
@@ -533,6 +538,18 @@ public static class DaemonAutoSpawn
             .ArgumentList
             .Add(
                 "daemon");
+
+        processStartInfo
+            .ArgumentList
+            .Add(
+                "--log");
+
+        processStartInfo
+            .ArgumentList
+            .Add(
+                DaemonLogFile
+                    .PathFor(
+                        endpoint));
 
         if (!(idleTimeout is { } configuredIdleTimeout))
         {

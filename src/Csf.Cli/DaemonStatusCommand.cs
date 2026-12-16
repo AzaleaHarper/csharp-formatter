@@ -7,7 +7,8 @@ namespace Csf.Cli;
 /// <c>csf daemon --status</c>: the running daemon's workspace sessions. It starts no daemon:
 /// a status that spawned one reported a daemon running whenever it was asked, and left that
 /// daemon behind. With no daemon it says so and exits 0; <c>--json</c> prints an empty
-/// session list, so a script reads the same shape either way.
+/// session list, so a script reads the same shape either way. The table ends with the path
+/// of the server's log file, where an auto-started server writes what it says outside a run.
 /// </summary>
 public static class DaemonStatusCommand
 {
@@ -93,6 +94,15 @@ public static class DaemonStatusCommand
                         .Sessions
                         ?? Array.Empty<WorkspaceSessionInfo>(),
                     Console.Out);
+
+            Console
+                .Out
+                .WriteLine();
+
+            Console
+                .Out
+                .WriteLine(
+                    $"log: {DaemonLogFile.PathFor(endpoint)}");
         }
 
         return 0;

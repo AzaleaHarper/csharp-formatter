@@ -127,7 +127,12 @@ with the response status and a one-line summary. Vim-style key bindings:
   started, so a rebuilt csf never talks to an old server.
 - **Lifetime.** The server runs until it is stopped or killed; it does not stop
   when idle (unless it was started with `--idle-timeout`). It holds none of the streams of the run that started it, so
-  `$(csf ...)`, a pipe or a git hook ends when its run ends. Several `csf` runs
+  `$(csf ...)`, a pipe or a git hook ends when its run ends. What it says
+  outside a run (its start, an evicted workspace, a run that failed) goes to
+  `csf-daemon.log` beside its socket (`$XDG_RUNTIME_DIR/csf/`, else
+  `/tmp/csf/`), one line each with the UTC time, truncated when a server
+  starts; `csf daemon --status` prints the path. A server started by hand says
+  the same on its stderr, or in the file `--log <path>` names. Several `csf` runs
   starting at once with no server start one server between them: the first takes
   the spawn lock beside the socket and starts it, the others wait for it to answer.
   A csf run as `dotnet csf.dll` starts the server as `dotnet csf.dll daemon`.
@@ -145,7 +150,7 @@ with the response status and a one-line summary. Vim-style key bindings:
 
 `csf daemon --stop` stops the server, and `csf tui` shows it. The `daemon`
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
-`--max-sessions`, `--session-idle`, `--idle-timeout`,
+`--max-sessions`, `--session-idle`, `--idle-timeout`, `--log`,
 `--workspace`) remain for scripting and are left out of `--help`. A relative
 folder given to them is resolved against the folder csf runs in. `--status`
 never starts a server: with none running it says so and exits 0, and

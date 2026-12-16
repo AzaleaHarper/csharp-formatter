@@ -198,10 +198,23 @@ internal static class Program
         var globalSocketPath
             = GlobalEndpoint.Current;
 
+        // What the daemon says outside a run: its stderr, or the file `--log` names (the
+        // auto-started daemon's, beside its socket). Opened before the first line, and before
+        // RunConsole takes the console, so that a run's writes still go to its client.
+        using var daemonLog
+            = DaemonLog
+                .Begin(
+                    commandLineOptions.DaemonLogPath);
+
         await Console
             .Error
             .WriteLineAsync(
                 $"csf daemon: socket={globalSocketPath}");
+
+        await Console
+            .Error
+            .WriteLineAsync(
+                $"csf daemon: pid={Environment.ProcessId}");
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
@@ -309,9 +322,9 @@ internal static class Program
         return 0;
     }
 
-    // The pool's onEvict callback (#207 M2 slice 7): one stderr line per LRU eviction
-    // gives operators a visible trail of which workspaces were dropped, when they were
-    // first loaded, and why — without forcing a separate logging dependency.
+    // The pool's onEvict callback (#207 M2 slice 7): one line per LRU eviction, on the
+    // daemon's stderr or in its log file, gives operators a visible trail of which
+    // workspaces were dropped, when they were first loaded, and why.
     private static void WriteEvictionToStderr(
         EvictionEvent evictionEvent)
         => Console

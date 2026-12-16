@@ -7,6 +7,7 @@
 public sealed record CommandLineOptions(
     bool CheckOnly,
     string? DaemonAddWorkspace,
+    string? DaemonLogPath,
     string? DaemonRemoveWorkspace,
     bool DaemonServer,
     bool DaemonStatus,
@@ -58,6 +59,9 @@ public sealed record CommandLineOptions(
             = false;
 
         string? daemonAddWorkspace
+            = null;
+
+        string? daemonLogPath
             = null;
 
         string? daemonRemoveWorkspace
@@ -225,6 +229,24 @@ public sealed record CommandLineOptions(
 
                     emitJson
                         = true;
+
+                    break;
+                }
+                case "--log":
+                {
+                    // Where the daemon writes its own lines instead of stderr. The auto-started
+                    // daemon is given the file beside its socket (DaemonLogFile); a daemon
+                    // started by hand speaks on stderr unless told otherwise.
+                    RequireDaemonMode(
+                        daemonServer,
+                        "--log");
+
+                    daemonLogPath
+                        = TakeValue(
+                            argList,
+                            "--log",
+                            ref i,
+                            "a file path");
 
                     break;
                 }
@@ -430,6 +452,7 @@ public sealed record CommandLineOptions(
         return new CommandLineOptions(
             checkOnly,
             daemonAddWorkspace,
+            daemonLogPath,
             daemonRemoveWorkspace,
             daemonServer,
             daemonStatus,
