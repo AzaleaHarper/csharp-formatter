@@ -36,11 +36,8 @@ internal sealed class RunConsole(
     private TextWriter Target
         => Streams
             .Value is { } streams
-            ? isError
-                ? streams
-                    .Error
-                : streams
-                    .Output
+            ? StreamOf(
+                streams)
             : daemonConsole;
 
     public override void Flush()
@@ -161,6 +158,14 @@ internal sealed class RunConsole(
         => Target
             .WriteLine(
                 value);
+
+    private TextWriter StreamOf(
+        RunStreams streams)
+        => isError
+            ? streams
+                .Error
+            : streams
+                .Output;
 
     /// <summary>What a flow wrote to the error stream while this was in place.</summary>
     public sealed class Recording

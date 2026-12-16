@@ -400,19 +400,11 @@ public sealed class WorkspaceSessionPool
     /// </summary>
     public static TimeSpan IdleSweepPeriod(
         TimeSpan sessionIdle)
-    {
-        var tenth
-            = sessionIdle / 10;
-
-        if (tenth < MinIdleSweepPeriod)
-        {
-            return MinIdleSweepPeriod;
-        }
-
-        return tenth > MaxIdleSweepPeriod
-            ? MaxIdleSweepPeriod
-            : tenth;
-    }
+        => IdlePeriods
+            .TenthClamped(
+                MaxIdleSweepPeriod,
+                MinIdleSweepPeriod,
+                sessionIdle);
 
     internal IReadOnlyList<string> Internal_LruOrderForTesting()
     {

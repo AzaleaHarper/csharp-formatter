@@ -18,6 +18,9 @@ internal static class TuiRenderer
     private const int EventLogRows
         = 12;
 
+    private const int MinEventLogRows
+        = 3;
+
     /// <summary>
     /// The fewest rows that show the header, the sessions table with a few rows, a
     /// three-row event log and the key hints.
@@ -25,12 +28,18 @@ internal static class TuiRenderer
     public const int MinimumHeight
         = 11;
 
+    private const int OpColumnWidth
+        = 22;
+
     private const int SessionsRows
         = 6;
 
+    private const int StatusColumnWidth
+        = 8;
+
     /// <summary>
     /// Lays the screen out for a terminal <paramref name="height"/> rows tall. The event log
-    /// shrinks first (12 rows down to 3), so the header and the sessions table stay on
+    /// shrinks first (<see cref="EventLogRows"/> rows down to <see cref="MinEventLogRows"/>), so the header and the sessions table stay on
     /// screen down to <see cref="MinimumHeight"/> rows; a smaller terminal gets one line
     /// saying what it needs instead of a clipped layout without header or table.
     /// </summary>
@@ -54,7 +63,7 @@ internal static class TuiRenderer
             = Math
                 .Clamp(
                     height - 2 - SessionsRows,
-                    3,
+                    MinEventLogRows,
                     EventLogRows);
 
         var layout
@@ -400,7 +409,7 @@ internal static class TuiRenderer
                     entry
                         .Op
                         .PadRight(
-                            22));
+                            OpColumnWidth));
 
         var color
             = StatusColor(
@@ -415,7 +424,7 @@ internal static class TuiRenderer
                             entry
                                 .Status
                                 .PadRight(
-                                    8)));
+                                    StatusColumnWidth)));
 
         var summary
             = Markup
