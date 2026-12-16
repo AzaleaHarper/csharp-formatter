@@ -128,6 +128,7 @@ with the response status and a one-line summary. Vim-style key bindings:
   `$(csf ...)`, a pipe or a git hook ends when its run ends. Several `csf` runs
   starting at once with no server start one server between them: the first takes
   the spawn lock beside the socket and starts it, the others wait for it to answer.
+  A csf run as `dotnet csf.dll` starts the server as `dotnet csf.dll daemon`.
 - **Bounded waits.** A run waits ten seconds for the server to take its
   connection and send its first response. A server that takes the connection
   and never answers is reported, with its process id, and the run formats
@@ -144,7 +145,9 @@ with the response status and a one-line summary. Vim-style key bindings:
 subcommand's other verbs (`--status`, `--add-workspace`, `--remove-workspace`,
 `--max-sessions`, `--session-idle`, `--idle-timeout`, `--verify`,
 `--workspace`) remain for scripting and are left out of `--help`. A relative
-folder given to them is resolved against the folder csf runs in. A workspace
+folder given to them is resolved against the folder csf runs in. `--status`
+never starts a server: with none running it says so and exits 0, and
+`--status --json` prints an empty session list. A workspace
 session is dropped after an hour unused; `--session-idle 0` keeps them until the
 server stops.
 

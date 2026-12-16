@@ -32,19 +32,6 @@ public static class DaemonAutoSpawn
                 200);
 
     /// <summary>
-    /// Resolves the absolute path of the currently running csf executable
-    /// (<see cref="Environment.ProcessPath"/>) — the spawn target for an
-    /// auto-spawned daemon. Spawning the same binary the caller is running
-    /// guarantees the daemon matches the caller's build: no PATH lookup, no
-    /// version drift. Throws when the runtime cannot report the process path.
-    /// </summary>
-    /// <exception cref="InvalidOperationException"><see cref="Environment.ProcessPath"/> is null.</exception>
-    public static string ResolveSelfExecutablePath()
-        => Environment.ProcessPath
-            ?? throw new InvalidOperationException(
-                """Could not resolve the running csf executable path (Environment.ProcessPath is null).""");
-
-    /// <summary>
     /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
     /// daemon. Connects to an already-running daemon when one exists and its build
     /// identity matches this client's; otherwise spawns <c>csf daemon</c> (passing
@@ -60,13 +47,33 @@ public static class DaemonAutoSpawn
     /// </para>
     /// </summary>
     /// <param name="cancellationToken">Cancels the detection ping and the socket-wait poll.</param>
-    /// <param name="csfExecutablePath">Path to the csf binary to start when no daemon is running.</param>
+    /// <param name="csfExecutablePath">Path of the csf executable to start when no daemon is running.</param>
     /// <param name="idleTimeout">When non-null, passed to the spawned daemon as <c>--idle-timeout</c>.</param>
     /// <param name="socketPath">When non-null, overrides the global socket path. Test-only seam — production callers leave this null so the helper resolves <see cref="GlobalSocketPath"/>.</param>
     /// <param name="socketWaitTimeout">Total wall-clock budget for the daemon to answer after spawn. Defaults to 10s.</param>
     /// <exception cref="InvalidOperationException">The spawn failed or the daemon did not answer within <paramref name="socketWaitTimeout"/>.</exception>
-    public static async Task<DaemonClient> TryConnectOrSpawnAsync(
+    public static Task<DaemonClient> TryConnectOrSpawnAsync(
         string csfExecutablePath,
+        TimeSpan? idleTimeout = null,
+        string? socketPath = null,
+        TimeSpan? socketWaitTimeout = null,
+        CancellationToken cancellationToken = default)
+        => TryConnectOrSpawnAsync(
+            DaemonSpawnTarget
+                .Executable(
+                    csfExecutablePath),
+            idleTimeout,
+            socketPath,
+            socketWaitTimeout,
+            cancellationToken);
+
+    /// <summary>
+    /// <see cref="TryConnectOrSpawnAsync(string, TimeSpan?, string?, TimeSpan?, CancellationToken)"/>
+    /// with the daemon started by <paramref name="spawnTarget"/>: for a csf run as
+    /// <c>dotnet csf.dll</c>, the host with the assembly, not the host alone.
+    /// </summary>
+    public static async Task<DaemonClient> TryConnectOrSpawnAsync(
+        DaemonSpawnTarget spawnTarget,
         TimeSpan? idleTimeout = null,
         string? socketPath = null,
         TimeSpan? socketWaitTimeout = null,
@@ -136,10 +143,10 @@ public static class DaemonAutoSpawn
         if (spawnLock is null)
         {
             await WaitForDaemonAsync(
-                csfExecutablePath,
                 daemonClient,
                 effectiveEndpoint,
                 timeSpan,
+                spawnTarget,
                 cancellationToken);
 
             return daemonClient;
@@ -164,14 +171,14 @@ public static class DaemonAutoSpawn
         }
 
         SpawnDaemon(
-            csfExecutablePath,
-            idleTimeout);
+            idleTimeout,
+            spawnTarget);
 
         await WaitForDaemonAsync(
-            csfExecutablePath,
             daemonClient,
             effectiveEndpoint,
             timeSpan,
+            spawnTarget,
             cancellationToken);
 
         return daemonClient;
@@ -285,10 +292,10 @@ public static class DaemonAutoSpawn
     // to accept refuses the connect, and a socket file a dead daemon left behind is there
     // before any daemon is.
     private static async Task WaitForDaemonAsync(
-        string csfExecutablePath,
         DaemonClient daemonClient,
         string endpoint,
         TimeSpan endpointWaitTimeout,
+        DaemonSpawnTarget spawnTarget,
         CancellationToken cancellationToken)
     {
         var stopwatch
@@ -315,9 +322,9 @@ public static class DaemonAutoSpawn
             if (stopwatch.Elapsed >= endpointWaitTimeout)
             {
                 throw EndpointTimedOut(
-                    csfExecutablePath,
                     endpoint,
-                    endpointWaitTimeout);
+                    endpointWaitTimeout,
+                    spawnTarget);
             }
 
             await Task
@@ -376,16 +383,16 @@ public static class DaemonAutoSpawn
     }
 
     private static InvalidOperationException EndpointTimedOut(
-        string csfExecutablePath,
         string endpoint,
-        TimeSpan endpointWaitTimeout)
+        TimeSpan endpointWaitTimeout,
+        DaemonSpawnTarget spawnTarget)
         => new(
             $"csf daemon at '{endpoint}' did not answer within {endpointWaitTimeout
-                .TotalMilliseconds:F0}ms (spawn target: {csfExecutablePath}).");
+                .TotalMilliseconds:F0}ms (spawn target: {spawnTarget}).");
 
     private static void SpawnDaemon(
-        string csfExecutablePath,
-        TimeSpan? idleTimeout)
+        TimeSpan? idleTimeout,
+        DaemonSpawnTarget spawnTarget)
     {
         // The daemon gets streams of its own, whose other ends this process closes at once.
         // Inheriting this process's would keep them open for as long as the daemon lives,
@@ -397,7 +404,7 @@ public static class DaemonAutoSpawn
             = new()
             {
                 CreateNoWindow = true,
-                FileName = csfExecutablePath,
+                FileName = spawnTarget.FileName,
                 RedirectStandardError = true,
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
@@ -406,7 +413,8 @@ public static class DaemonAutoSpawn
 
         AppendArguments(
             idleTimeout,
-            processStartInfo);
+            processStartInfo,
+            spawnTarget);
 
         try
         {
@@ -422,7 +430,7 @@ public static class DaemonAutoSpawn
             if (process is null)
             {
                 throw SpawnFailed(
-                    csfExecutablePath,
+                    spawnTarget,
                     reason: "Process.Start returned null");
             }
 
@@ -442,15 +450,25 @@ public static class DaemonAutoSpawn
         when (ex is not InvalidOperationException)
         {
             throw SpawnFailed(
-                csfExecutablePath,
+                spawnTarget,
                 reason: ex.Message);
         }
     }
 
     private static void AppendArguments(
         TimeSpan? idleTimeout,
-        ProcessStartInfo processStartInfo)
+        ProcessStartInfo processStartInfo,
+        DaemonSpawnTarget spawnTarget)
     {
+        foreach (var leadingArgument in spawnTarget
+                .LeadingArguments)
+        {
+            processStartInfo
+                .ArgumentList
+                .Add(
+                    leadingArgument);
+        }
+
         processStartInfo
             .ArgumentList
             .Add(
@@ -478,10 +496,10 @@ public static class DaemonAutoSpawn
         => $"{(long)idleTimeout.TotalSeconds}s";
 
     private static InvalidOperationException SpawnFailed(
-        string csfExecutablePath,
+        DaemonSpawnTarget spawnTarget,
         string reason)
         => new(
-            $"Failed to spawn csf daemon process (spawn target: {csfExecutablePath}): {reason}.");
+            $"Failed to spawn csf daemon process (spawn target: {spawnTarget}): {reason}.");
 
     /// <summary>
     /// The outcome of a detection ping: whether the daemon answered (<see cref="Responded"/>)

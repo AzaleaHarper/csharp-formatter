@@ -54,7 +54,7 @@ public static class DaemonAdminCommand
                 = await DaemonAutoSpawn
                     .TryConnectOrSpawnAsync(
                         cancellationToken: cancellationToken,
-                        csfExecutablePath: DaemonAutoSpawn.ResolveSelfExecutablePath());
+                        spawnTarget: DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException exception)
         {
