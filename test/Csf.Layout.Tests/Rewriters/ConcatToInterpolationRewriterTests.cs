@@ -8,6 +8,50 @@ namespace Csf.Layout.Tests.Rewriters;
 
 public sealed class ConcatToInterpolationRewriterTests
 {
+    [Theory]
+    [InlineData(
+        "\\e",
+        "\\u001b")]
+    [InlineData(
+        "\\u001b",
+        "\\u001b")]
+    [InlineData(
+        "\\x1b",
+        "\\u001b")]
+    [InlineData(
+        "\\a",
+        "\\u0007")]
+    [InlineData(
+        "\\u0085",
+        "\\u0085")]
+    [InlineData(
+        "\\u2028",
+        "\\u2028")]
+    public void A_Control_Character_Is_Written_As_An_Escape_Not_As_Itself(
+        string escapeInSource,
+        string escapeInOutput)
+    {
+        // The merged literal used to hold the decoded character raw: `"\e[0m" + x` became
+        // `$"<U+001B>[0m{x}"`, a control byte in the source. Every control character and
+        // the two line separators now come out as `\uXXXX`.
+        var rewritten
+            = Rewrite(
+                $"class C {{ string F(string x) => \"{escapeInSource}[0m\" + x; }}");
+
+        Assert
+            .Contains(
+                $"$\"{escapeInOutput}[0m{{x}}\"",
+                rewritten);
+
+        // Ordinal: a culture-aware search treats a control character as ignorable and
+        // "finds" it at position 0 of any string.
+        Assert
+            .DoesNotContain(
+                "\u001b",
+                rewritten,
+                StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_Line_Of_Exactly_The_Limit_Is_Not_Past_It()
     {
@@ -754,6 +798,19 @@ public sealed class ConcatToInterpolationRewriterTests
             .Contains(
                 "$\"a{x}b\"",
                 output);
+    }
+
+    [Fact]
+    public void The_Common_Escapes_Keep_Their_Short_Spelling()
+    {
+        var rewritten
+            = Rewrite(
+                "class C { string F(string x) => \"a\\tb\\nc\\\"d\\\\e\\0\" + x; }");
+
+        Assert
+            .Contains(
+                "$\"a\\tb\\nc\\\"d\\\\e\\0{x}\"",
+                rewritten);
     }
 
     private static string Rewrite(

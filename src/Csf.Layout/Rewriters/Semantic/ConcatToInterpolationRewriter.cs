@@ -544,7 +544,9 @@ public sealed class ConcatToInterpolationRewriter
     /// <summary>
     /// Re-escapes a raw string value for the interpolated-string text grammar:
     /// <c>{</c>/<c>}</c> are doubled, <c>"</c> and <c>\</c> keep their backslash
-    /// escapes, and the common control characters keep their escape sequences.
+    /// escapes, the common control characters keep their escape sequences, and every other
+    /// control character or line separator is written as <c>\uXXXX</c> (it used to be
+    /// written raw, which put a U+001B byte in the source for <c>"\e[0m" + x</c>).
     /// </summary>
     private static string EscapeForInterpolatedText(
         string value)
@@ -577,10 +579,24 @@ public sealed class ConcatToInterpolationRewriter
             '\t' => "\\t",
             '{' => "{{",
             '}' => "}}",
+            _ when IsUnwritable(character) => $"\\u{(int)character:x4}",
             _ =>
                 character
                     .ToString(),
         };
+
+    // A character the string grammar cannot hold as itself: every control character
+    // (U+0000-U+001F, U+007F-U+009F; `\e`, `\u001b`, `\x1b` all decode to one of these)
+    // and the two Unicode line separators, which C# counts as new-line characters inside
+    // a regular string literal. Written back as `\uXXXX`, the spelling every C# version
+    // reads. The shorthands above cover the common ones first.
+    private static bool IsUnwritable(
+        char character)
+        => char
+            .IsControl(
+                character)
+            || character is '\u2028'
+                or '\u2029';
 
     private static SyntaxToken InterpolatedTextToken(
         string text,
