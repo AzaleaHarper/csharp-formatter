@@ -171,6 +171,26 @@ public static partial class RestoreInvoker
     }
 
     /// <summary>
+    /// <see cref="IsAssetsStale"/> with the assets file's time read afresh: for a project the
+    /// run may just have restored, whose missing assets file the run's cache saw before.
+    /// </summary>
+    public static bool IsAssetsStaleNow(
+        string projectPath)
+    {
+        RunScope.Active
+            ?.LastWriteTimes
+            .TryRemove(
+                AssetsPathFor(
+                    Path
+                        .GetFullPath(
+                            projectPath)),
+                out _);
+
+        return IsAssetsStale(
+            projectPath);
+    }
+
+    /// <summary>
     /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or
     /// <c>.csproj</c>) and says how it ended: the exit code and, when it failed, the first
     /// error line it printed (<see cref="FirstErrorLine"/>) or why the process could not
