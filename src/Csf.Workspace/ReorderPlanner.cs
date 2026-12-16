@@ -496,12 +496,9 @@ internal sealed class ReorderPlanner
             // method might override or implement a member in an assembly csf does
             // not reference. Reordering it standalone would desync that invisible
             // signature family — leave the whole type's methods alone.
-            if (DiagMatches(methodSymbol))
-            {
-                Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: could implement/override an external member");
-            }
+            DiagReject(
+                "could implement/override an external member",
+                methodSymbol);
 
             return;
         }
@@ -512,12 +509,9 @@ internal sealed class ReorderPlanner
             // the family root is in metadata we cannot bind (a NuGet facade
             // shadowing a ref-pack DLL is the canonical case). Reordering the
             // override standalone desynchronises the invisible family.
-            if (DiagMatches(methodSymbol))
-            {
-                Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: override with unresolved base");
-            }
+            DiagReject(
+                "override with unresolved base",
+                methodSymbol);
 
             return;
         }
@@ -560,12 +554,9 @@ internal sealed class ReorderPlanner
             // own (CS8950), so moving the handler's parameter ahead of one breaks every
             // positional call. A call binds the parameters of the member it names, so a mark
             // on any member of the family keeps the whole family.
-            if (DiagMatches(methodSymbol))
-            {
-                Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: hands arguments to an interpolated string handler");
-            }
+            DiagReject(
+                "hands arguments to an interpolated string handler",
+                methodSymbol);
 
             BlockFamilies(
                 linkedFamilyRoots);
@@ -608,12 +599,9 @@ internal sealed class ReorderPlanner
             // After applying the permutation, this method's signature would
             // match a sibling overload on the SAME type — CS0111. The reorder
             // is unsound; leave the family alone.
-            if (DiagMatches(methodSymbol))
-            {
-                Diag(
-                    $"collect REJECT {methodSymbol
-                        .Name}: reorder creates overload collision");
-            }
+            DiagReject(
+                "reorder creates overload collision",
+                methodSymbol);
 
             return;
         }
@@ -673,8 +661,7 @@ internal sealed class ReorderPlanner
                 method)
             || method
                 .ContainingType is { } containingType
-                && HasInteropAttribute(
-                    TypeInteropAttributeNames,
+                && IsComShapedType(
                     containingType);
 
     // Attributes on a partial method's two halves are MERGED in metadata, and
@@ -831,6 +818,21 @@ internal sealed class ReorderPlanner
             && !ParameterReorder
                 .InheritanceIsResolved(
                     method.ContainingType);
+
+    // The collect phase's `collect REJECT <name>: <reason>` line for a candidate it drops,
+    // when diagnosis is on for the symbol. A reason that interpolates detail stays behind
+    // its own DiagMatches test so the string is only built when it will be written.
+    private void DiagReject(
+        string reason,
+        ISymbol symbol)
+    {
+        if (DiagMatches(symbol))
+        {
+            Diag(
+                $"collect REJECT {symbol
+                    .Name}: {reason}");
+        }
+    }
 
     // True when the method is syntactically marked `override` but Roslyn cannot
     // bind its base — OverriddenMethod is null. This happens when a duplicate-
@@ -1477,7 +1479,7 @@ internal sealed class ReorderPlanner
         }
 
         if (indexerSymbol.ContainingType is { } indexerOwner
-            && HasInteropAttribute(TypeInteropAttributeNames, indexerOwner))
+            && IsComShapedType(indexerOwner))
         {
             // A COM-shaped type's indexer dispatches positionally through the
             // native vtable — same positional contract as its methods.
@@ -1571,6 +1573,12 @@ internal sealed class ReorderPlanner
                     indexerSymbol)
                 .OriginalDefinition;
     }
+
+    // A type whose every member dispatches positionally through a native vtable
+    // (TypeInteropAttributeNames): its methods and indexers are all positional contracts.
+    private static bool IsComShapedType(
+        INamedTypeSymbol type)
+        => HasInteropAttribute(TypeInteropAttributeNames, type);
 
     private static bool HasInteropAttribute(
         HashSet<string> names,
@@ -2151,12 +2159,8 @@ internal sealed class ReorderPlanner
             }
             case TypeOfExpressionSyntax typeOf when TypeSimpleName(
                 typeOf.Type) is { } typeName
-                && (TypeNamesReachingCandidates
-                    .Contains(
-                        typeName)
-                    || TypeAliasNames
-                        .Contains(
-                            typeName)):
+                && IsCandidateTypeOrAliasName(
+                    typeName):
             {
                 InspectTypeOf(
                     model,
@@ -2291,35 +2295,13 @@ internal sealed class ReorderPlanner
             return;
         }
 
-        var symbolInfo
-            = model
-                .GetSymbolInfo(
-                    indexerReference);
-
-        // Confirm an empty answer before trusting it (#300, unsafe direction): a
-        // RESOLVED indexer is what the #285 veto and the argument-order veto block here,
-        // so a transient concurrent-bind failure would skip the veto. Cheap — this only
+        // A RESOLVED indexer is what the #285 veto and the argument-order veto block here,
+        // so an empty answer is confirmed before it is trusted (#300). Cheap — this only
         // runs when a positional accessor is nearby or two arguments could swap.
-        for (
-            var retry = 0;
-            symbolInfo
-                .Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
-        {
-            model
-                = _compilation
-                    .GetSemanticModel(
-                        indexerReference.SyntaxTree);
-
-            symbolInfo
-                = model
-                    .GetSymbolInfo(
-                        indexerReference);
-        }
+        var symbolInfo
+            = SymbolInfoConfirmingEmpty(
+                ref model,
+                indexerReference);
 
         if (symbolInfo
                 .Symbol is not IPropertySymbol
@@ -2520,32 +2502,9 @@ internal sealed class ReorderPlanner
         TypeOfExpressionSyntax typeOf)
     {
         var symbolInfo
-            = model
-                .GetSymbolInfo(
-                    typeOf.Type);
-
-        // An empty answer is confirmed on fresh models before it is believed (#300), as at
-        // the gate's other binds.
-        for (
-            var retry = 0;
-            symbolInfo
-                .Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
-        {
-            model
-                = _compilation
-                    .GetSemanticModel(
-                        typeOf.SyntaxTree);
-
-            symbolInfo
-                = model
-                    .GetSymbolInfo(
-                        typeOf.Type);
-        }
+            = SymbolInfoConfirmingEmpty(
+                ref model,
+                typeOf.Type);
 
         var types
             = symbolInfo
@@ -2587,7 +2546,7 @@ internal sealed class ReorderPlanner
                 .Arguments)
         {
             if (TypeSimpleName(typeArgument) is { } typeName
-                && (TypeNamesReachingCandidates.Contains(typeName) || TypeAliasNames.Contains(typeName)))
+                && IsCandidateTypeOrAliasName(typeName))
             {
                 return true;
             }
@@ -2595,6 +2554,17 @@ internal sealed class ReorderPlanner
 
         return false;
     }
+
+    // True when a simple type name spells a type that declares or inherits a candidate, or
+    // a using alias (which may stand for one).
+    private bool IsCandidateTypeOrAliasName(
+        string typeName)
+        => TypeNamesReachingCandidates
+            .Contains(
+                typeName)
+            || TypeAliasNames
+                .Contains(
+                    typeName);
 
     // A type argument handed to a type parameter marked [DynamicallyAccessedMembers] is a type
     // the generic reflects over: ASP.NET Core's UseMiddleware<T> finds T's Invoke or
@@ -2618,30 +2588,9 @@ internal sealed class ReorderPlanner
         }
 
         var symbolInfo
-            = model
-                .GetSymbolInfo(
-                    genericName);
-
-        for (
-            var retry = 0;
-            symbolInfo
-                .Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
-        {
-            model
-                = _compilation
-                    .GetSemanticModel(
-                        typeArgumentList.SyntaxTree);
-
-            symbolInfo
-                = model
-                    .GetSymbolInfo(
-                        genericName);
-        }
+            = SymbolInfoConfirmingEmpty(
+                ref model,
+                genericName);
 
         var generics
             = symbolInfo
@@ -2931,37 +2880,14 @@ internal sealed class ReorderPlanner
         SemanticModel model,
         SyntaxNode reference)
     {
+        // This path blocks based on what the reference names, so an empty answer blocks
+        // NOTHING (mirror direction of InspectInvocation's retry) and is confirmed before
+        // it is trusted (#300); a genuinely unbindable reference stays empty and still
+        // blocks nothing.
         var symbolInfo
-            = model
-                .GetSymbolInfo(
-                    reference);
-
-        // Confirm a TOTALLY empty answer before trusting it (#300, mirror direction of
-        // InspectInvocation's retry): this path blocks based on what the reference
-        // names, so an empty answer blocks NOTHING — a transient concurrent-bind
-        // failure here would SKIP a block, the unsafe direction. Re-bind on fresh
-        // models; a genuinely unbindable reference stays empty and still blocks
-        // nothing, exactly as before.
-        for (
-            var retry = 0;
-            symbolInfo
-                .Symbol is null
-                && symbolInfo
-                    .CandidateSymbols
-                    .IsEmpty
-                && retry < TransientBindRetryCount;
-            retry++)
-        {
-            model
-                = _compilation
-                    .GetSemanticModel(
-                        reference.SyntaxTree);
-
-            symbolInfo
-                = model
-                    .GetSymbolInfo(
-                        reference);
-        }
+            = SymbolInfoConfirmingEmpty(
+                ref model,
+                reference);
 
         BlockIfCandidate(
             symbolInfo.Symbol);
@@ -3096,13 +3022,7 @@ internal sealed class ReorderPlanner
 
     private bool IsOnlyHere(
         SyntaxNode node)
-        => _onlyHere is not null
-            && _onlyHere
-                .TryGetValue(
-                    node.SyntaxTree,
-                    out var spans)
-            && spans
-                .Any(span => span.Contains(node.Span));
+        => IsOnlyHere(node.SyntaxTree, node.Span);
 
     // --- Phase 2: positional-accessor veto (#285) ---------------------------------------
     // A cleanly-resolved candidate call site — invocation, object creation, or element
@@ -3558,41 +3478,32 @@ internal sealed class ReorderPlanner
                     when CouldNameCandidateConstructor(objectCreation):
                 {
                     BlockEach(
-                        semanticModel =>
-                            semanticModel
-                                .GetSymbolInfo(
-                                    objectCreation),
-                        model);
+                        model,
+                        objectCreation);
 
                     break;
                 }
                 case ConstructorInitializerSyntax constructorInitializer:
                 {
                     BlockEach(
-                        semanticModel =>
-                            semanticModel
-                                .GetSymbolInfo(
-                                    constructorInitializer),
-                        model);
+                        model,
+                        constructorInitializer);
 
                     break;
                 }
                 case PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType:
                 {
                     BlockEach(
-                        semanticModel =>
-                            semanticModel
-                                .GetSymbolInfo(
-                                    primaryConstructorBaseType),
-                        model);
+                        model,
+                        primaryConstructorBaseType);
 
                     break;
                 }
                 case AttributeSyntax attribute:
                 {
                     BlockEach(
-                        semanticModel => semanticModel.GetSymbolInfo(attribute),
-                        model);
+                        model,
+                        attribute);
 
                     break;
                 }
@@ -3600,11 +3511,8 @@ internal sealed class ReorderPlanner
                     when _candidateNames.HasIndexerCandidate:
                 {
                     BlockEach(
-                        semanticModel =>
-                            semanticModel
-                                .GetSymbolInfo(
-                                    (ExpressionSyntax)node),
-                        model);
+                        model,
+                        node);
 
                     break;
                 }
@@ -3615,11 +3523,8 @@ internal sealed class ReorderPlanner
                             .ValueText):
                 {
                     BlockEach(
-                        semanticModel =>
-                            semanticModel
-                                .GetSymbolInfo(
-                                    simpleName),
-                        model);
+                        model,
+                        simpleName);
 
                     break;
                 }
@@ -3634,11 +3539,8 @@ internal sealed class ReorderPlanner
             if (NamesAParameterList(crefAttribute.Cref))
             {
                 BlockEach(
-                    semanticModel =>
-                        semanticModel
-                            .GetSymbolInfo(
-                                crefAttribute.Cref),
-                    model);
+                    model,
+                    crefAttribute.Cref);
             }
         }
     }
@@ -3677,16 +3579,44 @@ internal sealed class ReorderPlanner
             _ => null,
         };
 
-    // Blocks what `bind` answers and every candidate it lists. An empty answer is
+    // Blocks what `node` binds to and every candidate it lists. An empty answer is
     // confirmed on fresh models before it is believed (#300, unsafe direction: it would
     // skip a block), as at the gate's own binds.
     private void BlockEach(
-        Func<SemanticModel, SymbolInfo> bind,
-        SemanticModel model)
+        SemanticModel model,
+        SyntaxNode node)
     {
         var symbolInfo
-            = bind(
-                model);
+            = SymbolInfoConfirmingEmpty(
+                ref model,
+                node);
+
+        BlockIfCandidate(
+            symbolInfo.Symbol);
+
+        foreach (var candidateSymbol in symbolInfo
+                .CandidateSymbols)
+        {
+            BlockIfCandidate(
+                candidateSymbol);
+        }
+    }
+
+    // Binds `node` on `model`, re-binding an EMPTY answer (no symbol, no candidates) on
+    // up to TransientBindRetryCount fresh models before trusting it (#300, see the
+    // constant). Every gate path binding here acts on a RESOLVED answer — it blocks a
+    // candidate or vetoes a call — so a transient bind failure would SKIP a block, the
+    // direction that de-syncs a declaration from its call sites. `model` is left as the
+    // last model bound on, so the caller's later binds share it; a genuinely unbindable
+    // node stays empty through the retries and the caller treats it as before.
+    private SymbolInfo SymbolInfoConfirmingEmpty(
+        ref SemanticModel model,
+        SyntaxNode node)
+    {
+        var symbolInfo
+            = model
+                .GetSymbolInfo(
+                    node);
 
         for (
             var retry = 0;
@@ -3698,22 +3628,18 @@ internal sealed class ReorderPlanner
                 && retry < TransientBindRetryCount;
             retry++)
         {
+            model
+                = _compilation
+                    .GetSemanticModel(
+                        node.SyntaxTree);
+
             symbolInfo
-                = bind(
-                    _compilation
-                        .GetSemanticModel(
-                            model.SyntaxTree));
+                = model
+                    .GetSymbolInfo(
+                        node);
         }
 
-        BlockIfCandidate(
-            symbolInfo.Symbol);
-
-        foreach (var candidateSymbol in symbolInfo
-                .CandidateSymbols)
-        {
-            BlockIfCandidate(
-                candidateSymbol);
-        }
+        return symbolInfo;
     }
 
     private void BlockIfCandidate(
@@ -3926,15 +3852,19 @@ internal sealed class ReorderPlanner
         ISymbol symbol)
         => symbol
             .DeclaringSyntaxReferences
-            .Any(
-                reference =>
-                    _onlyHere is not null
-                    && _onlyHere
-                        .TryGetValue(
-                            reference.SyntaxTree,
-                            out var spans)
-                    && spans
-                        .Any(span => span.Contains(reference.Span)));
+            .Any(reference => IsOnlyHere(reference.SyntaxTree, reference.Span));
+
+    // True in a variant compilation (#308) when `span` of `tree` is code only it compiles.
+    private bool IsOnlyHere(
+        SyntaxTree tree,
+        TextSpan span)
+        => _onlyHere is not null
+            && _onlyHere
+                .TryGetValue(
+                    tree,
+                    out var spans)
+            && spans
+                .Any(onlyHere => onlyHere.Contains(span));
 
     // The forward (member -> family key) and reverse (family key -> one
     // representative member) maps for surviving candidates, computed in one pass
