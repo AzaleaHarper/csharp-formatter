@@ -14,9 +14,19 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonTuiCommand
 {
+    /// <summary>What quitting prints when the poll loop ignored its cancellation.</summary>
+    internal const string PollLoopDidNotStopMessage
+        = "csf tui: the poll loop did not stop when asked";
+
     // The input loop's answer when the live display must be rebuilt for a new terminal size.
     private const int RestartForResize
         = -1;
+
+    /// <summary>How long quitting waits for the poll loop after cancelling it.</summary>
+    private static readonly TimeSpan PollLoopStopGrace
+        = TimeSpan
+            .FromSeconds(
+                2);
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken)
@@ -192,13 +202,16 @@ public static class DaemonTuiCommand
                         {
                             await task
                                 .WaitAsync(
-                                    TimeSpan
-                                        .FromSeconds(
-                                            2));
+                                    PollLoopStopGrace);
                         }
                         catch
                         {
-                            // Best-effort shutdown.
+                            // Best-effort shutdown: the display is going anyway, but a poll loop
+                            // that outlives its cancellation is a defect worth a line.
+                            Console
+                                .Error
+                                .WriteLine(
+                                    PollLoopDidNotStopMessage);
                         }
 
                         return inputResult;
