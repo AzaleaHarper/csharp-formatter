@@ -74,7 +74,7 @@ internal static class UncommonStatementVisitor
                 new DocText(
                     $"{labeled
                         .Identifier
-                        .ValueText}:"),
+                        .IdentifierText()}:"),
                 NamesItsStatement(
                     labeled)
                     ? DocEmpty.Instance

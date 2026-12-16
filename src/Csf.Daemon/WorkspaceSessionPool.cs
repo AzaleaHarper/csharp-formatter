@@ -17,7 +17,24 @@
 public sealed class WorkspaceSessionPool
     : IDisposable
 {
+    /// <summary>The longest the pool waits between two sweeps for idle sessions.</summary>
+    public static readonly TimeSpan MaxIdleSweepPeriod
+        = TimeSpan
+            .FromMinutes(
+                1);
+
+    /// <summary>The shortest the pool waits between two sweeps for idle sessions.</summary>
+    public static readonly TimeSpan MinIdleSweepPeriod
+        = TimeSpan
+            .FromSeconds(
+                1);
+
     private long _evictions;
+
+    // Sweeps idle sessions on its own: a sweep that ran only on the next Acquire kept the
+    // last sessions of a quiet daemon, and their memory, for as long as nobody asked for
+    // another. Null when sessions never idle out.
+    private readonly ITimer? _idleSweepTimer;
 
     private bool _isDisposed;
 
@@ -60,6 +77,21 @@ public sealed class WorkspaceSessionPool
         _timeProvider
             = timeProvider
                 ?? TimeProvider.System;
+
+        if (_sessionIdle > TimeSpan.Zero)
+        {
+            var period
+                = IdleSweepPeriod(
+                    _sessionIdle);
+
+            _idleSweepTimer
+                = _timeProvider
+                    .CreateTimer(
+                        _ => SweepIdleNow(),
+                        null,
+                        period,
+                        period);
+        }
     }
 
     public WorkspaceSessionLease Acquire(
@@ -164,72 +196,6 @@ public sealed class WorkspaceSessionPool
             pendingEvents);
 
         return workspaceSessionLease;
-    }
-
-    private List<EvictionEvent> SweepIdleSessions()
-    {
-        if (_sessionIdle <= TimeSpan.Zero)
-        {
-            return [];
-        }
-
-        var dateTimeOffset
-            = _timeProvider.GetUtcNow() - _sessionIdle;
-
-        List<EvictionEvent> pendingEvents
-            = new();
-
-        var nodeIterator
-            = _lruOrder
-                .Last;
-
-        while (nodeIterator is not null)
-        {
-            var previous
-                = nodeIterator
-                    .Previous;
-
-            var entry
-                = _sessions[nodeIterator.Value];
-
-            if (entry.LeaseCount == 0
-                && entry.LastAcquiredAt < dateTimeOffset)
-            {
-                _sessions
-                    .Remove(
-                        nodeIterator.Value);
-
-                _lruOrder
-                    .Remove(
-                        nodeIterator);
-
-                var loadedAt
-                    = entry
-                        .Session
-                        .LastLoadedAtOrNull
-                        ?.ToString(
-                            "o")
-                        ?? string.Empty;
-
-                entry
-                    .Session
-                    .Dispose();
-
-                _evictions++;
-
-                pendingEvents
-                    .Add(
-                        new EvictionEvent(
-                            LoadedAt: loadedAt,
-                            Reason: "idle",
-                            WorkspaceRoot: nodeIterator.Value));
-            }
-
-            nodeIterator
-                = previous;
-        }
-
-        return pendingEvents;
     }
 
     private List<EvictionEvent>? EvictWhileOverCap()
@@ -361,6 +327,10 @@ public sealed class WorkspaceSessionPool
 
     public void Dispose()
     {
+        // Outside the lock: a sweep running on the timer's thread takes the lock itself.
+        _idleSweepTimer
+            ?.Dispose();
+
         lock (_lock)
         {
             if (_isDisposed)
@@ -405,6 +375,28 @@ public sealed class WorkspaceSessionPool
                     .Session
                 : null;
         }
+    }
+
+    /// <summary>
+    /// How often the pool looks for idle sessions when they idle out after
+    /// <paramref name="sessionIdle"/>: a tenth of that, between <see cref="MinIdleSweepPeriod"/>
+    /// and <see cref="MaxIdleSweepPeriod"/>, so a session outlives its idle time by a minute
+    /// at most with the default hour.
+    /// </summary>
+    public static TimeSpan IdleSweepPeriod(
+        TimeSpan sessionIdle)
+    {
+        var tenth
+            = sessionIdle / 10;
+
+        if (tenth < MinIdleSweepPeriod)
+        {
+            return MinIdleSweepPeriod;
+        }
+
+        return tenth > MaxIdleSweepPeriod
+            ? MaxIdleSweepPeriod
+            : tenth;
     }
 
     internal IReadOnlyList<string> Internal_LruOrderForTesting()
@@ -681,33 +673,6 @@ public sealed class WorkspaceSessionPool
             WorkspaceRoot: workspaceRoot);
     }
 
-    private void DispatchEvictionEvents(
-        IReadOnlyList<EvictionEvent>? events)
-    {
-        if (events is null
-            || _onEvict is null)
-        {
-            return;
-        }
-
-        foreach (var evictionEvent in events)
-        {
-            try
-            {
-                _onEvict(
-                    evictionEvent);
-            }
-            catch (Exception exception)
-            {
-                Console
-                    .Error
-                    .WriteLine(
-                        $"csf daemon: onEvict callback failed: {exception
-                            .Message}");
-            }
-        }
-    }
-
     public PoolSnapshot Snapshot()
     {
         lock (_lock)
@@ -799,6 +764,122 @@ public sealed class WorkspaceSessionPool
             }
 
             return snapshots;
+        }
+    }
+
+    /// <summary>
+    /// Evicts the sessions that have been idle for longer than the session idle time, as
+    /// the sweep timer does; the eviction callback runs outside the pool's lock.
+    /// </summary>
+    public void SweepIdleNow()
+    {
+        List<EvictionEvent> pendingEvents;
+
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            pendingEvents
+                = SweepIdleSessions();
+        }
+
+        DispatchEvictionEvents(
+            pendingEvents);
+    }
+
+    private List<EvictionEvent> SweepIdleSessions()
+    {
+        if (_sessionIdle <= TimeSpan.Zero)
+        {
+            return [];
+        }
+
+        var dateTimeOffset
+            = _timeProvider.GetUtcNow() - _sessionIdle;
+
+        List<EvictionEvent> pendingEvents
+            = new();
+
+        var nodeIterator
+            = _lruOrder
+                .Last;
+
+        while (nodeIterator is not null)
+        {
+            var previous
+                = nodeIterator
+                    .Previous;
+
+            var entry
+                = _sessions[nodeIterator.Value];
+
+            if (entry.LeaseCount == 0
+                && entry.LastAcquiredAt < dateTimeOffset)
+            {
+                _sessions
+                    .Remove(
+                        nodeIterator.Value);
+
+                _lruOrder
+                    .Remove(
+                        nodeIterator);
+
+                var loadedAt
+                    = entry
+                        .Session
+                        .LastLoadedAtOrNull
+                        ?.ToString(
+                            "o")
+                        ?? string.Empty;
+
+                entry
+                    .Session
+                    .Dispose();
+
+                _evictions++;
+
+                pendingEvents
+                    .Add(
+                        new EvictionEvent(
+                            LoadedAt: loadedAt,
+                            Reason: "idle",
+                            WorkspaceRoot: nodeIterator.Value));
+            }
+
+            nodeIterator
+                = previous;
+        }
+
+        return pendingEvents;
+    }
+
+    private void DispatchEvictionEvents(
+        IReadOnlyList<EvictionEvent>? events)
+    {
+        if (events is null
+            || _onEvict is null)
+        {
+            return;
+        }
+
+        foreach (var evictionEvent in events)
+        {
+            try
+            {
+                _onEvict(
+                    evictionEvent);
+            }
+            catch (Exception exception)
+            {
+                Console
+                    .Error
+                    .WriteLine(
+                        $"csf daemon: onEvict callback failed: {exception
+                            .Message}");
+            }
         }
     }
 

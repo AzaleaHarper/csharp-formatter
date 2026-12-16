@@ -63,6 +63,6 @@ internal static class LocalFunctionVisitor
 
         return $"{modifiers}{returnType} {localFunction
             .Identifier
-            .ValueText}{typeParameters}";
+            .IdentifierText()}{typeParameters}";
     }
 }
