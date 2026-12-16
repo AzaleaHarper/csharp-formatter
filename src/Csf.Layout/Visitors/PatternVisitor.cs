@@ -93,8 +93,7 @@ internal static class PatternVisitor
         DocConcat continuation
             = new(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     new DocText(
                         $"{binary
                             .OperatorToken
@@ -159,8 +158,7 @@ internal static class PatternVisitor
                     1,
                     BuildListElements(
                         list)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     $"]{designationText}"),
             ]);
@@ -189,8 +187,7 @@ internal static class PatternVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(
@@ -360,8 +357,7 @@ internal static class PatternVisitor
         {
             items
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             items
                 .Add(
@@ -443,8 +439,7 @@ internal static class PatternVisitor
         DocConcat docConcat
             = new(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     new DocText(
                         "{"),
                     ArgumentListVisitor
@@ -456,8 +451,7 @@ internal static class PatternVisitor
                             hasTrailingComma,
                             separatorComments,
                             subpatternDocs)),
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     ArgumentListVisitor
                         .CloseLeading(
                             propertyClause.CloseBraceToken),
@@ -567,8 +561,7 @@ internal static class PatternVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

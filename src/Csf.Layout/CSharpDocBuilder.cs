@@ -80,8 +80,7 @@ public static class CSharpDocBuilder
             {
                 sections
                     .Add(
-                        new DocLine(
-                            LineMode.Hard));
+                        DocLine.Hard);
             }
         }
 
@@ -101,8 +100,7 @@ public static class CSharpDocBuilder
             {
                 sections
                     .Add(
-                        new DocLine(
-                            LineMode.Hard));
+                        DocLine.Hard);
             }
         }
 

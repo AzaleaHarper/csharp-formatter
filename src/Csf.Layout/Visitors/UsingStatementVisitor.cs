@@ -154,8 +154,7 @@ internal static class UsingStatementVisitor
         {
             return new DocConcat(
                 [
-                    new DocLine(
-                        LineMode.Hard),
+                    DocLine.Hard,
                     Build(
                         chainedUsing)
                 ]);

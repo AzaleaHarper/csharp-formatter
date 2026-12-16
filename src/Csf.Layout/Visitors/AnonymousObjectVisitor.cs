@@ -39,16 +39,14 @@ internal static class AnonymousObjectVisitor
             [
                 new DocText(
                     "new"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildMemberList(
                         anonymousObject)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -80,8 +78,7 @@ internal static class AnonymousObjectVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

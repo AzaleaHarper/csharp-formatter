@@ -57,15 +57,13 @@ internal static class SwitchExpressionVisitor
         // A comment after the `{` stays on its line (`{ /* why */`), here and below.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 CommentVisitor
                     .SameLineTrailingComments(
                         @switch.OpenBraceToken),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -74,8 +72,7 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionSyntax @switch)
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 CommentVisitor
@@ -90,8 +87,7 @@ internal static class SwitchExpressionVisitor
                             BuildCloseBraceComment(
                                 @switch)
                         ])),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -125,8 +121,7 @@ internal static class SwitchExpressionVisitor
 
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(
@@ -343,8 +338,7 @@ internal static class SwitchExpressionVisitor
                     new DocConcat(
                         [
                             comments,
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             ExpressionVisitor
                                 .BuildBodyLevel(
                                     expression),
@@ -422,8 +416,7 @@ internal static class SwitchExpressionVisitor
                             1,
                             new DocConcat(
                                 [
-                                    new DocLine(
-                                        LineMode.Hard),
+                                    DocLine.Hard,
                                     resultDoc
                                 ]))
                     ]),
@@ -474,8 +467,7 @@ internal static class SwitchExpressionVisitor
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             ExpressionVisitor
                                 .BuildBodyLevel(
                                     expression),
@@ -525,8 +517,7 @@ internal static class SwitchExpressionVisitor
                         1,
                         new DocConcat(
                             [
-                                new DocLine(
-                                    LineMode.Hard),
+                                DocLine.Hard,
                                 resultDoc,
                             ])),
                 ]),

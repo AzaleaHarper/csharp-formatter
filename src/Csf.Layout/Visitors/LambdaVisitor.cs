@@ -237,8 +237,7 @@ internal static class LambdaVisitor
                     1,
                     new DocConcat(
                         [
-                            new DocLine(
-                                LineMode.Hard),
+                            DocLine.Hard,
                             BodyDoc(
                                 expression,
                                 static node =>

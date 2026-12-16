@@ -69,12 +69,10 @@ internal static class SwitchStatementVisitor
         // `\n{\n}` — Allman empty switch body.
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -83,16 +81,14 @@ internal static class SwitchStatementVisitor
         SyntaxList<SwitchSectionSyntax> sections)
         => new DocConcat(
             [
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "{"),
                 new DocIndent(
                     1,
                     BuildSectionList(
                         sections)),
-                new DocLine(
-                    LineMode.Hard),
+                DocLine.Hard,
                 new DocText(
                     "}"),
             ]);
@@ -129,8 +125,7 @@ internal static class SwitchStatementVisitor
         {
             docList
                 .Add(
-                    new DocLine(
-                        LineMode.Hard));
+                    DocLine.Hard);
 
             docList
                 .Add(

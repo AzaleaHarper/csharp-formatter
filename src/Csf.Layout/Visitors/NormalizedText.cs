@@ -126,8 +126,7 @@ internal static class NormalizedText
             {
                 docList
                     .Add(
-                        new DocLine(
-                            LineMode.Hard));
+                        DocLine.Hard);
             }
 
             docList
