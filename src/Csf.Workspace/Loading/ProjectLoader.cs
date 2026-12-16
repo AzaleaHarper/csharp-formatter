@@ -257,6 +257,12 @@ public static class ProjectLoader
             or System.Text.Json.JsonException
             or UnauthorizedAccessException)
         {
+            // The last net under the whole load; it used to close in silence (audit RST).
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
+
             return LoadResult.FileOnly;
         }
     }
@@ -377,7 +383,12 @@ public static class ProjectLoader
                 ?? solutionScope
                     .ProjectPaths[0];
 
-        if (RestoreInvoker.Restore(restoreTarget))
+        var restoreResult
+            = RestoreInvoker
+                .Restore(
+                    restoreTarget);
+
+        if (restoreResult.Succeeded)
         {
             // The target's restore does not reach a consumer the locator found elsewhere in
             // the repository; such a project gets its own restore if it still needs one.
@@ -398,6 +409,10 @@ public static class ProjectLoader
         if (solutionScope
                 .SolutionPath is null)
         {
+            SayRestoreFailed(
+                restoreTarget,
+                restoreResult);
+
             return;
         }
 
@@ -437,6 +452,10 @@ public static class ProjectLoader
                     RestoreInvoker.IsAssetsStale)
                 .ToList();
 
+        ConcurrentDictionary<string, RestoreResult> failedRestores
+            = new(
+                StringComparer.Ordinal);
+
         Parallel
             .ForEach(
                 staleProjectPaths,
@@ -444,8 +463,45 @@ public static class ProjectLoader
                 {
                     MaxDegreeOfParallelism = Environment.ProcessorCount
                 },
-                projectPath => RestoreInvoker.Restore(projectPath));
+                projectPath =>
+                    {
+                        var restoreResult
+                            = RestoreInvoker
+                                .Restore(
+                                    projectPath);
+
+                        if (!restoreResult
+                            .Succeeded)
+                        {
+                            failedRestores[projectPath]
+                                = restoreResult;
+                        }
+                    });
+
+        foreach (var projectPath in failedRestores
+                .Keys
+                .Order(
+                    StringComparer.Ordinal))
+        {
+            SayRestoreFailed(
+                projectPath,
+                failedRestores[projectPath]);
+        }
     }
+
+    // One line on stderr per failed restore, beside the evaluation and reference messages.
+    // Before this a failed restore was silent: the project it left without restore output
+    // formatted without type information, one it left restored with errors went without
+    // the parameter reorder, and nothing said why (audit RST, 2026-12-13).
+    private static void SayRestoreFailed(
+        string targetPath,
+        RestoreResult restoreResult)
+        => Console
+            .Error
+            .WriteLine(
+                $"csf: dotnet restore of {Path
+                    .GetFileName(
+                        targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
 
     // Attempts to load one project's (parsed .csproj + restored assets) pair. Never
     // fatal: a project that cannot be loaded is classified Failed and appended to
@@ -483,7 +539,15 @@ public static class ProjectLoader
         {
             // No ProjectFile to attach to an outcome — the project drops out of the
             // workspace entirely (the most graceful degradation possible without a
-            // parsed project to describe).
+            // parsed project to describe), and says so: before this a malformed project
+            // vanished without a word (audit RST, 2026-12-13).
+            Console
+                .Error
+                .WriteLine(
+                    $"csf: {Path
+                        .GetFileName(
+                            projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
+
             return;
         }
 
@@ -1876,11 +1940,39 @@ public static class ProjectLoader
     // The Sound/Degraded outcome for a project that DID build at least one
     // compilation. (Failed is decided earlier, in LoadOneProject, before any
     // compilation is attempted.) A Degraded project carries a human-readable
-    // cause naming the first kind of shortfall.
+    // cause naming the first kind of shortfall. A restore that failed still writes
+    // the assets file, so the project loads, with a hole in its package graph where
+    // the error is: Degraded, with the restore's first error (audit RST, 2026-12-13).
     private static ProjectLoadOutcome LoadedProjectOutcome(
         bool everyTfmResolved,
         LoadedProject loadedProject)
-        => everyTfmResolved
+    {
+        var projectFileName
+            = Path
+                .GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath);
+
+        var restoreErrors
+            = loadedProject
+                .Assets
+                .RestoreErrors;
+
+        if (restoreErrors.Count > 0)
+        {
+            var more
+                = restoreErrors.Count > 1
+                    ? $" and {restoreErrors.Count - 1} more"
+                    : "";
+
+            return new ProjectLoadOutcome(
+                loadedProject.Project,
+                ProjectSoundness.Degraded,
+                Detail: $"restore of {projectFileName} reported {restoreErrors[0]}{more}");
+        }
+
+        return everyTfmResolved
             ? new ProjectLoadOutcome(
                 loadedProject.Project,
                 ProjectSoundness.Sound,
@@ -1888,11 +1980,8 @@ public static class ProjectLoader
             : new ProjectLoadOutcome(
                 loadedProject.Project,
                 ProjectSoundness.Degraded,
-                Detail: $"one or more references did not resolve for {Path
-                    .GetFileName(
-                        loadedProject
-                            .Project
-                            .ProjectFilePath)}");
+                Detail: $"one or more references did not resolve for {projectFileName}");
+    }
 
     // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
     // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
