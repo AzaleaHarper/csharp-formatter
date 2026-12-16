@@ -81,10 +81,9 @@ public sealed class DaemonStopCommandTests
 
         // The public multi-workspace ctor (the production daemon-default shape):
         // per-request routing, no single workspace root. op:shutdown is all --stop
-        // exercises, so a no-op format delegate suffices.
+        // exercises.
         using DaemonServer daemonServer
             = new(
-                NoopFormatDelegateAsync,
                 _socketPath);
 
         var task
@@ -117,21 +116,6 @@ public sealed class DaemonStopCommandTests
             .False(
                 cancellationTokenSource.IsCancellationRequested);
     }
-
-    private static Task<DaemonFormatResult> NoopFormatDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 
     private async Task WaitForSocketAsync()
     {

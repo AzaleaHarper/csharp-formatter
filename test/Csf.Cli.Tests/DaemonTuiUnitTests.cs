@@ -895,18 +895,15 @@ public class DaemonTuiUnitTests
         DaemonResponse daemonResponse
             = new(
                 Deferred: null,
-                EndOfLine: null,
                 Error: null,
                 Evictions: 42,
                 Files: null,
                 Identity: null,
-                InsertFinalNewline: null,
                 LoadedAt: "2026-05-31T00:00:00+00:00",
                 MaxSessions: 16,
                 Sessions: null,
                 Status: DaemonStatus.Ok,
                 Text: null,
-                Utf8Bom: null,
                 VerifyMismatches: 3,
                 VerifySampled: 127,
                 Workspace: null);

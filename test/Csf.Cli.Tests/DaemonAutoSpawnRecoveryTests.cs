@@ -70,9 +70,7 @@ public sealed class DaemonAutoSpawnRecoveryTests
                 = await daemonClient
                     .SendAsync(
                         new DaemonRequest(
-                            Check: false,
                             Op: DaemonOp.Ping,
-                            Path: null,
                             Workspace: null));
 
             Assert
@@ -116,9 +114,7 @@ public sealed class DaemonAutoSpawnRecoveryTests
             await daemonClient
                 .SendAsync(
                     new DaemonRequest(
-                        Check: false,
                         Op: DaemonOp.Shutdown,
-                        Path: null,
                         Workspace: null));
         }
         finally

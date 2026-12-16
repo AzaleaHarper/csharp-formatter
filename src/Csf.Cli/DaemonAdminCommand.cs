@@ -70,9 +70,7 @@ public static class DaemonAdminCommand
 
         DaemonRequest daemonRequest
             = new(
-                Check: false,
                 Op: op,
-                Path: null,
                 Workspace: workspaceRoot);
 
         var daemonResponse

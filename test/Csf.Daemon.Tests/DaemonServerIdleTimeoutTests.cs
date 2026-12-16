@@ -74,7 +74,6 @@ public sealed class DaemonServerIdleTimeoutTests
         // PR depends on no self-shutdown.
         using DaemonServer daemonServer
             = new(
-                formatDelegate: NoopDelegateAsync,
                 idleTimeout: null,
                 socketPath: _socketPath,
                 workspaceRoot: _tempDir);
@@ -109,7 +108,6 @@ public sealed class DaemonServerIdleTimeoutTests
         // tick three (~300ms wall). RunAsync must return without us cancelling _cts.
         using DaemonServer daemonServer
             = new(
-                formatDelegate: NoopDelegateAsync,
                 socketPath: _socketPath,
                 workspaceRoot: _tempDir,
                 idleTimeout: TimeSpan
@@ -147,19 +145,4 @@ public sealed class DaemonServerIdleTimeoutTests
                 $"Server did not exit within 5s of becoming idle ({stopwatch
                     .ElapsedMilliseconds}ms) — watchdog likely never observed the idle window.");
     }
-
-    private static Task<DaemonFormatResult> NoopDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 }

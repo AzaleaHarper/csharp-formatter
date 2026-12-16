@@ -130,9 +130,7 @@ public sealed class DaemonSpawnTests
                     SocketPath)
                 .RunAsync(
                     new DaemonRequest(
-                        Check: true,
                         Op: DaemonOp.Run,
-                        Path: null,
                         Workspace: null)
                     {
                         Arguments =

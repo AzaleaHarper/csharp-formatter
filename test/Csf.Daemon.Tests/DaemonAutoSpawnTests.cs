@@ -92,7 +92,6 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                formatDelegate: NoopDelegateAsync,
                 socketPath: socketPath,
                 workspaceRoot: _tempDir,
                 identity: FormatBuildIdentity
@@ -122,9 +121,7 @@ public sealed class DaemonAutoSpawnTests
 
             DaemonRequest daemonRequest
                 = new(
-                    Check: false,
                     Op: DaemonOp.Ping,
-                    Path: null,
                     Workspace: null);
 
             var daemonResponse
@@ -182,7 +179,6 @@ public sealed class DaemonAutoSpawnTests
 
         using DaemonServer daemonServer
             = new(
-                formatDelegate: NoopDelegateAsync,
                 identity: "stale-identity-not-matching-this-build",
                 socketPath: socketPath,
                 workspaceRoot: _tempDir);
@@ -250,21 +246,6 @@ public sealed class DaemonAutoSpawnTests
             }
         }
     }
-
-    private static Task<DaemonFormatResult> NoopDelegateAsync(
-        string absolutePath,
-        bool checkOnly,
-        string? workspaceHint,
-        CancellationToken cancellationToken)
-        => Task
-            .FromResult(
-                new DaemonFormatResult(
-                    EndOfLine: null,
-                    ErrorMessage: null,
-                    FormattedText: null,
-                    InsertFinalNewline: null,
-                    Status: DaemonFormatStatus.NoChange,
-                    Utf8Bom: null));
 
     private static async Task WaitForSocketAsync(
         string socketPath)
