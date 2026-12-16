@@ -49,7 +49,7 @@ sandbox() {
   git config user.email hooks@example.invalid
   git config user.name hooks
   git config commit.gpgsign false
-  printf 'bin/\nobj/\n.csf-cache/\n' > .gitignore
+  printf 'bin/\nobj/\n' > .gitignore
   printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n' > Lib/Lib.csproj
   printf 'namespace Lib;\n\ninternal static class Calc\n{\n    internal static int Sub(int minuend, int a) => minuend - a;\n}\n' > Lib/Calc.cs
   printf 'namespace Lib;\n\ninternal static class Use\n{\n    internal static int Run() => Calc.Sub(5, 3);\n}\n' > Lib/Use.cs
