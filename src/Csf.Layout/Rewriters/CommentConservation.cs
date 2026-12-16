@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using Csf.Layout.Visitors;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -165,8 +164,8 @@ internal static class CommentConservation
                 .DescendantTrivia(
                     descendIntoTrivia: true))
         {
-            if (!CommentVisitor
-                .IsComment(
+            if (!CommentTrivia
+                .IsAny(
                     trivia))
             {
                 continue;

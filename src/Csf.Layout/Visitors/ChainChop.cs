@@ -69,14 +69,6 @@ internal static class ChainChop
         => SemanticContext.IndentUnit;
 
     /// <summary>
-    /// Builds the chopped chain layout for <paramref name="expression"/> when it is the
-    /// root of a chain in which at least one <c>.</c> link chops (its receiver is a
-    /// value); returns null otherwise so the caller renders the fully inline form.
-    /// <paramref name="expression"/> is the chain root, which is either an
-    /// <see cref="InvocationExpressionSyntax"/> or a
-    /// <see cref="MemberAccessExpressionSyntax"/>.
-    /// </summary>
-    /// <summary>
     /// The number of <c>.</c>-links in the chain rooted at <paramref name="expression"/> —
     /// 0 when it is not a member-access / invocation chain. A lone <c>x.Foo</c> or
     /// <c>x.Foo()</c> is one link; <c>x.Foo().Bar()</c> is two. Counts links regardless of
@@ -102,6 +94,14 @@ internal static class ChainChop
         return linkCount;
     }
 
+    /// <summary>
+    /// Builds the chopped chain layout for <paramref name="expression"/> when it is the
+    /// root of a chain in which at least one <c>.</c> link chops (its receiver is a
+    /// value); returns null otherwise so the caller renders the fully inline form.
+    /// <paramref name="expression"/> is the chain root, which is either an
+    /// <see cref="InvocationExpressionSyntax"/> or a
+    /// <see cref="MemberAccessExpressionSyntax"/>.
+    /// </summary>
     public static Doc? TryBuild(
         ExpressionSyntax expression)
     {
