@@ -88,23 +88,6 @@ internal static class BinaryExpressionVisitor
         return docList;
     }
 
-    private static DocConcat BuildOperatorLine(
-        Operand operand)
-        => new DocConcat(
-            [
-                new DocLine(
-                    LineMode.Hard),
-                operand
-                    .LeadingComment,
-                new DocText(
-                    $"{operand
-                        .OperatorText} "),
-                operand
-                    .Doc,
-                operand
-                    .TrailingComment,
-            ]);
-
     /// <summary>
     /// Body-level form (Plan 4 Task 24f gap 1): the binary is the right-hand side of an
     /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
@@ -132,7 +115,7 @@ internal static class BinaryExpressionVisitor
         {
             continuationLines
                 .Add(
-                    BuildBodyLevelOperatorLine(
+                    BuildOperatorLine(
                         operands[index]));
         }
 
@@ -181,7 +164,7 @@ internal static class BinaryExpressionVisitor
         return operands;
     }
 
-    private static DocConcat BuildBodyLevelOperatorLine(
+    private static DocConcat BuildOperatorLine(
         Operand operand)
         => new DocConcat(
             [
