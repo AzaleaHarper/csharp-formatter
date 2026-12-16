@@ -32,7 +32,7 @@ public static class DaemonTuiCommand
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf: daemon not running and auto-spawn failed: {exception
+                    $"csf: daemon unavailable: {exception
                         .Message}",
                     cancellationToken);
 
