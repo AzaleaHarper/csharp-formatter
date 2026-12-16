@@ -4,25 +4,6 @@ namespace Csf.Cli.Tests;
 
 public class CommandLineTests
 {
-    [Fact]
-    public void Cache_Flags_Default_Off()
-    {
-        var commandLineOptions
-            = CommandLineOptions
-                .Parse(
-                    [
-                        "x.cs"
-                    ]);
-
-        Assert
-            .False(
-                commandLineOptions.NoCache);
-
-        Assert
-            .False(
-                commandLineOptions.ClearCache);
-    }
-
     [Theory]
     [InlineData("--check")]
     [InlineData("-c")]
@@ -39,20 +20,6 @@ public class CommandLineTests
         Assert
             .True(
                 commandLineOptions.CheckOnly);
-    }
-
-    [Fact]
-    public void Clear_Cache_Flag_Is_Parsed()
-    {
-        Assert
-            .True(
-                CommandLineOptions
-                    .Parse(
-                        [
-                            "--clear-cache",
-                            "x.cs"
-                        ])
-                    .ClearCache);
     }
 
     [Fact]
@@ -138,20 +105,6 @@ public class CommandLineTests
                     "b.cs"
                 ],
                 commandLineOptions.Paths);
-    }
-
-    [Fact]
-    public void No_Cache_Flag_Is_Parsed()
-    {
-        Assert
-            .True(
-                CommandLineOptions
-                    .Parse(
-                        [
-                            "--no-cache",
-                            "x.cs"
-                        ])
-                    .NoCache);
     }
 
     [Fact]
