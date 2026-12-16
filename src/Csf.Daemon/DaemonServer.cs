@@ -55,6 +55,19 @@ public enum DaemonFormatStatus
 public sealed class DaemonServer
     : IDisposable
 {
+    private const double IdleCheckFraction
+        = 10;
+
+    private static readonly TimeSpan MinIdleCheck
+        = TimeSpan
+            .FromMilliseconds(
+                100);
+
+    private static readonly TimeSpan MaxIdleCheck
+        = TimeSpan
+            .FromSeconds(
+                30);
+
     /// <summary>
     /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
     /// response. The server is identity-agnostic — it stores the value the host computed
@@ -461,18 +474,9 @@ public sealed class DaemonServer
         TimeSpan idleTimeout,
         CancellationToken token)
     {
-        // Check often enough to fire within ~10% of the configured idleTimeout —
-        // with a floor of 100ms so short test-timeouts (≤1s) still get a few ticks
-        // before claiming idle. The ceiling at 30s keeps very long timeouts from
-        // sleeping past a real shutdown signal.
         var checkInterval
-            = TimeSpan
-                .FromMilliseconds(
-                    Math
-                        .Clamp(
-                            idleTimeout.TotalMilliseconds / 10,
-                            100,
-                            30_000));
+            = IdleCheckInterval(
+                idleTimeout);
 
         using PeriodicTimer periodicTimer
             = new(
@@ -504,6 +508,23 @@ public sealed class DaemonServer
             }
         }
     }
+
+    /// <summary>
+    /// How often the idle check runs: a tenth of the idle timeout, so the daemon stops within
+    /// about that of the configured time; at least <see cref="MinIdleCheck"/>, so a test's
+    /// timeout of a second still gets a few ticks before the daemon claims idle; at most
+    /// <see cref="MaxIdleCheck"/>, so a very long timeout cannot sleep past a real shutdown
+    /// signal.
+    /// </summary>
+    private static TimeSpan IdleCheckInterval(
+        TimeSpan idleTimeout)
+        => TimeSpan
+            .FromMilliseconds(
+                Math
+                    .Clamp(
+                        idleTimeout.TotalMilliseconds / IdleCheckFraction,
+                        MinIdleCheck.TotalMilliseconds,
+                        MaxIdleCheck.TotalMilliseconds));
 
     private async Task HandleConnectionAsync(
         Stream connection,

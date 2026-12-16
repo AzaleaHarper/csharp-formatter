@@ -275,21 +275,8 @@ internal static class WhitespaceNormalizer
             (respaced
                 ??= [])[target]
                 = AsWritten(
-                    closesAfter: next
-                        .IsKind(
-                            SyntaxKind.CommaToken)
-                        || next
-                            .IsKind(
-                                SyntaxKind.SemicolonToken)
-                        || next
-                            .IsKind(
-                                SyntaxKind.CloseParenToken)
-                        || next
-                            .IsKind(
-                                SyntaxKind.CloseBracketToken)
-                        || next
-                            .IsKind(
-                                SyntaxKind.CloseBraceToken),
+                    closesAfter: IsListOrStatementCloser(
+                        next),
                     source: source.TrailingTrivia);
         }
     }
@@ -370,6 +357,18 @@ internal static class WhitespaceNormalizer
             .TriviaList(
                 trivia);
     }
+
+    /// <summary>
+    /// A token no space goes before: a comma, a semicolon, or a closing bracket of any kind.
+    /// </summary>
+    private static bool IsListOrStatementCloser(
+        SyntaxToken token)
+        => token
+            .Kind() is SyntaxKind.CommaToken
+                or SyntaxKind.SemicolonToken
+                or SyntaxKind.CloseParenToken
+                or SyntaxKind.CloseBracketToken
+                or SyntaxKind.CloseBraceToken;
 
     // Roslyn breaks the line before a lambda's attribute lists and after each of them, as it does
     // around a declaration's. The lists stay on the lambda's line instead: after each list one
