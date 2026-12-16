@@ -387,6 +387,12 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary,
         DocText flat)
     {
+        if (HoldsALineCommentTheWrappedFormPlaces(binary))
+        {
+            return BuildBodyLevelInline(
+                binary);
+        }
+
         if (SemanticContext.InFlatInterpolationHole
             || flat
                 .Value
@@ -591,6 +597,35 @@ internal static class BinaryExpressionVisitor
             .LeadingTrivia
             .Any(
                 CommentVisitor.IsComment);
+
+    /// <summary>
+    /// True when a <c>//</c> comment sits inside the chain where the wrapped form places it:
+    /// before an operator (above that operator's line) or after an operand (at the end of its
+    /// line), and no directive is inside. Such a chain never keeps its flat text: the text
+    /// carries the comment's line break and the source's indentation after it, so the
+    /// continuation landed wherever the source had put it (audit RF3c, 2026-12-16). A block
+    /// comment keeps the flat text, which stays on one line.
+    /// </summary>
+    public static bool HoldsALineCommentTheWrappedFormPlaces(
+        BinaryExpressionSyntax binary)
+    {
+        var inside
+            = binary
+                .DescendantTrivia(
+                    binary.Span)
+                .ToList();
+
+        return inside
+            .Any(
+                static trivia =>
+                    trivia
+                        .IsKind(
+                            SyntaxKind.SingleLineCommentTrivia))
+            && !inside
+                .Any(static trivia => trivia.IsDirective)
+            && !HasCommentTheWrappedFormCannotPlace(
+                binary);
+    }
 
     private readonly record struct Operand(
         Doc Doc,

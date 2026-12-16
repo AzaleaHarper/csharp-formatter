@@ -351,9 +351,17 @@ internal static class ConditionDoc
     {
         if (IsLogicalSubGroup(operand))
         {
-            return new DocText(
-                OperandText(
-                    operand));
+            // The sub-group stays inline to keep the precedence grouping visible; one holding
+            // a comment is laid out by the binary visitor (a `//` comment inside its text
+            // carried the source's line break and indentation: audit RF3c, 2026-12-16).
+            return CommentVisitor
+                .HasNothingButWhitespaceInside(
+                    operand)
+                ? new DocText(
+                    OperandText(
+                        operand))
+                : BuildLogicalSubGroup(
+                    operand);
         }
 
         if (ExpressionWrapping.Wraps(operand))
@@ -394,6 +402,30 @@ internal static class ConditionDoc
             BinaryExpressionSyntax binary => IsLogicalOperator(
                 binary),
             _ => false,
+        };
+
+    private static Doc BuildLogicalSubGroup(
+        ExpressionSyntax operand)
+        => operand switch
+        {
+            ParenthesizedExpressionSyntax parenthesized =>
+                new DocConcat(
+                    [
+                        new DocText(
+                            "("),
+                        BuildLogicalSubGroup(
+                            parenthesized.Expression),
+                        new DocText(
+                            ")"),
+                    ]),
+            BinaryExpressionSyntax binary =>
+                BinaryExpressionVisitor
+                    .BuildInline(
+                        binary),
+            _ =>
+                new DocText(
+                    OperandText(
+                        operand)),
         };
 
     private static string OperandText(
