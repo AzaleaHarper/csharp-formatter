@@ -1,6 +1,4 @@
-﻿using System.Runtime.InteropServices;
-
-namespace Csf.Workspace.Loading;
+﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// Resolves the shared-framework reference assemblies for a target framework. The
@@ -326,99 +324,12 @@ public static class FrameworkReferences
         return null;
     }
 
-    // Every dotnet root we can probe, in priority order: the explicit env-var,
-    // the system root, and the user-local root. Real installations frequently
-    // split between the two — e.g. the SDK in /usr/share/dotnet but ref packs
-    // for newer frameworks (AspNetCore.App) under ~/.dotnet.
+    // Every dotnet root to probe, in priority order (DotnetInstallation): the explicit env-var,
+    // the running runtime's root, the root of the dotnet on PATH, the user-local root, the
+    // distributions' usual folders. Real installations frequently split between them — e.g. the
+    // SDK in /usr/share/dotnet but ref packs for newer frameworks (AspNetCore.App) under ~/.dotnet.
     private static IEnumerable<string> DotnetRoots()
-    {
-        HashSet<string> seen
-            = new(
-                StringComparer.Ordinal);
-
-        var envRoot
-            = Environment
-                .GetEnvironmentVariable(
-                    "DOTNET_ROOT");
-
-        if (!string
-                .IsNullOrEmpty(
-                    envRoot)
-            && seen
-                .Add(
-                    envRoot)
-            && Directory
-                .Exists(
-                    envRoot))
-        {
-            yield return envRoot;
-        }
-
-        var runtimeRoot
-            = RuntimeBasedDotnetRoot();
-
-        if (runtimeRoot is not null
-            && seen
-                .Add(
-                    runtimeRoot)
-            && Directory
-                .Exists(
-                    runtimeRoot))
-        {
-            yield return runtimeRoot;
-        }
-
-        var userHome
-            = Environment
-                .GetEnvironmentVariable(
-                    "HOME")
-                ?? Environment
-                    .GetEnvironmentVariable(
-                        "USERPROFILE");
-
-        if (userHome is null)
-        {
-            yield break;
-        }
-
-        var userRoot
-            = Path
-                .Combine(
-                    userHome,
-                    ".dotnet");
-
-        if (seen
-                .Add(
-                    userRoot)
-            && Directory
-                .Exists(
-                    userRoot))
-        {
-            yield return userRoot;
-        }
-    }
-
-    private static string? RuntimeBasedDotnetRoot()
-    {
-        var runtimeDirectory
-            = RuntimeEnvironment.GetRuntimeDirectory();
-
-        var sharedVersion
-            = Path
-                .GetDirectoryName(
-                    runtimeDirectory
-                        .TrimEnd(
-                            Path.DirectorySeparatorChar));
-
-        var shared
-            = Path
-                .GetDirectoryName(
-                    sharedVersion);
-
-        return Path
-            .GetDirectoryName(
-                shared);
-    }
+        => DotnetInstallation.Roots();
 
     private static string? NewestRefDirectory(
         int major,
