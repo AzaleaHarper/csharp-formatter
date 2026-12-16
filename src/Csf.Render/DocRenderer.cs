@@ -275,14 +275,10 @@ public sealed class DocRenderer
             case DocIfBreak docIfBreak:
             {
                 Walk(
-                    BranchIsFlat(
+                    ChosenBranch(
                         docIfBreak,
                         renderState.GroupIsFlat,
-                        isFlat)
-                        ? docIfBreak
-                            .WhenFlat
-                        : docIfBreak
-                            .WhenBroken,
+                        isFlat),
                     isFlat,
                     renderState);
 
@@ -325,10 +321,8 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw new InvalidOperationException(
-                    $"Unknown Doc node: {doc
-                        .GetType()
-                        .Name}");
+                throw UnknownDoc(
+                    doc);
             }
         }
     }
@@ -620,14 +614,10 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    BranchIsFlat(
-                        docIfBreak: docIfBreak,
-                        groupIsFlat: groupIsFlat,
-                        isFlat: true)
-                        ? docIfBreak
-                            .WhenFlat
-                        : docIfBreak
-                            .WhenBroken,
+                    ChosenBranch(
+                        docIfBreak,
+                        groupIsFlat,
+                        true),
                     groupIsFlat);
             }
             case DocFirstLineChoice docFirstLineChoice:
@@ -666,10 +656,8 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw new InvalidOperationException(
-                    $"Unknown Doc node: {doc
-                        .GetType()
-                        .Name}");
+                throw UnknownDoc(
+                    doc);
             }
         }
     }
@@ -794,70 +782,11 @@ public sealed class DocRenderer
         Doc doc,
         RenderState renderState,
         bool isFlat = true)
-    {
-        var budget
-            = _maxLineLength - renderState.CurrentColumn;
-
-        var pendingSpaces
-            = 0;
-
-        return MeasureRest(
-            ref budget,
+        => FitsFirstLineFrom(
+            renderState.CurrentColumn,
             doc,
-            renderState.GroupIsFlat,
-            isFlat: isFlat,
-            ref pendingSpaces) switch
-        {
-            RestMeasure.LineEnds => true,
-            RestMeasure.Overflows => false,
-            _ => RestFits(
-                ref budget,
-                ref pendingSpaces,
-                renderState),
-        };
-    }
-
-    /// <summary>
-    /// The head, its groups seeing the line end after it, then a space and the tail on the
-    /// head's last line: a <see cref="DocBreakBeforeTail.TailStays"/> tail never moves, and
-    /// the head breaks only where it is too long by itself.
-    /// </summary>
-    private void WalkTailBesideHead(
-        DocBreakBeforeTail docBreakBeforeTail,
-        bool isFlat,
-        RenderState renderState)
-    {
-        renderState
-            .Rest
-            .Add(
-                new RestFrame(
-                    isFlat: false,
-                    items: [
-                        new DocLine(
-                            LineMode.Hard),
-                    ]));
-
-        Walk(
-            docBreakBeforeTail.Head,
-            isFlat,
-            renderState);
-
-        renderState
-            .Rest
-            .RemoveAt(
-                renderState.Rest.Count - 1);
-
-        Walk(
-            new DocConcat(
-                [
-                    new DocText(
-                        " "),
-                    docBreakBeforeTail
-                        .Tail,
-                ]),
-            isFlat,
-            renderState);
-    }
+            renderState,
+            isFlat);
 
     /// <summary>
     /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
@@ -986,13 +915,9 @@ public sealed class DocRenderer
                             '\n');
 
                 var lineLength
-                    = newline < 0
-                        ? text
-                            .Length
-                        : newline > 0
-                            && text[newline - 1] == '\r'
-                            ? newline - 1
-                            : newline;
+                    = FirstLineLength(
+                        text,
+                        newline);
 
                 var lineText
                     = text
@@ -1082,14 +1007,10 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    BranchIsFlat(
+                    ChosenBranch(
                         docIfBreak,
                         groupIsFlat,
-                        isFlat)
-                        ? docIfBreak
-                            .WhenFlat
-                        : docIfBreak
-                            .WhenBroken,
+                        isFlat),
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -1155,13 +1076,49 @@ public sealed class DocRenderer
             }
             default:
             {
-                throw new InvalidOperationException(
-                    $"Unknown Doc node: {doc
-                        .GetType()
-                        .Name}");
+                throw UnknownDoc(
+                    doc);
             }
         }
     }
+
+    /// <summary>
+    /// The length of <paramref name="text"/>'s first line: all of it when it holds no newline
+    /// (<paramref name="newline"/> is negative), else up to the newline, a carriage return
+    /// before it not counted.
+    /// </summary>
+    private static int FirstLineLength(
+        string text,
+        int newline)
+    {
+        if (newline < 0)
+        {
+            return text
+                .Length;
+        }
+
+        return newline > 0
+            && text[newline - 1] == '\r'
+            ? newline - 1
+            : newline;
+    }
+
+    /// <summary>
+    /// The branch of <paramref name="docIfBreak"/> that renders: the flat one when its group
+    /// is flat, the broken one otherwise.
+    /// </summary>
+    private static Doc ChosenBranch(
+        DocIfBreak docIfBreak,
+        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
+        bool isFlat)
+        => BranchIsFlat(
+            docIfBreak,
+            groupIsFlat,
+            isFlat)
+            ? docIfBreak
+                .WhenFlat
+            : docIfBreak
+                .WhenBroken;
 
     /// <summary>
     /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
@@ -1176,6 +1133,68 @@ public sealed class DocRenderer
             .GroupId is { } id
             ? !groupIsFlat.TryGetValue(id, out var groupFlat) || groupFlat
             : isFlat;
+
+    private static InvalidOperationException UnknownDoc(
+        Doc doc)
+        => new(
+            $"Unknown Doc node: {doc.GetType().Name}");
+
+    /// <summary>
+    /// The head, its groups seeing the line end after it, then a space and the tail on the
+    /// head's last line: a <see cref="DocBreakBeforeTail.TailStays"/> tail never moves, and
+    /// the head breaks only where it is too long by itself.
+    /// </summary>
+    private void WalkTailBesideHead(
+        DocBreakBeforeTail docBreakBeforeTail,
+        bool isFlat,
+        RenderState renderState)
+    {
+        WalkHeadSeeingLineEndAfter(
+            docBreakBeforeTail.Head,
+            isFlat,
+            renderState);
+
+        Walk(
+            new DocConcat(
+                [
+                    new DocText(
+                        " "),
+                    docBreakBeforeTail
+                        .Tail,
+                ]),
+            isFlat,
+            renderState);
+    }
+
+    /// <summary>
+    /// Walks <paramref name="head"/> with its groups seeing a line end after it: the break
+    /// before the tail is what follows, so the head breaks only where it is too long by itself.
+    /// </summary>
+    private void WalkHeadSeeingLineEndAfter(
+        Doc head,
+        bool isFlat,
+        RenderState renderState)
+    {
+        renderState
+            .Rest
+            .Add(
+                new RestFrame(
+                    isFlat: false,
+                    items: [
+                        new DocLine(
+                            LineMode.Hard)
+                    ]));
+
+        Walk(
+            head,
+            isFlat,
+            renderState);
+
+        renderState
+            .Rest
+            .RemoveAt(
+                renderState.Rest.Count - 1);
+    }
 
     /// <summary>
     /// The head, its groups seeing the line end after it, then the tail on the next line,
@@ -1194,25 +1213,10 @@ public sealed class DocRenderer
                 .Output
                 .Length;
 
-        renderState
-            .Rest
-            .Add(
-                new RestFrame(
-                    isFlat: false,
-                    items: [
-                        new DocLine(
-                            LineMode.Hard),
-                    ]));
-
-        Walk(
+        WalkHeadSeeingLineEndAfter(
             docBreakBeforeTail.Head,
             isFlat,
             renderState);
-
-        renderState
-            .Rest
-            .RemoveAt(
-                renderState.Rest.Count - 1);
 
         // A head that broke (a type chopped inside its <...>) has its items one level
         // in: the tail goes one level deeper still, so it does not read as one more item.
