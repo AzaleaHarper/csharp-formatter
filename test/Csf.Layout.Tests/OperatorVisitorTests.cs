@@ -29,6 +29,46 @@ public class OperatorVisitorTests
     }
 
     [Fact]
+    public void Checked_Binary_Operator_Keeps_Its_Checked_Keyword()
+    {
+        // `operator checked +` (C# 11): the header dropped `checked` until 2026-12-16.
+        var source
+            = """public class V { public static V operator checked +(V a, V b) { } }""";
+
+        Assert
+            .Equal(
+                "public class V\n{\n    public static V operator checked +(\n        V a,\n        V b) { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Checked_Explicit_Conversion_Operator_Keeps_Its_Checked_Keyword()
+    {
+        var source
+            = """public class V { public static explicit operator checked int(V v) { } }""";
+
+        Assert
+            .Equal(
+                "public class V\n{\n    public static explicit operator checked int(\n        V v) { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Checked_Interface_Operator_Keeps_Its_Checked_Keyword()
+    {
+        var source
+            = """public interface I<T> { static abstract T operator checked -(T a); }""";
+
+        Assert
+            .Equal(
+                "public interface I<T>\n{\n    abstract static T operator checked -(\n        T a);\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
     public void Conversion_Operator_With_Attribute_Renders_Attribute_On_Line_Above()
     {
         var source
@@ -50,6 +90,34 @@ public class OperatorVisitorTests
         Assert
             .Equal(
                 "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Explicit_Interface_Conversion_Operator_Keeps_Its_Interface()
+    {
+        var source
+            = """public struct V : I<V> { static explicit I<V>.operator checked int(V v) { } }""";
+
+        Assert
+            .Equal(
+                "public struct V\n    : I<V>\n{\n    static explicit I<V>.operator checked int(\n        V v) { }\n}\n",
+                Render(
+                    source));
+    }
+
+    [Fact]
+    public void Explicit_Interface_Operator_Keeps_Its_Interface()
+    {
+        // `static S IAdd<S>.operator +`: the header dropped `IAdd<S>.` until 2026-12-16,
+        // which would turn the implementation into an ordinary operator.
+        var source
+            = """public struct V : I<V> { static V I<V>.operator +(V a, V b) { } }""";
+
+        Assert
+            .Equal(
+                "public struct V\n    : I<V>\n{\n    static V I<V>.operator +(\n        V a,\n        V b) { }\n}\n",
                 Render(
                     source));
     }

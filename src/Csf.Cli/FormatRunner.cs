@@ -458,7 +458,7 @@ public sealed class FormatRunner
             // carry the ORIGINAL line endings for the check to catch the known XML-doc
             // `XmlTextLiteralNewLineToken` renderer issue. On a CRLF file the rewritten tree's
             // XML newline token is `\r\n` while the render emits `\n`; the mismatch fails the
-            // check and the file falls back to parameter-reorder-only — exactly as single-pass
+            // check and the file falls back to reorder-only — exactly as single-pass
             // csf does. LF-normalizing the seed (an earlier perf shortcut) silently DISARMED
             // that net: the normalized tree's XML newline is already `\n`, so the broken output
             // round-trips clean and the file gets fully reformatted, laundering the rejection.
@@ -484,7 +484,7 @@ public sealed class FormatRunner
             // that DOES round-trip — bypassing the safety rejection and fully reformatting a
             // file single-pass csf safely rejects. So we check each pass's output against ITS
             // OWN rewritten tree; the FIRST failure stops the loop and falls through to the
-            // existing parameter-reorder-only fallback, exactly as single-pass csf does today.
+            // existing reorder-only fallback, exactly as single-pass csf does today.
             var roundTripFailed
                 = false;
 
@@ -1049,7 +1049,7 @@ public sealed class FormatRunner
                         defaultWarnings: warnings);
             }
 
-            // Round-trip failed on some pass: fall back to the parameter-reorder-only path
+            // Round-trip failed on some pass: fall back to the reorder-only path
             // using that pass's output/tree, exactly as single-pass csf does. No fixed-point /
             // non-convergence advisory applies — we never accepted the reformat.
             if (roundTripFailed)
@@ -1059,45 +1059,50 @@ public sealed class FormatRunner
                     path,
                     compilationUnitSyntax);
 
-                // The per-file pipeline produced unsafe output, but the
-                // pre-pass parameter-reorder text (`presuppliedSource`) IS
-                // safe — the pre-pass has its own correctness guarantees
-                // (declarations and call sites rewrite atomically per the
-                // safety gate; the pre-pass parses and round-trip-checks its
-                // own output). Writing the pre-pass text keeps the cross-file
-                // call sites consistent with reordered declarations even when
-                // a later semantic rewriter mangles the same file. The user
-                // sees the parameter changes but not the cosmetic reformat;
-                // a follow-up format pass picks up the per-file pipeline once
-                // the renderer bug is fixed.
+                var failure
+                    = $"round-trip check failed: {reason}";
+
+                // The per-file pipeline produced unsafe output, but the pre-pass
+                // reorder text (`presuppliedSource`) IS safe — the pre-pass has its own
+                // correctness guarantees (declarations and call sites rewrite atomically
+                // per the safety gate; the pre-pass parses and round-trip-checks its own
+                // output). Writing the pre-pass text keeps the cross-file call sites
+                // consistent with reordered declarations even when a later semantic
+                // rewriter mangles the same file. The file still counts as ERRORED: it
+                // holds the reorder but not the reformat, a `--check` on it fails the
+                // same round-trip check, and a run that merely warned here exited 0,
+                // hiding the failure from CI and hooks. The message says what was
+                // written so the user knows the file is not formatted.
                 if (presuppliedSource is not null
                     && presuppliedSource != originalText)
                 {
-                    // Surface the downgrade: the file got the pre-pass's parameter
-                    // reorder but NOT the per-file reformat (the render failed its
-                    // round-trip check). Reporting it as a warning keeps a failed
-                    // render from looking like a clean reformat.
-                    return await FinishAsync(
-                        captureText,
-                        checkOnly,
+                    if (checkOnly
+                        || captureText)
+                    {
+                        return new FormatResult(
+                            path,
+                            FormatStatus.Errored,
+                            failure);
+                    }
+
+                    await WriteFinalizedAsync(
                         FinalizeWhitespace(
                             pipelineText,
                             whitespace),
-                        sourceFile.InputEncoding,
-                        originalText,
                         path,
-                        [
-                            ..warnings,
-                            $"round-trip check failed; wrote parameter-reorder output only, skipped reformat ({reason})"
-                        ],
                         whitespace,
                         cancellationToken);
+
+                    return new FormatResult(
+                        path,
+                        FormatStatus.Errored,
+                        $"{failure}; wrote the reorder output only, the file could not be formatted");
                 }
 
                 return new FormatResult(
                     path,
                     FormatStatus.Errored,
-                    $"round-trip check failed: {reason}");
+                    failure);
             }
 
             // Past here every accepted pass round-tripped (`formatted` holds the fixed point,
@@ -1139,7 +1144,7 @@ public sealed class FormatRunner
             return new FormatResult(
                 path,
                 FormatStatus.Errored,
-                $"unsupported in Plan 2: {ex
+                $"unsupported syntax: {ex
                     .Message}");
         }
         catch (Exception ex)
@@ -1465,6 +1470,43 @@ public sealed class FormatRunner
     }
 
     /// <summary>
+    /// Applies a file's resolved <see cref="WhitespaceOptions"/> to the LF-normalized
+    /// renderer output, returning the byte-exact final text. Pure: LF text in, final
+    /// text out. Default whitespace (<see cref="LineEnding.Lf"/> + final newline) returns
+    /// the input UNCHANGED, so the unconfigured path is provably byte-identical to today.
+    /// </summary>
+    /// <remarks>
+    /// Order matters: strip/keep the trailing newline on the LF text FIRST, then expand
+    /// to CRLF — so a CRLF run never double-handles a <c>\r</c>. The renderer already ends
+    /// the file with exactly one <c>\n</c>, so the final-newline keep-case is a no-op and
+    /// the strip-case removes every trailing newline char.
+    /// </remarks>
+    private static string FinalizeWhitespace(
+        string lfText,
+        WhitespaceOptions whitespace)
+    {
+        if (UsesDefaultSerialization(whitespace))
+        {
+            return lfText;
+        }
+
+        var withFinalNewline
+            = whitespace
+                .InsertFinalNewline
+                ? lfText
+                : lfText
+                    .TrimEnd(
+                        '\n');
+
+        return whitespace.LineEnding == LineEnding.Crlf
+            ? withFinalNewline
+                .Replace(
+                    "\n",
+                    "\r\n")
+            : withFinalNewline;
+    }
+
+    /// <summary>
     /// Shared tail of the format paths: reports <see cref="FormatStatus.NoChange"/> or
     /// <see cref="FormatStatus.Changed"/> against the original on-disk text, writing the file
     /// unless <paramref name="checkOnly"/>. When <paramref name="captureText"/> is true the
@@ -1560,43 +1602,6 @@ public sealed class FormatRunner
                 path,
                 whitespace.Utf8Bom,
                 cancellationToken);
-    }
-
-    /// <summary>
-    /// Applies a file's resolved <see cref="WhitespaceOptions"/> to the LF-normalized
-    /// renderer output, returning the byte-exact final text. Pure: LF text in, final
-    /// text out. Default whitespace (<see cref="LineEnding.Lf"/> + final newline) returns
-    /// the input UNCHANGED, so the unconfigured path is provably byte-identical to today.
-    /// </summary>
-    /// <remarks>
-    /// Order matters: strip/keep the trailing newline on the LF text FIRST, then expand
-    /// to CRLF — so a CRLF run never double-handles a <c>\r</c>. The renderer already ends
-    /// the file with exactly one <c>\n</c>, so the final-newline keep-case is a no-op and
-    /// the strip-case removes every trailing newline char.
-    /// </remarks>
-    private static string FinalizeWhitespace(
-        string lfText,
-        WhitespaceOptions whitespace)
-    {
-        if (UsesDefaultSerialization(whitespace))
-        {
-            return lfText;
-        }
-
-        var withFinalNewline
-            = whitespace
-                .InsertFinalNewline
-                ? lfText
-                : lfText
-                    .TrimEnd(
-                        '\n');
-
-        return whitespace.LineEnding == LineEnding.Crlf
-            ? withFinalNewline
-                .Replace(
-                    "\n",
-                    "\r\n")
-            : withFinalNewline;
     }
 
     // True when a file wants csf's existing serialization — LF, a final newline, and the

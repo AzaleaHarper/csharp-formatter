@@ -1,5 +1,6 @@
 ﻿using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -14,7 +15,11 @@ namespace Csf.Layout.Visitors;
 /// <remarks>
 /// The two header shapes differ only in the "what comes after <c>operator</c>" segment:
 /// the symbolic operator token for arithmetic/unary/comparison; the target type for
-/// conversion operators. <see cref="HeaderText"/> dispatches on the syntax kind.
+/// conversion operators. Both may carry a C# 11 <c>checked</c> between <c>operator</c>
+/// and that segment (<c>operator checked +</c>, <c>explicit operator checked int</c>) and
+/// an explicit interface before <c>operator</c> (<c>static S IAdd&lt;S&gt;.operator +</c>);
+/// the header dropped both until 2026-12-16, and the round-trip token count caught the
+/// loss. <see cref="HeaderText"/> dispatches on the syntax kind.
 /// Statement bodies and expression bodies throw <see cref="NotImplementedException"/>
 /// until Phase C / Task 11 lands <c>BlockVisitor</c>.
 /// </remarks>
@@ -63,7 +68,7 @@ internal static class OperatorVisitor
     private static string ConversionOperatorHeaderText(
         ConversionOperatorDeclarationSyntax @operator)
     {
-        // Header: `[modifiers] [implicit|explicit] operator [target-type]`.
+        // Header: `[modifiers] [implicit|explicit] [I.]operator [checked] [target-type]`.
         var modifiers
             = ModifierPrefix(
                 @operator.Modifiers);
@@ -73,18 +78,27 @@ internal static class OperatorVisitor
                 .ImplicitOrExplicitKeyword
                 .ValueText;
 
+        var explicitInterface
+            = ExplicitInterfaceVisitor
+                .Render(
+                    @operator.ExplicitInterfaceSpecifier);
+
+        var @checked
+            = CheckedPrefix(
+                @operator.CheckedKeyword);
+
         var targetType
             = TypeReferenceVisitor
                 .Render(
                     @operator.Type);
 
-        return $"{modifiers}{implicitOrExplicit} operator {targetType}";
+        return $"{modifiers}{implicitOrExplicit} {explicitInterface}operator {@checked}{targetType}";
     }
 
     private static string OperatorHeaderText(
         OperatorDeclarationSyntax @operator)
     {
-        // Header: `[modifiers] [return-type] operator [op-token]`.
+        // Header: `[modifiers] [return-type] [I.]operator [checked] [op-token]`.
         var modifiers
             = ModifierPrefix(
                 @operator.Modifiers);
@@ -94,12 +108,21 @@ internal static class OperatorVisitor
                 .Render(
                     @operator.ReturnType);
 
+        var explicitInterface
+            = ExplicitInterfaceVisitor
+                .Render(
+                    @operator.ExplicitInterfaceSpecifier);
+
+        var @checked
+            = CheckedPrefix(
+                @operator.CheckedKeyword);
+
         var operatorToken
             = @operator
                 .OperatorToken
                 .ValueText;
 
-        return $"{modifiers}{returnType} operator {operatorToken}";
+        return $"{modifiers}{returnType} {explicitInterface}operator {@checked}{operatorToken}";
     }
 
     private static string ModifierPrefix(
@@ -107,4 +130,14 @@ internal static class OperatorVisitor
         => modifiers.Count == 0
             ? ""
             : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
+
+    // `checked ` for a checked operator (`operator checked +`, `explicit operator checked
+    // int`); empty when the declaration has no `checked` keyword (the token is `None`).
+    private static string CheckedPrefix(
+        SyntaxToken checkedKeyword)
+        => checkedKeyword
+            .IsKind(
+                SyntaxKind.CheckedKeyword)
+            ? "checked "
+            : "";
 }

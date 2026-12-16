@@ -27,8 +27,9 @@ namespace Csf.Cli;
 /// and self-limits to the reorder-safe (fully Sound) set; the member reorder — which
 /// needs no references and touches no call sites — always runs. Only true file-only mode
 /// (no project encloses the formatted files) yields a null model, where reorder cannot
-/// run; <see cref="PrePassResult.ReorderDisabledReason"/> then carries any degradation
-/// summary for reporting.
+/// run. <see cref="PrePassResult.ReorderDisabledReason"/> carries the degradation summary
+/// (which projects loaded Degraded/Failed and why) whenever a model loaded, independent of
+/// the reorder setting.
 /// </para>
 /// <para>
 /// In-scope rewrites are handed to <see cref="FormatRunner"/> per file; the pre-pass
@@ -374,11 +375,13 @@ internal static class ParameterReorderPrePass
                     WorkspacePhase.PostReorderFold,
                     foldTimestamp);
 
+            // Reported whenever a workspace loaded, reorder on or off: a project that did
+            // not load soundly turns unused_private_member off for the whole run, which the
+            // user otherwise never learns about when the reorder is config-disabled.
             return (
-                parameterReorderEnabled
-                    ? DegradationSummary(
-                        loadResult.Model)
-                    : null,
+                DegradationSummary(
+                    parameterReorderEnabled,
+                    loadResult.Model),
                 paramRewrites,
                 postReorderModel,
                 inactiveCodeWarnings);
@@ -423,7 +426,12 @@ internal static class ParameterReorderPrePass
 
     // A concise human summary of any load degradation, or null when the whole workspace is
     // Sound. Surfaced by Program to stderr.
+    // Which projects loaded Degraded/Failed and why, with what that costs this run: the
+    // parameter reorder (when it is on) keeps to the fully sound set, and
+    // unused_private_member removes nothing on a workspace that is not fully sound
+    // (SemanticModelProvider.CurrentWorkspaceIsFullySound). Null when every project is Sound.
     private static string? DegradationSummary(
+        bool parameterReorderEnabled,
         WorkspaceModel model)
     {
         var degraded
@@ -451,8 +459,13 @@ internal static class ParameterReorderPrePass
                                             .ProjectFilePath)} ({outcome
                                     .Detail})"));
 
+        var consequences
+            = parameterReorderEnabled
+                ? "reorder limited to the sound set, unused_private_member off"
+                : "unused_private_member off";
+
         return $"{degraded
-            .Count} project(s) degraded/failed; reorder limited to the sound set: {names}";
+            .Count} project(s) degraded/failed; {consequences}: {names}";
     }
 
     private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
@@ -601,7 +614,9 @@ internal static class ParameterReorderPrePass
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>
     /// <param name="OutOfScope">Out-of-scope caller files the reorder rewrote.</param>
     /// <param name="ReorderDisabledReason">
-    /// Non-null when the parameter reorder was skipped for the whole run.
+    /// Non-null when the parameter reorder was skipped for the whole run, or when a project
+    /// loaded Degraded/Failed (the degradation summary, reported whether or not the reorder
+    /// is enabled).
     /// </param>
     /// <param name="WorkspaceModel">
     /// The loaded workspace model, null only in true file-only mode (no enclosing project).
