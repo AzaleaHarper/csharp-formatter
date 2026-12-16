@@ -146,6 +146,9 @@ public sealed class WorkspaceSession
             = seedScope;
     }
 
+    internal bool IsDisposedForTesting
+        => _isDisposed;
+
     /// <summary>What the session is keyed by in the pool.</summary>
     public string Key
         => _key;
@@ -163,26 +166,18 @@ public sealed class WorkspaceSession
                 return null;
             }
 
+            _stateLock
+                .EnterReadLock();
+
             try
             {
-                _stateLock
-                    .EnterReadLock();
-
-                try
-                {
-                    return _state
-                        ?.LoadedAt;
-                }
-                finally
-                {
-                    _stateLock
-                        .ExitReadLock();
-                }
+                return _state
+                    ?.LoadedAt;
             }
-            catch (ObjectDisposedException)
+            finally
             {
-                // Race with Dispose: the lock went between the check above and EnterReadLock.
-                return null;
+                _stateLock
+                    .ExitReadLock();
             }
         }
     }
@@ -201,26 +196,19 @@ public sealed class WorkspaceSession
                 return null;
             }
 
+            _stateLock
+                .EnterReadLock();
+
             try
             {
-                _stateLock
-                    .EnterReadLock();
-
-                try
-                {
-                    return _state is null
-                        ? null
-                        : CaptureLocked();
-                }
-                finally
-                {
-                    _stateLock
-                        .ExitReadLock();
-                }
+                return _state is null
+                    ? null
+                    : CaptureLocked();
             }
-            catch (ObjectDisposedException)
+            finally
             {
-                return null;
+                _stateLock
+                    .ExitReadLock();
             }
         }
     }
@@ -245,27 +233,20 @@ public sealed class WorkspaceSession
             = true;
 
         // Stop watcher events first, so none tries the write lock during teardown; then
-        // drain an in-flight writer by taking the write lock once; then dispose the lock. A
-        // writer the drain waited on may have installed watchers: dispose them too.
-        DisposeWatchers();
-
-        try
-        {
-            _stateLock
-                .EnterWriteLock();
-
-            _stateLock
-                .ExitWriteLock();
-        }
-        catch (ObjectDisposedException)
-        {
-            // Already racing with another Dispose.
-        }
-
+        // drain an in-flight writer by taking the write lock once. A writer the drain waited
+        // on may have installed watchers: dispose them too. The lock itself is never disposed:
+        // a ping or a watcher callback that passed its disposed check a moment ago may still
+        // be entering it, and ReaderWriterLockSlim.Dispose throws under a holder or a waiter.
+        // It owns no handle worth freeing early.
         DisposeWatchers();
 
         _stateLock
-            .Dispose();
+            .EnterWriteLock();
+
+        _stateLock
+            .ExitWriteLock();
+
+        DisposeWatchers();
     }
 
     private void DisposeWatchers()
@@ -1156,33 +1137,26 @@ public sealed class WorkspaceSession
             return;
         }
 
+        _stateLock
+            .EnterWriteLock();
+
         try
         {
-            _stateLock
-                .EnterWriteLock();
-
-            try
+            if (_isDisposed)
             {
-                if (_isDisposed)
-                {
-                    return;
-                }
-
-                _state
-                    = null;
-
-                _invalidationReason
-                    = reason;
+                return;
             }
-            finally
-            {
-                _stateLock
-                    .ExitWriteLock();
-            }
+
+            _state
+                = null;
+
+            _invalidationReason
+                = reason;
         }
-        catch (ObjectDisposedException)
+        finally
         {
-            // Race with Dispose: the lock went between the check above and EnterWriteLock.
+            _stateLock
+                .ExitWriteLock();
         }
     }
 
