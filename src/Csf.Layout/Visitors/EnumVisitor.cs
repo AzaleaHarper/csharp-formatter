@@ -165,9 +165,9 @@ internal static class EnumVisitor
             ]);
 
     /// <summary>
-    /// Keeps the member and its <c>= value</c> on one line while the line fits; otherwise
-    /// the value goes on the next line one level in and chops as an initialized
-    /// declaration's value does (spec § 3). A member holding a comment keeps its one line.
+    /// An atom value stays beside <c>=</c> as an initializer member's does; any other value
+    /// splits at <c>=</c> as a declaration's does (spec § 3). A member holding a comment
+    /// keeps its one-line text (spec § 3, exception 7).
     /// </summary>
     private static Doc MemberDoc(
         EnumMemberDeclarationSyntax member)
@@ -182,9 +182,6 @@ internal static class EnumVisitor
             return flat;
         }
 
-        // An atom value stays beside `=` as an initializer member's does; a deeper value
-        // splits at `=` as a declaration does (spec § 3). A member holding a comment keeps its
-        // one line (exception 8).
         if (!CanRebuild.FromParts(
             member))
         {

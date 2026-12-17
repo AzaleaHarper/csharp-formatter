@@ -8,7 +8,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <summary>
 /// Rewrites an explicitly typed local declaration to <c>var</c> when the initializer's type
 /// equals the declared type (spec § 12); a declaration that widens to an interface,
-/// <c>object</c> or <c>dynamic</c> keeps its explicit type.
+/// a base type, <c>object</c> or <c>dynamic</c> keeps its explicit type.
 /// </summary>
 /// <remarks>
 /// <para>

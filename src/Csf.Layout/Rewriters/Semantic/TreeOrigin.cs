@@ -13,7 +13,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// version: from C# 14 a call on an array can take a span overload where C# 13 takes an
 /// <c>IEnumerable</c> one, so a member the project's build calls looks unused. And the workspace
 /// cannot find the tree's file by its path. The semantic pipeline's rebind after each rule,
-/// unused_private_member's after each removal, and the file's TODO-tagged tree come through here.
+/// unused_private_member's after each removal, and the tree the chain layout binds come through
+/// here.
 /// </remarks>
 public static class TreeOrigin
 {

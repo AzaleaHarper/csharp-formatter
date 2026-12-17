@@ -12,7 +12,7 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// C# allows no trailing comma in an argument list, so the trailing-comma rule
-/// (spec § 6) does not apply here or in <see cref="ParameterListVisitor"/>.
+/// (spec § 12) does not apply here or in <see cref="ParameterListVisitor"/>.
 /// </remarks>
 internal static class ArgumentListVisitor
 {

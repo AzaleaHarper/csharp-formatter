@@ -19,8 +19,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// user-defined operator. A hole calls <c>ISpanFormattable.TryFormat</c> or
 /// <c>IFormattable.ToString(null, null)</c> where <c>+</c> calls <c>ToString()</c>, and a type of
 /// its own may answer those differently, so every hole's static type must be one that formats
-/// the same both ways (<see cref="FormatsTheSameInAHole(ITypeSymbol?)"/>). Only an identifier
-/// or member access becomes a hole; a call or indexer keeps the concatenation.
+/// the same both ways (<see cref="FormatsTheSameInAHole(ITypeSymbol?)"/>). Only a literal, an
+/// identifier or a member-access chain becomes a hole; a call or indexer keeps the concatenation.
 /// </para>
 /// <para>
 /// A literal's value becomes interpolation text re-escaped for the interpolated-string grammar:

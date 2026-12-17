@@ -240,7 +240,7 @@ internal static class BlockVisitor
             ]);
 
     // The comments before the `}` are built without their last line break: the `}` line
-    // supplies it, and both together printed a blank line before the `}`.
+    // supplies it, and both together would print a blank line before the `}`.
     private static DocConcat BuildInnerBody(
         BlockSyntax block)
     {
@@ -354,7 +354,7 @@ internal static class BlockVisitor
         Doc previousDoc)
         // Top-level statements take only the narrower rule: a blank around a block or jump
         // statement and after a multi-line declaration, never between two simple
-        // statements (spec § 8).
+        // statements.
         => IsBlockOrJump(
             previous)
         || IsBlockOrJump(

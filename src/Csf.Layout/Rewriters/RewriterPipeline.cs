@@ -32,14 +32,10 @@ public sealed class RewriterPipeline
             "modifier_order",
         ];
 
-    /// <summary>
-    /// The rewriters in pipeline order. Exposed for test introspection only.
-    /// </summary>
+    /// <summary>The rewriters in pipeline order, for the tests.</summary>
     internal IReadOnlyList<CSharpSyntaxRewriter> Rewriters
         => _rewriters;
 
-    // LocalFunctionPlacementRewriter reorders only inside a block, so it must follow the
-    // two brace rewriters or a local function in a bare body moves only on the next run.
     public static RewriterPipeline Default { get; }
         = Build(
             fileScopedNamespacesAllowed: true);
@@ -164,6 +160,8 @@ public sealed class RewriterPipeline
                     new CaseBodyBraceRewriter(),
                 ]);
 
+        // LocalFunctionPlacementRewriter reorders only inside a block, so it must follow the
+        // two brace rewriters or a local function in a bare body moves only on the next run.
         if (codeMovesAllowed)
         {
             rewriters
