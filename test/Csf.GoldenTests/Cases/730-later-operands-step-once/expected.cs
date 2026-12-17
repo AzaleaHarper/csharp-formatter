@@ -122,7 +122,7 @@ public class Physics
         if (o is Order
             {
                 Id: 1,
-                Name: "x"
+                Name: "x",
             } order
             && order.Ok)
         {

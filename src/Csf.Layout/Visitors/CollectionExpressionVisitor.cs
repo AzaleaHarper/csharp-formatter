@@ -152,8 +152,6 @@ internal static class CollectionExpressionVisitor
                     BuildElement(
                         elements[index]));
 
-            // The trailing-comma rule (spec § 6) does not cover a collection expression, so
-            // the comma is kept as written.
             if (!isLast
                 || hasTrailingComma)
             {

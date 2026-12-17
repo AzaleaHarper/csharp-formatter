@@ -47,7 +47,10 @@ public class C
             reason,
             flag) switch
         {
-            (Kind.Short, Reason.Short, _) => Result.None,
+            (
+                Kind.Short,
+                Reason.Short,
+                _) => Result.None,
             (
                 Kind.StandardValidationKind,
                 Reason.DeclinedForSomeReason,
@@ -60,10 +63,13 @@ public class C
                 Kind.Short,
                 Reason.DeclinedForSomeReason,
                 _) => Result.ShortResultValueThatIsLongEnoughToOverflowTheLine,
-            (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, _)
-                when flag
-                    && kind == Kind.Short
-                => Result.Other,
+            (
+                Kind.StandardValidationKind,
+                Reason.DeclinedForSomeReason,
+                _)
+                    when flag
+                        && kind == Kind.Short
+                    => Result.Other,
             _ => Result.None, // a trailing note long enough to run this line well past eighty columns
         };
 

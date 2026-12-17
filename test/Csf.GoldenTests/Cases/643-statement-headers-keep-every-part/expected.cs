@@ -29,7 +29,7 @@ public sealed class Headers
         await using (var scope = Create(
             new Options
             {
-                Name = "x"
+                Name = "x",
             }))
         {
             Use(

@@ -34,6 +34,7 @@ internal class Account
             .ToString()
         : fallback;
 
-    [Obsolete(nameof(Describe) + " is going away")]
+    [Obsolete(
+        nameof(Describe) + " is going away")]
     public void Legacy() { }
 }

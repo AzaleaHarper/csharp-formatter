@@ -20,14 +20,14 @@ public class Labels
             case Order
                 {
                     Id: 1,
-                    Name: "x"
+                    Name: "x",
                 }:
             {
                 break;
             }
             case Order
                 {
-                    Id: 2
+                    Id: 2,
                 } order when order.Ok:
             {
                 break;
@@ -44,7 +44,7 @@ public class Labels
             }
             case [
                     1,
-                    2
+                    2,
                 ]:
             {
                 break;

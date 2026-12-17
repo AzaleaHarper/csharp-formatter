@@ -6,16 +6,16 @@
         {
             [] => "empty",
             [
-                var only
+                var only,
             ] => $"one: {only}",
             [
                 var first,
-                ..var rest
+                ..var rest,
             ] when rest.Length > 3 => $"{first} then {rest.Length} more",
             [
                 _,
                 ..var middle,
-                var last
+                var last,
             ] => $"ends at {last} with {middle.Length} between",
             _ => "other",
         };
@@ -37,7 +37,7 @@
             }
             case string
                 {
-                    Length: var length
+                    Length: var length,
                 }:
             {
                 return length;
@@ -46,7 +46,7 @@
 
         return item is int[]
             and [
-                ..var all
+                ..var all,
             ]
             ? all.Length
             : 0;

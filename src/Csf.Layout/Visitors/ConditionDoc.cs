@@ -82,6 +82,10 @@ internal static class ConditionDoc
                 {
                     PropertyPatternClause.Subpatterns.Count: > 0
                 }
+                    or ListPatternSyntax
+                    {
+                        Patterns.Count: > 0
+                    }
             } => true,
             // `value is int[] [1, 2]`: the list pattern parses as the array type's last rank.
             BinaryExpressionSyntax

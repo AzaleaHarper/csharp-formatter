@@ -738,6 +738,8 @@ public sealed class FormatRunner
                 path);
 
         return new LanguageGates(
+            CollectionExpressions: Allows(
+                LanguageFeature.CollectionExpressions),
             FileScopedNamespaces: Allows(
                 LanguageFeature.FileScopedNamespaces),
             NewlinesInInterpolations: Allows(
@@ -1069,6 +1071,9 @@ public sealed class FormatRunner
         var passRewrittenRoot
             = CSharpDocBuilder.Rewrite(
                 codeMovesAllowed: !branchPass,
+                collectionExpressionsAllowed: inputs
+                    .LanguageGates
+                    .CollectionExpressions,
                 compilationUnit: passRoot,
                 concatMergeLedger: concatMergeLedger,
                 disabledRuleIds: inputs
@@ -1434,6 +1439,7 @@ public sealed class FormatRunner
     /// (see <see cref="LanguageGatesFor"/>); every gate is true in single-file mode.
     /// </summary>
     private readonly record struct LanguageGates(
+        bool CollectionExpressions,
         bool FileScopedNamespaces,
         bool NewlinesInInterpolations,
         bool NotPattern,

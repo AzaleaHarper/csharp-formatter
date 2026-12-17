@@ -8,7 +8,7 @@ public class Bar
             new Item(
                 1),
             [
-                2
+                2,
             ]);
 
     private static Bar Simple { get; }
@@ -24,8 +24,8 @@ public class Bar
                 = new Principal(
                     [
                         new Identity(
-                            1)
-                    ])
+                            1),
+                    ]),
         };
 
     private void M()
@@ -36,7 +36,7 @@ public class Bar
                 new Item(
                     1),
                 [
-                    2
+                    2,
                 ]);
     }
 }

@@ -47,7 +47,7 @@ public class @class
         var matched
             = this is
             {
-                @string: 3
+                @string: 3,
             };
 
         void @local() { }

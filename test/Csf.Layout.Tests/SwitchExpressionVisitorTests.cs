@@ -142,15 +142,15 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Positional_Pattern_Too_Long_For_Its_Line_Chops_And_Keeps_The_Result()
+    public void A_Positional_Pattern_Chops_And_Keeps_The_Result_On_Its_Last_Line()
     {
+        // Two or more items chop however short the line (spec § 3); a result that breaks
+        // steps from the pattern's last line.
         Assert.Equal(
-            "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
-                + "        Reason.DeclinedForSomeReason,\n"
-                + "        Flag.SomeOtherFlag) => Result.Declined\n}",
+            "x switch\n{\n    (\n        1,\n        2) => Result.Declined,\n"
+                + "    Point(\n        3,\n        4) => Make(\n            5,\n            6)\n}",
             Render(
-                """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
-                    + " => Result.Declined }"));
+                "x switch { (1, 2) => Result.Declined, Point(3, 4) => Make(5, 6) }"));
     }
 
     [Fact]

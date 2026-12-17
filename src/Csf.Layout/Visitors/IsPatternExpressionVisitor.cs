@@ -48,12 +48,13 @@ internal static class IsPatternExpressionVisitor
 
     private static bool HasChoppingPattern(
         PatternSyntax pattern)
-        // Only an untyped recursive pattern leads with a hard line; a typed one
-        // (`is Foo { … }`) renders the type first and needs the space, or the output
-        // reads `isFoo`.
+        // Only a recursive pattern with nothing before its `{` leads with a hard line; a
+        // type or a positional list (`is Foo { … }`, `is (a, b) { … }`) renders first and
+        // needs the space, or the output reads `isFoo`.
         => pattern is RecursivePatternSyntax
         {
             Type: null,
+            PositionalPatternClause: null,
             PropertyPatternClause.Subpatterns.Count: > 0,
         };
 }
