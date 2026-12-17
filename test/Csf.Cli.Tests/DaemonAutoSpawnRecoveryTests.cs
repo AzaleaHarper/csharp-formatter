@@ -77,24 +77,12 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 .CreateShortRuntimeDir(
                     runtimeDirPrefix);
 
-        var socketDir
-            = Path
-                .Combine(
-                    xdgRuntimeDir,
-                    "csf");
-
         var socketPath
             = Path
                 .Combine(
-                    socketDir,
+                    xdgRuntimeDir,
+                    "csf",
                     "global.sock");
-
-        // A real client gets the folder from GlobalSocketPath.Resolve, which creates it; the
-        // test-only socket path skips that, and a spawn lock whose folder is missing reads
-        // as held by another client, which then waits the whole budget for no daemon.
-        Directory
-            .CreateDirectory(
-                socketDir);
 
         var previousRuntimeDir
             = Environment
