@@ -19,8 +19,18 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <para>
 /// A method that overrides or implements another is ordered like any other: moving a
 /// declaration within its type changes no call and no override, and pinning such methods would
-/// make the order depend on which references the compilation could resolve. Only a method whose
+/// make the order depend on which references the compilation could resolve. A method whose
 /// own symbol cannot be resolved keeps its slot.
+/// </para>
+/// <para>
+/// So does a helper the compilation cannot tell from a namesake at some use (an overload chosen
+/// by a type it does not know, a member of a receiver it cannot resolve), together with every
+/// helper such a one reaches: a lone file binds against the base class library alone, and the
+/// order of a file must not depend on how much of it the compilation can see (spec § 7 step 3).
+/// A kept method stays at the slot it was written in, which the kind-grouping pass records on
+/// it (<see cref="MemberReorderRewriter.WrittenMethodSlotKind"/>). The other methods order
+/// around the kept ones and come out as they would with the whole project loaded, since no
+/// kept helper leads to a free one.
 /// </para>
 /// </remarks>
 public sealed class NewspaperOrderRewriter
@@ -286,11 +296,27 @@ public sealed class NewspaperOrderRewriter
             _ => [],
         };
 
-    // A method whose symbol cannot be resolved keeps its slot; the others fill the remaining
-    // slots in newspaper order.
+    // A method whose symbol cannot be resolved keeps its slot, as does a helper beyond the
+    // compilation's judgement; the others fill the remaining slots in newspaper order.
     private List<MethodDeclarationSyntax> NewspaperOrder(
         List<MethodDeclarationSyntax> methods)
     {
+        var callGraph
+            = BuildCallGraph(
+                methods,
+                IndexBySymbol(
+                    methods
+                        .Where(method => !IsExposed(method))
+                        .ToList()));
+
+        var beyondJudgement
+            = HelpersBeyondJudgement(
+                callGraph);
+
+        var writtenSlots
+            = WrittenSlotsOf(
+                methods);
+
         Dictionary<int, MethodDeclarationSyntax> pinnedAt
             = new();
 
@@ -298,26 +324,29 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         for (
-            int slot = 0;
-            slot < methods.Count;
-            slot++)
+            int index = 0;
+            index < methods.Count;
+            index++)
         {
-            if (SymbolOf(
-                    methods[slot]) is null)
+            if (SymbolOf(methods[index]) is not { } symbol
+                || beyondJudgement
+                    .Contains(
+                        symbol))
             {
-                pinnedAt[slot]
-                    = methods[slot];
+                pinnedAt[writtenSlots[index]]
+                    = methods[index];
             }
             else
             {
                 free
                     .Add(
-                        methods[slot]);
+                        methods[index]);
             }
         }
 
         var freeOrdered
             = NewspaperOrderOfFree(
+                callGraph.CalleesOf,
                 free);
 
         List<MethodDeclarationSyntax> ordered
@@ -349,7 +378,291 @@ public sealed class NewspaperOrderRewriter
         return ordered;
     }
 
+    private CallGraph BuildCallGraph(
+        List<MethodDeclarationSyntax> methods,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+    {
+        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
+            = new(
+                SymbolEqualityComparer.Default);
+
+        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>>
+            possibleCalleesOf
+                = new(
+                    SymbolEqualityComparer.Default);
+
+        var privatesNamed
+            = PrivatesByName(
+                privateBySymbol);
+
+        foreach (MethodDeclarationSyntax method in methods)
+        {
+            if (SymbolOf(
+                    method) is not { } methodSymbol)
+            {
+                continue;
+            }
+
+            calleesOf[methodSymbol]
+                = DirectPrivateCallees(
+                    method,
+                    out List<IMethodSymbol> possibleCallees,
+                    privateBySymbol,
+                    privatesNamed);
+
+            possibleCalleesOf[methodSymbol]
+                = possibleCallees;
+        }
+
+        return new CallGraph(
+            calleesOf,
+            possibleCalleesOf);
+    }
+
+    // GetSymbolInfo binds the whole call around a name, overload resolution included, so a cheap
+    // name check goes first: only a name in this index can refer to a helper.
+    private static Dictionary<string, List<IMethodSymbol>> PrivatesByName(
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
+    {
+        Dictionary<string, List<IMethodSymbol>> privatesNamed
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (IMethodSymbol privateSymbol in privateBySymbol
+                .Keys)
+        {
+            if (!privatesNamed
+                .TryGetValue(
+                    privateSymbol.Name,
+                    out List<IMethodSymbol>? namesakes))
+            {
+                namesakes
+                    = new();
+
+                privatesNamed[privateSymbol.Name]
+                    = namesakes;
+            }
+
+            namesakes
+                .Add(
+                    privateSymbol);
+        }
+
+        return privatesNamed;
+    }
+
+    // A method group (`items.Where(IsValid)`, `Changed += OnChanged`) is a use; a name inside
+    // `nameof` is not. A name bound to one method, or left with one candidate (an argument the
+    // compilation cannot type), uses that method whatever the compilation knows. One left with
+    // several candidates, or with none (a member of a receiver it cannot resolve), may use any
+    // private method among them: those are the possible callees, which the order must not rest
+    // on.
+    private List<IMethodSymbol> DirectPrivateCallees(
+        MethodDeclarationSyntax method,
+        out List<IMethodSymbol> possibleCallees,
+        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
+        Dictionary<string, List<IMethodSymbol>> privatesNamed)
+    {
+        List<IMethodSymbol> callees
+            = new();
+
+        possibleCallees
+            = new();
+
+        HashSet<IMethodSymbol> seen
+            = new(
+                SymbolEqualityComparer.Default);
+
+        foreach (SimpleNameSyntax name in method
+                .DescendantNodes()
+                .OfType<SimpleNameSyntax>())
+        {
+            if (!privatesNamed
+                    .TryGetValue(
+                        name
+                            .Identifier
+                            .ValueText,
+                        out List<IMethodSymbol>? namesakes)
+                || IsInsideNameOf(name))
+            {
+                continue;
+            }
+
+            var symbolInfo
+                = _model
+                    .GetSymbolInfo(
+                        name);
+
+            var candidates
+                = symbolInfo
+                    .CandidateSymbols;
+
+            if (symbolInfo.Symbol is not null
+                || candidates.Length == 1)
+            {
+                if ((symbolInfo.Symbol ?? candidates[0]) is IMethodSymbol used
+                    && privateBySymbol
+                        .ContainsKey(
+                            DeclarationOf(
+                                used))
+                    && seen
+                        .Add(
+                            DeclarationOf(
+                                used)))
+                {
+                    callees
+                        .Add(
+                            DeclarationOf(
+                                used));
+                }
+
+                continue;
+            }
+
+            var possible
+                = candidates.Length == 0
+                    ? namesakes
+                    : candidates
+                        .OfType<IMethodSymbol>()
+                        .Select(
+                            DeclarationOf)
+                        .Where(
+                            privateBySymbol.ContainsKey);
+
+            foreach (IMethodSymbol possibleCallee in possible)
+            {
+                if (seen.Add(possibleCallee))
+                {
+                    possibleCallees
+                        .Add(
+                            possibleCallee);
+                }
+            }
+        }
+
+        return callees;
+    }
+
+    private static bool IsInsideNameOf(
+        SimpleNameSyntax name)
+        => name
+            .Ancestors()
+            .OfType<InvocationExpressionSyntax>()
+            .Any(
+                ExpressionShapes.IsNameOf);
+
+    // An extension method called as `s.Helper()` binds to its reduced form, a symbol of its
+    // own; the declaration is the method it was reduced from.
+    private static IMethodSymbol DeclarationOf(
+        IMethodSymbol used)
+        => (used.ReducedFrom ?? used)
+            .OriginalDefinition;
+
+    // Every helper beyond judgement is reached from one, so the kept helpers' edges and the
+    // edges into them drop out together with their symbols here: the free methods see the graph
+    // the whole project would give them.
+    private static HashSet<IMethodSymbol> HelpersBeyondJudgement(
+        CallGraph callGraph)
+    {
+        HashSet<IMethodSymbol> beyondJudgement
+            = new(
+                SymbolEqualityComparer.Default);
+
+        Stack<IMethodSymbol> pending
+            = new();
+
+        foreach (IMethodSymbol possible in callGraph
+                .PossibleCalleesOf
+                .Values
+                .SelectMany(possibleCallees => possibleCallees))
+        {
+            if (beyondJudgement.Add(possible))
+            {
+                pending
+                    .Push(
+                        possible);
+            }
+        }
+
+        while (pending.TryPop(out IMethodSymbol? helper))
+        {
+            foreach (IMethodSymbol reached in CalleesOrEmpty(
+                    callGraph.CalleesOf,
+                    helper)
+                    .Concat(
+                        CalleesOrEmpty(
+                            callGraph.PossibleCalleesOf,
+                            helper)))
+            {
+                if (beyondJudgement.Add(reached))
+                {
+                    pending
+                        .Push(
+                            reached);
+                }
+            }
+        }
+
+        return beyondJudgement;
+    }
+
+    // The kind-grouping pass sorts the methods and records each one's written slot; a tree that
+    // did not pass through it, or whose slots do not make up a permutation, is in written order
+    // already.
+    private static int[] WrittenSlotsOf(
+        List<MethodDeclarationSyntax> methods)
+    {
+        var slots
+            = new int[methods.Count];
+
+        HashSet<int> taken
+            = new();
+
+        for (
+            int index = 0;
+            index < methods.Count;
+            index++)
+        {
+            if (methods[index]
+                    .GetAnnotations(
+                        MemberReorderRewriter.WrittenMethodSlotKind)
+                    .FirstOrDefault() is not
+                {
+                    Data: { } data
+                }
+                || !int
+                    .TryParse(
+                        data,
+                        System
+                            .Globalization
+                            .NumberStyles
+                            .None,
+                        System
+                            .Globalization
+                            .CultureInfo
+                            .InvariantCulture,
+                        out int slot)
+                || slot >= methods.Count
+                || !taken
+                    .Add(
+                        slot))
+            {
+                return Enumerable
+                    .Range(
+                        0,
+                        methods.Count)
+                    .ToArray();
+            }
+
+            slots[index]
+                = slot;
+        }
+
+        return slots;
+    }
+
     private List<MethodDeclarationSyntax> NewspaperOrderOfFree(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf,
         List<MethodDeclarationSyntax> free)
     {
         var exposed
@@ -373,11 +686,6 @@ public sealed class NewspaperOrderRewriter
             privateBySymbol
                 = IndexBySymbol(
                     privates);
-
-        var calleesOf
-            = BuildCallGraph(
-                free,
-                privateBySymbol);
 
         List<MethodDeclarationSyntax> ordered
             = new(
@@ -429,122 +737,6 @@ public sealed class NewspaperOrderRewriter
 
         return index;
     }
-
-    private Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> BuildCallGraph(
-        List<MethodDeclarationSyntax> methods,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
-    {
-        Dictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> calleesOf
-            = new(
-                SymbolEqualityComparer.Default);
-
-        // A cheap name check first: GetSymbolInfo binds the whole call around a name, overload
-        // resolution included, and only a name in this set can refer to a helper.
-        HashSet<string> privateNames
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (IMethodSymbol privateSymbol in privateBySymbol
-                .Keys)
-        {
-            privateNames
-                .Add(
-                    privateSymbol.Name);
-        }
-
-        foreach (MethodDeclarationSyntax method in methods)
-        {
-            if (SymbolOf(
-                    method) is not { } methodSymbol)
-            {
-                continue;
-            }
-
-            calleesOf[methodSymbol]
-                = DirectPrivateCallees(
-                    method,
-                    privateBySymbol,
-                    privateNames);
-        }
-
-        return calleesOf;
-    }
-
-    // A method group (`items.Where(IsValid)`, `Changed += OnChanged`) is a use; a name inside
-    // `nameof` is not. A name the compiler cannot bind to one method counts for each private
-    // method it could be, so what the compilation can resolve does not decide where a helper goes.
-    private List<IMethodSymbol> DirectPrivateCallees(
-        MethodDeclarationSyntax method,
-        IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol,
-        HashSet<string> privateNames)
-    {
-        List<IMethodSymbol> callees
-            = new();
-
-        HashSet<IMethodSymbol> seen
-            = new(
-                SymbolEqualityComparer.Default);
-
-        foreach (SimpleNameSyntax name in method
-                .DescendantNodes()
-                .OfType<SimpleNameSyntax>())
-        {
-            if (!privateNames
-                    .Contains(
-                        name
-                            .Identifier
-                            .ValueText)
-                || IsInsideNameOf(name))
-            {
-                continue;
-            }
-
-            foreach (IMethodSymbol used in MethodsNamed(
-                    _model
-                        .GetSymbolInfo(
-                            name)))
-            {
-                // An extension method called as `s.Helper()` binds to its reduced form, a symbol
-                // of its own; the declaration is the method it was reduced from.
-                var iMethodSymbol
-                    = (used.ReducedFrom ?? used)
-                        .OriginalDefinition;
-
-                if (privateBySymbol
-                        .ContainsKey(
-                            iMethodSymbol)
-                    && seen
-                        .Add(
-                            iMethodSymbol))
-                {
-                    callees
-                        .Add(
-                            iMethodSymbol);
-                }
-            }
-        }
-
-        return callees;
-    }
-
-    private static bool IsInsideNameOf(
-        SimpleNameSyntax name)
-        => name
-            .Ancestors()
-            .OfType<InvocationExpressionSyntax>()
-            .Any(
-                ExpressionShapes.IsNameOf);
-
-    private static IEnumerable<IMethodSymbol> MethodsNamed(
-        SymbolInfo symbolInfo)
-        => symbolInfo
-            .Symbol is IMethodSymbol method
-            ? [
-                method
-            ]
-            : symbolInfo
-                .CandidateSymbols
-                .OfType<IMethodSymbol>();
 
     // An orphan is a helper no entry point reaches that no other such helper reaches either, or
     // the first member of a cycle nothing outside it reaches; the orphans come alphabetically, each
@@ -1030,4 +1222,10 @@ public sealed class NewspaperOrderRewriter
             .List(
                 result);
     }
+
+    // The certain callees of each method, and the private namesakes of a name the compilation
+    // could not bind to one method, which the method may call.
+    private readonly record struct CallGraph(
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> CalleesOf,
+        IReadOnlyDictionary<IMethodSymbol, IReadOnlyList<IMethodSymbol>> PossibleCalleesOf);
 }
