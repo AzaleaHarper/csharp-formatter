@@ -11,8 +11,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Flow_Proven_Non_Null_Reference()
     {
-        // string s = "x" — the nullable-aware model proves s is non-null where it is
-        // dereferenced, so removing the `!` introduces no warning. Drop it.
+        // The nullable-aware model proves s non-null where it is dereferenced, so removing the `!`
+        // introduces no warning.
         var output
             = Rewrite(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
@@ -29,8 +29,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Non_Nullable_Value_Type()
     {
-        // int count = 0 — a non-nullable value type can never be null, so the `!` is
-        // meaningless regardless of nullable context. Drop it.
+        // A non-nullable value type can never be null, so the `!` is meaningless in any nullable
+        // context.
         var output
             = Rewrite(
                 "class C { void M() { int count = 0; int y = count!; } }");
@@ -47,10 +47,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Redundant_Forgiving_In_A_Constructor_Initializer_Of_A_Nullable_Clean_File()
     {
-        // FAST-PATH shape (clean baseline + member-isolated candidate): a `: base(...)`
-        // argument is analyzed in the same flow pass as the ctor body, so it qualifies for
-        // the span-limited bind — which must reach the whole-tree verdict: `"x"` is
-        // non-null, the `!` strips.
+        // Fast-path shape (clean baseline, member-isolated candidate): a `: base(...)` argument is
+        // analyzed in the same flow pass as the ctor body, so it qualifies for the span-limited
+        // bind, which must reach the whole-tree verdict.
         var output
             = Rewrite(
                 """class B { protected B(string value) { } } class C : B { public C() : base("x"!) { } }""");
@@ -67,9 +66,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Redundant_Forgiving_In_A_Field_Initializer()
     {
-        // A field initializer is analyzed WITH the constructors, not member-isolated — the
-        // candidate is disqualified from the fast path, and the exact whole-tree strip-diff
-        // must still run and strip the redundant `!` exactly as before.
+        // A field initializer is analyzed WITH the constructors, not member-isolated, so the
+        // candidate takes the exact whole-tree strip-diff instead of the fast path.
         var output
             = Rewrite(
                 """class C { string s = "x"!; }""");
@@ -86,9 +84,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Redundant_Forgiving_In_A_Method_Body_Of_A_Nullable_Clean_File()
     {
-        // FAST-PATH shape: CS86xx-clean baseline + method-body candidate → the span-limited
-        // bind must reach the same verdict as the whole-tree strip-diff and strip the `!`.
-        // The sibling member makes the member isolation observable.
+        // Fast-path shape: the span-limited bind must reach the whole-tree verdict. The sibling
+        // member makes the member isolation observable.
         var output
             = Rewrite(
                 """class C { int M() { string s = "x"; return s!.Length; } int N(string t) => t.Length; }""");
@@ -105,10 +102,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Folds_A_Value_Type_That_Converts_To_A_Value_Type_Even_When_Oblivious()
     {
-        // A pure value→value `!` carries no reference nullability, so the narrowed fast path
-        // folds it regardless of the nullable context — including a nullable-DISABLED
-        // compilation where reference types are oblivious and the strip-diff is blind. This is
-        // what separates the always-safe value case from the reference-type self-gate.
+        // A pure value-to-value `!` carries no reference nullability, so it folds in any nullable
+        // context, including a nullable-DISABLED compilation where the strip-diff is blind.
         var output
             = RewriteNullableDisabled(
                 "class C { void M() { int count = 0; int y = count!; } }");
@@ -125,14 +120,13 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Forgiving_Load_Bearing_Under_An_Older_Tfm_But_Redundant_Under_The_Newest()
     {
-        // Multi-TFM safety — the MoreLINQ regression. The bound file (`C`) is compiled
-        // under two TFMs whose ONLY difference is the referenced `Target.Accept` annotation:
+        // The bound file is compiled under two TFMs whose ONLY difference is the referenced
+        // `Target.Accept` annotation:
         //   newest TFM: Accept(string?) — `key!` redundant (stripping adds no CS8604);
         //   older  TFM: Accept(string)  — `key!` load-bearing (stripping adds CS8604).
-        // Element 0 is the newest-TFM model (csf binds the newest resolvable TFM per #240), so the
-        // single-model behaviour would STRIP the `!`. The fold over BOTH TFM models must KEEP it,
-        // because it is load-bearing under the older TFM — mirroring MoreLINQ's IEqualityComparer
-        // annotation divergence (redundant under net9.0, needed under netstandard2.0).
+        // Element 0 is the newest-TFM model, so a single-model check would STRIP the `!`; the fold
+        // over BOTH models must KEEP it. A real library annotation diverges like this between
+        // net9.0 and netstandard2.0.
         var output
             = RewriteMultiTfm(
                 boundSource: """
@@ -150,10 +144,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Load_Bearing_Forgiving_In_A_Constructor_Initializer()
     {
-        // The riskiest fast-path admission (`: base(...)` arguments) must still VETO: the
-        // baseline is clean and the candidate qualifies, so the span-limited bind runs — and
-        // it must see the CS8604 the strip re-introduces inside the ctor initializer, keeping
-        // the `!` exactly as the whole-tree diff would.
+        // The riskiest fast-path admission (`: base(...)` arguments) must still veto: the
+        // span-limited bind must see the CS8604 the strip re-introduces inside the ctor initializer.
         var output
             = Rewrite(
                 """class B { protected B(string value) { } } class C : B { public C(string? p) : base(p!) { } }""");
@@ -166,9 +158,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Load_Bearing_Forgiving_In_A_Field_Initializer()
     {
-        // The exact-path counterpart to the strippable field initializer: stripping this `!`
-        // re-introduces a CS86xx (possible null assignment), so the whole-tree strip-diff —
-        // which a field-initializer candidate must still take — keeps it.
+        // Stripping this `!` re-introduces a CS86xx (possible null assignment), and the whole-tree
+        // strip-diff a field-initializer candidate takes sees it.
         var output
             = Rewrite(
                 "class C { string s = N()!; static string? N() => null; }");
@@ -181,15 +172,12 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Load_Bearing_Forgiving_When_The_File_Has_A_Bind_Error()
     {
-        // #283 minimal repro. The whole-set parameter reorder rewrote this CALL SITE to the
-        // callee's NEW parameter order `(string value, int n)`, but the compilation the
-        // strip-diff binds against still carries the STALE declaration `(int n, string value)`
-        // (the pre-reorder sibling tree). The call fails to bind (CS1503), nullable analysis
-        // never maps `key` to a parameter, and the CS8604 the `!` guards appears in NEITHER
-        // the baseline NOR the stripped candidate — so the strip-diff "proves" redundancy
-        // against a broken compilation and strips a load-bearing `!` (the corpus `_state.Email!`
-        // regression). Absence of a warning proves nothing when the file does not bind
-        // cleanly: any error-severity diagnostic in the baseline must VETO the strip.
+        // The parameter reorder rewrote this CALL SITE to the callee's new order
+        // `(string value, int n)`, but the compilation the strip-diff binds against still holds the
+        // old declaration `(int n, string value)`. The call fails to bind (CS1503), nullable
+        // analysis never maps `key` to a parameter, and the CS8604 the `!` guards appears in
+        // neither baseline nor candidate. Absence of a warning proves nothing when the file does
+        // not bind cleanly: any error-severity diagnostic in the baseline must veto the strip.
         var output
             = RewriteMultiTfm(
                 boundSource: """
@@ -207,8 +195,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Maybe_Null_Local_Dereferenced_Non_Null()
     {
-        // string? s = p — the model reports s as maybe-null where it is dereferenced, so
-        // removing the `!` re-introduces a real CS8602. Keep it.
+        // The model reports s maybe-null where it is dereferenced, so removing the `!`
+        // re-introduces a real CS8602.
         var output
             = Rewrite(
                 "class C { int M(string? p) { string? s = p; return s!.Length; } }");
@@ -221,8 +209,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Nullable_Annotated_Parameter_Flowed_Into_A_Non_Null_Context()
     {
-        // A genuinely-nullable-suppressed case: the `!` on a `string?` parameter flows into a
-        // non-null return type; removing it re-introduces CS8603. The `!` is load-bearing.
+        // The `!` on a `string?` parameter flows into a non-null return type; removing it
+        // re-introduces CS8603.
         var output
             = Rewrite(
                 "class C { string N(string? s) => s!; }");
@@ -235,14 +223,11 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Redundant_Forgiving_When_The_Project_Has_An_Approximate_Host_Fallback_Tfm()
     {
-        // The conservative host-fallback FLOOR — the REAL MoreLINQ fix. Both TFM models
-        // AGREE the `!` is redundant (both reference the nullable Accept(string?)), so the slice-3a
-        // fold alone would STRIP it. But here the project has a host-fallback TFM (e.g. a
-        // netstandard2.0 modelled against net11's annotated TPA, not its true unannotated facade) —
-        // so the models' agreement is built on a LIE csf cannot prove. With the floor engaged the
-        // rewriter strips NOTHING and the `!` SURVIVES: a kept-but-redundant `!` is a safe
-        // false-negative; the stripped-but-load-bearing `!` it prevents is the net-new CS8604 under
-        // the real netstandard2.0 build. (RED before the gate: the fold strips because both agree.)
+        // The host-fallback floor. Both TFM models agree the `!` is redundant (both reference the
+        // nullable Accept(string?)), so the fold alone would strip it. But a host-fallback TFM (a
+        // netstandard2.0 modelled against net11's annotated references, not its true unannotated
+        // facade) makes that agreement unprovable, so the rewriter strips nothing: a kept redundant
+        // `!` is a safe false negative, a stripped load-bearing one a new CS8604 in the real build.
         var output
             = RewriteMultiTfm(
                 boundSource: """
@@ -261,9 +246,8 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Reference_Type_Under_An_Oblivious_Nullable_Context()
     {
-        // SELF-GATING: under a nullable-DISABLED compilation reference types are oblivious
-        // (NullableAnnotation.None) and no nullable warnings exist, so the reference-type
-        // branch must not fire — the `!` is kept. Only the always-safe value-type case folds.
+        // Under a nullable-DISABLED compilation reference types are oblivious and no nullable
+        // warnings exist, so the reference-type branch must not fire. Only the value-type case folds.
         var output
             = RewriteNullableDisabled(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
@@ -282,12 +266,10 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Value_Type_Whose_Conversion_To_A_Reference_Is_Load_Bearing()
     {
-        // Gap-2a regression: a value type with an implicit conversion to a nullable reference
-        // (mirrors StringValues→string?). The `!` suppresses the maybe-null the conversion
-        // yields where it feeds a non-null parameter; removing it re-introduces CS8604, so the
-        // `!` is load-bearing. The narrowed value-type fast path must NOT fold it — only a
-        // value→VALUE conversion folds without analysis; this value→reference case is decided
-        // by the strip-diff, which keeps it.
+        // A value type with an implicit conversion to a nullable reference (like
+        // StringValues -> string?): the `!` suppresses the maybe-null the conversion feeds to a
+        // non-null parameter, so removing it re-introduces CS8604. Only a value-to-VALUE conversion
+        // folds without analysis; this one goes to the strip-diff, which keeps it.
         var output
             = Rewrite(
                 """struct S { public static implicit operator string?(S s) => null; } class C { void M(S s) { N(s!); } void N(string x) { } }""");
@@ -314,9 +296,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Single_Tfm_List_Strips_A_Genuinely_Redundant_Forgiving()
     {
-        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
-        // the single-model path: a genuinely-redundant `!` is still stripped. Built through the
-        // explicit IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        // A one-element model list (single-TFM project, single-file mode) behaves as the
+        // single-model path: a redundant `!` is still stripped. Built through the
+        // IReadOnlyList<SemanticModel> ctor to exercise the list overload.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
@@ -349,9 +331,8 @@ public sealed class RedundantNullForgivingRewriterTests
     public void Single_Tfm_List_With_Approximate_References_Keeps_The_Forgiving()
     {
         // The host-fallback floor also covers the single-TFM netstandard/net4x case (a one-element
-        // model list whose sole TFM is the approximate one): a genuinely-redundant `!` is KEPT
-        // because csf cannot prove redundancy under the unmodelable references. This is ≈ today's
-        // behaviour — shallow-parse saw such a file Nullable=disabled and the rule never fired.
+        // list whose sole TFM is the approximate one): a redundant `!` is KEPT because csf cannot
+        // prove redundancy under references it cannot model.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
@@ -380,10 +361,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Redundant_And_Keeps_A_Load_Bearing_Forgiving_In_Top_Level_Statements()
     {
-        // Top-level statements all form ONE synthesized Main, so nullable analysis is NOT
-        // member-isolated there — the candidates are disqualified from the fast path, and the
-        // exact whole-tree strip-diff decides them exactly as before: the redundant `s!`
-        // strips, the load-bearing `p!` (ReadLine() is maybe-null) is kept.
+        // Top-level statements form ONE synthesized Main, so nullable analysis is not
+        // member-isolated there: the candidates take the whole-tree strip-diff, which strips the
+        // redundant `s!` and keeps the load-bearing `p!` (ReadLine() is maybe-null).
         var output
             = RewriteTopLevel(
                 """
@@ -439,10 +419,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Redundant_And_Keeps_A_Load_Bearing_Forgiving_When_The_File_Has_A_Preexisting_Nullable_Warning()
     {
-        // NON-EMPTY baseline: K's CS8602 pre-exists, so the fast path must not fire and the
-        // exact whole-tree diff decides both candidates exactly as before — the redundant `s!`
-        // still strips (K's warning PRECEDES the strip point, so its fingerprint span is
-        // unshifted and matches the baseline) and the load-bearing `r!` is still kept.
+        // K's CS8602 pre-exists, so the fast path must not fire and the whole-tree diff decides:
+        // the redundant `s!` still strips (K's warning precedes the strip point, so its fingerprint
+        // span is unshifted and matches the baseline) and the load-bearing `r!` is kept.
         var output
             = Rewrite(
                 """
@@ -499,10 +478,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Redundant_Forgiving_When_All_Tfms_Agree_It_Is_Redundant()
     {
-        // The no-over-conservatism counterpart: the SAME shape, but BOTH TFMs reference the
-        // nullable Accept(string?), so `key!` is redundant under every TFM. The multi-model fold
-        // must still STRIP it — a `!` redundant under ALL TFMs is removed exactly as before, so
-        // the multi-TFM safety does not regress genuinely-redundant cases.
+        // Both TFMs reference the nullable Accept(string?), so `key!` is redundant under every TFM
+        // and the multi-model fold must still strip it: the multi-TFM safety must not keep
+        // genuinely redundant `!`s.
         var output
             = RewriteMultiTfm(
                 boundSource: """
@@ -586,10 +564,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Redundant_Forgiving_When_All_Tfms_Are_Accurate_Even_For_A_Value_Type()
     {
-        // No-over-conservatism: with accurate references (the all-net{N} multitarget case, gate
-        // false) a `!` redundant under every TFM is still stripped — the floor fires ONLY on a
-        // host-fallback TFM, never on accurate ones. A non-nullable value type is the strongest
-        // such case (nullable-independent), so it must still fold when references are accurate.
+        // With accurate references (an all-net{N} multitarget) a `!` redundant under every TFM is
+        // still stripped: the floor fires only on a host-fallback TFM. A non-nullable value type is
+        // the strongest such case.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 "class C { void M() { int count = 0; int y = count!; } }");
@@ -622,11 +599,9 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Value_Type_Even_When_References_Are_Approximate()
     {
-        // The host-fallback floor is scoped to NULLABLE-SENSITIVE removal: CS86xx
-        // tracks REFERENCE nullability only, so a value→value `!` is redundant regardless of
-        // which references back the TFM. The floor must therefore NOT suppress it — only the
-        // reference-type strip-diff is gated by the approximate references. A non-nullable value
-        // type converted to a value type folds even with the floor engaged.
+        // The floor covers nullable-sensitive removal only: CS86xx tracks REFERENCE nullability, so
+        // a value-to-value `!` is redundant whatever references back the TFM and folds even with
+        // the floor engaged.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 "class C { void M() { int count = 0; int y = count!; } }");

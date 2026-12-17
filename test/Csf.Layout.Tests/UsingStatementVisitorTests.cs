@@ -23,7 +23,6 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Await_Using_Block_Renders()
     {
-        // `await using (resource) { ... }` — async-disposable variant.
         var source
             = """public class C { public async System.Threading.Tasks.Task M() { await using (var s = GetStream()) { Use(s); } } }""";
 
@@ -36,9 +35,8 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
-        // the single-statement body in a block; UsingStatementVisitor then renders it
-        // identically to the explicitly-braced form.
+        // BareEmbeddedStatementBraceRewriter braces the body upstream, so it renders as the braced form
+        // does (spec § 5).
         var source
             = """public class C { public void M() { using (var s = GetStream()) Use(s); } }""";
 
@@ -66,7 +64,6 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Using_Block_With_Declaration_Renders_Allman()
     {
-        // The common case: using-block declaring its own resource variable.
         var source
             = """public class C { public void M() { using (var s = GetStream()) { Use(s); } } }""";
 
@@ -79,10 +76,9 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Using_Block_With_Expression_Renders_Allman()
     {
-        // Expression-form using: `using (existingDisposable) { ... }` — the resource
-        // is supplied via UsingStatementSyntax.Expression rather than .Declaration.
-        // Local variable so the parameter-list chop_always rule doesn't clutter the
-        // expected string. Spec § 8 inserts a blank line before the using.
+        // The resource comes from UsingStatementSyntax.Expression rather than .Declaration. A local, not
+        // a parameter, so the parameter list's chop does not clutter the expected string; spec § 8 puts
+        // a blank line before the using.
         var source
             = """public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }""";
 

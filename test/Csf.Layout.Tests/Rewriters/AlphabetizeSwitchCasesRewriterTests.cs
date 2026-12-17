@@ -85,10 +85,9 @@ public sealed class AlphabetizeSwitchCasesRewriterTests
     [Fact]
     public void Does_Not_Reorder_Arms_Spanning_Conditional_Directive()
     {
-        // Arms split across #if/#else (Polly RetryHelper): csf sees one branch's arms
-        // and would alphabetize them, but reordering around the directive corrupts it,
-        // so the other config gets a duplicate/unreachable pattern (CS8510). The whole
-        // switch is left untouched.
+        // Arms split across #if/#else: csf sees one branch's arms and would sort them, but reordering
+        // around the directive gives the other configuration a duplicate or unreachable pattern (CS8510),
+        // so the whole switch is left untouched.
         var source
             = """
             class C

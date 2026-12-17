@@ -4,11 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.OperatorVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (chop_always parameter
-/// list), § 5 (Allman braces), § 6 (block-bodied only — expression bodies throw).
-/// Covers both binary/unary operator declarations (<c>operator +</c>, <c>operator -</c>,
-/// etc.) and conversion operators (<c>implicit operator T</c> / <c>explicit operator T</c>).
+/// <see cref="Visitors.OperatorVisitor"/> through <see cref="CSharpDocBuilder.BuildFromSource"/>:
+/// operator and conversion operator declarations, their parameter lists (spec § 3) and Allman
+/// bodies (§ 5).
 /// </summary>
 public class OperatorVisitorTests
 {
@@ -30,7 +28,6 @@ public class OperatorVisitorTests
     [Fact]
     public void Checked_Binary_Operator_Keeps_Its_Checked_Keyword()
     {
-        // `operator checked +` (C# 11): the header dropped `checked` until 2026-12-16.
         var source
             = """public class V { public static V operator checked +(V a, V b) { } }""";
 
@@ -103,8 +100,7 @@ public class OperatorVisitorTests
     [Fact]
     public void Explicit_Interface_Operator_Keeps_Its_Interface()
     {
-        // `static S IAdd<S>.operator +`: the header dropped `IAdd<S>.` until 2026-12-16,
-        // which would turn the implementation into an ordinary operator.
+        // Without `IAdd<S>.` the implementation would become an ordinary operator.
         var source
             = """public struct V : I<V> { static V I<V>.operator +(V a, V b) { } }""";
 
@@ -117,8 +113,7 @@ public class OperatorVisitorTests
     [Fact]
     public void Expression_Bodied_Operator_Renders_Verbatim()
     {
-        // Spec § 6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
-        // Until then, Plan 2 preserves the author's expression-body form verbatim.
+        // Spec § 6: a body keeps the form it was written in, block or expression.
         var source
             = """public class V { public static V operator +(V a, V b) => a; }""";
 
@@ -143,8 +138,6 @@ public class OperatorVisitorTests
     [Fact]
     public void Operator_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: binary operator with a return body renders through
-        // BlockVisitor at +1 indent.
         var source
             = """public class V { public static V operator +(V a, V b) { return a; } }""";
 

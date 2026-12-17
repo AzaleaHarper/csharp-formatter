@@ -4,12 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 24h — the single unified wrapping rule. An expression wraps iff it is a
-/// "chain of 2+ links": a binary with 2+ operators, a member-access/invocation chain with
-/// 2+ dot-links, a conditional, a switch expression, or a lambda whose body wraps.
-/// Anything with one link or fewer stays inline. These tests pin the corrections to the
-/// two earlier over-eager approximations (24b over-wrapped single-operator binaries; 24c
-/// always-wrapped declaration <c>=</c>).
+/// When an expression wraps (spec § 3): an atom or a pair stays inline, an expression with
+/// more parts breaks.
 /// </summary>
 public sealed class UnifiedWrappingTests
 {
@@ -346,8 +342,8 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Single_Static_Member_Access_Initializer_Breaks_Equals_But_Rhs_Inline()
     {
-        // Per-link rule: `Sample` is a type receiver, so the `._count` link stays inline;
-        // the declaration's `=` still breaks onto its own continuation line.
+        // `Sample` is a type receiver, so the `._count` link stays inline; the declaration's `=`
+        // still breaks onto its own continuation line.
         const string source
             = """
             class C

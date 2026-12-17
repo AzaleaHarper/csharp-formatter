@@ -8,8 +8,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="LiteralVisitor"/>. Spec § 2 — literals reproduce the
-/// author's text byte-for-byte. Plan 2 / Task 15.
+/// Tests for <see cref="LiteralVisitor"/>. Spec § 3 — a literal is an atom, written
+/// byte-for-byte as the author wrote it.
 /// </summary>
 public class LiteralVisitorTests
 {
@@ -58,10 +58,8 @@ public class LiteralVisitorTests
                         literalExpressionSyntax)));
     }
 
-    // Raw string literals (""""...""""") flow through this visitor as a single
-    // LiteralExpressionSyntax whose Token.Text holds the entire delimited block —
-    // including internal newlines and indentation. Plan 2 / Task 19 preserves them
-    // verbatim; the spec § 12 re-indent rewrite lands in Plan 3.
+    // A raw string literal is one LiteralExpressionSyntax whose token text holds the whole
+    // delimited block, newlines and indentation included; the visitor writes it verbatim.
     [Fact]
     public void Raw_String_Single_Line_Preserved_Verbatim()
     {
@@ -83,8 +81,8 @@ public class LiteralVisitorTests
     [Fact]
     public void Raw_String_With_Markdown_Headings_Keeps_Its_Blank_Lines()
     {
-        // A line starting with `#` inside a raw string is not a directive: the renderer's
-        // text pass dropped the blank lines around it, changing the string (2026-12-12).
+        // A line starting with `#` inside a raw string is not a directive: the blank lines around
+        // it belong to the string.
         const string source
             = """"
             class C

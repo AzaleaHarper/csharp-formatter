@@ -31,9 +31,7 @@ public sealed class ConcatToInterpolationRewriterTests
         string escapeInSource,
         string escapeInOutput)
     {
-        // The merged literal used to hold the decoded character raw: `"\e[0m" + x` became
-        // `$"<U+001B>[0m{x}"`, a control byte in the source. Every control character and
-        // the two line separators now come out as `\uXXXX`.
+        // `"\e[0m" + x` must not become `$"<U+001B>[0m{x}"`, a raw control byte in the source.
         var rewritten
             = Rewrite(
                 $"class C {{ string F(string x) => \"{escapeInSource}[0m\" + x; }}");
@@ -129,7 +127,7 @@ public sealed class ConcatToInterpolationRewriterTests
     public void Drops_An_Empty_Literal_From_The_Interpolation()
     {
         // `s + ""` is `$"{s}"`: an empty text token in the rewritten tree is not in its
-        // reparse, and the round-trip check refused the file.
+        // reparse, so the round-trip check would refuse the file.
         const string source
             = """
             class C
@@ -175,10 +173,8 @@ public sealed class ConcatToInterpolationRewriterTests
     [Fact]
     public void Drops_The_Parens_Around_A_Converted_Chain()
     {
-        // #284: `("test@" + domain)` converted to `($"test@{domain}")` kept the
-        // wrapper that was load-bearing for the concat — but an interpolated
-        // string is a primary expression, so the parens are pure noise
-        // (IDE0047) in every context and must go with the conversion.
+        // The parens of `("test@" + domain)` held the concat together; an interpolated string is
+        // a primary expression, so they are noise (IDE0047) and go with the conversion.
         var output
             = Rewrite(
                 """class C { string F(string domain) { return M(("test@" + domain)); } string M(string s) => s; }""");
@@ -191,7 +187,6 @@ public sealed class ConcatToInterpolationRewriterTests
     [Fact]
     public void Escapes_Quotes_And_Backslashes_In_Literal_Text()
     {
-        // A literal containing " or \ must be escaped inside the interpolation.
         var output
             = Rewrite(
                 "class C { string F(string x) { return \"a\\\"c\\\\d\" + x; } }");
@@ -598,8 +593,7 @@ public sealed class ConcatToInterpolationRewriterTests
         // A concat of only string literals has no interpolation holes; converting it
         // to $"..." gains nothing and yields a CONSTANT interpolated string (a C# 10
         // feature) that fails to compile in a constant context (attribute / const)
-        // under an older language version (CS8370). Regression for Stateless's
-        // [assembly: InternalsVisibleTo("..." + "...")].
+        // under an older language version (CS8370).
         var output
             = Rewrite(
                 "class C { const string S = \"a\" + \"b\" + \"c\"; }");
@@ -616,7 +610,6 @@ public sealed class ConcatToInterpolationRewriterTests
     [Fact]
     public void Leaves_Already_Interpolated_Operand_Alone()
     {
-        // An operand that is itself an interpolated string is left untouched.
         var output
             = Rewrite(
                 "class C { string F(string x) { return \"hi \" + $\"{x}\"; } }");

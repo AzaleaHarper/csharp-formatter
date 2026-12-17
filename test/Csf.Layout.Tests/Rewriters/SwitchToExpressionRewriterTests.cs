@@ -196,7 +196,7 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        // Multi-label sections are not a 1:1 arm; conservatively skip.
+        // A multi-label section is not a 1:1 arm, so the rewriter skips the switch.
         Assert.DoesNotContain(
             "=>",
             Rewrite(
@@ -314,9 +314,8 @@ public sealed class SwitchToExpressionRewriterTests
             "=>",
             output);
 
-        // Structural assertions: the case-statement became a switch-expression
-        // return, so `case` labels are gone. Inter-token spacing is the renderer's
-        // job (SwitchExpressionVisitor), not the rewriter's, so we don't assert it.
+        // Spacing is the renderer's job (SwitchExpressionVisitor), not the rewriter's, so only
+        // the structure is asserted.
         Assert.Contains(
             "return",
             output);
@@ -359,8 +358,7 @@ public sealed class SwitchToExpressionRewriterTests
             "=>",
             output);
 
-        // Structural: the assignment-switch became `result = <switch expr>`, so the
-        // `case`/`break` labels are gone. Spacing is re-applied by the renderer.
+        // Spacing is re-applied by the renderer, so only the structure is asserted.
         Assert.Contains(
             "result",
             output);
@@ -395,8 +393,6 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Switch_Statement_Converts_When_Switch_Expression_Allowed()
     {
-        // Confirm the gate is opt-in (allowed = true, the default); existing
-        // behaviour is preserved — the switch statement IS converted.
         const string source
             = """
             class C
@@ -417,7 +413,6 @@ public sealed class SwitchToExpressionRewriterTests
                 source: source,
                 switchExpressionAllowed: true);
 
-        // The switch expression IS produced — `=>` appears in the output.
         Assert.Contains(
             "=>",
             rewrittenRoot);
@@ -426,9 +421,8 @@ public sealed class SwitchToExpressionRewriterTests
     [Fact]
     public void Switch_Statement_Kept_As_Statement_When_Switch_Expression_Disallowed()
     {
-        // Switch expressions are a C# 8 feature (CS8400 / CS8370 below it). When the
-        // file's project is below C# 8 the rewriter must be omitted from the pipeline
-        // and the switch statement must survive unchanged.
+        // Switch expressions are C# 8 (CS8400 / CS8370 below it), so below C# 8 the rewriter is
+        // left out of the pipeline and the switch statement survives.
         const string source
             = """
             class C
@@ -449,12 +443,10 @@ public sealed class SwitchToExpressionRewriterTests
                 source: source,
                 switchExpressionAllowed: false);
 
-        // The switch statement must remain — no `=>` arm syntax.
         Assert.DoesNotContain(
             "=>",
             rewrittenRoot);
 
-        // The `case` labels still present, confirming no conversion happened.
         Assert.Contains(
             "case 1:",
             rewrittenRoot);

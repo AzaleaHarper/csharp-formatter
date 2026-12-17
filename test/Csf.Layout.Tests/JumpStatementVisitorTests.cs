@@ -4,10 +4,10 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.JumpStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 8 (the surrounding-blank
-/// rule belongs to <see cref="Visitors.BlockVisitor"/>; this visitor itself is a leaf
-/// renderer for return/break/continue/throw/yield).
+/// Tests for <see cref="Visitors.JumpStatementVisitor"/>, a leaf renderer for
+/// return/break/continue/throw/yield, exercised end-to-end via
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. The blank lines around a jump (spec § 8)
+/// belong to <see cref="Visitors.BlockVisitor"/>.
 /// </summary>
 public class JumpStatementVisitorTests
 {
@@ -95,8 +95,6 @@ public class JumpStatementVisitorTests
     [Fact]
     public void Throw_New_Exception_With_Args_Chops_Argument_List()
     {
-        // Plan 4 Task 24g gap 1: a thrown object creation chops its argument list
-        // one argument per line, just like a regular invocation.
         var source
             = """public class C { public void M() { throw new System.ArgumentException("a", "b"); } }""";
 
@@ -121,8 +119,8 @@ public class JumpStatementVisitorTests
     [Fact]
     public void Throw_Without_Expression_Rethrows()
     {
-        // Bare `throw;` rethrow form. Only legal in a catch block (which itself is
-        // Task 14 scope), but Roslyn parses it anywhere; the visitor should not crash.
+        // `throw;` is only legal in a catch block, but Roslyn parses it anywhere; the visitor must
+        // not crash on it.
         var source
             = "public class C { public void M() { throw; } }";
 

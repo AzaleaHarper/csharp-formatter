@@ -30,9 +30,8 @@ public class TypeVisitorBlankLineTests
     [Fact]
     public void Bare_Field_And_Bare_Property_Are_Separated_By_A_Blank()
     {
-        // Plan 4 Task 24f gap 2: a field and a property are different member kinds,
-        // so a blank line separates them even when both are bare. MemberReorderRewriter
-        // (Plan 3 Task 12) sorts the field first.
+        // A field and a property are different member kinds, so a blank line separates them even
+        // when both are bare. Member reorder sorts the field first.
         var source
             = """public class C { public int P { get; set; } private int _x; }""";
 
@@ -45,8 +44,8 @@ public class TypeVisitorBlankLineTests
     [Fact]
     public void Bare_Field_Before_Method_Is_Separated_By_A_Blank_Line()
     {
-        // Plan 4 Task 24f gap 2: a method is a different member kind than a field,
-        // so a blank line separates them even though the field is bare.
+        // A method is a different member kind than a field, so a blank line separates them even
+        // though the field is bare.
         var source
             = "public class C { private int _x; public void M() { } }";
 
@@ -59,9 +58,6 @@ public class TypeVisitorBlankLineTests
     [Fact]
     public void Consecutive_Bodyless_Interface_Members_Are_Separated_By_A_Blank_Line()
     {
-        // Plan 4 Task 24j: two bodyless interface members "breathe" — every pair of
-        // consecutive interface members is separated by a blank line, the same way
-        // class members and block statements already are.
         var source
             = "public interface IShape { void Draw(); void Erase(); }";
 
@@ -151,7 +147,6 @@ public class TypeVisitorBlankLineTests
     [Fact]
     public void Sibling_Top_Level_Types_Are_Separated_By_A_Blank_Line()
     {
-        // Plan 4 Task 24f gap 2: a blank line separates every sibling top-level type.
         var source
             = "namespace N; public class A { } public class B { }";
 

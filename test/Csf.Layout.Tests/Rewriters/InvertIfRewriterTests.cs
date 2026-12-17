@@ -10,10 +10,9 @@ public sealed class InvertIfRewriterTests
     [Fact]
     public void Does_Not_Invert_When_Lifting_Collides_With_A_Sibling_Block_Local()
     {
-        // The trailing if-body declares `missing`, but a preceding foreach block
-        // also declares `missing`. Lifting the if-body to method scope would make
-        // the foreach's `missing` an illegal inner-scope shadow (CS0136), so the
-        // if must stay nested. Regression for Spectre.Console SegmentShape.Apply.
+        // The trailing if-body declares `missing`, but a preceding foreach block also declares
+        // `missing`. Lifting the if-body to method scope would make the foreach's `missing` an
+        // illegal inner-scope shadow (CS0136), so the if must stay nested.
         const string source
             = """
             using System.Collections.Generic;
@@ -58,8 +57,8 @@ public sealed class InvertIfRewriterTests
     public void Does_Not_Invert_When_The_Header_Or_Braces_Carry_A_Comment(
         string trailingIf)
     {
-        // The guard has no place for the comment; CommentConservation refused the whole
-        // file when the rewrite dropped it.
+        // The guard has no place for the comment, and dropping it would make the round-trip check
+        // refuse the whole file.
         var source
             = $$"""
             class C

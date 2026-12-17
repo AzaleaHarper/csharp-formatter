@@ -56,9 +56,8 @@ public class AnonymousMethodVisitorTests
     [Fact]
     public void An_Expression_Bodied_Members_Empty_Delegate_Stays_On_The_Arrows_Line()
     {
-        // The audit's own case: `=> delegate { };` came out as `delegate`, `{` and `};` on
-        // three lines, the normalized text of the block. The anonymous method is laid out by
-        // its visitor wherever it stands.
+        // The anonymous method is laid out by its visitor wherever it stands, not written as the
+        // block's normalized text (`delegate`, `{` and `};` on three lines).
         var source
             = "public class C { public System.Action Noop => delegate { }; }";
 

@@ -148,7 +148,6 @@ public sealed class CompoundAssignmentRewriterTests
     [Fact]
     public void Folds_Multiply_With_Variable()
     {
-        // x = x * y → x *= y.
         var output
             = Rewrite(
                 "class C { void M(int x, int y) { x = x * y; } }");
@@ -425,9 +424,9 @@ public sealed class CompoundAssignmentRewriterTests
     [Fact]
     public void Keeps_With_Expression_Initializer_Member()
     {
-        // `r with { P = P | F }` is a with-initializer member; a compound assignment is
-        // illegal there (CS0747) and an init-only property cannot be compound-assigned
-        // (CS8852), so the `=` must NOT fold. This is the corpus-found regression.
+        // `r with { P = P | F }` is a with-initializer member: a compound assignment is illegal
+        // there (CS0747) and an init-only property cannot be compound-assigned (CS8852), so the `=`
+        // must NOT fold.
         var output
             = Rewrite(
                 "record R(int P) { const int F = 1; R Toggle() => this with { P = P | F }; }");

@@ -7,9 +7,8 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// A comment between an operator or keyword and the value after it (<c>= // why</c>,
 /// <c>return /* why */ 1</c>, an own-line comment between <c>=</c> and the value) stays where
-/// it was written (<see cref="CommentVisitor.OperatorThen"/>). Until 2026-12-13 it was in
-/// neither the operator's layout nor the value's: dropped, it failed the round-trip check
-/// and the whole file went unformatted.
+/// it was written (<see cref="CommentVisitor.OperatorThen"/>); dropping it fails the round-trip
+/// check and leaves the whole file unformatted.
 /// </summary>
 public class CommentsAfterOperatorsTests
 {

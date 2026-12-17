@@ -8,9 +8,7 @@ public sealed class AccessorAttributeTests
     [Fact]
     public void Renders_Attribute_On_Own_Line_Above_Accessor()
     {
-        // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the line
-        // ABOVE the accessor keyword, like a member attribute — not inline. Its
-        // presence forces the accessor list into the multi-line shape.
+        // The attribute forces the accessor list into the multi-line shape.
         const string source
             = """
             class C

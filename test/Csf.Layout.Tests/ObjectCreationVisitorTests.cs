@@ -7,8 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ObjectCreationVisitor"/>. Spec § 3 (chop_always argument
-/// list) + § 6 (initializer brace block chops). Plan 2 / Task 17.
+/// Spec § 3: the argument list and the initializer's brace block chop.
 /// </summary>
 public class ObjectCreationVisitorTests
 {
@@ -93,10 +92,8 @@ public class ObjectCreationVisitorTests
     [Fact]
     public void Object_Creation_With_Initializer_Chops_Brace_Block()
     {
-        // Acceptance shape: `new Point` on its own line, `{` aligned with the
-        // caller (Allman braces), members at +1 from the brace. The trailing
-        // comma after the last element is a Plan 3 rewrite; Plan 2 preserves
-        // authored form.
+        // `{` aligns with the caller, members one level in. The visitor keeps the authored trailing
+        // comma; adding one is a rewrite (spec § 12).
         var objectCreationExpressionSyntax
             = (ObjectCreationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """new Point { X = 1, Y = 2 }""");

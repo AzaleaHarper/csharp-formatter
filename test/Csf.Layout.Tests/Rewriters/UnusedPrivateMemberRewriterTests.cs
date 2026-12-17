@@ -7,11 +7,10 @@ using Xunit;
 namespace Csf.Layout.Tests.Rewriters;
 
 /// <summary>
-/// Unit tests for <see cref="UnusedPrivateMemberRewriter"/> (Slice 1 — CS0169 fields).
-/// Mirrors <see cref="UnusedUsingRewriterTests"/>: a single-tree compilation is built, the
-/// COMPILATION is asserted to genuinely emit <c>CS0169</c> in the arrange (so a "removed"
-/// assertion is never vacuous), and the rewriter is run with the <c>workspaceIsFullySound</c>
-/// flag set.
+/// Tests for <see cref="UnusedPrivateMemberRewriter"/>. As in <see cref="UnusedUsingRewriterTests"/>,
+/// a single-tree compilation is built, the COMPILATION is asserted to genuinely emit the diagnostic
+/// in the arrange (so a "removed" assertion is never vacuous), and the rewriter runs with the
+/// <c>workspaceFullySound</c> flag set.
 /// </summary>
 /// <remarks>
 /// Soundness is injected via the ctor (Csf.Layout does not depend on Csf.Workspace, so the
@@ -88,7 +87,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // IfStatement, not a BlockSyntax. Dropping it would force IfStatement.Update with a null
         // `else` statement (a crash). Out of the safe subset → the field is KEPT. M is kept LIVE
         // (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate under
-        // test — not by EDGE A removing a dead M and then sweeping the now-CS0169 field.
+        // test — not by the cascade removing a dead M and then sweeping the now-CS0169 field.
         const string source
             = """class C { private int _x; void M(bool c){ if (c) {} else _x = 5; } public void Use(){ M(true); } }""";
 
@@ -108,7 +107,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // IfStatement, not a BlockSyntax. Removing it would force IfStatement.Update with a null
         // `statement` slot (ArgumentNullException). Out of the safe subset → the field is KEPT. M
         // is kept LIVE (called by public Use) so the field's KEEP is decided by the CS0414
-        // braceless gate under test — not by EDGE A removing a dead M and sweeping the field.
+        // braceless gate under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C { private int _x; void M(bool c){ if (c) _x = 5; } public void Use(){ M(true); } }""";
 
@@ -127,7 +126,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // `_x = 5` is the braceless body of a `using` — its ExpressionStatement's parent is a
         // UsingStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT. M is kept
         // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate
-        // under test — not by EDGE A removing a dead M and sweeping the field.
+        // under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C : System.IDisposable { public void Dispose(){} private int _x; void M(){ using (this) _x = 5; } public void Use(){ M(); } }""";
 
@@ -146,7 +145,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // `_x = 5` is the braceless body of a `while` — its ExpressionStatement's parent is a
         // WhileStatement, not a BlockSyntax. Out of the safe subset → the field is KEPT. M is kept
         // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 braceless gate
-        // under test — not by EDGE A removing a dead M and sweeping the field.
+        // under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C { private int _x; void M(bool c){ while (c) _x = 5; } public void Use(){ M(false); } }""";
 
@@ -165,7 +164,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // `_x = 0` is the initializer of a `for` — NOT a standalone ExpressionStatement. Partial
         // surgery on the `for` is out of the safe subset, so the field is KEPT. M is kept LIVE
         // (called by public Use) so the field's KEEP is decided by the CS0414 for-initializer gate
-        // under test — not by EDGE A removing a dead M and sweeping the field.
+        // under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C { private int _x; void M(){ for (_x = 0; ;) break; } public void Use(){ M(); } }""";
 
@@ -185,7 +184,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // LabeledStatement, not a BlockSyntax. Dropping it would force LabeledStatement.Update
         // with a null `statement`. Out of the safe subset → the field is KEPT. M is kept LIVE
         // (called by public Use) so the field's KEEP is decided by the CS0414 labeled-statement
-        // gate under test — not by EDGE A removing a dead M and sweeping the field.
+        // gate under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C { private int _x; void M(){ goto L; L: _x = 5; } public void Use(){ M(); } }""";
 
@@ -242,7 +241,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // is a SwitchSectionSyntax, not a BlockSyntax. Removing it does NOT crash but SILENTLY
         // drops the write (also wrong). The block-parent gate KEEPS the field instead. M is kept
         // LIVE (called by public Use) so the field's KEEP is decided by the CS0414 switch-section
-        // gate under test — not by EDGE A removing a dead M and sweeping the field.
+        // gate under test — not by the cascade removing a dead M and sweeping the field.
         const string source
             = """class C { private int _x; void M(int n){ switch (n) { case 1: _x = 5; break; } } public void Use(){ M(1); } }""";
 
@@ -279,7 +278,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // under EVERY TFM — the single-model path REMOVES it (see the single-model counterpart
         // below). But folding the whole-compilation removal signals over every per-TFM model is
         // prohibitive at scale, so a MULTI-TFM project (a 2-element model list here) removes NOTHING:
-        // `_seed` is KEPT. A safe false-negative ≈ today's behaviour for a multi-TFM file.
+        // `_seed` is KEPT, a safe false negative.
         var output
             = RewriteMultiTfm(
                 "partial class C { private int _seed; public int Pub() => 0; }");
@@ -391,8 +390,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // Non-region directives (#if/#endif machinery) change compilation
         // activity; relocating them is not provably meaning-preserving, so a
-        // dead member carrying any is kept instead (safe false-negative —
-        // strictly better than the old behaviour of orphaning the #endif).
+        // dead member carrying any is kept instead (a safe false negative,
+        // where removing it would orphan the #endif).
         const string source
             = """
             class C
@@ -468,7 +467,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         // `_x += 1` READS `_x` (read-modify-write), so the field is neither never-used (CS0169)
         // nor assigned-but-unread (CS0414) — no diagnostic fires and the field is kept. M is kept
         // LIVE (called by public Use) so this stays a test of the no-diagnostic field keep — not
-        // of EDGE A removing a dead M and then sweeping the field as CS0169.
+        // of the cascade removing a dead M and then sweeping the field as CS0169.
         const string source
             = "class C { private int _x; void M(){ _x += 1; } public void Use(){ M(); } }";
 
@@ -488,8 +487,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Keeps_A_Field_Read_Only_By_A_Live_Method()
     {
-        // EDGE A counterpart: `_x` is read only by `Helper`, but `Helper` IS live (called by the
-        // public `Use`). The fixed-point loop must NOT remove `Helper` (so it never re-exposes
+        // The cascade's counterpart: `_x` is read only by `Helper`, but `Helper` IS live (called by
+        // the public `Use`). The fixed-point loop must NOT remove `Helper` (so it never re-exposes
         // `_x`), and `_x` stays read → BOTH are kept. Pins that the cascade fires only when the
         // reader is itself dead, never on a live reader.
         const string source
@@ -552,12 +551,11 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Keeps_A_Helper_Called_Only_From_A_Partial_Method_Implementation_Body()
     {
-        // THE (b) BUILD-BREAK. `Helper` is called only from inside the body of a partial-method
-        // IMPLEMENTATION, and the partial itself is called by a public method. The call edge
-        // Helper←impl must attribute to the partial's CANONICAL node (the one anchored when `M()`
-        // is called), so the live closure reaches Helper. Without canonicalizing the impl encloser
-        // to that node, the edge is keyed under a never-live impl symbol and Helper is swept (then
-        // the surviving `Helper()` call dangles — CS0103).
+        // `Helper` is called only from inside the body of a partial-method IMPLEMENTATION, and the
+        // partial itself is called by a public method. The call edge Helper←impl must attribute to
+        // the partial's CANONICAL node (the one anchored when `M()` is called), so the live closure
+        // reaches Helper. Keyed under the never-live impl symbol instead, Helper would be swept and
+        // the surviving `Helper()` call would dangle (CS0103, a build break).
         const string source
             = """partial class C { partial void M(); public void P(){ M(); } partial void M(){ Helper(); } private void Helper(){} }""";
 
@@ -640,8 +638,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Keeps_A_Method_Used_Only_By_A_Generated_Partial()
     {
-        // #150: the only caller lives in a generated partial (a second tree). The whole-
-        // compilation reachability sees the call and KEEPS the method in the declaring file.
+        // The only caller lives in a generated partial (a second tree). The whole-compilation
+        // reachability sees the call and KEEPS the method in the declaring file.
         const string declaringSource
             = "partial class C { private void Helper(){} }";
 
@@ -1018,8 +1016,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // An UNcalled partial method (both parts present) is dead by reachability, but a split
         // partial is a cross-file shape csf does not remove — both parts are excluded from removal
-        // outright (spec §2.6 "no partial-method declarations"), so BOTH the definition and the
-        // implementation survive.
+        // outright (spec § 12, unused private member: a partial method is kept), so BOTH the
+        // definition and the implementation survive.
         const string source
             = "partial class C { partial void M(); partial void M(){} public void Use(){} }";
 
@@ -1236,10 +1234,9 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Relocates_A_Leading_Region_When_Removing_A_Dead_Method()
     {
-        // #263: removing the member used to take its leading `#region` with it,
-        // orphaning the `#endregion` on the next member (CS1038; caught by the
-        // round-trip guard, leaving the file permanently unformatted). The
-        // directive must survive the removal so the pairing stays balanced.
+        // Removing the member must not take its leading `#region` with it: the `#endregion` on
+        // the next member would be orphaned (CS1038) and the round-trip guard would leave the file
+        // unformatted. The directive survives the removal so the pairing stays balanced.
         const string source
             = """
             class C
@@ -1344,8 +1341,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     {
         // The assignment-statement removal is SURGICAL: only `_x = 5;` is dropped; the sibling
         // statements in the same block survive. Pins that VisitExpressionStatement keys on the
-        // assignment's own span, not the whole block. The methods are PUBLIC so Slice 3's dead-
-        // method removal leaves them alone — isolating the CS0414 assignment-surgery under test.
+        // assignment's own span, not the whole block. The methods are PUBLIC so dead-method
+        // removal leaves them alone — isolating the CS0414 assignment-surgery under test.
         const string source
             = """class C { private int _x; public void M(){ Keep1(); _x = 5; Keep2(); } public void Keep1(){} public void Keep2(){} }""";
 
@@ -1428,12 +1425,12 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Removes_A_Dead_Method_And_The_Private_Field_It_Read_Only_In_One_Run()
     {
-        // EDGE A — the same-file method->field cascade. `Helper` is dead (no live anchor) and is
-        // the ONLY reader of `_x`. On the ORIGINAL compilation `_x` is read (by Helper) so it is
-        // neither CS0169 nor CS0414; collecting field-deadness once, up front, would KEEP it and a
-        // SECOND csf run would remove it (non-idempotent). The fixed-point loop re-binds after the
-        // method removal and re-collects: with Helper gone, `_x` is now CS0169 and goes too — so
-        // BOTH vanish in ONE run.
+        // The same-file method->field cascade. `Helper` is dead (no live anchor) and is the ONLY
+        // reader of `_x`. On the ORIGINAL compilation `_x` is read (by Helper) so it is neither
+        // CS0169 nor CS0414; collecting field-deadness once, up front, would KEEP it and a SECOND
+        // csf run would remove it (non-idempotent). The fixed-point loop re-binds after the method
+        // removal and re-collects: with Helper gone, `_x` is CS0169 and goes too — so BOTH vanish
+        // in ONE run.
         const string source
             = """class C { private int _x; private int Helper(){ return _x; } public void Use(){} }""";
 
@@ -1478,8 +1475,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Removes_A_Dead_Method_When_The_Parameter_Has_Other_References()
     {
-        // Negative control for the #308 veto: the parameter survives via the
-        // public member, so the dead method removes as before.
+        // Negative control for the primary-constructor parameter veto: the parameter survives via
+        // the public member, so the dead method is removed.
         const string source
             = """
             class C(int shared)
@@ -1840,10 +1837,8 @@ public sealed class UnusedPrivateMemberRewriterTests
     public void Removing_Multiple_Dead_Fields_Is_Idempotent()
     {
         // Two unrelated dead fields are both removed in one VisitFieldDeclaration traversal;
-        // re-running on the output removes nothing more (the survivor is used). Field removal
-        // is single-pass convergent — removing _a never makes _b newly-dead — so the pipeline's
-        // single linear pass (no fixed-point loop) suffices for Slice 1. (Cross-method dead
-        // clusters that DO cascade are a Slice 3 / method concern.)
+        // re-running on the output removes nothing more (the survivor is used): removing _a
+        // never makes _b newly dead.
         const string source
             = "class C { private int _a; private int _b; public int R() => 0; }";
 
@@ -1952,7 +1947,7 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Vetoes_A_Removal_That_Would_Orphan_A_Primary_Constructor_Parameter()
     {
-        // #308: the dead method holds the LAST reference to a primary-ctor
+        // The dead method holds the LAST reference to a primary-ctor
         // parameter; removing it would mint CS9113 (a build break under
         // warnings-as-errors). Safe false-negative: the member stays.
         const string source

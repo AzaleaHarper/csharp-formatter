@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Csf.Layout.Tests;
 
-/// <summary>
-/// Tests for <see cref="ThisExpressionVisitor"/>. Plan 2 / Task 15.
-/// </summary>
 public class ThisExpressionVisitorTests
 {
     private readonly DocRenderer _renderer

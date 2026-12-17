@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Csf.Layout.Tests;
 
-/// <summary>
-/// Tests for <see cref="CommentVisitor"/>. Spec § 6 — XML doc preserved as
-/// written; Plan 2 preserves all comments in place. Plan 2 / Task 21.
-/// </summary>
 public class CommentVisitorTests
 {
     private readonly DocRenderer _renderer
@@ -19,8 +15,7 @@ public class CommentVisitorTests
     public void A_Trailing_Line_Comment_Does_Not_Count_Toward_The_Width()
     {
         // The body with its comment runs past 80 columns; the comment's width is not the
-        // body's, so the binary stays whole. A comment built as one DocText with its leading
-        // space hid the `//` from the renderer and broke the body.
+        // body's, so the binary stays whole.
         var source
             = "public class C { public N D(N node) => first + second; // a note long enough to push this line past eighty columns\n}";
 
@@ -51,8 +46,8 @@ public class CommentVisitorTests
     public void Every_Trailing_Comment_Of_A_Token_Is_Built()
     {
         // `A = 1, /* x */ // y`: the shape the first pass makes of an initializer entry with a
-        // comment of its own and one on its comma. Only the first was built, so the second
-        // pass dropped one and the round-trip check refused the file.
+        // comment of its own and one on its comma; the second pass must keep both, or the
+        // round-trip check refuses the file.
         var token
             = SyntaxFactory.ParseStatement(
                 "x++; /* x */ // y\n")

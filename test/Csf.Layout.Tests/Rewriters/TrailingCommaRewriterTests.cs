@@ -9,9 +9,9 @@ public sealed class TrailingCommaRewriterTests
     [Fact]
     public void Adds_Comma_To_A_One_Member_Enum()
     {
-        // EnumVisitor writes a comma after every member, the last included, so a
-        // one-member enum needs the token as much as a longer one: without it the
-        // output had one more token than the tree and the file was refused.
+        // EnumVisitor writes a comma after every member, the last included, so a one-member
+        // enum needs the token as much as a longer one: without it the output has one more
+        // token than the tree and the file is refused.
         const string input
             = "enum E { A }";
 

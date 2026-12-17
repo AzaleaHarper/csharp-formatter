@@ -13,19 +13,12 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Folds_A_Redundant_Cast_Through_The_Pipeline_When_An_Earlier_Pass_Reparents_The_Tree_With_Extra_Tfm_Models()
     {
-        // REGRESSION (multi-TFM crash). Drives the REAL semantic pipeline via
-        // CSharpDocBuilder.Rewrite with a NON-EMPTY extraTfmModels list — the production
-        // multi-TFM path. Two things hold in the bound file:
-        //   (a) an EARLIER pass rewrites the tree: `var s = "x" + a + "y";` is rewritten by
-        //       concat_to_interpolation (4th) into `$"x{a}y"`, re-parenting EVERY node — incl.
-        //       the redundant cast — into a NEW syntax tree;
-        //   (b) redundant_cast (9th) then folds `(int)a` (a is int → identity cast).
-        // The extra TFM model is bound to the ORIGINAL (pre-rewrite) tree. Before the fix,
-        // redundant_cast's fold called extraModel.GetTypeInfo(reparentedNode), which throws
-        // ArgumentException "Syntax node is not within syntax tree" → in the real pipeline the
-        // file would become FormatStatus.Errored and be left unwritten (a SILENT format failure
-        // on exactly the multi-TFM projects the feature targets). After the fix the model is
-        // rebound onto the node's current tree per query, so the cast folds correctly.
+        // Drives the real pipeline through CSharpDocBuilder.Rewrite with extra TFM models. An earlier
+        // pass (concat_to_interpolation) rewrites `"x" + a + "y"` into `$"x{a}y"`, re-parenting every node,
+        // the redundant cast included, into a new tree; redundant_cast then folds `(int)a`. The extra
+        // model is bound to the original tree, so it must be rebound to the node's current tree per
+        // query: GetTypeInfo on the re-parented node throws "Syntax node is not within syntax tree",
+        // which leaves the file errored and unwritten.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """class C { int M(int a) { var s = "x" + a + "y"; return (int)a; } }""",
@@ -197,13 +190,10 @@ public sealed class RedundantCastRewriterTests
             output);
     }
 
-    // NOTE: the nullable-suppression case — (string)s where s is string?, which the
-    // rewriter KEEPS via SymbolEqualityComparer.IncludeNullability — is not unit-tested
-    // here. SemanticModelProvider.ForSingleTree binds against a nullable-DISABLED
-    // compilation, so string? and string compare equal and the cast would (correctly,
-    // for a nullable-disabled context) be removed. The IncludeNullability guard is
-    // effective in real nullable-enabled projects and is covered by the corpus build
-    // gate before this rule is wired into the pipeline.
+    // The nullable-suppression case, (string)s where s is string?, which the rewriter keeps via
+    // SymbolEqualityComparer.IncludeNullability, is not unit-tested here:
+    // SemanticModelProvider.ForSingleTree binds against a nullable-disabled compilation, where
+    // string? and string compare equal and removing the cast is correct.
     private static string Rewrite(
         string source)
     {
@@ -225,10 +215,9 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Removes_An_Identity_Cast_When_All_Tfms_Agree_It_Is_Identity()
     {
-        // The no-over-conservatism counterpart: the SAME shape, but BOTH TFMs reference `int Get()`,
-        // so `(int)Target.Get()` is identity under every TFM. The multi-model fold must still STRIP
-        // it — a cast identity under ALL TFMs is removed exactly as before, so the multi-TFM safety
-        // does not regress genuinely-redundant casts. (Accurate references → no floor.)
+        // The counterpart: the same shape, but both TFMs reference `int Get()`, so `(int)Target.Get()`
+        // is identity under every TFM and the multi-model fold must still strip it, or the multi-TFM
+        // guard would keep genuinely redundant casts. (Accurate references: no floor.)
         var output
             = RewriteMultiTfm(
                 boundSource: "class C { int M() { return (int)Target.Get(); } }",
@@ -308,9 +297,9 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Single_Tfm_List_Strips_A_Genuinely_Identity_Cast()
     {
-        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
-        // the single-model path: a genuinely-identity cast is still stripped. Built through the
-        // explicit IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        // A one-element model list (single-TFM project, single-file mode) behaves as the single-model
+        // path: a genuinely identity cast is still stripped. Built through the explicit
+        // IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 "class C { int M(int x) { return (int)x; } }");

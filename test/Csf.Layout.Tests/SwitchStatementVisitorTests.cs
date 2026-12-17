@@ -4,11 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.SwitchStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (case body always
-/// braces — even when single statement; <c>case</c> indented +1 from <c>switch</c>,
-/// body +1 from <c>case</c>; bare-case bodies are wrapped by
-/// <see cref="Rewriters.CaseBodyBraceRewriter"/> — Plan 4 Task 3).
+/// <see cref="Visitors.SwitchStatementVisitor"/> through <see cref="CSharpDocBuilder.BuildFromSource"/>:
+/// every case body braced (spec § 5; <see cref="Rewriters.CaseBodyBraceRewriter"/> wraps bare bodies),
+/// <c>case</c> one level in from <c>switch</c>, the body one more.
 /// </summary>
 /// <remarks>
 /// Tests deliberately use parameterless methods with a local variable instead of a
@@ -119,9 +117,8 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Bare_Case_Body_Is_Wrapped_In_Braces()
     {
-        // Spec § 3 mandates braces around every case body. CaseBodyBraceRewriter
-        // (Plan 4 Task 3) wraps the bare statement list in a BlockSyntax so it renders
-        // identically to a hand-braced case body.
+        // Spec § 5: every case body takes braces. CaseBodyBraceRewriter wraps the bare statements in a
+        // block, so it renders as a hand-braced body does.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: A(); break; } } }""";
 
@@ -150,7 +147,6 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Empty_Switch_Renders()
     {
-        // No sections — just `switch (expr)` with empty braces.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
 
@@ -163,8 +159,7 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Multiple_Cases_With_Braced_Bodies_Render()
     {
-        // The acceptance shape from the plan, modulo the spec § 8 blank-before-break
-        // that BlockVisitor adds inside each case body.
+        // BlockVisitor adds the spec § 8 blank line before each case body's `break`.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } case 2: { B(); break; } } } }""";
 
@@ -177,8 +172,7 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Pattern_Label_With_Braced_Body_Renders()
     {
-        // CasePatternSwitchLabelSyntax — pattern matching. Smoke-test that the visitor
-        // renders the label text via NormalizeWhitespace.
+        // A pattern label (CasePatternSwitchLabelSyntax): a smoke test.
         var source
             = """public class C { public void M() { object x = null; switch (x) { case int n: { A(); break; } } } }""";
 

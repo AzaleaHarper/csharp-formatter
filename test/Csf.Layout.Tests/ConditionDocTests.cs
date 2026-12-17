@@ -63,9 +63,8 @@ public class ConditionDocTests
     [Fact]
     public void An_Own_Line_Comment_After_An_Operator_Goes_Above_The_Operators_Line()
     {
-        // Audit RF3 (2026-12-13): the comment at the start of the operand after `&&` was lost
-        // and the round-trip check refused the file. It goes above the operator's line, as
-        // BinaryExpressionVisitor places it.
+        // The comment at the start of the operand after `&&` goes above the operator's line, as
+        // BinaryExpressionVisitor places it; losing it fails the round-trip check.
         Assert.Equal(
             "(a\n    // right\n    && b)",
             RenderCondition(

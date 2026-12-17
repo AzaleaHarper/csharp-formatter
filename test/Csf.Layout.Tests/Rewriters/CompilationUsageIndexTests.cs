@@ -83,13 +83,10 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Called_Only_From_A_Live_Partial_Method_Implementation_Body_Is_Live()
     {
-        // Helper is called only from inside the body of a partial-method IMPLEMENTATION, and the
-        // partial M() is itself called by a public method P(). The call `M()` binds to the
-        // DEFINITION part; GetDeclaredSymbol on the impl body's encloser yields the IMPLEMENTATION
-        // part — different symbols whose OriginalDefinitions are NOT unified. Canonicalizing both
-        // through the partial-definition part makes the encloser of Helper's call site resolve to
-        // the SAME node that P()'s call anchors, so the live closure reaches Helper. (Without it the
-        // Helper edge is keyed under a never-anchored impl symbol and Helper is reported dead.)
+        // The call `M()` binds to the partial method's DEFINITION part, but the encloser of Helper's
+        // call is the IMPLEMENTATION part: different symbols, OriginalDefinitions not unified. Both
+        // are canonicalized to the definition part, or Helper's edge hangs off a never-anchored
+        // symbol and Helper is reported dead.
         var (
             index,
             type)
@@ -108,11 +105,9 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Called_Only_From_An_Attribute_Protected_Private_Method_Is_Live()
     {
-        // Helper is called only from Caller, a private method carrying a (custom, reflection-style)
-        // attribute. Caller is NOT a removal-candidate ENCLOSER — the attribute guard means it is
-        // never removed, so a framework that invokes it by reflection genuinely runs its call to
-        // Helper. The call must therefore ANCHOR Helper live, not be a dead-to-dead edge. (Were
-        // Caller treated as a candidate encloser, Helper would be wrongly removed.)
+        // Caller is a private method with a (reflection-style) attribute, so it is never removed
+        // and a framework may run its call to Helper: the call must ANCHOR Helper live, not be a
+        // dead-to-dead edge.
         var (
             index,
             type)
@@ -320,9 +315,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Referenced_Only_By_A_Dead_Private_Method_Is_Dead()
     {
-        // THE KEY CLUSTER CASE. A() calls B(); neither is referenced from any live anchor.
-        // A flat presence index would see B as "referenced by A" and wrongly keep it. The
-        // reachability closure has no live anchor reaching either, so BOTH are dead.
+        // A() calls B(); no live anchor reaches either. A flat presence index would see B as
+        // "referenced by A" and keep it; the reachability closure marks BOTH dead.
         var (
             index,
             type)
@@ -348,8 +342,8 @@ public sealed class CompilationUsageIndexTests
     [Fact]
     public void A_Method_Used_Only_From_A_Generated_Tree_Is_Live()
     {
-        // #150: a generated partial (a second tree with a distinct path) referencing M is part
-        // of the whole-compilation walk, so M is anchored live and kept.
+        // A generated partial (a second tree with a distinct path) referencing M is part of the
+        // whole-compilation walk, so M is anchored live and kept.
         var (
             index,
             type)

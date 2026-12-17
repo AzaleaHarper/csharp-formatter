@@ -4,11 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.LockFixedUnsafeStatementVisitor"/>, exercised
-/// end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman
-/// braces around the body; bare-body <c>lock</c>/<c>fixed</c> is braced upstream by
-/// <c>BareEmbeddedStatementBraceRewriter</c>; <c>unsafe</c> always has a Block per
-/// language rules).
+/// Spec § 5: Allman braces around the body. A bare <c>lock</c>/<c>fixed</c> body is braced
+/// upstream by <c>BareEmbeddedStatementBraceRewriter</c>; <c>unsafe</c> always has a block.
 /// </summary>
 public class LockFixedUnsafeStatementVisitorTests
 {
@@ -18,8 +15,8 @@ public class LockFixedUnsafeStatementVisitorTests
     [Fact]
     public void Bare_Body_Fixed_Is_Wrapped_In_Allman_Braces()
     {
-        // Bare-body fixed (no braces) — BareEmbeddedStatementBraceRewriter wraps the
-        // single-statement body in a block; rendered identically to the braced form.
+        // BareEmbeddedStatementBraceRewriter braces the single-statement body, so it renders as
+        // the braced form does.
         var source
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) Use(p); } }""";
 
@@ -32,10 +29,8 @@ public class LockFixedUnsafeStatementVisitorTests
     [Fact]
     public void Bare_Body_Lock_Is_Wrapped_In_Allman_Braces()
     {
-        // Bare-body lock (no braces) — BareEmbeddedStatementBraceRewriter wraps the
-        // single-statement body in a block; rendered identically to the braced form.
-        // Local variable instead of method parameter so the test doesn't get tangled
-        // in parameter-list chopping.
+        // BareEmbeddedStatementBraceRewriter braces the single-statement body, so it renders as
+        // the braced form does. A local, not a parameter, keeps parameter-list chopping out of it.
         var source
             = """public class C { public void M() { object o = new(); lock (o) DoIt(); } }""";
 
@@ -72,9 +67,8 @@ public class LockFixedUnsafeStatementVisitorTests
     [Fact]
     public void Fixed_Statement_Renders_Allman()
     {
-        // `fixed (T* p = ...)` — requires `unsafe` context on the containing class.
-        // Spec § 8 inserts a blank line before the fixed since it is a block
-        // statement.
+        // `fixed` needs an unsafe context, hence the unsafe class. Spec § 8 puts a blank line
+        // before it, a block statement.
         var source
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }""";
 
@@ -87,10 +81,8 @@ public class LockFixedUnsafeStatementVisitorTests
     [Fact]
     public void Lock_Statement_Renders_Allman()
     {
-        // `lock (expr) { body }` — Allman, expression rendered inline. Local variable
-        // for the gate object so the parameter-list chop_always rule doesn't clutter
-        // the expected string. Spec § 8 inserts a blank line before the lock since
-        // it is a block statement.
+        // A local for the gate object keeps parameter-list chopping out of the expected string.
+        // Spec § 8 puts a blank line before the lock, a block statement.
         var source
             = """public class C { public void M() { object o = new(); lock (o) { DoIt(); } } }""";
 
@@ -103,8 +95,7 @@ public class LockFixedUnsafeStatementVisitorTests
     [Fact]
     public void Unsafe_Block_Renders_Allman()
     {
-        // `unsafe { body }` — no parenthesized header. UnsafeStatementSyntax.Block is
-        // not optional per the language, so there is no bare-body case to throw on.
+        // UnsafeStatementSyntax.Block is not optional, so there is no bare-body case.
         var source
             = """public unsafe class C { public void M() { unsafe { Raw(); } } }""";
 

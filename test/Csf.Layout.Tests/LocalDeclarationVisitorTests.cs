@@ -10,8 +10,6 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.LocalDeclarationVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 9 (canonical spacing).
-/// Plan 2 preserves the author's <c>var</c>/explicit-type choice; Plan 3/4 add the
-/// rewriter.
 /// </summary>
 public class LocalDeclarationVisitorTests
 {
@@ -88,9 +86,8 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Comment_Before_Equals_Initializer_Is_Preserved()
     {
-        // Issue #238: an own-line comment parked in the `=` token's leading trivia was
-        // dropped — the round-trip guard rejected the lost comment and kept the file as-is.
-        // It must render on its own line between the declarator and the `= value` line.
+        // An own-line comment parked in the `=` token's leading trivia renders on its own line
+        // between the declarator and the `= value` line; dropping it would fail the round-trip check.
         var source
             = "public class C { public void M() { var x\n // note\n = 1; } }";
 
@@ -128,7 +125,6 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Explicit_Type_Is_Preserved()
     {
-        // The author wrote `int`, not `var` — the formatter must not rewrite it.
         var source
             = "public class C { public void M() { int x = 0; } }";
 
@@ -141,9 +137,7 @@ public class LocalDeclarationVisitorTests
     [Fact]
     public void Multiple_Declarators_Are_Split_Into_One_Statement_Each()
     {
-        // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
-        // local declaration into one statement per variable, preserving source order.
-        // Plan 4 Task 24i: the resulting statements breathe — a blank separates them.
+        // A blank line separates the split statements, as it does any two statements.
         var source
             = "public class C { public void M() { int a, b; } }";
 

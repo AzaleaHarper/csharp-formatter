@@ -4,11 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.TypeVisitor"/> behaviors introduced in Plan 2 /
-/// Task 10: nested type declarations, positional record parameter lists, and
-/// bodyless records. Header / brace / member-blank-line behavior introduced in
-/// earlier tasks is covered by <see cref="TypeVisitorBlankLineTests"/> and the
-/// per-member-kind visitor test classes.
+/// <see cref="Visitors.TypeVisitor"/>: nested types, positional record parameter lists and bodyless
+/// records. Header, brace and member blank-line shapes are covered by
+/// <see cref="TypeVisitorBlankLineTests"/> and the per-member visitor tests.
 /// </summary>
 public class TypeVisitorTests
 {
