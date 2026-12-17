@@ -150,6 +150,36 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
+    // An argument whose type does not resolve leaves the call to an overloaded helper unbound:
+    // the compilation cannot say which Log Abc uses, so both keep their slots and the other
+    // methods order around them. Counting both as used would put them under Abc, after Zed.
+    [Fact]
+    public void Keeps_A_Helper_Where_It_Is_When_A_Call_To_It_Cannot_Be_Bound()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Log(int x) { }
+                private void Log(string x) { }
+                public void Zed() { }
+                public void Abc(Unresolvable u) { Log(u.Value); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Log",
+                    "Log",
+                    "Abc",
+                    "Zed"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
     // Walk calls itself and Check: calling itself does not make it used by another, so it
     // stays an orphan, emitted once, with Check after it.
     [Fact]
@@ -170,6 +200,37 @@ public sealed class NewspaperOrderRewriterTests
                 [
                     "Walk",
                     "Check"
+                ],
+                MethodOrder(
+                    Rewrite(
+                        source)));
+    }
+
+    // A helper only a kept helper reaches is kept too: ordering Inner by its reachers would
+    // depend on which of the two Logs the project binds the call to.
+    [Fact]
+    public void Keeps_The_Helpers_A_Kept_Helper_Reaches()
+    {
+        const string source
+            = """
+            class C
+            {
+                private void Inner() { }
+                private void Log(int x) { Inner(); }
+                private void Log(string x) { }
+                public void Zed() { }
+                public void Abc(Unresolvable u) { Log(u.Value); }
+            }
+            """;
+
+        Assert
+            .Equal(
+                [
+                    "Inner",
+                    "Log",
+                    "Log",
+                    "Abc",
+                    "Zed"
                 ],
                 MethodOrder(
                     Rewrite(
@@ -230,6 +291,62 @@ public sealed class NewspaperOrderRewriterTests
                 MethodOrder(
                     Rewrite(
                         source)));
+    }
+
+    // With Node declared in the file, as a project load sees it, each WithInner call binds to
+    // one overload and the helpers follow Normalize in first-use order. A lone file binds
+    // against the base class library alone, where Node is unknown, node.Group has no type and
+    // both WithInner are candidates at both calls; counting each call as a use of both once
+    // moved Fix below the second WithInner, so a file formatted with the project loaded failed
+    // the lone-file check. The lone-file pass must leave the project's order alone.
+    [Fact]
+    public void Leaves_The_Project_Order_Alone_When_The_Overloads_Cannot_Be_Told_Apart()
+    {
+        const string declaredTypes
+            = """
+            class Group { }
+            class Indent { }
+            class Node { public Group Group; public Indent Indent; }
+
+            """;
+
+        const string type
+            = """
+            static class C
+            {
+                private static void WithInner(Indent indent, object inner) { }
+                private static void Fix(object inner) { }
+                private static void WithInner(Group group, object inner) { }
+                public static void Normalize(Node node) { WithInner(node.Group, node); Fix(node); WithInner(node.Indent, node); }
+            }
+            """;
+
+        var orderedWithTheProject
+            = Rewrite(
+                $"{declaredTypes}{type}");
+
+        Assert
+            .Equal(
+                [
+                    "Normalize",
+                    "WithInner",
+                    "Fix",
+                    "WithInner"
+                ],
+                MethodOrder(
+                    orderedWithTheProject));
+
+        var orderedWithTheProjectAlone
+            = orderedWithTheProject
+                .Replace(
+                    declaredTypes,
+                    string.Empty);
+
+        Assert
+            .Equal(
+                orderedWithTheProjectAlone,
+                Rewrite(
+                    orderedWithTheProjectAlone));
     }
 
     // The order is the same whether the interface a method implements resolves or not:
@@ -436,51 +553,6 @@ public sealed class NewspaperOrderRewriterTests
                     "Load",
                     "Format"
                 ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
-    }
-
-    // An argument whose type does not resolve leaves the call unbound; the helper it names
-    // is still used, and so is each overload it could be.
-    [Theory]
-    [InlineData(
-        "private void Log(int x) { }",
-        "Log(u.Value)",
-        new[]
-        {
-            "Abc",
-            "Log",
-            "Zed",
-        })]
-    [InlineData(
-        "private void Log(int x) { } private void Log(string x) { }",
-        "Log(u.Value)",
-        new[]
-        {
-            "Abc",
-            "Log",
-            "Log",
-            "Zed",
-        })]
-    public void Places_A_Helper_After_A_Call_The_Compiler_Cannot_Bind(
-        string helpers,
-        string call,
-        string[] expected)
-    {
-        var source
-            = $$"""
-            class C
-            {
-                public void Zed() { }
-                {{helpers}}
-                public void Abc(Unresolvable u) { {{call}}; }
-            }
-            """;
-
-        Assert
-            .Equal(
-                expected,
                 MethodOrder(
                     Rewrite(
                         source)));
