@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for an argument list — both <see cref="ArgumentListSyntax"/>
 /// (invocations, ctors, <c>this(...)</c>, <c>base(...)</c>) and
-/// <see cref="AttributeArgumentListSyntax"/> (attribute usages). Spec § 4.3
+/// <see cref="AttributeArgumentListSyntax"/> (attribute usages). Spec § 3
 /// (chop_always when ≥ 1 argument; empty <c>()</c> stays inline). May 9 spec
 /// lock-in: the AttributeArgumentList path applies the SAME chop_always rule,
 /// so attribute usages with arguments now chop instead of staying inline.
@@ -117,7 +117,7 @@ internal static class ArgumentListVisitor
     /// <summary>
     /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
     /// form is the gap-6 inline shape — <c>(x =&gt; x.Foo())</c> on one line; when that
-    /// overflows the budget the group breaks to the standard § 4.3 chop, and the lambda
+    /// overflows the budget the group breaks to the standard § 3 chop, and the lambda
     /// itself gets a second flat-or-wrapped choice at its chopped position (inline on
     /// the chopped line when it now fits, else <c>header =&gt;</c> with the body below).
     /// Inside a flat interpolation hole the list must stay on one physical line

@@ -4,7 +4,7 @@ namespace Csf.Layout;
 
 /// <summary>
 /// Final pass over the Doc IR before rendering — enforces the blank-line rules from
-/// spec § 4.8: max one consecutive blank line anywhere; bare members stack with no
+/// spec § 8: max one consecutive blank line anywhere; bare members stack with no
 /// blank between them; members with bodies/initializers get one blank line below;
 /// control-transfer statements get one blank line around them.
 /// </summary>

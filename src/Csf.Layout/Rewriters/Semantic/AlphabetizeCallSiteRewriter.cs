@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Alphabetises name-bound argument lists (spec § 4.12) where the sort cannot change what the
+/// Alphabetises name-bound argument lists (spec § 12) where the sort cannot change what the
 /// code does. A positional argument binds by slot index, so it keeps its slot; the named
 /// arguments bind by name and are sorted among the remaining slots. This covers a fully-named
 /// call, the named part of a mixed call, the assignments of an object or <c>with</c>

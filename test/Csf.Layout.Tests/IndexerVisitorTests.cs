@@ -5,10 +5,10 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.IndexerVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.6: indexer bodies follow
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 6: indexer bodies follow
 /// property rules — expression-bodied <c>=&gt;</c> wraps to its own indented line,
 /// accessor blocks use Allman. The bracketed parameter list (<c>[int i]</c>) chops
-/// per § 4.3.
+/// per § 3.
 /// </summary>
 public class IndexerVisitorTests
 {
@@ -33,7 +33,7 @@ public class IndexerVisitorTests
     [Fact]
     public void Expression_Bodied_Indexer_Wraps_With_Arrow_At_Line_Start()
     {
-        // Spec § 4.6: indexer `=>` always on a new line; param list always chops.
+        // Spec § 6: indexer `=>` always on a new line; param list always chops.
         var source
             = "public class C { public int this[int i] => 0; }";
 

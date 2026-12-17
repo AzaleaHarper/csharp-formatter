@@ -9,7 +9,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="TypeArgumentListDoc"/>: a generic type argument list in a type fits
-/// or chops (spec § 4.3), one argument per line one level in, the closing <c>&gt;</c> on the
+/// or chops (spec § 3), one argument per line one level in, the closing <c>&gt;</c> on the
 /// last argument's line; a list nested in an argument chops in its turn. Each case builds
 /// <c>Name&lt;...&gt;</c> as a type (<see cref="TypeReferenceVisitor.Build"/>) and renders it
 /// before <c>()</c>, which stands for what follows it on its line. A generic method call's

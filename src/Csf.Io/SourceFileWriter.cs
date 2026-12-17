@@ -4,7 +4,7 @@ namespace Csf.Io;
 
 /// <summary>
 /// Writes formatted text back to disk using the canonical encoding for the file extension
-/// (per spec § 4.1). LF line endings; final newline guaranteed.
+/// (per spec § 1). LF line endings; final newline guaranteed.
 /// </summary>
 public static class SourceFileWriter
 {

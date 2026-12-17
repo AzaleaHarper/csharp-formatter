@@ -6,8 +6,8 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Splits a declaration that declares more than one variable in one statement into
-/// one declaration per variable, preserving source order (spec § 4.x — "one variable
-/// per declaration"). Covers <see cref="LocalDeclarationStatementSyntax"/> (split into
+/// one declaration per variable, preserving source order (spec § 6: one variable
+/// per declaration). Covers <see cref="LocalDeclarationStatementSyntax"/> (split into
 /// multiple statements in the enclosing statement list), <see cref="FieldDeclarationSyntax"/>
 /// and <see cref="EventFieldDeclarationSyntax"/> (split into multiple members in the
 /// enclosing type). Each split keeps the original's attribute lists, modifiers, and

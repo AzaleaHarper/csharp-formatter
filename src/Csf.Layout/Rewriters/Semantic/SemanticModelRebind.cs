@@ -11,7 +11,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The multi-TFM removal-safety rules (spec § 6 — <see cref="RedundantCastRewriter"/>,
+/// The multi-TFM removal-safety rules (<see cref="RedundantCastRewriter"/>,
 /// <see cref="UnusedUsingRewriter"/>) fold over <c>[reboundPrimary, ...extraTfmModels]</c>.
 /// The primary (element 0) is rebound onto the current tree by the pipeline's per-rule
 /// <c>Rebind</c>, but the extra TFM models are bound to the file's ORIGINAL (parse-time)

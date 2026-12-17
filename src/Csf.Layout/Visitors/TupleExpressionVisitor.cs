@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a <see cref="TupleExpressionSyntax"/> — the parenthesized
 /// comma-separated form used for tuple literals (<c>(1, 2)</c>) AND for
 /// non-<c>var</c> tuple-deconstruction LHS (<c>(a, b) = Find();</c>). Spec
-/// § 4.3 — chop_always when ≥ 2 items; one-item tuples are unusual but render
+/// § 3 — chop_always when ≥ 2 items; one-item tuples are unusual but render
 /// inline.
 /// </summary>
 /// <remarks>

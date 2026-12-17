@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for the uncommon statement kinds the common-path visitors do not
 /// cover: <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c> (including
 /// <c>goto case</c>/<c>goto default</c>), labeled statements, and the empty
-/// statement. Spec § 4.5 (Allman braces).
+/// statement. Spec § 5 (Allman braces).
 /// </summary>
 /// <remarks>
 /// The empty statement (a bare <c>;</c>) carries no behaviour, but it is still a node

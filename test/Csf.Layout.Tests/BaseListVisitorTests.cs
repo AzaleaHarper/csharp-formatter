@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BaseListVisitor"/>. Spec § 4.6 — inheritance list always
+/// Tests for <see cref="BaseListVisitor"/>. Spec § 6 — inheritance list always
 /// chops: <c>:</c> on its own line at +4, continuation items at +4 as well
 /// (aligned with the <c>:</c>). Plan 2 / Task 20.
 /// </summary>

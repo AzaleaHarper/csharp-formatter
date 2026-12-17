@@ -8,7 +8,7 @@ namespace Csf.Layout;
 
 /// <summary>
 /// Re-cuts a string the source already cut into <c>+</c> pieces where a piece's line came
-/// out past the line limit (spec § 4.12). csf lays a chain out at its own indent, often
+/// out past the line limit (spec § 12). csf lays a chain out at its own indent, often
 /// deeper than the one the pieces were cut for: the words that no longer fit move to the
 /// start of the next piece, and past the last piece into a new one. A string that is not
 /// in pieces is never cut and no two pieces are ever joined, so the source's cuts stay

@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="IdentifierVisitor"/>. Spec § 4.2 — identifiers are reproduced
+/// Tests for <see cref="IdentifierVisitor"/>. Spec § 2 — identifiers are reproduced
 /// verbatim, including the verbatim <c>@</c> escape. Plan 2 / Task 15.
 /// </summary>
 public class IdentifierVisitorTests

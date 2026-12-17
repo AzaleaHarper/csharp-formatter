@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="SwitchExpressionVisitor"/>. Spec § 4.3 — every arm on its own
+/// Tests for <see cref="SwitchExpressionVisitor"/>. Spec § 3 — every arm on its own
 /// line. Plan 4 / Task 24h: the arm's <c>=&gt;</c> wraps the result onto a new line at
 /// +1 indent iff the result wraps under the unified rule; a non-chaining result renders
 /// inline (<c>0 =&gt; 100</c>). Trailing comma after the last arm follows the author's

@@ -1,7 +1,7 @@
 ﻿namespace Csf.Cli;
 
 /// <summary>
-/// The parsed command line: the CLI of spec § 9 (<c>--check</c>, <c>--json</c>, the
+/// The parsed command line: the CLI (<c>--check</c>, <c>--json</c>, the
 /// <c>daemon</c> verbs, etc.).
 /// </summary>
 public sealed record CommandLineOptions(

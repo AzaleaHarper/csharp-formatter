@@ -7,9 +7,9 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="InitializerVisitor"/>. Spec § 4.3 — chop_always when ≥ 1
+/// Tests for <see cref="InitializerVisitor"/>. Spec § 3 — chop_always when ≥ 1
 /// element. Empty <c>{ }</c> stays inline. Plan 2 / Task 17. The "Add trailing
-/// comma" rule (spec § 4.6 line 231) is a Plan 3 syntax rewrite; Plan 2
+/// comma" rule (spec § 12) is a Plan 3 syntax rewrite; Plan 2
 /// preserves the author's trailing-comma choice.
 /// </summary>
 public class InitializerVisitorTests

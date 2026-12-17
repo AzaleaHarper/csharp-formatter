@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for any <see cref="PatternSyntax"/> kind. Spec § 4.3 — recursive
+/// Builds Doc IR for any <see cref="PatternSyntax"/> kind. Spec § 3 — recursive
 /// patterns with ≥ 1 property sub-pattern chop_always, and non-empty list patterns
 /// chop one element per line; everything else (constants,
 /// types, relational ops, <c>and</c>/<c>or</c>/<c>not</c>, var patterns, declaration

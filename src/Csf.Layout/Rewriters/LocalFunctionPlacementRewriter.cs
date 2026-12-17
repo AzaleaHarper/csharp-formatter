@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Places each local function immediately before its first use within the
-/// containing block (spec § 4.7.4 — the newspaper rule applied locally). Local
+/// containing block (spec § 7.4 — the newspaper rule applied locally). Local
 /// functions never referenced in the block are appended at the end in
 /// alphabetical order. The whole call graph lives inside one block, so first-use
 /// order is computable syntactically without a SemanticModel.

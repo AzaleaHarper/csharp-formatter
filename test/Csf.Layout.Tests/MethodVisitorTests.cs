@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.MethodVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces) and
-/// § 4.6 (block-bodied methods only — no expression-bodied <c>=&gt;</c> in Plan 2).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces) and
+/// § 6 (block-bodied methods only — no expression-bodied <c>=&gt;</c> in Plan 2).
 /// Bodies with statements are rejected until Phase C lands <c>BlockVisitor</c>
 /// (Task 11); this visitor throws for that case.
 /// </summary>
@@ -33,7 +33,7 @@ public class MethodVisitorTests
     [Fact]
     public void Expression_Bodied_Method_Renders_Verbatim()
     {
-        // Spec § 4.6 eventually rewrites `=> expr;` to `{ return expr; }` (Plan 3
+        // Spec § 6 eventually rewrites `=> expr;` to `{ return expr; }` (Plan 3
         // scope). Until then, Plan 2 preserves the author's expression-body form
         // verbatim with `=>` at +1 indent on the next line.
         var source

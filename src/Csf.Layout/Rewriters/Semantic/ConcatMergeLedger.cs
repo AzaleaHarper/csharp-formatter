@@ -3,7 +3,7 @@
 /// <summary>
 /// The concatenations <see cref="ConcatToInterpolationRewriter"/> merged into one
 /// interpolated string while a file is formatted, and the merges it must not make (spec
-/// § 4.12). A merged string must fit on its line: a merge whose line came out wider than
+/// § 12). A merged string must fit on its line: a merge whose line came out wider than
 /// the line limit is excluded and the pass is formatted again, so the concatenation stays
 /// and breaks before its <c>+</c> operators instead. A merge is named by the merged
 /// string's text, which is the same however the concatenation was laid out, so an

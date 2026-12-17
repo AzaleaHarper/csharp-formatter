@@ -7,8 +7,8 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a delegate declaration. A delegate is a one-line
 /// declaration: <c>[modifiers] delegate ReturnType Name[&lt;T&gt;]([params]) [where ...];</c>
-/// The parameter list chops per spec § 4.3 (chop_always); constraint clauses each
-/// render on their own line indented one level below the header per § 4.6.
+/// The parameter list chops per spec § 3 (chop_always); constraint clauses each
+/// render on their own line indented one level below the header per § 6.
 /// </summary>
 /// <remarks>
 /// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
@@ -18,7 +18,7 @@ namespace Csf.Layout.Visitors;
 /// trailing hard line so consecutive top-level delegates stack one per line;
 /// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
 /// Attribute lists render on their own lines via <see cref="AttributeVisitor"/>
-/// per spec § 4.9.
+/// per spec § 9.
 /// </remarks>
 internal static class DelegateVisitor
 {

@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ElementAccessVisitor"/>. Spec § 4.9 — no space between
+/// Tests for <see cref="ElementAccessVisitor"/>. Spec § 9 — no space between
 /// the receiver and the bracket, no space inside the brackets. Plan 2 / Task 15.
 /// </summary>
 public class ElementAccessVisitorTests

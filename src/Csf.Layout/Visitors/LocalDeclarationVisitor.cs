@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a local variable declaration statement: <c>var x = expr;</c>,
-/// <c>int x = 0;</c>, <c>const int X = 1;</c>, <c>int a, b;</c>. Spec § 4.9 (spaces);
+/// <c>int x = 0;</c>, <c>const int X = 1;</c>, <c>int a, b;</c>. Spec § 9 (spaces);
 /// the visitor preserves the author's <c>var</c>/explicit-type choice as written.
 /// </summary>
 /// <remarks>

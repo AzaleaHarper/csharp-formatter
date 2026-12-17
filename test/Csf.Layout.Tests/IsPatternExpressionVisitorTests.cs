@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="IsPatternExpressionVisitor"/>. Spec § 4.3 — pattern-bearing
+/// Tests for <see cref="IsPatternExpressionVisitor"/>. Spec § 3 — pattern-bearing
 /// <c>is</c> form chops_always when the pattern is a recursive pattern with ≥ 1
 /// sub-property; everything else renders inline. Plan 2 / Task 18.
 /// </summary>

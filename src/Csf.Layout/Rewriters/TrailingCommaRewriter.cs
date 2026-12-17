@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Adds a trailing comma to every multi-element separated list that allows one.
-/// Spec § 4.6 (Trailing comma) + § 4.12 (Add trailing comma). The grammar permits
+/// Spec § 6 (Trailing comma) + § 12 (Add trailing comma). The grammar permits
 /// trailing comma only in initializers, enums, anonymous objects, and switch
 /// expression arms; argument/parameter/tuple/type-arg lists are left alone.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed class TrailingCommaRewriter
                     node)!;
 
         // An enum chops one member per line with a comma after each, the last
-        // included (spec § 4.6), however many members it has, and EnumVisitor writes
+        // included (spec § 6), however many members it has, and EnumVisitor writes
         // that comma; so a one-member enum needs the token too, or the output has one
         // more token than the tree and the round-trip check refuses the whole file.
         return node
@@ -57,7 +57,7 @@ public sealed class TrailingCommaRewriter
         // A ComplexElementInitializerExpression is the `{ key, value }` pair form of a
         // dictionary initializer. C# forbids a trailing comma between its expressions
         // (CS1525) — skip it. All other initializer kinds (object / collection / array)
-        // permit and require the trailing comma per spec § 4.6.
+        // permit and require the trailing comma per spec § 6.
         if (node.IsKind(SyntaxKind.ComplexElementInitializerExpression))
         {
             return node;

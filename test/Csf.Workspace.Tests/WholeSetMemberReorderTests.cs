@@ -6,7 +6,7 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Tests for the whole-set member-reorder pre-pass: it applies the § 4.7 kind
+/// Tests for the whole-set member-reorder pre-pass: it applies the § 7 kind
 /// grouping and the newspaper rule to every type body, deciding signature-family
 /// ownership against the WHOLE file set — a family member is reordered when its
 /// family root is in the set even if that root lives in another file.

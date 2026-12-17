@@ -4,7 +4,7 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// csf formats every <c>#if</c> branch (spec § 4.14): after the default configuration
+/// csf formats every <c>#if</c> branch (spec § 14): after the default configuration
 /// (no symbols defined) it formats the file once per symbol set that turns on a branch
 /// still off. A whole-file <c>#if SYMBOL</c> wrap, which parses as an EMPTY compilation
 /// unit plus disabled trivia, is formatted that way too; until 2026-12-12 it was left

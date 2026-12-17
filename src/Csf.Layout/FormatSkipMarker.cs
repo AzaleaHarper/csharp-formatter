@@ -4,11 +4,11 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout;
 
 /// <summary>
-/// csf's own off-switch (spec § 4.15): a <c>// @csformat-skip</c> comment before a file's
+/// csf's own off-switch (spec § 15): a <c>// @csformat-skip</c> comment before a file's
 /// first token leaves the whole file untouched. csf does not format it, and the
 /// parameter reorder neither changes a signature declared in it nor any call it makes,
 /// so no other file has to change for its sake. Every other file is formatted, every
-/// <c>#if</c> branch included (spec § 4.14).
+/// <c>#if</c> branch included (spec § 14).
 /// </summary>
 /// <remarks>
 /// The comment may carry a note after the marker (<c>// @csformat-skip: generated</c>,

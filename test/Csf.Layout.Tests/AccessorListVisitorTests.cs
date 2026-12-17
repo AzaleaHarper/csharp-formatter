@@ -7,7 +7,7 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="Visitors.AccessorListVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Targets the auto-property inline
 /// vs. multi-line distinction and the per-accessor body shapes (expression body,
-/// empty block body) from spec § 4.6 and § 4.10.
+/// empty block body) from spec § 6 and § 10.
 /// </summary>
 public class AccessorListVisitorTests
 {

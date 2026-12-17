@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a type's inheritance list (<c>: A, B, C</c>). Spec § 4.6 — the
+/// Builds Doc IR for a type's inheritance list (<c>: A, B, C</c>). Spec § 6 — the
 /// list always chops onto its own line(s): the leading <c>:</c> sits at +4, the
 /// first base type follows after <c>: </c>, and each continuation base sits at +4 —
 /// the same one-level indent as the <c>:</c> line, aligned with the colon.
@@ -116,7 +116,7 @@ internal static class BaseListVisitor
         // forwarding to its base) chops the argument list like every other argument list —
         // chop_always, even for a single argument. A plain base type renders through the
         // central type builder: its canonical text, a generic list in it fitting or
-        // chopping (spec § 4.3).
+        // chopping (spec § 3).
         => baseType switch
         {
             PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType =>

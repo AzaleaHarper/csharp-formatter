@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Removes a cast that performs no conversion — <c>(T)x</c> where <c>x</c> is already
-/// exactly <c>T</c> (an identity conversion), e.g. <c>(int)anInt</c> (spec § 4.12).
+/// exactly <c>T</c> (an identity conversion), e.g. <c>(int)anInt</c> (spec § 12).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,7 +25,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// and corpus build gate guard the rest.
 /// </para>
 /// <para>
-/// MULTI-TFM SAFETY (spec § 6). Cast-identity includes nullable annotation, and a
+/// MULTI-TFM SAFETY. Cast-identity includes nullable annotation, and a
 /// referenced BCL annotation can differ across a multi-targeting project's TFMs — a cast
 /// that is identity under <c>net9.0</c> (where the operand and the cast type carry the
 /// same annotation) can be narrowing or a nullability change under <c>netstandard2.0</c>
@@ -41,7 +41,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <see cref="RedundantNullForgivingRewriter"/> already performs.
 /// </para>
 /// <para>
-/// HOST-FALLBACK FLOOR (spec § 6), scoped to the REFERENCE-type path only. When the
+/// HOST-FALLBACK FLOOR, scoped to the REFERENCE-type path only. When the
 /// project has any TFM csf compiled against APPROXIMATE host-fallback references (net11's
 /// annotated TPA standing in for a <c>netstandard*</c>/<c>net4x</c> facade —
 /// <see cref="_isReferencesAreApproximate"/>), the per-TFM models carry net11's nullable
@@ -59,7 +59,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 public sealed class RedundantCastRewriter
     : CSharpSyntaxRewriter
 {
-    // The conservative host-fallback FLOOR (spec § 6), scoped to REFERENCE-type casts. True when
+    // The conservative host-fallback FLOOR, scoped to REFERENCE-type casts. True when
     // the file's project has ANY TFM csf compiled against APPROXIMATE host-fallback references
     // (net11's annotated TPA standing in for a netstandard*/net4x facade —
     // ProjectCompilation.ReferencesAreApproximate). The per-TFM models then carry net11's nullable
@@ -76,7 +76,7 @@ public sealed class RedundantCastRewriter
 
     // Element 0 is the primary (bound) model — the same model every single-model path uses; the
     // remaining elements are the file's model in the project's OTHER TFM compilations (multi-TFM
-    // safety, spec § 6). A cast is removable only if it is an identity cast under EVERY model in
+    // safety). A cast is removable only if it is an identity cast under EVERY model in
     // this list; a single-TFM project (or the no-workspace / BCL-fallback path) has exactly one
     // element, so the fold is byte-identical to today.
     private readonly IReadOnlyList<SemanticModel> _models;
@@ -94,7 +94,7 @@ public sealed class RedundantCastRewriter
             ]) { }
 
     /// <summary>
-    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary bound
+    /// Multi-TFM construction: <paramref name="models"/> element 0 is the primary bound
     /// model; the remaining elements are this file's model in the project's other TFM compilations.
     /// A cast is removed only when it is an identity cast under <em>every</em> model — so a cast
     /// identity under the newest TFM but narrowing / nullability-changing under an older one (a
@@ -155,7 +155,7 @@ public sealed class RedundantCastRewriter
     }
 
     // Removable iff the cast is an identity conversion under EVERY TFM model (so one TFM where the
-    // cast narrows or changes nullability vetoes it — the multi-TFM safety fold, spec § 6) AND it
+    // cast narrows or changes nullability vetoes it — the multi-TFM safety fold) AND it
     // survives the host-fallback FLOOR: a reference-type cast cannot be proven identity under an
     // approximate-references TFM, so it is KEPT there. A value-type identity cast is
     // nullable-insensitive and folds even under the floor.
@@ -168,7 +168,7 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        // Host-fallback FLOOR (spec § 6), scoped to the REFERENCE-type path ONLY: the project has a
+        // Host-fallback FLOOR, scoped to the REFERENCE-type path ONLY: the project has a
         // TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's real
         // facade), so a reference-type identity cannot be PROVEN under the unmodelable TFM — keep
         // the cast. A value-type identity cast never trips this (it carries no reference
@@ -187,7 +187,7 @@ public sealed class RedundantCastRewriter
     // dynamic / pointer operand. For element 0 this is exactly the prior single-model
     // IsIdentityCast.
     //
-    // MULTI-TFM REBIND (spec § 6). `node` belongs to the CURRENT tree, which an earlier semantic
+    // MULTI-TFM REBIND. `node` belongs to the CURRENT tree, which an earlier semantic
     // pass (concat_to_interpolation, invert_if, …) may have re-parented away from the tree this
     // model was bound to at parse time. Only element 0 is rebound by the pipeline; the extra TFM
     // models still point at the ORIGINAL tree, so querying them on `node` directly throws

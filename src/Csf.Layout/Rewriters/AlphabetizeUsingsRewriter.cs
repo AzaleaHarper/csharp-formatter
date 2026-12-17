@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters;
 /// <summary>
 /// Alphabetises using directives within each using block (global / regular /
 /// static / alias), optionally hoisting System.* first within each block.
-/// Spec § 4.6. Directives are never moved between blocks — block separation is
+/// Spec § 6. Directives are never moved between blocks — block separation is
 /// the renderer's job.
 /// </summary>
 public sealed class AlphabetizeUsingsRewriter(
@@ -146,7 +146,7 @@ public sealed class AlphabetizeUsingsRewriter(
     {
         // System.* sorts first only in the global-using and plain-using blocks
         // when sortSystemDirectivesFirst is enabled; the static and alias blocks
-        // are always pure alphabetical (spec § 4.6).
+        // are always pure alphabetical (spec § 6).
         var hoistSystem
             = sortSystemDirectivesFirst
                 && block

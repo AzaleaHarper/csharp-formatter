@@ -9,7 +9,7 @@ namespace Csf.Layout.Rewriters;
 /// <c>// TODO: x</c> becomes <c>// TODO(@handle): x</c>. The handle for each
 /// comment's line comes from the <c>line → handle?</c> map supplied at
 /// construction (built by <c>Csf.Io.GitBlameProvider</c> from <c>git blame</c>).
-/// Spec § 4.12 row "Canonical TODO marker", author-tagging clause.
+/// Spec § 12 row "Canonical TODO marker", author-tagging clause.
 /// </summary>
 /// <remarks>
 /// Runs as the FIRST transform on the freshly parsed tree, so a comment's line

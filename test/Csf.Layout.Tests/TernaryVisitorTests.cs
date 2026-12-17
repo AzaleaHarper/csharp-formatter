@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="TernaryVisitor"/>. Spec § 4.3 — ternaries chop ALWAYS to
+/// Tests for <see cref="TernaryVisitor"/>. Spec § 3 — ternaries chop ALWAYS to
 /// three lines, even when they would fit inline. Plan 2 / Task 16.
 /// </summary>
 public class TernaryVisitorTests
@@ -36,7 +36,7 @@ public class TernaryVisitorTests
     [Fact]
     public void Short_Ternary_Still_Chops()
     {
-        // Even though `a ? b : c` fits in 9 chars, spec § 4.3 forces three-line shape.
+        // Even though `a ? b : c` fits in 9 chars, spec § 3 forces three-line shape.
         var conditionalExpressionSyntax
             = (ConditionalExpressionSyntax)SyntaxFactory
                 .ParseExpression(

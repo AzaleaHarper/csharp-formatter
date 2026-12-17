@@ -19,7 +19,7 @@ public class RoundTripCheckTests
         string disabled,
         string changed)
     {
-        // Disabled text is never reformatted (spec § 4.14) and may hold a string literal, so
+        // Disabled text is never reformatted (spec § 14) and may hold a string literal, so
         // its blank lines and trailing spaces must survive byte for byte, unlike a comment's
         // (2026-12-12).
         var src
@@ -185,7 +185,7 @@ public class RoundTripCheckTests
     [Fact]
     public void Trailing_Whitespace_Inside_A_Comment_Does_Not_Fail_The_Check()
     {
-        // Spec § 4.1: "Trailing whitespace - Always stripped, including from blank
+        // Spec § 1: "Trailing whitespace - Always stripped, including from blank
         // lines." The renderer applies this strip per-line and also INSIDE comment
         // trivia, but Roslyn's NormalizeWhitespace preserves comment text verbatim,
         // so a strict byte-equality on the two NormalizeWhitespace'd serializations

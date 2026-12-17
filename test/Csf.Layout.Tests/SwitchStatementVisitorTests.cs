@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.SwitchStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (case body always
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (case body always
 /// braces — even when single statement; <c>case</c> indented +1 from <c>switch</c>,
 /// body +1 from <c>case</c>; bare-case bodies are wrapped by
 /// <see cref="Rewriters.CaseBodyBraceRewriter"/> — Plan 4 Task 3).
@@ -84,7 +84,7 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Bare_Case_Body_Is_Wrapped_In_Braces()
     {
-        // Spec § 4.3 mandates braces around every case body. CaseBodyBraceRewriter
+        // Spec § 3 mandates braces around every case body. CaseBodyBraceRewriter
         // (Plan 4 Task 3) wraps the bare statement list in a BlockSyntax so it renders
         // identically to a hand-braced case body.
         var source
@@ -101,7 +101,7 @@ public class SwitchStatementVisitorTests
     public void Default_Label_With_Braced_Body_Renders()
     {
         // Default label uses the same shape as case — `default:` then braced body.
-        // BlockVisitor's § 4.8 rule adds a blank line BEFORE the `break;` jump
+        // BlockVisitor's § 8 rule adds a blank line BEFORE the `break;` jump
         // statement; this fires identically inside a case body since the body is just
         // an ordinary BlockSyntax.
         var source
@@ -131,7 +131,7 @@ public class SwitchStatementVisitorTests
     [Fact]
     public void Multiple_Cases_With_Braced_Bodies_Render()
     {
-        // The acceptance shape from the plan, modulo the spec § 4.8 blank-before-break
+        // The acceptance shape from the plan, modulo the spec § 8 blank-before-break
         // that BlockVisitor adds inside each case body.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { case 1: { A(); break; } case 2: { B(); break; } } } }""";

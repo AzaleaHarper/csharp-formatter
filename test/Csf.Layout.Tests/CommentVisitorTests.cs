@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="CommentVisitor"/>. Spec § 4.6 — XML doc preserved as
+/// Tests for <see cref="CommentVisitor"/>. Spec § 6 — XML doc preserved as
 /// written; Plan 2 preserves all comments in place. Plan 2 / Task 21.
 /// </summary>
 public class CommentVisitorTests

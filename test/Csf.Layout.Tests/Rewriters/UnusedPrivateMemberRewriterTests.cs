@@ -289,7 +289,7 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Keeps_A_Dead_Field_When_The_Project_Is_Multi_Tfm()
     {
-        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE. `_seed` is genuinely dead (CS0169)
+        // Multi-TFM safety, the CONSERVATIVE GATE. `_seed` is genuinely dead (CS0169)
         // under EVERY TFM — the single-model path REMOVES it (see the single-model counterpart
         // below). But folding the whole-compilation removal signals over every per-TFM model is
         // prohibitive at scale, so a MULTI-TFM project (a 2-element model list here) removes NOTHING:
@@ -321,7 +321,7 @@ public sealed class UnusedPrivateMemberRewriterTests
     [Fact]
     public void Keeps_A_Dead_Method_When_The_Project_Is_Multi_Tfm()
     {
-        // Multi-TFM safety (spec § 6), the CONSERVATIVE GATE for the METHOD path. `Helper` is
+        // Multi-TFM safety, the CONSERVATIVE GATE for the METHOD path. `Helper` is
         // private, uncalled anywhere, so reachability reports it dead under every TFM — the
         // single-model path REMOVES it (see the single-model counterpart below). But a MULTI-TFM
         // project (a 2-element model list) removes NOTHING — folding the whole-compilation
@@ -339,7 +339,7 @@ public sealed class UnusedPrivateMemberRewriterTests
     // Runs the rewriter on boundSource as a MULTI-TFM file: a 2-element model list (element 0 a
     // primary model, plus one extra TFM model, both binding the SAME bound tree inside their own
     // compilations — mirroring AllModelsForTree's per-TFM compilations). The conservative gate
-    // (spec § 6) keys on the list having more than one element, so the multi-TFM no-op is exercised
+    // keys on the list having more than one element, so the multi-TFM no-op is exercised
     // regardless of the siblings' content. The workspace is sound so the ONLY thing vetoing removal
     // is the multi-TFM gate under test.
     private static string RewriteMultiTfm(

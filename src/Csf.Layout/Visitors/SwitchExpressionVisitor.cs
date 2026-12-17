@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for the C# 8+ <see cref="SwitchExpressionSyntax"/>:
-/// <c>state switch { … }</c>. Spec § 4.3 — every arm on its own line; the
+/// <c>state switch { … }</c>. Spec § 3 — every arm on its own line; the
 /// result expression ALWAYS wraps to a new line at +1 indent after <c>=&gt;</c>;
 /// trailing comma after every arm including the last.
 /// </summary>
@@ -95,10 +95,10 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmList(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
     {
-        // Spec § 4.3 calls for a trailing comma after EVERY arm including the
+        // Spec § 3 calls for a trailing comma after EVERY arm including the
         // last — but adding one when the author omitted it is a SYNTAX REWRITE
         // (the parsed tree gains a separator) and would fail the round-trip
-        // safety check. Same precedent as InitializerVisitor (and § 4.6 line 231):
+        // safety check. Same precedent as InitializerVisitor (and § 12):
         // TrailingCommaRewriter adds the comma to the tree before layout, and this
         // code emits only the comma the tree holds.
         var hasTrailingComma

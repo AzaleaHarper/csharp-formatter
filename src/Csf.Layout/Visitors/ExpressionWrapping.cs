@@ -34,7 +34,7 @@ namespace Csf.Layout.Visitors;
 /// <item>Every other kind stays inline.</item>
 /// </list>
 /// A <c>?.</c>-chain (<see cref="ConditionalAccessExpressionSyntax"/>) wraps under the
-/// identical per-link rule as a <c>.</c>-chain (spec § 4.4; #303 ruling 2) — see
+/// identical per-link rule as a <c>.</c>-chain (spec § 4; #303 ruling 2) — see
 /// <see cref="ConditionalAccessVisitor.WouldChop"/>.
 /// </remarks>
 internal static class ExpressionWrapping

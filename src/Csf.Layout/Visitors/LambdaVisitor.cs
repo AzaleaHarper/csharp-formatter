@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a lambda expression: <c>x =&gt; body</c>,
 /// <c>(x, y) =&gt; body</c>, <c>(int x) =&gt; body</c>, plus the block-bodied
-/// forms. Spec § 4.10 — the <c>=&gt;</c> token always sits at the END of the
+/// forms. Spec § 10 — the <c>=&gt;</c> token always sits at the END of the
 /// parameter line; the body wraps to the next line and indents +1 (or, for
 /// block-bodied lambdas, opens an Allman brace pair on the next line). A parameter
 /// list too long for its line chops as a method's does, one parameter per line one
@@ -225,7 +225,7 @@ internal static class LambdaVisitor
         }
 
         // `header =>\n    body` — hard line after `=>`, body indented +1 from
-        // the lambda's start column. Spec § 4.10.
+        // the lambda's start column. Spec § 10.
         return new DocConcat(
             [
                 HeaderAndArrow(

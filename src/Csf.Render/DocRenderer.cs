@@ -333,7 +333,7 @@ public sealed class DocRenderer
         // Emit one newline and drop the cursor to column 0 WITHOUT writing indent —
         // shared by DocBlankLine and DocColumnZeroLine. After a blank line the next
         // DocLine re-applies the indent; after a column-zero line the directive or
-        // disabled text that follows is written flush at column 0 (spec § 4.14).
+        // disabled text that follows is written flush at column 0 (spec § 14).
         renderState
             .Output
             .Append(
@@ -1456,7 +1456,7 @@ public sealed class DocRenderer
     private static string CollapseExcessBlankLines(
         string source)
     {
-        // Spec § 4.8: at most one consecutive blank line in the FINAL output — collapse any
+        // Spec § 8: at most one consecutive blank line in the FINAL output — collapse any
         // run of 3+ '\n' to 2. This is a permanent final-text invariant, NOT interim: the
         // IR-level BlankLineNormalizer collapses adjacent DocBlankLines, but it cannot see
         // blanks that only emerge at render time — a DocBlankLine abutting a hard line across
@@ -1507,7 +1507,7 @@ public sealed class DocRenderer
     private static string StripTrailingSpacesPerLine(
         string source)
     {
-        // Spec § 4.6: every emitted line has no trailing spaces.
+        // Spec § 6: every emitted line has no trailing spaces.
         // The renderer's hard-line emit path indents the NEXT line, which can leave
         // dangling spaces on a blank line; this pass trims them in a single sweep.
         //

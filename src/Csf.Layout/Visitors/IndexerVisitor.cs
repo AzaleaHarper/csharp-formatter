@@ -5,10 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an indexer declaration. Spec § 4.6: indexer bodies follow the
+/// Builds Doc IR for an indexer declaration. Spec § 6: indexer bodies follow the
 /// property rules — expression-bodied <c>=&gt;</c> wraps to its own line indented +1;
 /// accessor blocks use Allman. The parameter list is bracketed (<c>[int i]</c>) and
-/// follows § 4.3 chop_always.
+/// follows § 3 chop_always.
 /// </summary>
 /// <remarks>
 /// Three shapes mirror <see cref="PropertyVisitor"/>: expression-bodied, auto-accessor

@@ -8,7 +8,7 @@ namespace Csf.Workspace;
 
 /// <summary>
 /// Supplies a <see cref="SemanticModel"/> for a syntax tree, used by the semantic
-/// rewriters (spec § 4.12, mega-pass 1) when the formatter runs in workspace mode.
+/// rewriters (spec § 12) when the formatter runs in workspace mode.
 /// </summary>
 public static class SemanticModelProvider
 {
@@ -130,7 +130,7 @@ public static class SemanticModelProvider
     /// The file's <see cref="SemanticModel"/> in EVERY one of its project's TFM compilations,
     /// newest-first — element 0 is exactly the model <see cref="ForSingleTree(SyntaxTree)"/>
     /// returns (the bound/primary model), and the remaining elements are the other TFMs' models
-    /// for the same file. Used by the multi-TFM removal-safety fold (spec § 6): a removal rule
+    /// for the same file. Used by the multi-TFM removal-safety fold: a removal rule
     /// strips a node only when it is redundant under <em>all</em> these models. For a single-TFM
     /// project, the no-workspace single-file path, or a file not in the loaded set, the list has
     /// exactly ONE element (today's bound model), so the fold is byte-identical to the single-model
@@ -378,8 +378,8 @@ public static class SemanticModelProvider
     /// TFM's real facade — see <see cref="ProjectCompilation.ReferencesAreApproximate"/>). When
     /// <c>true</c>, csf cannot prove a nullable-sensitive node is redundant under the unmodelable
     /// TFM, so the nullable-sensitive removal rules (<c>RedundantNullForgiving</c> now;
-    /// <c>RedundantCast</c> later) must NOT strip — the multi-TFM removal-safety floor (spec § 6;
-    /// see <see cref="WorkspaceModel.IsFullySound"/> for the analogous nullable-INDEPENDENT gate).
+    /// <c>RedundantCast</c> later) must NOT strip — the multi-TFM removal-safety floor (see
+    /// <see cref="WorkspaceModel.IsFullySound"/> for the analogous nullable-INDEPENDENT gate).
     /// Returns <c>false</c> for a single-TFM <c>net{N}</c> project, the no-workspace single-file
     /// path, or a file not in the loaded set — keeping those paths byte-identical.
     /// </summary>

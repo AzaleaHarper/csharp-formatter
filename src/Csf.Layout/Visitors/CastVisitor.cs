@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a cast expression: <c>(Type)expr</c>. Spec § 4.9 — no space inside
+/// Builds Doc IR for a cast expression: <c>(Type)expr</c>. Spec § 9 — no space inside
 /// the parentheses, no space between the closing paren and the expression.
 /// </summary>
 /// <remarks>

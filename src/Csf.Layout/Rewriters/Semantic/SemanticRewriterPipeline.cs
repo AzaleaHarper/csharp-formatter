@@ -8,15 +8,15 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Composes the project's <em>semantic</em> <see cref="CSharpSyntaxRewriter"/> passes —
-/// the spec § 4.12 rewrites that need a <see cref="SemanticModel"/> to be sound.
+/// the spec § 12 rewrites that need a <see cref="SemanticModel"/> to be sound.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is spec § 6 "mega-pass 1": it runs <em>before</em>
+/// This is the semantic mega-pass: it runs <em>before</em>
 /// <see cref="RewriterPipeline.Default"/> and only in workspace mode, when a
 /// <see cref="SemanticModel"/> is available. Each rewriter is constructed with that
 /// model so it can resolve symbols. File-only mode skips this pipeline entirely and the
-/// affected rewrites degrade to warnings (spec § 4.12).
+/// affected rewrites degrade to warnings (spec § 12).
 /// </para>
 /// <para>
 /// A <see cref="SemanticModel"/> is bound to one specific <see cref="SyntaxTree"/>;
@@ -83,7 +83,7 @@ public sealed class SemanticRewriterPipeline
     /// <summary>
     /// Non-fatal advisory messages accumulated by <see cref="Run"/> from every
     /// <see cref="IWarningSource"/> pass — e.g. a public member a naming rewriter
-    /// declined to rename because the rename would break callers (spec § 4.12).
+    /// declined to rename because the rename would break callers (spec § 12).
     /// </summary>
     public IReadOnlyList<string> Warnings
         => _warnings;
@@ -202,7 +202,7 @@ public sealed class SemanticRewriterPipeline
                         semanticModel),
                 Id: "redundant_base_qualifier"),
             new RuleFactory(
-                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
+                // Multi-TFM safety: element 0 is the rebound primary model; the extras are
                 // this file's models in the project's OTHER TFM compilations, so a cast identity under
                 // the newest TFM but narrowing / nullability-changing under an older one is KEPT.
                 // extraTfmModels is empty/null for a single-TFM project or the no-workspace path → a
@@ -224,7 +224,7 @@ public sealed class SemanticRewriterPipeline
                         semanticModel),
                 Id: "redundant_else"),
             new RuleFactory(
-                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model (every
+                // Multi-TFM safety: element 0 is the rebound primary model (every
                 // existing self-gate is decided against it); the extras are this file's models in
                 // the project's OTHER TFM compilations, so a `!` redundant under the newest TFM but
                 // load-bearing under an older one is KEPT. extraTfmModels is empty/null for a
@@ -254,7 +254,7 @@ public sealed class SemanticRewriterPipeline
                         semanticModel),
                 Id: "this_qualifier_strip"),
             new RuleFactory(
-                // Multi-TFM safety (spec § 6), CONSERVATIVE GATE — not a fold. element 0 is the
+                // Multi-TFM safety, CONSERVATIVE GATE — not a fold. element 0 is the
                 // rebound primary model (all removal logic uses it); the extras are this file's models
                 // in the project's OTHER TFM compilations, threaded ONLY so the rewriter can tell the
                 // project is multi-TFM (more than one model). Unlike the cheap per-node removal rules,
@@ -275,7 +275,7 @@ public sealed class SemanticRewriterPipeline
                         stringValuesOfTheRun),
                 Id: "unused_private_member"),
             new RuleFactory(
-                // Multi-TFM safety (spec § 6): element 0 is the rebound primary model; the extras are
+                // Multi-TFM safety: element 0 is the rebound primary model; the extras are
                 // this file's models in the project's OTHER TFM compilations, so a using needed only
                 // inside one TFM's `#if` branch is SEEN as used by that TFM and KEPT. FOLD-ONLY — NO
                 // projectHasApproximateTfmReferences gate: a using unused under net11's API superset is
@@ -569,7 +569,7 @@ public sealed class SemanticRewriterPipeline
     }
 
     /// <summary>
-    /// Runs the § 4.7-step-3 newspaper member ordering against a tree that has
+    /// Runs the § 7-step-3 newspaper member ordering against a tree that has
     /// already been through <see cref="RewriterPipeline.Default"/>. This is a
     /// separate entry point because <see cref="NewspaperOrderRewriter"/> refines
     /// the methods section <em>after</em> the syntactic kind-grouping reorder; it

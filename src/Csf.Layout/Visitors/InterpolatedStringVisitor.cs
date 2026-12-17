@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an interpolated string: <c>$"text {expr} more {expr:F2} text"</c>.
-/// Spec § 4.9 — the literal text segments preserve the author's exact characters
+/// Spec § 9 — the literal text segments preserve the author's exact characters
 /// (including escapes); the <c>{expr}</c> holes recurse through
 /// <see cref="ExpressionVisitor"/> so embedded whitespace tightens to canonical form.
 /// </summary>
@@ -116,7 +116,7 @@ internal static class InterpolatedStringVisitor
         // csf never breaks a line inside a string, and a break inside a hole splits the
         // string all the same (`$"rate {row` ⏎ `.Rate:P1}"`, 125 times in three larger
         // codebases, 2026-12-12). A long hole is then a long string, which has no break
-        // point (spec § 4.2 wrap to 80 leaves it).
+        // point (spec § 2 wrap to 80 leaves it).
         if (SemanticContext.NewlinesInInterpolationsAllowed
             && interpolation
                 .ToString()
