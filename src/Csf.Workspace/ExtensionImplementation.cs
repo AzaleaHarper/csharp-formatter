@@ -41,9 +41,11 @@ internal static class ExtensionImplementation
         ISymbol member)
         => member switch
         {
-            IMethodSymbol method => [
-                method,
-            ],
+            IMethodSymbol method
+                =>
+                [
+                    method,
+                ],
             IPropertySymbol property => new[]
             {
                 property.GetMethod,
@@ -59,7 +61,8 @@ internal static class ExtensionImplementation
     /// </summary>
     public static int[] ReceiverFirst(
         int[] permutation)
-        => [
+        =>
+        [
             0,
             ..permutation
                 .Select(

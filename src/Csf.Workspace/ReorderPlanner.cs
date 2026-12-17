@@ -2414,7 +2414,8 @@ internal sealed class ReorderPlanner
                     .ContainingNamespace
                     .ToDisplayString()
                     == "System.Diagnostics.CodeAnalysis"
-                && attribute.ConstructorArguments is [
+                && attribute.ConstructorArguments is
+                [
 
                     {
                         Value: int kinds,
@@ -3149,7 +3150,8 @@ internal sealed class ReorderPlanner
                 }
                 case ElementAccessExpressionSyntax
                     or ElementBindingExpressionSyntax
-                    or ImplicitElementAccessSyntax when _candidateNames.HasIndexerCandidate:
+                    or ImplicitElementAccessSyntax
+                    when _candidateNames.HasIndexerCandidate:
                 {
                     BlockEach(
                         model,

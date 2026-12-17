@@ -208,9 +208,10 @@ internal static class ParameterListVisitor
                 typeAndTail,
                 StringComparison.Ordinal)
             || text.Length > typeAndTail.Length
-                && text[text.Length
-                    - typeAndTail.Length
-                    - 1]
+                && text[
+                    text.Length
+                        - typeAndTail.Length
+                        - 1]
                     != ' ')
         {
             return doc;
@@ -239,10 +240,11 @@ internal static class ParameterListVisitor
                 afterName: Atoms.IsAtom(
                     equalsValueClause.Value)
                     ? new DocText(
-                        tail[parameter
-                            .Identifier
-                            .IdentifierText()
-                            .Length..])
+                        tail[
+                            parameter
+                                .Identifier
+                                .IdentifierText()
+                                .Length..])
                     : EqualsClauseDoc.BuildWrapped(
                         "=",
                         DocEmpty.Instance,
@@ -352,8 +354,7 @@ internal static class ParameterListVisitor
                         listText));
         }
 
-        return attributesText[position..]
-            == " "
+        return attributesText[position..] == " "
             ? docs
             : null;
     }

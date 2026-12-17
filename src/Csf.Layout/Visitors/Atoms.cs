@@ -109,12 +109,6 @@ internal static class Atoms
             _ => false,
         };
 
-    private static bool IsAtomOrAbsent(
-        ExpressionSyntax? operand)
-        => operand is null
-        || IsAtom(
-            operand);
-
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`), an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes, or a call with an empty argument
     // list (`o?.Reset()`), as after `.`.
@@ -196,6 +190,12 @@ internal static class Atoms
         ExpressionSyntax receiver)
         => !ReceiverClassifier.ReceiverChops(
             receiver);
+
+    private static bool IsAtomOrAbsent(
+        ExpressionSyntax? operand)
+        => operand is null
+        || IsAtom(
+            operand);
 
     /// <summary>
     /// A pattern with no sub-pattern: <c>null</c>, <c>not null</c>, <c>&gt; 0</c>,

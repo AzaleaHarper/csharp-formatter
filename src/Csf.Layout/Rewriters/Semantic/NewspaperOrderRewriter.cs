@@ -240,31 +240,41 @@ public sealed class NewspaperOrderRewriter
                     variable => variable
                         .Identifier
                         .ValueText),
-            EventDeclarationSyntax @event => [
-                @event
-                    .Identifier
-                    .ValueText,
-            ],
-            PropertyDeclarationSyntax property => [
-                property
-                    .Identifier
-                    .ValueText,
-            ],
-            MethodDeclarationSyntax method => [
-                method
-                    .Identifier
-                    .ValueText,
-            ],
-            BaseTypeDeclarationSyntax type => [
-                type
-                    .Identifier
-                    .ValueText,
-            ],
-            DelegateDeclarationSyntax @delegate => [
-                @delegate
-                    .Identifier
-                    .ValueText,
-            ],
+            EventDeclarationSyntax @event
+                =>
+                [
+                    @event
+                        .Identifier
+                        .ValueText,
+                ],
+            PropertyDeclarationSyntax property
+                =>
+                [
+                    property
+                        .Identifier
+                        .ValueText,
+                ],
+            MethodDeclarationSyntax method
+                =>
+                [
+                    method
+                        .Identifier
+                        .ValueText,
+                ],
+            BaseTypeDeclarationSyntax type
+                =>
+                [
+                    type
+                        .Identifier
+                        .ValueText,
+                ],
+            DelegateDeclarationSyntax @delegate
+                =>
+                [
+                    @delegate
+                        .Identifier
+                        .ValueText,
+                ],
             _ => [],
         };
 
@@ -284,11 +294,13 @@ public sealed class NewspaperOrderRewriter
             PropertyDeclarationSyntax
             {
                 Initializer: not null,
-            } property => [
-                property
-                    .Initializer
-                    .Value,
-            ],
+            } property
+                =>
+                [
+                    property
+                        .Initializer
+                        .Value,
+                ],
             _ => [],
         };
 

@@ -504,11 +504,12 @@ public sealed class InactiveCodeReorderTests
     {
         // Built with FOO the call binds to the static overload: Sub keeps its order, and Div,
         // which has nothing to do with it, is reordered.
-        string[] before =
-        [
-            Extensions,
-            ExtensionProbe,
-        ];
+        string[] before
+            =
+            [
+                Extensions,
+                ExtensionProbe,
+            ];
 
         var output
             = Reordered(
@@ -544,14 +545,15 @@ public sealed class InactiveCodeReorderTests
                         "net10.0",
                         [])));
 
-        string[] after =
-        [
-            rewrites
-                .GetValueOrDefault(
-                    CalcPath)
-                ?? Extensions,
-            rewrites[UsePath],
-        ];
+        string[] after
+            =
+            [
+                rewrites
+                    .GetValueOrDefault(
+                        CalcPath)
+                    ?? Extensions,
+                rewrites[UsePath],
+            ];
 
         Assert.Equal(
             Executed.Run(
@@ -574,9 +576,10 @@ public sealed class InactiveCodeReorderTests
     {
         // The method group is in code every build compiles; built with FOO it names Lib's Sub,
         // whose parameters would move under the delegate's call.
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             namespace Lib
             {
                 public static class LibExtensions
@@ -593,7 +596,7 @@ public sealed class InactiveCodeReorderTests
                 }
             }
             """,
-            """
+                """
             using Tools;
 
             namespace App
@@ -612,7 +615,7 @@ public sealed class InactiveCodeReorderTests
                 }
             }
             """,
-        ];
+            ];
 
         var output
             = Reordered(
@@ -631,9 +634,10 @@ public sealed class InactiveCodeReorderTests
     [Fact]
     public void A_Call_Two_Builds_Bind_Apart_Inside_Another_Leaves_The_Outer_One_Reordered()
     {
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             static class Calc
             {
                 public static long Sub(long minuend, long amount) => minuend - amount;
@@ -643,13 +647,13 @@ public sealed class InactiveCodeReorderTests
                 public static long Mul(long right, long left) => left * right;
             }
             """,
-            """
+                """
             public static class Probe
             {
                 public static string Run() => Calc.Mul(Calc.Sub(10, 3), 2).ToString();
             }
             """,
-        ];
+            ];
 
         var output
             = Reordered(
@@ -682,9 +686,10 @@ public sealed class InactiveCodeReorderTests
     public void A_Call_In_One_Branch_That_An_Overload_In_Another_Takes_Over_Keeps_The_Order()
     {
         // No build compiles either branch; one with BAR and FOO compiles both.
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             static class Calc
             {
                 public static long Sub(long minuend, long amount) => minuend - amount;
@@ -693,7 +698,7 @@ public sealed class InactiveCodeReorderTests
             #endif
             }
             """,
-            """
+                """
             public static class Probe
             {
             #if BAR
@@ -701,7 +706,7 @@ public sealed class InactiveCodeReorderTests
             #endif
             }
             """,
-        ];
+            ];
 
         var rewrites
             = WholeSetParameterReorder.Run(
@@ -712,17 +717,18 @@ public sealed class InactiveCodeReorderTests
                         "net10.0",
                         [])));
 
-        string[] after =
-        [
-            rewrites
-                .GetValueOrDefault(
-                    CalcPath)
-                ?? before[0],
-            rewrites
-                .GetValueOrDefault(
-                    UsePath)
-                ?? before[1],
-        ];
+        string[] after
+            =
+            [
+                rewrites
+                    .GetValueOrDefault(
+                        CalcPath)
+                    ?? before[0],
+                rewrites
+                    .GetValueOrDefault(
+                        UsePath)
+                    ?? before[1],
+            ];
 
         Assert.Equal(
             Executed.Run(
@@ -785,9 +791,10 @@ public sealed class InactiveCodeReorderTests
     [Fact]
     public void A_Method_Group_Whose_Receiver_Is_In_A_Branch_Keeps_The_Order()
     {
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             static class Calc
             {
                 public static int Sub(int minuend, int amount) => minuend - amount;
@@ -798,7 +805,7 @@ public sealed class InactiveCodeReorderTests
                 public static int Sub(int count, int total) => total - count;
             }
             """,
-            """
+                """
             public static class Probe
             {
                 public static string Run()
@@ -814,7 +821,7 @@ public sealed class InactiveCodeReorderTests
                 }
             }
             """,
-        ];
+            ];
 
         var output
             = Reordered(
@@ -926,9 +933,10 @@ public sealed class InactiveCodeReorderTests
     [Fact]
     public void An_Overload_Only_A_Debug_Build_Declares_Keeps_The_Order_For_A_Release_Build()
     {
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             public static class Calc
             {
                 public static long Sub(long minuend, long amount) => minuend - amount;
@@ -937,8 +945,8 @@ public sealed class InactiveCodeReorderTests
             #endif
             }
             """,
-            AppProbe,
-        ];
+                AppProbe,
+            ];
 
         var rewrites
             = WholeSetParameterReorder.Run(
@@ -951,17 +959,18 @@ public sealed class InactiveCodeReorderTests
                             "DEBUG",
                         ])));
 
-        string[] after =
-        [
-            rewrites
-                .GetValueOrDefault(
-                    CalcPath)
-                ?? before[0],
-            rewrites
-                .GetValueOrDefault(
-                    UsePath)
-                ?? before[1],
-        ];
+        string[] after
+            =
+            [
+                rewrites
+                    .GetValueOrDefault(
+                        CalcPath)
+                    ?? before[0],
+                rewrites
+                    .GetValueOrDefault(
+                        UsePath)
+                    ?? before[1],
+            ];
 
         AssertSameResults(
             after,
@@ -980,9 +989,10 @@ public sealed class InactiveCodeReorderTests
     public void A_Call_In_A_Branch_Inside_A_Lambda_Argument_Is_Rewritten_With_The_Call_Around_It()
     {
         // Every build reorders Apply's arguments alike; only a build with FOO compiles Sub's.
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             static class Calc
             {
                 public static int Sub(int minuend, int amount) => minuend - amount;
@@ -990,7 +1000,7 @@ public sealed class InactiveCodeReorderTests
                 public static int Apply(System.Func<int> right, int left) => right() + left;
             }
             """,
-            """
+                """
             public static class Probe
             {
                 public static string Run() => Calc.Apply(() =>
@@ -1003,7 +1013,7 @@ public sealed class InactiveCodeReorderTests
                 }, 2).ToString();
             }
             """,
-        ];
+            ];
 
         var output
             = Reordered(
@@ -1036,9 +1046,10 @@ public sealed class InactiveCodeReorderTests
     {
         // Five symbols: each is switched alone, so A's overload still keeps Sub's order while Div
         // is reordered, and the two target frameworks' compilations report the same code once.
-        string[] before =
-        [
-            """
+        string[] before
+            =
+            [
+                """
             static class Calc
             {
                 public static long Sub(long minuend, long amount) => minuend - amount;
@@ -1060,13 +1071,13 @@ public sealed class InactiveCodeReorderTests
             #endif
             }
             """,
-            """
+                """
             public static class Probe
             {
                 public static string Run() => $"{Calc.Sub(10, 3)} {Calc.Div(12, 4)}";
             }
             """,
-        ];
+            ];
 
         List<InactiveCodeWarning> warnings
             = new();
@@ -1084,17 +1095,18 @@ public sealed class InactiveCodeReorderTests
                         [])),
                 warnings: warnings);
 
-        string[] after =
-        [
-            rewrites
-                .GetValueOrDefault(
-                    CalcPath)
-                ?? before[0],
-            rewrites
-                .GetValueOrDefault(
-                    UsePath)
-                ?? before[1],
-        ];
+        string[] after
+            =
+            [
+                rewrites
+                    .GetValueOrDefault(
+                        CalcPath)
+                    ?? before[0],
+                rewrites
+                    .GetValueOrDefault(
+                        UsePath)
+                    ?? before[1],
+            ];
 
         Assert.Equal(
             Executed.Run(
@@ -1182,23 +1194,25 @@ public sealed class InactiveCodeReorderTests
                 ProjectsModel(
                     lib));
 
-        string[] before =
-        [
-            lib,
-            AppProbe,
-        ];
+        string[] before
+            =
+            [
+                lib,
+                AppProbe,
+            ];
 
-        string[] after =
-        [
-            rewrites
-                .GetValueOrDefault(
-                    LibPath)
-                ?? lib,
-            rewrites
-                .GetValueOrDefault(
-                    AppPath)
-                ?? AppProbe,
-        ];
+        string[] after
+            =
+            [
+                rewrites
+                    .GetValueOrDefault(
+                        LibPath)
+                    ?? lib,
+                rewrites
+                    .GetValueOrDefault(
+                        AppPath)
+                    ?? AppProbe,
+            ];
 
         AssertSameResults(
             after,

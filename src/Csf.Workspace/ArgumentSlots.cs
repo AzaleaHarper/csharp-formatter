@@ -191,9 +191,10 @@ internal sealed class ArgumentSlots
                         .Length;
                 index++)
             {
-                byName[callee
-                    .Parameters[index]
-                    .Name]
+                byName[
+                    callee
+                        .Parameters[index]
+                        .Name]
                     = index;
             }
 
@@ -238,7 +239,9 @@ internal sealed class ArgumentSlots
                 - 1;
 
             while (paramsBoundary > 0
-                && bindings[paramsBoundary - 1].ParameterIndex
+                && bindings[
+                    paramsBoundary - 1]
+                    .ParameterIndex
                     >= paramsParameterIndex)
             {
                 paramsBoundary--;

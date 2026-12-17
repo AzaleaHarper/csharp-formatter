@@ -108,9 +108,11 @@ internal static class InitializerProof
             PropertyDeclarationSyntax
             {
                 Initializer: { } initializer,
-            } => [
-                initializer,
-            ],
+            }
+                =>
+                [
+                    initializer,
+                ],
             _ => [],
         };
 

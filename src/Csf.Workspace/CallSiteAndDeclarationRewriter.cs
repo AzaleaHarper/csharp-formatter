@@ -1007,13 +1007,14 @@ internal sealed class CallSiteAndDeclarationRewriter
                         ElementAnchor))
             .Select(
                 anchor => new MovedElement(
-                    written[int.Parse(
-                        anchor
-                            .GetAnnotations(
-                                ElementAnchor)
-                            .Single()
-                            .Data!,
-                        CultureInfo.InvariantCulture)]
+                    written[
+                        int.Parse(
+                            anchor
+                                .GetAnnotations(
+                                    ElementAnchor)
+                                .Single()
+                                .Data!,
+                            CultureInfo.InvariantCulture)]
                         .Span,
                     anchor.SpanStart
                         - writtenReordered
@@ -1181,7 +1182,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 .Add(
                     slot % 2
                         == 0
-                        ? reordered[slot / 2]
+                        ? reordered[
+                            slot / 2]
                         : syntaxNodeOrTokenList[slot]);
         }
 

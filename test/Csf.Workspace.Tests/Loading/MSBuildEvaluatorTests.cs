@@ -86,12 +86,13 @@ public sealed class MSBuildEvaluatorTests
                 "namespace Cee; public class C {}",
                 "Plural/C.cs");
 
-        string[] projectPaths =
-        [
-            projectFixture.ProjectPath,
-            multiPath,
-            pluralPath,
-        ];
+        string[] projectPaths
+            =
+            [
+                projectFixture.ProjectPath,
+                multiPath,
+                pluralPath,
+            ];
 
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(

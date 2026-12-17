@@ -219,7 +219,8 @@ internal static class UnusedMemberSafety
             .EndsWith(
                 "Attribute",
                 System.StringComparison.Ordinal)
-        ? attributeName[..^"Attribute".Length]
+        ? attributeName[
+            ..^"Attribute".Length]
         : attributeName;
 
     /// <summary>

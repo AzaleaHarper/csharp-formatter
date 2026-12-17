@@ -94,7 +94,8 @@ public sealed class ParameterReorderApplyTests
 
     private static int[] Reversal(
         int count)
-        => [
+        =>
+        [
             ..Enumerable.Range(
                 0,
                 count)

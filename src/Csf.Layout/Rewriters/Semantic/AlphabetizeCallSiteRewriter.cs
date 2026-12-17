@@ -202,12 +202,13 @@ public sealed class AlphabetizeCallSiteRewriter
             return visited;
         }
 
-        AssignmentExpressionSyntax[] assignments =
-        [
-            ..node
-                .Expressions
-                .OfType<AssignmentExpressionSyntax>(),
-        ];
+        AssignmentExpressionSyntax[] assignments
+            =
+            [
+                ..node
+                    .Expressions
+                    .OfType<AssignmentExpressionSyntax>(),
+            ];
 
         if (assignments.Length
             != node
@@ -272,12 +273,13 @@ public sealed class AlphabetizeCallSiteRewriter
             return null;
         }
 
-        int[] order =
-        [
-            ..Enumerable.Range(
-                0,
-                keys.Count),
-        ];
+        int[] order
+            =
+            [
+                ..Enumerable.Range(
+                    0,
+                    keys.Count),
+            ];
 
         foreach (var group in keys
             .Where(
@@ -286,23 +288,25 @@ public sealed class AlphabetizeCallSiteRewriter
                 key => key.Group)
             .Distinct())
         {
-            int[] slots =
-            [
-                ..Enumerable.Range(
-                    0,
-                    keys.Count)
-                    .Where(
-                        slot => keys[slot].Name is not null
-                            && keys[slot].Group == group),
-            ];
+            int[] slots
+                =
+                [
+                    ..Enumerable.Range(
+                        0,
+                        keys.Count)
+                        .Where(
+                            slot => keys[slot].Name is not null
+                                && keys[slot].Group == group),
+                ];
 
-            int[] sorted =
-            [
-                ..slots
-                    .OrderBy(
-                        slot => keys[slot].Name,
-                        StringComparer.Ordinal),
-            ];
+            int[] sorted
+                =
+                [
+                    ..slots
+                        .OrderBy(
+                            slot => keys[slot].Name,
+                            StringComparer.Ordinal),
+                ];
 
             for (
                 var index = 0;
@@ -556,7 +560,9 @@ public sealed class AlphabetizeCallSiteRewriter
                 .Add(
                     slot % 2
                         == 0
-                        ? elements[order[slot / 2]]
+                        ? elements[
+                            order[
+                                slot / 2]]
                         : syntaxNodeOrTokenList[slot]);
         }
 

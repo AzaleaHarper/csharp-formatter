@@ -175,9 +175,10 @@ public static class WholeSetParameterReorder
 
             foreach (var variant in variants)
             {
-                paths[variant
-                    .VariantTreeOf(
-                        trees[index])]
+                paths[
+                    variant
+                        .VariantTreeOf(
+                            trees[index])]
                     = files[index].Path;
             }
         }

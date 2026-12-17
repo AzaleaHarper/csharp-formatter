@@ -41,9 +41,9 @@ public sealed class EmptyPropertyPatternRewriter
                     node)!;
 
         if (node.PropertyPatternClause is not
-            {
-                Subpatterns.Count: 0,
-            } propertyClause
+        {
+            Subpatterns.Count: 0,
+        } propertyClause
             || HoldsACommentOrDirective(
                 propertyClause))
         {

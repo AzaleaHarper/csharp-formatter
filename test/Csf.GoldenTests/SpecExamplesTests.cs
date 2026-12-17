@@ -109,9 +109,10 @@ public sealed class SpecExamplesTests
         {
             if (!example.IsManual)
             {
-                yield return [
-                    example.Id,
-                ];
+                yield return
+                    [
+                        example.Id,
+                    ];
             }
         }
     }

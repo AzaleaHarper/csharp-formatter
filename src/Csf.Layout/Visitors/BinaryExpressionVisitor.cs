@@ -280,6 +280,14 @@ internal static class BinaryExpressionVisitor
             NormalizedText.FlatText(
                 binary));
 
+    private static bool ContainsCorruptingVerbatimInterpolatedString(
+        BinaryExpressionSyntax binary)
+        => binary
+            .DescendantNodesAndSelf()
+            .OfType<InterpolatedStringExpressionSyntax>()
+            .Any(
+                NormalizedText.IsCorruptingVerbatimInterpolatedString);
+
     // A collection expression after the operator opens `[` below the pair's line, as it
     // does after `=` (spec § 3); a block with a header (`new Order`) opens from its own doc.
     private static Doc BuildRightPairOperand(
@@ -292,14 +300,6 @@ internal static class BinaryExpressionVisitor
             collection)
         : ExpressionVisitor.Build(
             right);
-
-    private static bool ContainsCorruptingVerbatimInterpolatedString(
-        BinaryExpressionSyntax binary)
-        => binary
-            .DescendantNodesAndSelf()
-            .OfType<InterpolatedStringExpressionSyntax>()
-            .Any(
-                NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or

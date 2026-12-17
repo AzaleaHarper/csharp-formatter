@@ -37,23 +37,24 @@ public sealed class SolutionFileTests
                 = SolutionFile.ProjectPaths(
                     solutionPath);
 
-            string[] expected =
-            [
-                Path.Combine(
-                    directoryInfo.FullName,
-                    "src",
-                    "App",
-                    "App.csproj"),
-                Path.Combine(
-                    directoryInfo.FullName,
-                    "src",
-                    "Lib",
-                    "Lib.csproj"),
-                Path.Combine(
-                    directoryInfo.FullName,
-                    "tools",
-                    "Tool.csproj"),
-            ];
+            string[] expected
+                =
+                [
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "src",
+                        "App",
+                        "App.csproj"),
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "src",
+                        "Lib",
+                        "Lib.csproj"),
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "tools",
+                        "Tool.csproj"),
+                ];
 
             Assert.Equal(
                 expected,

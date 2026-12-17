@@ -263,40 +263,6 @@ public class PatternVisitorTests
                         patternSyntax)));
     }
 
-    [Fact]
-    public void List_Pattern_After_Is_Opens_Its_Bracket_On_The_Next_Line()
-    {
-        // After `is` the list opens `[` below, as a collection expression does after `=`
-        // (spec § 3).
-        var patternSyntax
-            = ParsePattern(
-                "[1, 2, ..]");
-
-        Assert.Equal(
-            "\n[\n    1,\n    2,\n    ..\n]",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
-    }
-
-    [Fact]
-    public void List_Pattern_Chops_One_Element_Per_Line()
-    {
-        // Where the pattern starts its line (an arm) `[` stays on that line and `]` closes
-        // at its column (spec § 3).
-        var patternSyntax
-            = ParseSwitchArmPattern(
-                "[1, 2, ..]");
-
-        Assert.Equal(
-            "[\n    1,\n    2,\n    ..\n]",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        patternSyntax)));
-    }
-
     [Theory]
     [InlineData(
         "{ X: 1 }",
@@ -336,6 +302,40 @@ public class PatternVisitorTests
             PatternVisitor.HasAPropertyBlock(
                 ParsePattern(
                     pattern)));
+
+    [Fact]
+    public void List_Pattern_After_Is_Opens_Its_Bracket_On_The_Next_Line()
+    {
+        // After `is` the list opens `[` below, as a collection expression does after `=`
+        // (spec § 3).
+        var patternSyntax
+            = ParsePattern(
+                "[1, 2, ..]");
+
+        Assert.Equal(
+            "\n[\n    1,\n    2,\n    ..\n]",
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        patternSyntax)));
+    }
+
+    [Fact]
+    public void List_Pattern_Chops_One_Element_Per_Line()
+    {
+        // Where the pattern starts its line (an arm) `[` stays on that line and `]` closes
+        // at its column (spec § 3).
+        var patternSyntax
+            = ParseSwitchArmPattern(
+                "[1, 2, ..]");
+
+        Assert.Equal(
+            "[\n    1,\n    2,\n    ..\n]",
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        patternSyntax)));
+    }
 
     [Fact]
     public void Parenthesized_Pattern_Renders_Inline()

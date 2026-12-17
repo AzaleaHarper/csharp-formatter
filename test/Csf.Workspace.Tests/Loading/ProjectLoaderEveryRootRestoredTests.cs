@@ -22,15 +22,16 @@ public sealed class ProjectLoaderEveryRootRestoredTests
 
         try
         {
-            List<string> sources =
-            [
-                WriteProject(
-                    "Alpha",
-                    directoryInfo.FullName),
-                WriteProject(
-                    "Beta",
-                    directoryInfo.FullName),
-            ];
+            List<string> sources
+                =
+                [
+                    WriteProject(
+                        "Alpha",
+                        directoryInfo.FullName),
+                    WriteProject(
+                        "Beta",
+                        directoryInfo.FullName),
+                ];
 
             var workspaceModel
                 = ProjectLoader.Load(

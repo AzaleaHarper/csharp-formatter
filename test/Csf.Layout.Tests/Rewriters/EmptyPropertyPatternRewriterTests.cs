@@ -8,6 +8,34 @@ public sealed class EmptyPropertyPatternRewriterTests
 {
     [Theory]
     [InlineData(
+        "var b = x switch { Point { } => 1, _ => 0 };",
+        "var b = x switch { Point { } => 1, _ => 0 };")]
+    [InlineData(
+        "switch (x) { case Point { }: break; }",
+        "switch (x) { case Point { }: break; }")]
+    [InlineData(
+        "var b = x is { Inner: Point { } };",
+        "var b = x is { Inner: Point { } };")]
+    [InlineData(
+        "var b = x is Point { };",
+        "var b = x is Point;")]
+    [InlineData(
+        "var b = x is Point { } p;",
+        "var b = x is Point p;")]
+    [InlineData(
+        "var b = x is Point(1, 2) { };",
+        "var b = x is Point(1, 2);")]
+    public void Below_C_Sharp_9_Keeps_A_Bare_Type_Pattern_Outside_An_Is(
+        string input,
+        string expected)
+        => Assert.Equal(
+            expected,
+            Rewrite(
+                input,
+                typePatternsAllowed: false));
+
+    [Theory]
+    [InlineData(
         "var b = x is Point(1, 2) { };",
         "var b = x is Point(1, 2);")]
     [InlineData(
@@ -70,34 +98,6 @@ public sealed class EmptyPropertyPatternRewriterTests
             Rewrite(
                 input,
                 typePatternsAllowed: true));
-
-    [Theory]
-    [InlineData(
-        "var b = x switch { Point { } => 1, _ => 0 };",
-        "var b = x switch { Point { } => 1, _ => 0 };")]
-    [InlineData(
-        "switch (x) { case Point { }: break; }",
-        "switch (x) { case Point { }: break; }")]
-    [InlineData(
-        "var b = x is { Inner: Point { } };",
-        "var b = x is { Inner: Point { } };")]
-    [InlineData(
-        "var b = x is Point { };",
-        "var b = x is Point;")]
-    [InlineData(
-        "var b = x is Point { } p;",
-        "var b = x is Point p;")]
-    [InlineData(
-        "var b = x is Point(1, 2) { };",
-        "var b = x is Point(1, 2);")]
-    public void Below_C_Sharp_9_Keeps_A_Bare_Type_Pattern_Outside_An_Is(
-        string input,
-        string expected)
-        => Assert.Equal(
-            expected,
-            Rewrite(
-                input,
-                typePatternsAllowed: false));
 
     private static string Rewrite(
         string source,

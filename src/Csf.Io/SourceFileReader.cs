@@ -30,20 +30,23 @@ public static class SourceFileReader
 
     // A collection expression bound to a ReadOnlySpan<byte> property is static data.
     private static ReadOnlySpan<byte> Utf8Bom
-        => [
+        =>
+        [
             0xEF,
             0xBB,
             0xBF,
         ];
 
     private static ReadOnlySpan<byte> Utf16LeBom
-        => [
+        =>
+        [
             0xFF,
             0xFE,
         ];
 
     private static ReadOnlySpan<byte> Utf16BeBom
-        => [
+        =>
+        [
             0xFE,
             0xFF,
         ];
@@ -163,8 +166,10 @@ public static class SourceFileReader
             int offset)
             => (char)(bigEndian
                 ? bytes[offset] << 8
-                    | bytes[offset + 1]
-                : bytes[offset + 1]
+                    | bytes[
+                        offset + 1]
+                : bytes[
+                    offset + 1]
                     << 8
                     | bytes[offset]);
 
@@ -196,7 +201,8 @@ public static class SourceFileReader
             {
                 return (
                     offset,
-                    bytes[offset..(offset + Utf16UnitBytes)]);
+                    bytes[
+                        offset..(offset + Utf16UnitBytes)]);
             }
 
             offset

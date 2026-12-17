@@ -22,12 +22,13 @@ public static class FrameworkReferences
 
     // Not alphabetised: NETCore.App first, so that an assembly in two packs resolves to the
     // BCL copy, as in the real build (SharedFrameworkAssembliesByName).
-    private static readonly string[] SharedFrameworkNames =
-    [
-        "Microsoft.NETCore.App",
-        "Microsoft.AspNetCore.App",
-        "Microsoft.WindowsDesktop.App",
-    ];
+    private static readonly string[] SharedFrameworkNames
+        =
+        [
+            "Microsoft.NETCore.App",
+            "Microsoft.AspNetCore.App",
+            "Microsoft.WindowsDesktop.App",
+        ];
 
     /// <summary>
     /// The host's BCL reference assemblies: the installed <c>Microsoft.NETCore.App.Ref</c> pack

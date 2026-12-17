@@ -60,20 +60,13 @@ public class SwitchExpressionVisitorTests
         // `[` opens on the line below the arrow, which takes a line of its own one level in
         // from the pattern, after a `when` on the pattern line too (spec § 3).
         Assert.Equal(
-            "x switch\n{\n    1\n        =>\n        [\n            1\n        ],\n"
-                + "    2 when ok\n        =>\n        [\n            2\n        ],\n"
+            "x switch\n{\n    1\n        =>\n        [\n            1\n"
+                + "        ],\n"
+                + "    2 when ok\n        =>\n        [\n            2\n"
+                + "        ],\n"
                 + "    _ => []\n}",
             Render(
                 "x switch { 1 => [1], 2 when ok => [2], _ => [] }"));
-    }
-
-    [Fact]
-    public void A_Pair_Result_Opening_A_Collection_Indents_The_Bracket_From_The_Arm_Line()
-    {
-        Assert.Equal(
-            "x switch\n{\n    1 => o.Tags ==\n        [\n            1\n        ],\n    _ => false\n}",
-            Render(
-                "x switch { 1 => o.Tags == [1], _ => false }"));
     }
 
     [Fact]
@@ -168,6 +161,15 @@ public class SwitchExpressionVisitorTests
                 .Render(
                     SwitchExpressionVisitor.Build(
                         switchExpressionSyntax)));
+    }
+
+    [Fact]
+    public void A_Pair_Result_Opening_A_Collection_Indents_The_Bracket_From_The_Arm_Line()
+    {
+        Assert.Equal(
+            "x switch\n{\n    1 => o.Tags ==\n        [\n            1\n        ],\n    _ => false\n}",
+            Render(
+                "x switch { 1 => o.Tags == [1], _ => false }"));
     }
 
     [Fact]
