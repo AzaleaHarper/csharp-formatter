@@ -127,7 +127,10 @@ public sealed class FileSetCompilationTests
                 .DescendantNodes()
                 .OfType<IdentifierNameSyntax>()
                 .First(
-                    name => name.Identifier.Text == "Console");
+                    name => name
+                        .Identifier
+                        .Text
+                        == "Console");
 
         Assert.Equal(
             "System.Console",
@@ -161,56 +164,9 @@ public sealed class FileSetCompilationTests
             semanticModel
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Id is "CS8019" or "CS0105" or "CS8933"));
-    }
-
-    [Fact]
-    public void ImplicitUsings_Supplies_Only_The_Namespaces_The_Files_Lack()
-    {
-        var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                "using System;\nnamespace N { using System.Linq; class C { } }");
-
-        var text
-            = ImplicitUsings.TreeFor(
-                [
-                    syntaxTree,
-                ])!
-                .ToString();
-
-        Assert.DoesNotContain(
-            "global using System;",
-            text);
-
-        Assert.DoesNotContain(
-            "global using System.Linq;",
-            text);
-
-        Assert.Contains(
-            "global using System.IO;",
-            text);
-
-        Assert.Contains(
-            "global using System.Threading.Tasks;",
-            text);
-    }
-
-    [Fact]
-    public void ImplicitUsings_Adds_No_Tree_When_The_Files_Import_Every_Namespace()
-    {
-        var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                string.Concat(
-                    ImplicitUsings
-                        .Namespaces
-                        .Select(
-                            ns => $"using {ns};\n")));
-
-        Assert.Null(
-            ImplicitUsings.TreeFor(
-                [
-                    syntaxTree,
-                ]));
+                    diagnostic => diagnostic.Id is "CS8019"
+                        or "CS0105"
+                        or "CS8933"));
     }
 
     [Fact]
@@ -282,6 +238,54 @@ public sealed class FileSetCompilationTests
         Assert.Equal(
             "Widget",
             iNamedTypeSymbol.Name);
+    }
+
+    [Fact]
+    public void ImplicitUsings_Adds_No_Tree_When_The_Files_Import_Every_Namespace()
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                string.Concat(
+                    ImplicitUsings.Namespaces
+                        .Select(
+                            ns => $"using {ns};\n")));
+
+        Assert.Null(
+            ImplicitUsings.TreeFor(
+                [
+                    syntaxTree,
+                ]));
+    }
+
+    [Fact]
+    public void ImplicitUsings_Supplies_Only_The_Namespaces_The_Files_Lack()
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "using System;\nnamespace N { using System.Linq; class C { } }");
+
+        var text
+            = ImplicitUsings.TreeFor(
+                [
+                    syntaxTree,
+                ])!
+                .ToString();
+
+        Assert.DoesNotContain(
+            "global using System;",
+            text);
+
+        Assert.DoesNotContain(
+            "global using System.Linq;",
+            text);
+
+        Assert.Contains(
+            "global using System.IO;",
+            text);
+
+        Assert.Contains(
+            "global using System.Threading.Tasks;",
+            text);
     }
 
     [Fact]

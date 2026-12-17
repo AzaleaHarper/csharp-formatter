@@ -89,8 +89,9 @@ public static class FileSetCompilation
                     implicitUsings);
         }
 
-        return compilation.AddSyntaxTrees(
-            trees);
+        return compilation
+            .AddSyntaxTrees(
+                trees);
     }
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()

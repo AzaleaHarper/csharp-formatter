@@ -13,29 +13,6 @@ namespace Csf.Layout.Visitors;
 internal static class HeaderDeclarationDoc
 {
     /// <summary>
-    /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
-    /// stays beside the operator as a declaration's does; any other splits after it.
-    /// </summary>
-    public static Doc Assignment(
-        AssignmentExpressionSyntax assignment)
-        => Pairs.IsWrittenWhole(
-            assignment.Right)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            assignment.OperatorToken)
-        ? EqualsClauseDoc.BuildInline(
-            assignment
-                .OperatorToken
-                .Text,
-            assignment.OperatorToken,
-            ExpressionVisitor.Build(
-                assignment.Left),
-            ExpressionVisitor.Build(
-                assignment.Right),
-            assignment.Right)
-        : AssignmentVisitor.BuildStatement(
-            assignment);
-
-    /// <summary>
     /// The declaration after a <c>using (</c> or <c>fixed (</c>: one declarator stays on the
     /// keyword's line; several chop after the parenthesis as a <c>for</c> clause does, each
     /// on a line of its own one level in, the caller's <c>)</c> hugging the last (spec § 3).
@@ -63,6 +40,29 @@ internal static class HeaderDeclarationDoc
                         declaration),
                 ]));
     }
+
+    /// <summary>
+    /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
+    /// stays beside the operator as a declaration's does; any other splits after it.
+    /// </summary>
+    public static Doc Assignment(
+        AssignmentExpressionSyntax assignment)
+        => Pairs.IsWrittenWhole(
+            assignment.Right)
+        && !CommentVisitor.HasLeadingCommentOrDirective(
+            assignment.OperatorToken)
+        ? EqualsClauseDoc.BuildInline(
+            assignment
+                .OperatorToken
+                .Text,
+            assignment.OperatorToken,
+            ExpressionVisitor.Build(
+                assignment.Left),
+            ExpressionVisitor.Build(
+                assignment.Right),
+            assignment.Right)
+        : AssignmentVisitor.BuildStatement(
+            assignment);
 
     public static Doc Build(
         VariableDeclarationSyntax declaration)

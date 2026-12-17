@@ -189,6 +189,15 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
+    public void A_Pair_When_Clause_After_A_Chopped_Positional_Pattern_Takes_Its_Own_Line()
+    {
+        Assert.Equal(
+            "x switch\n{\n    Point(\n        5,\n        6) r\n        when r.Ok\n        => \"ready\",\n    _ => \"other\"\n}",
+            Render(
+                "x switch { Point(5, 6) r when r.Ok => \"ready\", _ => \"other\" }"));
+    }
+
+    [Fact]
     public void A_Positional_Pattern_Chops_And_Keeps_The_Result_On_Its_Last_Line()
     {
         // Two or more items chop however short the line (spec § 3); a result that breaks
@@ -233,15 +242,6 @@ public class SwitchExpressionVisitorTests
                 "x switch { ShipmentState.Delayed or ShipmentState.Lost or "
                     + "ShipmentState.ReturnedToSender when "
                     + "shipment.IsOverdueSince(today) => 3, _ => 0 }"));
-    }
-
-    [Fact]
-    public void A_Pair_When_Clause_After_A_Chopped_Positional_Pattern_Takes_Its_Own_Line()
-    {
-        Assert.Equal(
-            "x switch\n{\n    Point(\n        5,\n        6) r\n        when r.Ok\n        => \"ready\",\n    _ => \"other\"\n}",
-            Render(
-                "x switch { Point(5, 6) r when r.Ok => \"ready\", _ => \"other\" }"));
     }
 
     [Fact]

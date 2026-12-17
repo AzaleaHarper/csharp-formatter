@@ -818,18 +818,6 @@ internal static class CommentVisitor
         return null;
     }
 
-    /// <summary>True when <paramref name="triviaList"/> holds only whitespace and line breaks.</summary>
-    internal static bool OnlyWhitespace(
-        SyntaxTriviaList triviaList)
-        => triviaList
-            .All(
-                trivia => trivia
-                    .IsKind(
-                        SyntaxKind.WhitespaceTrivia)
-                    || trivia
-                        .IsKind(
-                            SyntaxKind.EndOfLineTrivia));
-
     /// <summary>
     /// True when <see cref="BuildSameLineTrailing"/> would place a comment from
     /// <paramref name="token"/>'s trailing trivia.
@@ -892,6 +880,18 @@ internal static class CommentVisitor
                     CommentTrivia.IsBlock)
                 .Select(
                     static trivia => trivia.ToFullString() + " "));
+
+    /// <summary>True when <paramref name="triviaList"/> holds only whitespace and line breaks.</summary>
+    internal static bool OnlyWhitespace(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .All(
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia)
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
     /// Renders <paramref name="operatorText"/>, the comments between the operator and its

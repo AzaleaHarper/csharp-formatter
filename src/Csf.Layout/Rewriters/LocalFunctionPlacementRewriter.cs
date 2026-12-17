@@ -131,8 +131,7 @@ public sealed class LocalFunctionPlacementRewriter
         // earlier slot propagates down the call graph until nothing changes.
         for (
             bool changed = true;
-            changed;
-            )
+            changed;)
         {
             changed
                 = false;
