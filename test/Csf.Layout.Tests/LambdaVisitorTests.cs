@@ -7,11 +7,10 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="LambdaVisitor"/>. Plan 4 / Task 24b rule 3 — a lambda whose
-/// body contains no member-access / invocation chain renders FULLY inline, even when
-/// the body holds a binary operator (rule 1's wrapping is suppressed inside an inline
-/// lambda body). A chain body, a switch-expression body, or a block body makes the
-/// lambda wrap (<c>=&gt;</c> at line end, body on the next line / Allman brace pair).
+/// Tests for <see cref="LambdaVisitor"/> (spec § 10): <c>=&gt;</c> and the start of the body
+/// stay on the parameter line and the body lays out as a <c>return</c> value does; a block
+/// body opens <c>{</c> at the indent of the line the lambda starts on; a parenthesized list
+/// of one or more parameters chops as a method's does, whatever the width.
 /// </summary>
 public class LambdaVisitorTests
 {
@@ -19,10 +18,10 @@ public class LambdaVisitorTests
         = new();
 
     [Fact]
-    public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Parameters_Indent()
+    public void A_Block_Bodied_Lambda_Opens_Its_Brace_At_The_Lambdas_Indent()
     {
         Assert.Equal(
-            "async (\n    string trackingNumber,\n    string carrierCode,\n    CancellationToken cancellationToken) =>\n    {\n        await Track(\n            trackingNumber);\n    }",
+            "async (\n    string trackingNumber,\n    string carrierCode,\n    CancellationToken cancellationToken) =>\n{\n    await Track(\n        trackingNumber);\n}",
             Render(
                 """async (string trackingNumber, string carrierCode, CancellationToken cancellationToken) => { await Track(trackingNumber); }"""));
     }
@@ -30,7 +29,7 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Block_Bodied_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
-            "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n    {\n        return 1;\n    }",
+            "(\n    string trackingNumber, // the tracking number\n    string carrierCodeWithALongName,\n    CancellationToken cancellationToken) =>\n{\n    return 1;\n}",
             Render(
                 "(string trackingNumber, // the tracking number\n string carrierCodeWithALongName, CancellationToken cancellationToken) => { return 1; }"));
 
@@ -48,7 +47,7 @@ public class LambdaVisitorTests
     [Fact]
     public void A_Comment_Between_A_Long_List_And_The_Arrow_Keeps_The_Header_As_Written()
         => Assert.Equal(
-            "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ =>\n    {\n        return 1;\n    }",
+            "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ =>\n{\n    return 1;\n}",
             Render(
                 "(string trackingNumber, string carrierCodeWithALongName, CancellationToken token) /* why */ => { return 1; }"));
 
@@ -182,16 +181,17 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_Parameter_List_That_Fits_Stays_On_Its_Line()
+    public void A_Parameter_List_Chops_However_Short()
     {
+        // The body continues one level in from the lambda's own line, the parameters' level.
         Assert.Equal(
-            "(int first, int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
+            "(\n    int first,\n    int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
             Render(
                 """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
     }
 
     [Fact]
-    public void A_Parameter_List_Too_Long_For_Its_Line_Puts_Each_Parameter_On_A_Line_Of_Its_Own()
+    public void A_Long_Parameter_List_Chops_The_Same_Way()
     {
         Assert.Equal(
             "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
@@ -200,16 +200,16 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_Short_List_Holding_A_Block_Comment_Stays_On_Its_Line()
+    public void A_Block_Bodied_Lambdas_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
-            "(/* first */ int a, int b) =>\n    {\n        return a + b;\n    }",
+            "(\n    /* first */ int a,\n    int b) =>\n{\n    return a + b;\n}",
             Render(
                 "(/* first */ int a, int b) => { return a + b; }"));
 
     [Fact]
-    public void A_Short_List_Holding_A_Line_Comment_Still_Chops()
+    public void A_Short_List_Holding_A_Line_Comment_Chops_Too()
         => Assert.Equal(
-            "(\n    int a, // first\n    int b) =>\n    {\n        return a + b;\n    }",
+            "(\n    int a, // first\n    int b) =>\n{\n    return a + b;\n}",
             Render(
                 "(int a, // first\n int b) => { return a + b; }"));
 
@@ -242,9 +242,9 @@ public class LambdaVisitorTests
                 "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"));
 
     [Fact]
-    public void An_Inline_Lambdas_Short_List_Holding_A_Block_Comment_Stays_On_Its_Line()
+    public void An_Inline_Lambdas_Short_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert.Equal(
-            "(/* first */ int a, int b) => a + b",
+            "(\n    /* first */ int a,\n    int b) => a + b",
             Render(
                 "(/* first */ int a, int b) => a + b"));
 
@@ -264,16 +264,14 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void Binary_Body_Stays_Inline_Rule_1_Suppressed()
+    public void Implicit_Parameters_Chop_And_A_Pair_Body_Stays_Whole()
     {
-        // `(x, y) => x + y` — the body has a binary operator but no chain, so rule 1's
-        // wrapping is suppressed and the lambda renders inline.
         var parenthesizedLambdaExpressionSyntax
             = (ParenthesizedLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
                 """(x, y) => x + y""");
 
         Assert.Equal(
-            "(x, y) => x + y",
+            "(\n    x,\n    y) => x + y",
             _renderer
                 .Render(
                     LambdaVisitor.Build(
@@ -283,16 +281,14 @@ public class LambdaVisitorTests
     [Fact]
     public void Block_Bodied_Lambda_Renders_Allman_Body()
     {
-        // `x => { Log(x); Process(x); }` — `=>` at end of header, then an Allman
-        // brace pair aligned one indent level (+4) under the `x =>` line, with the
-        // block body a further +4 inside. Plan 4 Task 24i: the two body statements
-        // breathe — a blank line separates them.
+        // The brace pair sits at the `x =>` line's indent, the body one level in; a blank
+        // line separates the two statements (spec § 8).
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
                 """x => { Log(x); Process(x); }""");
 
         Assert.Equal(
-            "x =>\n    {\n        Log(\n            x);\n\n        Process(\n            x);\n    }",
+            "x =>\n{\n    Log(\n        x);\n\n    Process(\n        x);\n}",
             _renderer
                 .Render(
                     LambdaVisitor.Build(
@@ -359,13 +355,12 @@ public class LambdaVisitorTests
     [Fact]
     public void Empty_Block_Lambda_Renders_Empty_Allman_Body()
     {
-        // The empty brace pair aligns under the `x =>` line — `{` and `}` at +4.
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory.ParseExpression(
                 """x => { }""");
 
         Assert.Equal(
-            "x =>\n    {\n    }",
+            "x =>\n{\n}",
             _renderer
                 .Render(
                     LambdaVisitor.Build(
@@ -403,10 +398,10 @@ public class LambdaVisitorTests
     [Theory]
     [InlineData(
         "(string separator = \" => \") => separator",
-        "(string separator = \" => \") => separator")]
+        "(\n    string separator = \" => \") => separator")]
     [InlineData(
         "[Description(\"a => b\")] (int x) => x",
-        "[Description(\"a => b\")] (int x) => x")]
+        "[Description(\"a => b\")] (\n    int x) => x")]
     public void The_Header_Ends_At_The_Lambdas_Own_Arrow(
         string lambda,
         string expected)

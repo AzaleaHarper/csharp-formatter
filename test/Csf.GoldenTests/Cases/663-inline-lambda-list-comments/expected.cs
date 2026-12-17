@@ -17,7 +17,9 @@ public static class InlineLambdas
                 int b) => a + b;
 
         var labelled
-            = (/* first */ int a, int b) => a + b;
+            = (
+                /* first */ int a,
+                int b) => a + b;
 
         var track
             = (

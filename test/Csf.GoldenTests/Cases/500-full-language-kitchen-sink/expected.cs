@@ -466,7 +466,9 @@ public sealed class FullSample
             = x => x + 1;
 
         Func<int, int, int> two
-            = (x, y) => x + y;
+            = (
+                x,
+                y) => x + y;
 
         Func<int, int> chained
             = x => new[]

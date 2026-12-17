@@ -26,34 +26,40 @@ public static class Lambdas
         Action<Reader> readers)
     {
         TryParser parse
-            = (text, out value) => int.TryParse(
+            = (
+                text,
+                out value) => int.TryParse(
                 text,
                 out value);
 
         Mutator doubleIt
-            = (ref value) => value *= 2;
+            = (
+                ref value) => value *= 2;
 
         Reader read
-            = (in value) => value + 1;
+            = (
+                in value) => value + 1;
 
         Mutator clamp
-            = (ref value) =>
+            = (
+                ref value) =>
+            {
+                if (value < 0)
                 {
-                    if (value < 0)
-                    {
-                        value
-                            = 0;
-                    }
+                    value
+                        = 0;
+                }
 
-                    if (value > 100)
-                    {
-                        value
-                            = 100;
-                    }
-                };
+                if (value > 100)
+                {
+                    value
+                        = 100;
+                }
+            };
 
         Printer print
-            = (ref readonly value) => Console.WriteLine(
+            = (
+                ref readonly value) => Console.WriteLine(
                 value);
 
         parsers(
@@ -72,7 +78,9 @@ public static class Lambdas
             print);
 
         parsers(
-            (text, out value) => int.TryParse(
+            (
+                text,
+                out value) => int.TryParse(
                 text
                     .Trim()
                     .Replace(
@@ -83,9 +91,11 @@ public static class Lambdas
                 && value >= 0);
 
         mutators(
-            (ref value) => value++);
+            (
+                ref value) => value++);
 
         readers(
-            (in value) => value);
+            (
+                in value) => value);
     }
 }
