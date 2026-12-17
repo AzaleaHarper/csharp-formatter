@@ -26,6 +26,7 @@ public sealed class RewriterPipeline
     /// </summary>
     public static IReadOnlyList<string> SyntacticRuleIds { get; }
         = [
+            "array_initializer_to_collection",
             "explicit_access",
             "modifier_order",
         ];
@@ -54,15 +55,18 @@ public sealed class RewriterPipeline
     /// <param name="codeMovesAllowed">False for the passes that format an <c>#if</c> branch the
     /// default configuration leaves off (spec § 14): where code goes is the default
     /// configuration's to decide, so no rewriter that moves code runs.</param>
+    /// <param name="collectionExpressionsAllowed">False below C# 12.</param>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
+        bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
         // The cached singletons assume every default.
         if (!codeMovesAllowed
+            || !collectionExpressionsAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
             || AnySyntacticRuleDisabled(
@@ -71,6 +75,7 @@ public sealed class RewriterPipeline
             return Build(
                 fileScopedNamespacesAllowed,
                 codeMovesAllowed: codeMovesAllowed,
+                collectionExpressionsAllowed: collectionExpressionsAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
                 sortSystemDirectivesFirst: sortSystemDirectivesFirst);
@@ -91,6 +96,7 @@ public sealed class RewriterPipeline
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
+        bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
@@ -110,20 +116,18 @@ public sealed class RewriterPipeline
                     new FileScopedNamespaceRewriter());
         }
 
-        if (disabledRuleIds is null
-            || !disabledRuleIds
-                .Contains(
-                    "explicit_access"))
+        if (RuleEnabled(
+            disabledRuleIds,
+            "explicit_access"))
         {
             rewriters
                 .Add(
                     new ExplicitAccessRewriter());
         }
 
-        if (disabledRuleIds is null
-            || !disabledRuleIds
-                .Contains(
-                    "modifier_order"))
+        if (RuleEnabled(
+            disabledRuleIds,
+            "modifier_order"))
         {
             rewriters
                 .Add(
@@ -169,12 +173,35 @@ public sealed class RewriterPipeline
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
                     new RedundantEmptyStatementRewriter(),
-                    new TrailingCommaRewriter(),
                 ]);
+
+        // Below C# 12 a collection expression does not compile (CS8652); the rewriter
+        // precedes the trailing-comma pass so the new list gets its comma in the same run.
+        if (collectionExpressionsAllowed
+            && RuleEnabled(
+                disabledRuleIds,
+                "array_initializer_to_collection"))
+        {
+            rewriters
+                .Add(
+                    new ArrayInitializerToCollectionRewriter());
+        }
+
+        rewriters
+            .Add(
+                new TrailingCommaRewriter());
 
         return new RewriterPipeline(
             rewriters);
     }
+
+    private static bool RuleEnabled(
+        IReadOnlySet<string>? disabledRuleIds,
+        string ruleId)
+        => disabledRuleIds is null
+        || !disabledRuleIds
+            .Contains(
+                ruleId);
 
     /// <summary>
     /// Runs every rewriter in order, then checks that no comment was dropped or duplicated:

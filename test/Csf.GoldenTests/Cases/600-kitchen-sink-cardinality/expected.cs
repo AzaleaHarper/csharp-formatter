@@ -392,13 +392,15 @@ public sealed class FullSample
             int => "int",
             string
             {
-                Length: 0
+                Length: 0,
             } => "empty",
             string
             {
-                Length: > 0
+                Length: > 0,
             } s => s,
-            (int x, int y) => "pair",
+            (
+                int x,
+                int y) => "pair",
             null => "null",
             _ => "other",
         };
@@ -410,7 +412,7 @@ public sealed class FullSample
     {
         return n switch
         {
-            _ => "any"
+            _ => "any",
         };
     }
 
@@ -503,7 +505,7 @@ public sealed class FullSample
         List<int> oneItem
             = new()
             {
-                9
+                9,
             };
 
         // collection with 2+ elements
@@ -518,7 +520,7 @@ public sealed class FullSample
         // collection expression with 1 element
         int[] exprOne =
         [
-            5
+            5,
         ];
 
         // collection expression with 2+ elements
@@ -526,14 +528,14 @@ public sealed class FullSample
         [
             1,
             2,
-            3
+            3,
         ];
 
         // array with 1 element
         var arrayOne
             = new[]
             {
-                7
+                7,
             };
 
         // array with 2+ elements
@@ -555,7 +557,7 @@ public sealed class FullSample
         var withOne
             = origin with
             {
-                X = 5
+                X = 5,
             };
 
         var withTwo
@@ -623,7 +625,7 @@ public sealed class FullSample
         Func<int, int> chained
             = x => new[]
             {
-                x
+                x,
             }
                 .Where(
                     v => v > 0)
@@ -784,7 +786,7 @@ public sealed class FullSample
 
         if (value is string
             {
-                Length: > 3
+                Length: > 3,
             })
         {
             return true;
@@ -792,7 +794,7 @@ public sealed class FullSample
 
         if (value is int[]
             {
-                Length: 2
+                Length: 2,
             })
         {
             return true;

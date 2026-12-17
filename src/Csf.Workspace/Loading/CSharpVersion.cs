@@ -6,6 +6,8 @@
 /// </summary>
 public enum LanguageFeature
 {
+    /// <summary>Collection expressions (<c>int[] x = [1, 2]</c>) — C# 12, else CS8652.</summary>
+    CollectionExpressions,
     /// <summary>File-scoped namespaces (<c>namespace X;</c>) — C# 10, else CS8370.</summary>
     FileScopedNamespaces,
     /// <summary>Newlines inside non-verbatim interpolation holes — C# 11, else CS8967.</summary>
@@ -40,6 +42,7 @@ public readonly record struct CSharpVersion(
         LanguageFeature feature)
         => feature switch
         {
+            LanguageFeature.CollectionExpressions => 12,
             LanguageFeature.FileScopedNamespaces => 10,
             LanguageFeature.NewlinesInInterpolations => 11,
             LanguageFeature.NotPattern => 9,

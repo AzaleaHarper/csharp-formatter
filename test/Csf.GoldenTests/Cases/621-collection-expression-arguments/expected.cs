@@ -13,32 +13,32 @@ public class Bar
     [
         with(
             StringComparer.OrdinalIgnoreCase),
-        "a"
+        "a",
     ];
 
     public HashSet<string> Inline
         => [
             with(
                 StringComparer.OrdinalIgnoreCase),
-            "a"
+            "a",
         ];
 
     public int Binary(
         IEnumerable<string> rest)
-        => Count([with(C), ..rest]) + Count([with(C)]);
+        => Count([with(C), ..rest,]) + Count([with(C),]);
 
     public int Checked()
-        => checked(Count([with(C), "a"]) + 1);
+        => checked(Count([with(C), "a",]) + 1);
 
     public string Concat()
-        => "n=" + Count([with(C), "a"]);
+        => "n=" + Count([with(C), "a",]);
 
     public bool Logical()
-        => Count([with(C), "a"]) > 0
+        => Count([with(C), "a",]) > 0
         && Has(
             [
                 with(
-                    C)
+                    C),
             ]);
 
     private static bool Has(
@@ -52,7 +52,7 @@ public class Bar
         List<int> sized =
         [
             with(
-                capacity: 10)
+                capacity: 10),
         ];
 
         Dictionary<string, int> two =
@@ -61,7 +61,7 @@ public class Bar
                 3,
                 StringComparer.Create(
                     CultureInfo.InvariantCulture,
-                    true))
+                    true)),
         ];
 
         HashSet<string> spread =
@@ -69,14 +69,14 @@ public class Bar
             with(
                 StringComparer.Ordinal),
             "x",
-            ..rest
+            ..rest,
         ];
 
         Use(
             [
                 with(
                     StringComparer.Ordinal),
-                "x"
+                "x",
             ]);
 
         HashSet<string> picked
@@ -84,7 +84,7 @@ public class Bar
             ? [
                 with(
                     StringComparer.Ordinal),
-                "x"
+                "x",
             ]
             : [];
 
@@ -109,7 +109,7 @@ public class Bar
                 [
                     with(
                         C),
-                    "a"
+                    "a",
                 ])
                 .ToString(
                     CultureInfo.InvariantCulture));
@@ -123,7 +123,7 @@ public class Bar
         yield return [
             with(
                 C),
-            "a"
+            "a",
         ];
     }
 }

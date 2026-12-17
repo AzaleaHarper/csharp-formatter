@@ -121,9 +121,14 @@ internal static class ArgumentListVisitor
                 "()");
         }
 
-        if (argumentList.Arguments.Count == 1)
+        // A single atom argument stays inline (spec § 3, exception 2); one with parts (an
+        // initializer, a collection) breaks as a call's would.
+        if (argumentList.Arguments.Count == 1
+            && Atoms.IsAtom(
+                argumentList
+                    .Arguments[0]
+                    .Expression))
         {
-            // A single-argument attribute stays inline (spec § 3).
             return new DocConcat(
                 [
                     new DocText(

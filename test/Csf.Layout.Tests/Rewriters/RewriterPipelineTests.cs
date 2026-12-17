@@ -25,6 +25,33 @@ public sealed class RewriterPipelineTests
     }
 
     [Fact]
+    public void Array_Initializer_Rewrite_Needs_C_Sharp_12_And_Its_Rule_Enabled()
+    {
+        Assert.Contains(
+            RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true)
+                .Rewriters,
+            rewriter => rewriter is ArrayInitializerToCollectionRewriter);
+
+        Assert.DoesNotContain(
+            RewriterPipeline.For(
+                collectionExpressionsAllowed: false,
+                fileScopedNamespacesAllowed: true)
+                .Rewriters,
+            rewriter => rewriter is ArrayInitializerToCollectionRewriter);
+
+        Assert.DoesNotContain(
+            RewriterPipeline.For(
+                disabledRuleIds: new HashSet<string>
+                {
+                    "array_initializer_to_collection",
+                },
+                fileScopedNamespacesAllowed: true)
+                .Rewriters,
+            rewriter => rewriter is ArrayInitializerToCollectionRewriter);
+    }
+
+    [Fact]
     public void Run_Accepts_Comments_That_Only_Move_Or_Change_Case_And_Spacing()
     {
         // Member reorder moves comments with their members; the TODO canonicaliser

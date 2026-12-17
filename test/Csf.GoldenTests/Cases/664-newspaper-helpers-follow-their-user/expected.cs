@@ -85,7 +85,7 @@ public sealed class Inventory
         => [
             1,
             2,
-            3
+            3,
         ];
 
     private void Unused()
