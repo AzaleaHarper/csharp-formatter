@@ -32,8 +32,8 @@ public class GoldenTestRunner
         }
 
         foreach (var dir in Directory
-                .EnumerateDirectories(
-                    casesDir))
+            .EnumerateDirectories(
+                casesDir))
         {
             var input
                 = Path
@@ -48,13 +48,17 @@ public class GoldenTestRunner
                         "expected.cs");
 
             if (File
-                    .Exists(
-                        input)
+                .Exists(
+                    input)
                 && File
                     .Exists(
                         expected))
             {
-                yield return [Path.GetFileName(dir)];
+                yield return [
+                    Path
+                        .GetFileName(
+                            dir)
+                ];
             }
         }
     }

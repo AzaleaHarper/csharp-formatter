@@ -35,18 +35,21 @@ public sealed class SpecExamplesTests
                     await File
                         .ReadAllTextAsync(
                             SpecExamples.BuiltDocumentPath))
-                .Single(candidate => candidate.Id == id);
+                .Single(
+                    candidate => candidate.Id == id);
 
         var actual
             = WithoutTrailingNewlines(
                 await CliRun
                     .FormatTextAsync(
-                        inProject: example.NeedsWorkspace,
+                        inProject: example
+                            .NeedsWorkspace,
                         source: $"{example.Before}\n"));
 
         var expected
             = WithoutTrailingNewlines(
-                example.After);
+                example
+                    .After);
 
         if (expected == actual)
         {
@@ -113,15 +116,18 @@ public sealed class SpecExamplesTests
         }
 
         foreach (var example in SpecExamples
-                .Parse(
-                    File
-                        .ReadAllText(
-                            SpecExamples.BuiltDocumentPath)))
+            .Parse(
+                File
+                    .ReadAllText(
+                        SpecExamples.BuiltDocumentPath)))
         {
             if (!example
                 .IsManual)
             {
-                yield return [example.Id];
+                yield return [
+                    example
+                        .Id
+                ];
             }
         }
     }

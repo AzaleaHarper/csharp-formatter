@@ -6,54 +6,46 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Lays out the parenthesized condition of an <c>if</c>, <c>while</c> or <c>do</c>: a
-/// compound <c>&amp;&amp;</c>/<c>||</c> condition chops at any width, the first operand
-/// on the keyword line and each operator starting its own line (spec § 3).
+/// Lays out the parenthesized expression of a statement header (<c>if</c>, <c>while</c>,
+/// <c>do</c>, <c>switch</c>, <c>lock</c>, <c>catch ... when</c>, the source of a
+/// <c>foreach</c>, the resource of a <c>using</c>): the expression as it is laid out anywhere
+/// else, starting on the keyword's line with its continuation lines one level in from that
+/// line (spec § 3).
 /// </summary>
-/// <remarks>
-/// The chop descends only through operators of the same kind as the top one, so
-/// <c>a &amp;&amp; b || c</c> chops at the outer <c>||</c> alone and the precedence
-/// grouping stays visible.
-/// </remarks>
 internal static class ConditionDoc
 {
     /// <summary>
-    /// Builds the <c>(cond)</c> Doc from the statement's <c>(</c> and its condition.
+    /// Builds the <c>(expression)</c> Doc from the statement's <c>(</c> and its expression.
     /// </summary>
     public static Doc Build(
         SyntaxToken openParen,
-        ExpressionSyntax condition)
+        ExpressionSyntax expression)
         => CommentVisitor
             .TokenThen(
                 "(",
                 openParen,
-                AfterOpenParen(
-                    condition));
+                new DocConcat(
+                    [
+                        Content(
+                            expression),
+                        new DocText(
+                            ")"),
+                    ]));
 
-    private static Doc AfterOpenParen(
-        ExpressionSyntax condition)
+    /// <summary>
+    /// The expression inside a header's parentheses. A list, a chain, an operator chain and a
+    /// ternary already put their continuation lines one level in from the line they start on;
+    /// a construct that opens a brace block on its first line puts the block at that line's
+    /// indent, so inside a header it is indented once more and the block stands apart from
+    /// the body's braces below (spec § 3).
+    /// </summary>
+    public static Doc Content(
+        ExpressionSyntax expression)
     {
-        // A layout built here as text, not through the expression visitors, must itself
-        // carry the comment the condition owns after its last token, before the `)`.
-        if (IsCompoundLogical(condition))
+        if (expression is IsPatternExpressionSyntax isPattern)
         {
-            return new DocConcat(
-                [
-                    BuildChoppedCondition(
-                        condition),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            condition),
-                    new DocText(
-                        ")"),
-                ]);
-        }
-
-        if (condition is IsPatternExpressionSyntax isPattern)
-        {
-            // The content sits one level in so a chopped pattern's brace block lands two
-            // levels from the statement; the expression itself starts on the keyword's
-            // line, one level out from that content.
+            // The pattern's `{` goes one level in while its `and`/`or` continuation, which
+            // the pattern indents itself, stays at that same level.
             return new DocConcat(
                 [
                     new DocIndent(
@@ -64,378 +56,75 @@ internal static class ConditionDoc
                                 isPattern: isPattern)),
                     CommentVisitor
                         .OwnedTrailingComment(
-                            condition),
-                    new DocText(
-                        ")"),
+                            isPattern),
                 ]);
         }
 
-        if (IsArrayTypeListPatternCondition(condition))
-        {
-            // Roslyn parses `value is int[] [1, 2, ..]` as an array type whose last rank
-            // carries the elements; the list chops like any other, two levels in.
-            return new DocConcat(
-                [
-                    new DocIndent(
-                        1,
-                        ExpressionVisitor
-                            .Build(
-                                condition)),
-                    new DocText(
-                        ")"),
-                ]);
-        }
-
-        if (TryUnwrapCompound(condition, out var openText, out var compound))
-        {
-            return WrappedChop(
-                compound,
-                condition,
-                openText);
-        }
-
-        if (condition is PrefixUnaryExpressionSyntax)
-        {
-            // NormalizeWhitespace mis-renders a pattern inside a negation (`is >` becomes
-            // `is>`), so the visitors build it token by token.
-            return new DocConcat(
-                [
-                    ExpressionVisitor
-                        .Build(
-                            condition),
-                    new DocText(
-                        ")"),
-                ]);
-        }
-
-        return FlatWhileItFits
-            .Build(
-                condition,
-                new DocConcat(
-                    [
-                        new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    condition)),
-                        CommentVisitor
-                            .OwnedTrailingComment(
-                                condition),
-                        new DocText(
-                            ")"),
-                    ]),
-                () =>
-                    new DocConcat(
-                        [
-                            ExpressionVisitor
-                                .Build(
-                                    condition),
-                            new DocText(
-                                ")")
-                        ]));
-    }
-
-    private static bool IsArrayTypeListPatternCondition(
-        ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax
-        {
-            RawKind: (int)SyntaxKind.IsExpression,
-            Right: TypeSyntax type
-        }
-            && ArrayTypeListPatternVisitor
-                .IsArrayTypeListPattern(
-                    type);
-
-    private static DocConcat WrappedChop(
-        ExpressionSyntax compound,
-        ExpressionSyntax condition,
-        string openText)
-        => new DocConcat(
-            [
-                new DocText(
-                    openText),
-                BuildChoppedCondition(
-                    compound),
-                CommentVisitor
-                    .OwnedTrailingComment(
-                        compound),
-                new DocText(
-                    ")"),
-                CommentVisitor
-                    .OwnedTrailingComment(
-                        condition),
-                new DocText(
-                    ")"),
-            ]);
-
-    private static DocIndent BuildChoppedCondition(
-        ExpressionSyntax condition)
-    {
-        var operands
-            = FlattenCompound(
-                condition);
-
-        // The last operand's trailing comment is the condition's own, which the caller
-        // prints before the `)`.
-        List<Doc> docList
-            = new(
-                operands.Count * 4)
-            {
-                BuildOperand(
-                    operands[0].Operand)
-            };
-
-        for (
-            var index = 1;
-            index < operands.Count;
-            index++)
-        {
-            docList
-                .Add(
-                    CommentVisitor
-                        .SameLineTrailingComments(
-                            operands[index - 1]
-                                .Operand
-                                .GetLastToken()));
-
-            docList
-                .Add(
-                    new DocLine(
-                        LineMode.Hard));
-
-            // A comment above the operator may sit on the operator token or at the start of
-            // the operand after it.
-            docList
-                .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            operands[index].Operator!.Value));
-
-            docList
-                .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            operands[index]
-                                .Operand
-                                .GetFirstToken()));
-
-            docList
-                .Add(
-                    new DocText(
-                        $"{operands[index]
-                            .Operator!
-                            .Value
-                            .ValueText} "));
-
-            docList
-                .Add(
-                    BuildOperand(
-                        operands[index].Operand));
-        }
-
-        return new DocIndent(
-            1,
-            new DocConcat(
-                docList));
-    }
-
-    private static List<(SyntaxToken? Operator, ExpressionSyntax Operand)> FlattenCompound(
-        ExpressionSyntax condition)
-    {
-        // Only operators of the top one's kind are flattened, so `(a && b) || c` chops at
-        // the `||` alone. The first entry has no operator.
-        var syntaxKind
-            = ((BinaryExpressionSyntax)condition)
-                .Kind();
-
-        Stack<(SyntaxToken? Operator, ExpressionSyntax Operand)> stack
-            = new();
-
-        var expressionSyntax
-            = condition;
-
-        while (expressionSyntax is BinaryExpressionSyntax binary
-            && binary
-                .IsKind(
-                    syntaxKind))
-        {
-            stack
-                .Push(
-                    (
-                        binary
-                            .OperatorToken,
-                        binary
-                            .Right));
-
-            expressionSyntax
-                = binary
-                    .Left;
-        }
-
-        List<(SyntaxToken? Operator, ExpressionSyntax Operand)> operands
-            = new(
-                stack.Count + 1)
-            {
-                (
-                    null,
-                    expressionSyntax),
-            };
-
-        operands
-            .AddRange(
-                stack);
-
-        return operands;
-    }
-
-    // An operand that wraps (a chopping call or chain) goes through the expression visitors
-    // so its own lists chop; a simple one stays flat text while its line fits.
-    private static Doc BuildOperand(
-        ExpressionSyntax operand)
-    {
-        if (IsLogicalSubGroup(operand))
-        {
-            // The sub-group stays on one line to keep the precedence grouping visible. One
-            // holding a `//` comment cannot be text: the text would carry the source's line
-            // break and indentation.
-            return CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    operand)
-                ? new DocText(
-                    NormalizedText
-                        .SafeFlatText(
-                            operand))
-                : BuildLogicalSubGroup(
-                    operand);
-        }
-
-        if (ExpressionWrapping.Wraps(operand))
-        {
-            return ExpressionVisitor
-                .BuildBodyLevelInline(
-                    operand);
-        }
-
-        return operand is BinaryExpressionSyntax binary
-            ? BinaryExpressionVisitor
-                .BuildInline(
-                    binary)
-            : FlatWhileItFits
+        var doc
+            = ExpressionVisitor
                 .Build(
-                    operand,
-                    new DocText(
-                        NormalizedText
-                            .SafeFlatText(
-                                operand)),
-                    () => ExpressionVisitor.BuildBodyLevelInline(operand));
+                    expression);
+
+        return OpensABlockOnItsFirstLine(
+            expression)
+            ? new DocIndent(
+                1,
+                doc)
+            : doc;
     }
 
-    private static bool IsLogicalSubGroup(
-        ExpressionSyntax operand)
-        => operand switch
+    // A construct whose first line ends in an opener that an Allman block follows: the block
+    // sits at the first line's indent. Seen through the first operand of an operator chain
+    // or a ternary's condition, whose first line it shares.
+    private static bool OpensABlockOnItsFirstLine(
+        ExpressionSyntax expression)
+        => expression switch
         {
-            ParenthesizedExpressionSyntax parenthesized => IsLogicalSubGroup(
-                parenthesized.Expression),
-            BinaryExpressionSyntax binary => IsLogicalOperator(
-                binary),
+            BaseObjectCreationExpressionSyntax
+            {
+                Initializer.Expressions.Count: > 0
+            } => true,
+            AnonymousObjectCreationExpressionSyntax
+            {
+                Initializers.Count: > 0
+            } => true,
+            ArrayCreationExpressionSyntax
+            {
+                Initializer: not null
+            } => true,
+            ImplicitArrayCreationExpressionSyntax
+                or InitializerExpressionSyntax
+                or SwitchExpressionSyntax => true,
+            WithExpressionSyntax
+            {
+                Initializer.Expressions.Count: > 0
+            } => true,
+            IsPatternExpressionSyntax
+            {
+                Pattern: RecursivePatternSyntax
+                {
+                    PropertyPatternClause.Subpatterns.Count: > 0
+                }
+            } => true,
+            // `value is int[] [1, 2]`: the list pattern parses as the array type's last rank.
+            BinaryExpressionSyntax
+            {
+                RawKind: (int)SyntaxKind.IsExpression,
+                Right: TypeSyntax type
+            }
+                when ArrayTypeListPatternVisitor
+                    .IsArrayTypeListPattern(
+                        type)
+                => true,
+            BinaryExpressionSyntax binary => OpensABlockOnItsFirstLine(
+                binary
+                    .Left),
+            ConditionalExpressionSyntax ternary => OpensABlockOnItsFirstLine(
+                ternary
+                    .Condition),
+            AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(
+                assignment
+                    .Left),
             _ => false,
         };
-
-    private static Doc BuildLogicalSubGroup(
-        ExpressionSyntax operand)
-        => operand switch
-        {
-            ParenthesizedExpressionSyntax parenthesized =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            "("),
-                        BuildLogicalSubGroup(
-                            parenthesized.Expression),
-                        new DocText(
-                            ")"),
-                    ]),
-            BinaryExpressionSyntax binary =>
-                BinaryExpressionVisitor
-                    .BuildInline(
-                        binary),
-            _ =>
-                new DocText(
-                    NormalizedText
-                        .SafeFlatText(
-                            operand)),
-        };
-
-    /// <summary>
-    /// True for a condition that chops at any width: a compound <c>&amp;&amp;</c>/<c>||</c>,
-    /// bare, parenthesized or negated (<c>!(a &amp;&amp; b)</c>).
-    /// </summary>
-    public static bool IsCompound(
-        ExpressionSyntax condition)
-        => IsCompoundLogical(
-            condition)
-            || TryUnwrapCompound(
-                condition,
-                out _,
-                out _);
-
-    // A compound seen through a wrapper the chop keeps: a redundant pair of parentheses or
-    // a negation's. `openText` is the wrapper's opening text.
-    private static bool TryUnwrapCompound(
-        ExpressionSyntax condition,
-        out string openText,
-        out ExpressionSyntax compound)
-    {
-        if (condition is PrefixUnaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.LogicalNotExpression,
-                Operand: ParenthesizedExpressionSyntax negatedParenthesized
-            }
-            && IsCompoundLogical(negatedParenthesized.Expression))
-        {
-            openText
-                = "!(";
-
-            compound
-                = negatedParenthesized
-                    .Expression;
-
-            return true;
-        }
-
-        if (condition is ParenthesizedExpressionSyntax parenthesized
-            && IsCompoundLogical(parenthesized.Expression))
-        {
-            openText
-                = "(";
-
-            compound
-                = parenthesized
-                    .Expression;
-
-            return true;
-        }
-
-        openText
-            = "";
-
-        compound
-            = condition;
-
-        return false;
-    }
-
-    private static bool IsCompoundLogical(
-        ExpressionSyntax expression)
-        => expression is BinaryExpressionSyntax binary
-            && IsLogicalOperator(
-                binary);
-
-    private static bool IsLogicalOperator(
-        BinaryExpressionSyntax binary)
-        => binary
-            .IsKind(
-                SyntaxKind.LogicalAndExpression)
-            || binary
-                .IsKind(
-                    SyntaxKind.LogicalOrExpression);
 }

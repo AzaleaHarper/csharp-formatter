@@ -28,30 +28,26 @@ public sealed class WhitespaceNormalizerTests
                     "*.cs",
                     SearchOption.AllDirectories)
                 .Where(
-                    static path =>
-                        !path
-                            .EndsWith(
-                                "WhitespaceNormalizer.cs",
-                                StringComparison.Ordinal))
+                    static path => !path
+                        .EndsWith(
+                            "WhitespaceNormalizer.cs",
+                            StringComparison.Ordinal))
                 .SelectMany(
-                    static path =>
-                        File
-                            .ReadLines(
-                                path)
-                            .Select(
-                                (line, index) =>
-                                    (
-                                        Path: path,
-                                        Line: index + 1,
-                                        Text: line
-                                            .Trim())))
+                    static path => File
+                        .ReadLines(
+                            path)
+                        .Select(
+                            (line, index) => (
+                                Path: path,
+                                Line: index + 1,
+                                Text: line
+                                    .Trim())))
                 .Where(
-                    static line =>
-                        !line
-                            .Text
-                            .StartsWith(
-                                "//",
-                                StringComparison.Ordinal)
+                    static line => !line
+                        .Text
+                        .StartsWith(
+                            "//",
+                            StringComparison.Ordinal)
                         && line
                             .Text
                             .Contains(
@@ -309,7 +305,8 @@ public sealed class WhitespaceNormalizerTests
         string? expected = null)
         => Assert
             .Equal(
-                expected ?? statement,
+                expected
+                    ?? statement,
                 NormalizeStatement(
                     statement));
 

@@ -63,9 +63,8 @@ internal static class InterpolatedStringVisitor
             InterpolationSyntax interpolation => Hole(
                 braceCount,
                 interpolation),
-            _ =>
-                throw new NotSupportedException(
-                    $"Unknown interpolated content kind: {content.Kind()}"),
+            _ => throw new NotSupportedException(
+                $"Unknown interpolated content kind: {content.Kind()}"),
         };
 
     private static DocConcat Hole(
@@ -79,13 +78,16 @@ internal static class InterpolatedStringVisitor
                         new string(
                             '{',
                             braceCount),
-                        interpolation.OpenBraceToken,
+                        interpolation
+                            .OpenBraceToken,
                         HoleExpression(
                             interpolation)),
                 Clause(
-                    interpolation.AlignmentClause),
+                    interpolation
+                        .AlignmentClause),
                 Clause(
-                    interpolation.FormatClause),
+                    interpolation
+                        .FormatClause),
                 new DocText(
                     new string(
                         '}',
@@ -106,7 +108,8 @@ internal static class InterpolatedStringVisitor
         {
             return ExpressionVisitor
                 .Build(
-                    interpolation.Expression);
+                    interpolation
+                        .Expression);
         }
 
         // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
@@ -117,7 +120,8 @@ internal static class InterpolatedStringVisitor
         return Flatten(
             ExpressionVisitor
                 .Build(
-                    interpolation.Expression));
+                    interpolation
+                        .Expression));
     }
 
     /// <summary>
@@ -138,26 +142,28 @@ internal static class InterpolatedStringVisitor
                         Flatten)
                     .ToArray()),
             DocGroup docGroup => Flatten(
-                docGroup.Inner),
+                docGroup
+                    .Inner),
             DocIfBreak docIfBreak => Flatten(
-                docIfBreak.WhenFlat),
+                docIfBreak
+                    .WhenFlat),
             DocIndent docIndent => Flatten(
-                docIndent.Inner),
-            DocLine docLine =>
-                docLine
-                    .Mode switch
-                {
-                    // SoftLine is zero-width when flat; Soft and Hard collapse to a single
-                    // space so adjacent tokens stay separated on the one-line result.
-                    LineMode.SoftLine => DocEmpty.Instance,
-                    LineMode.Hard
-                        or LineMode.Soft => DocText.Space,
-                    _ =>
-                        throw new NotSupportedException(
-                            $"Unknown line mode: {docLine.Mode}"),
-                },
+                docIndent
+                    .Inner),
+            DocLine docLine => docLine
+                .Mode switch
+            {
+                // SoftLine is zero-width when flat; Soft and Hard collapse to a single
+                // space so adjacent tokens stay separated on the one-line result.
+                LineMode.SoftLine => DocEmpty.Instance,
+                LineMode.Hard
+                    or LineMode.Soft => DocText.Space,
+                _ => throw new NotSupportedException(
+                    $"Unknown line mode: {docLine.Mode}"),
+            },
             DocOutdent docOutdent => Flatten(
-                docOutdent.Inner),
+                docOutdent
+                    .Inner),
             _ => doc,
         };
 
@@ -166,7 +172,8 @@ internal static class InterpolatedStringVisitor
         => clause is null
             ? DocEmpty.Instance
             : new DocText(
-                clause.ToString());
+                clause
+                    .ToString());
 
     /// <summary>
     /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start

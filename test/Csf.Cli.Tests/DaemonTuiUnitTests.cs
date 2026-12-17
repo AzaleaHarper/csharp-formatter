@@ -36,7 +36,8 @@ public class DaemonTuiUnitTests
         Assert
             .Equal(
                 TuiEventLog.Capacity,
-                entries.Count);
+                entries
+                    .Count);
 
         // The first-added entry should have been dropped.
         Assert
@@ -48,8 +49,7 @@ public class DaemonTuiUnitTests
         Assert
             .Contains(
                 entries,
-                entry =>
-                    entry.Summary == $"i={TuiEventLog.Capacity}");
+                entry => entry.Summary == $"i={TuiEventLog.Capacity}");
     }
 
     [Fact]
@@ -110,12 +110,14 @@ public class DaemonTuiUnitTests
 
         Assert
             .False(
-                snapshot.AddModalVisible);
+                snapshot
+                    .AddModalVisible);
 
         Assert
             .Equal(
                 1,
-                snapshot.SelectionIndex);
+                snapshot
+                    .SelectionIndex);
     }
 
     private static WorkspaceSessionInfo Session(
@@ -181,11 +183,13 @@ public class DaemonTuiUnitTests
 
         Assert
             .False(
-                snapshot.AddModalVisible);
+                snapshot
+                    .AddModalVisible);
 
         Assert
             .Empty(
-                snapshot.EventLog);
+                snapshot
+                    .EventLog);
     }
 
     // The queued IKeyReader double the IKeyReader seam was introduced for:
@@ -273,7 +277,8 @@ public class DaemonTuiUnitTests
         Assert
             .Equal(
                 "/ws",
-                tuiState.GetAddModalInput());
+                tuiState
+                    .GetAddModalInput());
     }
 
     // A printable keystroke as the *nix PTY path delivers it: Key unmapped
@@ -369,7 +374,8 @@ public class DaemonTuiUnitTests
         Assert
             .Contains(
                 "DISCONNECTED",
-                testConsole.Output);
+                testConsole
+                    .Output);
     }
 
     [Fact]
@@ -423,7 +429,8 @@ public class DaemonTuiUnitTests
                     0x8e,
                     0x76,
                     0xf7),
-                testConsole.Output);
+                testConsole
+                    .Output);
     }
 
     [Fact]
@@ -602,12 +609,14 @@ public class DaemonTuiUnitTests
         Assert
             .Contains(
                 "the terminal has 8 rows, 11 are needed",
-                testConsole.Output);
+                testConsole
+                    .Output);
 
         Assert
             .DoesNotContain(
                 "Workspace",
-                testConsole.Output);
+                testConsole
+                    .Output);
     }
 
     [Fact]
@@ -633,22 +642,26 @@ public class DaemonTuiUnitTests
         Assert
             .Contains(
                 "csf daemon",
-                testConsole.Output);
+                testConsole
+                    .Output);
 
         Assert
             .Contains(
                 "Workspace",
-                testConsole.Output);
+                testConsole
+                    .Output);
 
         Assert
             .Contains(
                 "(no warm sessions)",
-                testConsole.Output);
+                testConsole
+                    .Output);
 
         Assert
             .Contains(
                 "Event log",
-                testConsole.Output);
+                testConsole
+                    .Output);
     }
 
     private static TuiSnapshot EmptySnapshot()
@@ -696,7 +709,8 @@ public class DaemonTuiUnitTests
             .Write(
                 TuiRenderer
                     .BuildLayout(
-                        tuiState.Snapshot(),
+                        tuiState
+                            .Snapshot(),
                         height: 40));
 
         // All 12 rows fit a 12-row log (10 lines inside the panel's frame at least).
@@ -707,12 +721,12 @@ public class DaemonTuiUnitTests
                         2,
                         10)
                     .All(
-                        i =>
-                            testConsole
-                                .Output
-                                .Contains(
-                                    $"reload /ws/{i}")),
-                testConsole.Output);
+                        i => testConsole
+                            .Output
+                            .Contains(
+                                $"reload /ws/{i}")),
+                testConsole
+                    .Output);
     }
 
     [Fact]
@@ -734,12 +748,14 @@ public class DaemonTuiUnitTests
 
         Assert
             .True(
-                tuiSnapshot.AddModalVisible);
+                tuiSnapshot
+                    .AddModalVisible);
 
         Assert
             .Equal(
                 "",
-                tuiSnapshot.AddModalInput);
+                tuiSnapshot
+                    .AddModalInput);
     }
 
     [Fact]
@@ -867,11 +883,13 @@ public class DaemonTuiUnitTests
         Assert
             .Equal(
                 "/tmp/ws",
-                tuiSnapshot.AddModalInput);
+                tuiSnapshot
+                    .AddModalInput);
 
         Assert
             .True(
-                tuiSnapshot.AddModalVisible);
+                tuiSnapshot
+                    .AddModalVisible);
     }
 
     [Fact]
@@ -905,17 +923,20 @@ public class DaemonTuiUnitTests
         Assert
             .Equal(
                 42,
-                tuiSnapshot.Evictions);
+                tuiSnapshot
+                    .Evictions);
 
         Assert
             .Equal(
                 16,
-                tuiSnapshot.MaxSessions);
+                tuiSnapshot
+                    .MaxSessions);
 
         Assert
             .Equal(
                 "2026-05-31T00:00:00+00:00",
-                tuiSnapshot.OldestLoadedAt);
+                tuiSnapshot
+                    .OldestLoadedAt);
     }
 
     private sealed class QueuedKeyReader
@@ -925,12 +946,15 @@ public class DaemonTuiUnitTests
 
         public QueuedKeyReader(
             params ConsoleKeyInfo[] keys)
-            => _keys = new Queue<ConsoleKeyInfo>(keys);
+            => _keys
+                = new Queue<ConsoleKeyInfo>(
+                    keys);
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
             => Task
                 .FromResult(
-                    _keys.Dequeue());
+                    _keys
+                        .Dequeue());
     }
 }

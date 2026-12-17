@@ -110,7 +110,10 @@ public sealed class DaemonIdleTimeoutProcessTests
             Assert
                 .True(
                     ping.Status == DaemonStatus.Ok,
-                    ping.Error ?? ping.Status);
+                    ping
+                        .Error
+                        ?? ping
+                            .Status);
 
             // Nobody connects again: the daemon leaves by itself, and cleanly.
             await WaitForExitAsync(
@@ -193,7 +196,8 @@ public sealed class DaemonIdleTimeoutProcessTests
             .Exists(
                 SocketPath))
         {
-            if (daemon.HasExited)
+            if (daemon
+                .HasExited)
             {
                 throw new InvalidOperationException(
                     $"the daemon exited before listening (exit {daemon.ExitCode})\n--- stderr\n{await standardError}\n--- log\n{ReadLogOrEmpty()}");

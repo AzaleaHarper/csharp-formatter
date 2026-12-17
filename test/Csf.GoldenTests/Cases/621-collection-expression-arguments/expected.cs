@@ -17,7 +17,11 @@ public class Bar
     ];
 
     public HashSet<string> Inline
-        => [with(StringComparer.OrdinalIgnoreCase), "a"];
+        => [
+            with(
+                StringComparer.OrdinalIgnoreCase),
+            "a"
+        ];
 
     public int Binary(
         IEnumerable<string> rest)
@@ -118,6 +122,10 @@ public class Bar
 
     public IEnumerable<HashSet<string>> Yielded()
     {
-        yield return [with(C), "a"];
+        yield return [
+            with(
+                C),
+            "a"
+        ];
     }
 }

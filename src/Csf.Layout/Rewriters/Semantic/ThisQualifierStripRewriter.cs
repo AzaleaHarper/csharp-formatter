@@ -97,7 +97,8 @@ public sealed class ThisQualifierStripRewriter
         var bareNameSymbols
             = _model
                 .LookupSymbols(
-                    memberAccessExpression.SpanStart,
+                    memberAccessExpression
+                        .SpanStart,
                     name: memberName);
 
         if (bareNameSymbols.Length != 1)
@@ -117,7 +118,9 @@ public sealed class ThisQualifierStripRewriter
         => memberAccessExpression
             .Name
             .WithLeadingTrivia(
-                memberAccessExpression.GetLeadingTrivia())
+                memberAccessExpression
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpression.GetTrailingTrivia());
+                memberAccessExpression
+                    .GetTrailingTrivia());
 }

@@ -39,7 +39,8 @@ public sealed class DaemonTuiProcessTests
                 = Process
                     .Start(
                         processStartInfo)
-                    ?? throw new InvalidOperationException("csf did not start");
+                    ?? throw new InvalidOperationException(
+                        "csf did not start");
 
             process
                 .StandardInput
@@ -68,7 +69,8 @@ public sealed class DaemonTuiProcessTests
             Assert
                 .Equal(
                     2,
-                    process.ExitCode);
+                    process
+                        .ExitCode);
 
             Assert
                 .Contains(

@@ -33,13 +33,12 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .ThrowsAny<ArgumentException>(
-                () =>
-                    workspaceSessionPool
-                        .AddEagerly(
-                            Path
-                                .Combine(
-                                    _tempRoot,
-                                    "no-such-folder")));
+                () => workspaceSessionPool
+                    .AddEagerly(
+                        Path
+                            .Combine(
+                                _tempRoot,
+                                "no-such-folder")));
 
         Assert
             .Equal(
@@ -50,7 +49,8 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .Empty(
-                workspaceSessionPool.SnapshotSessions());
+                workspaceSessionPool
+                    .SnapshotSessions());
     }
 
     [Fact]
@@ -75,8 +75,10 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .Equal(
-                firstSnapshot.LoadedAt,
-                secondSnapshot.LoadedAt);
+                firstSnapshot
+                    .LoadedAt,
+                secondSnapshot
+                    .LoadedAt);
 
         Assert
             .Equal(
@@ -93,7 +95,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 1,
-                workspaceSession!.LoadCountForTesting);
+                workspaceSession!
+                    .LoadCountForTesting);
     }
 
     [Fact]
@@ -134,7 +137,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 
     [Fact]
@@ -165,7 +169,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 0,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
 
         // AddEagerly on the existing entry triggers the load.
         var workspaceSnapshot
@@ -180,7 +185,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
 
         Assert
             .Equal(
@@ -217,7 +223,8 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents.Add);
+                onEvict: evictionEvents
+                    .Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -242,11 +249,17 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .True(
-                firstOutcome.Affected && firstOutcome.Deferred);
+                firstOutcome
+                    .Affected
+                    && firstOutcome
+                        .Deferred);
 
         Assert
             .True(
-                secondOutcome.Affected && secondOutcome.Deferred);
+                secondOutcome
+                    .Affected
+                    && secondOutcome
+                        .Deferred);
 
         // No double-event before the lease releases.
         Assert
@@ -264,7 +277,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 "manual",
-                evictionEvents[0].Reason);
+                evictionEvents[0]
+                    .Reason);
     }
 
     [Fact]
@@ -280,15 +294,18 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .False(
-                removeOutcome.Affected);
+                removeOutcome
+                    .Affected);
 
         Assert
             .False(
-                removeOutcome.Deferred);
+                removeOutcome
+                    .Deferred);
 
         Assert
             .Null(
-                removeOutcome.SessionInfo);
+                removeOutcome
+                    .SessionInfo);
 
         Assert
             .Equal(
@@ -306,7 +323,8 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents.Add);
+                onEvict: evictionEvents
+                    .Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -324,15 +342,18 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .True(
-                removeOutcome.Affected);
+                removeOutcome
+                    .Affected);
 
         Assert
             .False(
-                removeOutcome.Deferred);
+                removeOutcome
+                    .Deferred);
 
         Assert
             .NotNull(
-                removeOutcome.SessionInfo);
+                removeOutcome
+                    .SessionInfo);
 
         Assert
             .Equal(
@@ -355,7 +376,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 "manual",
-                evictionEvents[0].Reason);
+                evictionEvents[0]
+                    .Reason);
     }
 
     [Fact]
@@ -367,7 +389,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         using WorkspaceSessionPool workspaceSessionPool
             = new(
                 maxSessions: 1,
-                onEvict: evictionEvents.Add);
+                onEvict: evictionEvents
+                    .Add);
 
         var firstRoot
             = MakeWorkspace(
@@ -405,7 +428,10 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .True(
-                removeOutcome.Affected && removeOutcome.Deferred);
+                removeOutcome
+                    .Affected
+                    && removeOutcome
+                        .Deferred);
 
         // Release the lease — eviction completes with the promoted "manual" reason.
         workspaceSessionLease
@@ -418,7 +444,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 "manual",
-                evictionEvents[0].Reason);
+                evictionEvents[0]
+                    .Reason);
     }
 
     [Fact]
@@ -429,7 +456,8 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                onEvict: evictionEvents.Add);
+                onEvict: evictionEvents
+                    .Add);
 
         var workspaceRoot
             = MakeWorkspace(
@@ -449,15 +477,18 @@ public class WorkspaceSessionPoolAddRemoveTests
 
         Assert
             .True(
-                removeOutcome.Affected);
+                removeOutcome
+                    .Affected);
 
         Assert
             .True(
-                removeOutcome.Deferred);
+                removeOutcome
+                    .Deferred);
 
         Assert
             .NotNull(
-                removeOutcome.SessionInfo);
+                removeOutcome
+                    .SessionInfo);
 
         Assert
             .True(
@@ -495,7 +526,8 @@ public class WorkspaceSessionPoolAddRemoveTests
         Assert
             .Equal(
                 "manual",
-                evictionEvents[0].Reason);
+                evictionEvents[0]
+                    .Reason);
     }
 
     private string MakeWorkspace(

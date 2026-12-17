@@ -21,7 +21,8 @@ internal static class ArrayTypeListPatternVisitor
         var headerText
             = TypeReferenceVisitor
                 .Render(
-                    array.ElementType);
+                    array
+                        .ElementType);
 
         var inlineRankCount
             = array.RankSpecifiers.Count - 1;
@@ -117,5 +118,6 @@ internal static class ArrayTypeListPatternVisitor
         ArrayRankSpecifierSyntax rankSpecifier)
         => rankSpecifier
             .Sizes
-            .Any(size => size is not OmittedArraySizeExpressionSyntax);
+            .Any(
+                size => size is not OmittedArraySizeExpressionSyntax);
 }

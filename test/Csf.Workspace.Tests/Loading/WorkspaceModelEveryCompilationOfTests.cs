@@ -66,20 +66,19 @@ public sealed class WorkspaceModelEveryCompilationOfTests
         => new(
             Compilations: compiledFrameworks
                 .Select(
-                    framework =>
-                        new ProjectCompilation(
-                            CSharpCompilation
-                                .Create(
-                                    "P",
-                                    [
-                                        CSharpSyntaxTree
-                                            .ParseText(
-                                                "class Holder { }",
-                                                path: HolderPath)
-                                    ]),
-                            project,
-                            new TargetFramework(
-                                framework)))
+                    framework => new ProjectCompilation(
+                        CSharpCompilation
+                            .Create(
+                                "P",
+                                [
+                                    CSharpSyntaxTree
+                                        .ParseText(
+                                            "class Holder { }",
+                                            path: HolderPath)
+                                ]),
+                        project,
+                        new TargetFramework(
+                            framework)))
                 .ToList(),
             FormattingScope: [],
             Universe: [],
@@ -102,6 +101,8 @@ public sealed class WorkspaceModelEveryCompilationOfTests
             ProjectFilePath: "/repo/P/P.csproj",
             ProjectReferences: [],
             TargetFrameworks: frameworks
-                .Select(framework => new TargetFramework(framework))
+                .Select(
+                    framework => new TargetFramework(
+                        framework))
                 .ToList());
 }

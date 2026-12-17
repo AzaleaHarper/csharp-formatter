@@ -6,8 +6,8 @@ public class Checks
         Item item)
     {
         if (item
-                .ValidationErrorCode
-                == ValidationErrorCodes.CardNumberIsNotValidForThisAccount
+            .ValidationErrorCode
+            == ValidationErrorCodes.CardNumberIsNotValidForThisAccount
             && item
                 .IsActive)
         {
@@ -27,8 +27,7 @@ public class Checks
         Assert
             .Single(
                 failures,
-                x =>
-                    x.PropertyName == "CardNumber"
+                x => x.PropertyName == "CardNumber"
                     && x.ErrorCode == ErrorCodes.CardNumberRejectedAsExpired);
 
         var isMatch

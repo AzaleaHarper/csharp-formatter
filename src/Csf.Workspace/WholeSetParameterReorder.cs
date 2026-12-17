@@ -48,13 +48,16 @@ public static class WholeSetParameterReorder
             trees[index]
                 = CSharpSyntaxTree
                     .ParseText(
-                        files[index].Source);
+                        files[index]
+                            .Source);
         }
 
         // A file with parse errors is never rewritten (RewriteFile returns it untouched),
         // but it stays in the compilation: the plan builder reads it for the calls it could
         // make (UncompiledCode), which a reorder would otherwise leave in the old order.
-        if (trees.All(SyntaxTreeErrors.HasError))
+        if (trees
+            .All(
+                SyntaxTreeErrors.HasError))
         {
             return files;
         }
@@ -105,7 +108,8 @@ public static class WholeSetParameterReorder
                         files[index],
                         ReorderEditExtractor
                             .RewriteFile(
-                                files[index].Path,
+                                files[index]
+                                    .Path,
                                 [
                                     new RealParse(
                                         0,
@@ -117,12 +121,14 @@ public static class WholeSetParameterReorder
                                 disagreeing));
             }
 
-            if (disagreeing.IsEmpty)
+            if (disagreeing
+                .IsEmpty)
             {
                 AddWarnings(
                     warnings,
                     unboundReferences,
-                    inactiveCode.Uncombined,
+                    inactiveCode
+                        .Uncombined,
                     wholeSetReorderPlan,
                     PathsOf(
                         files,
@@ -217,9 +223,8 @@ public static class WholeSetParameterReorder
                     workspaceModel
                         .Compilations
                         .Select(
-                            projectCompilation =>
-                                projectCompilation
-                                    .Compilation)
+                            projectCompilation => projectCompilation
+                                .Compilation)
                         .ToList());
 
         var variants
@@ -232,14 +237,17 @@ public static class WholeSetParameterReorder
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder
                 .Build(
-                    workspaceModel.Compilations,
-                    workspaceModel.Outcomes,
+                    workspaceModel
+                        .Compilations,
+                    workspaceModel
+                        .Outcomes,
                     inactiveCode,
                     unboundReferences,
                     analysisCache
                         ?.Plans);
 
-        if (wholeSetReorderPlan.IsEmpty)
+        if (wholeSetReorderPlan
+            .IsEmpty)
         {
             return EmptyRewrites;
         }
@@ -268,9 +276,11 @@ public static class WholeSetParameterReorder
                     AddWarnings(
                         warnings,
                         unboundReferences,
-                        inactiveCode.Uncombined,
+                        inactiveCode
+                            .Uncombined,
                         wholeSetReorderPlan,
-                        tree => tree.FilePath);
+                        tree => tree
+                            .FilePath);
 
                     return rewrites;
                 }
@@ -282,7 +292,8 @@ public static class WholeSetParameterReorder
                         .Without(
                             disagreeing);
 
-                if (wholeSetReorderPlan.IsEmpty)
+                if (wholeSetReorderPlan
+                    .IsEmpty)
                 {
                     return EmptyRewrites;
                 }
@@ -316,39 +327,45 @@ public static class WholeSetParameterReorder
 
         HashSet<string> reordered
             = new(
-                wholeSetReorderPlan.FamilyKeys,
+                wholeSetReorderPlan
+                    .FamilyKeys,
                 StringComparer.Ordinal);
 
         var found
             = unboundReferences
                 .Where(
-                    unboundReference =>
-                        unboundReference
-                            .FamilyKeys
-                            .Any(
-                                reordered.Contains))
+                    unboundReference => unboundReference
+                        .FamilyKeys
+                        .Any(
+                            reordered
+                                .Contains))
                 .Select(
-                    unboundReference =>
-                        Warning(
-                            pathOf,
-                            unboundReference.Tree,
-                            unboundReference.Position,
-                            UnboundMessage(
-                                unboundReference)))
+                    unboundReference => Warning(
+                        pathOf,
+                        unboundReference
+                            .Tree,
+                        unboundReference
+                            .Position,
+                        UnboundMessage(
+                            unboundReference)))
                 .Concat(
                     uncombined
                         .Select(
-                            symbols =>
-                                Warning(
-                                    pathOf,
-                                    symbols.Tree,
-                                    symbols.Position,
-                                    $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
+                            symbols => Warning(
+                                pathOf,
+                                symbols
+                                    .Tree,
+                                symbols
+                                    .Position,
+                                $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
                 .Distinct()
                 .OrderBy(
-                    warning => warning.Path,
+                    warning => warning
+                        .Path,
                     StringComparer.Ordinal)
-                .ThenBy(warning => warning.Line);
+                .ThenBy(
+                    warning => warning
+                        .Line);
 
         foreach (var warning in found)
         {
@@ -381,14 +398,10 @@ public static class WholeSetParameterReorder
         => unboundReference
             .Kind switch
         {
-            UnboundReferenceKind.Call =>
-                $"inactive #if code calls '{unboundReference.Name}', which binds to nothing even with its symbols defined, and csf reorders the parameters of a method or constructor of that name: check its arguments",
-            UnboundReferenceKind.ReflectedType =>
-                $"inactive #if code hands '{unboundReference.Name}' to typeof or to a call that binds to nothing even with its symbols defined, and csf reorders the parameters of members of '{unboundReference.Name}': check whatever reflects over them",
-            UnboundReferenceKind.TargetTypedNew =>
-                "inactive #if code has a target-typed new(...) that binds to nothing even with its symbols defined, and csf reorders the parameters of a constructor: check its arguments",
-            _ =>
-                $"#if code that no symbol set compiles may call {unboundReference.Name}, whose parameters csf reorders: csf leaves this code as written, so check it",
+            UnboundReferenceKind.Call => $"inactive #if code calls '{unboundReference.Name}', which binds to nothing even with its symbols defined, and csf reorders the parameters of a method or constructor of that name: check its arguments",
+            UnboundReferenceKind.ReflectedType => $"inactive #if code hands '{unboundReference.Name}' to typeof or to a call that binds to nothing even with its symbols defined, and csf reorders the parameters of members of '{unboundReference.Name}': check whatever reflects over them",
+            UnboundReferenceKind.TargetTypedNew => "inactive #if code has a target-typed new(...) that binds to nothing even with its symbols defined, and csf reorders the parameters of a constructor: check its arguments",
+            _ => $"#if code that no symbol set compiles may call {unboundReference.Name}, whose parameters csf reorders: csf leaves this code as written, so check it",
         };
 
     public sealed record FileText(

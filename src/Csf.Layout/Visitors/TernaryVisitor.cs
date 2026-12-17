@@ -14,10 +14,12 @@ internal static class TernaryVisitor
         => new DocConcat(
             [
                 ExpressionVisitor
-                    .BuildBodyLevelInline(
-                        ternary.Condition),
+                    .Build(
+                        ternary
+                            .Condition),
                 ConditionComment(
-                    ternary.Condition),
+                    ternary
+                        .Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -25,14 +27,17 @@ internal static class TernaryVisitor
                             DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
-                                    ternary.QuestionToken),
+                                    ternary
+                                        .QuestionToken),
                             CommentVisitor
                                 .TokenThen(
                                     "? ",
-                                    ternary.QuestionToken,
+                                    ternary
+                                        .QuestionToken,
                                     ExpressionVisitor
                                         .Build(
-                                            ternary.WhenTrue)),
+                                            ternary
+                                                .WhenTrue)),
                             // The false branch's same-line comment is the caller's, as for
                             // any expression's last token.
                             CommentVisitor
@@ -43,27 +48,31 @@ internal static class TernaryVisitor
                             DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
-                                    ternary.ColonToken),
+                                    ternary
+                                        .ColonToken),
                             CommentVisitor
                                 .TokenThen(
                                     ": ",
-                                    ternary.ColonToken,
+                                    ternary
+                                        .ColonToken,
                                     ExpressionVisitor
                                         .Build(
-                                            ternary.WhenFalse)),
+                                            ternary
+                                                .WhenFalse)),
                         ])),
             ]);
 
-    // A wrapping binary condition already ends with its last operand's comment, so it gets
+    // A broken binary condition already ends with its last operand's comment, so it gets
     // nothing more here.
     private static Doc ConditionComment(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
             && ExpressionWrapping
-                .Wraps(
+                .Breaks(
                     binary)
             ? DocEmpty.Instance
             : CommentVisitor
                 .BuildSameLineTrailing(
-                    condition.GetLastToken());
+                    condition
+                        .GetLastToken());
 }

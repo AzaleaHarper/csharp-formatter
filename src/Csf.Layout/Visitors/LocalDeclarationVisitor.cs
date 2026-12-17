@@ -38,14 +38,14 @@ internal static class LocalDeclarationVisitor
                 Initializer: null,
                 ArgumentList: null,
             } variable
-            && declarationText
-                .EndsWith(
-                    ';')
-            && HeadDoc(
-                afterName: DocEmpty.Instance,
-                declarator: variable,
-                headerText: declarationText[..^1],
-                local: local) is DocBreakBeforeTail headDoc)
+                && declarationText
+                    .EndsWith(
+                        ';')
+                && HeadDoc(
+                    afterName: DocEmpty.Instance,
+                    declarator: variable,
+                    headerText: declarationText[..^1],
+                    local: local) is DocBreakBeforeTail headDoc)
         {
             return new DocConcat(
                 [
@@ -72,8 +72,10 @@ internal static class LocalDeclarationVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax.Initializer is null
-            || variableDeclaratorSyntax.ArgumentList is not null)
+        if (variableDeclaratorSyntax
+            .Initializer is null
+            || variableDeclaratorSyntax
+                .ArgumentList is not null)
         {
             return null;
         }
@@ -84,7 +86,8 @@ internal static class LocalDeclarationVisitor
             = HeadDoc(
                 afterName: EqualsClauseDoc
                     .BuildClause(
-                        variableDeclaratorSyntax.Initializer,
+                        variableDeclaratorSyntax
+                            .Initializer,
                         "=",
                         DocEmpty.Instance),
                 declarator: variableDeclaratorSyntax,
@@ -128,14 +131,15 @@ internal static class LocalDeclarationVisitor
                                 .UsingKeyword,
                         }
                             .Where(
-                                keyword =>
-                                    !keyword
-                                        .IsKind(
-                                            SyntaxKind.None))
-                            .Select(keyword => $"{keyword.ValueText} "))
+                                keyword => !keyword
+                                    .IsKind(
+                                        SyntaxKind.None))
+                            .Select(
+                                keyword => $"{keyword.ValueText} "))
                     + DeclarationHeadDoc
                         .ModifiersText(
-                            local.Modifiers),
+                            local
+                                .Modifiers),
                 type: local
                     .Declaration
                     .Type);
@@ -150,7 +154,8 @@ internal static class LocalDeclarationVisitor
         var variableDeclaratorSyntax
             = SyntaxFactory
                 .VariableDeclarator(
-                    declarator.Identifier);
+                    declarator
+                        .Identifier);
 
         var variableDeclarationSyntax
             = local

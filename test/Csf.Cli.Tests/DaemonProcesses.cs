@@ -67,8 +67,8 @@ internal static class DaemonProcesses
             = new();
 
         foreach (var processDirectory in Directory
-                .EnumerateDirectories(
-                    "/proc"))
+            .EnumerateDirectories(
+                "/proc"))
         {
             if (!int
                 .TryParse(
@@ -94,9 +94,9 @@ internal static class DaemonProcesses
                             ' ');
 
                 if (!commandLine
-                        .Contains(
-                            " daemon",
-                            StringComparison.Ordinal)
+                    .Contains(
+                        " daemon",
+                        StringComparison.Ordinal)
                     || !commandLine
                         .Contains(
                             "csf",

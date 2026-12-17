@@ -42,12 +42,14 @@ internal static class TupleTypeDoc
                 SyntaxKind.None)
             ? TypeReferenceVisitor
                 .Build(
-                    element.Type)
+                    element
+                        .Type)
             : new DocConcat(
                 [
                     TypeReferenceVisitor
                         .Build(
-                            element.Type),
+                            element
+                                .Type),
                     new DocText(
                         $" {element.Identifier.Text}"),
                 ]);

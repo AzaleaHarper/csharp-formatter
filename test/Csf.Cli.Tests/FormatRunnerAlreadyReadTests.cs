@@ -48,7 +48,8 @@ public sealed class FormatRunnerAlreadyReadTests
             Assert
                 .Equal(
                     FormatStatus.NoChange,
-                    cleanGiven.Status);
+                    cleanGiven
+                        .Status);
 
             var diskRead
                 = await formatRunner
@@ -60,7 +61,8 @@ public sealed class FormatRunnerAlreadyReadTests
             Assert
                 .Equal(
                     FormatStatus.Changed,
-                    diskRead.Status);
+                    diskRead
+                        .Status);
         }
         finally
         {

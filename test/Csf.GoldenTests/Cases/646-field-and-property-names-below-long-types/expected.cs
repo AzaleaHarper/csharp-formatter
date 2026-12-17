@@ -53,7 +53,8 @@ public sealed class AccountService
     public IReadOnlyCollection<AccountTransaction> this[
         AccountIdentifier accountIdentifier,
         AccountKind kind]
-        => Find(accountIdentifier);
+        => Find(
+            accountIdentifier);
 
     public int Count { get; }
 

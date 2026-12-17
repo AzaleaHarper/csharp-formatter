@@ -295,7 +295,9 @@ public sealed class RedundantNullForgivingRewriterTests
 
     private static string RewriteNullableDisabled(
         string source)
-        => Rewrite(NullableContextOptions.Disable, source);
+        => Rewrite(
+            NullableContextOptions.Disable,
+            source);
 
     [Fact]
     public void Keeps_A_Value_Type_Whose_Conversion_To_A_Reference_Is_Load_Bearing()
@@ -355,7 +357,8 @@ public sealed class RedundantNullForgivingRewriterTests
                     semanticModel
                 })
                 .Visit(
-                    syntaxTree.GetRoot())
+                    syntaxTree
+                        .GetRoot())
                 .ToFullString();
 
         Assert
@@ -395,7 +398,8 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: true)
                 .Visit(
-                    syntaxTree.GetRoot())
+                    syntaxTree
+                        .GetRoot())
                 .ToFullString();
 
         Assert
@@ -464,7 +468,8 @@ public sealed class RedundantNullForgivingRewriterTests
                 .GetSemanticModel(
                     syntaxTree))
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -507,7 +512,9 @@ public sealed class RedundantNullForgivingRewriterTests
     // real per-project nullable-aware model the rule runs under in workspace mode.
     private static string Rewrite(
         string source)
-        => Rewrite(NullableContextOptions.Enable, source);
+        => Rewrite(
+            NullableContextOptions.Enable,
+            source);
 
     private static string Rewrite(
         NullableContextOptions nullableContextOptions,
@@ -527,7 +534,8 @@ public sealed class RedundantNullForgivingRewriterTests
         return new RedundantNullForgivingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -593,7 +601,8 @@ public sealed class RedundantNullForgivingRewriterTests
             },
             referencesAreApproximate)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -649,7 +658,8 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: false)
                 .Visit(
-                    syntaxTree.GetRoot())
+                    syntaxTree
+                        .GetRoot())
                 .ToFullString();
 
         Assert
@@ -690,7 +700,8 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: true)
                 .Visit(
-                    syntaxTree.GetRoot())
+                    syntaxTree
+                        .GetRoot())
                 .ToFullString();
 
         Assert

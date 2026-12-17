@@ -21,15 +21,18 @@ internal static class ConstructorVisitor
                         constructor),
                 AttributeVisitor
                     .Build(
-                        constructor.AttributeLists),
+                        constructor
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         constructor)),
                 ParameterListVisitor
                     .Build(
-                        constructor.ParameterList),
+                        constructor
+                            .ParameterList),
                 BuildInitializer(
-                    constructor.Initializer),
+                    constructor
+                        .Initializer),
                 MethodBodyDoc
                     .Build(
                         constructor),
@@ -50,7 +53,9 @@ internal static class ConstructorVisitor
                         " ",
                         constructor
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         var identifier
@@ -83,7 +88,8 @@ internal static class ConstructorVisitor
                         $": {keyword}"),
                     ArgumentListVisitor
                         .Build(
-                            initializer.ArgumentList),
+                            initializer
+                                .ArgumentList),
                 ]));
     }
 }

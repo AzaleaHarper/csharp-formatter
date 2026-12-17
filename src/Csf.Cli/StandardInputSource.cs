@@ -16,7 +16,11 @@ internal static class StandardInputSource
             throwOnInvalidBytes: true);
 
     private static ReadOnlySpan<byte> Utf8Bom
-        => [0xEF, 0xBB, 0xBF];
+        => [
+            0xEF,
+            0xBB,
+            0xBF
+        ];
 
     /// <summary>
     /// All of standard input as text. Throws <see cref="DecoderFallbackException"/> when the
@@ -42,7 +46,10 @@ internal static class StandardInputSource
                     (int)buffer
                         .Length);
 
-        if (bytes.Span.StartsWith(Utf8Bom))
+        if (bytes
+            .Span
+            .StartsWith(
+                Utf8Bom))
         {
             bytes
                 = bytes[Utf8Bom.Length..];
@@ -50,6 +57,7 @@ internal static class StandardInputSource
 
         return StrictUtf8
             .GetString(
-                bytes.Span);
+                bytes
+                    .Span);
     }
 }

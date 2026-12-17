@@ -13,6 +13,35 @@ public class CSharpDocBuilderTests
         = new();
 
     [Fact]
+    public void A_Single_Access_Argument_Chops_As_A_Value_Chain_Does()
+    {
+        // An argument lays out as the same expression does anywhere (spec § 3): a link on a
+        // value receiver chops (spec § 4).
+        var source
+            = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
+
+        var compilationUnitSyntax
+            = (CompilationUnitSyntax)CSharpSyntaxTree
+                .ParseText(
+                    source)
+                .GetRoot();
+
+        var output
+            = _renderer
+                .Render(
+                    CSharpDocBuilder
+                        .Build(
+                            CSharpDocBuilder
+                                .Rewrite(
+                                    compilationUnitSyntax)));
+
+        Assert
+            .Contains(
+                "                holder\n                    .Id,",
+                output);
+    }
+
+    [Fact]
     public void Block_Namespace_Is_Rewritten_To_File_Scoped()
     {
         // Plan 2 / Task 22 added block-scoped namespace support; Plan 3 Task 5's
@@ -232,18 +261,22 @@ public class CSharpDocBuilderTests
                 rewritten
                     .DescendantNodes()
                     .OfType<SwitchExpressionArmSyntax>()
-                    .Select(arm => arm.ToString()));
+                    .Select(
+                        arm => arm
+                            .ToString()));
 
         Assert
             .Empty(
                 SemanticModelProvider
                     .ForSingleTree(
-                        rewritten.SyntaxTree)
+                        rewritten
+                            .SyntaxTree)
                     .Compilation
                     .GetDiagnostics()
                     .Where(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error));
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -318,35 +351,5 @@ public class CSharpDocBuilderTests
                 _renderer
                     .Render(
                         doc));
-    }
-
-    [Fact]
-    public void Wrapped_Chain_Argument_Indents_Its_Continuation_Past_The_Receiver()
-    {
-        // #305 ruling 2026-08-28: a SINGLE accessor in argument position
-        // (`holder.Id`) stays inline — parameter.value doesn't wrap;
-        // parameter.value1.value2 still chops per link.
-        var source
-            = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
-
-        var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
-                .GetRoot();
-
-        var output
-            = _renderer
-                .Render(
-                    CSharpDocBuilder
-                        .Build(
-                            CSharpDocBuilder
-                                .Rewrite(
-                                    compilationUnitSyntax)));
-
-        Assert
-            .Contains(
-                "holder.Id,",
-                output);
     }
 }

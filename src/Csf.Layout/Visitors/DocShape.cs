@@ -18,13 +18,14 @@ internal static class DocShape
     /// this probe cannot know, so it reads the group as its flat projection (a
     /// <see cref="DocIfBreak"/> inside resolves to <see cref="DocIfBreak.WhenFlat"/>)
     /// and a forced group as its broken content. A <see cref="DocBreakBeforeTail"/> is
-    /// read as its one-line form and a <see cref="DocFirstLineChoice"/> as its first
-    /// option, the layouts they prefer; reading either as nothing loses the line
-    /// breaks inside them.
+    /// read as its one-line form, the layout it prefers; reading it as nothing loses the
+    /// line breaks inside it.
     /// </remarks>
     public static bool IsMultiLine(
         Doc doc)
-        => IsMultiLine(assumeFlat: false, doc: doc);
+        => IsMultiLine(
+            assumeFlat: false,
+            doc: doc);
 
     private static bool IsMultiLine(
         bool assumeFlat,
@@ -34,46 +35,51 @@ internal static class DocShape
             DocBlankLine
                 or DocColumnZeroLine => true,
             DocLine line => line.Mode == LineMode.Hard,
-            DocBreakBeforeTail breakBeforeTail =>
-                IsMultiLine(
-                    assumeFlat,
-                    breakBeforeTail.Head)
+            DocBreakBeforeTail breakBeforeTail => IsMultiLine(
+                assumeFlat,
+                breakBeforeTail
+                    .Head)
                 || IsMultiLine(
                     assumeFlat,
-                    breakBeforeTail.Tail),
-            DocFirstLineChoice firstLineChoice => IsMultiLine(
-                assumeFlat,
-                firstLineChoice.WhenFirstLineFits),
-            DocConcat concat =>
-                concat
-                    .Items
-                    .Any(item => IsMultiLine(assumeFlat, item)),
-            DocGroup group =>
-                group
-                    .ShouldBreak
-                    ? IsMultiLine(
+                    breakBeforeTail
+                        .Tail),
+            DocConcat concat => concat
+                .Items
+                .Any(
+                    item => IsMultiLine(
+                        assumeFlat,
+                        item)),
+            DocGroup group => group
+                .ShouldBreak
+                ? IsMultiLine(
+                    assumeFlat: false,
+                    doc: group
+                        .Inner)
+                : IsMultiLine(
+                    assumeFlat: true,
+                    doc: group
+                        .Inner),
+            DocIfBreak ifBreak => assumeFlat
+                ? IsMultiLine(
+                    assumeFlat: true,
+                    doc: ifBreak
+                        .WhenFlat)
+                : IsMultiLine(
+                    assumeFlat: false,
+                    doc: ifBreak
+                        .WhenBroken)
+                    || IsMultiLine(
                         assumeFlat: false,
-                        doc: group.Inner)
-                    : IsMultiLine(
-                        assumeFlat: true,
-                        doc: group.Inner),
-            DocIfBreak ifBreak =>
-                assumeFlat
-                    ? IsMultiLine(
-                        assumeFlat: true,
-                        doc: ifBreak.WhenFlat)
-                    : IsMultiLine(
-                        assumeFlat: false,
-                        doc: ifBreak.WhenBroken)
-                        || IsMultiLine(
-                            assumeFlat: false,
-                            doc: ifBreak.WhenFlat),
+                        doc: ifBreak
+                            .WhenFlat),
             DocIndent indent => IsMultiLine(
                 assumeFlat,
-                indent.Inner),
+                indent
+                    .Inner),
             DocOutdent outdent => IsMultiLine(
                 assumeFlat,
-                outdent.Inner),
+                outdent
+                    .Inner),
             _ => false,
         };
 
@@ -132,7 +138,12 @@ internal static class DocShape
         {
             switch (doc)
             {
-                case DocBlankLine or DocColumnZeroLine or DocLine { Mode: LineMode.Hard, }:
+                case DocBlankLine
+                    or DocColumnZeroLine
+                    or DocLine
+                    {
+                        Mode: LineMode.Hard,
+                    }:
                 {
                     LineIndent
                         = indent;
@@ -168,14 +179,16 @@ internal static class DocShape
                             .Value
                             .Take(
                                 blank)
-                            .Count(character => character == '\t');
+                            .Count(
+                                character => character == '\t');
 
                     LeadingSpaces
                         += text
                             .Value
                             .Take(
                                 blank)
-                            .Count(character => character == ' ');
+                            .Count(
+                                character => character == ' ');
 
                     _atLineStart
                         = blank == text.Value.Length;
@@ -185,7 +198,7 @@ internal static class DocShape
                 case DocConcat concat:
                 {
                     foreach (var item in concat
-                            .Items)
+                        .Items)
                     {
                         Visit(
                             assumeFlat,
@@ -208,7 +221,8 @@ internal static class DocShape
                     Visit(
                         assumeFlat: !group
                             .ShouldBreak,
-                        doc: group.Inner,
+                        doc: group
+                            .Inner,
                         indent: indent);
 
                     return;
@@ -218,7 +232,8 @@ internal static class DocShape
                     // Read as its one-line form, the layout it prefers.
                     Visit(
                         assumeFlat,
-                        breakBeforeTail.Head,
+                        breakBeforeTail
+                            .Head,
                         indent);
 
                     Visit(
@@ -228,18 +243,8 @@ internal static class DocShape
 
                     Visit(
                         assumeFlat,
-                        breakBeforeTail.Tail,
-                        indent);
-
-                    return;
-                }
-                case DocFirstLineChoice firstLineChoice:
-                {
-                    // Read as its first option, the layout it prefers, as a group is read
-                    // as its flat form.
-                    Visit(
-                        assumeFlat,
-                        firstLineChoice.WhenFirstLineFits,
+                        breakBeforeTail
+                            .Tail,
                         indent);
 
                     return;
@@ -272,7 +277,8 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docIndent.Inner,
+                        docIndent
+                            .Inner,
                         indent + docIndent.Levels);
 
                     return;
@@ -281,7 +287,8 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docOutdent.Inner,
+                        docOutdent
+                            .Inner,
                         indent - docOutdent.Levels);
 
                     return;

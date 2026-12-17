@@ -55,19 +55,20 @@ public sealed partial class DiagnosticsVariablesTests
                     "*.cs",
                     SearchOption.AllDirectories)
                 .Where(
-                    path =>
-                        !path
-                            .Contains(
-                                $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
-                                StringComparison.Ordinal))
+                    path => !path
+                        .Contains(
+                            $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
+                            StringComparison.Ordinal))
                 .SelectMany(
-                    path =>
-                        VariableName()
-                            .Matches(
-                                File
-                                    .ReadAllText(
-                                        path))
-                            .Select(match => match.Groups[1].Value))
+                    path => VariableName()
+                        .Matches(
+                            File
+                                .ReadAllText(
+                                    path))
+                        .Select(
+                            match => match
+                                .Groups[1]
+                                .Value))
                 .ToHashSet(
                     StringComparer.Ordinal);
 
@@ -95,7 +96,8 @@ public sealed partial class DiagnosticsVariablesTests
                 .Exists(
                     Path
                         .Combine(
-                            folder.FullName,
+                            folder
+                                .FullName,
                             "src",
                             "Csf.Cli",
                             "Csf.Cli.csproj")))

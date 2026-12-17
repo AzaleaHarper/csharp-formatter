@@ -93,10 +93,12 @@ public sealed class CsfConfigResolver
 
             suppressedDiagnosticIds
                 = SuppressedDiagnosticIds(
-                    analyzerConfigOptionsResult.TreeOptions);
+                    analyzerConfigOptionsResult
+                        .TreeOptions);
         }
         catch (Exception exception)
-        when (exception is ArgumentException or InvalidOperationException)
+        when (exception is ArgumentException
+            or InvalidOperationException)
         {
             // A malformed path degrades this file to the defaults rather than ending the run.
             return CsfOptions.Default;
@@ -136,7 +138,8 @@ public sealed class CsfConfigResolver
 
         foreach (var (diagnosticId, reportDiagnostic) in treeOptions)
         {
-            if (SeveritySuppresses(reportDiagnostic))
+            if (SeveritySuppresses(
+                reportDiagnostic))
             {
                 suppressedDiagnosticIds
                     .Add(
@@ -228,12 +231,32 @@ public sealed class CsfConfigResolver
         ImmutableDictionary<string, string> options)
         => WhitespaceOptions.Default with
         {
-            IndentSize = ResolvedIndentSize(options),
-            IndentStyle = ResolvedIndentStyle(options),
-            InsertFinalNewline = ResolvedBool(WhitespaceOptions.Default.InsertFinalNewline, "insert_final_newline", options),
-            LineEnding = ResolvedLineEnding(options),
-            TrimTrailingWhitespace = ResolvedBool(WhitespaceOptions.Default.TrimTrailingWhitespace, "trim_trailing_whitespace", options),
-            Utf8Bom = ResolvedUtf8Bom(options),
+            IndentSize
+                = ResolvedIndentSize(
+                    options),
+            IndentStyle
+                = ResolvedIndentStyle(
+                    options),
+            InsertFinalNewline
+                = ResolvedBool(
+                    WhitespaceOptions
+                        .Default
+                        .InsertFinalNewline,
+                    "insert_final_newline",
+                    options),
+            LineEnding
+                = ResolvedLineEnding(
+                    options),
+            TrimTrailingWhitespace
+                = ResolvedBool(
+                    WhitespaceOptions
+                        .Default
+                        .TrimTrailingWhitespace,
+                    "trim_trailing_whitespace",
+                    options),
+            Utf8Bom
+                = ResolvedUtf8Bom(
+                    options),
         };
 
     private static int ResolvedIndentSize(
@@ -265,12 +288,18 @@ public sealed class CsfConfigResolver
                 .IndentStyle;
         }
 
-        if (value.Equals("space", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "space",
+                StringComparison.OrdinalIgnoreCase))
         {
             return IndentStyle.Space;
         }
 
-        if (value.Equals("tab", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "tab",
+                StringComparison.OrdinalIgnoreCase))
         {
             return IndentStyle.Tab;
         }
@@ -288,7 +317,9 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 key,
                 out var value)
-            ? ParseBool(value) ?? fallback
+            ? ParseBool(
+                value)
+                ?? fallback
             : fallback;
 
     // Null for a malformed value, so callers can tell it from an explicit one.
@@ -300,12 +331,18 @@ public sealed class CsfConfigResolver
             return null;
         }
 
-        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "true",
+                StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "false",
+                StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -326,12 +363,18 @@ public sealed class CsfConfigResolver
                 .LineEnding;
         }
 
-        if (value.Equals("lf", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "lf",
+                StringComparison.OrdinalIgnoreCase))
         {
             return LineEnding.Lf;
         }
 
-        if (value.Equals("crlf", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "crlf",
+                StringComparison.OrdinalIgnoreCase))
         {
             return LineEnding.Crlf;
         }
@@ -392,7 +435,8 @@ public sealed class CsfConfigResolver
                 ? null
                 : AnalyzerConfigSet
                     .Create(
-                        configsByPath.Values));
+                        configsByPath
+                            .Values));
     }
 
     private static void CollectChain(
@@ -422,7 +466,10 @@ public sealed class CsfConfigResolver
                         directory,
                         ".editorconfig");
 
-            if (StopsChain(configsByPath, editorConfigPath, keysSet))
+            if (StopsChain(
+                configsByPath,
+                editorConfigPath,
+                keysSet))
             {
                 return;
             }
@@ -446,7 +493,9 @@ public sealed class CsfConfigResolver
                 .GetFullPath(
                     editorConfigPath);
 
-        if (configsByPath.ContainsKey(fullPath))
+        if (configsByPath
+            .ContainsKey(
+                fullPath))
         {
             // A shared ancestor already walked from another scope path; its root-ness stopped
             // that walk, so this one stops here too.
@@ -488,15 +537,17 @@ public sealed class CsfConfigResolver
         HashSet<string> keysSet)
     {
         foreach (var rawLine in editorConfigText
-                .Split(
-                    '\n'))
+            .Split(
+                '\n'))
         {
             var line
                 = rawLine
                     .Trim();
 
             if (line.Length == 0
-                || line[0] is '#' or ';' or '[')
+                || line[0] is '#'
+                    or ';'
+                    or '[')
             {
                 continue;
             }
@@ -513,7 +564,8 @@ public sealed class CsfConfigResolver
             {
                 keysSet
                     .Add(
-                        line[..separator].Trim());
+                        line[..separator]
+                            .Trim());
             }
         }
     }
@@ -524,15 +576,16 @@ public sealed class CsfConfigResolver
         string editorConfigText)
     {
         foreach (var rawLine in editorConfigText
-                .Split(
-                    '\n'))
+            .Split(
+                '\n'))
         {
             var line
                 = rawLine
                     .Trim();
 
             if (line.Length == 0
-                || line[0] is '#' or ';')
+                || line[0] is '#'
+                    or ';')
             {
                 continue;
             }
@@ -542,7 +595,9 @@ public sealed class CsfConfigResolver
                 return false;
             }
 
-            if (LineDeclaresRoot(out var declaresRoot, line))
+            if (LineDeclaresRoot(
+                out var declaresRoot,
+                line))
             {
                 return declaresRoot;
             }
@@ -590,7 +645,9 @@ public sealed class CsfConfigResolver
     private static string? StartingDirectory(
         string scopePath)
     {
-        if (Directory.Exists(scopePath))
+        if (Directory
+            .Exists(
+                scopePath))
         {
             return Path
                 .GetFullPath(

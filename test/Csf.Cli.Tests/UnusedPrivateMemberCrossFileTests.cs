@@ -67,12 +67,14 @@ public sealed class UnusedPrivateMemberCrossFileTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: """namespace N; public class C { private int _x; private int Helper(){ return _x; } public int Pub() => 0; }""");
 
             var firstRun
@@ -129,17 +131,20 @@ public sealed class UnusedPrivateMemberCrossFileTests
             // the declaring file. Proves the keep tests are non-vacuous and method removal runs
             // end-to-end across the partial boundary.
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithHelper);
 
             WriteFile(
                 name: "C.Other.cs",
-                projectDirectory: directoryInfo.FullName,
+                projectDirectory: directoryInfo
+                    .FullName,
                 source: "namespace N; public partial class C { public int Other() => 0; }");
 
             Assert
@@ -173,13 +178,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
             // rule's soundness floor vetoes removal even though _seed has no visible use here
             // (no generated partial, no sibling). The Degraded picture could be hiding the use.
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 danglingProjectReference: true);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithSeed);
 
             var loadResult
@@ -191,7 +198,9 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
             Assert
                 .False(
-                    loadResult.Model!.IsFullySound);
+                    loadResult
+                        .Model!
+                        .IsFullySound);
 
             var formattedText
                 = await FormatViaFullPipelineAsync(
@@ -227,13 +236,15 @@ public sealed class UnusedPrivateMemberCrossFileTests
             // rule's soundness floor vetoes removal even though Helper has no visible caller (the
             // Degraded picture could be hiding a use in the unloaded project).
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 danglingProjectReference: true);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithHelper);
 
             var loadResult
@@ -245,7 +256,9 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
             Assert
                 .False(
-                    loadResult.Model!.IsFullySound);
+                    loadResult
+                        .Model!
+                        .IsFullySound);
 
             Assert
                 .Contains(
@@ -275,16 +288,19 @@ public sealed class UnusedPrivateMemberCrossFileTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 source: GeneratedPartialUsingSeed);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithSeed);
 
             var formattedText
@@ -321,19 +337,22 @@ public sealed class UnusedPrivateMemberCrossFileTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithSeed);
 
             // A hand-written SIBLING partial in another file uses _seed — also whole-compilation
             // visible, so no CS0169 and the field is kept.
             WriteFile(
                 name: "C.Other.cs",
-                projectDirectory: directoryInfo.FullName,
+                projectDirectory: directoryInfo
+                    .FullName,
                 source: "namespace N; public partial class C { public int Read() => _seed; }");
 
             var formattedText
@@ -370,12 +389,14 @@ public sealed class UnusedPrivateMemberCrossFileTests
             // unused (CS0169 fires) and the live rule REMOVES it. Proves the keep test is
             // non-vacuous and the rule actually runs end-to-end.
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithSeed);
 
             var formattedText
@@ -409,16 +430,19 @@ public sealed class UnusedPrivateMemberCrossFileTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             WriteGeneratedSourceFile(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 source: GeneratedPartialCallingHelper);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithHelper);
 
             // The #150 payoff for methods: the only caller is in the generated tree, seen by the
@@ -483,19 +507,22 @@ public sealed class UnusedPrivateMemberCrossFileTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             var handWrittenPath
                 = WriteFile(
                     name: "C.cs",
-                    projectDirectory: directoryInfo.FullName,
+                    projectDirectory: directoryInfo
+                        .FullName,
                     source: HandWrittenWithHelper);
 
             // A hand-written sibling partial in another file calls Helper — whole-compilation
             // visible, so Helper is live and kept.
             WriteFile(
                 name: "C.Other.cs",
-                projectDirectory: directoryInfo.FullName,
+                projectDirectory: directoryInfo
+                    .FullName,
                 source: GeneratedPartialCallingHelper);
 
             Assert
@@ -569,7 +596,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -627,7 +655,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
         Assert
             .NotNull(
-                formatResult.FormattedText);
+                formatResult
+                    .FormattedText);
 
         return formatResult
             .FormattedText;
@@ -643,7 +672,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     .WorkspaceModel
                     ?.IsFullySound
                     ?? false,
-                workspace: prePassResult.WorkspaceModel);
+                workspace: prePassResult
+                    .WorkspaceModel);
 
     private static async Task<ParameterReorderPrePass.PrePassResult> LoadWorkspaceAsync(
         string handWrittenPath)

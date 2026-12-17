@@ -16,7 +16,9 @@ public sealed class AttributeListSplitterRewriter
     public static T Split<T>(
         T node)
         where T : SyntaxNode
-        => (T)new AttributeListSplitterRewriter().Visit(node)!;
+        => (T)new AttributeListSplitterRewriter()
+            .Visit(
+                node)!;
 
     // MemberDeclarationSyntax covers every member kind in one arm. Attribute lists on a
     // compilation unit, parameter, type parameter or accessor are not split and reach the
@@ -24,7 +26,9 @@ public sealed class AttributeListSplitterRewriter
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
-        if (IsMemberWithGroupedAttributes(out var member, node))
+        if (IsMemberWithGroupedAttributes(
+            out var member,
+            node))
         {
             node
                 = SplitMember(
@@ -41,7 +45,9 @@ public sealed class AttributeListSplitterRewriter
         SyntaxNode? node)
     {
         if (node is MemberDeclarationSyntax candidate
-            && HasMultiAttributeList(candidate.AttributeLists))
+            && HasMultiAttributeList(
+                candidate
+                    .AttributeLists))
         {
             member
                 = candidate;
@@ -59,15 +65,15 @@ public sealed class AttributeListSplitterRewriter
         SyntaxList<AttributeListSyntax> lists)
         => lists
             .Any(
-                static l =>
-                    l.Attributes.Count > 1);
+                static l => l.Attributes.Count > 1);
 
     private static MemberDeclarationSyntax SplitMember(
         MemberDeclarationSyntax member)
         => member
             .WithAttributeLists(
                 SplitLists(
-                    member.AttributeLists));
+                    member
+                        .AttributeLists));
 
     private static SyntaxList<AttributeListSyntax> SplitLists(
         SyntaxList<AttributeListSyntax> lists)
@@ -159,7 +165,8 @@ public sealed class AttributeListSplitterRewriter
                                     .Target
                                 : SplitTrivia
                                     .WithoutComments(
-                                        attributeList.Target),
+                                        attributeList
+                                            .Target),
                             SyntaxFactory
                                 .SingletonSeparatedList(
                                     index == 0

@@ -35,14 +35,16 @@ internal static class CollectionExpressionVisitor
         var doc
             = CommentVisitor
                 .BuildLeading(
-                    collection.CloseBracketToken);
+                    collection
+                        .CloseBracketToken);
 
         if (doc is DocEmpty)
         {
             return CommentVisitor
                 .TokenThen(
                     "[",
-                    collection.OpenBracketToken,
+                    collection
+                        .OpenBracketToken,
                     new DocText(
                         "]"));
         }
@@ -53,7 +55,8 @@ internal static class CollectionExpressionVisitor
                     "["),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        collection.OpenBracketToken),
+                        collection
+                            .OpenBracketToken),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -75,7 +78,8 @@ internal static class CollectionExpressionVisitor
                     "["),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        collection.OpenBracketToken),
+                        collection
+                            .OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(
@@ -97,7 +101,8 @@ internal static class CollectionExpressionVisitor
             return CommentVisitor
                 .TokenThen(
                     "[",
-                    collection.OpenBracketToken,
+                    collection
+                        .OpenBracketToken,
                     new DocText(
                         "]"));
         }
@@ -109,7 +114,8 @@ internal static class CollectionExpressionVisitor
                     "["),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        collection.OpenBracketToken),
+                        collection
+                            .OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(
@@ -133,7 +139,8 @@ internal static class CollectionExpressionVisitor
 
         List<Doc> docList
             = new(
-                elements.Count * 5 + 1);
+                elements.Count * 5
+                    + 1);
 
         for (
             var index = 0;
@@ -185,24 +192,23 @@ internal static class CollectionExpressionVisitor
         CollectionElementSyntax element)
         => element switch
         {
-            ExpressionElementSyntax expressionElement =>
-                ExpressionVisitor
-                    .Build(
-                        expressionElement.Expression),
-            SpreadElementSyntax spread =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            ".."),
-                        ExpressionVisitor
-                            .Build(
-                                spread.Expression)
-                    ]),
+            ExpressionElementSyntax expressionElement => ExpressionVisitor
+                .Build(
+                    expressionElement
+                        .Expression),
+            SpreadElementSyntax spread => new DocConcat(
+                [
+                    new DocText(
+                        ".."),
+                    ExpressionVisitor
+                        .Build(
+                            spread
+                                .Expression)
+                ]),
             WithElementSyntax withElement => BuildWithElement(
                 withElement),
-            _ =>
-                throw new NotImplementedException(
-                    $"collection element kind {element.GetType().Name} is not supported"),
+            _ => throw new NotImplementedException(
+                $"collection element kind {element.GetType().Name} is not supported"),
         };
 
     // `with(…)` is not an invocation, so it borrows the argument-list layout directly.
@@ -214,7 +220,8 @@ internal static class CollectionExpressionVisitor
                     "with"),
                 ArgumentListVisitor
                     .Build(
-                        withElement.ArgumentList),
+                        withElement
+                            .ArgumentList),
             ]);
 
     private static Doc TrailingComment(

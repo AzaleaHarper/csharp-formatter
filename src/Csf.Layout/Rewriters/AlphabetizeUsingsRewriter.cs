@@ -17,12 +17,18 @@ public sealed class AlphabetizeUsingsRewriter(
     internal static int BlockKindOf(
         UsingDirectiveSyntax usingDirective)
     {
-        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
+        if (usingDirective
+            .GlobalKeyword
+            .IsKind(
+                SyntaxKind.GlobalKeyword))
         {
             return 0;
         }
 
-        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
+        if (usingDirective
+            .StaticKeyword
+            .IsKind(
+                SyntaxKind.StaticKeyword))
         {
             return 2;
         }
@@ -43,7 +49,8 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node.Usings)));
+                            node
+                                .Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
@@ -52,7 +59,8 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node.Usings)));
+                            node
+                                .Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -61,7 +69,8 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node.Usings)));
+                            node
+                                .Usings)));
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
@@ -71,7 +80,8 @@ public sealed class AlphabetizeUsingsRewriter(
             return usings;
         }
 
-        if (BlockCarriesConditionalDirective(usings))
+        if (BlockCarriesConditionalDirective(
+            usings))
         {
             return usings;
         }
@@ -80,7 +90,9 @@ public sealed class AlphabetizeUsingsRewriter(
             = usings
                 .GroupBy(
                     BlockKindOf)
-                .OrderBy(group => group.Key)
+                .OrderBy(
+                    group => group
+                        .Key)
                 .SelectMany(
                     SortBlock)
                 .ToArray();
@@ -104,7 +116,8 @@ public sealed class AlphabetizeUsingsRewriter(
             sorted[oldFirstIndex]
                 = usings[0]
                     .WithLeadingTrivia(
-                        sorted[0].GetLeadingTrivia());
+                        sorted[0]
+                            .GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
@@ -123,13 +136,13 @@ public sealed class AlphabetizeUsingsRewriter(
         SyntaxList<UsingDirectiveSyntax> usings)
         => usings
             .Any(
-                usingDirective =>
-                    usingDirective
-                        .ContainsDirectives
+                usingDirective => usingDirective
+                    .ContainsDirectives
                     && usingDirective
                         .GetLeadingTrivia()
                         .Concat(
-                            usingDirective.GetTrailingTrivia())
+                            usingDirective
+                                .GetTrailingTrivia())
                         .Any(
                             ConditionalDirectives.IsConditionalDirective));
 
@@ -146,8 +159,7 @@ public sealed class AlphabetizeUsingsRewriter(
 
         return block
             .OrderByDescending(
-                usingDirective =>
-                    hoistSystem
+                usingDirective => hoistSystem
                     && IsSystemNamespace(
                         usingDirective))
             .ThenBy(
@@ -191,9 +203,8 @@ public sealed class AlphabetizeUsingsRewriter(
             .Concat(
                 name
                     .Where(
-                        character =>
-                            !char
-                                .IsWhiteSpace(
-                                    character)));
+                        character => !char
+                            .IsWhiteSpace(
+                                character)));
     }
 }

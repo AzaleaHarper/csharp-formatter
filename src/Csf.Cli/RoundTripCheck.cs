@@ -56,7 +56,9 @@ public static partial class RoundTripCheck
                     formattedSource,
                     parseOptions);
 
-        if (HasParseErrors(out failureReason, syntaxTree))
+        if (HasParseErrors(
+            out failureReason,
+            syntaxTree))
         {
             return false;
         }
@@ -143,8 +145,9 @@ public static partial class RoundTripCheck
                 = formattedTokens[index];
 
             if (!formattedToken
-                    .IsKind(
-                        originalToken.Kind())
+                .IsKind(
+                    originalToken
+                        .Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
@@ -171,10 +174,9 @@ public static partial class RoundTripCheck
             .DescendantTokens(
                 descendIntoTrivia: true)
             .Where(
-                token =>
-                    !token
-                        .IsKind(
-                            SyntaxKind.EndOfFileToken))
+                token => !token
+                    .IsKind(
+                        SyntaxKind.EndOfFileToken))
             .ToList();
 
     // Bodies are compared with their whitespace collapsed: the renderer may re-indent a
@@ -233,14 +235,14 @@ public static partial class RoundTripCheck
             .Where(
                 IsSignificant)
             .Select(
-                static trivia =>
-                    trivia
-                        .IsKind(
-                            SyntaxKind.DisabledTextTrivia)
-                        ? trivia
-                            .ToFullString()
-                        : CollapseWhitespace(
-                            trivia.ToFullString()))
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.DisabledTextTrivia)
+                    ? trivia
+                        .ToFullString()
+                    : CollapseWhitespace(
+                        trivia
+                            .ToFullString()))
             .ToList();
 
     // What csf must preserve: everything but the whitespace and line breaks it lays out.

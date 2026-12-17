@@ -75,7 +75,8 @@ public sealed class DaemonRelativePathTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                response.Status);
+                response
+                    .Status);
 
         Assert
             .Equal(
@@ -150,7 +151,8 @@ public sealed class DaemonRelativePathTests
         _serving
             = _server
                 .RunAsync(
-                    _stop.Token);
+                    _stop
+                        .Token);
 
         return DaemonClient
             .FromExplicitPath(

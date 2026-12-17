@@ -109,9 +109,8 @@ public sealed class SemanticRewriterPipeline
             = targetTypedDefaultAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel =>
-                            new TargetTypedDefaultRewriter(
-                                semanticModel),
+                        Create: semanticModel => new TargetTypedDefaultRewriter(
+                            semanticModel),
                         Id: "target_typed_default")
                 ]
                 : [];
@@ -122,9 +121,8 @@ public sealed class SemanticRewriterPipeline
             = switchExpressionAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel =>
-                            new SwitchToExpressionRewriter(
-                                semanticModel),
+                        Create: semanticModel => new SwitchToExpressionRewriter(
+                            semanticModel),
                         Id: "switch_to_expression",
                         PrefilterKind: SyntaxKind.SwitchStatement)
                 ]
@@ -135,121 +133,107 @@ public sealed class SemanticRewriterPipeline
             = targetTypedNewAllowed
                 ? [
                     new RuleFactory(
-                        Create: semanticModel =>
-                            new TargetTypedNewRewriter(
-                                semanticModel),
+                        Create: semanticModel => new TargetTypedNewRewriter(
+                            semanticModel),
                         Id: "target_typed_new")
                 ]
                 : [];
 
         return [
             new RuleFactory(
-                Create: semanticModel =>
-                    new CompoundAssignmentRewriter(
-                        semanticModel),
+                Create: semanticModel => new CompoundAssignmentRewriter(
+                    semanticModel),
                 Id: "compound_assignment"),
             new RuleFactory(
-                Create: semanticModel =>
-                    new ConcatToInterpolationRewriter(
-                        semanticModel,
-                        concatMergeLedger),
+                Create: semanticModel => new ConcatToInterpolationRewriter(
+                    semanticModel,
+                    concatMergeLedger),
                 Id: "concat_to_interpolation",
                 PrefilterKind: SyntaxKind.AddExpression),
             new RuleFactory(
-                Create: semanticModel => new InvertIfRewriter(semanticModel),
+                Create: semanticModel => new InvertIfRewriter(
+                    semanticModel),
                 Id: "invert_if"),
             new RuleFactory(
-                Create: semanticModel =>
-                    new LinqQueryToMethodRewriter(
-                        semanticModel),
+                Create: semanticModel => new LinqQueryToMethodRewriter(
+                    semanticModel),
                 Id: "linq_query_to_method",
                 PrefilterKind: SyntaxKind.QueryExpression),
             ..longStringToRaw,
             new RuleFactory(
-                Create: semanticModel =>
-                    new NullCheckToPatternRewriter(
-                        semanticModel,
-                        notPatternAllowed),
+                Create: semanticModel => new NullCheckToPatternRewriter(
+                    semanticModel,
+                    notPatternAllowed),
                 Id: "null_check_to_pattern"),
             new RuleFactory(
-                Create: semanticModel =>
-                    new RedundantBaseQualifierRewriter(
-                        semanticModel),
+                Create: semanticModel => new RedundantBaseQualifierRewriter(
+                    semanticModel),
                 Id: "redundant_base_qualifier"),
             new RuleFactory(
                 // A cast that is an identity under the newest framework may narrow or change
                 // nullability under an older one, so the rule folds over every framework's model;
                 // with approximate references the models carry the host framework's nullable
                 // annotations, so reference-type casts are kept outright.
-                Create: semanticModel =>
-                    new RedundantCastRewriter(
-                        WithExtraTfmModels(
-                            extraTfmModels,
-                            semanticModel),
-                        projectHasApproximateTfmReferences),
+                Create: semanticModel => new RedundantCastRewriter(
+                    WithExtraTfmModels(
+                        extraTfmModels,
+                        semanticModel),
+                    projectHasApproximateTfmReferences),
                 Id: "redundant_cast"),
             new RuleFactory(
-                Create: semanticModel =>
-                    new RedundantElseRewriter(
-                        semanticModel),
+                Create: semanticModel => new RedundantElseRewriter(
+                    semanticModel),
                 Id: "redundant_else"),
             new RuleFactory(
                 // A `!` redundant under the newest framework may be load-bearing under an older
                 // one, so the rule folds over every framework's model; with approximate references
                 // the annotations cannot be trusted and every `!` is kept.
-                Create: semanticModel =>
-                    new RedundantNullForgivingRewriter(
-                        WithExtraTfmModels(
-                            extraTfmModels,
-                            semanticModel),
-                        projectHasApproximateTfmReferences),
+                Create: semanticModel => new RedundantNullForgivingRewriter(
+                    WithExtraTfmModels(
+                        extraTfmModels,
+                        semanticModel),
+                    projectHasApproximateTfmReferences),
                 Id: "redundant_null_forgiving",
                 PrefilterKind: SyntaxKind.SuppressNullableWarningExpression),
             new RuleFactory(
-                Create: semanticModel =>
-                    new StripRedundantParensRewriter(
-                        semanticModel),
+                Create: semanticModel => new StripRedundantParensRewriter(
+                    semanticModel),
                 Id: "strip_redundant_parens"),
             ..switchToExpression,
             ..targetTypedDefault,
             ..targetTypedNew,
             new RuleFactory(
-                Create: semanticModel =>
-                    new ThisQualifierStripRewriter(
-                        semanticModel),
+                Create: semanticModel => new ThisQualifierStripRewriter(
+                    semanticModel),
                 Id: "this_qualifier_strip"),
             new RuleFactory(
                 // The extra models are passed only so the rule can tell the project targets several
                 // frameworks, in which case it removes nothing (the rewriter remarks say why).
-                Create: semanticModel =>
-                    new UnusedPrivateMemberRewriter(
-                        WithExtraTfmModels(
-                            extraTfmModels,
-                            semanticModel),
-                        workspaceIsFullySound,
-                        fileHasDeadMemberCandidates,
-                        stringValuesOfTheRun),
+                Create: semanticModel => new UnusedPrivateMemberRewriter(
+                    WithExtraTfmModels(
+                        extraTfmModels,
+                        semanticModel),
+                    workspaceIsFullySound,
+                    fileHasDeadMemberCandidates,
+                    stringValuesOfTheRun),
                 Id: "unused_private_member"),
             new RuleFactory(
                 // No approximate-references gate here: approximate references resolve more names,
                 // never fewer, so they can only keep a using.
-                Create: semanticModel =>
-                    new UnusedUsingRewriter(
-                        WithExtraTfmModels(
-                            extraTfmModels,
-                            semanticModel)),
+                Create: semanticModel => new UnusedUsingRewriter(
+                    WithExtraTfmModels(
+                        extraTfmModels,
+                        semanticModel)),
                 Id: "unused_using"),
             new RuleFactory(
-                Create: semanticModel =>
-                    new VarVsExplicitRewriter(
-                        semanticModel),
+                Create: semanticModel => new VarVsExplicitRewriter(
+                    semanticModel),
                 Id: VarVsExplicitRuleId),
             new RuleFactory(
                 // Last: it reads the final arguments and values, after every rule that rewrites
                 // them (a cast dropped, a concatenation turned into an interpolation).
-                Create: semanticModel =>
-                    new AlphabetizeCallSiteRewriter(
-                        semanticModel),
+                Create: semanticModel => new AlphabetizeCallSiteRewriter(
+                    semanticModel),
                 Id: "alphabetize_call_sites"),
         ];
     }
@@ -315,10 +299,10 @@ public sealed class SemanticRewriterPipeline
                 stringValuesOfTheRun: stringValuesOfTheRun,
                 workspaceIsFullySound: workspaceIsFullySound)
                 .Where(
-                    ruleFactory =>
-                        !disabledRuleIds
-                            .Contains(
-                                ruleFactory.Id))
+                    ruleFactory => !disabledRuleIds
+                        .Contains(
+                            ruleFactory
+                                .Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -339,11 +323,13 @@ public sealed class SemanticRewriterPipeline
             targetTypedDefaultAllowed: true,
             targetTypedNewAllowed: true)
             .Where(
-                ruleFactory =>
-                    !disabledRuleIds
-                        .Contains(
-                            ruleFactory.Id))
-            .Select(ruleFactory => ruleFactory.Id)
+                ruleFactory => !disabledRuleIds
+                    .Contains(
+                        ruleFactory
+                            .Id))
+            .Select(
+                ruleFactory => ruleFactory
+                    .Id)
             .ToList();
 
     public CompilationUnitSyntax Run(
@@ -367,7 +353,9 @@ public sealed class SemanticRewriterPipeline
 
         foreach (RuleFactory ruleFactory in _ruleFactories)
         {
-            if (RuleSkippedByPrefilter(kindsPresent, ruleFactory))
+            if (RuleSkippedByPrefilter(
+                kindsPresent,
+                ruleFactory))
             {
                 continue;
             }
@@ -401,7 +389,8 @@ public sealed class SemanticRewriterPipeline
                         new CommentConservation.RewriteStep(
                             MayDropComments: CommentDroppingRuleIds
                                 .Contains(
-                                    ruleFactory.Id),
+                                    ruleFactory
+                                        .Id),
                             Name: $"the {ruleFactory
                                 .Id} rewrite",
                             Output: rewritten));
@@ -412,7 +401,8 @@ public sealed class SemanticRewriterPipeline
 
             PerfTimers
                 .AddRule(
-                    ruleFactory.Id,
+                    ruleFactory
+                        .Id,
                     tsRule);
 
             CollectWarnings(
@@ -423,8 +413,8 @@ public sealed class SemanticRewriterPipeline
         // when splitting its declaration cannot change what compiles; for a named type that
         // means knowing it is not a ref struct, which only binding tells.
         if (kindsPresent
-                .Contains(
-                    SyntaxKind.SwitchStatement)
+            .Contains(
+                SyntaxKind.SwitchStatement)
             && CaseBodyBraceRewriter
                 .HasLocalsToProve(
                     syntaxNode))
@@ -463,11 +453,12 @@ public sealed class SemanticRewriterPipeline
             = new();
 
         foreach (var node in root
-                .DescendantNodesAndSelf())
+            .DescendantNodesAndSelf())
         {
             kindsPresent
                 .Add(
-                    node.Kind());
+                    node
+                        .Kind());
         }
 
         return kindsPresent;
@@ -492,7 +483,8 @@ public sealed class SemanticRewriterPipeline
 
         _warnings
             .AddRange(
-                warningSource.Warnings);
+                warningSource
+                    .Warnings);
     }
 
     /// <summary>
@@ -546,12 +538,11 @@ public sealed class SemanticRewriterPipeline
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Any(
-                type =>
-                    type
-                        .Members
-                        .OfType<MethodDeclarationSyntax>()
-                        .Count()
-                        >= 2);
+                type => type
+                    .Members
+                    .OfType<MethodDeclarationSyntax>()
+                    .Count()
+                    >= 2);
 
     /// <summary>
     /// Re-runs <see cref="VarVsExplicitRewriter"/> on a tree that has been through
@@ -642,12 +633,14 @@ public sealed class SemanticRewriterPipeline
                 .Compilation
                 .ReplaceSyntaxTree(
                     previousTree,
-                    root.SyntaxTree);
+                    root
+                        .SyntaxTree);
 
         return (
             compilation
                 .GetSemanticModel(
-                    root.SyntaxTree),
+                    root
+                        .SyntaxTree),
             root);
     }
 }

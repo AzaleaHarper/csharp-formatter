@@ -22,7 +22,8 @@ public sealed class TrailingCommaRewriter
         return node
             .WithInitializers(
                 EnsureTrailingComma(
-                    node.Initializers));
+                    node
+                        .Initializers));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
@@ -39,7 +40,8 @@ public sealed class TrailingCommaRewriter
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                    node.Members,
+                    node
+                        .Members,
                     minimumCount: 1));
     }
 
@@ -53,7 +55,9 @@ public sealed class TrailingCommaRewriter
 
         // The `{ key, value }` element of a dictionary initializer forbids a trailing comma
         // (CS1525).
-        if (node.IsKind(SyntaxKind.ComplexElementInitializerExpression))
+        if (node
+            .IsKind(
+                SyntaxKind.ComplexElementInitializerExpression))
         {
             return node;
         }
@@ -61,7 +65,8 @@ public sealed class TrailingCommaRewriter
         return node
             .WithExpressions(
                 EnsureTrailingComma(
-                    node.Expressions));
+                    node
+                        .Expressions));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
@@ -75,7 +80,8 @@ public sealed class TrailingCommaRewriter
         return node
             .WithArms(
                 EnsureTrailingComma(
-                    node.Arms));
+                    node
+                        .Arms));
     }
 
     private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
@@ -102,13 +108,15 @@ public sealed class TrailingCommaRewriter
                 .Token(
                     SyntaxKind.CommaToken)
                 .WithTrailingTrivia(
-                    lastElement.GetTrailingTrivia());
+                    lastElement
+                        .GetTrailingTrivia());
 
         var syntaxNodeOrTokenList
             = list
                 .Replace(
                     lastElement,
-                    lastElement.WithTrailingTrivia())
+                    lastElement
+                        .WithTrailingTrivia())
                 .GetWithSeparators()
                 .Add(
                     syntaxToken);

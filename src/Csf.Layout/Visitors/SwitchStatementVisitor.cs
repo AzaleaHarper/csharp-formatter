@@ -20,16 +20,16 @@ internal static class SwitchStatementVisitor
         => new DocConcat(
             [
                 new DocText(
-                    $"switch ({NormalizedText
-                        .SafeFlatText(
-                            @switch.Expression)}"),
-                CommentVisitor
-                    .OwnedTrailingComment(
-                        @switch.Expression),
-                new DocText(
-                    ")"),
+                    "switch "),
+                ConditionDoc
+                    .Build(
+                        @switch
+                            .OpenParenToken,
+                        @switch
+                            .Expression),
                 BuildBody(
-                    @switch.Sections),
+                    @switch
+                        .Sections),
             ]);
 
     private static DocConcat BuildBody(
@@ -76,7 +76,8 @@ internal static class SwitchStatementVisitor
     {
         List<Doc> docList
             = new(
-                sections.Count);
+                sections
+                    .Count);
 
         foreach (var section in sections)
         {
@@ -98,7 +99,7 @@ internal static class SwitchStatementVisitor
                 section.Labels.Count + 1);
 
         foreach (var label in section
-                .Labels)
+            .Labels)
         {
             docList
                 .Add(
@@ -125,48 +126,79 @@ internal static class SwitchStatementVisitor
             docList);
     }
 
-    /// <summary>
-    /// A <c>case pattern when condition:</c> label stays on one line while it fits; otherwise
-    /// its when clause is laid out as a switch arm's is (<see cref="WhenClauseLayout"/>).
-    /// </summary>
+    // A `case` label's pattern breaks as a pattern does anywhere, its lines one level in
+    // from `case` so its braces stand apart from the section's; a `when` clause follows the
+    // rule a switch arm's does (spec § 3). A constant or `default` label is one text.
     private static Doc LabelDoc(
         SwitchLabelSyntax label)
-        => label is CasePatternSwitchLabelSyntax
+    {
+        if (label is not CasePatternSwitchLabelSyntax casePattern)
         {
-            WhenClause: { } whenClause
-        } casePattern
-            ? FlatWhileItFits
-                .Build(
-                    label,
-                    new DocText(
-                        LabelText(
-                            label)),
-                    () =>
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    $"case {NormalizedText.SafeFlatText(casePattern.Pattern)}"),
-                                WhenClauseLayout
-                                    .Build(
-                                        new DocText(
-                                            ":"),
-                                        () => new DocText(":"),
-                                        whenClause),
-                            ]))
-            : new DocText(
-                LabelText(
-                    label));
+            return new DocText(
+                NormalizedText
+                    .SafeFlatText(
+                        label));
+        }
 
-    private static string LabelText(
-        SwitchLabelSyntax label)
-        => NormalizedText
-            .SafeFlatText(
-                label);
+        DocText @case
+            = new(
+                "case ");
+
+        DocIndent pattern
+            = new(
+                1,
+                PatternVisitor
+                    .Build(
+                        casePattern
+                            .Pattern,
+                        startLineIndent: -1));
+
+        DocText colon
+            = new(
+                ":");
+
+        if (casePattern
+                .WhenClause is not { } whenClause)
+        {
+            return new DocConcat(
+                [
+                    @case,
+                    pattern,
+                    colon,
+                ]);
+        }
+
+        if (WhenClauseDoc
+            .StaysOnThePatternLine(
+                whenClause))
+        {
+            return new DocConcat(
+                [
+                    @case,
+                    pattern,
+                    WhenClauseDoc
+                        .OnThePatternLine(
+                            whenClause),
+                    colon,
+                ]);
+        }
+
+        return new DocConcat(
+            [
+                @case,
+                pattern,
+                WhenClauseDoc
+                    .OnItsOwnLine(
+                        whenClause,
+                        colon),
+            ]);
+    }
 
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
     {
-        if (IsBracedBody(section))
+        if (IsBracedBody(
+            section))
         {
             return BlockVisitor
                 .Build(
@@ -177,7 +209,8 @@ internal static class SwitchStatementVisitor
         // A section CaseBodyBraceRewriter left bare: its switch shares a name across sections.
         return BlockVisitor
             .BuildBareStatementList(
-                section.Statements);
+                section
+                    .Statements);
     }
 
     private static bool IsBracedBody(

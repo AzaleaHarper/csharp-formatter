@@ -188,7 +188,8 @@ public sealed class RunScopeTests
         var path
             = Path
                 .Combine(
-                    _directory.FullName,
+                    _directory
+                        .FullName,
                     relativePath);
 
         Directory

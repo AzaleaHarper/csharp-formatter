@@ -38,7 +38,10 @@ internal static class ChainChop
         var expressionSyntax
             = expression;
 
-        while (TryExtractSegment(expressionSyntax, out var inner, out _))
+        while (TryExtractSegment(
+            expressionSyntax,
+            out var inner,
+            out _))
         {
             linkCount++;
 
@@ -96,7 +99,9 @@ internal static class ChainChop
                 expressionSyntax,
                 segments)
                 ?? new Lazy<Doc>(
-                    () => ExpressionVisitor.Build(expressionSyntax));
+                    () => ExpressionVisitor
+                        .Build(
+                            expressionSyntax));
 
         if (segments.Count == 0)
         {
@@ -124,7 +129,8 @@ internal static class ChainChop
             .Reverse();
 
         return new ChainLayout(
-            receiver.Value,
+            receiver
+                .Value,
             segments);
     }
 
@@ -137,7 +143,8 @@ internal static class ChainChop
             {
                 Expression: MemberAccessExpressionSyntax invokedMember
             } invocation
-            && !LineCommentAfterDot(invokedMember))
+                && !LineCommentAfterDot(
+                    invokedMember))
         {
             inner
                 = invokedMember
@@ -145,7 +152,8 @@ internal static class ChainChop
 
             segment
                 = SegmentFrom(
-                    invocation.ArgumentList,
+                    invocation
+                        .ArgumentList,
                     invokedMember,
                     inner);
 
@@ -153,7 +161,8 @@ internal static class ChainChop
         }
 
         if (expression is MemberAccessExpressionSyntax memberAccess
-            && !LineCommentAfterDot(memberAccess))
+            && !LineCommentAfterDot(
+                memberAccess))
         {
             inner
                 = memberAccess
@@ -183,7 +192,8 @@ internal static class ChainChop
         MemberAccessExpressionSyntax memberAccess)
         => CommentVisitor
             .HasSameLineTrailingLineComment(
-                memberAccess.OperatorToken);
+                memberAccess
+                    .OperatorToken);
 
     private static ChainSegment SegmentFrom(
         ArgumentListSyntax? argumentList,
@@ -202,13 +212,16 @@ internal static class ChainChop
                 },
             LeadingComment: CommentVisitor
                 .BuildLeading(
-                    memberAccess.OperatorToken),
+                    memberAccess
+                        .OperatorToken),
             // A link's type arguments stay on its line, however long.
             NameText: SimpleNameRendering
                 .TextWithoutTrivia(
-                    memberAccess.Name),
+                    memberAccess
+                        .Name),
             OperatorText: DotText(
-                memberAccess.OperatorToken),
+                memberAccess
+                    .OperatorToken),
             TrailingComment: CommentVisitor
                 .BuildTrailing(
                     argumentList is null
@@ -241,7 +254,8 @@ internal static class ChainChop
         segments
             .Add(
                 QualifiedNameSegment(
-                    creation.ArgumentList,
+                    creation
+                        .ArgumentList,
                     qualifiedName));
 
         var nameSyntax
@@ -264,7 +278,9 @@ internal static class ChainChop
         var receiverText
             = $"new {NormalizedText.FlatText(nameSyntax)}";
 
-        return new Lazy<Doc>(() => new DocText(receiverText));
+        return new Lazy<Doc>(
+            () => new DocText(
+                receiverText));
     }
 
     // Chops is left false: a `new Qualified.Type()` chain always has two or more segments,
@@ -277,10 +293,12 @@ internal static class ChainChop
             Chops: false,
             LeadingComment: CommentVisitor
                 .BuildLeading(
-                    qualified.DotToken),
+                    qualified
+                        .DotToken),
             NameText: SimpleNameRendering
                 .TextWithoutTrivia(
-                    qualified.Right),
+                    qualified
+                        .Right),
             OperatorText: qualified
                 .DotToken
                 .Text,
@@ -314,7 +332,8 @@ internal static class ChainChop
     {
         foreach (var segment in segments)
         {
-            if (segment.Chops)
+            if (segment
+                .Chops)
             {
                 return true;
             }
@@ -335,7 +354,7 @@ internal static class ChainChop
             };
 
         foreach (var segment in chainLayout
-                .Segments)
+            .Segments)
         {
             docList
                 .Add(
@@ -406,7 +425,8 @@ internal static class ChainChop
             ? DocEmpty.Instance
             : ArgumentListVisitor
                 .Build(
-                    chainSegment.ArgumentList,
+                    chainSegment
+                        .ArgumentList,
                     prefix);
 
     private readonly record struct ChainLayout(

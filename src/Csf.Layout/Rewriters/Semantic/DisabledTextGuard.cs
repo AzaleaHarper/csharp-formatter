@@ -47,7 +47,8 @@ internal sealed class DisabledTextGuard
     {
         foreach (var character in _disabledText)
         {
-            if (IsIdentifierStartChar(character))
+            if (IsIdentifierStartChar(
+                character))
             {
                 return true;
             }
@@ -92,7 +93,8 @@ internal sealed class DisabledTextGuard
                 = syntaxTree
                     .GetRoot();
 
-            if (root.ContainsDirectives)
+            if (root
+                .ContainsDirectives)
             {
                 stringBuilder
                     = AppendDisabledText(
@@ -110,7 +112,7 @@ internal sealed class DisabledTextGuard
         StringBuilder? stringBuilder)
     {
         foreach (SyntaxTrivia trivia in root
-                .DescendantTrivia())
+            .DescendantTrivia())
         {
             if (!trivia
                 .IsKind(
@@ -124,7 +126,8 @@ internal sealed class DisabledTextGuard
 
             stringBuilder
                 .Append(
-                    trivia.ToString())
+                    trivia
+                        .ToString())
                 .Append(
                     '\n');
         }
@@ -137,7 +140,8 @@ internal sealed class DisabledTextGuard
         => stringBuilder is null
             ? None
             : new DisabledTextGuard(
-                stringBuilder.ToString());
+                stringBuilder
+                    .ToString());
 
     /// <summary>
     /// Returns true when <paramref name="name"/> appears as a whole-word identifier in any
@@ -174,7 +178,10 @@ internal sealed class DisabledTextGuard
 
         while (index >= 0)
         {
-            if (IsWholeWordAt(index, name.Length))
+            if (IsWholeWordAt(
+                index,
+                name
+                    .Length))
             {
                 return true;
             }
@@ -236,7 +243,8 @@ internal sealed class DisabledTextGuard
             index++)
         {
             if (index < text.Length
-                && IsIdentifierChar(text[index]))
+                && IsIdentifierChar(
+                    text[index]))
             {
                 if (start < 0)
                 {

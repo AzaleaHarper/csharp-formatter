@@ -4,7 +4,10 @@ public class C
         int[] xs)
     {
         return xs
-            .Select(y => (y, y)) // See below
+            .Select(
+                y => (
+                    y,
+                    y)) // See below
             .Min()
             .Item1;
     }

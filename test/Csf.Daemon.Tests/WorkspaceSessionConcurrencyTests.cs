@@ -75,7 +75,9 @@ public class WorkspaceSessionConcurrencyTests
 
         var snapshotTask
             = Task
-                .Run(() => workspaceSession.Snapshot());
+                .Run(
+                    () => workspaceSession
+                        .Snapshot());
 
         Assert
             .True(
@@ -89,7 +91,8 @@ public class WorkspaceSessionConcurrencyTests
         var task
             = Task
                 .Run(
-                    workspaceSession.Dispose);
+                    workspaceSession
+                        .Dispose);
 
         Thread
             .Sleep(
@@ -97,7 +100,8 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert
             .False(
-                task.IsCompleted,
+                task
+                    .IsCompleted,
                 "Dispose must wait for the in-flight writer (LoadSession holds the write lock)");
 
         loadGate
@@ -116,7 +120,9 @@ public class WorkspaceSessionConcurrencyTests
                         2));
 
         Assert
-            .Throws<ObjectDisposedException>(() => workspaceSession.Snapshot());
+            .Throws<ObjectDisposedException>(
+                () => workspaceSession
+                    .Snapshot());
     }
 
     [Fact]
@@ -150,7 +156,9 @@ public class WorkspaceSessionConcurrencyTests
 
         var snapshotTask
             = Task
-                .Run(() => workspaceSession.Snapshot());
+                .Run(
+                    () => workspaceSession
+                        .Snapshot());
 
         Assert
             .True(
@@ -168,7 +176,8 @@ public class WorkspaceSessionConcurrencyTests
         var task
             = Task
                 .Run(
-                    workspaceSession.InvokeWatcherCallbackForTesting);
+                    workspaceSession
+                        .InvokeWatcherCallbackForTesting);
 
         // Give the watcher task a chance to actually contend for the lock.
         Thread
@@ -177,7 +186,8 @@ public class WorkspaceSessionConcurrencyTests
 
         Assert
             .False(
-                task.IsCompleted,
+                task
+                    .IsCompleted,
                 "FSW callback must wait for the in-flight LoadSession");
 
         loadGate
@@ -198,7 +208,8 @@ public class WorkspaceSessionConcurrencyTests
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
 
         // Post-invalidate: the next Snapshot must reload.
         workspaceSession
@@ -211,7 +222,8 @@ public class WorkspaceSessionConcurrencyTests
         Assert
             .Equal(
                 2,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 
     [Fact]
@@ -266,7 +278,8 @@ public class WorkspaceSessionConcurrencyTests
                         Assert
                             .NotEqual(
                                 default,
-                                workspaceSnapshot.LoadedAt);
+                                workspaceSnapshot
+                                    .LoadedAt);
                     });
 
         cancellationTokenSource
@@ -293,7 +306,9 @@ public class WorkspaceSessionConcurrencyTests
                 };
 
         Assert
-            .Throws<LockRecursionException>(() => workspaceSession.Snapshot());
+            .Throws<LockRecursionException>(
+                () => workspaceSession
+                    .Snapshot());
     }
 
     [Fact]
@@ -310,12 +325,14 @@ public class WorkspaceSessionConcurrencyTests
             .For(
                 0,
                 50,
-                _ => workspaceSession.Snapshot());
+                _ => workspaceSession
+                    .Snapshot());
 
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 
     [Fact]
@@ -329,11 +346,13 @@ public class WorkspaceSessionConcurrencyTests
             .For(
                 0,
                 50,
-                _ => workspaceSession.Snapshot());
+                _ => workspaceSession
+                    .Snapshot());
 
         Assert
             .Equal(
                 1,
-                workspaceSession.LoadCountForTesting);
+                workspaceSession
+                    .LoadCountForTesting);
     }
 }

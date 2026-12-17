@@ -127,32 +127,39 @@ public sealed class RedundantNullForgivingRewriter
         var typeInfo
             = _model
                 .GetTypeInfo(
-                    node.Operand);
+                    node
+                        .Operand);
 
         var iTypeSymbol
             = typeInfo
                 .Type;
 
         if (iTypeSymbol is null
-            || iTypeSymbol.TypeKind is TypeKind.Error or TypeKind.Dynamic)
+            || iTypeSymbol
+                .TypeKind is TypeKind.Error
+                    or TypeKind.Dynamic)
         {
             return false;
         }
 
-        if (iTypeSymbol.IsValueType)
+        if (iTypeSymbol
+            .IsValueType)
         {
-            if (IsNullableValueType(iTypeSymbol))
+            if (IsNullableValueType(
+                iTypeSymbol))
             {
                 return false;
             }
 
-            if (OperandConvertsToValueType(node))
+            if (OperandConvertsToValueType(
+                node))
             {
                 return true;
             }
         }
 
-        if (IsObliviousNullableContext(typeInfo))
+        if (IsObliviousNullableContext(
+            typeInfo))
         {
             return false;
         }
@@ -173,7 +180,13 @@ public sealed class RedundantNullForgivingRewriter
     // load-bearing `!` on that conversion, so it goes through the strip-diff instead.
     private bool OperandConvertsToValueType(
         PostfixUnaryExpressionSyntax node)
-        => _model.GetTypeInfo(node).ConvertedType is { IsValueType: true };
+        => _model
+            .GetTypeInfo(
+                node)
+            .ConvertedType is
+        {
+            IsValueType: true
+        };
 
     // A nullable-disabled compilation reports reference types as None and emits no nullable
     // warnings, so the strip-diff would prove nothing there.
@@ -221,12 +234,11 @@ public sealed class RedundantNullForgivingRewriter
 
         return _models
             .All(
-                model =>
-                    StripAddsNoNullableWarningUnder(
-                        boundTree,
-                        isolatedMemberSpan,
-                        model,
-                        strippedTree));
+                model => StripAddsNoNullableWarningUnder(
+                    boundTree,
+                    isolatedMemberSpan,
+                    model,
+                    strippedTree));
     }
 
     // The span is taken in the stripped tree, where positions after the `!` have shifted. For
@@ -266,50 +278,59 @@ public sealed class RedundantNullForgivingRewriter
         PostfixUnaryExpressionSyntax node)
     {
         foreach (var ancestor in node
-                .Ancestors())
+            .Ancestors())
         {
             switch (ancestor)
             {
                 case AccessorDeclarationSyntax accessorDeclarationSyntax:
                 {
                     return IsWithin(
-                        accessorDeclarationSyntax.Body,
+                        accessorDeclarationSyntax
+                            .Body,
                         node)
                         || IsWithin(
-                            accessorDeclarationSyntax.ExpressionBody,
+                            accessorDeclarationSyntax
+                                .ExpressionBody,
                             node);
                 }
                 case ConstructorDeclarationSyntax constructorDeclarationSyntax:
                 {
                     return IsWithin(
-                        constructorDeclarationSyntax.Body,
+                        constructorDeclarationSyntax
+                            .Body,
                         node)
                         || IsWithin(
-                            constructorDeclarationSyntax.ExpressionBody,
+                            constructorDeclarationSyntax
+                                .ExpressionBody,
                             node)
                         || IsWithin(
-                            constructorDeclarationSyntax.Initializer,
+                            constructorDeclarationSyntax
+                                .Initializer,
                             node);
                 }
                 case BaseMethodDeclarationSyntax baseMethodDeclarationSyntax:
                 {
                     return IsWithin(
-                        baseMethodDeclarationSyntax.Body,
+                        baseMethodDeclarationSyntax
+                            .Body,
                         node)
                         || IsWithin(
-                            baseMethodDeclarationSyntax.ExpressionBody,
+                            baseMethodDeclarationSyntax
+                                .ExpressionBody,
                             node);
                 }
                 case IndexerDeclarationSyntax indexerDeclarationSyntax:
                 {
                     return IsWithin(
-                        indexerDeclarationSyntax.ExpressionBody,
+                        indexerDeclarationSyntax
+                            .ExpressionBody,
                         node);
                 }
                 case PropertyDeclarationSyntax propertyDeclarationSyntax:
                 {
                     return IsWithin(
-                        propertyDeclarationSyntax.ExpressionBody,
+                        propertyDeclarationSyntax
+                            .ExpressionBody,
                         node);
                 }
                 case MemberDeclarationSyntax:
@@ -329,7 +350,8 @@ public sealed class RedundantNullForgivingRewriter
             && container
                 .Span
                 .Contains(
-                    node.Span);
+                    node
+                        .Span);
 
     // Baseline and candidate are both bound in this model's compilation from the same bound tree,
     // so the only variable is the strip itself under this framework's references. A baseline that
@@ -347,7 +369,8 @@ public sealed class RedundantNullForgivingRewriter
                 boundTree,
                 model);
 
-        if (fileBaseline.HasErrors)
+        if (fileBaseline
+            .HasErrors)
         {
             return false;
         }
@@ -379,7 +402,10 @@ public sealed class RedundantNullForgivingRewriter
         SyntaxTree boundTree,
         SemanticModel model)
     {
-        if (_baselineByModel.TryGetValue(model, out var cached))
+        if (_baselineByModel
+            .TryGetValue(
+                model,
+                out var cached))
         {
             return cached;
         }
@@ -394,8 +420,9 @@ public sealed class RedundantNullForgivingRewriter
             = new(
                 HasErrors: diagnostics
                     .Any(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error),
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(
                         IsNullableWarning)
@@ -440,8 +467,10 @@ public sealed class RedundantNullForgivingRewriter
         SyntaxTree tree)
         => CompilationVersion
             .ModelFor(
-                model.Compilation,
-                model.SyntaxTree,
+                model
+                    .Compilation,
+                model
+                    .SyntaxTree,
                 tree);
 
     private static bool IsNullableWarning(

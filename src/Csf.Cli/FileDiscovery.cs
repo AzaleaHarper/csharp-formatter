@@ -92,9 +92,13 @@ public static class FileDiscovery
 
         foreach (var path in paths)
         {
-            foreach (var file in FilesFor(path, warn))
+            foreach (var file in FilesFor(
+                path,
+                warn))
             {
-                if (realPaths.IsFirst(file))
+                if (realPaths
+                    .IsFirst(
+                        file))
                 {
                     yield return file;
                 }
@@ -106,19 +110,26 @@ public static class FileDiscovery
         string path,
         Action<string>? warn)
     {
-        if (File.Exists(path))
+        if (File
+            .Exists(
+                path))
         {
             // A file named on the command line is always taken (spec § 15), even under bin or
             // through a link.
-            if (IsSupported(path))
+            if (IsSupported(
+                path))
             {
-                yield return Path.GetFullPath(path);
+                yield return Path
+                    .GetFullPath(
+                        path);
             }
 
             yield break;
         }
 
-        if (Directory.Exists(path))
+        if (Directory
+            .Exists(
+                path))
         {
             var found
                 = SupportedFilesUnder(
@@ -145,9 +156,12 @@ public static class FileDiscovery
             yield break;
         }
 
-        if (IsGlob(path))
+        if (IsGlob(
+            path))
         {
-            foreach (var file in FilesMatching(path, warn))
+            foreach (var file in FilesMatching(
+                path,
+                warn))
             {
                 yield return file;
             }
@@ -163,7 +177,11 @@ public static class FileDiscovery
     internal static bool IsSupported(
         string path)
         => SupportedExtensions
-            .Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+            .Any(
+                ext => path
+                    .EndsWith(
+                        ext,
+                        StringComparison.OrdinalIgnoreCase));
 
     private static bool IsGlob(
         string path)
@@ -224,16 +242,15 @@ public static class FileDiscovery
             = SupportedFilesUnder(
                 root)
                 .Where(
-                    file =>
-                        regex
-                            .IsMatch(
-                                Path
-                                    .GetRelativePath(
-                                        rootFullPath,
-                                        file)
-                                    .Replace(
-                                        Path.DirectorySeparatorChar,
-                                        '/')))
+                    file => regex
+                        .IsMatch(
+                            Path
+                                .GetRelativePath(
+                                    rootFullPath,
+                                    file)
+                                .Replace(
+                                    Path.DirectorySeparatorChar,
+                                    '/')))
                 .ToList();
 
         if (found.Count == 0)
@@ -251,10 +268,9 @@ public static class FileDiscovery
 
         return found
             .Where(
-                file =>
-                    !ignored
-                        .Contains(
-                            file));
+                file => !ignored
+                    .Contains(
+                        file));
     }
 
     // The folder the walk starts in: the literal folders before the glob's first wildcard,
@@ -297,7 +313,9 @@ public static class FileDiscovery
                 && pattern[index + 1] == '*')
             {
                 var crossesFolders
-                    = index + 2 < pattern.Length
+                    = index + 2
+                        < pattern
+                            .Length
                         && pattern[index + 2] == '/';
 
                 regex
@@ -319,10 +337,10 @@ public static class FileDiscovery
                         {
                             '*' => "[^/]*",
                             '?' => "[^/]",
-                            _ =>
-                                Regex
-                                    .Escape(
-                                        c.ToString()),
+                            _ => Regex
+                                .Escape(
+                                    c
+                                        .ToString()),
                         });
             }
         }
@@ -341,21 +359,23 @@ public static class FileDiscovery
         string directory)
         => new FileSystemEnumerable<string>(
             directory,
-            static (ref FileSystemEntry entry) => entry.ToFullPath(),
+            static (ref FileSystemEntry entry) => entry
+                .ToFullPath(),
             WalkOptions)
         {
             ShouldIncludePredicate
-                = static (ref FileSystemEntry entry) =>
-                    !entry
-                        .IsDirectory
+                = static (ref FileSystemEntry entry) => !entry
+                    .IsDirectory
                     && IsWalkedSourceName(
-                        entry.FileName)
+                        entry
+                            .FileName)
                     && !IsLink(
                         ref entry),
             ShouldRecursePredicate
-                = static (ref FileSystemEntry entry) =>
-                    !IsExcludedDirectoryName(
-                        entry.FileName)
+                = static (
+                    ref FileSystemEntry entry) => !IsExcludedDirectoryName(
+                    entry
+                        .FileName)
                     && !IsLink(
                         ref entry),
         };
@@ -370,7 +390,10 @@ public static class FileDiscovery
 
         foreach (var ext in SupportedExtensions)
         {
-            if (name.EndsWith(ext, comparison))
+            if (name
+                .EndsWith(
+                    ext,
+                    comparison))
             {
                 return true;
             }
@@ -394,7 +417,10 @@ public static class FileDiscovery
     {
         foreach (var excluded in ExcludedDirectoryNames)
         {
-            if (name.Equals(excluded, StringComparison.OrdinalIgnoreCase))
+            if (name
+                .Equals(
+                    excluded,
+                    StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -461,7 +487,10 @@ public static class FileDiscovery
             int depth,
             string directory)
         {
-            if (_realDirectories.TryGetValue(directory, out var known))
+            if (_realDirectories
+                .TryGetValue(
+                    directory,
+                    out var known))
             {
                 return known;
             }
@@ -516,7 +545,8 @@ public static class FileDiscovery
                         depth + 1,
                         Path
                             .GetFullPath(
-                                target.FullName));
+                                target
+                                    .FullName));
             }
             catch (IOException)
             {

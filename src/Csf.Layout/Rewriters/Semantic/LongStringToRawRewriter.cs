@@ -50,7 +50,8 @@ public sealed class LongStringToRawRewriter
         return node
             .WithToken(
                 BuildRawStringToken(
-                    node.Token));
+                    node
+                        .Token));
     }
 
     private static bool IsConvertibleStringLiteral(
@@ -75,7 +76,8 @@ public sealed class LongStringToRawRewriter
             return false;
         }
 
-        if (IsVerbatim(syntaxToken))
+        if (IsVerbatim(
+            syntaxToken))
         {
             return false;
         }
@@ -93,7 +95,8 @@ public sealed class LongStringToRawRewriter
         }
 
         return ValueIsRawRepresentable(
-            syntaxToken.ValueText);
+            syntaxToken
+                .ValueText);
     }
 
     private static bool IsVerbatim(
@@ -181,11 +184,13 @@ public sealed class LongStringToRawRewriter
             = $"{fence}{value}{fence}";
 
         return Token(
-            token.LeadingTrivia,
+            token
+                .LeadingTrivia,
             SyntaxKind.SingleLineRawStringLiteralToken,
             rawText,
             value,
-            token.TrailingTrivia);
+            token
+                .TrailingTrivia);
     }
 
     // One quote longer than the longest run inside the value, so the content can never close

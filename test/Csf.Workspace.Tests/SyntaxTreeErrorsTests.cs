@@ -31,7 +31,8 @@ public sealed class SyntaxTreeErrorsTests
 
         Assert
             .NotEmpty(
-                syntaxTree.GetDiagnostics());
+                syntaxTree
+                    .GetDiagnostics());
 
         Assert
             .False(

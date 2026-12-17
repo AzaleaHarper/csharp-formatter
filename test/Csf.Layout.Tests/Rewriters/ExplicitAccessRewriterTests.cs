@@ -104,7 +104,8 @@ public sealed class ExplicitAccessRewriterTests
 
         Assert
             .True(
-                doc < attr && attr < priv,
+                doc < attr
+                    && attr < priv,
                 $"expected doc < attr < private:\n{output}");
     }
 

@@ -62,13 +62,12 @@ public sealed class TrailingCommaComplexInitializerTests
                     output)
                 .GetDiagnostics()
                 .Count(
-                    d =>
-                        d
-                            .Severity
-                            == Microsoft
-                                .CodeAnalysis
-                                .DiagnosticSeverity
-                                .Error);
+                    d => d
+                        .Severity
+                        == Microsoft
+                            .CodeAnalysis
+                            .DiagnosticSeverity
+                            .Error);
 
         Assert
             .Equal(
@@ -89,7 +88,8 @@ public sealed class TrailingCommaComplexInitializerTests
         Assert
             .Contains(
                 "3,",
-                compilationUnitSyntax.ToFullString());
+                compilationUnitSyntax
+                    .ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(

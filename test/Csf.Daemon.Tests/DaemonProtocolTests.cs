@@ -42,8 +42,10 @@ public class DaemonProtocolTests
 
         Assert
             .Equal(
-                original.Source,
-                roundTripped.Source);
+                original
+                    .Source,
+                roundTripped
+                    .Source);
 
         Assert
             .Null(
@@ -106,7 +108,8 @@ public class DaemonProtocolTests
 
         Assert
             .NotNull(
-                roundTripped.Sessions);
+                roundTripped
+                    .Sessions);
 
         Assert
             .Equal(
@@ -118,11 +121,15 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 "/abs/foo",
-                roundTripped.Sessions[0].WorkspaceRoot);
+                roundTripped
+                    .Sessions[0]
+                    .WorkspaceRoot);
 
         Assert
             .True(
-                roundTripped.Sessions[1].MarkedForEviction);
+                roundTripped
+                    .Sessions[1]
+                    .MarkedForEviction);
     }
 
     // --- Malformed input ---
@@ -197,12 +204,14 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                deserialized.Status);
+                deserialized
+                    .Status);
 
         Assert
             .Equal(
                 "parse error: unexpected token",
-                deserialized.Error);
+                deserialized
+                    .Error);
     }
 
     // --- Null-field omission in serialized output ---
@@ -289,11 +298,13 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 DaemonOp.Ping,
-                deserialized.Op);
+                deserialized
+                    .Op);
 
         Assert
             .Null(
-                deserialized.Workspace);
+                deserialized
+                    .Workspace);
     }
 
     [Fact]
@@ -330,22 +341,26 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                deserialized.Status);
+                deserialized
+                    .Status);
 
         Assert
             .Equal(
                 "/abs/root",
-                deserialized.Workspace);
+                deserialized
+                    .Workspace);
 
         Assert
             .Equal(
                 "2026-05-28T00:00:00Z",
-                deserialized.LoadedAt);
+                deserialized
+                    .LoadedAt);
 
         Assert
             .Equal(
                 42,
-                deserialized.Files);
+                deserialized
+                    .Files);
     }
 
     [Fact]
@@ -388,7 +403,8 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 "abc123def456",
-                deserialized.Identity);
+                deserialized
+                    .Identity);
     }
 
     [Fact]
@@ -416,6 +432,7 @@ public class DaemonProtocolTests
         Assert
             .Equal(
                 DaemonOp.Shutdown,
-                deserialized.Op);
+                deserialized
+                    .Op);
     }
 }

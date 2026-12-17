@@ -336,7 +336,8 @@ public sealed class ReflectedTypeArgumentReorderTests
                             [])
                         .References
                         .Append(
-                            libCompilation.ToMetadataReference()),
+                            libCompilation
+                                .ToMetadataReference()),
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
 
@@ -432,7 +433,10 @@ public sealed class ReflectedTypeArgumentReorderTests
     private static string[] Reordered(
         string first,
         string second)
-        => Reordered(first, second, null);
+        => Reordered(
+            first,
+            second,
+            null);
 
     private static string[] Reordered(
         string first,
@@ -449,7 +453,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                         second),
                 ],
                 warnings)
-            .Select(file => file.Source)
+            .Select(
+                file => file
+                    .Source)
             .ToArray();
 
     // The Pipeline class with its Use<T> marked for the given DynamicallyAccessedMemberTypes.

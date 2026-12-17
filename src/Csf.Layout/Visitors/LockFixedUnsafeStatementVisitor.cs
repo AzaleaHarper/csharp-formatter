@@ -20,17 +20,18 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed => BuildHeaderedBody(
-                @fixed.Statement,
+                @fixed
+                    .Statement,
                 @fixed),
             LockStatementSyntax @lock => BuildHeaderedBody(
-                @lock.Statement,
+                @lock
+                    .Statement,
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
-            _ =>
-                throw new ArgumentException(
-                    $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
-                    nameof(statement)),
+            _ => throw new ArgumentException(
+                $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
+                nameof(statement)),
         };
 
     private static DocConcat BuildHeaderedBody(
@@ -44,36 +45,22 @@ internal static class LockFixedUnsafeStatementVisitor
                     body)
             ]);
 
-    private static Doc HeaderDoc(
+    private static DocConcat HeaderDoc(
         StatementSyntax statement)
-        => statement is LockStatementSyntax @lock
-            ? FlatWhileItFits
-                .Build(
-                    @lock.Expression,
-                    new DocConcat(
-                        [
-                            new DocText(
-                                $"lock ({NormalizedText.SafeFlatText(@lock.Expression)}"),
-                            CommentVisitor
-                                .OwnedTrailingComment(
-                                    @lock.Expression),
-                            new DocText(
-                                ")"),
-                        ]),
-                    () =>
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    "lock ("),
-                                new DocIndent(
-                                    1,
-                                    ExpressionVisitor
-                                        .BuildBodyLevelInline(
-                                            @lock.Expression)),
-                                new DocText(
-                                    ")")
-                            ]))
-            : statement is FixedStatementSyntax
+        => statement switch
+        {
+            LockStatementSyntax @lock => new DocConcat(
+                [
+                    new DocText(
+                        "lock "),
+                    ConditionDoc
+                        .Build(
+                            @lock
+                                .OpenParenToken,
+                            @lock
+                                .Expression),
+                ]),
+            FixedStatementSyntax
             {
                 Declaration.Variables: [
                     ..,
@@ -82,37 +69,19 @@ internal static class LockFixedUnsafeStatementVisitor
                         Initializer.Value: var lastValue
                     }
                 ]
-            }
-                ? new DocConcat(
-                    [
-                        new DocText(
-                            HeaderText(
-                                statement)[..^1]),
-                        CommentVisitor
-                            .OwnedTrailingComment(
-                                lastValue),
-                        new DocText(
-                            ")"),
-                    ])
-                : new DocText(
-                    HeaderText(
-                        statement));
-
-    private static string HeaderText(
-        StatementSyntax statement)
-        // Built from parts: rendering the statement with an empty body and cutting at the
-        // first `{` would cut inside a `{` the header holds (an interpolated string's, an
-        // initializer's).
-        => statement switch
-        {
-            FixedStatementSyntax @fixed =>
-                $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)})",
-            LockStatementSyntax @lock =>
-                $"lock ({NormalizedText.SafeFlatText(@lock.Expression)})",
-            _ =>
-                throw new ArgumentException(
-                    $"HeaderText does not handle {statement.GetType().Name}",
-                    nameof(statement)),
+            } @fixed => new DocConcat(
+                [
+                    new DocText(
+                        $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)}"),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            lastValue),
+                    new DocText(
+                        ")"),
+                ]),
+            _ => throw new ArgumentException(
+                $"HeaderDoc does not handle {statement.GetType().Name}",
+                nameof(statement)),
         };
 
     private static Doc BuildBracedBody(
@@ -131,7 +100,8 @@ internal static class LockFixedUnsafeStatementVisitor
                     "unsafe"),
                 BlockVisitor
                     .Build(
-                        @unsafe.Block)
+                        @unsafe
+                            .Block)
             ]);
 
     /// <summary>

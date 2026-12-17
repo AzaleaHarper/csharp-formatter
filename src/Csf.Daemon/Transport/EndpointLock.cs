@@ -60,7 +60,9 @@ public sealed class EndpointLock
     /// <summary>The bind lock's path for <paramref name="endpoint"/>.</summary>
     public static string BindLockPath(
         string endpoint)
-        => LockPath(endpoint, "bind");
+        => LockPath(
+            endpoint,
+            "bind");
 
     /// <inheritdoc/>
     public void Dispose()
@@ -70,7 +72,9 @@ public sealed class EndpointLock
     /// <summary>The spawn lock's path for <paramref name="endpoint"/>.</summary>
     public static string SpawnLockPath(
         string endpoint)
-        => LockPath(endpoint, "spawn");
+        => LockPath(
+            endpoint,
+            "spawn");
 
     // A rooted endpoint is a Unix socket path: its locks stand beside it. A pipe name has no
     // folder, so its locks go to the temp folder under the pipe's own name.

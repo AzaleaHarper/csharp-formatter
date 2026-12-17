@@ -160,25 +160,28 @@ public sealed class ConcatToInterpolationRewriterTests
                     .ForSingleTree(
                         syntaxTree))
                 .Visit(
-                    syntaxTree.GetRoot());
+                    syntaxTree
+                        .GetRoot());
 
         Assert
             .Contains(
                 "=> $\"{s}\";",
-                rewritten.ToFullString());
+                rewritten
+                    .ToFullString());
 
         Assert
             .Contains(
                 "=> $\"{Prefix}x\";",
-                rewritten.ToFullString());
+                rewritten
+                    .ToFullString());
 
         Assert
             .DoesNotContain(
-                rewritten.DescendantTokens(),
-                static token =>
-                    token
-                        .IsKind(
-                            SyntaxKind.InterpolatedStringTextToken)
+                rewritten
+                    .DescendantTokens(),
+                static token => token
+                    .IsKind(
+                        SyntaxKind.InterpolatedStringTextToken)
                     && token.Text.Length == 0);
     }
 
@@ -318,7 +321,8 @@ public sealed class ConcatToInterpolationRewriterTests
             = values
                 .Split(
                     ';')
-                .Select((_, index) => $"v{index}")
+                .Select(
+                    (_, index) => $"v{index}")
                 .ToArray();
 
         var declarations
@@ -329,8 +333,9 @@ public sealed class ConcatToInterpolationRewriterTests
                         .Split(
                             ';')
                         .Select(
-                            (value, index) =>
-                                $"{names[index]} = {value.Trim()}"));
+                            (
+                                value,
+                                index) => $"{names[index]} = {value.Trim()}"));
 
         var chain
             = string
@@ -831,7 +836,8 @@ public sealed class ConcatToInterpolationRewriterTests
             semanticModel,
             ledger)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

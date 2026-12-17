@@ -45,7 +45,9 @@ public sealed class DirectoryWalkTests
         Assert
             .All(
                 ancestors,
-                directory => Assert.NotNull(directory));
+                directory => Assert
+                    .NotNull(
+                        directory));
 
         // The last entry must be a root (GetDirectoryName returns null for a root).
         Assert

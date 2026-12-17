@@ -46,7 +46,8 @@ internal static class EnumVisitor
                         @enum),
                 AttributeVisitor
                     .Build(
-                        @enum.AttributeLists),
+                        @enum
+                            .AttributeLists),
                 new DocText(
                     $"{HeaderText(
                         @enum)} {{ }}"),
@@ -61,7 +62,8 @@ internal static class EnumVisitor
                         @enum),
                 AttributeVisitor
                     .Build(
-                        @enum.AttributeLists),
+                        @enum
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         @enum)),
@@ -71,13 +73,15 @@ internal static class EnumVisitor
                 new DocIndent(
                     1,
                     BuildMemberList(
-                        @enum.Members)),
+                        @enum
+                            .Members)),
                 DocLine.Hard,
                 new DocText(
                     "}"),
                 TypeVisitor
                     .StraySemicolon(
-                        @enum.SemicolonToken),
+                        @enum
+                            .SemicolonToken),
             ]);
 
     private static string HeaderText(
@@ -91,7 +95,9 @@ internal static class EnumVisitor
                         " ",
                         @enum
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         var identifier
@@ -136,7 +142,8 @@ internal static class EnumVisitor
                 .Add(
                     CommentVisitor
                         .SameLineTrailingComments(
-                            members[index].GetLastToken()));
+                            members[index]
+                                .GetLastToken()));
 
             docList
                 .Add(
@@ -158,7 +165,8 @@ internal static class EnumVisitor
                         member),
                 AttributeVisitor
                     .Build(
-                        member.AttributeLists),
+                        member
+                            .AttributeLists),
                 MemberDoc(
                     member),
                 new DocText(
@@ -184,21 +192,51 @@ internal static class EnumVisitor
             return flat;
         }
 
-        return FlatWhileItFits
-            .Build(
-                code: member,
-                flat: flat,
-                wrapped: () =>
-                    EqualsClauseDoc
-                        .BuildWrapped(
-                            "=",
-                            new DocText(
-                                member
-                                    .Identifier
-                                    .IdentifierText()),
-                            ExpressionVisitor
-                                .BuildBodyLevelInline(
-                                    equalsValueClause.Value)));
+        // An atom value stays beside `=` as an initializer member's does; a deeper value
+        // splits at `=` as a declaration does (spec § 3). A member holding a comment keeps its
+        // one line (exception 8).
+        if (!CanRebuild
+            .FromParts(
+                member))
+        {
+            return flat;
+        }
+
+        DocText name
+            = new(
+                member
+                    .Identifier
+                    .IdentifierText());
+
+        return Atoms
+            .IsAtom(
+                equalsValueClause
+                    .Value)
+            ? EqualsClauseDoc
+                .BuildInline(
+                    "=",
+                    equalsValueClause
+                        .EqualsToken,
+                    name,
+                    Atoms
+                        .Text(
+                            equalsValueClause
+                                .Value),
+                    equalsValueClause
+                        .Value)
+            : EqualsClauseDoc
+                .BuildWrapped(
+                    DocEmpty.Instance,
+                    "=",
+                    equalsValueClause
+                        .EqualsToken,
+                    name,
+                    ExpressionVisitor
+                        .Build(
+                            equalsValueClause
+                                .Value),
+                    equalsValueClause
+                        .Value);
     }
 
     private static string MemberBodyText(

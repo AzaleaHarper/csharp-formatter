@@ -39,11 +39,13 @@ internal static class InitializerVisitor
                     " {"),
                 CommentVisitor
                     .TrailingCommentsBeforeCloser(
-                        initializer.OpenBraceToken),
+                        initializer
+                            .OpenBraceToken),
                 new DocText(
                     CommentVisitor
                         .HasSameLineTrailingLineComment(
-                            initializer.OpenBraceToken)
+                            initializer
+                                .OpenBraceToken)
                         ? "}"
                         : " }")
             ]);
@@ -63,7 +65,8 @@ internal static class InitializerVisitor
                     "{"),
                 CommentVisitor
                     .SameLineTrailingComments(
-                        initializer.OpenBraceToken),
+                        initializer
+                            .OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(
@@ -83,13 +86,15 @@ internal static class InitializerVisitor
     {
         var docConcat
             = BuildElementList(
-                initializer.Expressions,
+                initializer
+                    .Expressions,
                 hasTrailingComma);
 
         var doc
             = CommentVisitor
                 .BuildLeading(
-                    initializer.CloseBraceToken);
+                    initializer
+                        .CloseBraceToken);
 
         if (doc is DocEmpty)
         {

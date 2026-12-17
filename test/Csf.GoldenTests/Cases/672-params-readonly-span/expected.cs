@@ -15,7 +15,8 @@ internal static class Joiner
         return string
             .Join(
                 separator,
-                parts.ToArray());
+                parts
+                    .ToArray());
     }
 
     public static int Total(

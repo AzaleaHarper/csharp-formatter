@@ -47,11 +47,13 @@ public sealed class GeneratedFileTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                result.Status);
+                result
+                    .Status);
 
         Assert
             .Empty(
-                result.Warnings);
+                result
+                    .Warnings);
 
         Assert
             .Equal(
@@ -93,7 +95,9 @@ public sealed class GeneratedFileTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                (await FormatAsync(hand)).Status);
+                (await FormatAsync(
+                    hand))
+                    .Status);
 
         Assert
             .Equal(
@@ -106,12 +110,16 @@ public sealed class GeneratedFileTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                (await FormatAsync(model)).Status);
+                (await FormatAsync(
+                    model))
+                    .Status);
 
         Assert
             .Equal(
                 FormatStatus.Changed,
-                (await FormatAsync(control)).Status);
+                (await FormatAsync(
+                    control))
+                    .Status);
     }
 
     private static async Task<FormatResult> FormatAsync(
@@ -134,7 +142,8 @@ public sealed class GeneratedFileTests
             = await RunPrePassAsync(
                 generated: true);
 
-        foreach (var (_, text) in prePassResult.InScope)
+        foreach (var (_, text) in prePassResult
+            .InScope)
         {
             for (
                 var k = 1;
@@ -150,7 +159,8 @@ public sealed class GeneratedFileTests
 
         Assert
             .Empty(
-                prePassResult.OutOfScope);
+                prePassResult
+                    .OutOfScope);
     }
 
     [Fact]
@@ -265,7 +275,8 @@ public sealed class GeneratedFileTests
             var path
                 = Path
                     .Combine(
-                        _root.FullName,
+                        _root
+                            .FullName,
                         relativePath);
 
             File

@@ -206,7 +206,8 @@ public sealed class LongStringToRawRewriterTests
 
         Assert
             .Empty(
-                rewrittenTree.GetDiagnostics());
+                rewrittenTree
+                    .GetDiagnostics());
 
         Assert
             .Equal(
@@ -262,10 +263,9 @@ public sealed class LongStringToRawRewriterTests
                 .GetRoot()
                 .DescendantTokens()
                 .First(
-                    t =>
-                        t
-                            .IsKind(
-                                SyntaxKind.StringLiteralToken)
+                    t => t
+                        .IsKind(
+                            SyntaxKind.StringLiteralToken)
                         || t
                             .IsKind(
                                 SyntaxKind.SingleLineRawStringLiteralToken)

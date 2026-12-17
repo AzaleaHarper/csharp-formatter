@@ -189,7 +189,9 @@ internal sealed class UnusedPrivateMemberRewriter
                     .RemoveOnePass(
                         currentUnit);
 
-            if (ReferenceEquals(reducedUnit, currentUnit))
+            if (ReferenceEquals(
+                reducedUnit,
+                currentUnit))
             {
                 return currentUnit;
             }
@@ -228,7 +230,8 @@ internal sealed class UnusedPrivateMemberRewriter
         // never requests the whole-compilation reachability index.
         if (_unusedFieldNameSpans.Count == 0
             && cs0414CandidateSpans.Count == 0
-            && !HasPrivateMethodDeclaration(compilationUnit))
+            && !HasPrivateMethodDeclaration(
+                compilationUnit))
         {
             return compilationUnit;
         }
@@ -263,12 +266,14 @@ internal sealed class UnusedPrivateMemberRewriter
         => _model
             .Compilation
             .GetDiagnostics()
-            .Where(diagnostic => IsCsDiagnosticInThisTree(diagnostic, id))
+            .Where(
+                diagnostic => IsCsDiagnosticInThisTree(
+                    diagnostic,
+                    id))
             .Select(
-                diagnostic =>
-                    diagnostic
-                        .Location
-                        .SourceSpan)
+                diagnostic => diagnostic
+                    .Location
+                    .SourceSpan)
             .ToHashSet();
 
     private bool IsCsDiagnosticInThisTree(
@@ -292,19 +297,18 @@ internal sealed class UnusedPrivateMemberRewriter
         => !method
             .Modifiers
             .Any(
-                modifier =>
-                    modifier
-                        .Kind() is SyntaxKind.PublicKeyword
-                            or SyntaxKind.InternalKeyword
-                            or SyntaxKind.ProtectedKeyword);
+                modifier => modifier
+                    .Kind() is SyntaxKind.PublicKeyword
+                        or SyntaxKind.InternalKeyword
+                        or SyntaxKind.ProtectedKeyword);
 
     private void CollectRemovableCs0414Fields(
         CompilationUnitSyntax compilationUnit,
         HashSet<TextSpan> cs0414CandidateSpans)
     {
         foreach (var declarator in Cs0414Declarators(
-                compilationUnit,
-                cs0414CandidateSpans))
+            compilationUnit,
+            cs0414CandidateSpans))
         {
             TryCollectRemovableCs0414Field(
                 declarator);
@@ -318,12 +322,11 @@ internal sealed class UnusedPrivateMemberRewriter
             .DescendantNodes()
             .OfType<VariableDeclaratorSyntax>()
             .Where(
-                declarator =>
-                    cs0414CandidateSpans
-                        .Contains(
-                            declarator
-                                .Identifier
-                                .Span));
+                declarator => cs0414CandidateSpans
+                    .Contains(
+                        declarator
+                            .Identifier
+                            .Span));
 
     private void TryCollectRemovableCs0414Field(
         VariableDeclaratorSyntax declarator)
@@ -344,7 +347,8 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (WouldOrphanAPrimaryConstructorParameter(declarator))
+        if (WouldOrphanAPrimaryConstructorParameter(
+            declarator))
         {
             return;
         }
@@ -387,7 +391,8 @@ internal sealed class UnusedPrivateMemberRewriter
             return null;
         }
 
-        foreach (var assignment in InThisTreeAssignmentsTo(fieldSymbol))
+        foreach (var assignment in InThisTreeAssignmentsTo(
+            fieldSymbol))
         {
             if (!AssignmentIsRemovableStatement(
                 assignment))
@@ -397,7 +402,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
             statementSpans
                 .Add(
-                    assignment.Parent!.Span);
+                    assignment
+                        .Parent!
+                        .Span);
         }
 
         return statementSpans;
@@ -409,17 +416,23 @@ internal sealed class UnusedPrivateMemberRewriter
             fieldSymbol) is not { } initializer
             || UnusedMemberSafety
                 .IsSideEffectFree(
-                    initializer.Value,
+                    initializer
+                        .Value,
                     _model);
 
     private static EqualsValueClauseSyntax? FieldInitializer(
         IFieldSymbol fieldSymbol)
         => fieldSymbol
             .DeclaringSyntaxReferences
-            .Select(syntaxReference => syntaxReference.GetSyntax())
+            .Select(
+                syntaxReference => syntaxReference
+                    .GetSyntax())
             .OfType<VariableDeclaratorSyntax>()
-            .Select(variableDeclarator => variableDeclarator.Initializer)
-            .FirstOrDefault(initializer => initializer is not null);
+            .Select(
+                variableDeclarator => variableDeclarator
+                    .Initializer)
+            .FirstOrDefault(
+                initializer => initializer is not null);
 
     // Only simple `=` can reach a removable field: a compound assignment reads the field, so
     // CS0414 never fires for one.
@@ -431,20 +444,25 @@ internal sealed class UnusedPrivateMemberRewriter
             .DescendantNodes()
             .OfType<AssignmentExpressionSyntax>()
             .Where(
-                assignment => AssignmentTargetsField(assignment, fieldSymbol));
+                assignment => AssignmentTargetsField(
+                    assignment,
+                    fieldSymbol));
 
     private bool AssignmentTargetsField(
         AssignmentExpressionSyntax assignment,
         IFieldSymbol fieldSymbol)
         => _model
             .GetSymbolInfo(
-                assignment.Left)
+                assignment
+                    .Left)
             .Symbol is IFieldSymbol boundField
             && SymbolEqualityComparer
                 .Default
                 .Equals(
-                    boundField.OriginalDefinition,
-                    fieldSymbol.OriginalDefinition);
+                    boundField
+                        .OriginalDefinition,
+                    fieldSymbol
+                        .OriginalDefinition);
 
     // The statement must sit directly in a block: dropping the braceless body of a control
     // statement would hand its parent a null statement slot, and dropping a switch section's
@@ -458,7 +476,8 @@ internal sealed class UnusedPrivateMemberRewriter
         }
             && UnusedMemberSafety
                 .IsSideEffectFree(
-                    assignment.Right,
+                    assignment
+                        .Right,
                     _model);
 
     private void CollectDeadMethods(
@@ -468,8 +487,8 @@ internal sealed class UnusedPrivateMemberRewriter
             = UsageIndex();
 
         foreach (var method in compilationUnit
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>())
+            .DescendantNodes()
+            .OfType<MethodDeclarationSyntax>())
         {
             TryCollectDeadMethod(
                 compilationUsageIndex,
@@ -488,7 +507,9 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (compilationUsageIndex.IsLive(methodSymbol))
+        if (compilationUsageIndex
+            .IsLive(
+                methodSymbol))
         {
             return;
         }
@@ -502,7 +523,8 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (WouldOrphanAPrimaryConstructorParameter(method))
+        if (WouldOrphanAPrimaryConstructorParameter(
+            method))
         {
             return;
         }
@@ -522,8 +544,8 @@ internal sealed class UnusedPrivateMemberRewriter
         SyntaxNode candidate)
     {
         foreach (var identifier in candidate
-                .DescendantNodes()
-                .OfType<IdentifierNameSyntax>())
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>())
         {
             if (_model
                     .GetSymbolInfo(
@@ -558,12 +580,16 @@ internal sealed class UnusedPrivateMemberRewriter
         IParameterSymbol parameter)
     {
         foreach (var identifier in candidate
-                .SyntaxTree
-                .GetRoot()
-                .DescendantNodes()
-                .OfType<IdentifierNameSyntax>())
+            .SyntaxTree
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<IdentifierNameSyntax>())
         {
-            if (candidate.Span.Contains(identifier.Span))
+            if (candidate
+                .Span
+                .Contains(
+                    identifier
+                        .Span))
             {
                 continue;
             }
@@ -573,7 +599,8 @@ internal sealed class UnusedPrivateMemberRewriter
                     identifier
                         .Identifier
                         .ValueText,
-                    parameter.Name,
+                    parameter
+                        .Name,
                     StringComparison.Ordinal))
             {
                 continue;
@@ -611,17 +638,21 @@ internal sealed class UnusedPrivateMemberRewriter
         var unit
             = TreeOrigin
                 .Restore(
-                    model.SyntaxTree,
+                    model
+                        .SyntaxTree,
                     rewrittenUnit);
 
         return (
             model
                 .Compilation
                 .ReplaceSyntaxTree(
-                    model.SyntaxTree,
-                    unit.SyntaxTree)
+                    model
+                        .SyntaxTree,
+                    unit
+                        .SyntaxTree)
                 .GetSemanticModel(
-                    unit.SyntaxTree),
+                    unit
+                        .SyntaxTree),
             unit);
     }
 
@@ -637,9 +668,11 @@ internal sealed class UnusedPrivateMemberRewriter
         ExpressionStatementSyntax node)
     {
         if (_deadAssignmentStatementSpans
-                .Contains(
-                    node.Span)
-            && TryStashRelocatableDirectives(node))
+            .Contains(
+                node
+                    .Span)
+            && TryStashRelocatableDirectives(
+                node))
         {
             return null;
         }
@@ -670,7 +703,8 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         if (deadDeclarators.Count == node.Declaration.Variables.Count
-            && TryStashRelocatableDirectives(node))
+            && TryStashRelocatableDirectives(
+                node))
         {
             return null;
         }
@@ -723,7 +757,9 @@ internal sealed class UnusedPrivateMemberRewriter
             return false;
         }
 
-        if (UnusedMemberSafety.IsProtectedByAttribute(member))
+        if (UnusedMemberSafety
+            .IsProtectedByAttribute(
+                member))
         {
             return false;
         }
@@ -731,7 +767,9 @@ internal sealed class UnusedPrivateMemberRewriter
         // A string equal to the name may reach the member by reflection (`GetField("_secret")`),
         // and inactive #if text that names it may use it; the usage index already anchors such a
         // method, so this check matters for fields.
-        if (UsageIndex().IsNamedByAString(identifierText))
+        if (UsageIndex()
+            .IsNamedByAString(
+                identifierText))
         {
             return false;
         }
@@ -744,7 +782,8 @@ internal sealed class UnusedPrivateMemberRewriter
     private CompilationUsageIndex UsageIndex()
         => CompilationUsageIndex
             .ForCompilation(
-                _model.Compilation,
+                _model
+                    .Compilation,
                 _stringValuesOfTheRun
                     ?.Invoke());
 
@@ -763,7 +802,8 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            node.GetLeadingTrivia()));
+                            node
+                                .GetLeadingTrivia()));
 
         _pendingRelocatedDirectives
             .Clear();
@@ -780,10 +820,9 @@ internal sealed class UnusedPrivateMemberRewriter
                 .Declaration
                 .Variables
                 .Where(
-                    variable =>
-                        !deadDeclarators
-                            .Contains(
-                                variable));
+                    variable => !deadDeclarators
+                        .Contains(
+                            variable));
 
         return node
             .WithDeclaration(
@@ -798,11 +837,12 @@ internal sealed class UnusedPrivateMemberRewriter
         MethodDeclarationSyntax node)
     {
         if (_deadMethodNameSpans
-                .Contains(
-                    node
-                        .Identifier
-                        .Span)
-            && TryStashRelocatableDirectives(node))
+            .Contains(
+                node
+                    .Identifier
+                    .Span)
+            && TryStashRelocatableDirectives(
+                node))
         {
             return null;
         }
@@ -829,7 +869,7 @@ internal sealed class UnusedPrivateMemberRewriter
             = 0;
 
         foreach (var trivia in node
-                .DescendantTrivia())
+            .DescendantTrivia())
         {
             if (!trivia
                 .IsDirective)
@@ -837,13 +877,15 @@ internal sealed class UnusedPrivateMemberRewriter
                 continue;
             }
 
-            switch (trivia.Kind())
+            switch (trivia
+                .Kind())
             {
                 case SyntaxKind.RegionDirectiveTrivia:
                 {
                     openRegionIndexes
                         .Add(
-                            relocatable.Count);
+                            relocatable
+                                .Count);
 
                     relocatable
                         .Add(
@@ -851,8 +893,9 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia
-                    when openRegionIndexes.Count > 0:
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes
+                    .Count
+                    > 0:
                 {
                     // The open region is always the newest relocatable entry (regions nest and
                     // nothing else is appended while one is open), so earlier indexes stay valid.
@@ -930,7 +973,8 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            visited.LeadingTrivia));
+                            visited
+                                .LeadingTrivia));
 
         _pendingRelocatedDirectives
             .Clear();

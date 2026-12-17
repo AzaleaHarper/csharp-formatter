@@ -62,7 +62,8 @@ public sealed class WorkspaceLoaderSeamTests
                             file
                         ]
                     ],
-                    recordingLoader.Scopes);
+                    recordingLoader
+                        .Scopes);
         }
         finally
         {
@@ -109,7 +110,8 @@ public sealed class WorkspaceLoaderSeamTests
 
             Assert
                 .Empty(
-                    recordingLoader.Scopes);
+                    recordingLoader
+                        .Scopes);
         }
         finally
         {

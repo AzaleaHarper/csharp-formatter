@@ -18,9 +18,13 @@ public static class Dispatch
         Shipment shipment,
         DateOnly today)
     {
-        switch (shipment.State)
+        switch (shipment
+            .State)
         {
-            case ShipmentState.Ready when count > 3 && shipment.IsReady:
+            case ShipmentState.Ready
+                when count > 3
+                    && shipment
+                        .IsReady:
             {
                 Log(
                     count);
@@ -65,28 +69,47 @@ public static class Dispatch
             .State switch
         {
             ShipmentState.Ready when item.IsReady => 1,
-            ShipmentState.Ready when item.Owner.Name.StartsWith("x") => 2,
-            ShipmentState.Ready when item.Count > 3
-                && item
-                    .IsReady => 3,
+            ShipmentState.Ready
+                when item
+                    .Owner
+                    .Name
+                    .StartsWith(
+                        "x")
+                => 2,
+            ShipmentState.Ready
+                when item.Count > 3
+                    && item
+                        .IsReady
+                => 3,
             ShipmentState.Delayed
-                when shipment.EstimatedArrival < today.AddDays(-3) => 4,
+                when shipment.EstimatedArrival < today.AddDays(-3)
+                => 4,
             ShipmentState.Delayed
                 when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3)
-                    && shipment.Priority > 2 => 5,
-            ShipmentState.Lost when shipment.IsOverdue(today) =>
-                Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
+                    && shipment.Priority > 2
+                => 5,
+            ShipmentState.Lost
+                when shipment
+                    .IsOverdue(
+                        today)
+                => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Damaged
-                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3) =>
-                    Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
+                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3)
+                => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Returned
                 or ShipmentState.Refused
                 or ShipmentState.ReturnedToSender
-                    when shipment.IsOverdueSince(today) => 6,
-            ShipmentState.Held when shipment
-                .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(
-                    today,
-                    shipment.Depot) => 7,
+                    when shipment
+                        .IsOverdueSince(
+                            today)
+                    => 6,
+            ShipmentState.Held
+                when shipment
+                    .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(
+                        today,
+                        shipment
+                            .Depot)
+                => 7,
             _ => 0,
         };
 }

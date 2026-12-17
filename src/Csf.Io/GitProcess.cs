@@ -132,7 +132,8 @@ public static class GitProcess
             var written
                 = WriteAndCloseAsync(
                     process,
-                    standardInput ?? "");
+                    standardInput
+                        ?? "");
 
             if (!process
                 .WaitForExit(
@@ -167,9 +168,12 @@ public static class GitProcess
             }
 
             return new GitResult(
-                process.ExitCode,
-                standardError.Result,
-                standardOutput.Result);
+                process
+                    .ExitCode,
+                standardError
+                    .Result,
+                standardOutput
+                    .Result);
         }
     }
 
@@ -209,5 +213,9 @@ public sealed record GitResult(
             && ExitCode == 0;
 
     internal static GitResult Unfinished { get; }
-        = new(-1, "", "", TimedOut: true);
+        = new(
+            -1,
+            "",
+            "",
+            TimedOut: true);
 }

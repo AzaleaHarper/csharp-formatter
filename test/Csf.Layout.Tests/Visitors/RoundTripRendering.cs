@@ -63,7 +63,8 @@ internal static class RoundTripRendering
             .GetRoot()
             .DescendantTokens(
                 descendIntoTrivia: true)
-            .Select(static token => $"{token.Kind()} {token.Text}")
+            .Select(
+                static token => $"{token.Kind()} {token.Text}")
             .ToList();
 
     private static List<string> Comments(
@@ -73,9 +74,8 @@ internal static class RoundTripRendering
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Where(
-                static trivia =>
-                    trivia
-                        .IsDirective
+                static trivia => trivia
+                    .IsDirective
                     || trivia
                         .IsKind(
                             SyntaxKind.SingleLineCommentTrivia)
@@ -83,13 +83,13 @@ internal static class RoundTripRendering
                         .IsKind(
                             SyntaxKind.MultiLineCommentTrivia))
             .Select(
-                static trivia =>
-                    Regex
-                        .Replace(
-                            trivia.ToFullString(),
-                            @"\s+",
-                            " ")
-                        .Trim())
+                static trivia => Regex
+                    .Replace(
+                        trivia
+                            .ToFullString(),
+                        @"\s+",
+                        " ")
+                    .Trim())
             .Order()
             .ToList();
 }

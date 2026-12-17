@@ -149,7 +149,8 @@ public sealed class LinkedFolderReorderTests
             Assert
                 .Equal(
                     3,
-                    files.Count);
+                    files
+                        .Count);
         }
         finally
         {
@@ -172,8 +173,7 @@ public sealed class LinkedFolderReorderTests
                                 directory,
                                 name))
                     .Where(
-                        character =>
-                            !char
-                                .IsWhiteSpace(
-                                    character)));
+                        character => !char
+                            .IsWhiteSpace(
+                                character)));
 }

@@ -162,14 +162,15 @@ internal static class ParameterReorderPrePass
             workspaceModel,
             deadCandidateFiles,
             inactiveCodeWarnings,
-            loadedWorkspace.Analyses);
+            loadedWorkspace
+                .Analyses);
     }
 
     private static void SayInactiveCodeWarnings(
         IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
     {
         foreach (var warning in inactiveCodeWarnings
-                ?? [])
+            ?? [])
         {
             Console
                 .Error
@@ -486,7 +487,8 @@ internal static class ParameterReorderPrePass
         catch (ReorderConflictException reorderConflictException)
         {
             return new WorkspaceReorderAnalysis(
-                reorderConflictException.Message,
+                reorderConflictException
+                    .Message,
                 workspaceModel,
                 EmptyRewrites,
                 []);
@@ -499,9 +501,9 @@ internal static class ParameterReorderPrePass
         IReadOnlyDictionary<string, string> paramRewrites)
     {
         foreach (var path in paramRewrites
-                .Keys
-                .Order(
-                    StringComparer.Ordinal))
+            .Keys
+            .Order(
+                StringComparer.Ordinal))
         {
             try
             {
@@ -530,7 +532,8 @@ internal static class ParameterReorderPrePass
         var degraded
             = model
                 .Outcomes
-                .Where(outcome => outcome.Soundness != ProjectSoundness.Sound)
+                .Where(
+                    outcome => outcome.Soundness != ProjectSoundness.Sound)
                 .ToList();
 
         if (degraded.Count == 0)
@@ -544,13 +547,12 @@ internal static class ParameterReorderPrePass
                     ", ",
                     degraded
                         .Select(
-                            outcome =>
-                                $"{Path
-                                    .GetFileNameWithoutExtension(
-                                        outcome
-                                            .Project
-                                            .ProjectFilePath)} ({outcome
-                                    .Detail})"));
+                            outcome => $"{Path
+                                .GetFileNameWithoutExtension(
+                                    outcome
+                                        .Project
+                                        .ProjectFilePath)} ({outcome
+                                .Detail})"));
 
         var consequences
             = parameterReorderEnabled
@@ -612,15 +614,15 @@ internal static class ParameterReorderPrePass
         var memberInputs
             = scope
                 .Where(
-                    originalText.ContainsKey)
+                    originalText
+                        .ContainsKey)
                 .Select(
-                    file =>
-                        new WholeSetMemberReorder.FileText(
+                    file => new WholeSetMemberReorder.FileText(
+                        file,
+                        ScopeInput(
                             file,
-                            ScopeInput(
-                                file,
-                                originalText,
-                                paramRewrites)))
+                            originalText,
+                            paramRewrites)))
                 .ToList();
 
         var afterMembers
@@ -642,7 +644,8 @@ internal static class ParameterReorderPrePass
         {
             if (!string
                 .Equals(
-                    fileText.Source,
+                    fileText
+                        .Source,
                     originalText[fileText.Path],
                     StringComparison.Ordinal))
             {

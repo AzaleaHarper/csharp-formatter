@@ -95,22 +95,28 @@ public sealed class RedundantCastRewriter
         return castExpressionSyntax
             .Expression
             .WithLeadingTrivia(
-                castExpressionSyntax.GetLeadingTrivia())
+                castExpressionSyntax
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
-                castExpressionSyntax.GetTrailingTrivia());
+                castExpressionSyntax
+                    .GetTrailingTrivia());
     }
 
     private bool IsRemovableIdentityCast(
         CastExpressionSyntax node)
     {
         if (!_models
-            .All(model => IsIdentityCastUnder(model, node)))
+            .All(
+                model => IsIdentityCastUnder(
+                    model,
+                    node)))
         {
             return false;
         }
 
         if (_isReferencesAreApproximate
-            && IsReferenceTypeCast(node))
+            && IsReferenceTypeCast(
+                node))
         {
             return false;
         }
@@ -127,7 +133,9 @@ public sealed class RedundantCastRewriter
         SemanticModel model,
         CastExpressionSyntax node)
     {
-        if (IsTargetTypedOperand(node.Expression))
+        if (IsTargetTypedOperand(
+            node
+                .Expression))
         {
             return false;
         }
@@ -151,7 +159,8 @@ public sealed class RedundantCastRewriter
         var operandType
             = semanticModel
                 .GetTypeInfo(
-                    castExpression.Expression)
+                    castExpression
+                        .Expression)
                 .Type;
 
         if (castType is null
@@ -160,8 +169,10 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        if (IsUnprovable(castType)
-            || IsUnprovable(operandType))
+        if (IsUnprovable(
+            castType)
+            || IsUnprovable(
+                operandType))
         {
             return false;
         }
@@ -207,5 +218,11 @@ public sealed class RedundantCastRewriter
 
     private bool IsReferenceTypeCast(
         CastExpressionSyntax node)
-        => _model.GetTypeInfo(node).Type is { IsReferenceType: true };
+        => _model
+            .GetTypeInfo(
+                node)
+            .Type is
+        {
+            IsReferenceType: true
+        };
 }

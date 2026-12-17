@@ -82,18 +82,21 @@ internal static class ReorderEdits
                 = sourceText;
 
             foreach (var (edits, parse) in parses
-                    .Select((edits, parse) => (edits, parse)))
+                .Select(
+                    (edits, parse) => (
+                        edits,
+                        parse)))
             {
                 foreach (var edit in edits)
                 {
                     if (!_editsBySpan
                         .TryGetValue(
-                            edit.Span,
+                            edit
+                                .Span,
                             out var entries))
                     {
                         _editsBySpan[edit.Span]
-                            = entries
-                                = new();
+                            = entries = new();
                     }
 
                     entries
@@ -110,11 +113,10 @@ internal static class ReorderEdits
         public List<TextChange> Changes()
             => _outermost
                 .Select(
-                    span =>
-                        new TextChange(
-                            span,
-                            Composed(
-                                span)))
+                    span => new TextChange(
+                        span,
+                        Composed(
+                            span)))
                 .ToList();
 
         private string Composed(
@@ -127,14 +129,13 @@ internal static class ReorderEdits
 
             if (_editsBySpan[span]
                 .Any(
-                    entry =>
-                        !string
-                            .Equals(
-                                entry
-                                    .Edit
-                                    .Text,
-                                text,
-                                StringComparison.Ordinal)))
+                    entry => !string
+                        .Equals(
+                            entry
+                                .Edit
+                                .Text,
+                            text,
+                            StringComparison.Ordinal)))
             {
                 throw new ReorderConflictException(
                     $"two parses of {_filePath} reorder the list at {span} apart");
@@ -142,12 +143,15 @@ internal static class ReorderEdits
 
             var changes
                 = _inner[span]
-                    .Select(inner => Placed(span, text, inner))
+                    .Select(
+                        inner => Placed(
+                            span,
+                            text,
+                            inner))
                     .OrderBy(
-                        change =>
-                            change
-                                .Span
-                                .Start)
+                        change => change
+                            .Span
+                            .Start)
                     .ToList();
 
             if (changes
@@ -156,14 +160,13 @@ internal static class ReorderEdits
                         .Skip(
                             1))
                 .Any(
-                    pair =>
-                        pair
-                            .First
-                            .Span
-                            .OverlapsWith(
-                                pair
-                                    .Second
-                                    .Span)))
+                    pair => pair
+                        .First
+                        .Span
+                        .OverlapsWith(
+                            pair
+                                .Second
+                                .Span)))
             {
                 throw new ReorderConflictException(
                     $"the lists inside the reordered list at {span} in {_filePath} land on each other");
@@ -193,16 +196,22 @@ internal static class ReorderEdits
 
             TextSpan placed
                 = new(
-                    element.NewStart + inner.Start - element.Written.Start,
-                    inner.Length);
+                    element.NewStart + inner.Start
+                        - element
+                            .Written
+                            .Start,
+                    inner
+                        .Length);
 
             if (placed.End > holderText.Length
                 || !string
                     .Equals(
                         holderText
                             .Substring(
-                                placed.Start,
-                                placed.Length),
+                                placed
+                                    .Start,
+                                placed
+                                    .Length),
                         _sourceText
                             .ToString(
                                 inner),
@@ -227,14 +236,17 @@ internal static class ReorderEdits
             foreach (var (parse, _) in _editsBySpan[inner])
             {
                 foreach (var element in _editsBySpan[holder]
-                        .Where(entry => entry.Parse == parse)
-                        .SelectMany(
-                            entry =>
-                                entry
-                                    .Edit
-                                    .Elements))
+                    .Where(
+                        entry => entry.Parse == parse)
+                    .SelectMany(
+                        entry => entry
+                            .Edit
+                            .Elements))
                 {
-                    if (element.Written.Contains(inner))
+                    if (element
+                        .Written
+                        .Contains(
+                            inner))
                     {
                         return element;
                     }
@@ -251,18 +263,24 @@ internal static class ReorderEdits
                 = new();
 
             foreach (var span in _editsBySpan
-                    .Keys
-                    .OrderBy(span => span.Start)
-                    .ThenByDescending(span => span.Length))
+                .Keys
+                .OrderBy(
+                    span => span
+                        .Start)
+                .ThenByDescending(
+                    span => span
+                        .Length))
             {
                 while (holders
-                        .TryPeek(
-                            out var holder)
+                    .TryPeek(
+                        out var holder)
                     && !holder
                         .Contains(
                             span))
                 {
-                    if (holder.OverlapsWith(span))
+                    if (holder
+                        .OverlapsWith(
+                            span))
                     {
                         throw new ReorderConflictException(
                             $"the reordered lists at {holder} and {span} in {_filePath} overlap");
@@ -275,7 +293,9 @@ internal static class ReorderEdits
                 _inner[span]
                     = new();
 
-                if (holders.TryPeek(out var parent))
+                if (holders
+                    .TryPeek(
+                        out var parent))
                 {
                     _inner[parent]
                         .Add(

@@ -14,7 +14,13 @@ internal static class MethodBodyDoc
 {
     public static Doc Build(
         BaseMethodDeclarationSyntax member)
-        => BuildBody(member.Body, member.ExpressionBody, member.SemicolonToken);
+        => BuildBody(
+            member
+                .Body,
+            member
+                .ExpressionBody,
+            member
+                .SemicolonToken);
 
     /// <summary>
     /// Renders a body from its parts, so that a <c>LocalFunctionStatementSyntax</c> (not a

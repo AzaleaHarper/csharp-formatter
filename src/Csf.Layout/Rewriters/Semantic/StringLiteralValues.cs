@@ -30,8 +30,8 @@ public static class StringLiteralValues
         foreach (var syntaxTree in syntaxTrees)
         {
             foreach (var node in syntaxTree
-                    .GetRoot()
-                    .DescendantNodes())
+                .GetRoot()
+                .DescendantNodes())
             {
                 if (ValueOf(
                         node) is { } stringValue)
@@ -50,28 +50,30 @@ public static class StringLiteralValues
         SyntaxNode node)
         => node switch
         {
-            LiteralExpressionSyntax literal when literal
-                .IsKind(
-                    SyntaxKind.StringLiteralExpression)
-                || literal
+            LiteralExpressionSyntax literal
+                when literal
                     .IsKind(
-                        SyntaxKind.Utf8StringLiteralExpression) =>
-                literal
+                        SyntaxKind.StringLiteralExpression)
+                    || literal
+                        .IsKind(
+                            SyntaxKind.Utf8StringLiteralExpression)
+                => literal
                     .Token
                     .ValueText,
-            InterpolatedStringExpressionSyntax interpolatedString when interpolatedString
-                .Contents
-                .All(content => content is InterpolatedStringTextSyntax) =>
-                string
+            InterpolatedStringExpressionSyntax interpolatedString
+                when interpolatedString
+                    .Contents
+                    .All(
+                        content => content is InterpolatedStringTextSyntax)
+                => string
                     .Concat(
                         interpolatedString
                             .Contents
                             .Cast<InterpolatedStringTextSyntax>()
                             .Select(
-                                text =>
-                                    text
-                                        .TextToken
-                                        .ValueText)),
+                                text => text
+                                    .TextToken
+                                    .ValueText)),
             _ => null,
         };
 }

@@ -74,12 +74,14 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 3,
-                analysisCache.LastPlannedCompilationCount);
+                analysisCache
+                    .LastPlannedCompilationCount);
 
         Assert
             .Equal(
                 0,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     [Fact]
@@ -114,8 +116,7 @@ public sealed class ReorderPlanCacheTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [CallerPath]
-                            = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                     });
 
         var cachedPlan
@@ -132,12 +133,14 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 1,
-                analysisCache.LastPlannedCompilationCount);
+                analysisCache
+                    .LastPlannedCompilationCount);
 
         Assert
             .Equal(
                 2,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     [Fact]
@@ -160,8 +163,7 @@ public sealed class ReorderPlanCacheTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [CallerPath]
-                            = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                     });
 
         var cachedPlan
@@ -178,17 +180,20 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 2,
-                cachedPlan.Count);
+                cachedPlan
+                    .Count);
 
         Assert
             .Equal(
                 1,
-                analysisCache.LastPlannedCompilationCount);
+                analysisCache
+                    .LastPlannedCompilationCount);
 
         Assert
             .Equal(
                 2,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     [Fact]
@@ -211,8 +216,7 @@ public sealed class ReorderPlanCacheTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [CallerPath]
-                            = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
+                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); P(3, 4); } void P(int zed, int alpha) { } }",
                     });
 
         var cachedPlan
@@ -229,17 +233,20 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 3,
-                cachedPlan.Count);
+                cachedPlan
+                    .Count);
 
         Assert
             .Equal(
                 3,
-                analysisCache.LastPlannedCompilationCount);
+                analysisCache
+                    .LastPlannedCompilationCount);
 
         Assert
             .Equal(
                 0,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     [Fact]
@@ -263,8 +270,7 @@ public sealed class ReorderPlanCacheTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [CallerPath]
-                            = "public class Caller { string Use() => nameof(Util.M); }",
+                        [CallerPath] = "public class Caller { string Use() => nameof(Util.M); }",
                     });
 
         var cachedPlan
@@ -290,7 +296,8 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 2,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     [Fact]
@@ -319,12 +326,14 @@ public sealed class ReorderPlanCacheTests
         Assert
             .Equal(
                 0,
-                analysisCache.LastPlannedCompilationCount);
+                analysisCache
+                    .LastPlannedCompilationCount);
 
         Assert
             .Equal(
                 3,
-                analysisCache.LastReusedCompilationCount);
+                analysisCache
+                    .LastReusedCompilationCount);
     }
 
     private static WholeSetReorderPlan Build(
@@ -332,8 +341,10 @@ public sealed class ReorderPlanCacheTests
         WorkspaceModel workspaceModel)
         => WholeSetReorderPlanBuilder
             .Build(
-                workspaceModel.Compilations,
-                workspaceModel.Outcomes,
+                workspaceModel
+                    .Compilations,
+                workspaceModel
+                    .Outcomes,
                 planCache: analysisCache
                     ?.Plans);
 
@@ -353,7 +364,7 @@ public sealed class ReorderPlanCacheTests
                         StringComparer.Ordinal));
 
         foreach (var familyKey in expected
-                .FamilyKeys)
+            .FamilyKeys)
         {
             Assert
                 .Equal(
@@ -384,7 +395,8 @@ public sealed class ReorderPlanCacheTests
 
         Assert
             .Equal(
-                utilNames.Fingerprint(),
+                utilNames
+                    .Fingerprint(),
                 NamesOf(
                     workspaceModel
                         .Compilations[1])
@@ -392,8 +404,10 @@ public sealed class ReorderPlanCacheTests
 
         Assert
             .NotEqual(
-                utilNames.Fingerprint(),
-                otherNames.Fingerprint());
+                utilNames
+                    .Fingerprint(),
+                otherNames
+                    .Fingerprint());
     }
 
     // App (the caller) references Lib (Util); Other stands alone with a candidate of its own.
@@ -469,9 +483,8 @@ public sealed class ReorderPlanCacheTests
                     .Concat(
                         referenced
                             .Select(
-                                compilation =>
-                                    compilation
-                                        .ToMetadataReference())),
+                                compilation => compilation
+                                    .ToMetadataReference())),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -480,7 +493,8 @@ public sealed class ReorderPlanCacheTests
     {
         ReorderPlanner planner
             = new(
-                projectCompilation.Compilation);
+                projectCompilation
+                    .Compilation);
 
         planner
             .CollectCandidates();

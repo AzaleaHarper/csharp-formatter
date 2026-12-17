@@ -20,14 +20,16 @@ internal static class TupleExpressionVisitor
         }
 
         return BuildChopped(
-            tuple.OpenParenToken,
+            tuple
+                .OpenParenToken,
             tuple
                 .Arguments
                 .Select(
                     BuildArgument)
                 .ToList(),
             SeparatorComments(
-                tuple.Arguments));
+                tuple
+                    .Arguments));
     }
 
     private static DocText BuildInline(
@@ -58,7 +60,8 @@ internal static class TupleExpressionVisitor
     {
         List<Doc> docList
             = new(
-                argumentDocs.Count * 4 + 1);
+                argumentDocs.Count * 4
+                    + 1);
 
         for (
             var index = 0;
@@ -110,7 +113,8 @@ internal static class TupleExpressionVisitor
         var doc
             = ExpressionVisitor
                 .Build(
-                    argument.Expression);
+                    argument
+                        .Expression);
 
         if (prefix.Length == 0)
         {

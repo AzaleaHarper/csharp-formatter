@@ -62,15 +62,14 @@ public sealed class CleanFileMemo
                 ',',
                 compilations
                     .Select(
-                        projectCompilation =>
-                            _tokens
-                                .GetValue(
-                                    projectCompilation.Compilation,
-                                    _ =>
-                                        Guid
-                                            .NewGuid()
-                                            .ToString(
-                                                "N"))));
+                        projectCompilation => _tokens
+                            .GetValue(
+                                projectCompilation
+                                    .Compilation,
+                                _ => Guid
+                                    .NewGuid()
+                                    .ToString(
+                                        "N"))));
 
     /// <summary>
     /// Names a file's bytes: a hash of its decoded <paramref name="text"/> with the
@@ -86,7 +85,8 @@ public sealed class CleanFileMemo
                     .HashData(
                         MemoryMarshal
                             .AsBytes(
-                                text.AsSpan())))}";
+                                text
+                                    .AsSpan())))}";
 
     /// <summary>
     /// Whether a formatted file may be recorded: not when it holds an
@@ -104,9 +104,9 @@ public sealed class CleanFileMemo
         out IReadOnlyList<string> warnings)
     {
         if (_byPath
-                .TryGetValue(
-                    path,
-                    out var entry)
+            .TryGetValue(
+                path,
+                out var entry)
             && entry.Key == key)
         {
             warnings
@@ -126,7 +126,10 @@ public sealed class CleanFileMemo
         string path,
         CleanFileKey key,
         IReadOnlyList<string> warnings)
-        => _byPath[path] = new Entry(key, warnings);
+        => _byPath[path]
+            = new Entry(
+                key,
+                warnings);
 
     public void RecordRun(
         int recordedCount,
@@ -164,10 +167,11 @@ public sealed class CleanFileMemo
                 '\n');
 
         foreach (var (key, value) in csfOptions
-                .RawKeys
-                .OrderBy(
-                    pair => pair.Key,
-                    StringComparer.Ordinal))
+            .RawKeys
+            .OrderBy(
+                pair => pair
+                    .Key,
+                StringComparer.Ordinal))
         {
             fingerprint
                 .Append(

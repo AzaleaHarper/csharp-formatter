@@ -95,8 +95,7 @@ public sealed class CommentPredicateEquivalenceTests
             .GetRoot()
             .DescendantTokens()
             .First(
-                static token =>
-                    token.Text == "int"
+                static token => token.Text == "int"
                     && token.GetPreviousToken().Text == ";");
 
     [Theory]
@@ -134,5 +133,6 @@ public sealed class CommentPredicateEquivalenceTests
                 $"class C {{ int A;{trivia}\nint B; }}")
             .GetRoot()
             .DescendantTokens()
-            .First(static token => token.Text == ";");
+            .First(
+                static token => token.Text == ";");
 }

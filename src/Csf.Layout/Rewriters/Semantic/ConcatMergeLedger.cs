@@ -40,12 +40,17 @@ public sealed class ConcatMergeLedger
 
         foreach (var merged in _made)
         {
-            if (_excluded.Contains(merged))
+            if (_excluded
+                .Contains(
+                    merged))
             {
                 continue;
             }
 
-            if (AnyLinePastTheLimit(formatted, lineLimit, merged))
+            if (AnyLinePastTheLimit(
+                formatted,
+                lineLimit,
+                merged))
             {
                 _excluded
                     .Add(

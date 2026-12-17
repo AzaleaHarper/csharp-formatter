@@ -621,7 +621,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
                 .ForSingleTree(
                     syntaxTree))
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

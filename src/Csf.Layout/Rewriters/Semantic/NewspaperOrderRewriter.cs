@@ -54,7 +54,8 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node.Members);
+                node
+                    .Members);
 
         var classDeclarationSyntax
             = (ClassDeclarationSyntax)base
@@ -64,7 +65,8 @@ public sealed class NewspaperOrderRewriter
         return classDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    classDeclarationSyntax.Members,
+                    classDeclarationSyntax
+                        .Members,
                     permutation));
     }
 
@@ -73,7 +75,8 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node.Members);
+                node
+                    .Members);
 
         var extensionBlockDeclarationSyntax
             = (ExtensionBlockDeclarationSyntax)base
@@ -83,7 +86,8 @@ public sealed class NewspaperOrderRewriter
         return extensionBlockDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    extensionBlockDeclarationSyntax.Members,
+                    extensionBlockDeclarationSyntax
+                        .Members,
                     permutation));
     }
 
@@ -102,7 +106,8 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node.Members);
+                node
+                    .Members);
 
         var recordDeclarationSyntax
             = (RecordDeclarationSyntax)base
@@ -112,7 +117,8 @@ public sealed class NewspaperOrderRewriter
         return recordDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    recordDeclarationSyntax.Members,
+                    recordDeclarationSyntax
+                        .Members,
                     permutation));
     }
 
@@ -121,7 +127,8 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node.Members);
+                node
+                    .Members);
 
         var structDeclarationSyntax
             = (StructDeclarationSyntax)base
@@ -131,7 +138,8 @@ public sealed class NewspaperOrderRewriter
         return structDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    structDeclarationSyntax.Members,
+                    structDeclarationSyntax
+                        .Members,
                     permutation));
     }
 
@@ -140,7 +148,8 @@ public sealed class NewspaperOrderRewriter
     {
         var permutation
             = MethodPermutationFor(
-                node.Members);
+                node
+                    .Members);
 
         var unionDeclarationSyntax
             = (UnionDeclarationSyntax)base
@@ -150,7 +159,8 @@ public sealed class NewspaperOrderRewriter
         return unionDeclarationSyntax
             .WithMembers(
                 ApplyPermutation(
-                    unionDeclarationSyntax.Members,
+                    unionDeclarationSyntax
+                        .Members,
                     permutation));
     }
 
@@ -166,7 +176,8 @@ public sealed class NewspaperOrderRewriter
                 .ToList();
 
         if (methods.Count < 2
-            || HasCrossReferencingInitializer(originalMembers)
+            || HasCrossReferencingInitializer(
+                originalMembers)
             || PreprocessorTrivia
                 .AnyMemberCarriesDirective(
                     originalMembers))
@@ -174,7 +185,8 @@ public sealed class NewspaperOrderRewriter
             return Enumerable
                 .Range(
                     0,
-                    methods.Count)
+                    methods
+                        .Count)
                 .ToList();
         }
 
@@ -192,7 +204,8 @@ public sealed class NewspaperOrderRewriter
 
         return NewspaperOrder(
             methods)
-            .Select(method => indexOfMethod[method])
+            .Select(
+                method => indexOfMethod[method])
             .ToList();
     }
 
@@ -212,41 +225,35 @@ public sealed class NewspaperOrderRewriter
             .SelectMany(
                 InitializersOf)
             .SelectMany(
-                initializer =>
-                    initializer
-                        .DescendantNodesAndSelf()
-                        .OfType<IdentifierNameSyntax>())
+                initializer => initializer
+                    .DescendantNodesAndSelf()
+                    .OfType<IdentifierNameSyntax>())
             .Any(
-                identifier =>
-                    siblingNames
-                        .Contains(
-                            identifier
-                                .Identifier
-                                .ValueText));
+                identifier => siblingNames
+                    .Contains(
+                        identifier
+                            .Identifier
+                            .ValueText));
     }
 
     private static IEnumerable<string> MemberNames(
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            variable
-                                .Identifier
-                                .ValueText),
-            EventFieldDeclarationSyntax @event =>
-                @event
-                    .Declaration
-                    .Variables
-                    .Select(
-                        variable =>
-                            variable
-                                .Identifier
-                                .ValueText),
+            FieldDeclarationSyntax field => field
+                .Declaration
+                .Variables
+                .Select(
+                    variable => variable
+                        .Identifier
+                        .ValueText),
+            EventFieldDeclarationSyntax @event => @event
+                .Declaration
+                .Variables
+                .Select(
+                    variable => variable
+                        .Identifier
+                        .ValueText),
             EventDeclarationSyntax @event => [
                 @event
                     .Identifier
@@ -279,12 +286,16 @@ public sealed class NewspaperOrderRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            FieldDeclarationSyntax field =>
-                field
-                    .Declaration
-                    .Variables
-                    .Where(variable => variable.Initializer is not null)
-                    .Select(variable => variable.Initializer!.Value),
+            FieldDeclarationSyntax field => field
+                .Declaration
+                .Variables
+                .Where(
+                    variable => variable
+                        .Initializer is not null)
+                .Select(
+                    variable => variable
+                        .Initializer!
+                        .Value),
             PropertyDeclarationSyntax
             {
                 Initializer: not null
@@ -306,7 +317,9 @@ public sealed class NewspaperOrderRewriter
                 methods,
                 IndexBySymbol(
                     methods
-                        .Where(method => !IsExposed(method))
+                        .Where(
+                            method => !IsExposed(
+                                method))
                         .ToList()));
 
         var beyondJudgement
@@ -328,7 +341,8 @@ public sealed class NewspaperOrderRewriter
             index < methods.Count;
             index++)
         {
-            if (SymbolOf(methods[index]) is not { } symbol
+            if (SymbolOf(
+                methods[index]) is not { } symbol
                 || beyondJudgement
                     .Contains(
                         symbol))
@@ -346,12 +360,14 @@ public sealed class NewspaperOrderRewriter
 
         var freeOrdered
             = NewspaperOrderOfFree(
-                callGraph.CalleesOf,
+                callGraph
+                    .CalleesOf,
                 free);
 
         List<MethodDeclarationSyntax> ordered
             = new(
-                methods.Count);
+                methods
+                    .Count);
 
         var nextFree
             = 0;
@@ -361,7 +377,10 @@ public sealed class NewspaperOrderRewriter
             slot < methods.Count;
             slot++)
         {
-            if (pinnedAt.TryGetValue(slot, out MethodDeclarationSyntax? pinned))
+            if (pinnedAt
+                .TryGetValue(
+                    slot,
+                    out MethodDeclarationSyntax? pinned))
             {
                 ordered
                     .Add(
@@ -429,11 +448,12 @@ public sealed class NewspaperOrderRewriter
                 StringComparer.Ordinal);
 
         foreach (IMethodSymbol privateSymbol in privateBySymbol
-                .Keys)
+            .Keys)
         {
             if (!privatesNamed
                 .TryGetValue(
-                    privateSymbol.Name,
+                    privateSymbol
+                        .Name,
                     out List<IMethodSymbol>? namesakes))
             {
                 namesakes
@@ -474,16 +494,17 @@ public sealed class NewspaperOrderRewriter
                 SymbolEqualityComparer.Default);
 
         foreach (SimpleNameSyntax name in method
-                .DescendantNodes()
-                .OfType<SimpleNameSyntax>())
+            .DescendantNodes()
+            .OfType<SimpleNameSyntax>())
         {
             if (!privatesNamed
-                    .TryGetValue(
-                        name
-                            .Identifier
-                            .ValueText,
-                        out List<IMethodSymbol>? namesakes)
-                || IsInsideNameOf(name))
+                .TryGetValue(
+                    name
+                        .Identifier
+                        .ValueText,
+                    out List<IMethodSymbol>? namesakes)
+                || IsInsideNameOf(
+                    name))
             {
                 continue;
             }
@@ -497,10 +518,13 @@ public sealed class NewspaperOrderRewriter
                 = symbolInfo
                     .CandidateSymbols;
 
-            if (symbolInfo.Symbol is not null
+            if (symbolInfo
+                .Symbol is not null
                 || candidates.Length == 1)
             {
-                if ((symbolInfo.Symbol ?? candidates[0]) is IMethodSymbol used
+                if ((symbolInfo
+                    .Symbol
+                    ?? candidates[0]) is IMethodSymbol used
                     && privateBySymbol
                         .ContainsKey(
                             DeclarationOf(
@@ -527,11 +551,14 @@ public sealed class NewspaperOrderRewriter
                         .Select(
                             DeclarationOf)
                         .Where(
-                            privateBySymbol.ContainsKey);
+                            privateBySymbol
+                                .ContainsKey);
 
             foreach (IMethodSymbol possibleCallee in possible)
             {
-                if (seen.Add(possibleCallee))
+                if (seen
+                    .Add(
+                        possibleCallee))
                 {
                     possibleCallees
                         .Add(
@@ -555,7 +582,9 @@ public sealed class NewspaperOrderRewriter
     // own; the declaration is the method it was reduced from.
     private static IMethodSymbol DeclarationOf(
         IMethodSymbol used)
-        => (used.ReducedFrom ?? used)
+        => (used
+            .ReducedFrom
+            ?? used)
             .OriginalDefinition;
 
     // Every helper beyond judgement is reached from one, so the kept helpers' edges and the
@@ -572,11 +601,14 @@ public sealed class NewspaperOrderRewriter
             = new();
 
         foreach (IMethodSymbol possible in callGraph
-                .PossibleCalleesOf
-                .Values
-                .SelectMany(possibleCallees => possibleCallees))
+            .PossibleCalleesOf
+            .Values
+            .SelectMany(
+                possibleCallees => possibleCallees))
         {
-            if (beyondJudgement.Add(possible))
+            if (beyondJudgement
+                .Add(
+                    possible))
             {
                 pending
                     .Push(
@@ -584,17 +616,23 @@ public sealed class NewspaperOrderRewriter
             }
         }
 
-        while (pending.TryPop(out IMethodSymbol? helper))
+        while (pending
+            .TryPop(
+                out IMethodSymbol? helper))
         {
             foreach (IMethodSymbol reached in CalleesOrEmpty(
-                    callGraph.CalleesOf,
-                    helper)
-                    .Concat(
-                        CalleesOrEmpty(
-                            callGraph.PossibleCalleesOf,
-                            helper)))
+                callGraph
+                    .CalleesOf,
+                helper)
+                .Concat(
+                    CalleesOrEmpty(
+                        callGraph
+                            .PossibleCalleesOf,
+                        helper)))
             {
-                if (beyondJudgement.Add(reached))
+                if (beyondJudgement
+                    .Add(
+                        reached))
                 {
                     pending
                         .Push(
@@ -624,12 +662,12 @@ public sealed class NewspaperOrderRewriter
             index++)
         {
             if (methods[index]
-                    .GetAnnotations(
-                        MemberReorderRewriter.WrittenMethodSlotKind)
-                    .FirstOrDefault() is not
-                {
-                    Data: { } data
-                }
+                .GetAnnotations(
+                    MemberReorderRewriter.WrittenMethodSlotKind)
+                .FirstOrDefault() is not
+            {
+                Data: { } data
+            }
                 || !int
                     .TryParse(
                         data,
@@ -650,7 +688,8 @@ public sealed class NewspaperOrderRewriter
                 return Enumerable
                     .Range(
                         0,
-                        methods.Count)
+                        methods
+                            .Count)
                     .ToArray();
             }
 
@@ -670,16 +709,17 @@ public sealed class NewspaperOrderRewriter
                 .Where(
                     IsExposed)
                 .OrderBy(
-                    method =>
-                        method
-                            .Identifier
-                            .ValueText,
+                    method => method
+                        .Identifier
+                        .ValueText,
                     StringComparer.Ordinal)
                 .ToList();
 
         var privates
             = free
-                .Where(method => !IsExposed(method))
+                .Where(
+                    method => !IsExposed(
+                        method))
                 .ToList();
 
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax>
@@ -689,7 +729,8 @@ public sealed class NewspaperOrderRewriter
 
         List<MethodDeclarationSyntax> ordered
             = new(
-                free.Count);
+                free
+                    .Count);
 
         HashSet<IMethodSymbol> emitted
             = new(
@@ -716,7 +757,10 @@ public sealed class NewspaperOrderRewriter
         MethodDeclarationSyntax method)
         => !method
             .Modifiers
-            .Any(modifier => modifier.IsKind(SyntaxKind.PrivateKeyword));
+            .Any(
+                modifier => modifier
+                    .IsKind(
+                        SyntaxKind.PrivateKeyword));
 
     private Dictionary<IMethodSymbol, MethodDeclarationSyntax> IndexBySymbol(
         List<MethodDeclarationSyntax> methods)
@@ -752,17 +796,15 @@ public sealed class NewspaperOrderRewriter
         var unreached
             = privates
                 .Where(
-                    method =>
-                        SymbolOf(
-                            method) is { } symbol
+                    method => SymbolOf(
+                        method) is { } symbol
                         && !emitted
                             .Contains(
                                 symbol))
                 .OrderBy(
-                    method =>
-                        method
-                            .Identifier
-                            .ValueText,
+                    method => method
+                        .Identifier
+                        .ValueText,
                     StringComparer.Ordinal)
                 .ToList();
 
@@ -818,7 +860,8 @@ public sealed class NewspaperOrderRewriter
 
         foreach (MethodDeclarationSyntax method in unreached)
         {
-            if (SymbolOf(method) is not { } symbol
+            if (SymbolOf(
+                method) is not { } symbol
                 || inACycleTaken
                     .Contains(
                         symbol))
@@ -836,7 +879,10 @@ public sealed class NewspaperOrderRewriter
 
             // Reached from nothing, or only from inside its own cycle (every reacher reached back).
             if (!reachers
-                .All(reacher => reaches[symbol].Contains(reacher)))
+                .All(
+                    reacher => reaches[symbol]
+                        .Contains(
+                            reacher)))
             {
                 continue;
             }
@@ -859,7 +905,8 @@ public sealed class NewspaperOrderRewriter
 
         foreach (MethodDeclarationSyntax rest in unreached)
         {
-            if (SymbolOf(rest) is not { } restSymbol
+            if (SymbolOf(
+                rest) is not { } restSymbol
                 || !emitted
                     .Add(
                         restSymbol))
@@ -905,11 +952,10 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax entryPoint in entryPoints)
         {
             Func<IMethodSymbol, bool> ownedHere
-                = helper =>
-                    lastReacherOf
-                        .TryGetValue(
-                            helper,
-                            out MethodDeclarationSyntax? reacher)
+                = helper => lastReacherOf
+                    .TryGetValue(
+                        helper,
+                        out MethodDeclarationSyntax? reacher)
                     && reacher == entryPoint;
 
             if (SymbolOf(
@@ -925,9 +971,8 @@ public sealed class NewspaperOrderRewriter
                     entryPoint);
 
             EmitHelperSubtree(
-                helper =>
-                    ownedHere(
-                        helper)
+                helper => ownedHere(
+                    helper)
                     && !HasUserStillToCome(
                         calleesOf,
                         emitted,
@@ -961,9 +1006,9 @@ public sealed class NewspaperOrderRewriter
             }
 
             foreach (IMethodSymbol helper in Reached(
-                    calleesOf,
-                    entrySymbol,
-                    privateBySymbol))
+                calleesOf,
+                entrySymbol,
+                privateBySymbol))
             {
                 lastReacherOf[helper]
                     = entryPoint;
@@ -1020,14 +1065,15 @@ public sealed class NewspaperOrderRewriter
         }
 
         foreach (IMethodSymbol calleeSymbol in CalleesOrEmpty(
-                calleesOf,
-                callerSymbol))
+            calleesOf,
+            callerSymbol))
         {
             if (!privateBySymbol
-                    .TryGetValue(
-                        calleeSymbol,
-                        out MethodDeclarationSyntax? helper)
-                || !belongsHere(calleeSymbol))
+                .TryGetValue(
+                    calleeSymbol,
+                    out MethodDeclarationSyntax? helper)
+                || !belongsHere(
+                    calleeSymbol))
             {
                 continue;
             }
@@ -1081,10 +1127,9 @@ public sealed class NewspaperOrderRewriter
         var stillToCome
             = users
                 .Where(
-                    user =>
-                        !emitted
-                            .Contains(
-                                user)
+                    user => !emitted
+                        .Contains(
+                            user)
                         && ownedHere(
                             user))
                 .ToList();
@@ -1102,10 +1147,9 @@ public sealed class NewspaperOrderRewriter
 
         return stillToCome
             .Any(
-                user =>
-                    !reachedFromHelper
-                        .Contains(
-                            user));
+                user => !reachedFromHelper
+                    .Contains(
+                        user));
     }
 
     // The method is among its own reached set only when a call leads back to it.
@@ -1125,13 +1169,17 @@ public sealed class NewspaperOrderRewriter
             .Push(
                 method);
 
-        while (pending.TryPop(out IMethodSymbol? caller))
+        while (pending
+            .TryPop(
+                out IMethodSymbol? caller))
         {
-            foreach (IMethodSymbol callee in CalleesOrEmpty(calleesOf, caller))
+            foreach (IMethodSymbol callee in CalleesOrEmpty(
+                calleesOf,
+                caller))
             {
                 if (privateBySymbol
-                        .ContainsKey(
-                            callee)
+                    .ContainsKey(
+                        callee)
                     && reached
                         .Add(
                             callee))
@@ -1166,14 +1214,16 @@ public sealed class NewspaperOrderRewriter
                 .ToList();
 
         if (methods.Count != permutation.Count
-            || IsIdentity(permutation))
+            || IsIdentity(
+                permutation))
         {
             return members;
         }
 
         var ordered
             = permutation
-                .Select(originalIndex => methods[originalIndex])
+                .Select(
+                    originalIndex => methods[originalIndex])
                 .ToList();
 
         return SpliceMethods(
@@ -1204,7 +1254,8 @@ public sealed class NewspaperOrderRewriter
     {
         List<MemberDeclarationSyntax> result
             = new(
-                members.Count);
+                members
+                    .Count);
 
         var nextMethod
             = 0;

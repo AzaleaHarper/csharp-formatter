@@ -43,17 +43,18 @@ public static partial class RestoreInvoker
             = null;
 
         foreach (var line in Lines(
-                standardOutput)
-                .Concat(
-                    Lines(
-                        standardError)))
+            standardOutput)
+            .Concat(
+                Lines(
+                    standardError)))
         {
             var match
                 = ErrorLine()
                     .Match(
                         line);
 
-            if (match.Success)
+            if (match
+                .Success)
             {
                 return match
                     .Groups["error"]
@@ -73,8 +74,11 @@ public static partial class RestoreInvoker
         => text
             .Split(
                 '\n')
-            .Select(line => line.Trim())
-            .Where(line => line.Length > 0);
+            .Select(
+                line => line
+                    .Trim())
+            .Where(
+                line => line.Length > 0);
 
     [GeneratedRegex(@"^(?:.*?: )?(?<error>error [A-Z]+\d+:.*?)(?: \[[^\]]*\])?$")]
     private static partial Regex ErrorLine();
@@ -101,7 +105,8 @@ public static partial class RestoreInvoker
             return true;
         }
 
-        foreach (string inputFile in InputFiles(fullProjectPath))
+        foreach (string inputFile in InputFiles(
+            fullProjectPath))
         {
             var inputTime
                 = CachedLastWriteTimeUtc(
@@ -157,12 +162,15 @@ public static partial class RestoreInvoker
         }
 
         foreach (var directory in DirectoryWalk
-                .Ancestors(
-                    projectDirectory))
+            .Ancestors(
+                projectDirectory))
         {
             foreach (string buildPropFileName in BuildPropFileNames)
             {
-                yield return Path.Combine(directory, buildPropFileName);
+                yield return Path
+                    .Combine(
+                        directory,
+                        buildPropFileName);
             }
         }
     }
@@ -255,7 +263,8 @@ public static partial class RestoreInvoker
                     .Result;
 
             return new RestoreResult(
-                process.ExitCode,
+                process
+                    .ExitCode,
                 process.ExitCode == 0
                     ? null
                     : FirstErrorLine(
@@ -279,7 +288,8 @@ public static partial class RestoreInvoker
     /// </summary>
     internal static void WithoutReusedNodes(
         ProcessStartInfo processStartInfo)
-        => processStartInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        => processStartInfo
+            .Environment["MSBUILDDISABLENODEREUSE"] = "1";
 }
 
 /// <summary>How a <c>dotnet restore</c> run ended.</summary>

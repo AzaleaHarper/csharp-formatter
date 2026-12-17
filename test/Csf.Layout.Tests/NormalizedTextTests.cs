@@ -103,7 +103,8 @@ public class NormalizedTextTests
                 .Range(
                     0,
                     11)
-                .Select(i => $"@$\"\"\"{{h{i}}}\"\":v{i},\"")
+                .Select(
+                    i => $"@$\"\"\"{{h{i}}}\"\":v{i},\"")
                 .ToList();
 
         var source

@@ -35,7 +35,10 @@
             {
                 return -1;
             }
-            case string { Length: var length }:
+            case string
+                {
+                    Length: var length
+                }:
             {
                 return length;
             }

@@ -60,7 +60,9 @@ internal static class CliRun
                                 caseDir,
                                 "Case.csproj");
 
-                    if (File.Exists(project))
+                    if (File
+                        .Exists(
+                            project))
                     {
                         File
                             .Copy(
@@ -142,7 +144,10 @@ internal static class CliRun
 
             int exitCode;
 
-            using (RunConsole.Use(error, output))
+            using (RunConsole
+                .Use(
+                    error,
+                    output))
             {
                 exitCode
                     = await Program

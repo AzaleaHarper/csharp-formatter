@@ -183,25 +183,32 @@ public static class StyleKeyAliases
 
         foreach (var alias in Aliases)
         {
-            if (AliasDisablesRule(alias, resolvedKeys))
+            if (AliasDisablesRule(
+                alias,
+                resolvedKeys))
             {
                 disabledRuleIds
                     .Add(
-                        alias.RuleId);
+                        alias
+                            .RuleId);
             }
         }
 
         foreach (var enumAlias in EnumAliases)
         {
-            if (EnumAliasDisablesRule(enumAlias, resolvedKeys))
+            if (EnumAliasDisablesRule(
+                enumAlias,
+                resolvedKeys))
             {
                 disabledRuleIds
                     .Add(
-                        enumAlias.RuleId);
+                        enumAlias
+                            .RuleId);
             }
         }
 
-        if (ModifierOrderKeyDisablesRule(resolvedKeys))
+        if (ModifierOrderKeyDisablesRule(
+            resolvedKeys))
         {
             disabledRuleIds
                 .Add(
@@ -210,7 +217,9 @@ public static class StyleKeyAliases
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
-            if (DiagnosticSeverityDisablesRule(resolvedKeys, severityKey))
+            if (DiagnosticSeverityDisablesRule(
+                resolvedKeys,
+                severityKey))
             {
                 disabledRuleIds
                     .Add(
@@ -267,7 +276,8 @@ public static class StyleKeyAliases
     {
         if (RuleIdByDiagnosticId
             .TryGetValue(
-                suppressedDiagnosticId.ToLowerInvariant(),
+                suppressedDiagnosticId
+                    .ToLowerInvariant(),
                 out var ruleId))
         {
             disabledRuleIds
@@ -306,11 +316,11 @@ public static class StyleKeyAliases
         => alias
             .Keys
             .Any(
-                key =>
-                    KeyTurnsRuleOff(
-                        key,
-                        resolvedKeys,
-                        alias.TransformValue));
+                key => KeyTurnsRuleOff(
+                    key,
+                    resolvedKeys,
+                    alias
+                        .TransformValue));
 
     // A present key turns its rule off when severity is none/silent OR its boolean value differs
     // from the rule's transform value. Absent or malformed-bool keys are neutral (return false).
@@ -333,7 +343,8 @@ public static class StyleKeyAliases
             = SplitValueAndSeverity(
                 rawValue);
 
-        if (SeverityDisables(severity))
+        if (SeverityDisables(
+            severity))
         {
             return true;
         }
@@ -404,12 +415,18 @@ public static class StyleKeyAliases
             return null;
         }
 
-        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "true",
+                StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        if (value
+            .Equals(
+                "false",
+                StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -425,11 +442,11 @@ public static class StyleKeyAliases
         => enumAlias
             .Keys
             .Any(
-                key =>
-                    EnumKeyTurnsRuleOff(
-                        enumAlias.DisableValue,
-                        key,
-                        resolvedKeys));
+                key => EnumKeyTurnsRuleOff(
+                    enumAlias
+                        .DisableValue,
+                    key,
+                    resolvedKeys));
 
     private static bool EnumKeyTurnsRuleOff(
         string disableValue,
@@ -450,7 +467,8 @@ public static class StyleKeyAliases
             = SplitValueAndSeverity(
                 rawValue);
 
-        if (SeverityDisables(severity))
+        if (SeverityDisables(
+            severity))
         {
             return false;
         }
@@ -486,7 +504,8 @@ public static class StyleKeyAliases
             = SplitValueAndSeverity(
                 rawValue);
 
-        if (SeverityDisables(severity))
+        if (SeverityDisables(
+            severity))
         {
             return true;
         }
@@ -505,18 +524,21 @@ public static class StyleKeyAliases
             = new(
                 StringComparer.Ordinal);
 
-        foreach (var modifier in ModifierTokens(configuredOrder))
+        foreach (var modifier in ModifierTokens(
+            configuredOrder))
         {
             rankByModifier
                 .TryAdd(
                     modifier,
-                    rankByModifier.Count);
+                    rankByModifier
+                        .Count);
         }
 
         var previousRank
             = -1;
 
-        foreach (var modifier in ModifierTokens(CsfDefaultModifierOrder))
+        foreach (var modifier in ModifierTokens(
+            CsfDefaultModifierOrder))
         {
             var rank
                 = rankByModifier
@@ -546,11 +568,11 @@ public static class StyleKeyAliases
             .Split(
                 ',')
             .Select(
-                token =>
-                    token
-                        .Trim()
-                        .ToLowerInvariant())
-            .Where(token => token.Length > 0);
+                token => token
+                    .Trim()
+                    .ToLowerInvariant())
+            .Where(
+                token => token.Length > 0);
 
     // dotnet_diagnostic.<id>.severity carries a bare severity (no `value:` prefix); the rule is
     // disabled when that severity is none/silent.
@@ -567,7 +589,8 @@ public static class StyleKeyAliases
         }
 
         return SeverityDisables(
-            severity.Trim());
+            severity
+                .Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at

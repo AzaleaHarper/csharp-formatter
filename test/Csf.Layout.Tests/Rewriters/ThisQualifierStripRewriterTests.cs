@@ -184,7 +184,8 @@ public sealed class ThisQualifierStripRewriterTests
         return new ThisQualifierStripRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

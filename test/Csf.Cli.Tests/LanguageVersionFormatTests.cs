@@ -55,7 +55,8 @@ public sealed class LanguageVersionFormatTests
 
         Assert
             .Empty(
-                formatResult.Warnings);
+                formatResult
+                    .Warnings);
 
         Assert
             .Contains(
@@ -484,11 +485,13 @@ public sealed class LanguageVersionFormatTests
         Assert
             .True(
                 formatResult.Status != FormatStatus.Errored,
-                formatResult.ErrorMessage);
+                formatResult
+                    .ErrorMessage);
 
         Assert
             .NotNull(
-                formatResult.FormattedText);
+                formatResult
+                    .FormattedText);
 
         return formatResult
             .FormattedText;
@@ -517,7 +520,8 @@ public sealed class LanguageVersionFormatTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -530,13 +534,15 @@ public sealed class LanguageVersionFormatTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "obj"));
 
             var assetsPath
                 = Path
                     .Combine(
-                        objDirectory.FullName,
+                        objDirectory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -556,7 +562,8 @@ public sealed class LanguageVersionFormatTests
             var path
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Holder.cs");
 
             File
@@ -570,7 +577,8 @@ public sealed class LanguageVersionFormatTests
                     .WriteAllText(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Other.cs"),
                         otherSource);
             }
@@ -590,7 +598,8 @@ public sealed class LanguageVersionFormatTests
                         .WorkspaceModel
                         ?.IsFullySound
                         ?? false,
-                    workspace: prePassResult.WorkspaceModel);
+                    workspace: prePassResult
+                        .WorkspaceModel);
 
             return await new FormatRunner(
                 resolver: CsfConfigResolver
@@ -611,9 +620,9 @@ public sealed class LanguageVersionFormatTests
                     workspace: null);
 
             foreach (var file in directoryInfo
-                    .EnumerateFiles(
-                        "*",
-                        SearchOption.AllDirectories))
+                .EnumerateFiles(
+                    "*",
+                    SearchOption.AllDirectories))
             {
                 file
                     .Attributes

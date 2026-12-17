@@ -263,10 +263,9 @@ public sealed class ReorderCallerCompletenessTests
                                 _root,
                                 relativePath))
                     .Where(
-                        character =>
-                            !char
-                                .IsWhiteSpace(
-                                    character)));
+                        character => !char
+                            .IsWhiteSpace(
+                                character)));
 
     public void Dispose()
         => Directory

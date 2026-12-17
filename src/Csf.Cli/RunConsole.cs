@@ -82,13 +82,18 @@ internal sealed class RunConsole(
         Recording recording
             = new(
                 previous,
-                previous?.Error ?? DaemonError);
+                previous
+                    ?.Error
+                    ?? DaemonError);
 
         Streams
             .Value
             = new RunStreams(
-                recording.Tee,
-                previous?.Output ?? DaemonOutput);
+                recording
+                    .Tee,
+                previous
+                    ?.Output
+                    ?? DaemonOutput);
 
         return recording;
     }
@@ -205,7 +210,8 @@ internal sealed class RunConsole(
         }
 
         public void Dispose()
-            => Streams.Value = _previous;
+            => Streams
+                .Value = _previous;
     }
 
     private sealed class Restore(
@@ -213,7 +219,8 @@ internal sealed class RunConsole(
         : IDisposable
     {
         public void Dispose()
-            => Streams.Value = previous;
+            => Streams
+                .Value = previous;
     }
 
     internal sealed record RunStreams(
@@ -277,10 +284,13 @@ internal sealed class RunConsole(
 
         public override void Write(
             string? value)
-            => Write(value.AsSpan());
+            => Write(
+                value
+                    .AsSpan());
 
         public override void WriteLine()
-            => Write(CoreNewLine);
+            => Write(
+                CoreNewLine);
 
         public override void WriteLine(
             ReadOnlySpan<char> buffer)
@@ -293,6 +303,8 @@ internal sealed class RunConsole(
 
         public override void WriteLine(
             string? value)
-            => WriteLine(value.AsSpan());
+            => WriteLine(
+                value
+                    .AsSpan());
     }
 }

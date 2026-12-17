@@ -73,7 +73,8 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        if (IsConstDeclaration(localDeclaration))
+        if (IsConstDeclaration(
+            localDeclaration))
         {
             return false;
         }
@@ -83,7 +84,10 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        if (variableDeclaration.Type.IsKind(SyntaxKind.RefType))
+        if (variableDeclaration
+            .Type
+            .IsKind(
+                SyntaxKind.RefType))
         {
             return false;
         }
@@ -105,7 +109,9 @@ public sealed class VarVsExplicitRewriter
         VariableDeclarationSyntax originalDeclaration,
         VariableDeclarationSyntax visitedDeclaration)
     {
-        if (originalDeclaration.Type.IsVar)
+        if (originalDeclaration
+            .Type
+            .IsVar)
         {
             return visitedDeclaration;
         }
@@ -119,7 +125,8 @@ public sealed class VarVsExplicitRewriter
         return visitedDeclaration
             .WithType(
                 BuildVarType(
-                    visitedDeclaration.Type));
+                    visitedDeclaration
+                        .Type));
     }
 
     private bool InitializerTypeEqualsDeclaredType(
@@ -128,7 +135,8 @@ public sealed class VarVsExplicitRewriter
         var declaredType
             = _model
                 .GetTypeInfo(
-                    variableDeclaration.Type)
+                    variableDeclaration
+                        .Type)
                 .Type;
 
         if (!IsInferableType(
@@ -143,7 +151,8 @@ public sealed class VarVsExplicitRewriter
                 .Initializer!
                 .Value;
 
-        if (IsTargetTypedInitializer(expressionSyntax))
+        if (IsTargetTypedInitializer(
+            expressionSyntax))
         {
             return false;
         }
@@ -208,7 +217,9 @@ public sealed class VarVsExplicitRewriter
             Identifier(
                 "var")
                 .WithLeadingTrivia(
-                    existingType.GetLeadingTrivia())
+                    existingType
+                        .GetLeadingTrivia())
                 .WithTrailingTrivia(
-                    existingType.GetTrailingTrivia()));
+                    existingType
+                        .GetTrailingTrivia()));
 }

@@ -41,7 +41,8 @@ public sealed class TreeOriginTests
         Assert
             .NotSame(
                 origin,
-                rewritten.SyntaxTree);
+                rewritten
+                    .SyntaxTree);
 
         Assert
             .Equal(
@@ -54,7 +55,8 @@ public sealed class TreeOriginTests
             .NotEqual(
                 LanguageVersion.CSharp13,
                 LanguageVersionOf(
-                    rewritten.SyntaxTree));
+                    rewritten
+                        .SyntaxTree));
     }
 
     [Fact]
@@ -88,7 +90,8 @@ public sealed class TreeOriginTests
             .Equal(
                 LanguageVersion.CSharp13,
                 LanguageVersionOf(
-                    restored.SyntaxTree));
+                    restored
+                        .SyntaxTree));
     }
 
     [Fact]
@@ -162,7 +165,8 @@ public sealed class TreeOriginTests
             .Equal(
                 LanguageVersion.CSharp13,
                 LanguageVersionOf(
-                    restored.SyntaxTree));
+                    restored
+                        .SyntaxTree));
     }
 
     private static LanguageVersion LanguageVersionOf(
@@ -224,7 +228,8 @@ public sealed class TreeOriginTests
         Assert
             .Contains(
                 "Renamed",
-                restored.ToFullString());
+                restored
+                    .ToFullString());
 
         Assert
             .True(
@@ -260,7 +265,8 @@ public sealed class TreeOriginTests
         Assert
             .NotSame(
                 origin,
-                restored.SyntaxTree);
+                restored
+                    .SyntaxTree);
 
         Assert
             .DoesNotContain(
@@ -274,7 +280,10 @@ public sealed class TreeOriginTests
     // root's tree is the one Roslyn gives a rewritten root rather than the origin.
     private static CompilationUnitSyntax RenameMethod(
         SyntaxTree origin)
-        => (CompilationUnitSyntax)new MethodRenamer().Visit(origin.GetRoot());
+        => (CompilationUnitSyntax)new MethodRenamer()
+            .Visit(
+                origin
+                    .GetRoot());
 
     [Fact]
     public void Restore_Returns_The_Same_Root_When_It_Is_Already_In_The_Origin()
@@ -329,7 +338,8 @@ public sealed class TreeOriginTests
         Assert
             .NotSame(
                 origin,
-                edited.SyntaxTree);
+                edited
+                    .SyntaxTree);
 
         Assert
             .Same(
@@ -370,6 +380,7 @@ public sealed class TreeOriginTests
             => node
                 .WithIdentifier(
                     RenamedIdentifier(
-                        node.Identifier));
+                        node
+                            .Identifier));
     }
 }

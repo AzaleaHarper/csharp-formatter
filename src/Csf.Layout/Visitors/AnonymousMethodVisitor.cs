@@ -22,7 +22,8 @@ internal static class AnonymousMethodVisitor
                 header,
                 BlockVisitor
                     .BuildFunctionBody(
-                        anonymousMethod.Block),
+                        anonymousMethod
+                            .Block),
             ]);
     }
 
@@ -32,7 +33,9 @@ internal static class AnonymousMethodVisitor
         var modifiers
             = anonymousMethod
                 .Modifiers
-                .Select(modifier => modifier.Text);
+                .Select(
+                    modifier => modifier
+                        .Text);
 
         var keyword
             = anonymousMethod

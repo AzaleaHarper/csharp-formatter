@@ -132,7 +132,8 @@ public sealed class DocRenderer
             renderState
                 .Output
                 .ToString(),
-            renderState.VerbatimNewlines);
+            renderState
+                .VerbatimNewlines);
     }
 
     private void Walk(
@@ -164,7 +165,8 @@ public sealed class DocRenderer
             {
                 EmitText(
                     renderState,
-                    docText.Value);
+                    docText
+                        .Value);
 
                 return;
             }
@@ -172,7 +174,8 @@ public sealed class DocRenderer
             {
                 EmitLine(
                     isFlat,
-                    docLine.Mode,
+                    docLine
+                        .Mode,
                     renderState);
 
                 return;
@@ -203,7 +206,8 @@ public sealed class DocRenderer
                 {
                     CollectionsMarshal
                         .AsSpan(
-                            renderState.Rest)[frame]
+                            renderState
+                                .Rest)[frame]
                         .Next
                         = index + 1;
 
@@ -228,7 +232,8 @@ public sealed class DocRenderer
                         .Levels;
 
                 Walk(
-                    docIndent.Inner,
+                    docIndent
+                        .Inner,
                     isFlat,
                     renderState);
 
@@ -247,7 +252,8 @@ public sealed class DocRenderer
                         .Levels;
 
                 Walk(
-                    docOutdent.Inner,
+                    docOutdent
+                        .Inner,
                     isFlat,
                     renderState);
 
@@ -263,7 +269,8 @@ public sealed class DocRenderer
                 Walk(
                     ChosenBranch(
                         docIfBreak,
-                        renderState.GroupIsFlat,
+                        renderState
+                            .GroupIsFlat,
                         isFlat),
                     isFlat,
                     renderState);
@@ -283,23 +290,6 @@ public sealed class DocRenderer
             {
                 WalkBreakBeforeTail(
                     docBreakBeforeTail,
-                    isFlat,
-                    renderState);
-
-                return;
-            }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                // In a flat line the first option is the line's flat form, as a group's is.
-                Walk(
-                    isFlat
-                        || FitsFirstLine(
-                            docFirstLineChoice.WhenFirstLineFits,
-                            renderState)
-                        ? docFirstLineChoice
-                            .WhenFirstLineFits
-                        : docFirstLineChoice
-                            .Otherwise,
                     isFlat,
                     renderState);
 
@@ -410,7 +400,10 @@ public sealed class DocRenderer
             .CurrentColumn
             = lastNewline < 0
                 ? renderState.CurrentColumn + text.Length
-                : text.Length - lastNewline - 1;
+                : text
+                    .Length
+                    - lastNewline
+                    - 1;
     }
 
     private void EmitLine(
@@ -442,7 +435,8 @@ public sealed class DocRenderer
 
         var indentString
             = IndentStringFor(
-                renderState.CurrentIndentLevel);
+                renderState
+                    .CurrentIndentLevel);
 
         renderState
             .Output
@@ -463,7 +457,11 @@ public sealed class DocRenderer
         var isFlat
             = !docGroup
                 .ShouldBreak
-                && (parentIsFlat || FitsFlat(docGroup.Inner, renderState));
+                && (parentIsFlat
+                    || FitsFlat(
+                        docGroup
+                            .Inner,
+                        renderState));
 
         if (docGroup
                 .Id is { } id)
@@ -474,7 +472,8 @@ public sealed class DocRenderer
         }
 
         Walk(
-            doc: docGroup.Inner,
+            doc: docGroup
+                .Inner,
             isFlat: isFlat,
             renderState: renderState);
     }
@@ -496,7 +495,8 @@ public sealed class DocRenderer
         if (!MeasureFlat(
             ref budget,
             doc,
-            renderState.GroupIsFlat))
+            renderState
+                .GroupIsFlat))
         {
             return false;
         }
@@ -561,7 +561,7 @@ public sealed class DocRenderer
             case DocConcat docConcat:
             {
                 foreach (var item in docConcat
-                        .Items)
+                    .Items)
                 {
                     if (!MeasureFlat(
                         ref budget,
@@ -578,14 +578,16 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    docIndent.Inner,
+                    docIndent
+                        .Inner,
                     groupIsFlat);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
                     ref budget,
-                    docOutdent.Inner,
+                    docOutdent
+                        .Inner,
                     groupIsFlat);
             }
             case DocIfBreak docIfBreak:
@@ -598,18 +600,12 @@ public sealed class DocRenderer
                         true),
                     groupIsFlat);
             }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                return MeasureFlat(
-                    ref budget,
-                    docFirstLineChoice.WhenFirstLineFits,
-                    groupIsFlat);
-            }
             case DocBreakBeforeTail docBreakBeforeTail:
             {
                 if (!MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail.Head,
+                    docBreakBeforeTail
+                        .Head,
                     groupIsFlat))
                 {
                     return false;
@@ -620,7 +616,8 @@ public sealed class DocRenderer
 
                 return MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail.Tail,
+                    docBreakBeforeTail
+                        .Tail,
                     groupIsFlat);
             }
             case DocGroup docGroup:
@@ -629,7 +626,8 @@ public sealed class DocRenderer
                     .ShouldBreak
                     && MeasureFlat(
                         ref budget,
-                        docGroup.Inner,
+                        docGroup
+                            .Inner,
                         groupIsFlat);
             }
             default:
@@ -645,11 +643,8 @@ public sealed class DocRenderer
     /// fits (in a flat line, always); else the tail on the next line when its first line fits
     /// there, the head walked with that line break after it, so its groups see the line end
     /// at the head, and the tail one level deeper still when the head broke; else one line,
-    /// the head flat, then the fallback when there is one, else the tail. Each is tried read
-    /// flat first, its choices taking their first options
-    /// (a parameter's default kept on the name's line), then read as this breaking line
-    /// renders it, a choice not yet judged taking its broken option (the default below):
-    /// the type and name stay together while they fit, whatever the default does.
+    /// the head flat, then the tail. Each is tried read flat first, then read as this
+    /// breaking line renders it: the type and name stay together while they fit.
     /// </summary>
     private void WalkBreakBeforeTail(
         DocBreakBeforeTail docBreakBeforeTail,
@@ -667,7 +662,9 @@ public sealed class DocRenderer
                 ]);
 
         if (isFlat
-            || FitsFirstLine(oneLine, renderState))
+            || FitsFirstLine(
+                oneLine,
+                renderState))
         {
             Walk(
                 oneLine,
@@ -677,7 +674,8 @@ public sealed class DocRenderer
             return;
         }
 
-        if (docBreakBeforeTail.TailStays)
+        if (docBreakBeforeTail
+            .TailStays)
         {
             WalkTailBesideHead(
                 docBreakBeforeTail,
@@ -692,7 +690,11 @@ public sealed class DocRenderer
                 renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
                 .Length;
 
-        if (FitsFirstLineFrom(tailColumn, docBreakBeforeTail.Tail, renderState))
+        if (FitsFirstLineFrom(
+            tailColumn,
+            docBreakBeforeTail
+                .Tail,
+            renderState))
         {
             WalkTailBelowHead(
                 docBreakBeforeTail,
@@ -702,7 +704,10 @@ public sealed class DocRenderer
             return;
         }
 
-        if (FitsFirstLine(oneLine, renderState, isFlat: false))
+        if (FitsFirstLine(
+            oneLine,
+            renderState,
+            isFlat: false))
         {
             Walk(
                 oneLine,
@@ -714,7 +719,8 @@ public sealed class DocRenderer
 
         if (FitsFirstLineFrom(
             tailColumn,
-            docBreakBeforeTail.Tail,
+            docBreakBeforeTail
+                .Tail,
             renderState,
             isFlat: false))
         {
@@ -727,10 +733,10 @@ public sealed class DocRenderer
         }
 
         // The tail's line would be too long even on a line of its own (a test method's long
-        // name): breaking gains nothing, so the line stays whole, its head flat, the fallback
-        // in place of the tail when there is one.
+        // name): breaking gains nothing, so the line stays whole, its head flat.
         Walk(
-            docBreakBeforeTail.Head,
+            docBreakBeforeTail
+                .Head,
             isFlat: true,
             renderState);
 
@@ -740,7 +746,8 @@ public sealed class DocRenderer
             renderState);
 
         Walk(
-            docBreakBeforeTail.Fallback ?? docBreakBeforeTail.Tail,
+            docBreakBeforeTail
+                .Tail,
             isFlat,
             renderState);
     }
@@ -750,16 +757,16 @@ public sealed class DocRenderer
     /// and what follows it on that line fit in the width from the current column. A line
     /// break in the doc, a hard line or the soft line of a group forced to break, ends the
     /// measure as it ends the line; a group not forced is read flat, as in
-    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged. With
-    /// <paramref name="isFlat"/> false, the doc is read as a breaking line reads it: a
-    /// <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// <see cref="FitsFlat"/>. With <paramref name="isFlat"/> false, the doc is read as a
+    /// breaking line reads it: a <see cref="DocBreakBeforeTail"/> as its broken form.
     /// </summary>
     private bool FitsFirstLine(
         Doc doc,
         RenderState renderState,
         bool isFlat = true)
         => FitsFirstLineFrom(
-            renderState.CurrentColumn,
+            renderState
+                .CurrentColumn,
             doc,
             renderState,
             isFlat);
@@ -768,7 +775,7 @@ public sealed class DocRenderer
     /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
     /// starting at that indent would put <paramref name="doc"/> at, rather than the current
     /// one. With <paramref name="isFlat"/> false, the doc is read as a breaking line reads
-    /// it: a <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// it: a <see cref="DocBreakBeforeTail"/> as its broken form.
     /// </summary>
     private bool FitsFirstLineFrom(
         int column,
@@ -785,7 +792,8 @@ public sealed class DocRenderer
         return MeasureRest(
             ref budget,
             doc,
-            renderState.GroupIsFlat,
+            renderState
+                .GroupIsFlat,
             isFlat: isFlat,
             ref pendingSpaces) switch
         {
@@ -825,7 +833,15 @@ public sealed class DocRenderer
                 index < restFrame.Items.Count;
                 index++)
             {
-                switch (MeasureRest(ref budget, restFrame.Items[index], renderState.GroupIsFlat, restFrame.IsFlat, ref pendingSpaces))
+                switch (MeasureRest(
+                    ref budget,
+                    restFrame
+                        .Items[index],
+                    renderState
+                        .GroupIsFlat,
+                    restFrame
+                        .IsFlat,
+                    ref pendingSpaces))
                 {
                     case RestMeasure.LineEnds:
                     {
@@ -870,7 +886,8 @@ public sealed class DocRenderer
             {
                 return RestMeasure.Continues;
             }
-            case DocBlankLine or DocColumnZeroLine:
+            case DocBlankLine
+                or DocColumnZeroLine:
             {
                 return RestMeasure.LineEnds;
             }
@@ -880,7 +897,10 @@ public sealed class DocRenderer
                     = docText
                         .Value;
 
-                if (text.StartsWith("//", StringComparison.Ordinal))
+                if (text
+                    .StartsWith(
+                        "//",
+                        StringComparison.Ordinal))
                 {
                     return RestMeasure.LineEnds;
                 }
@@ -901,7 +921,10 @@ public sealed class DocRenderer
                             0,
                             lineLength);
 
-                if (lineText.TrimStart(' ').IsEmpty)
+                if (lineText
+                    .TrimStart(
+                        ' ')
+                    .IsEmpty)
                 {
                     pendingSpaces
                         += lineLength;
@@ -943,7 +966,7 @@ public sealed class DocRenderer
             case DocConcat docConcat:
             {
                 foreach (var item in docConcat
-                        .Items)
+                    .Items)
                 {
                     var measure
                         = MeasureRest(
@@ -965,7 +988,8 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docIndent.Inner,
+                    docIndent
+                        .Inner,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -974,7 +998,8 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docOutdent.Inner,
+                    docOutdent
+                        .Inner,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -998,7 +1023,8 @@ public sealed class DocRenderer
                 var headMeasure
                     = MeasureRest(
                         ref budget,
-                        docBreakBeforeTail.Head,
+                        docBreakBeforeTail
+                            .Head,
                         groupIsFlat,
                         isFlat,
                         ref pendingSpaces);
@@ -1020,23 +1046,8 @@ public sealed class DocRenderer
 
                 return MeasureRest(
                     ref budget,
-                    docBreakBeforeTail.Tail,
-                    groupIsFlat,
-                    isFlat,
-                    ref pendingSpaces);
-            }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                // In a line that breaks, the option still to be judged is read as its
-                // broken one, as Prettier reads a conditional group's last state: the
-                // choice itself checks that its first option fits when it is reached.
-                return MeasureRest(
-                    ref budget,
-                    isFlat
-                        ? docFirstLineChoice
-                            .WhenFirstLineFits
-                        : docFirstLineChoice
-                            .Otherwise,
+                    docBreakBeforeTail
+                        .Tail,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -1045,9 +1056,12 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docGroup.Inner,
+                    docGroup
+                        .Inner,
                     groupIsFlat,
-                    isFlat && !docGroup.ShouldBreak,
+                    isFlat
+                        && !docGroup
+                            .ShouldBreak,
                     ref pendingSpaces);
             }
             default:
@@ -1099,7 +1113,11 @@ public sealed class DocRenderer
         bool isFlat)
         => docIfBreak
             .GroupId is { } id
-            ? !groupIsFlat.TryGetValue(id, out var groupFlat) || groupFlat
+            ? !groupIsFlat
+                .TryGetValue(
+                    id,
+                    out var groupFlat)
+                || groupFlat
             : isFlat;
 
     private static InvalidOperationException UnknownDoc(
@@ -1118,7 +1136,8 @@ public sealed class DocRenderer
         RenderState renderState)
     {
         WalkHeadSeeingLineEndAfter(
-            docBreakBeforeTail.Head,
+            docBreakBeforeTail
+                .Head,
             isFlat,
             renderState);
 
@@ -1178,7 +1197,8 @@ public sealed class DocRenderer
                 .Length;
 
         WalkHeadSeeingLineEndAfter(
-            docBreakBeforeTail.Head,
+            docBreakBeforeTail
+                .Head,
             isFlat,
             renderState);
 
@@ -1281,8 +1301,8 @@ public sealed class DocRenderer
         // that starts with a directive has no previous line: the column-zero line's newline
         // is then the whole first line, so an empty line 0 before a directive is stray too.
         if (!source
-                .Contains(
-                    "\n\n")
+            .Contains(
+                "\n\n")
             && !source
                 .StartsWith(
                     '\n'))
@@ -1331,14 +1351,17 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source.Length);
+                source
+                    .Length);
 
         for (
             var k = 0;
             k < lines.Count;
             k++)
         {
-            if (LineSuppressedAsBlankAroundDirective(k, lines))
+            if (LineSuppressedAsBlankAroundDirective(
+                k,
+                lines))
             {
                 continue;
             }
@@ -1350,10 +1373,13 @@ public sealed class DocRenderer
                 .Append(
                     span
                         .Slice(
-                            line.Start,
-                            line.Length));
+                            line
+                                .Start,
+                            line
+                                .Length));
 
-            if (k < lines.Count - 1)
+            if (k
+                < lines.Count - 1)
             {
                 stringBuilder
                     .Append(
@@ -1391,7 +1417,8 @@ public sealed class DocRenderer
             return false;
         }
 
-        if (lineIndex == lines.Count - 1)
+        if (lineIndex
+            == lines.Count - 1)
         {
             return false;
         }
@@ -1424,7 +1451,8 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source.Length);
+                source
+                    .Length);
 
         var consecutiveNewlines
             = 0;
@@ -1473,7 +1501,8 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source.Length);
+                source
+                    .Length);
 
         var lineStart
             = 0;

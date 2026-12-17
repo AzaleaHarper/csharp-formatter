@@ -42,7 +42,8 @@ public sealed class ProjectLoaderReferenceDedupTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "refpack",
                                 "ref",
                                 "net9.0"))
@@ -53,7 +54,8 @@ public sealed class ProjectLoaderReferenceDedupTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "package",
                                 "ref",
                                 "netstandard1.5"))

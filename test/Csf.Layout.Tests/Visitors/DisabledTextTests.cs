@@ -49,6 +49,8 @@ public class DisabledTextTests
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Single(
-                static trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
+                static trivia => trivia
+                    .IsKind(
+                        SyntaxKind.DisabledTextTrivia))
             .ToFullString();
 }

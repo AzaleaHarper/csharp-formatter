@@ -69,11 +69,11 @@ internal static class DotnetInstallation
                 StringComparer.Ordinal);
 
         foreach (var candidate in Candidates(
-                dotnetRoot,
-                path,
-                runtimeRoot,
-                standardRoots,
-                userHome))
+            dotnetRoot,
+            path,
+            runtimeRoot,
+            standardRoots,
+            userHome))
         {
             var root
                 = candidate
@@ -84,7 +84,8 @@ internal static class DotnetInstallation
                 && seen
                     .Add(
                         root)
-                && isRoot(root))
+                && isRoot(
+                    root))
             {
                 yield return root;
             }
@@ -149,7 +150,10 @@ internal static class DotnetInstallation
 
         if (userHome is not null)
         {
-            yield return Path.Combine(userHome, ".dotnet");
+            yield return Path
+                .Combine(
+                    userHome,
+                    ".dotnet");
         }
 
         foreach (var standardRoot in standardRoots)
@@ -163,15 +167,17 @@ internal static class DotnetInstallation
     private static string? PathExecutableRoot(
         string? path)
     {
-        if (string.IsNullOrEmpty(path))
+        if (string
+            .IsNullOrEmpty(
+                path))
         {
             return null;
         }
 
         foreach (var folder in path
-                .Split(
-                    Path.PathSeparator,
-                    StringSplitOptions.RemoveEmptyEntries))
+            .Split(
+                Path.PathSeparator,
+                StringSplitOptions.RemoveEmptyEntries))
         {
             var executable
                 = Path
@@ -253,15 +259,33 @@ internal static class DotnetInstallation
         if (OperatingSystem.IsWindows())
         {
             foreach (var folder in new[]
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft"),
-            })
+                {
+                    Environment
+                        .GetFolderPath(
+                            Environment
+                                .SpecialFolder
+                                .ProgramFiles),
+                    Environment
+                        .GetFolderPath(
+                            Environment
+                                .SpecialFolder
+                                .ProgramFilesX86),
+                    Path
+                        .Combine(
+                            Environment
+                                .GetFolderPath(
+                                    Environment
+                                        .SpecialFolder
+                                        .LocalApplicationData),
+                            "Microsoft"),
+                })
             {
                 if (folder.Length > 0)
                 {
-                    yield return Path.Combine(folder, "dotnet");
+                    yield return Path
+                        .Combine(
+                            folder,
+                            "dotnet");
                 }
             }
 
@@ -302,7 +326,9 @@ internal static class DotnetInstallation
                         root,
                         ExecutableName);
 
-            if (File.Exists(executable))
+            if (File
+                .Exists(
+                    executable))
             {
                 return executable;
             }

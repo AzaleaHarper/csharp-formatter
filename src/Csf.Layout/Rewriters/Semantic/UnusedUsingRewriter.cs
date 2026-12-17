@@ -111,7 +111,7 @@ public sealed class UnusedUsingRewriter
         // ContainsDirectives is O(1) and spares the common directive-free file the guard's
         // full-trivia walk.
         if (node
-                .ContainsDirectives
+            .ContainsDirectives
             && DisabledTextGuard
                 .ForNode(
                     node)
@@ -136,11 +136,10 @@ public sealed class UnusedUsingRewriter
             = compilationUnitSyntax
                 .Usings
                 .Where(
-                    (_, index) =>
-                        !ShouldRemove(
-                            unusedSpans,
-                            node
-                                .Usings[index]))
+                    (_, index) => !ShouldRemove(
+                        unusedSpans,
+                        node
+                            .Usings[index]))
                 .ToArray();
 
         if (survivors.Length == compilationUnitSyntax.Usings.Count)
@@ -180,20 +179,21 @@ public sealed class UnusedUsingRewriter
 
             if (diagnostics
                 .Any(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error))
+                    diagnostic => diagnostic
+                        .Severity
+                        == DiagnosticSeverity.Error))
             {
                 return false;
             }
 
             var cs8019Spans
                 = diagnostics
-                    .Where(diagnostic => diagnostic.Id == "CS8019")
+                    .Where(
+                        diagnostic => diagnostic.Id == "CS8019")
                     .Select(
-                        diagnostic =>
-                            diagnostic
-                                .Location
-                                .SourceSpan)
+                        diagnostic => diagnostic
+                            .Location
+                            .SourceSpan)
                     .ToHashSet();
 
             if (first)
@@ -221,7 +221,8 @@ public sealed class UnusedUsingRewriter
     {
         if (!unusedSpans
             .Contains(
-                usingDirective.Span))
+                usingDirective
+                    .Span))
         {
             return false;
         }
@@ -234,12 +235,18 @@ public sealed class UnusedUsingRewriter
     private static bool IsRemovalCandidate(
         UsingDirectiveSyntax usingDirective)
     {
-        if (usingDirective.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
+        if (usingDirective
+            .GlobalKeyword
+            .IsKind(
+                SyntaxKind.GlobalKeyword))
         {
             return false;
         }
 
-        if (usingDirective.StaticKeyword.IsKind(SyntaxKind.StaticKeyword))
+        if (usingDirective
+            .StaticKeyword
+            .IsKind(
+                SyntaxKind.StaticKeyword))
         {
             return false;
         }
@@ -250,12 +257,14 @@ public sealed class UnusedUsingRewriter
             return false;
         }
 
-        if (usingDirective.ContainsDirectives)
+        if (usingDirective
+            .ContainsDirectives)
         {
             return false;
         }
 
-        if (DirectiveTriviaHasComment(usingDirective))
+        if (DirectiveTriviaHasComment(
+            usingDirective))
         {
             return false;
         }

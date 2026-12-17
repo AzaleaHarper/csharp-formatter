@@ -58,10 +58,9 @@ public sealed class LanguageVersionMatrixTests
             .Split(
                 Path.PathSeparator)
             .Select(
-                path =>
-                    (MetadataReference)MetadataReference
-                        .CreateFromFile(
-                            path))
+                path => (MetadataReference)MetadataReference
+                    .CreateFromFile(
+                        path))
             .ToList();
 
     // The compile check has teeth: the output for the newest version, read at the oldest, is
@@ -83,7 +82,8 @@ public sealed class LanguageVersionMatrixTests
             var formatted
                 = await FormatThroughTheProductionPath(
                     WriteProject(
-                        directory: directoryInfo.FullName,
+                        directory: directoryInfo
+                            .FullName,
                         langVersion: null,
                         targetFrameworks: "net11.0"));
 
@@ -222,7 +222,8 @@ public sealed class LanguageVersionMatrixTests
         {
             var sourcePath
                 = WriteProject(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     langVersion,
                     targetFrameworks);
 
@@ -340,7 +341,8 @@ public sealed class LanguageVersionMatrixTests
                 .Join(
                     ", ",
                     frameworks
-                        .Select(framework => $"\"{framework}\": {{}}"));
+                        .Select(
+                            framework => $"\"{framework}\": {{}}"));
 
         File
             .WriteAllText(
@@ -415,7 +417,9 @@ public sealed class LanguageVersionMatrixTests
             .GetDiagnostics()
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(diagnostic => diagnostic.ToString())
+            .Select(
+                diagnostic => diagnostic
+                    .ToString())
             .ToList();
 
     // The CLI's own sequence: the pre-pass loads the workspace, the caller publishes it, and
@@ -435,12 +439,15 @@ public sealed class LanguageVersionMatrixTests
 
         Assert
             .NotNull(
-                prePassResult.WorkspaceModel);
+                prePassResult
+                    .WorkspaceModel);
 
         SemanticModelProvider
             .SetActiveWorkspace(
-                prePassResult.WorkspaceModel,
-                prePassResult.DeadCandidateFiles,
+                prePassResult
+                    .WorkspaceModel,
+                prePassResult
+                    .DeadCandidateFiles,
                 prePassResult
                     .WorkspaceModel
                     .IsFullySound);
@@ -460,11 +467,13 @@ public sealed class LanguageVersionMatrixTests
 
         Assert
             .Null(
-                formatResult.ErrorMessage);
+                formatResult
+                    .ErrorMessage);
 
         Assert
             .NotNull(
-                formatResult.FormattedText);
+                formatResult
+                    .FormattedText);
 
         return formatResult
             .FormattedText;

@@ -119,7 +119,8 @@ public sealed class DaemonClient
                         .DeserializeResponse(
                             line);
 
-                switch (response?.Status)
+                switch (response
+                    ?.Status)
                 {
                     case DaemonStatus.Started:
                     {
@@ -146,7 +147,9 @@ public sealed class DaemonClient
 
                         break;
                     }
-                    case DaemonStatus.Ok when response.ExitCode is { } exitCode:
+                    case DaemonStatus.Ok
+                        when response
+                            .ExitCode is { } exitCode:
                     {
                         return new DaemonRunResult(
                             Error: null,
@@ -163,7 +166,8 @@ public sealed class DaemonClient
                     case DaemonStatus.Errored:
                     {
                         return Unfinished(
-                            response.Error,
+                            response
+                                .Error,
                             started);
                     }
                     default:
@@ -183,7 +187,8 @@ public sealed class DaemonClient
         when (exception is not OperationCanceledException)
         {
             return Unfinished(
-                exception.Message,
+                exception
+                    .Message,
                 started);
         }
     }
@@ -234,7 +239,8 @@ public sealed class DaemonClient
             return new DaemonContact(
                 DaemonResponse
                     .Errored(
-                        responseTimedOutException.Message),
+                        responseTimedOutException
+                            .Message),
                 TimedOut: true,
                 Unreachable: false);
         }
@@ -310,10 +316,12 @@ public sealed class DaemonClient
                 .CreateConnector(
                     _socketPath)
                 .ConnectAsync(
-                    timeout.Token);
+                    timeout
+                        .Token);
         }
         catch (OperationCanceledException)
-        when (!cancellationToken.IsCancellationRequested)
+        when (!cancellationToken
+            .IsCancellationRequested)
         {
             throw new ResponseTimedOutException(
                 DidNotAnswer());
@@ -339,10 +347,12 @@ public sealed class DaemonClient
         {
             return await streamReader
                 .ReadLineAsync(
-                    timeout.Token);
+                    timeout
+                        .Token);
         }
         catch (OperationCanceledException)
-        when (!cancellationToken.IsCancellationRequested)
+        when (!cancellationToken
+            .IsCancellationRequested)
         {
             throw new ResponseTimedOutException(
                 DidNotAnswer());

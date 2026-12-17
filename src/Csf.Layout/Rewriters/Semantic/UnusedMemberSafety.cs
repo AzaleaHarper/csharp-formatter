@@ -48,7 +48,8 @@ internal static class UnusedMemberSafety
             SyntaxTree syntaxTree)
             => !string
                 .Equals(
-                    syntaxTree.FilePath,
+                    syntaxTree
+                        .FilePath,
                     declaringFilePath,
                     System
                         .StringComparison
@@ -60,11 +61,11 @@ internal static class UnusedMemberSafety
             .Where(
                 TreeIsForeign)
             .Any(
-                syntaxTree =>
-                    TreeAssignsField(
-                        model.Compilation,
-                        field,
-                        syntaxTree));
+                syntaxTree => TreeAssignsField(
+                    model
+                        .Compilation,
+                    field,
+                    syntaxTree));
     }
 
     // Empty when the field has no source declaration, which makes every tree foreign and so
@@ -74,10 +75,9 @@ internal static class UnusedMemberSafety
         => field
             .DeclaringSyntaxReferences
             .Select(
-                syntaxReference =>
-                    syntaxReference
-                        .SyntaxTree
-                        .FilePath)
+                syntaxReference => syntaxReference
+                    .SyntaxTree
+                    .FilePath)
             .FirstOrDefault()
             ?? string.Empty;
 
@@ -98,7 +98,11 @@ internal static class UnusedMemberSafety
 
         bool AssignmentTargetsField(
             AssignmentExpressionSyntax assignment)
-            => ExpressionBindsToField(assignment.Left, field, semanticModel);
+            => ExpressionBindsToField(
+                assignment
+                    .Left,
+                field,
+                semanticModel);
 
         bool RefOrOutArgumentTargetsField(
             ArgumentSyntax argument)
@@ -107,7 +111,8 @@ internal static class UnusedMemberSafety
                 .IsKind(
                     SyntaxKind.None)
                 && ExpressionBindsToField(
-                    argument.Expression,
+                    argument
+                        .Expression,
                     field,
                     semanticModel);
 
@@ -132,8 +137,10 @@ internal static class UnusedMemberSafety
             && SymbolEqualityComparer
                 .Default
                 .Equals(
-                    boundField.OriginalDefinition,
-                    field.OriginalDefinition);
+                    boundField
+                        .OriginalDefinition,
+                    field
+                        .OriginalDefinition);
 
     // Any error means csf's best-effort compilation diverges from the real build, so its
     // unused-member verdict cannot be trusted.
@@ -141,7 +148,8 @@ internal static class UnusedMemberSafety
         SemanticModel model)
         => model
             .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+            .Any(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
     // csf compiles every project as a library, so GetEntryPoint returns null and the syntactic
     // `static Main` arm is the one that fires; CompilationUsageIndex has no per-tree model, hence
@@ -189,10 +197,9 @@ internal static class UnusedMemberSafety
             && containingType
                 .GetAttributes()
                 .Any(
-                    attributeData =>
-                        AttributeNameIn(
-                            attributeData,
-                            TypeLevelSerializationMarkers));
+                    attributeData => AttributeNameIn(
+                        attributeData,
+                        TypeLevelSerializationMarkers));
 
     // An attribute derived from a known one is not matched by name; IsProtectedByAttribute keeps
     // any attributed member anyway, so that case is covered.
@@ -283,9 +290,11 @@ internal static class UnusedMemberSafety
         }
 
         if (methodSymbol
-                .IsExtern
-            || IsAnyPartialMethodPart(methodSymbol)
-            || IsExplicitInterfaceImplementation(methodSymbol))
+            .IsExtern
+            || IsAnyPartialMethodPart(
+                methodSymbol)
+            || IsExplicitInterfaceImplementation(
+                methodSymbol))
         {
             return false;
         }
@@ -335,49 +344,54 @@ internal static class UnusedMemberSafety
             LiteralExpressionSyntax => true,
             DefaultExpressionSyntax => true,
             ThisExpressionSyntax => true,
-            InvocationExpressionSyntax invocation =>
-                ExpressionShapes
-                    .IsNameOf(
-                        invocation),
+            InvocationExpressionSyntax invocation => ExpressionShapes
+                .IsNameOf(
+                    invocation),
             IdentifierNameSyntax identifierName => IsPureSymbolReference(
                 model,
                 identifierName),
-            MemberAccessExpressionSyntax memberAccess =>
-                MemberAccessIsSideEffectFree(
-                    memberAccess,
-                    model),
-            BinaryExpressionSyntax binary =>
-                IsSideEffectFree(
-                    binary.Left,
-                    model)
+            MemberAccessExpressionSyntax memberAccess => MemberAccessIsSideEffectFree(
+                memberAccess,
+                model),
+            BinaryExpressionSyntax binary => IsSideEffectFree(
+                binary
+                    .Left,
+                model)
                 && IsSideEffectFree(
-                    binary.Right,
+                    binary
+                        .Right,
                     model),
-            PrefixUnaryExpressionSyntax prefixUnary =>
-                ExpressionShapes
-                    .IsPureUnaryOperator(
-                        prefixUnary.Kind())
+            PrefixUnaryExpressionSyntax prefixUnary => ExpressionShapes
+                .IsPureUnaryOperator(
+                    prefixUnary
+                        .Kind())
                 && IsSideEffectFree(
-                    prefixUnary.Operand,
+                    prefixUnary
+                        .Operand,
                     model),
             ParenthesizedExpressionSyntax parenthesized => IsSideEffectFree(
-                parenthesized.Expression,
+                parenthesized
+                    .Expression,
                 model),
             CastExpressionSyntax cast => IsSideEffectFree(
-                cast.Expression,
+                cast
+                    .Expression,
                 model),
-            ConditionalExpressionSyntax conditional =>
-                IsSideEffectFree(
-                    conditional.Condition,
+            ConditionalExpressionSyntax conditional => IsSideEffectFree(
+                conditional
+                    .Condition,
+                model)
+                && IsSideEffectFree(
+                    conditional
+                        .WhenTrue,
                     model)
                 && IsSideEffectFree(
-                    conditional.WhenTrue,
-                    model)
-                && IsSideEffectFree(
-                    conditional.WhenFalse,
+                    conditional
+                        .WhenFalse,
                     model),
             IsPatternExpressionSyntax isPattern => IsSideEffectFree(
-                isPattern.Expression,
+                isPattern
+                    .Expression,
                 model),
             _ => false,
         };
@@ -386,11 +400,13 @@ internal static class UnusedMemberSafety
         MemberAccessExpressionSyntax memberAccess,
         SemanticModel model)
         => IsSideEffectFree(
-            memberAccess.Expression,
+            memberAccess
+                .Expression,
             model)
             && IsPureSymbolReference(
                 model,
-                memberAccess.Name);
+                memberAccess
+                    .Name);
 
     private static bool IsPureSymbolReference(
         SemanticModel model,

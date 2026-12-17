@@ -7,8 +7,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for <c>for</c>, <c>foreach</c>, <c>while</c> and <c>do</c>: Allman bodies
-/// with <c>while (cond);</c> on its own line after a <c>do</c> body (spec § 5), compound
-/// conditions chopped through <see cref="ConditionDoc"/> (spec § 3), and a <c>for</c> header
+/// with <c>while (cond);</c> on its own line after a <c>do</c> body (spec § 5), header
+/// expressions laid out through <see cref="ConditionDoc"/> (spec § 3), and a <c>for</c> header
 /// with one clause per line.
 /// </summary>
 /// <remarks>
@@ -26,18 +26,16 @@ internal static class LoopStatementVisitor
                 @do),
             ForEachStatementSyntax @foreach => BuildForEach(
                 @foreach),
-            ForEachVariableStatementSyntax @foreach =>
-                ForEachVariableStatementVisitor
-                    .Build(
-                        @foreach),
+            ForEachVariableStatementSyntax @foreach => ForEachVariableStatementVisitor
+                .Build(
+                    @foreach),
             ForStatementSyntax @for => BuildFor(
                 @for),
             WhileStatementSyntax @while => BuildWhile(
                 @while),
-            _ =>
-                throw new ArgumentException(
-                    $"LoopStatementVisitor does not handle {loop.GetType().Name}",
-                    nameof(loop)),
+            _ => throw new ArgumentException(
+                $"LoopStatementVisitor does not handle {loop.GetType().Name}",
+                nameof(loop)),
         };
 
     private static DocConcat BuildDo(
@@ -47,76 +45,40 @@ internal static class LoopStatementVisitor
                 new DocText(
                     "do"),
                 BuildBracedBody(
-                    @do.Statement),
+                    @do
+                        .Statement),
                 DocLine.Hard,
                 new DocText(
                     "while "),
                 ConditionDoc
                     .Build(
-                        @do.OpenParenToken,
-                        @do.Condition),
+                        @do
+                            .OpenParenToken,
+                        @do
+                            .Condition),
                 new DocText(
                     ";"),
             ]);
 
+    // The source after `in` lays out as any header expression does (spec § 3); the loop
+    // variable stays on the keyword's line.
     private static DocConcat BuildForEach(
         ForEachStatementSyntax @foreach)
-    {
-        // A wrapping collection goes through the expression visitors so it chops; the
-        // flat-text path would render it to any width.
-        if (ExpressionWrapping.Wraps(@foreach.Expression))
-        {
-            return new DocConcat(
-                [
-                    new DocText(
-                        $"{ForEachHeaderPrefix(
-                            @foreach)}"),
-                    new DocIndent(
-                        1,
-                        ExpressionVisitor
-                            .BuildBodyLevelInline(
-                                @foreach.Expression)),
-                    new DocText(
-                        ")"),
-                    BuildBracedBody(
-                        @foreach.Statement)
-                ]);
-        }
-
-        return new DocConcat(
+        => new DocConcat(
             [
-                FlatWhileItFits
-                    .Build(
-                        @foreach.Expression,
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    ForEachHeaderText(
-                                        @foreach)[..^1]),
-                                CommentVisitor
-                                    .OwnedTrailingComment(
-                                        @foreach.Expression),
-                                new DocText(
-                                    ")"),
-                            ]),
-                        () =>
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        ForEachHeaderPrefix(
-                                            @foreach)),
-                                    new DocIndent(
-                                        1,
-                                        ExpressionVisitor
-                                            .BuildBodyLevelInline(
-                                                @foreach.Expression)),
-                                    new DocText(
-                                        ")")
-                                ])),
+                new DocText(
+                    ForEachHeaderPrefix(
+                        @foreach)),
+                ConditionDoc
+                    .Content(
+                        @foreach
+                            .Expression),
+                new DocText(
+                    ")"),
                 BuildBracedBody(
-                    @foreach.Statement)
+                    @foreach
+                        .Statement)
             ]);
-    }
 
     private static string ForEachHeaderPrefix(
         ForEachStatementSyntax @foreach)
@@ -141,39 +103,6 @@ internal static class LoopStatementVisitor
             .Text} in ";
     }
 
-    private static string ForEachHeaderText(
-        ForEachStatementSyntax @foreach)
-    {
-        // Built from parts: cutting the normalized statement at the body's `{` would cut
-        // inside a `{` the collection holds (an interpolated string's).
-        var await
-            = @foreach
-                .AwaitKeyword
-                .IsKind(
-                    SyntaxKind.AwaitKeyword)
-                ? """await """
-                : "";
-
-        var type
-            = @foreach
-                .Type
-                .WithoutTrivia()
-                .NormalizeSpacing()
-                .ToFullString();
-
-        var identifier
-            = @foreach
-                .Identifier
-                .Text;
-
-        var collection
-            = NormalizedText
-                .SafeNormalizedText(
-                    @foreach.Expression);
-
-        return $"{await}foreach ({type} {identifier} in {collection})";
-    }
-
     private static DocConcat BuildFor(
         ForStatementSyntax @for)
         => new DocConcat(
@@ -187,7 +116,8 @@ internal static class LoopStatementVisitor
                 new DocText(
                     ")"),
                 BuildBracedBody(
-                    @for.Statement),
+                    @for
+                        .Statement),
             ]);
 
     private static DocConcat BuildForClauses(
@@ -216,7 +146,8 @@ internal static class LoopStatementVisitor
         ForStatementSyntax @for)
     {
         // A trivial initializer stays on one line (spec § 3).
-        if (ForInitializerIsTrivial(@for))
+        if (ForInitializerIsTrivial(
+            @for))
         {
             return ForInitializerTextDoc(
                 @for);
@@ -232,7 +163,8 @@ internal static class LoopStatementVisitor
                     } declarator
                 ]
             } declaration
-            && declarator.ArgumentList is null)
+                && declarator
+                    .ArgumentList is null)
         {
             var headerDeclaration
                 = declaration
@@ -241,7 +173,8 @@ internal static class LoopStatementVisitor
                             .SingletonSeparatedList(
                                 SyntaxFactory
                                     .VariableDeclarator(
-                                        declarator.Identifier)));
+                                        declarator
+                                            .Identifier)));
 
             return EqualsClauseDoc
                 .BuildClause(
@@ -253,8 +186,12 @@ internal static class LoopStatementVisitor
                                 headerDeclaration)));
         }
 
-        if (@for.Declaration is null
-            && @for.Initializers is [AssignmentExpressionSyntax assignment])
+        if (@for
+            .Declaration is null
+            && @for
+                .Initializers is [
+                AssignmentExpressionSyntax assignment
+            ])
         {
             return AssignmentVisitor
                 .BuildStatement(
@@ -291,9 +228,8 @@ internal static class LoopStatementVisitor
                     Initializers: [
                         AssignmentExpressionSyntax assigned
                     ]
-                } =>
-                    assigned
-                        .Right,
+                } => assigned
+                    .Right,
                 _ => null,
             };
 
@@ -356,7 +292,7 @@ internal static class LoopStatementVisitor
         => @for
             .Condition is { } condition
             ? ExpressionVisitor
-                .BuildBodyLevelInline(
+                .Build(
                     condition)
             : DocEmpty.Instance;
 
@@ -409,10 +345,13 @@ internal static class LoopStatementVisitor
                     "while "),
                 ConditionDoc
                     .Build(
-                        @while.OpenParenToken,
-                        @while.Condition),
+                        @while
+                            .OpenParenToken,
+                        @while
+                            .Condition),
                 BuildBracedBody(
-                    @while.Statement),
+                    @while
+                        .Statement),
             ]);
 
     /// <summary>

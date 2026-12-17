@@ -131,24 +131,28 @@ public sealed class DaemonSilentProcessTests
         Assert
             .True(
                 check.ExitCode == 1,
-                check.ToString());
+                check
+                    .ToString());
 
         Assert
             .Contains(
                 "csf: daemon unavailable (the daemon at '",
-                check.StandardError,
+                check
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .Contains(
                 "did not answer within 10s",
-                check.StandardError,
+                check
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .Contains(
                 "; formatting in-process",
-                check.StandardError,
+                check
+                    .StandardError,
                 StringComparison.Ordinal);
 
         var stop
@@ -157,12 +161,14 @@ public sealed class DaemonSilentProcessTests
         Assert
             .True(
                 stop.ExitCode == 1,
-                stop.ToString());
+                stop
+                    .ToString());
 
         Assert
             .Contains(
                 "did not answer within 10s",
-                stop.StandardError,
+                stop
+                    .StandardError,
                 StringComparison.Ordinal);
 
         var status
@@ -171,12 +177,14 @@ public sealed class DaemonSilentProcessTests
         Assert
             .True(
                 status.ExitCode == 1,
-                status.ToString());
+                status
+                    .ToString());
 
         Assert
             .Contains(
                 "csf: daemon unavailable: the daemon at '",
-                status.StandardError,
+                status
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert

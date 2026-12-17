@@ -102,35 +102,41 @@ public sealed class StandardInputDaemonProcessTests
         Assert
             .True(
                 inProcess.ExitCode == 0,
-                inProcess.ToString());
+                inProcess
+                    .ToString());
 
         foreach (var run in new[]
-        {
-            cold,
-            warm,
-        })
+            {
+                cold,
+                warm,
+            })
         {
             Assert
                 .True(
                     run.ExitCode == 0,
-                    run.ToString());
+                    run
+                        .ToString());
 
             Assert
                 .Equal(
-                    inProcess.StandardOutput,
-                    run.StandardOutput);
+                    inProcess
+                        .StandardOutput,
+                    run
+                        .StandardOutput);
 
             Assert
                 .DoesNotContain(
                     "daemon unavailable",
-                    run.StandardError,
+                    run
+                        .StandardError,
                     StringComparison.Ordinal);
         }
 
         Assert
             .True(
                 check.ExitCode == 1,
-                check.ToString());
+                check
+                    .ToString());
 
         Assert
             .Equal(

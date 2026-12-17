@@ -11,7 +11,9 @@ public class Shapes
     public bool AnyUser(
         System.Collections.Generic.List<object?> users)
         => users
-            .Exists(user => Describe(user) is not null);
+            .Exists(
+                user => Describe(
+                    user) is not null);
 
     private static string? Describe(
         object? value)
@@ -51,18 +53,25 @@ public class Shapes
     }
 
     public bool HasUser()
-        => _user?.Invoke() is not null;
+        => _user
+            ?.Invoke() is not null;
 
     public bool IsEmpty(
         string? text)
         => text! is "";
 
     public bool IsPoint()
-        => GetValue() is Point { X: > 0 };
+        => GetValue() is Point
+        {
+            X: > 0
+        };
 
     private static object? GetValue()
         => null;
 
     public int[] Numbers()
-        => [1, 2];
+        => [
+            1,
+            2
+        ];
 }

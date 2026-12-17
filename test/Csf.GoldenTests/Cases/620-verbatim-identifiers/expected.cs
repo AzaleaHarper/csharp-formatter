@@ -42,7 +42,8 @@ public class @class
                 @string: @string);
 
         Use(
-            @class: tuple.@class,
+            @class: tuple
+                .@class,
             @string: @string);
 
         var matched

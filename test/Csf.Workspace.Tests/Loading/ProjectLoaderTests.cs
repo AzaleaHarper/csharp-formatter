@@ -17,7 +17,8 @@ public sealed class ProjectLoaderTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Lib.csproj");
 
             File
@@ -31,7 +32,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "bin",
                                 "Debug",
                                 "net9.0"));
@@ -39,7 +41,8 @@ public sealed class ProjectLoaderTests
             var dllPath
                 = Path
                     .Combine(
-                        outputDir.FullName,
+                        outputDir
+                            .FullName,
                         "Lib.dll");
 
             File
@@ -80,7 +83,8 @@ public sealed class ProjectLoaderTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Lib.csproj");
 
             File
@@ -116,7 +120,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -129,7 +134,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Holder.cs");
 
             File
@@ -146,7 +152,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var cSharpCompilation
                 = loadResult
@@ -158,7 +165,8 @@ public sealed class ProjectLoaderTests
             var syntaxTree
                 = cSharpCompilation
                     .SyntaxTrees
-                    .Single(tree => tree.FilePath == sourcePath);
+                    .Single(
+                        tree => tree.FilePath == sourcePath);
 
             Assert
                 .Equal(
@@ -167,7 +175,9 @@ public sealed class ProjectLoaderTests
                         .CSharp
                         .LanguageVersion
                         .CSharp13,
-                    ((Microsoft.CodeAnalysis.CSharp.CSharpParseOptions)syntaxTree.Options).LanguageVersion);
+                    ((Microsoft.CodeAnalysis.CSharp.CSharpParseOptions)syntaxTree
+                        .Options)
+                        .LanguageVersion);
 
             var read
                 = syntaxTree
@@ -210,7 +220,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -224,7 +235,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Program.cs");
 
             File
@@ -241,7 +253,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var cSharpCompilation
                 = loadResult
@@ -253,7 +266,8 @@ public sealed class ProjectLoaderTests
             var syntaxTree
                 = cSharpCompilation
                     .SyntaxTrees
-                    .Single(tree => tree.FilePath == sourcePath);
+                    .Single(
+                        tree => tree.FilePath == sourcePath);
 
             var parameters
                 = syntaxTree
@@ -261,26 +275,27 @@ public sealed class ProjectLoaderTests
                     .DescendantNodes()
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax>()
                     .Select(
-                        parameter =>
-                            (IParameterSymbol)cSharpCompilation
-                                .GetSemanticModel(
-                                    syntaxTree)
-                                .GetDeclaredSymbol(
-                                    parameter)!)
+                        parameter => (IParameterSymbol)cSharpCompilation
+                            .GetSemanticModel(
+                                syntaxTree)
+                            .GetDeclaredSymbol(
+                                parameter)!)
                     .ToList();
 
             Assert
                 .Equal(
                     NullableAnnotation.Annotated,
                     parameters
-                        .Single(parameter => parameter.Name == "s")
+                        .Single(
+                            parameter => parameter.Name == "s")
                         .NullableAnnotation);
 
             Assert
                 .Equal(
                     NullableAnnotation.NotAnnotated,
                     parameters
-                        .Single(parameter => parameter.Name == "x")
+                        .Single(
+                            parameter => parameter.Name == "x")
                         .NullableAnnotation);
         }
         finally
@@ -304,7 +319,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Lib"));
 
             var appDirectory
@@ -312,11 +328,13 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "App"));
 
             WriteRestoredProject(
-                libDirectory.FullName,
+                libDirectory
+                    .FullName,
                 "Lib",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -328,19 +346,22 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            libDirectory.FullName,
+                            libDirectory
+                                .FullName,
                             "Widget.cs"),
                     "namespace Lib; public class Widget { }");
 
             WriteRestoredProject(
-                appDirectory.FullName,
+                appDirectory
+                    .FullName,
                 "App",
                 projectXml: $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><ProjectReference Include="{Path
                     .Combine(
-                        libDirectory.FullName,
+                        libDirectory
+                            .FullName,
                         "Lib.csproj")}" /></ItemGroup>
                 </Project>
                 """);
@@ -348,7 +369,8 @@ public sealed class ProjectLoaderTests
             var appSource
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -365,7 +387,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             // One compilation per project: App's and Lib's.
             Assert
@@ -383,13 +406,12 @@ public sealed class ProjectLoaderTests
                     .Model
                     .Compilations
                     .Single(
-                        projectCompilation =>
-                            projectCompilation
-                                .Project
-                                .ProjectFilePath
-                                .EndsWith(
-                                    "App.csproj",
-                                    StringComparison.Ordinal))
+                        projectCompilation => projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "App.csproj",
+                                StringComparison.Ordinal))
                     .Compilation;
 
             var iNamedTypeSymbol
@@ -404,7 +426,8 @@ public sealed class ProjectLoaderTests
             Assert
                 .NotEqual(
                     TypeKind.Error,
-                    iNamedTypeSymbol.TypeKind);
+                    iNamedTypeSymbol
+                        .TypeKind);
         }
         finally
         {
@@ -423,7 +446,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -434,7 +458,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Program.cs");
 
             File
@@ -451,7 +476,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var workspaceModel
                 = loadResult
@@ -465,19 +491,23 @@ public sealed class ProjectLoaderTests
                     ],
                     workspaceModel
                         .Compilations
-                        .Select(compilation => compilation.TargetFramework));
+                        .Select(
+                            compilation => compilation
+                                .TargetFramework));
 
             Assert
                 .Equal(
                     [
                         sourcePath
                     ],
-                    workspaceModel.FormattingScope);
+                    workspaceModel
+                        .FormattingScope);
 
             Assert
                 .Contains(
                     sourcePath,
-                    workspaceModel.Universe);
+                    workspaceModel
+                        .Universe);
 
             Assert
                 .Single(
@@ -511,7 +541,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -523,7 +554,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Program.cs");
 
             File
@@ -541,25 +573,26 @@ public sealed class ProjectLoaderTests
             // The model is published (App loaded), not null as in the old all-or-nothing path.
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var projectLoadOutcome
                 = loadResult
                     .Model
                     .Outcomes
                     .Single(
-                        outcome =>
-                            outcome
-                                .Project
-                                .ProjectFilePath
-                                .EndsWith(
-                                    "App.csproj",
-                                    StringComparison.Ordinal));
+                        outcome => outcome
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "App.csproj",
+                                StringComparison.Ordinal));
 
             Assert
                 .Equal(
                     ProjectSoundness.Degraded,
-                    projectLoadOutcome.Soundness);
+                    projectLoadOutcome
+                        .Soundness);
         }
         finally
         {
@@ -594,7 +627,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Sound"));
 
             var brokenDirectory
@@ -602,11 +636,13 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Broken"));
 
             WriteRestoredProject(
-                soundDirectory.FullName,
+                soundDirectory
+                    .FullName,
                 "Sound",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -617,7 +653,8 @@ public sealed class ProjectLoaderTests
             var soundSource
                 = Path
                     .Combine(
-                        soundDirectory.FullName,
+                        soundDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -627,7 +664,8 @@ public sealed class ProjectLoaderTests
 
             var brokenSource
                 = WriteProjectWithCorruptAssets(
-                    brokenDirectory.FullName);
+                    brokenDirectory
+                        .FullName);
 
             var loadResult
                 = ProjectLoader
@@ -640,13 +678,15 @@ public sealed class ProjectLoaderTests
             // The model is published because `Sound` loaded — not null as in the old path.
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             Assert
                 .Equal(
                     ProjectSoundness.Failed,
                     OutcomeFor(
-                        loadResult.Model,
+                        loadResult
+                            .Model,
                         "Broken.csproj")
                         .Soundness);
 
@@ -654,7 +694,8 @@ public sealed class ProjectLoaderTests
                 .Equal(
                     ProjectSoundness.Sound,
                     OutcomeFor(
-                        loadResult.Model,
+                        loadResult
+                            .Model,
                         "Sound.csproj")
                         .Soundness);
         }
@@ -699,7 +740,8 @@ public sealed class ProjectLoaderTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -737,13 +779,12 @@ public sealed class ProjectLoaderTests
         => model
             .Outcomes
             .Single(
-                outcome =>
-                    outcome
-                        .Project
-                        .ProjectFilePath
-                        .EndsWith(
-                            projectFileName,
-                            StringComparison.Ordinal));
+                outcome => outcome
+                    .Project
+                    .ProjectFilePath
+                    .EndsWith(
+                        projectFileName,
+                        StringComparison.Ordinal));
 
     [Fact]
     public void Load_Isolates_Global_Using_Directives_Per_Project()
@@ -765,7 +806,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Lib"));
 
             var sidecarDirectory
@@ -773,12 +815,14 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Sidecar"));
 
             // Lib defines its own Widget type and a Program that names it bare.
             WriteRestoredProject(
-                libDirectory.FullName,
+                libDirectory
+                    .FullName,
                 "Lib",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -790,14 +834,16 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            libDirectory.FullName,
+                            libDirectory
+                                .FullName,
                             "Widget.cs"),
                     "namespace Lib; public class Widget { }");
 
             var libProgramSource
                 = Path
                     .Combine(
-                        libDirectory.FullName,
+                        libDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -810,7 +856,8 @@ public sealed class ProjectLoaderTests
             // compilations are properly per-project, Lib's compilation must not
             // see this alias.
             WriteRestoredProject(
-                sidecarDirectory.FullName,
+                sidecarDirectory
+                    .FullName,
                 "Sidecar",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -822,7 +869,8 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            sidecarDirectory.FullName,
+                            sidecarDirectory
+                                .FullName,
                             "GlobalUsings.cs"),
                     "global using Widget = System.String;");
 
@@ -835,26 +883,27 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var cSharpCompilation
                 = loadResult
                     .Model
                     .Compilations
                     .Single(
-                        projectCompilation =>
-                            projectCompilation
-                                .Project
-                                .ProjectFilePath
-                                .EndsWith(
-                                    "Lib.csproj",
-                                    StringComparison.Ordinal))
+                        projectCompilation => projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "Lib.csproj",
+                                StringComparison.Ordinal))
                     .Compilation;
 
             var syntaxTree
                 = cSharpCompilation
                     .SyntaxTrees
-                    .Single(tree => tree.FilePath == libProgramSource);
+                    .Single(
+                        tree => tree.FilePath == libProgramSource);
 
             var objectCreationExpressionSyntax
                 = syntaxTree
@@ -913,7 +962,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteMultiTfmRestoredProject(
-                directoryInfo.FullName);
+                directoryInfo
+                    .FullName);
 
             // The polyfill: under any TFM WITHOUT HAVE_DIAG, `App.TraceLevel` exists and
             // shadows the BCL type for an unqualified `TraceLevel`. net8.0 defines HAVE_DIAG,
@@ -922,7 +972,8 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "TraceLevel.cs"),
                     """
                 #if !HAVE_DIAG
@@ -938,7 +989,8 @@ public sealed class ProjectLoaderTests
             var consumerPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Consumer.cs");
 
             File
@@ -964,7 +1016,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var containing
                 = loadResult
@@ -976,12 +1029,11 @@ public sealed class ProjectLoaderTests
             Assert
                 .DoesNotContain(
                     containing,
-                    projectCompilation =>
-                        projectCompilation
-                            .TargetFramework
-                            .Moniker
-                            .StartsWith(
-                                '$'));
+                    projectCompilation => projectCompilation
+                        .TargetFramework
+                        .Moniker
+                        .StartsWith(
+                            '$'));
 
             // SemanticModelProvider binds every file against Compilations[0] (ordinal-first
             // moniker). Reproduce that pick and assert the binding the rewriter would see.
@@ -1013,8 +1065,10 @@ public sealed class ProjectLoaderTests
                     .DescendantNodes()
                     .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax>()
                     .First(
-                        identifierName =>
-                            identifierName.Identifier.Text == "TraceLevel");
+                        identifierName => identifierName
+                            .Identifier
+                            .Text
+                            == "TraceLevel");
 
             var iSymbol
                 = semanticModel
@@ -1033,7 +1087,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .DoesNotContain(
-                    semanticModel.GetDiagnostics(),
+                    semanticModel
+                        .GetDiagnostics(),
                     diagnostic => diagnostic.Id == "CS8019");
         }
         finally
@@ -1083,7 +1138,8 @@ public sealed class ProjectLoaderTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -1129,7 +1185,8 @@ public sealed class ProjectLoaderTests
         try
         {
             WriteRestoredProject(
-                directoryInfo.FullName,
+                directoryInfo
+                    .FullName,
                 "App",
                 projectXml: $"""
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -1140,7 +1197,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Program.cs");
 
             File
@@ -1157,7 +1215,8 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var workspaceModel
                 = loadResult
@@ -1178,7 +1237,9 @@ public sealed class ProjectLoaderTests
                 .Equal(
                     new TargetFramework(
                         "net9.0"),
-                    workspaceModel.Compilations[0].TargetFramework);
+                    workspaceModel
+                        .Compilations[0]
+                        .TargetFramework);
 
             // And ProjectCompilationsContaining (which preserves Compilations order, so
             // [0] is what TryWorkspaceModel takes) agrees for the file itself.
@@ -1186,7 +1247,10 @@ public sealed class ProjectLoaderTests
                 .Equal(
                     new TargetFramework(
                         "net9.0"),
-                    workspaceModel.ProjectCompilationsContaining(sourcePath)[0].TargetFramework);
+                    workspaceModel
+                        .ProjectCompilationsContaining(
+                            sourcePath)[0]
+                        .TargetFramework);
         }
         finally
         {
@@ -1226,14 +1290,16 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "App"));
 
             File
                 .WriteAllText(
                     Path
                         .Combine(
-                            appDirectory.FullName,
+                            appDirectory
+                                .FullName,
                             "App.csproj"),
                     """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -1250,7 +1316,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "Program.cs");
 
             // ISession lives in namespace Microsoft.AspNetCore.Http (NOT .Http.Features,
@@ -1267,7 +1334,8 @@ public sealed class ProjectLoaderTests
             Assert
                 .True(
                     RestoreUnderVarTmp(
-                        appDirectory.FullName),
+                        appDirectory
+                            .FullName),
                     "dotnet restore failed for the facade-package test project");
 
             var iParameterSymbol
@@ -1279,7 +1347,8 @@ public sealed class ProjectLoaderTests
             Assert
                 .Equal(
                     NullableAnnotation.Annotated,
-                    iParameterSymbol.NullableAnnotation);
+                    iParameterSymbol
+                        .NullableAnnotation);
         }
         finally
         {
@@ -1359,7 +1428,8 @@ public sealed class ProjectLoaderTests
 
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         var cSharpCompilation
             = loadResult
@@ -1371,7 +1441,8 @@ public sealed class ProjectLoaderTests
         var syntaxTree
             = cSharpCompilation
                 .SyntaxTrees
-                .Single(tree => tree.FilePath == sourcePath);
+                .Single(
+                    tree => tree.FilePath == sourcePath);
 
         var invocationExpressionSyntax
             = syntaxTree
@@ -1390,7 +1461,8 @@ public sealed class ProjectLoaderTests
 
         return iMethodSymbol
             .Parameters
-            .Single(parameter => parameter.RefKind == RefKind.Out);
+            .Single(
+                parameter => parameter.RefKind == RefKind.Out);
     }
 
     [Fact]
@@ -1413,7 +1485,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Bottom"));
 
             var middleDirectory
@@ -1421,7 +1494,8 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Middle"));
 
             var topDirectory
@@ -1429,11 +1503,13 @@ public sealed class ProjectLoaderTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "Top"));
 
             WriteRestoredProject(
-                bottomDirectory.FullName,
+                bottomDirectory
+                    .FullName,
                 "Bottom",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -1445,19 +1521,22 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            bottomDirectory.FullName,
+                            bottomDirectory
+                                .FullName,
                             "Widget.cs"),
                     "namespace Bottom; public class Widget { }");
 
             WriteRestoredProject(
-                middleDirectory.FullName,
+                middleDirectory
+                    .FullName,
                 "Middle",
                 projectXml: $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><ProjectReference Include="{Path
                     .Combine(
-                        bottomDirectory.FullName,
+                        bottomDirectory
+                            .FullName,
                         "Bottom.csproj")}" /></ItemGroup>
                 </Project>
                 """);
@@ -1466,20 +1545,23 @@ public sealed class ProjectLoaderTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            middleDirectory.FullName,
+                            middleDirectory
+                                .FullName,
                             "Bridge.cs"),
                     "namespace Middle; public class Bridge { }");
 
             // Top references Middle DIRECTLY but Bottom TRANSITIVELY via Middle.
             WriteRestoredProject(
-                topDirectory.FullName,
+                topDirectory
+                    .FullName,
                 "Top",
                 projectXml: $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><ProjectReference Include="{Path
                     .Combine(
-                        middleDirectory.FullName,
+                        middleDirectory
+                            .FullName,
                         "Middle.csproj")}" /></ItemGroup>
                 </Project>
                 """);
@@ -1487,7 +1569,8 @@ public sealed class ProjectLoaderTests
             var topSource
                 = Path
                     .Combine(
-                        topDirectory.FullName,
+                        topDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -1504,20 +1587,20 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var cSharpCompilation
                 = loadResult
                     .Model
                     .Compilations
                     .Single(
-                        projectCompilation =>
-                            projectCompilation
-                                .Project
-                                .ProjectFilePath
-                                .EndsWith(
-                                    "Top.csproj",
-                                    StringComparison.Ordinal))
+                        projectCompilation => projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "Top.csproj",
+                                StringComparison.Ordinal))
                     .Compilation;
 
             // Both directly-referenced (Middle) AND transitively-referenced
@@ -1525,12 +1608,18 @@ public sealed class ProjectLoaderTests
             Assert
                 .NotEqual(
                     TypeKind.Error,
-                    cSharpCompilation.GetTypeByMetadataName("Middle.Bridge")!.TypeKind);
+                    cSharpCompilation
+                        .GetTypeByMetadataName(
+                            "Middle.Bridge")!
+                        .TypeKind);
 
             Assert
                 .NotEqual(
                     TypeKind.Error,
-                    cSharpCompilation.GetTypeByMetadataName("Bottom.Widget")!.TypeKind);
+                    cSharpCompilation
+                        .GetTypeByMetadataName(
+                            "Bottom.Widget")!
+                        .TypeKind);
         }
         finally
         {
@@ -1569,7 +1658,8 @@ public sealed class ProjectLoaderTests
             var sourcePath
                 = WriteNetStandard20ProjectAgainst(
                     netStandardLibraryPackageFolder,
-                    directoryInfo.FullName);
+                    directoryInfo
+                        .FullName);
 
             var loadResult
                 = ProjectLoader
@@ -1580,22 +1670,23 @@ public sealed class ProjectLoaderTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             var projectCompilation
                 = loadResult
                     .Model
                     .Compilations
                     .Single(
-                        compilation =>
-                            compilation
-                                .TargetFramework
-                                .Moniker
-                                == "netstandard2.0");
+                        compilation => compilation
+                            .TargetFramework
+                            .Moniker
+                            == "netstandard2.0");
 
             Assert
                 .False(
-                    projectCompilation.ReferencesAreApproximate);
+                    projectCompilation
+                        .ReferencesAreApproximate);
         }
         finally
         {
@@ -1634,13 +1725,12 @@ public sealed class ProjectLoaderTests
             .EnumerateDirectories(
                 packageRoot)
             .Where(
-                directory =>
-                    Path
-                        .GetFileName(
-                            directory)
-                        .StartsWith(
-                            "2.0",
-                            StringComparison.Ordinal))
+                directory => Path
+                    .GetFileName(
+                        directory)
+                    .StartsWith(
+                        "2.0",
+                        StringComparison.Ordinal))
             .OrderByDescending(
                 directory => directory,
                 StringComparer.Ordinal)
@@ -1668,7 +1758,9 @@ public sealed class ProjectLoaderTests
                         .SpecialFolder
                         .UserProfile);
 
-        if (string.IsNullOrEmpty(userProfile))
+        if (string
+            .IsNullOrEmpty(
+                userProfile))
         {
             return null;
         }
@@ -1746,7 +1838,8 @@ public sealed class ProjectLoaderTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -1807,13 +1900,15 @@ public sealed class ProjectLoaderTests
             var libTestsSource
                 = WriteInternalsVisibleToProjectPair(
                     grantInternalsVisibility: true,
-                    rootDirectory: directoryInfo.FullName);
+                    rootDirectory: directoryInfo
+                        .FullName);
 
             Assert
                 .DoesNotContain(
                     ConsumingProjectDiagnostics(
                         libTestsSource),
-                    diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
+                    diagnostic => IsInaccessibleSecretDiagnostic(
+                        diagnostic));
         }
         finally
         {
@@ -1839,13 +1934,15 @@ public sealed class ProjectLoaderTests
             var libTestsSource
                 = WriteInternalsVisibleToProjectPair(
                     grantInternalsVisibility: false,
-                    rootDirectory: directoryInfo.FullName);
+                    rootDirectory: directoryInfo
+                        .FullName);
 
             Assert
                 .Contains(
                     ConsumingProjectDiagnostics(
                         libTestsSource),
-                    diagnostic => IsInaccessibleSecretDiagnostic(diagnostic));
+                    diagnostic => IsInaccessibleSecretDiagnostic(
+                        diagnostic));
         }
         finally
         {
@@ -1888,7 +1985,8 @@ public sealed class ProjectLoaderTests
                 : string.Empty;
 
         WriteRestoredProject(
-            libDirectory.FullName,
+            libDirectory
+                .FullName,
             "Lib",
             projectXml: $"""
             <Project Sdk="Microsoft.NET.Sdk">
@@ -1901,19 +1999,22 @@ public sealed class ProjectLoaderTests
             .WriteAllText(
                 Path
                     .Combine(
-                        libDirectory.FullName,
+                        libDirectory
+                            .FullName,
                         "Secret.cs"),
                 "namespace Lib; internal class Secret { }");
 
         WriteRestoredProject(
-            libTestsDirectory.FullName,
+            libTestsDirectory
+                .FullName,
             "LibTests",
             projectXml: $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
               <ItemGroup><ProjectReference Include="{Path
                 .Combine(
-                    libDirectory.FullName,
+                    libDirectory
+                        .FullName,
                     "Lib.csproj")}" /></ItemGroup>
             </Project>
             """);
@@ -1921,7 +2022,8 @@ public sealed class ProjectLoaderTests
         var libTestsSource
             = Path
                 .Combine(
-                    libTestsDirectory.FullName,
+                    libTestsDirectory
+                        .FullName,
                     "SecretUser.cs");
 
         File
@@ -1961,7 +2063,8 @@ public sealed class ProjectLoaderTests
         var assetsPath
             = Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "project.assets.json");
 
         File
@@ -1994,26 +2097,27 @@ public sealed class ProjectLoaderTests
 
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         var cSharpCompilation
             = loadResult
                 .Model
                 .Compilations
                 .Single(
-                    projectCompilation =>
-                        projectCompilation
-                            .Project
-                            .ProjectFilePath
-                            .EndsWith(
-                                "LibTests.csproj",
-                                StringComparison.Ordinal))
+                    projectCompilation => projectCompilation
+                        .Project
+                        .ProjectFilePath
+                        .EndsWith(
+                            "LibTests.csproj",
+                            StringComparison.Ordinal))
                 .Compilation;
 
         var syntaxTree
             = cSharpCompilation
                 .SyntaxTrees
-                .Single(tree => tree.FilePath == libTestsSource);
+                .Single(
+                    tree => tree.FilePath == libTestsSource);
 
         return cSharpCompilation
             .GetSemanticModel(

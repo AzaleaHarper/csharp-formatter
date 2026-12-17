@@ -14,7 +14,8 @@ public class Builders
                     Label = @"first
 second",
                     Value = value,
-                }.Value);
+                }
+                    .Value);
     }
 
     public object[] Wrap(
@@ -32,7 +33,8 @@ second",
     private static object[] Apply(
         System.Func<object, object[]> make,
         object operation)
-        => make(operation);
+        => make(
+            operation);
 
     private sealed class Holder
     {

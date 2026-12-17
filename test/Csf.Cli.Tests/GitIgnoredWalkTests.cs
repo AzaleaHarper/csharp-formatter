@@ -131,7 +131,8 @@ public sealed class GitIgnoredWalkTests
                 {
                     pruning,
                     clonesScratch,
-                }.Order(),
+                }
+                    .Order(),
                 Walk(
                     orchard)
                     .Order());
@@ -149,7 +150,13 @@ public sealed class GitIgnoredWalkTests
         Write(
             orchard,
             ".git",
-            "gitdir: " + Path.Combine(_root, "missing", ".git") + "\n");
+            "gitdir: "
+                + Path
+                    .Combine(
+                        _root,
+                        "missing",
+                        ".git")
+                + "\n");
 
         Write(
             orchard,
@@ -172,7 +179,8 @@ public sealed class GitIgnoredWalkTests
                 {
                     harvest,
                     scratch,
-                }.Order(),
+                }
+                    .Order(),
                 Walk(
                     orchard)
                     .Order());
@@ -249,8 +257,14 @@ public sealed class GitIgnoredWalkTests
                 new[]
                 {
                     harvest,
-                    Path.Combine(orchard, "vendor", "pruning", "Pruning.cs"),
-                }.Order(),
+                    Path
+                        .Combine(
+                            orchard,
+                            "vendor",
+                            "pruning",
+                            "Pruning.cs"),
+                }
+                    .Order(),
                 Walk(
                     orchard)
                     .Order());
@@ -362,7 +376,8 @@ public sealed class GitIgnoredWalkTests
                 {
                     draft,
                     plan,
-                }.Order(),
+                }
+                    .Order(),
                 Walk(
                     Path
                         .Combine(
@@ -530,16 +545,17 @@ public sealed class GitIgnoredWalkTests
                 [
                     path
                 ],
-                _warnings.Add)
+                _warnings
+                    .Add)
             .ToList();
 
     public void Dispose()
     {
         foreach (var file in Directory
-                .EnumerateFiles(
-                    _root,
-                    "*",
-                    SearchOption.AllDirectories))
+            .EnumerateFiles(
+                _root,
+                "*",
+                SearchOption.AllDirectories))
         {
             File
                 .SetAttributes(

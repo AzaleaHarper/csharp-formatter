@@ -58,10 +58,12 @@ public sealed class RunScope
 
     // A file's last-write time, or null when it did not exist when first asked about.
     internal ConcurrentDictionary<string, DateTime?> LastWriteTimes { get; }
-        = new(StringComparer.Ordinal);
+        = new(
+            StringComparer.Ordinal);
 
     internal ConcurrentDictionary<string, ProjectFile> ParsedProjects { get; }
-        = new(StringComparer.Ordinal);
+        = new(
+            StringComparer.Ordinal);
 
     /// <summary>
     /// Begins the scope of a run in this async flow; disposing it ends the scope. The run's
@@ -73,7 +75,8 @@ public sealed class RunScope
     {
         RunScope scope
             = new(
-                Current.Value);
+                Current
+                    .Value);
 
         Current
             .Value
@@ -89,7 +92,8 @@ public sealed class RunScope
     }
 
     public void Dispose()
-        => Current.Value = _outer;
+        => Current
+            .Value = _outer;
 
     /// <summary>
     /// Whether the run has not yet said the thing <paramref name="key"/> stands for, marking

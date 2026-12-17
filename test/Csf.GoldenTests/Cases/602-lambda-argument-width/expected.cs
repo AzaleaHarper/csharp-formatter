@@ -4,35 +4,38 @@
     {
         await Assert
             .ThrowsAsync<ValidationException>(
-                () =>
-                    sut
-                        .CreateManualEnrollmentsEventAsync(
-                            newPublicationId,
-                            id,
-                            cancellationToken));
+                () => sut
+                    .CreateManualEnrollmentsEventAsync(
+                        newPublicationId,
+                        id,
+                        cancellationToken));
     }
 
     public void MidLengthChopsListLambdaFitsOnChoppedLine()
     {
         Assert
             .ThrowsAsync<ValidationException>(
-                () => sut.CreateManualEnrollmentsEventAsync(newPublicationId));
+                () => sut
+                    .CreateManualEnrollmentsEventAsync(
+                        newPublicationId));
     }
 
     public bool ReturnPositionAlsoRespectsWidth()
     {
         return Verify
             .That(
-                () =>
-                    repository
-                        .EnsureConfigurationEntriesMatchExpectedState(
-                            expectedConfigurationSnapshot));
+                () => repository
+                    .EnsureConfigurationEntriesMatchExpectedState(
+                        expectedConfigurationSnapshot));
     }
 
     public void ShortStaysInline()
     {
         Assert
-            .Throws<ValidationException>(() => sut.Act(id));
+            .Throws<ValidationException>(
+                () => sut
+                    .Act(
+                        id));
     }
 }
 
@@ -46,8 +49,7 @@ public class LambdaBinaryBody
             .Audit(
                 Arg
                     .Is<AuditEvent>(
-                        x =>
-                            x.Acr == null
+                        x => x.Acr == null
                             && x.AcrValues == notification.AcrValues
                             && x.Amrs == null
                             && x.ClaimsRequested == null));

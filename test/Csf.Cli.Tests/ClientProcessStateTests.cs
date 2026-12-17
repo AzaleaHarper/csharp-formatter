@@ -24,14 +24,13 @@ public sealed class ClientProcessStateTests
 
         Assert
             .ThrowsAny<IOException>(
-                () =>
-                    ClientProcessState
-                        .Apply(
-                            client,
-                            Path
-                                .Combine(
-                                    Path.GetTempPath(),
-                                    $"csf-gone-{Guid.NewGuid():N}")));
+                () => ClientProcessState
+                    .Apply(
+                        client,
+                        Path
+                            .Combine(
+                                Path.GetTempPath(),
+                                $"csf-gone-{Guid.NewGuid():N}")));
 
         Assert
             .Null(
@@ -80,7 +79,10 @@ public sealed class ClientProcessStateTests
             client[clientOnly]
                 = "client";
 
-            using (ClientProcessState.Apply(client, folder))
+            using (ClientProcessState
+                .Apply(
+                    client,
+                    folder))
             {
                 Assert
                     .Null(

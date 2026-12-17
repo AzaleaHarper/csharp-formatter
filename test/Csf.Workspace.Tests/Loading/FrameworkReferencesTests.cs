@@ -195,8 +195,7 @@ public sealed class FrameworkReferencesTests
         Assert
             .Contains(
                 refAssemblies,
-                path =>
-                    Path.GetFileName(path) == "netstandard.dll");
+                path => Path.GetFileName(path) == "netstandard.dll");
     }
 
     // Locate the real NETStandard.Library 2.0.x package the loader will resolve via the
@@ -228,13 +227,12 @@ public sealed class FrameworkReferencesTests
             .EnumerateDirectories(
                 packageRoot)
             .Where(
-                directory =>
-                    Path
-                        .GetFileName(
-                            directory)
-                        .StartsWith(
-                            "2.0",
-                            StringComparison.Ordinal))
+                directory => Path
+                    .GetFileName(
+                        directory)
+                    .StartsWith(
+                        "2.0",
+                        StringComparison.Ordinal))
             .OrderByDescending(
                 directory => directory,
                 StringComparer.Ordinal)
@@ -262,7 +260,9 @@ public sealed class FrameworkReferencesTests
                         .SpecialFolder
                         .UserProfile);
 
-        if (string.IsNullOrEmpty(userProfile))
+        if (string
+            .IsNullOrEmpty(
+                userProfile))
         {
             return null;
         }
@@ -298,8 +298,7 @@ public sealed class FrameworkReferencesTests
         Assert
             .Contains(
                 refAssemblies,
-                path =>
-                    Path.GetFileName(path) == "netstandard.dll");
+                path => Path.GetFileName(path) == "netstandard.dll");
     }
 
     [Fact]
@@ -318,6 +317,9 @@ public sealed class FrameworkReferencesTests
         Assert
             .All(
                 refAssemblies,
-                path => Assert.EndsWith(".dll", path));
+                path => Assert
+                    .EndsWith(
+                        ".dll",
+                        path));
     }
 }

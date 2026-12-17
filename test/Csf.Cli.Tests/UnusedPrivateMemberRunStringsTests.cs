@@ -92,14 +92,16 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 .CreateDirectory(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             ".git"));
 
             File
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             ".editorconfig"),
                     "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
 
@@ -107,14 +109,16 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 = WriteProjectFile(
                     "Plugin.cs",
                     "Lib",
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     LibSource);
 
             var appFile
                 = WriteProjectFile(
                     "Program.cs",
                     "App",
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     appSource);
 
             SemanticModelProvider
@@ -152,7 +156,8 @@ public sealed class UnusedPrivateMemberRunStringsTests
 
             Assert
                 .NotNull(
-                    formatResult.FormattedText);
+                    formatResult
+                        .FormattedText);
 
             return formatResult
                 .FormattedText;
@@ -184,7 +189,8 @@ public sealed class UnusedPrivateMemberRunStringsTests
         var file
             = Path
                 .Combine(
-                    projectDirectory.FullName,
+                    projectDirectory
+                        .FullName,
                     name);
 
         File

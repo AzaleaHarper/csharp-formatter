@@ -208,10 +208,9 @@ public sealed class SourceEncodingFormatTests
             .Concat(
                 text
                     .Where(
-                        character =>
-                            !char
-                                .IsWhiteSpace(
-                                    character)));
+                        character => !char
+                            .IsWhiteSpace(
+                                character)));
 
     private string Text(
         string name)

@@ -25,7 +25,8 @@ public static class Registrations
 
         services
             .AddOptions<SomeLongOptionsTypeName, AnotherOptionsTypeName>(
-                options => options.Enabled = true);
+                options => options
+                    .Enabled = true);
 
         var open
             = typeof(Dictionary<,>);

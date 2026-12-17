@@ -61,7 +61,8 @@ public static class DaemonAdminCommand
                     daemonRequest,
                     cancellationToken);
 
-        if (DaemonReturnedError(daemonResponse))
+        if (DaemonReturnedError(
+            daemonResponse))
         {
             await Console
                 .Error
