@@ -16,23 +16,16 @@ public enum LanguageFeature
     RawStringLiterals,
     /// <summary>The switch expression (<c>x switch { … }</c>) — C# 8, else CS8400.</summary>
     SwitchExpression,
-    /// <summary>
-    /// The bare target-typed <c>default</c> literal (<c>T x = default</c>) — actually a
-    /// C# 7.1 feature (else CS8107), gated at major 8 below; see
-    /// <see cref="CSharpVersion.MinimumMajorFor"/>.
-    /// </summary>
+    /// <summary>The bare target-typed <c>default</c> literal (<c>T x = default</c>) — C# 7.1, else CS8107.</summary>
     TargetTypedDefault,
     /// <summary>Target-typed <c>new()</c> (<c>T x = new()</c>) — C# 9, else CS8400.</summary>
     TargetTypedNew,
 }
 
 /// <summary>
-/// A project's effective C# language version, expressed as a value object that answers
-/// whether a given <see cref="LanguageFeature"/> may be emitted. Centralizing the
-/// feature → minimum-version mapping here means a new gate is one
-/// <see cref="LanguageFeature"/> member plus one arm in <see cref="MinimumMajorFor"/> —
-/// not a parallel boolean threaded through <c>ProjectFile</c>, <c>WorkspaceModel</c>,
-/// <c>SemanticModelProvider</c>, and the CLI.
+/// A project's effective C# language version, which answers whether a
+/// <see cref="LanguageFeature"/> may be emitted. A new gate is one enum member plus one
+/// arm in <see cref="MinimumMajorFor"/>, not a boolean threaded through the loader.
 /// </summary>
 public readonly record struct CSharpVersion(
     int Major)
@@ -41,9 +34,8 @@ public readonly record struct CSharpVersion(
         LanguageFeature feature)
         => Major >= MinimumMajorFor(feature);
 
-    // A LanguageFeature with no mapping throws rather than silently gating to major 0.
-    // The Every_Feature_Has_A_Minimum_Version test exercises every enum member, so a new
-    // feature added without an arm here fails in CI rather than at format time.
+    // A feature with no arm throws rather than gating at major 0; a test walks every
+    // enum member, so the omission fails in CI rather than at format time.
     private static int MinimumMajorFor(
         LanguageFeature feature)
         => feature switch
@@ -53,11 +45,9 @@ public readonly record struct CSharpVersion(
             LanguageFeature.NotPattern => 9,
             LanguageFeature.RawStringLiterals => 11,
             LanguageFeature.SwitchExpression => 8,
-            // The bare `default` literal is a C# 7.1 feature (emitting it under an older
-            // version is CS8107), but csf's CSharpVersion is major-version-only and cannot
-            // express 7.1, so we gate conservatively at major 8: 8+ certainly supports it.
-            // This only forgoes the cleanup on rare C# 7.1–7.3 projects; it never emits the
-            // literal where it is unsupported.
+            // A C# 7.1 feature, but this type knows only the major version, so it gates at
+            // 8: the rewrite is forgone on C# 7.1–7.3 projects rather than emitted where
+            // it would not compile.
             LanguageFeature.TargetTypedDefault => 8,
             LanguageFeature.TargetTypedNew => 9,
             _ =>

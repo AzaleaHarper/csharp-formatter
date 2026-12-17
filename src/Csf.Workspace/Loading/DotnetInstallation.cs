@@ -7,13 +7,10 @@ namespace Csf.Workspace.Loading;
 /// priority order, and the <c>dotnet</c> executable to run MSBuild with.
 /// </summary>
 /// <remarks>
-/// The JIT build learns its root from the runtime it runs on. A NativeAOT binary runs on no
-/// shared runtime, so that root is missing for it, and without <c>DOTNET_ROOT</c> or
-/// <c>~/.dotnet</c> it used to find no reference pack at all, bind nothing, and format
-/// differently from the JIT build (audit AOT1-AOT3). The roots below are the same for both
-/// builds on one machine: the explicit <c>DOTNET_ROOT</c>, the running runtime's root (JIT), the
-/// root of the <c>dotnet</c> on <c>PATH</c> (which for the JIT build is normally that same
-/// root), the user-local <c>~/.dotnet</c>, then the distributions' usual install folders.
+/// The JIT build learns its root from the runtime it runs on; a NativeAOT binary runs on no
+/// shared runtime, and must format as the JIT build does on the same machine. So the roots
+/// are the same for both: <c>DOTNET_ROOT</c>, the running runtime's root, the root of the
+/// <c>dotnet</c> on <c>PATH</c>, <c>~/.dotnet</c>, then the distributions' install folders.
 /// </remarks>
 internal static class DotnetInstallation
 {
@@ -23,11 +20,9 @@ internal static class DotnetInstallation
 
     /// <summary>
     /// The <c>dotnet</c> executable to start: the one on <c>PATH</c>, else the one in the first
-    /// dotnet root that has it, else the bare name (so the start fails with the usual message).
-    /// Found once per run (<see cref="RunScope"/>), from the run's <c>PATH</c> and
-    /// <c>DOTNET_ROOT</c>: a daemon applies each client's environment to the run it serves, and
-    /// a user who installs or points at another SDK gets it on their next run, not after the
-    /// daemon is restarted. Outside a run, once per process.
+    /// dotnet root that has it, else the bare name so the start fails with the usual message.
+    /// Found once per run (<see cref="RunScope"/>), so a user who points at another SDK gets
+    /// it on their next run rather than after a daemon restart.
     /// </summary>
     public static string Executable
         => RunScope.Active is { } runScope
