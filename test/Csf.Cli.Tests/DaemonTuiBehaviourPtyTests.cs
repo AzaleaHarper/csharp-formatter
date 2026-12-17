@@ -54,8 +54,8 @@ public sealed class DaemonTuiBehaviourPtyTests
                 stringBuilder,
                 process);
 
-            // Both bytes in one write, as a terminal delivers the two keys pressed together;
-            // the console reads them as Alt+q. The dialog used to take the `q` as text.
+            // Both bytes in one write, as a terminal delivers the two keys pressed together; the
+            // console reads them as Alt+q, whose `q` the dialog must not take as text.
             await PtyTuiTestHelpers.WriteBytesAsync(
                 [
                     0x1B,
@@ -131,9 +131,8 @@ public sealed class DaemonTuiBehaviourPtyTests
                 exited,
                 $"TUI did not exit. Captured stdout: {stringBuilder}");
 
-            // The poll loop's tick used to be waited for (1 s tick plus a 2 s grace: 2.1 s).
-            // A wall-clock budget cannot tell that apart from a loaded machine, so the
-            // mechanism is asserted instead: quitting says when the poll loop did not stop.
+            // A wall-clock budget cannot tell a slow quit from a loaded machine, so the mechanism is
+            // asserted instead: quitting says when the poll loop did not stop.
             Assert.DoesNotContain(
                 DaemonTuiCommand.PollLoopDidNotStopMessage,
                 stringBuilder.ToString());

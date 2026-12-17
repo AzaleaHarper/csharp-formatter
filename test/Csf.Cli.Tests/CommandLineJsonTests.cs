@@ -4,7 +4,7 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// <c>--json</c> belongs to the daemon admin verbs. A format run has no JSON output, so there
-/// the flag is a usage error, not a flag taken and ignored (audit CLI, 2026-12-13).
+/// the flag is a usage error, not a flag taken and ignored.
 /// </summary>
 public class CommandLineJsonTests
 {

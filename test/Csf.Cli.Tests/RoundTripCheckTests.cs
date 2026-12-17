@@ -20,8 +20,7 @@ public class RoundTripCheckTests
         string changed)
     {
         // Disabled text is never reformatted (spec § 14) and may hold a string literal, so
-        // its blank lines and trailing spaces must survive byte for byte, unlike a comment's
-        // (2026-12-12).
+        // its blank lines and trailing spaces must survive byte for byte, unlike a comment's.
         var src
             = $"class C\n{{\n    void M()\n    {{\n{disabled}    }}\n}}\n";
 
@@ -175,9 +174,7 @@ public class RoundTripCheckTests
         Assert.NotNull(
             reason);
 
-        // The new check reports "token #N changed: <kind>/<text>" when token
-        // streams diverge — semantically equivalent to "structurally different"
-        // but more precise.
+        // A token-stream divergence is reported as "token #N changed: <kind>/<text>".
         Assert.Contains(
             "token",
             reason);
@@ -186,12 +183,10 @@ public class RoundTripCheckTests
     [Fact]
     public void Trailing_Whitespace_Inside_A_Comment_Does_Not_Fail_The_Check()
     {
-        // Spec § 1: "Trailing whitespace - Always stripped, including from blank
-        // lines." The renderer applies this strip per-line and also INSIDE comment
-        // trivia, but Roslyn's NormalizeWhitespace preserves comment text verbatim,
-        // so a strict byte-equality on the two NormalizeWhitespace'd serializations
-        // rejects the strip the spec mandates. The check ignores per-line trailing
-        // whitespace before comparing.
+        // Spec § 1: trailing whitespace is stripped from every line, inside comment trivia too, but
+        // Roslyn's NormalizeWhitespace keeps comment text verbatim, so a strict byte comparison of
+        // the two normalized serializations would reject the strip. The check ignores per-line
+        // trailing whitespace before comparing.
         const string src
             = "class C\n{\n    void M()\n    {\n        // Act  \n        var x = 1;\n    }\n}\n";
 

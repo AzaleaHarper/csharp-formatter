@@ -3,10 +3,9 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// <c>csf daemon --status</c> starts no daemon, and a csf run as <c>dotnet csf.dll</c> starts
-/// one that works. Before, <c>--status</c> with no daemon started one and printed its empty
-/// table, and <c>dotnet csf.dll</c> spawned the bare dotnet host with <c>daemon</c> as its
-/// argument, waited ten seconds for a socket that never came and fell back to in-process.
+/// <c>csf daemon --status</c> starts no daemon (it would only print an empty table), and a csf
+/// run as <c>dotnet csf.dll</c> starts one that works: through the dotnet host with csf.dll, not
+/// the bare host with <c>daemon</c> as its argument, which never makes a socket.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonStatusProcessTests
