@@ -285,11 +285,18 @@ public sealed class NullCheckToPatternRewriter
         return true;
     }
 
+    // A tree of nothing but usings (the implicit usings a lone-file compilation carries) is
+    // no file another part of the type could live in.
     private bool IsPartialTypeOfAOneFileCompilation(
         ITypeSymbol type)
         => !_model
             .Compilation
             .SyntaxTrees
+            .Where(
+                static tree => tree.GetRoot() is CompilationUnitSyntax
+                {
+                    Members.Count: > 0,
+                })
             .Skip(
                 1)
             .Any()

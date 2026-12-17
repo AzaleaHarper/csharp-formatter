@@ -471,7 +471,8 @@ public static class CSharpDocBuilder
 
     // A rewriter that returns a new root leaves it in a tree with no path, by which the
     // workspace finds the file's compilation: the chain layout's model would then bind
-    // against the BCL alone and read the project's own types by their casing (spec § 4).
+    // against the BCL and the SDK's implicit usings and read the project's own types by
+    // their casing (spec § 4).
     // The same root comes back when its tree already carries the input's path and options,
     // so a model bound to the last tree a pass emitted still describes the result.
     private static CompilationUnitSyntax InTheInputsTree(

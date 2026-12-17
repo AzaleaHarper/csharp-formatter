@@ -54,8 +54,8 @@ public sealed record CommandLineOptions(
                              With --check: print nothing; exit 1 if it would change
               --no-daemon    Format in-process instead of via the background server
               --no-workspace Format without loading projects: the file binds against
-                             the BCL alone, at the newest C#; no reorder across
-                             files, no unused-member removal
+                             the BCL and the SDK's implicit usings, at the newest
+                             C#; no reorder across files, no unused-member removal
           -V, --version      Print the version and the build's commit, and exit
           -h, --help         Show this help
 

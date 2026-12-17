@@ -23,6 +23,20 @@ public sealed class UnusedUsingRewriterTests
     }
 
     [Fact]
+    public void Keeps_A_Using_The_Lone_File_Compilation_Would_Otherwise_Supply_Implicitly()
+    {
+        // The implicit usings a lone file binds with leave out the namespaces the file
+        // imports itself, so its own `using System;` is still the one that binds `Console`.
+        const string source
+            = "using System;\n\nclass C\n{\n    void M()\n    {\n        Console.WriteLine();\n    }\n}\n";
+
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
+    }
+
+    [Fact]
     public void Keeps_A_Used_Using()
     {
         // System.Text IS used (StringBuilder) → CS8019 does not fire → KEEP.
