@@ -6,21 +6,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Shared body renderer for the "function-shaped" members that all share the same
-/// body rules per spec § 5 / § 6: methods, constructors, destructors, operators,
-/// and conversion operators. Each is either:
-/// <list type="bullet">
-///   <item>Body-less with a trailing semicolon (abstract / partial / extern / interface
-///     declaration) — emits <c>;</c>.</item>
-///   <item>Empty body collapsed to <c>{ }</c> on the header line, or a populated
-///     Allman block rendered through <see cref="BlockVisitor"/>.</item>
-/// </list>
+/// Renders the body of a function-shaped member (method, constructor, destructor, operator):
+/// <c>;</c> for a body-less declaration, <c>{ }</c> inline for an empty block, an Allman block
+/// otherwise (spec § 5), and an expression body kept as written (spec § 6).
 /// </summary>
-/// <remarks>
-/// Expression bodies (<c>=&gt; expr;</c>) are kept, not rewritten to
-/// <c>{ return expr; }</c>: the <c>=&gt;</c> opens its own line at +1 indent with the
-/// expression after it, through <see cref="ExpressionBodyDoc"/>.
-/// </remarks>
 internal static class MethodBodyDoc
 {
     public static Doc Build(
@@ -28,9 +17,8 @@ internal static class MethodBodyDoc
         => BuildBody(member.Body, member.ExpressionBody, member.SemicolonToken);
 
     /// <summary>
-    /// Renders a function body from its raw parts, so non-<see cref="BaseMethodDeclarationSyntax"/>
-    /// function-shaped nodes (notably <c>LocalFunctionStatementSyntax</c>) can share
-    /// the same § 5 / § 6 body rules.
+    /// Renders a body from its parts, so that a <c>LocalFunctionStatementSyntax</c> (not a
+    /// <see cref="BaseMethodDeclarationSyntax"/>) shares the same rules.
     /// </summary>
     public static Doc BuildBody(
         BlockSyntax? body,
@@ -52,8 +40,6 @@ internal static class MethodBodyDoc
                 ";");
         }
 
-        // An empty function body collapses to ` { }` on the
-        // header line; a populated body keeps the Allman block shape.
         return BlockVisitor
             .BuildFunctionBody(
                 body!);
@@ -61,11 +47,6 @@ internal static class MethodBodyDoc
 
     private static DocIndent BuildExpressionBody(
         ArrowExpressionClauseSyntax expressionBody)
-        // Shape: `\n        => expr;` — the `=>` lands at the start of the next line
-        // at +1 above the method's own indent (i.e. the body level, matching where a
-        // block-bodied method's statements would live). Delegates to the shared
-        // ExpressionBodyDoc builder so the inline-first binary
-        // layout applies identically to methods, properties, accessors, and indexers.
         => ExpressionBodyDoc
             .IndentedArrowLine(
                 expressionBody);

@@ -4,40 +4,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an <see cref="InitializerExpressionSyntax"/> — the brace-
-/// delimited list that follows <c>new Type</c> in object/collection initializers
-/// or appears as <c>{ … }</c> inside an array/collection literal. Spec § 3
-/// (chop_always when ≥ 1 element; empty <c>{ }</c> stays inline).
+/// Builds the Doc IR for an object, collection or array initializer <c>{ ... }</c>:
+/// Allman braces with one element per line when it has any (spec § 3); an empty one
+/// stays inline.
 /// </summary>
 /// <remarks>
-/// The visitor emits a leading hard line so callers can place the brace block
-/// adjacent to <c>new Type</c> on the previous line — the spec's chopped shape
-/// is:
-/// <code>
-/// var p = new Point
-/// {
-///     X = 1,
-///     Y = 2
-/// };
-/// </code>
-/// where the <c>{</c> aligns with the enclosing statement (Allman braces) and the
-/// elements sit one indent below the <c>{</c>. Element expressions render via
-/// <see cref="ExpressionVisitor"/>, so nested invocations / nested initializers
-/// chop independently.
-///
-/// <para>
-/// Spec § 6 calls for a trailing comma on every multi-element list
-/// (the "Add trailing comma" rewrite, spec § 12). That is a SYNTAX
-/// REWRITE — adding a comma changes the parsed tree and would fail the
-/// round-trip equivalence check — so <see cref="Rewriters.TrailingCommaRewriter"/>
-/// makes it before layout: every multi-element initializer reaches this visitor with
-/// the trailing comma already in the tree, and this visitor emits only the commas
-/// the tree holds.
-/// </para>
-///
-/// The four <see cref="InitializerExpressionSyntax"/> kinds (object, collection,
-/// complex element, array) all share the same shape — they only differ in what
-/// the elements look like, which is the dispatcher's problem, not ours.
+/// The doc starts with a hard line so the caller can leave <c>new Type</c> on the
+/// line above the brace. The trailing comma (spec § 6) changes the parsed tree, so
+/// <see cref="Rewriters.TrailingCommaRewriter"/> adds it before layout and this visitor
+/// emits only the commas the tree holds.
 /// </remarks>
 internal static class InitializerVisitor
 {
@@ -56,11 +31,8 @@ internal static class InitializerVisitor
 
     private static DocConcat BuildEmpty(
         InitializerExpressionSyntax initializer)
-        // Empty: ` { }` — single space before the open brace, single space
-        // between the braces. Inline; no chop. Caller already has its own
-        // separator (the `new Type` text), so we add the leading space here.
-        // A comment after the `{` stays between the braces (` { /* why */ }`); after a `//`
-        // comment the `}` goes below, so the comment does not swallow it.
+        // After a `//` comment inside the braces the `}` goes below, or the comment
+        // would swallow it.
         => new DocConcat(
             [
                 new DocText(
@@ -79,11 +51,6 @@ internal static class InitializerVisitor
     private static DocConcat BuildPopulated(
         InitializerExpressionSyntax initializer)
     {
-        // Shape: `\n{\n    elem1,\n    elem2\n}`. The brace block aligns with the
-        // enclosing statement (Allman: `{` and `}` at the statement's own indent
-        // level); elements sit at +1 inside the braces. The trailing comma after
-        // the last element comes from TrailingCommaRewriter (see remarks); this visitor
-        // emits `,` between elements and after the last one only when the tree has it.
         var hasTrailingComma
             = initializer
                 .Expressions
@@ -108,11 +75,8 @@ internal static class InitializerVisitor
             ]);
     }
 
-    // Element list followed by any comment stranded immediately before the close
-    // brace (e.g. `,\n// TODO: more entries\n}`). Without these comments the
-    // renderer drops trailing-of-initializer notes and the round-trip structural
-    // check fails on any initializer that ends with a comment instead of an
-    // element.
+    // A comment stranded before the close brace lives in that token's leading trivia;
+    // dropping it fails the round-trip check.
     private static DocConcat BuildInnerBody(
         bool hasTrailingComma,
         InitializerExpressionSyntax initializer)
@@ -161,9 +125,6 @@ internal static class InitializerVisitor
                 .Add(
                     DocLine.Hard);
 
-            // An own-line comment above a member (`// note\nB = 1`) is parked in the
-            // member expression's leading trivia — emit it on its own line(s) above
-            // the member so it survives the round-trip.
             docList
                 .Add(
                     CommentVisitor
@@ -185,11 +146,8 @@ internal static class InitializerVisitor
                             ","));
             }
 
-            // Trailing same-line comments on each entry (e.g. `A = 1, // note`).
-            // Roslyn parks such a comment on the SEPARATOR comma's trailing trivia,
-            // not on the entry node — check the separator first, then fall back to
-            // the entry's own last token (covers a comment on the final, comma-less
-            // entry). Emitted after the `,` so it lands on the same line.
+            // Roslyn parks a comment after the comma in the separator's trailing trivia,
+            // not the entry's; emitted after the `,` so it stays on the same line.
             docList
                 .Add(
                     TrailingComment(
@@ -205,8 +163,7 @@ internal static class InitializerVisitor
         Microsoft.CodeAnalysis.SeparatedSyntaxList<Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax> expressions,
         int index)
     {
-        // Both render, the entry's first: `A = 1 /* x */, // y` kept one of the two and the
-        // round-trip check refused the file (audit RF3, 2026-12-13).
+        // Both render, the entry's first: `A = 1 /* x */, // y` has one in each.
         if (index < expressions.SeparatorCount)
         {
             return new DocConcat(

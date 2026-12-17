@@ -6,27 +6,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a field declaration. Handles both
-/// <see cref="FieldDeclarationSyntax"/> (regular and <c>const</c> fields) and
-/// <see cref="EventFieldDeclarationSyntax"/> (the <c>event EventHandler Foo;</c>
-/// shape, NOT the property-like accessor form). Spec § 6 — modifiers come in tree
-/// order (<see cref="Rewriters.ModifierOrderRewriter"/> has already sorted them).
+/// Builds the Doc IR for a field or an event field (<c>event EventHandler Foo;</c>):
+/// an initializer's <c>=</c> starts its own continuation line (spec § 3) and a name that
+/// does not fit beside its type goes below it (spec § 6).
 /// </summary>
-/// <remarks>
-/// A field declaration with no initializer (or with multiple declarators) is a leaf:
-/// the whole body renders on a single line via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace{TNode}"/> for canonical spacing.
-/// <para>
-/// A single-declarator field WITH an initializer always wraps the
-/// <c>=</c> onto its own indented continuation line — <c>private const int Pi</c> /
-/// <c>    = 3;</c>. The header (<c>[attrs] modifiers Type name</c>) renders via
-/// NormalizeWhitespace; the initializer value routes through
-/// <see cref="ExpressionVisitor"/> so a multi-line right-hand side keeps its layout.
-/// </para>
-/// The visitor emits NO leading or trailing newline; <see cref="TypeVisitor"/> arranges
-/// separation between members and inserts the blank-line-after-content rule from
-/// spec § 8.
-/// </remarks>
 internal static class FieldVisitor
 {
     public static Doc Build(
@@ -61,8 +44,6 @@ internal static class FieldVisitor
             = BodyText(
                 field);
 
-        // One declarator, no initializer: `Type name;`, the name below a long type
-        // (DeclarationHeadDoc) when its pieces give back exactly the text it had.
         if (field.Declaration.Variables.Count == 1
             && field
                 .Declaration
@@ -111,10 +92,8 @@ internal static class FieldVisitor
             return null;
         }
 
-        // A field declaration with an initializer wraps the `=`
-        // onto its own indented continuation line — except a lambda initializer,
-        // which stays inline. The clause goes with the name, so
-        // a name below a long type takes it one level deeper (her ruling 2026-12-13).
+        // The `=` clause goes with the name, so a name below a long type takes it one
+        // level deeper (spec § 6).
         var doc
             = HeadDoc(
                 afterName: EqualsClauseDoc
@@ -137,10 +116,9 @@ internal static class FieldVisitor
     }
 
     /// <summary>
-    /// <paramref name="headerText"/>, the declaration's <c>modifiers Type name</c>, then
-    /// <paramref name="afterName"/>, as <see cref="DeclarationHeadDoc"/> builds them (the
-    /// name below a long type) when its pieces give back exactly that text; otherwise the
-    /// text as it is (a comment between the pieces, say).
+    /// Lays the head out as <see cref="DeclarationHeadDoc"/> does (the name below a long
+    /// type) only when its pieces give back exactly <paramref name="headerText"/>;
+    /// otherwise the text as it is, so a comment between the pieces is never lost.
     /// </summary>
     private static Doc HeadDoc(
         Doc afterName,
@@ -176,11 +154,9 @@ internal static class FieldVisitor
         VariableDeclaratorSyntax declarator,
         BaseFieldDeclarationSyntax field)
     {
-        // Everything to the LEFT of the initializer — `modifiers <Type> <name>` —
-        // canonically spaced. Rebuilding the declaration with an initializer-less
-        // declarator and running NormalizeWhitespace handles every optional component
-        // (modifiers, generic types) without a one-off builder. The trailing semicolon
-        // NormalizeWhitespace appends is dropped; the caller glues the `=` clause on.
+        // Normalizing a copy of the declaration without its initializer covers every
+        // optional component (modifiers, generic types) without a one-off builder; the
+        // caller glues the `=` clause on in place of the dropped `;`.
         var variableDeclaratorSyntax
             = SyntaxFactory
                 .VariableDeclarator(
@@ -217,13 +193,9 @@ internal static class FieldVisitor
     private static string BodyText(
         BaseFieldDeclarationSyntax field)
     {
-        // Strip attribute lists from the rendered text — AttributeVisitor already
-        // emitted them on their own lines. Stripping leading / trailing trivia keeps
-        // the rendered output as a single bare statement. A MULTI-declarator field
-        // (the only initialized field that reaches here — the single-declarator path
-        // routes through EqualsClauseDoc) may carry a corrupting verbatim interpolated
-        // string, so route through SafeNormalizedText rather than the raw
-        // NormalizeWhitespace idiom, mirroring LocalDeclarationVisitor (#241).
+        // AttributeVisitor has already emitted the attribute lists. A multi-declarator
+        // field may carry a verbatim interpolated string that NormalizeWhitespace
+        // corrupts, hence SafeFlatText.
         var baseFieldDeclarationSyntax
             = field
                 .WithAttributeLists(

@@ -4,12 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a <c>checked(expr)</c> / <c>unchecked(expr)</c> expression. Spec
-/// § 9 — no space inside the parentheses; the keyword sits directly against the
-/// opening paren.
+/// Builds the Doc IR for a <c>checked(expr)</c> or <c>unchecked(expr)</c> expression with no
+/// space inside the parentheses (spec § 9).
 /// </summary>
-/// <remarks>Recurses into the inner expression via
-/// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class CheckedExpressionVisitor
 {
     public static Doc Build(

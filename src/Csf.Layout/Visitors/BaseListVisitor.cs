@@ -4,19 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a type's inheritance list (<c>: A, B, C</c>). Spec § 6 — the
-/// list always chops onto its own line(s): the leading <c>:</c> sits at +4, the
-/// first base type follows after <c>: </c>, and each continuation base sits at +4 —
-/// the same one-level indent as the <c>:</c> line, aligned with the colon.
+/// Builds the Doc IR for a type's base list: the first base on the line after the type
+/// name, one level in, and each further base on its own line at the same indent
+/// (spec § 3).
 /// </summary>
-/// <remarks>
-/// The continuation indent is one whole column unit (+4), the same
-/// indent as the <c>:</c> line — multiple inheritance needs no extra level past the
-/// single indent that already marks the inheritance list. Each base type renders through
-/// <see cref="TypeReferenceVisitor.Build"/>: its canonical text, a generic argument list
-/// in it chopping one type per line one level past the base when the line does not fit
-/// (wrap to 80).
-/// </remarks>
 internal static class BaseListVisitor
 {
     public static Doc Build(
@@ -37,14 +28,6 @@ internal static class BaseListVisitor
     private static DocConcat Body(
         BaseListSyntax baseList)
     {
-        // The `: First` part sits on the line opened by the leading hard break;
-        // every continuation base hard-breaks at the same +4 indent as the `:` line
-        // (supplied by the enclosing DocIndent in Build), aligned with the colon.
-        //
-        // Comments stay where they were: a `// note` after a base's comma (parked on the
-        // comma's trailing trivia) ends that line, a comment on its own line above a base
-        // (the base's leading trivia) goes on its own line above it, and a `// note` after
-        // the last base (its trailing trivia) ends the last line.
         var types
             = baseList
                 .Types;
@@ -112,11 +95,6 @@ internal static class BaseListVisitor
 
     private static Doc BaseTypeDoc(
         BaseTypeSyntax baseType)
-        // A base-type call that passes arguments (a record or primary-constructor class
-        // forwarding to its base) chops the argument list like every other argument list —
-        // chop_always, even for a single argument. A plain base type renders through the
-        // central type builder: its canonical text, a generic list in it fitting or
-        // chopping (spec § 3).
         => baseType switch
         {
             PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType =>

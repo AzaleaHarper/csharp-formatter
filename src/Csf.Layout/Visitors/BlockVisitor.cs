@@ -5,41 +5,24 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
-/// Spec § 5 (Allman: <c>{</c> and <c>}</c> on their own lines), "statements breathe"
-/// (one blank line between EVERY pair of consecutive statements
-/// in a block body; never before the first nor after the last), § 9 (canonical
-/// spacing inside individual statements via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>). The narrower § 8 rule
-/// (blank only around control-transfer / block statements) still governs top-level
-/// statements via <see cref="TopLevelBoundaryRequiresBlankLine"/>.
+/// Builds the Doc IR for a <see cref="BlockSyntax"/>: Allman braces (spec § 5) with one
+/// blank line between consecutive statements and none after <c>{</c> or before <c>}</c>
+/// (spec § 8). Dispatches every statement kind to its visitor.
 /// </summary>
 /// <remarks>
-/// The visitor emits a leading hard line so callers can compose the block adjacent to a
-/// header (method, accessor, nested block) without inserting extra whitespace
-/// themselves; the rendered shape is <c>"\n{\n    stmt1\n    stmt2\n}"</c> at the
-/// caller's current indent level. Statements inside the braces are rendered at +1
-/// indent.
-/// <para>
-/// Every statement kind has a dispatch arm: common kinds (locals, expressions, jumps,
-/// if, loops, switch, try/catch/finally, using, lock, fixed, unsafe) plus the uncommon
-/// kinds (<c>goto</c>, labeled, <c>checked</c>/<c>unchecked</c>, empty) routed through
-/// <see cref="UncommonStatementVisitor"/>.
-/// </para>
+/// <see cref="Build"/> emits a leading hard line so a caller composes the block directly
+/// after its header; <see cref="BuildBraced"/> is for a caller that has placed the line
+/// itself.
 /// </remarks>
 internal static class BlockVisitor
 {
     /// <summary>
-    /// Renders a block with a leading hard line so callers can compose it adjacent to
-    /// a header (method/accessor/etc.). The shape is <c>"\n{\n…\n}"</c>.
+    /// Renders a block with a leading hard line, shape <c>"\n{\n…\n}"</c>.
     /// </summary>
     public static Doc Build(
         BlockSyntax block)
-        // Leading trivia of OpenBraceToken holds a comment or directive written between
-        // the header and its `{` (`if (ready)` / `// why` / `{`, or Visual Studio's
-        // suppression shape `void M()` / `#pragma warning restore CA1822` / `{`). It keeps
-        // its place above the brace, as TypeVisitor does for a type's `{`; dropped, it
-        // failed the round-trip check and the whole file went unformatted.
+        // A comment or directive between the header and its `{` (`#pragma warning restore`
+        // above a method's brace) lives in the brace's leading trivia and keeps its place.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -51,10 +34,8 @@ internal static class BlockVisitor
             ]);
 
     /// <summary>
-    /// Renders a bare statement list — no surrounding braces — at +1 indent, each
-    /// statement on its own line. Used by <see cref="SwitchStatementVisitor"/> for
-    /// the rare un-braceable case body (cross-section-scope switch); the caller
-    /// emits the <c>case X:</c> label, this lays the statements one level beneath.
+    /// Renders a statement list without braces, one level in, for a switch section that
+    /// cannot be braced because a name it declares is shared across sections.
     /// </summary>
     public static Doc BuildBareStatementList(
         SyntaxList<StatementSyntax> statements)
@@ -64,30 +45,23 @@ internal static class BlockVisitor
                 statements));
 
     /// <summary>
-    /// Builds the Doc for a single statement (leading trivia, body, trailing trivia),
-    /// the same way a statement inside a block is rendered. Used to render a bare
-    /// (non-block) control-flow body that <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>
-    /// could not brace because it straddles a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c>.
+    /// Renders a bare control-flow body that
+    /// <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/> could not brace because
+    /// it straddles a conditional directive.
     /// </summary>
     public static Doc BuildEmbedded(
         StatementSyntax statement)
         => BuildStatement(statement);
 
     /// <summary>
-    /// Renders a function body block (method / constructor / destructor / operator /
-    /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
-    /// the header — spec § 5; a populated body keeps the
-    /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
-    /// stays Allman so the comments survive on their own line.
+    /// Renders a function body: an empty one collapses to <c>" { }"</c> on the header's line
+    /// (spec § 5) unless a comment inside needs its own line.
     /// </summary>
     public static Doc BuildFunctionBody(
         BlockSyntax block)
     {
         if (IsCollapsibleEmptyBody(block))
         {
-            // A comment after the `{` stays between the braces (` { /* why */ }`), as an
-            // empty initializer keeps its own; it was dropped, and the round-trip check
-            // refused the file (found with audit L4, 2026-12-16).
             return new DocConcat(
                 [
                     new DocText(
@@ -125,21 +99,17 @@ internal static class BlockVisitor
                         .GetPreviousToken());
 
     /// <summary>
-    /// Renders a single statement (with its own leading/trailing comments) at the
-    /// caller's current indent — no braces, no surrounding lines. Used by
-    /// <see cref="GlobalStatementVisitor"/> for top-level statements, which sit at
-    /// column 0 of the compilation unit; every statement kind is already supported
-    /// by the shared dispatch.
+    /// Renders a top-level statement at the current indent, with no braces or surrounding
+    /// lines.
     /// </summary>
     public static Doc BuildTopLevelStatement(
         StatementSyntax statement)
         => BuildStatement(statement);
 
     /// <summary>
-    /// True when a blank line must separate a top-level statement from the one before
-    /// it — the same spec § 8 rule a block uses, exposed for the compilation-unit
-    /// level where <see cref="GlobalStatementVisitor"/> emits statements one per
-    /// member rather than through <see cref="BuildStatementList"/>.
+    /// True when a blank line must separate a top-level statement from the one before it
+    /// (spec § 8); <see cref="GlobalStatementVisitor"/> emits statements one per member
+    /// rather than through the block's list.
     /// </summary>
     public static bool TopLevelBoundaryRequiresBlankLine(
         StatementSyntax current,
@@ -168,10 +138,9 @@ internal static class BlockVisitor
         _
             = currentDoc;
 
-        // Top-level statements (spec § 8): a blank line falls before / after any
-        // block or jump statement, and after a multi-line local declaration or local
-        // function. A simple expression statement or a single-line declaration never
-        // triggers a blank. Block bodies use the stronger Task 24i rule above.
+        // Top-level statements take only the narrower rule: a blank around a block or jump
+        // statement and after a multi-line declaration, never between two simple
+        // statements (spec § 8).
         return IsBlockOrJump(
             previous)
             || IsBlockOrJump(
@@ -189,11 +158,6 @@ internal static class BlockVisitor
                 .IsJumpStatement(
                     statement);
 
-    /// <summary>
-    /// True for "block statements" — control-flow statements that introduce their own
-    /// braced body. Used by the top-level (compilation-unit) blank-line rule; block
-    /// bodies blank between every statement pair.
-    /// </summary>
     private static bool IsBlockStatement(
         StatementSyntax statement)
         => statement is IfStatementSyntax
@@ -288,9 +252,8 @@ internal static class BlockVisitor
         };
 
     /// <summary>
-    /// Renders a block as just <c>"{\n…\n}"</c> with no leading newline — used when the
-    /// caller has already emitted a line break before the open brace (e.g. a nested
-    /// block statement, where <see cref="AppendStatementSeparator"/> places the line).
+    /// Renders <c>"{\n…\n}"</c> with no leading newline, for a caller that has already
+    /// placed the line break.
     /// </summary>
     private static DocConcat BuildBraced(
         BlockSyntax block)
@@ -308,13 +271,8 @@ internal static class BlockVisitor
     private static DocConcat BuildEmpty(
         BlockSyntax block)
     {
-        // `{\n}` — Allman empty body. The leading newline is the caller's job.
-        // When the close-brace's leading trivia carries comments authored inside
-        // the empty braces (e.g. `{ // No rules }`), route them through
-        // CommentVisitor at +1 indent so they survive round-trip, the `}` on the line
-        // after the last one (the preceding shape: no blank line before the `}`).
-        // A comment on the `{`'s line (`{ // note`) stays there; left out, the round-trip
-        // check refused the file (found with audit L4, 2026-12-16).
+        // Comments inside empty braces sit on the `{`'s line or in the `}`'s leading trivia;
+        // the `}` follows the last one directly, with no blank line.
         var openBraceComment
             = CommentVisitor
                 .BuildTrailing(
@@ -354,7 +312,6 @@ internal static class BlockVisitor
 
     private static DocConcat BuildPopulated(
         BlockSyntax block)
-        // A comment on the `{`'s line (`{ // note`) stays there, ahead of the statements.
         => new DocConcat(
             [
                 new DocText(
@@ -371,11 +328,8 @@ internal static class BlockVisitor
                     "}"),
             ]);
 
-    // Statements followed by any comments stranded immediately before the close brace.
-    // Without these comments the renderer drops trailing-of-method "// note" lines,
-    // breaking round-trip on any body that ends with a comment instead of a statement.
-    // The preceding shape leaves out the last comment's own line break: the `}` line's
-    // break follows it, and both together printed a blank line before the `}`.
+    // The comments before the `}` are built without their last line break: the `}` line
+    // supplies it, and both together printed a blank line before the `}`.
     private static DocConcat BuildInnerBody(
         BlockSyntax block)
     {
@@ -435,10 +389,7 @@ internal static class BlockVisitor
         List<Doc> docList,
         StatementSyntax? previous)
     {
-        // "Statements breathe": within a block body a blank line
-        // separates EVERY pair of consecutive statements. The blank never precedes
-        // the first statement (previous is null) nor follows the last (the close
-        // brace is emitted directly, not through this boundary).
+        // One blank line between consecutive statements, none after `{` (spec § 8).
         if (previous is not null)
         {
             docList
@@ -446,10 +397,8 @@ internal static class BlockVisitor
                     LayoutConstants.BlankLine());
         }
 
-        // A labeled statement's label de-indents one level
-        // out from the surrounding statements, so the line break that places the
-        // label is rendered at -1 indent. The labeled statement's own body emits a
-        // further hard line back at the block indent before the inner statement.
+        // A label sits one level out from the statements around it; the labeled statement
+        // itself returns its body to the block indent.
         DocLine docLine
             = new(
                 LineMode.Hard);
@@ -465,11 +414,6 @@ internal static class BlockVisitor
 
     private static DocConcat BuildExpressionStatement(
         ExpressionStatementSyntax expressionStatement)
-        // The expression visitor doesn't see (or render) the trailing
-        // semicolon — that's part of the statement node, not the expression
-        // — so we glue it on here. An assignment statement
-        // routes through AssignmentVisitor.BuildStatement so the `=` wraps onto
-        // its own line when the right-hand side is multi-line.
         => new DocConcat(
             [
                 BuildExpression(

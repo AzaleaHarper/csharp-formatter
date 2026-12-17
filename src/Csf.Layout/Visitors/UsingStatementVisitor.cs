@@ -6,24 +6,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the using-BLOCK form (<see cref="UsingStatementSyntax"/>) —
-/// <c>using (resource) { body }</c> and <c>await using (resource) { body }</c>.
-/// Spec § 5 (Allman braces around the body).
+/// Builds Doc IR for a <c>using (resource) { body }</c> statement: Allman braces around the
+/// body, and a <c>using (a) using (b)</c> chain kept as a chain (spec § 5).
 /// </summary>
 /// <remarks>
-/// A chained <c>using (a) using (b) { ... }</c> is modelled by Roslyn as an outer
-/// using whose <c>Statement</c> is itself a <see cref="UsingStatementSyntax"/>; that
-/// case renders as a flowing <c>using (...)</c> chain — each header on its own line —
-/// rather than nested-and-braced, mirroring <see cref="IfStatementVisitor"/>'s
-/// <c>else if</c> handling. A non-block, non-using body is a bare-body using and is
-/// braced upstream by <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>.
-/// </remarks>
-/// <remarks>
-/// The using-DECLARATION form (<c>using var x = GetIt();</c>) is a
-/// <see cref="LocalDeclarationStatementSyntax"/> with the using keyword on the
-/// declaration, NOT a <see cref="UsingStatementSyntax"/>; it is already handled by
-/// <see cref="LocalDeclarationVisitor"/> via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>.
-/// This visitor only handles the parenthesized statement form.
+/// Roslyn models the chain as an outer using whose <c>Statement</c> is the inner one; it is
+/// rendered as a flat run of headers rather than nested braces. A bare body reaches here only
+/// when it straddles a conditional directive
+/// (<see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/> braces every other one), and
+/// <see cref="EmbeddedStatementDoc"/> renders it bare.
 /// </remarks>
 internal static class UsingStatementVisitor
 {
@@ -40,10 +31,9 @@ internal static class UsingStatementVisitor
     private static Doc BuildHeader(
         UsingStatementSyntax @using)
     {
-        // Built from its parts, as the foreach header is (LoopStatementVisitor). Rendering
-        // the statement with an empty body and cutting the text at its first `{` cut inside
-        // any `{` the header held, an interpolated string's, an initializer's or a block
-        // lambda's, and the round-trip check refused the file.
+        // Built from parts: rendering the statement with an empty body and cutting at the
+        // first `{` would cut inside a `{` the header holds (an interpolated string's, an
+        // initializer's, a block lambda's).
         var keyword
             = @using
                 .AwaitKeyword
@@ -65,7 +55,8 @@ internal static class UsingStatementVisitor
                     .SafeFlatText(
                         resource);
 
-        // The comment after the resource's last token is its last value's to print, before `)`.
+        // The comment after the resource's last token belongs to its last value and prints
+        // before `)`.
         var lastValue
             = @using
                 .Declaration
@@ -90,9 +81,6 @@ internal static class UsingStatementVisitor
                         ")"),
                 ]);
 
-        // The resource stays on the header's line while the line fits, and otherwise its
-        // value breaks as a foreach collection does (wrap to 80): the expression, or the
-        // initializer of a declaration of one variable.
         var (
             head,
             value)
@@ -148,8 +136,6 @@ internal static class UsingStatementVisitor
     private static Doc BuildBracedBody(
         StatementSyntax body)
     {
-        // A chained `using (a) using (b) { ... }` — the body is the inner using.
-        // Render it directly after a hard line so the headers flow as a flat chain.
         if (body is UsingStatementSyntax chainedUsing)
         {
             return new DocConcat(
@@ -160,8 +146,6 @@ internal static class UsingStatementVisitor
                 ]);
         }
 
-        // Normally braced upstream; a bare body survives only when it straddles a
-        // conditional directive, which EmbeddedStatementDoc renders bare.
         return EmbeddedStatementDoc
             .Build(
                 body);

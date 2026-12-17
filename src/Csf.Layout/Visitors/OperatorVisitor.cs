@@ -6,23 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for operator declarations — both arithmetic / unary / comparison
-/// operators (<see cref="OperatorDeclarationSyntax"/>, e.g. <c>operator +</c>) and
-/// conversion operators (<see cref="ConversionOperatorDeclarationSyntax"/>, e.g.
-/// <c>implicit operator int</c>). Spec § 3 (chop_always parameter list), § 5
-/// (Allman braces), § 6 (block-bodied only — expression bodies are rejected).
+/// Builds Doc IR for operator and conversion-operator declarations: the chopped parameter
+/// list (spec § 3) and the body shape of <see cref="MethodBodyDoc"/> (spec § 5).
 /// </summary>
-/// <remarks>
-/// The two header shapes differ only in the "what comes after <c>operator</c>" segment:
-/// the symbolic operator token for arithmetic/unary/comparison; the target type for
-/// conversion operators. Both may carry a C# 11 <c>checked</c> between <c>operator</c>
-/// and that segment (<c>operator checked +</c>, <c>explicit operator checked int</c>) and
-/// an explicit interface before <c>operator</c> (<c>static S IAdd&lt;S&gt;.operator +</c>);
-/// the header keeps both, and the round-trip token count would catch their loss.
-/// <see cref="HeaderText"/> dispatches on the syntax kind.
-/// The body renders through <see cref="MethodBodyDoc"/>: a block through
-/// <see cref="BlockVisitor"/>, an expression body as <c>=&gt; expr;</c>.
-/// </remarks>
 internal static class OperatorVisitor
 {
     public static Doc Build(
@@ -68,7 +54,6 @@ internal static class OperatorVisitor
     private static string ConversionOperatorHeaderText(
         ConversionOperatorDeclarationSyntax @operator)
     {
-        // Header: `[modifiers] [implicit|explicit] [I.]operator [checked] [target-type]`.
         var modifiers
             = ModifierPrefix(
                 @operator.Modifiers);
@@ -98,7 +83,6 @@ internal static class OperatorVisitor
     private static string OperatorHeaderText(
         OperatorDeclarationSyntax @operator)
     {
-        // Header: `[modifiers] [return-type] [I.]operator [checked] [op-token]`.
         var modifiers
             = ModifierPrefix(
                 @operator.Modifiers);
@@ -131,8 +115,6 @@ internal static class OperatorVisitor
             ? ""
             : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
 
-    // `checked ` for a checked operator (`operator checked +`, `explicit operator checked
-    // int`); empty when the declaration has no `checked` keyword (the token is `None`).
     private static string CheckedPrefix(
         SyntaxToken checkedKeyword)
         => checkedKeyword

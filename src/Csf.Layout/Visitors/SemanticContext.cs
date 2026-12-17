@@ -3,23 +3,16 @@
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// An ambient holder for the render-scoped state of the tree currently being rendered:
-/// its <see cref="SemanticModel"/> and the language-version gates the layout visitors
-/// need. The layout visitors are all <c>static</c> and threading this state through every
-/// <c>Build</c> signature would touch the whole visitor surface; instead
-/// <see cref="CSharpDocBuilder.Build(Microsoft.CodeAnalysis.CSharp.Syntax.CompilationUnitSyntax, SemanticModel?, bool, bool)"/>
-/// opens a scope for the duration of one render and the visitors that need it read it.
+/// Ambient, render-scoped state for the tree being rendered: its <see cref="SemanticModel"/>
+/// and the layout gates. The visitors are static, and threading this through every
+/// <c>Build</c> signature would touch the whole visitor surface, so
+/// <see cref="CSharpDocBuilder"/> opens a scope for one render instead.
 /// </summary>
 /// <remarks>
-/// The model — when present — is bound to the <em>rewritten</em> tree the renderer
-/// walks, so <see cref="SemanticModel.GetSymbolInfo(SyntaxNode, System.Threading.CancellationToken)"/>
-/// lookups on chain receivers resolve. When no model is available (file-only mode, or a
-/// direct visitor unit test) <see cref="Current"/> is null and the chain-chop layer
-/// falls back to the identifier-casing heuristic.
-/// <para>
-/// The slots are <see cref="System.Threading.AsyncLocal{T}"/>-backed so the CLI's parallel
-/// per-file formatting loop keeps each file's state isolated to its own async flow.
-/// </para>
+/// The model is bound to the rewritten tree the renderer walks, so symbol lookups on it
+/// resolve; <see cref="Current"/> is null in file-only mode. The slots are
+/// <see cref="AsyncLocal{T}"/>-backed so the parallel per-file formatting loop keeps each
+/// file's state in its own async flow.
 /// </remarks>
 internal static class SemanticContext
 {
@@ -30,9 +23,8 @@ internal static class SemanticContext
     private const int TabWidth
         = 4;
 
-    // Stored inverted (default false = "allowed") because AsyncLocal<bool> defaults to
-    // false: an unentered scope (file-only mode, direct visitor unit tests) must leave
-    // newlines-in-interpolations ALLOWED so csf's default behaviour is unchanged.
+    // Inverted (the AsyncLocal default, false, means allowed) because an unentered scope must
+    // leave newlines in interpolations allowed.
     private static readonly AsyncLocal<bool> ForbidNewlinesInInterpolationsSlot
         = new();
 
@@ -55,7 +47,7 @@ internal static class SemanticContext
     private static readonly AsyncLocal<SemanticModel?> Slot
         = new();
 
-    /// <summary>The model for the tree currently being rendered, or null.</summary>
+    /// <summary>Gets the model for the tree being rendered, or null.</summary>
     public static SemanticModel? Current
         => Slot
             .Value;
@@ -71,11 +63,8 @@ internal static class SemanticContext
             .Value;
 
     /// <summary>
-    /// One indentation level as text, the file's <c>indent_style</c> and <c>indent_size</c>:
-    /// a tab, or that many spaces. Four spaces when no scope set it. The chopped links of a
-    /// chain carry their indent as text (<see cref="ChainChop"/>), which followed neither
-    /// option before (audit L2, 2026-12-13: tabs plus four spaces; four spaces under a size
-    /// of two).
+    /// Gets one indentation level as text, from the file's <c>indent_style</c> and
+    /// <c>indent_size</c>: a tab, or that many spaces; four spaces when no scope set it.
     /// </summary>
     public static string IndentUnit
         => IndentUnitSlot
@@ -83,9 +72,10 @@ internal static class SemanticContext
             ?? DefaultIndentUnit;
 
     /// <summary>
-    /// The number of space columns one <see cref="IndentUnit"/> covers: <see cref="TabWidth"/>
-    /// for a tab, else the unit's length. Computed once per <see cref="Scope"/>, so a probe
-    /// that reads it per line (<see cref="DocShape.LastLineIndent"/>) does no string compare.
+    /// Gets the number of space columns one <see cref="IndentUnit"/> covers:
+    /// <see cref="TabWidth"/> for a tab, else the unit's length. Computed once per
+    /// <see cref="Scope"/>, so a probe that reads it per line
+    /// (<see cref="DocShape.LastLineIndent"/>) does no string compare.
     /// </summary>
     public static int IndentUnitWidth
         => IndentUnitWidthSlot
@@ -94,38 +84,33 @@ internal static class SemanticContext
                 .Length;
 
     /// <summary>
-    /// The lambda-body layouts built so far in the current <see cref="Scope"/>, one per body
-    /// (<see cref="LambdaBodyDocs"/>); null outside a scope, where every form lays its body out.
+    /// Gets the lambda-body layouts of the current <see cref="Scope"/>; null outside a scope,
+    /// where every form lays its body out.
     /// </summary>
     public static LambdaBodyDocs? LambdaBodies
         => LambdaBodyDocsSlot
             .Value;
 
     /// <summary>
-    /// Whether the tree currently being rendered may carry a newline inside a non-verbatim
-    /// interpolated-string hole (a C# 11 feature). False for a file whose project is below
-    /// C# 11 — <see cref="InterpolatedStringVisitor"/> then keeps each hole on one line to
-    /// avoid CS8967. True when no scope is entered.
+    /// Gets whether the tree being rendered may carry a newline inside an interpolation hole
+    /// (C# 11); below C# 11 <see cref="InterpolatedStringVisitor"/> keeps each hole on one line
+    /// to avoid CS8967. True when no scope is entered.
     /// </summary>
     public static bool NewlinesInInterpolationsAllowed
         => !ForbidNewlinesInInterpolationsSlot
             .Value;
 
     /// <summary>
-    /// Whether the tree being rendered separates using-directive groups (by root namespace
-    /// segment) with a blank line — dotnet_separate_import_directive_groups. False (no blanks)
-    /// when no scope is entered, so csf's default is unchanged.
+    /// Gets whether the tree being rendered separates using-directive groups with a blank
+    /// line (<c>dotnet_separate_import_directive_groups</c>). False when no scope is entered.
     /// </summary>
     public static bool SeparateImportDirectiveGroups
         => SeparateImportDirectiveGroupsSlot
             .Value;
 
     /// <summary>
-    /// Opens a render scope binding <paramref name="model"/> as the ambient model,
-    /// <paramref name="newlinesInInterpolationsAllowed"/> as the interpolation gate, and
-    /// <paramref name="separateImportDirectiveGroups"/> as the using-group separator flag.
-    /// Disposing the returned scope restores the previous values, so nested renders and
-    /// the no-model case both behave.
+    /// Opens a render scope; disposing it restores the previous values, so nested renders
+    /// behave.
     /// </summary>
     public static Scope Enter(
         SemanticModel? model,
@@ -139,9 +124,8 @@ internal static class SemanticContext
             separateImportDirectiveGroups);
 
     /// <summary>
-    /// Opens a scope in which <see cref="InFlatInterpolationHole"/> is true, around the
-    /// build of one flat-only interpolation hole's expression. Disposing restores the
-    /// previous value so nested holes behave.
+    /// Opens a scope in which <see cref="InFlatInterpolationHole"/> is true; disposing it
+    /// restores the previous value, so nested holes behave.
     /// </summary>
     public static FlatHoleScope EnterFlatInterpolationHole()
         => new();

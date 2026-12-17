@@ -6,32 +6,20 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a conditional-access expression: <c>receiver?.WhenNotNull</c>.
-/// Spec § 4 — <c>?.</c>-chains take the identical chop treatment as <c>.</c>-chains:
-/// one link per line, the operator at line start, four spaces past the receiver line.
+/// Builds the Doc IR for a conditional-access chain, <c>receiver?.a.b()</c>, which breaks
+/// one link per line as a <c>.</c> chain does (spec § 4).
 /// </summary>
 /// <remarks>
-/// A <c>?.</c>-chain shapes differently from a dotted chain: the outer node is a
-/// <see cref="ConditionalAccessExpressionSyntax"/> whose <c>WhenNotNull</c> holds the
-/// rest of the chain anchored on a <see cref="MemberBindingExpressionSyntax"/>
-/// (<c>.Name</c>) or <see cref="ElementBindingExpressionSyntax"/> (<c>[i]</c>), with
-/// invocations / element accesses / <c>!</c> suppressions / further bindings layered
-/// on top — so <see cref="ChainChop"/>'s member-access spine walk never sees it and it
-/// shipped flat (spec § 4 promised the chop from day one; the first visitor
-/// rendered <c>WhenNotNull</c> as one normalized string, #303 ruling 2, 2026-08-27).
-/// <para>
-/// The chop decision mirrors <see cref="ReceiverClassifier"/>: the first link chops iff
-/// the receiver is a value — which a <c>?.</c> receiver almost always is (a type cannot
-/// be null-tested); every later link's receiver is the previous link's value. A shape
-/// this decomposition doesn't recognize falls back to the previous inline rendering, so
-/// unknown syntax degrades to the old behavior rather than mis-rendering.
-/// </para>
+/// Roslyn shapes a <c>?.</c> chain as a <see cref="ConditionalAccessExpressionSyntax"/>
+/// whose <c>WhenNotNull</c> holds the rest of the chain, anchored on a member or element
+/// binding, so <see cref="ChainChop"/>'s spine walk never sees it. A shape the
+/// decomposition does not recognise falls back to the inline rendering rather than
+/// mis-rendering.
 /// </remarks>
 internal static class ConditionalAccessVisitor
 {
-    // Same convention as ChainChop.ChainDotIndentText: chopped links sit a flat one
-    // level past the receiver line as a literal prefix in the file's indent unit, so a
-    // wrapped chain never re-indents with context.
+    // The link indent is literal text in the file's indent unit, as ChainChop's dot indent
+    // is, so a chopped chain never re-indents with context.
     private static string LinkIndentText
         => SemanticContext.IndentUnit;
 
@@ -43,9 +31,8 @@ internal static class ConditionalAccessVisitor
                 conditionalAccess,
                 out var tailAssignment);
 
-        // In an interpolation hole the chain stays on one line (InterpolatedStringVisitor),
-        // as ChainChop's does: its links carry their indent as text, which flattening the
-        // hole would leave behind (`{result.Error     ?.Trim()}`).
+        // Flattening an interpolation hole would leave the links' literal indent behind
+        // (`{result.Error     ?.Trim()}`), so the chain stays on one line there.
         if (links is null
             || SemanticContext.InFlatInterpolationHole
             || !ReceiverClassifier
@@ -86,11 +73,9 @@ internal static class ConditionalAccessVisitor
 
         if (tailAssignment is not null)
         {
-            // `receiver?.chain = rhs` parses as a ConditionalAccessExpression
-            // CONTAINING the assignment, so it never reaches
-            // AssignmentVisitor.BuildStatement — emit the identical `=`
-            // continuation shape here (operator at line start, one level in,
-            // same column as the chopped links).
+            // `receiver?.chain = rhs` parses as a conditional access containing the
+            // assignment, so it never reaches AssignmentVisitor.BuildStatement; the `=`
+            // continuation line is emitted here (spec § 4).
             docList
                 .Add(
                     new DocIndent(
@@ -112,10 +97,6 @@ internal static class ConditionalAccessVisitor
             docList);
     }
 
-    /// <summary>
-    /// The previous inline form: receiver, <c>?.</c>, and the whole
-    /// <c>WhenNotNull</c> branch as one normalized string.
-    /// </summary>
     private static DocConcat BuildInline(
         ConditionalAccessExpressionSyntax conditionalAccess)
         => new DocConcat(
@@ -134,12 +115,8 @@ internal static class ConditionalAccessVisitor
                             conditionalAccess.GetLastToken())),
             ]);
 
-    /// <summary>
-    /// The tail after <c>?</c> as text, as it has always been, unless a comment sits inside it:
-    /// then token by token, so a comment after a dot (<c>?./* why */ Name</c>) stays where it was
-    /// written instead of being dropped by the text (#384). An argument list or an index inside
-    /// the tail stays text either way, as the whole tail is without comments.
-    /// </summary>
+    // A tail holding a comment cannot be text (the text would drop a comment after a dot),
+    // so it is laid out token by token.
     private static Doc TailInline(
         ExpressionSyntax tail,
         SyntaxToken lastToken)
@@ -233,8 +210,7 @@ internal static class ConditionalAccessVisitor
                             SimpleNameRendering
                                 .TextWithoutTrivia(
                                     name))),
-                // A comment after the name, before the next link; the expression's last
-                // token's belongs to the caller.
+                // The comment after the expression's last token belongs to the caller.
                 name.GetLastToken() == lastToken
                     ? DocEmpty.Instance
                     : CommentVisitor
@@ -243,9 +219,8 @@ internal static class ConditionalAccessVisitor
             ]);
 
     /// <summary>
-    /// True when <paramref name="conditionalAccess"/> renders on multiple lines — the
-    /// wrapping-predicate mirror of <see cref="Build"/>, for
-    /// <see cref="ExpressionWrapping.Wraps"/>.
+    /// True when <see cref="Build"/> renders <paramref name="conditionalAccess"/> on more
+    /// than one line.
     /// </summary>
     public static bool WouldChop(
         ConditionalAccessExpressionSyntax conditionalAccess)
@@ -256,15 +231,9 @@ internal static class ConditionalAccessVisitor
                 .ReceiverChops(
                     conditionalAccess.Expression);
 
-    /// <summary>
-    /// Flattens the chain hanging off <paramref name="conditionalAccess"/> into one
-    /// rendered link text per line: <c>a?.b!.c[i](x)</c> becomes
-    /// <c>["?.b!", ".c[i](x)"]</c>. Returns null when the shape holds a node kind the
-    /// decomposition doesn't recognize — the caller then keeps the inline rendering.
-    /// </summary>
-    // Each link is the Docs of one chopped line past its indent prefix: its text, and an
-    // invocation's argument list as ArgumentListVisitor builds it, so the arguments chop
-    // as a `.` chain's do (audit L1, 2026-12-13: a `?.` call kept an 88-column line).
+    // One entry per chopped line: `a?.b!.c[i](x)` gives `["?.b!", ".c[i](x)"]`, an
+    // invocation's argument list built by ArgumentListVisitor so it chops as a `.` chain's
+    // does. Null when the shape holds a node kind the decomposition does not recognise.
     private static List<List<Doc>>? TryFlattenLinks(
         ConditionalAccessExpressionSyntax conditionalAccess,
         out AssignmentExpressionSyntax? tailAssignment)
@@ -294,14 +263,9 @@ internal static class ConditionalAccessVisitor
             : null;
     }
 
-    /// <summary>
-    /// Decomposes <paramref name="expression"/> — a <c>WhenNotNull</c> branch or a
-    /// left-spine slice of one — appending one entry per chain link to
-    /// <paramref name="links"/> in source order. <paramref name="operatorText"/> is the
-    /// operator that introduced this branch (<c>?.</c> for the branch anchor; <c>.</c>
-    /// for ordinary continuations). Postfixes (<c>(args)</c>, <c>[args]</c>, <c>!</c>)
-    /// attach to the link they follow.
-    /// </summary>
+    // `operatorText` is the operator that introduced this branch: `?.` for a branch
+    // anchor, `.` for an ordinary continuation. Postfixes (`(args)`, `[args]`, `!`) attach
+    // to the link they follow.
     private static bool AppendLinks(
         ExpressionSyntax expression,
         List<List<Doc>> links,
@@ -310,9 +274,6 @@ internal static class ConditionalAccessVisitor
     {
         switch (expression)
         {
-            // `chain = rhs` — a null-conditional assignment statement nests the
-            // assignment inside the conditional access; the chain is its Left
-            // and the `= rhs` tail renders as an `=` continuation line.
             case AssignmentExpressionSyntax assignment:
             {
                 state
@@ -325,11 +286,9 @@ internal static class ConditionalAccessVisitor
                     operatorText,
                     state);
             }
-            // `.Name` — the anchor binding the introducing operator pairs with.
             case MemberBindingExpressionSyntax memberBinding:
             {
-                // A `//` comment after the dot ends its line, which a text link cannot do:
-                // the chain is laid out inline, token by token (TailWithComments).
+                // A `//` comment after the dot ends its line, which a text link cannot do.
                 if (CommentVisitor
                     .HasSameLineTrailingLineComment(
                         memberBinding.OperatorToken))
@@ -355,8 +314,6 @@ internal static class ConditionalAccessVisitor
 
                 return true;
             }
-            // `[args]` — an element binding (`a?[i]`); the introducing `?`
-            // renders with the brackets.
             case ElementBindingExpressionSyntax elementBinding:
             {
                 links
@@ -370,7 +327,6 @@ internal static class ConditionalAccessVisitor
 
                 return true;
             }
-            // `inner.Name` — an ordinary continuation link past the binding.
             case MemberAccessExpressionSyntax memberAccess:
             {
                 return !CommentVisitor
@@ -399,7 +355,6 @@ internal static class ConditionalAccessVisitor
                                 .GetLastToken(),
                             state));
             }
-            // `inner(args)` — an invocation postfix on the current link.
             case InvocationExpressionSyntax invocation:
             {
                 return AppendLinks(
@@ -423,7 +378,6 @@ internal static class ConditionalAccessVisitor
                                 .CloseParenToken,
                             state));
             }
-            // `inner[args]` — an element-access postfix on the current link.
             case ElementAccessExpressionSyntax elementAccess:
             {
                 return AppendLinks(
@@ -439,7 +393,6 @@ internal static class ConditionalAccessVisitor
                                 .SafeFlatText(
                                     elementAccess.ArgumentList)));
             }
-            // `inner!` — a null-suppression postfix on the current link.
             case PostfixUnaryExpressionSyntax postfixUnary when postfixUnary
                 .IsKind(
                     SyntaxKind.SuppressNullableWarningExpression):
@@ -455,7 +408,6 @@ internal static class ConditionalAccessVisitor
                         part: new DocText(
                             "!"));
             }
-            // `inner?.rest` — a nested conditional access continues the chain.
             case ConditionalAccessExpressionSyntax nested:
             {
                 return AppendLinks(
@@ -476,16 +428,7 @@ internal static class ConditionalAccessVisitor
         }
     }
 
-    /// <summary>
-    /// Carries the one piece of the chain that isn't a link: the trailing
-    /// assignment of a <c>receiver?.chain = rhs</c> statement, which Roslyn
-    /// nests INSIDE the conditional access.
-    /// </summary>
-    // The same-line comments after a link's last token (`?.Inner /* mid */ ?.Next`,
-    // `?.Inner // note` with the next link below), on the link's line: the next link starts
-    // a new line anyway. The chain's own last token is left to the caller, which owns the
-    // comment after the whole expression (CommentVisitor.OwnedTrailingComment). Left out,
-    // the round-trip check refused the file (audit RF3, 2026-12-13).
+    // The comment after the chain's own last token belongs to the caller.
     private static Doc CommentAfter(
         SyntaxToken token,
         FlattenState state)
@@ -523,6 +466,8 @@ internal static class ConditionalAccessVisitor
         return true;
     }
 
+    // Carries the one piece of the chain that is not a link: the assignment of a
+    // `receiver?.chain = rhs` statement, which Roslyn nests inside the conditional access.
     private sealed class FlattenState
     {
         public SyntaxToken LastToken { get; init; }

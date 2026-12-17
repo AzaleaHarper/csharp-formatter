@@ -5,25 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Central renderer for type-parameter declaration lists — the <c>&lt;T, U&gt;</c>
-/// segment on generic classes, structs, records, methods, and delegates. Spec
-/// § 3 (fits-or-chop, not chop_always); inline form via <see cref="Render"/>
-/// covers every shape encountered in practice — multi-line generic param lists
-/// are rare.
+/// Renders a type-parameter list (<c>&lt;T, U&gt;</c>): as text via <see cref="Render"/>, or as
+/// a list that fits or chops (spec § 3) via <see cref="Build"/>.
 /// </summary>
-/// <remarks>
-/// Consolidates the <c>NormalizeWhitespace().ToFullString().Trim()</c> pattern that
-/// <see cref="TypeVisitor"/>, <see cref="MethodVisitor"/>, and
-/// <see cref="DelegateVisitor"/> would otherwise duplicate.
-/// </remarks>
 internal static class TypeParameterVisitor
 {
     /// <summary>
-    /// The list as a Doc: the text <see cref="Render"/> gives while it fits, otherwise one
-    /// type parameter per line one level in, the closing <c>&gt;</c> on the last one's
-    /// line (spec § 3 fits-or-chop; wrap to 80). A list of one type
-    /// parameter, and a list holding a comment, stay the text they always were: a list of
-    /// one never chops (her rulings, 2026-12-12, as <see cref="TypeArgumentListDoc.CanChop"/>).
+    /// The list as a Doc: the text <see cref="Render"/> gives while it fits, otherwise one type
+    /// parameter per line one level in with <c>&gt;</c> on the last. A list of one never chops,
+    /// and a list holding a comment stays text.
     /// </summary>
     public static Doc Build(
         TypeParameterListSyntax? list)

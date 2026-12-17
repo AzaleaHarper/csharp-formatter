@@ -4,11 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a local function declaration — a function-shaped statement
-/// inside a block. It follows the same § 3 (chop_always parameter list) and
-/// § 5 (Allman braces) rules as a method; a local function takes no access
-/// modifier. Leading/trailing comments and statement separation are the
-/// caller's (<see cref="BlockVisitor"/>) responsibility.
+/// Builds Doc IR for a local function: the chopped parameter list (spec § 3) and Allman
+/// body (spec § 5) of a method.
 /// </summary>
 internal static class LocalFunctionVisitor
 {
@@ -38,8 +35,7 @@ internal static class LocalFunctionVisitor
     private static string HeaderText(
         LocalFunctionStatementSyntax localFunction)
     {
-        // Modifiers (static / async / unsafe / extern) preserved in author order;
-        // ModifierOrderRewriter does not touch local functions.
+        // Author order: ModifierOrderRewriter does not visit local functions.
         var modifiers
             = localFunction.Modifiers.Count == 0
                 ? ""

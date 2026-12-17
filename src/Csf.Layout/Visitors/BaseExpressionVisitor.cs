@@ -4,8 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the <c>base</c> expression. Spec § 2 — keyword is rendered
-/// verbatim.
+/// Builds the Doc IR for the <c>base</c> expression.
 /// </summary>
 internal static class BaseExpressionVisitor
 {

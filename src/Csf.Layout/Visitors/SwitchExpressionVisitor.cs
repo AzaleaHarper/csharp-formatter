@@ -5,23 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the C# 8+ <see cref="SwitchExpressionSyntax"/>:
-/// <c>state switch { … }</c>. Spec § 3 — every arm on its own line; the
-/// result expression ALWAYS wraps to a new line at +1 indent after <c>=&gt;</c>;
-/// trailing comma after every arm including the last.
+/// Builds Doc IR for a switch expression: one arm per line, each ending in a trailing comma,
+/// and a result that does not fit after <c>=&gt;</c> on the next line one level in (spec § 3).
 /// </summary>
-/// <remarks>
-/// The switch-EXPRESSION is distinct from the
-/// switch-STATEMENT (<see cref="SwitchStatementSyntax"/>); the two share the
-/// keyword but have different layout rules and live in different visitors.
-/// <para>
-/// Each arm renders as <c>pattern[ when filter] =&gt;\n    result,</c> — pattern
-/// via <see cref="PatternVisitor"/>, result via <see cref="ExpressionVisitor"/>
-/// at +1 indent from the arm. The whole arm-block is a brace-delimited list
-/// at +1 indent under the surrounding context, mirroring the object-initializer
-/// shape but with switch-arm-specific arm rendering.
-/// </para>
-/// </remarks>
 internal static class SwitchExpressionVisitor
 {
     public static Doc Build(
@@ -52,9 +38,6 @@ internal static class SwitchExpressionVisitor
 
     private static DocConcat BuildEmptyArmsBlock(
         SwitchExpressionSyntax @switch)
-        // `\n{\n}` — Allman empty body. Rare but legal (e.g. exhaustive switch
-        // over an empty enum).
-        // A comment after the `{` stays on its line (`{ /* why */`), here and below.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -95,12 +78,9 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmList(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
     {
-        // Spec § 3 calls for a trailing comma after EVERY arm including the
-        // last — but adding one when the author omitted it is a SYNTAX REWRITE
-        // (the parsed tree gains a separator) and would fail the round-trip
-        // safety check. Same precedent as InitializerVisitor (and § 12):
-        // TrailingCommaRewriter adds the comma to the tree before layout, and this
-        // code emits only the comma the tree holds.
+        // Only the comma the tree holds is emitted: TrailingCommaRewriter adds the trailing
+        // comma (spec § 3) before layout, and adding a separator here would change the parsed
+        // tree and fail the round-trip check.
         var hasTrailingComma
             = arms
                 .HasTrailingComma();
@@ -150,19 +130,10 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArm(
         SwitchExpressionArmSyntax arm)
     {
-        // `=>` wraps iff the arm's result expression wraps under the
-        // unified rule. A non-chaining result renders inline (`0 => 100`); a wrapping
-        // result keeps `=>` at line end with the result on the next line at +1 indent.
-        // The trailing comma after every arm is added by BuildArmList, not here.
-        //
-        // An own-line comment above an arm (`// note\n    Foo => …`) is parked in the
-        // leading trivia of the arm's first token — the pattern's first token. Emit it
-        // before the pattern so the comment survives the round-trip; BuildLeading
-        // appends its own trailing hard line, so the pattern lands on the next line.
-        //
-        // A pattern that chops onto a deeper line (`A` / `    or B`) leaves the when
-        // clause and the result on that line, so whatever of them wraps is indented
-        // from it, not from the arm's first line.
+        // An own-line comment above an arm sits in the leading trivia of the pattern's first
+        // token. A pattern that chops onto a deeper line (`A` / `    or B`) leaves the when
+        // clause and the result on that line, so whatever of them wraps is indented from it,
+        // not from the arm's first line.
         var patternDoc
             = PatternVisitor
                 .Build(
@@ -214,19 +185,11 @@ internal static class SwitchExpressionVisitor
     }
 
     /// <summary>
-    /// The when clause and the result. The clause stays on the pattern's line while that line
-    /// fits through the result's first line, else starts the next line one level in while
-    /// that line fits so, else stays on the pattern's line with the result below while that
-    /// line fits up to <c> =&gt;</c>, else starts the next line with the result below, else
-    /// stays on the pattern's line with its condition broken there, since moving it would gain
-    /// nothing (<see cref="WhenClauseLayout"/>, her ruling 2026-12-13); a compound condition
-    /// stays on the pattern's line while its first operand fits there. After a condition on
-    /// one line or chopped by its shape, the result places itself as after a pattern. After a
-    /// condition that broke because it did not fit even on a line of its own, the result stays
-    /// after <c>=&gt;</c> on the condition's last line only when all of it fits there, as
-    /// <c>shipment.Depot) =&gt; 7,</c> does, and otherwise goes on the next line
-    /// one level in: a result that breaks by its shape (a call whose arguments chop) starting
-    /// on that line put its own lines at the condition's indent.
+    /// The when clause (placed by <see cref="WhenClauseLayout"/>) and the result. After a
+    /// condition on one line or chopped by its shape, the result places itself as after a
+    /// pattern; after one that broke because it did not fit even on its own line, it stays
+    /// after <c>=&gt;</c> only when all of it fits there, since a result breaking by its shape
+    /// from that line would put its own lines at the condition's indent.
     /// </summary>
     private static Doc BuildWhenClauseAndResult(
         SwitchExpressionArmSyntax arm)
@@ -250,8 +213,6 @@ internal static class SwitchExpressionVisitor
                 ]);
         }
 
-        // After a condition on one line or chopped by its shape, the result places itself as it
-        // does after a pattern.
         return WhenClauseLayout
             .Build(
                 resultDoc,
@@ -264,9 +225,6 @@ internal static class SwitchExpressionVisitor
                 whenClause);
     }
 
-    // A comment between the pattern (or when clause) and the result: before `=>`, after
-    // it on its line, or on its own lines above the result. Dropped, it failed the
-    // round-trip check and the whole file went unformatted.
     private static bool HasCommentAroundArrow(
         SwitchExpressionArmSyntax arm)
         => CommentVisitor
@@ -279,9 +237,8 @@ internal static class SwitchExpressionVisitor
                 .HasLeadingCommentOrDirective(
                     arm.Expression);
 
-    // `=>` ends the line (a same-line comment stays on it); every own-line comment takes a
-    // line of its own at +1 indent, then the result, which always wraps here: an inline
-    // result after the comments would join the last one.
+    // The result always wraps here: inline after an own-line comment it would join the
+    // comment's line.
     private static DocConcat BuildArmResultWithComments(
         SwitchExpressionArmSyntax arm)
     {
@@ -353,12 +310,6 @@ internal static class SwitchExpressionVisitor
             return DocEmpty.Instance;
         }
 
-        // ` when <condition>` — single space before `when`. A wrapping
-        // condition (a compound &&/|| chain, a complex-argument call) chops
-        // through the expression visitors — flat-island parity, ruled
-        // 2026-08-28: the when filter was the ONE position a compound
-        // logical never chopped (147-col arms on UserController). A simple
-        // condition keeps the flat NormalizeWhitespace render while the line fits.
         if (ExpressionWrapping.Wraps(whenClause.Condition))
         {
             return new DocConcat(
@@ -387,9 +338,8 @@ internal static class SwitchExpressionVisitor
     }
 
     /// <summary>
-    /// A result after a when clause that broke: after <c>=&gt;</c> on the clause's last line
-    /// when all of it fits there, and otherwise on the next line one level in. A result that
-    /// wraps by its shape goes there as it always does (<see cref="BuildArmResult"/>).
+    /// After a when clause that broke, the result stays after <c>=&gt;</c> on the clause's
+    /// last line only when all of it fits there.
     /// </summary>
     private static Doc BuildArmResultAfterBrokenWhen(
         ExpressionSyntax expression)
@@ -430,11 +380,9 @@ internal static class SwitchExpressionVisitor
     private static Doc BuildArmResult(
         ExpressionSyntax expression)
     {
-        // A wrapping binary result (`a && b && c`) brings its own +1 indent AND leading
-        // hard line (BinaryExpressionVisitor.Build), so it glues directly onto ` =>`, as a
-        // lambda's binary body does (#297): `x =>` ⏎ `    a` ⏎ `    && b`. Adding the usual
-        // hard line and indent as well rendered a blank line after `=>` and indented the
-        // chain twice (found 2026-12-12: 14 arms in one real-world repo).
+        // A wrapping binary result brings its own leading hard line and +1 indent
+        // (BinaryExpressionVisitor.Build), so it glues onto ` =>`; adding the usual hard line
+        // and indent as well would leave a blank line after `=>` and indent the chain twice.
         if (expression is BinaryExpressionSyntax binary
             && ExpressionWrapping
                 .Wraps(
@@ -475,13 +423,9 @@ internal static class SwitchExpressionVisitor
     }
 
     /// <summary>
-    /// A result that does not wrap by its shape stays on the arm's line when the line
-    /// fits in the width, and otherwise goes on the next line one level in, the place
-    /// a wrapping result takes (spec 4.2, 4.3: <c>pattern =></c> then the result). A
-    /// result that renders on more than one line (a call whose arguments chop, an
-    /// initializer) is judged by its first line, <c>pattern => Head(</c>
-    /// (<see cref="DocFirstLineChoice"/>). Until 2026-12-12 such a result kept the arm's
-    /// line however long that line ran.
+    /// A result that does not wrap by its shape stays on the arm's line while the line fits,
+    /// and otherwise goes on the next line one level in (spec § 3); a result that renders on
+    /// more than one line is judged by its first line (<see cref="DocFirstLineChoice"/>).
     /// </summary>
     private static Doc BuildFittingArmResult(
         ExpressionSyntax expression)
@@ -505,8 +449,7 @@ internal static class SwitchExpressionVisitor
         }
 
         // The same-line option is a group of its own, so a one-line result stays flat when
-        // the arm's line fits, as before; a result that breaks renders as it did on the
-        // arm's line.
+        // the arm's line fits and a result that breaks renders as it would on the arm's line.
         return new DocFirstLineChoice(
             Otherwise: new DocConcat(
                 [
@@ -528,12 +471,8 @@ internal static class SwitchExpressionVisitor
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,
         int index)
     {
-        // A same-line trailing comment on an arm (`0 => 100, // note`) is parked by
-        // Roslyn on the SEPARATOR comma's trailing trivia when a comma follows the
-        // arm, otherwise on the arm's own last token (the result expression's last
-        // token). Check the separator first, then fall back to the arm — the same
-        // per-element shape InitializerVisitor.TrailingComment uses. Emitted after
-        // the `,` so the comment lands on the arm's line.
+        // Roslyn parks an arm's same-line comment on the separator comma's trailing trivia
+        // when a comma follows, otherwise on the arm's last token.
         if (index < arms.SeparatorCount)
         {
             var doc
@@ -558,12 +497,8 @@ internal static class SwitchExpressionVisitor
 
     private static Doc BuildCloseBraceComment(
         SwitchExpressionSyntax @switch)
-        // An own-line comment between the last arm and the closing `}`
-        // (`SlSi => "sl-SI",\n// no default\n}`) is parked in the close brace's
-        // leading trivia. Same-line trailing comments on any arm — including the
-        // last — are routed per-arm by BuildArmTrailingComment, so this handles
-        // only the close-brace own-line comment, at the arms' +1 indent above the
-        // close brace's own line.
+        // An own-line comment between the last arm and `}` sits in the close brace's leading
+        // trivia.
         => CommentVisitor
             .BuildLeadingAsPreceding(
                 @switch.CloseBraceToken);

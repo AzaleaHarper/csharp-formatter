@@ -6,29 +6,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the four loop statement kinds: <c>for</c>, <c>foreach</c>,
-/// <c>while</c>, <c>do…while</c>. Spec § 3 (compound <c>&amp;&amp;</c>/<c>||</c> in
-/// <c>while</c>/<c>do</c> conditions chop_always — shared with
-/// <see cref="IfStatementVisitor"/> via <see cref="ConditionDoc"/>), § 5 (Allman
-/// braces around all loop bodies; <c>do…while</c> puts the trailing
-/// <c>while (cond);</c> on its own line below the closing brace), § 8 (blank line
-/// before block statements — the boundary predicate lives in
-/// <see cref="BlockVisitor"/>, not here).
+/// Builds Doc IR for <c>for</c>, <c>foreach</c>, <c>while</c> and <c>do</c>: Allman bodies
+/// with <c>while (cond);</c> on its own line after a <c>do</c> body (spec § 5), compound
+/// conditions chopped through <see cref="ConditionDoc"/> (spec § 3), and a <c>for</c> header
+/// with one clause per line.
 /// </summary>
 /// <remarks>
-/// A bare-body loop (e.g. <c>while (x) DoIt();</c>) is braced upstream by
-/// <see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/>; the one bare body that
-/// survives — one straddling a conditional <c>#if</c>/<c>#else</c>/<c>#endif</c> — is
-/// rendered bare by <see cref="EmbeddedStatementDoc"/>. Same handling as
-/// <see cref="IfStatementVisitor"/>'s bare-body case.
-/// <para>
-/// A <c>for</c> header chops into its three clauses — initializer, condition,
-/// incrementor — each on its own line at +1 indent. A
-/// <c>foreach</c> header renders inline via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>. <c>while</c> and
-/// <c>do…while</c> route their condition through <see cref="ConditionDoc"/> and chop
-/// compound <c>&amp;&amp;</c>/<c>||</c>.
-/// </para>
+/// A bare body reaches here only when it straddles a conditional directive
+/// (<see cref="Rewriters.BareEmbeddedStatementBraceRewriter"/> braces every other one), and
+/// <see cref="EmbeddedStatementDoc"/> renders it bare.
 /// </remarks>
 internal static class LoopStatementVisitor
 {
@@ -56,8 +42,6 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildDo(
         DoStatementSyntax @do)
-        // Spec § 5: `do { body } while (cond);` — the `while (cond);` clause sits on
-        // its own line below the closing brace at the same indent as `do`.
         => new DocConcat(
             [
                 new DocText(
@@ -78,13 +62,8 @@ internal static class LoopStatementVisitor
     private static DocConcat BuildForEach(
         ForEachStatementSyntax @foreach)
     {
-        // A wrapping collection expression (a chopping chain, a
-        // complex-argument call) chops through the expression visitors —
-        // flat-island parity, ruled 2026-08-28: the same chain that chops
-        // as a statement stayed flat inside a foreach header (129-col
-        // Select/Union headers in the corpus). The closing `)`
-        // hugs the last chopped line. Simple collections keep the flat
-        // header while it fits.
+        // A wrapping collection goes through the expression visitors so it chops; the
+        // flat-text path would render it to any width.
         if (ExpressionWrapping.Wraps(@foreach.Expression))
         {
             return new DocConcat(
@@ -165,13 +144,8 @@ internal static class LoopStatementVisitor
     private static string ForEachHeaderText(
         ForEachStatementSyntax @foreach)
     {
-        // Build the `foreach (Type id in collection)` header from the statement's
-        // component nodes rather than NormalizeWhitespace-ing the whole statement and
-        // string-scanning for the body's `{`. The latter is unsound: an interpolated
-        // string in the collection expression (`$"*{ext}"`) contains its own `{`, so
-        // the scan would truncate the header mid-string. Each component is normalized
-        // and trivia-stripped individually so embedded whitespace tightens to
-        // canonical form (matching ForEachVariableStatementVisitor).
+        // Built from parts: cutting the normalized statement at the body's `{` would cut
+        // inside a `{` the collection holds (an interpolated string's).
         var await
             = @foreach
                 .AwaitKeyword
@@ -202,9 +176,6 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildFor(
         ForStatementSyntax @for)
-        // A `for` header's three clauses each render on
-        // their own line — `for (` then the initializer, condition, and
-        // incrementor clauses at +1, the close paren glued to the incrementor.
         => new DocConcat(
             [
                 new DocText(
@@ -221,12 +192,9 @@ internal static class LoopStatementVisitor
 
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
-        // #303 ruling 3 (2026-08-27): the header's internal statements take the
-        // SAME layout as their statement forms — the initializer splits at `=`,
-        // a compound condition chops per operand — instead of the flat
-        // normalized text this emitted before. Only the shapes with a
-        // structural owner divert; multi-declarator / multi-initializer /
-        // multi-incrementor clauses keep the flat rendering.
+        // The clauses take the layout of their statement forms; a multi-declarator,
+        // multi-initializer or multi-incrementor clause has no structural owner and stays
+        // flat text.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -247,17 +215,13 @@ internal static class LoopStatementVisitor
     private static Doc ForInitializerDoc(
         ForStatementSyntax @for)
     {
-        // `var i = 0` (or an equivalent trivial atom) keeps the whole clause
-        // on one line — ruled 2026-08-27: the header `=` split is for
-        // initializers with something to say, not loop counters.
+        // A trivial initializer stays on one line (spec § 3).
         if (ForInitializerIsTrivial(@for))
         {
             return ForInitializerTextDoc(
                 @for);
         }
 
-        // `int i = Compute(n)` — a single-declarator declaration splits at `=`
-        // exactly like a local declaration statement.
         if (@for
                 .Declaration is
             {
@@ -289,8 +253,6 @@ internal static class LoopStatementVisitor
                                 headerDeclaration)));
         }
 
-        // `i = 0` — a single expression initializer is an assignment and takes
-        // the statement layout (the `=` continuation line).
         if (@for.Declaration is null
             && @for.Initializers is [AssignmentExpressionSyntax assignment])
         {
@@ -343,7 +305,6 @@ internal static class LoopStatementVisitor
             };
     }
 
-    // The initializer as text, with the comment its last value owns, before the `;`.
     private static DocConcat ForInitializerTextDoc(
         ForStatementSyntax @for)
     {
@@ -374,8 +335,6 @@ internal static class LoopStatementVisitor
     private static string ForInitializerText(
         ForStatementSyntax @for)
     {
-        // The initializer is either a declaration (`int i = 0`) or a comma-separated
-        // list of expressions (`i = 0, j = n`); both render inline as one clause.
         if (@for
                 .Declaration is { } declaration)
         {
@@ -426,7 +385,6 @@ internal static class LoopStatementVisitor
 
     private static string ForIncrementorText(
         ForStatementSyntax @for)
-        // Comma-joined incrementors (rare multi-incrementor `for`); empty when absent.
         => string
             .Join(
                 ", ",
@@ -458,9 +416,8 @@ internal static class LoopStatementVisitor
             ]);
 
     /// <summary>
-    /// Renders a loop body — normally a brace-wrapped block. Shared with
-    /// <see cref="ForEachVariableStatementVisitor"/>. A bare body survives only when it
-    /// straddles a conditional directive; <see cref="EmbeddedStatementDoc"/> renders it.
+    /// A loop body; a bare one reaches here only when it straddles a conditional directive,
+    /// and <see cref="EmbeddedStatementDoc"/> renders it bare.
     /// </summary>
     internal static Doc BuildBracedBody(
         StatementSyntax body)

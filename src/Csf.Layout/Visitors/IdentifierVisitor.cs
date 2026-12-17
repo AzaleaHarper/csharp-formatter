@@ -4,16 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an identifier name expression: a single <c>name</c> reference,
-/// optionally <c>@</c>-escaped or contextual (<c>var</c>, <c>nameof</c>). Spec § 2 —
-/// identifiers reproduce the author's text exactly.
+/// Builds the Doc IR for an identifier name, keeping the author's text (a verbatim
+/// <c>@class</c> included).
 /// </summary>
-/// <remarks>
-/// Uses <see cref="IdentifierNameSyntax.Identifier"/>.<c>Text</c>
-/// so the leading <c>@</c> on a verbatim identifier (<c>@class</c>) is preserved.
-/// Generic names (<c>List&lt;int&gt;</c>) are <see cref="GenericNameSyntax"/>, a
-/// distinct node that <see cref="ExpressionVisitor"/>'s fallback arm renders.
-/// </remarks>
 internal static class IdentifierVisitor
 {
     public static Doc Build(

@@ -4,11 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the unary expression forms: prefix (<c>-x</c>, <c>!x</c>,
-/// <c>~x</c>, <c>++x</c>, <c>--x</c>, <c>^x</c>) and postfix (<c>x++</c>, <c>x--</c>,
-/// <c>x!</c> suppress-nullable). Spec § 9 — no space between operator and operand.
+/// Builds Doc IR for prefix and postfix unary expressions (spec § 9: no space after a unary
+/// operator).
 /// </summary>
-/// <remarks>Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>
 internal static class UnaryExpressionVisitor
 {
     public static Doc Build(
