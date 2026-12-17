@@ -30,8 +30,8 @@ public class DocShapeTests
                     new DocText(
                         "name"))));
 
-    // IsMultiLine reads a break before a tail as its one-line form, a first-line choice as its
-    // first option, and a column-zero line as a line break, as LastLineIndent does (2026-12-13).
+    // IsMultiLine reads a break before a tail as its one-line form and a column-zero line as
+    // a line break, as LastLineIndent does.
     [Fact]
     public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Tail_Is()
         => Assert.True(
@@ -141,51 +141,6 @@ public class DocShapeTests
                 new DocGroup(
                     ifBreak,
                     ShouldBreak: true)));
-    }
-
-    [Fact]
-    public void An_If_Break_Tied_To_A_Group_Reads_That_Group_As_A_Group_Is_Read()
-    {
-        // A named group not forced to break is read flat, so the if-break tied to it
-        // takes its flat branch (no line break: null); a forced one, its broken branch.
-        Assert.Null(
-            DocShape.LastLineIndent(
-                TiedToGroup(
-                    shouldBreak: false)));
-
-        Assert.Equal(
-            1,
-            DocShape.LastLineIndent(
-                TiedToGroup(
-                    shouldBreak: true)));
-    }
-
-    private static DocConcat TiedToGroup(
-        bool shouldBreak)
-    {
-        DocGroupId id
-            = new();
-
-        return new DocConcat(
-            [
-                new DocGroup(
-                    new DocText(
-                        "a"),
-                    Id: id,
-                    ShouldBreak: shouldBreak),
-                new DocIfBreak(
-                    GroupId: id,
-                    WhenBroken: new DocIndent(
-                        1,
-                        new DocConcat(
-                            [
-                                HardLine,
-                                new DocText(
-                                    "b"),
-                            ])),
-                    WhenFlat: new DocText(
-                        " b")),
-            ]);
     }
 
     [Fact]

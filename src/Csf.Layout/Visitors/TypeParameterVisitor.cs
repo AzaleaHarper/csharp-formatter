@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Renders a type-parameter list (<c>&lt;T, U&gt;</c>): as text via <see cref="Render"/>, or as
-/// a list that fits or chops (spec § 3) via <see cref="Build"/>.
+/// a list that fits or chops (spec § 6) via <see cref="Build"/>.
 /// </summary>
 internal static class TypeParameterVisitor
 {

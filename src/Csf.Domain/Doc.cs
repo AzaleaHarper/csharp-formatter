@@ -43,13 +43,10 @@ public sealed record DocLine(
 /// <summary>
 /// A unit of layout that either fits flat or breaks. The renderer tries flat first.
 /// Setting <paramref name="ShouldBreak"/> to <c>true</c> forces the broken form.
-/// <paramref name="Id"/> names the group for a later <see cref="DocIfBreak"/> that
-/// follows its choice.
 /// </summary>
 public sealed record DocGroup(
     Doc Inner,
-    bool ShouldBreak = false,
-    DocGroupId? Id = null)
+    bool ShouldBreak = false)
     : Doc;
 
 /// <summary>
@@ -78,14 +75,6 @@ public sealed record DocBreakBeforeTail(
     bool TailStays = false)
     : Doc;
 
-/// <summary>
-/// Names a <see cref="DocGroup"/> so that a <see cref="DocIfBreak"/> after it can follow
-/// that group's choice rather than its own enclosing group's (Prettier's group id, as
-/// in its <c>indentIfBreak</c>): what continues a line a group may break onto is
-/// indented from that line only when the group broke. Compared by reference.
-/// </summary>
-public sealed class DocGroupId { }
-
 /// <summary>Increases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>.</summary>
 public sealed record DocIndent(
     int Levels,
@@ -104,13 +93,10 @@ public sealed record DocOutdent(
 /// <summary>
 /// Renders <paramref name="WhenBroken"/> if the enclosing group broke, else
 /// <paramref name="WhenFlat"/>. Common use: trailing comma (`,` when broken, empty when flat).
-/// With <paramref name="GroupId"/>, follows that group's choice instead, a group rendered
-/// before this node; one not yet rendered counts as flat.
 /// </summary>
 public sealed record DocIfBreak(
     Doc WhenBroken,
-    Doc WhenFlat,
-    DocGroupId? GroupId = null)
+    Doc WhenFlat)
     : Doc;
 
 /// <summary>Concatenates a list of <see cref="Doc"/>s in order.</summary>
