@@ -4,20 +4,18 @@ namespace Csf.Workspace;
 
 /// <summary>
 /// The sub-phases of the whole-set pre-pass that <see cref="WorkspacePhaseTimers"/>
-/// accumulates — the loader's per-project work and the reorder planner's phases. The
-/// order is the report order; like any enum, do not renumber shipped members.
+/// accumulates, in report order.
 /// </summary>
 public enum WorkspacePhase
 {
-    // ProjectLoader per-project work, accumulated INSIDE its parallel loops — sums of
-    // per-thread time, so totals exceed wall clock; the ratios are the signal.
+    // Loader work, accumulated inside its parallel loops: sums of per-thread time, so the
+    // totals exceed wall clock and the ratios are the signal.
     MsBuildEval,
     AssetsParse,
     TreeParse,
     ReferenceResolve,
     CompilationCreate,
-    // Whole-set pre-pass stages, each wrapped OUTSIDE its (internally parallel)
-    // region — wall-clock exclusive.
+    // Pre-pass stages, each timed outside its parallel region: wall clock.
     ReorderCollect,
     ReorderGate,
     ReorderExtract,
@@ -25,18 +23,12 @@ public enum WorkspacePhase
 }
 
 /// <summary>
-/// Opt-in sub-phase timing for the whole-set pre-pass (project loader + parameter
-/// reorder), the same way <c>Csf.Domain.PerfTimers</c> covers the per-file pipeline.
-/// Enabled by <c>CSF_PHASE_TIMINGS=1</c> — the env var that already prints the
-/// coarse <c>[phase]</c> lines these figures break down; OFF by default, where every
-/// call is a single predicted branch.
+/// Opt-in sub-phase timing for the whole-set pre-pass, as <c>Csf.Domain.PerfTimers</c> is
+/// for the per-file pipeline: <c>CSF_PHASE_TIMINGS=1</c> breaks the coarse <c>[phase]</c>
+/// lines down. Off by default, where every call is one predicted branch.
 /// </summary>
 /// <remarks>
-/// The loader phases accumulate across <c>Parallel.For</c> project loads, so their
-/// totals are summed thread-time (exceeding wall clock); the pre-pass stages are
-/// wrapped outside their parallel regions, so they read as wall clock. The report
-/// labels the two groups accordingly. Usage mirrors <c>PerfTimers</c>:
-/// <c>var ts = WorkspacePhaseTimers.Now(); /* work */ WorkspacePhaseTimers.Add(phase, ts);</c>.
+/// Usage: <c>var ts = WorkspacePhaseTimers.Now(); /* work */ WorkspacePhaseTimers.Add(phase, ts);</c>.
 /// </remarks>
 public static class WorkspacePhaseTimers
 {
@@ -47,15 +39,13 @@ public static class WorkspacePhaseTimers
         = EnvironmentSaysOn();
 
     /// <summary>
-    /// Whether sub-phase timing is on (<c>CSF_PHASE_TIMINGS=1</c>): as the environment was
-    /// when the current run began (<see cref="Loading.RunScope.Begin"/> reads it again, so a
-    /// run the daemon serves goes by its own client's), or at the start of the process outside
-    /// a run. When false every other member is a no-op.
+    /// Whether timing is on, as the environment was when the run began
+    /// (<see cref="Loading.RunScope.Begin"/>), so a run the daemon serves goes by its own
+    /// client's environment. When false every other member is a no-op.
     /// </summary>
     public static bool Enabled
         => _enabled;
 
-    /// <summary>Accumulates the elapsed ticks since <paramref name="startTimestamp"/> onto <paramref name="phase"/>.</summary>
     public static void Add(
         WorkspacePhase phase,
         long startTimestamp)
@@ -72,8 +62,8 @@ public static class WorkspacePhaseTimers
     }
 
     /// <summary>
-    /// Reads <c>CSF_PHASE_TIMINGS</c> again and forgets every phase's ticks, for the run that
-    /// begins: its report then covers that run, not every run since the process started.
+    /// Rereads the switch and zeroes every phase, so a run's report covers that run and not
+    /// every run since the process started.
     /// </summary>
     internal static void BeginRun()
     {
@@ -92,20 +82,12 @@ public static class WorkspacePhaseTimers
         }
     }
 
-    /// <summary>
-    /// A timestamp to pass to <see cref="Add"/>, or 0 when timing is off (so the
-    /// surrounding work is not measured and pays nothing).
-    /// </summary>
+    /// <summary>A timestamp for <see cref="Add"/>, or 0 when timing is off so the caller pays nothing.</summary>
     public static long Now()
         => Enabled
             ? Stopwatch.GetTimestamp()
             : 0L;
 
-    /// <summary>
-    /// Writes the accumulated breakdown to <paramref name="writer"/> as two
-    /// <c>[phase]</c> detail lines (loader thread-time sums, pre-pass wall stages).
-    /// A no-op when timing is off.
-    /// </summary>
     public static void Report(
         TextWriter writer)
     {
