@@ -7,11 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// A whole-set plan built with a <see cref="WorkspaceAnalysisCache"/> is the plan a build
-/// without one produces, over the same model: cold, after a refresh that rebuilds one
-/// compilation's reverse cone (only the cone is planned again), after a refresh whose new
-/// reference blocks a family a REUSED compilation owns, and after a refresh that changes the
-/// workspace-wide candidate names (everything is planned again).
+/// A whole-set plan built with a <see cref="WorkspaceAnalysisCache"/> equals the plan built without
+/// one over the same model: cold, after a refresh that rebuilds one compilation's reverse cone
+/// (only the cone is planned again), after a refresh whose new reference blocks a family a reused
+/// compilation owns, and after a refresh that changes the workspace-wide candidate names
+/// (everything is planned again).
 /// </summary>
 public sealed class ReorderPlanCacheTests
 {

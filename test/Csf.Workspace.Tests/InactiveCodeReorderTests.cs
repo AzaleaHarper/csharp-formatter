@@ -7,10 +7,9 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Code in an <c>#if</c> branch that no compilation compiles is reordered like live code (#308,
-/// her ruling 2026-12-14): csf binds it in a variant compilation with the branch's symbols
-/// defined and rewrites its calls. Until then a name in such code dropped every family it could
-/// reach, wherever that family was declared.
+/// Code in an <c>#if</c> branch that no compilation compiles is reordered like live code: csf binds
+/// it in a variant compilation with the branch's symbols defined and rewrites its calls, rather
+/// than letting a name there drop every family it could reach.
 /// </summary>
 public sealed class InactiveCodeReorderTests
 {
@@ -25,7 +24,7 @@ public sealed class InactiveCodeReorderTests
     [Fact]
     public void A_File_Wrapped_Whole_In_An_Inactive_Branch_Is_Rewritten()
     {
-        // The #308 shape: a test file wrapped in #if EXTRAS calls a helper of live code.
+        // A test file wrapped in #if EXTRAS calls a helper of live code.
         var output
             = Reordered(
                 Calc,

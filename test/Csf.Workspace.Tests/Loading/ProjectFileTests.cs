@@ -906,9 +906,8 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_PrivateAssets_All_From_Attribute()
     {
-        // PrivateAssets="All" (case-insensitive) as an XML attribute on a
-        // ProjectReference must surface as ProjectReferenceEntry.PrivateAssetsAll = true.
-        // ProjectLoader's transitive walk then skips that edge's onward closure.
+        // PrivateAssets="All" (case-insensitive) as an attribute on a ProjectReference makes
+        // ProjectLoader's transitive walk skip that edge's onward closure.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -978,8 +977,8 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_PrivateAssets_All_From_Child_Element()
     {
-        // PrivateAssets is also valid as a nested XML element (the MSBuild form most
-        // tooling emits when configured via the IDE). Both forms must parse the same.
+        // PrivateAssets is also valid as a nested element (the form most tooling emits); both forms
+        // must parse the same.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1027,11 +1026,10 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_PrivateAssets_With_Partial_Value_As_Not_All()
     {
-        // Only "All" (case-insensitive) suppresses the transitive closure. Other
-        // values — `compile`, `runtime`, an empty string — are valid MSBuild but
-        // don't mean "block everything", so csf keeps the edge in the transitive
-        // walk. Conservative: under-modelling is fine; over-blocking would drop
-        // genuine references and break compilation.
+        // Only "All" (case-insensitive) suppresses the transitive closure. `compile`, `runtime` or
+        // an empty string do not mean "block everything", so the edge stays in the walk:
+        // under-modelling is harmless, while over-blocking would drop genuine references and break
+        // compilation.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1077,10 +1075,9 @@ public sealed class ProjectFileTests
     [Fact]
     public void Parse_Reads_ReferenceOutputAssembly_False()
     {
-        // ReferenceOutputAssembly="false" (the analyzer / build-only reference shape, here also
-        // carrying OutputItemType="Analyzer") must surface as ReferenceOutputAssembly = false; a
-        // plain reference defaults true. ProjectLoader then skips the analyzer edge as a compile
-        // reference, so it never degrades the referrer.
+        // ReferenceOutputAssembly="false" marks the analyzer / build-only shape, which
+        // ProjectLoader skips as a compile reference so it never degrades the referrer; a plain
+        // reference defaults true.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1221,17 +1218,14 @@ public sealed class ProjectFileTests
         }
     }
 
-    // A `<TargetFrameworks>` value that is an UNEXPANDED MSBuild property reference —
-    // `$(LibraryFrameworks)` — is NOT a real target framework. csf's shallow .csproj parse
-    // ignores conditions, so a project that selects its TFM set with two condition-guarded
-    // elements (Newtonsoft.Json's exact shape: `Condition="'$(LibraryFrameworks)'==''"` for
-    // the real list, `Condition="'$(LibraryFrameworks)'!=''"` for `$(LibraryFrameworks)`)
-    // would otherwise manufacture a PHANTOM `$(LibraryFrameworks)` TargetFramework the real
-    // build never produces. Because `$` sorts before every letter, that phantom compilation
-    // becomes Compilations[0] — the one SemanticModelProvider binds every file against — and
-    // its empty DefineConstants flip `#if`-guarded polyfills on, diverging the semantic model
-    // (CS8019) from every real TFM and driving unused_using to delete a needed using (#237).
-    // `$(...)`-valued tokens must be dropped, exactly as DefineConstants already drops them.
+    // A `<TargetFrameworks>` value that is an unexpanded property reference such as
+    // `$(LibraryFrameworks)` is not a target framework. The shallow .csproj parse ignores
+    // conditions, so a project that picks its TFM set with two condition-guarded elements
+    // (Newtonsoft.Json's shape) would otherwise yield a phantom `$(LibraryFrameworks)` TFM. `$`
+    // sorts before every letter, so that compilation would become Compilations[0], the one
+    // SemanticModelProvider binds against, and its empty DefineConstants would switch `#if`-guarded
+    // polyfills on, leading unused_using to delete a needed using. Such tokens are dropped, as
+    // DefineConstants drops them.
     [Fact]
     public void TargetFrameworks_Drops_Unexpanded_MSBuild_Property_References()
     {

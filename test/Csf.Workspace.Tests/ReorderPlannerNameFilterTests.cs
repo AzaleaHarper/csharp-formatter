@@ -4,13 +4,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// The safety gate skips binding any reference whose syntactic name matches no candidate
-/// (the <see cref="ReorderCandidateNames"/> pre-filter). These tests prove the filter does
-/// NOT open a hole: a reference that genuinely names a candidate in each of the shapes the
-/// filter gates — an explicit <c>new T(...)</c>, a target-typed <c>new(...)</c>, and a
-/// collection-initializer <c>Add</c> — is still inspected, so an unrewritable one still
-/// blocks. Each candidate is CONSIDERED (collected in phase 1) but absent from the plan
-/// (blocked by the gate), the precise "collected then blocked" property.
+/// The safety gate skips binding any reference whose syntactic name matches no candidate (the
+/// <see cref="ReorderCandidateNames"/> pre-filter). These tests prove the filter opens no hole: in each
+/// shape it gates (an explicit <c>new T(...)</c>, a target-typed <c>new(...)</c>, a
+/// collection-initializer <c>Add</c>) a reference naming a candidate is still inspected, so an
+/// unrewritable one still blocks. Each candidate is considered but absent from the plan.
 /// </summary>
 public sealed class ReorderPlannerNameFilterTests
 {

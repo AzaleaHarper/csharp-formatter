@@ -7,11 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Pins <see cref="SemanticModelProvider.ProjectHasApproximateTfmReferences"/> — the per-file
-/// host-fallback FLOOR the nullable-sensitive removal rules gate on. True when the
-/// file's project has ANY TFM compilation built against APPROXIMATE host-fallback references
-/// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>); false for an accurate-refs
-/// project and for the no-workspace single-file path (those stay byte-identical).
+/// <see cref="SemanticModelProvider.ProjectHasApproximateTfmReferences"/>, the per-file floor the
+/// nullable-sensitive removal rules gate on: true when any TFM compilation of the file's project
+/// was built against approximate host-fallback references
+/// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>), false for an accurate-references project
+/// and for the no-workspace single-file path.
 /// </summary>
 [Collection("ActiveWorkspace")]
 public sealed class SemanticModelProviderApproximateTfmTests
@@ -47,9 +47,8 @@ public sealed class SemanticModelProviderApproximateTfmTests
     [Fact]
     public void True_When_Any_Tfm_Has_Approximate_Host_Fallback_References()
     {
-        // The file's project has a host-fallback TFM (e.g. a netstandard2.0 modelled against
-        // net11's annotated TPA): the floor fires so the nullable-sensitive removal rules keep
-        // every `!` (the MoreLINQ fix).
+        // The file's project has a host-fallback TFM (say netstandard2.0 modelled against net11's
+        // annotated TPA): the floor fires so the nullable-sensitive removal rules keep every `!`.
         PublishWorkspaceWith(
             referencesAreApproximate: true);
 

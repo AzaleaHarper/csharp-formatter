@@ -3,11 +3,10 @@
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Pins the AsyncLocal-based per-context isolation of <c>SemanticModelProvider</c>'s
-/// active-workspace state. Replaces the prior process-global static so the
-/// multi-workspace daemon (gitea #207 M1) can serve concurrent format requests for
-/// different workspaces without one request seeing another's workspace. The published
-/// dead-candidate set is the probe: a value each context can tell apart.
+/// <c>SemanticModelProvider</c>'s active-workspace state is per async context, so the
+/// multi-workspace daemon can serve concurrent format requests for different workspaces without one
+/// request seeing another's workspace. The published dead-candidate set is the probe: a value each
+/// context can tell apart.
 /// </summary>
 public class SemanticModelProviderAsyncLocalTests
 {
@@ -35,9 +34,8 @@ public class SemanticModelProviderAsyncLocalTests
     [Fact]
     public async Task Concurrent_Reads_During_One_Shot_Parallel_Loop()
     {
-        // Regression for the one-shot CLI's pattern (Program.cs's pre-pass sets the
-        // workspace, then the parallel format loop reads it across N Task.Run
-        // children). All children must see the parent's value, none must see null.
+        // The one-shot CLI's pattern: the pre-pass sets the workspace, then the parallel format
+        // loop reads it across N Task.Run children. All children must see the parent's value.
         SemanticModelProvider.SetActiveWorkspace(
             deadCandidateFiles: Files(
                 "ONE_SHOT"),
@@ -66,9 +64,9 @@ public class SemanticModelProviderAsyncLocalTests
     [Fact]
     public void Is_Fully_Sound_Defaults_False_And_Reflects_The_Published_Value()
     {
-        // Single-file / no-workspace default: NOT sound, so the unused_private_member rule
-        // no-ops. Publishing a sound workspace flips it true; clearing flips it back false
-        // (no leak into a later context — the AsyncLocal-clear discipline of #207 M1).
+        // Single-file / no-workspace default: not sound, so the unused_private_member rule no-ops.
+        // Publishing a sound workspace flips it true; clearing flips it back, so nothing leaks into
+        // a later context.
         SemanticModelProvider.SetActiveWorkspace(
             workspace: null);
 

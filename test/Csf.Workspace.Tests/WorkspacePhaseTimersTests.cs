@@ -3,12 +3,11 @@
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Tests the OFF-by-default contract of <see cref="WorkspacePhaseTimers"/>, the state a normal
-/// run (and the test process, which does not set <c>CSF_PHASE_TIMINGS</c>) is in. When off the
-/// timer must be a true no-op: <see cref="WorkspacePhaseTimers.Now"/> returns 0,
-/// <see cref="WorkspacePhaseTimers.Add"/> does nothing, and
-/// <see cref="WorkspacePhaseTimers.Report"/> emits no output. The ON path, and the switch
-/// being read again when a run begins, are covered by <c>Loading.RunScopeEnvironmentTests</c>.
+/// The off-by-default contract of <see cref="WorkspacePhaseTimers"/>, the state of a normal run and
+/// of the test process (which does not set <c>CSF_PHASE_TIMINGS</c>):
+/// <see cref="WorkspacePhaseTimers.Now"/> returns 0, <see cref="WorkspacePhaseTimers.Add"/> does nothing
+/// and <see cref="WorkspacePhaseTimers.Report"/> writes nothing.
+/// <c>Loading.RunScopeEnvironmentTests</c> covers the on path.
 /// </summary>
 [Collection("RunScope")]
 public sealed class WorkspacePhaseTimersTests

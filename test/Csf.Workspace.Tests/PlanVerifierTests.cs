@@ -11,17 +11,15 @@ public sealed class PlanVerifierTests
     [Fact]
     public void FamiliesIntroducingNewErrors_Attributes_An_Unimplemented_Interface_Member_To_Its_Family()
     {
-        // The #272 verification hole: a plan that reorders an interface member but
-        // not its implicit implementation introduces CS0535 — a diagnostic whose
-        // location is the interface NAME in the class's base list, not a call site.
-        // The verifier must trace that type-level diagnostic back to the planned
-        // family (via the named type's members) and block it; before the fix it
-        // detected the error but attributed it to no family, pruning nothing.
+        // A plan that reorders an interface member but not its implicit implementation introduces
+        // CS0535, located at the interface name in the class's base list, not at a call site. The
+        // verifier must trace that type-level diagnostic back to the planned family through the
+        // named type's members and block it.
         //
-        // The implementation is stranded via the corpus fusion shape: it implements a
-        // member of TWO interfaces and the rewriter resolves it to the FIRST one
-        // (INotificationSender), whose family is not in the plan — so the shadow
-        // rewrite reorders ICustomerEmailSender's declaration but not the class.
+        // The implementation is stranded by fusion: it implements a member of two interfaces and
+        // the rewriter resolves it to the first (INotificationSender), whose family is not in the
+        // plan, so the shadow rewrite reorders ICustomerEmailSender's declaration but not the
+        // class.
         const string source
             = """
             public class Identity { }
@@ -60,8 +58,7 @@ public sealed class PlanVerifierTests
             = FamilyKey.Of(
                 interfaceMethod);
 
-        // Reorder ONLY ICustomerEmailSender's family — the pre-fix planner's
-        // broken output for the corpus shape.
+        // Reorder only ICustomerEmailSender's family: the broken plan the verifier must catch.
         WholeSetReorderPlan wholeSetReorderPlan
             = new(
                 new Dictionary<string, int[]>(
@@ -97,11 +94,9 @@ public sealed class PlanVerifierTests
     [Fact]
     public void FamiliesIntroducingNewErrors_Blocks_A_Base_Reorder_That_Introduces_A_CS0109_On_A_New_Member()
     {
-        // The corpus preview's empirical shape: reordering a BASE method under a
-        // `new`-hiding subclass makes the derived `new` redundant — CS0109 on
-        // the DERIVED declaration, whose own family is not in the plan. The
-        // culprit base family is only reachable through the containing type's
-        // inherited-members walk.
+        // Reordering a base method under a `new`-hiding subclass makes the derived `new` redundant:
+        // CS0109 on the derived declaration, whose own family is not in the plan. The culprit base
+        // family is reachable only through the containing type's inherited members.
         const string source
             = """
             public class B { public void M(long size, int fd) { } }
@@ -161,15 +156,11 @@ public sealed class PlanVerifierTests
     [Fact]
     public void FamiliesIntroducingNewErrors_Blocks_A_Regression_Whose_Error_Surfaces_In_A_Referrer_Project()
     {
-        // #252: the verifier was per-compilation — each project's shadow kept
-        // binding against its peers' PRE-reorder declarations (the in-set
-        // CompilationReference snapshots), so a regression whose ERROR surfaces
-        // in a referrer was invisible: App's method group `lib.M` matches
-        // `Action<int, string>` against the original Lib but breaks (CS0123)
-        // against the reordered one. App has no rewritten tree of its own, so
-        // the old verifier skipped it outright. The shadow set must be chained
-        // like the post-reorder fold (#288): every referrer re-pointed at its
-        // peers' shadows and diffed even when its own trees are untouched.
+        // A regression whose error surfaces in a referrer: App's method group `lib.M` matches
+        // `Action<int, string>` against the original Lib but not the reordered one (CS0123), and
+        // App has no rewritten tree of its own. The shadow set must be chained like the
+        // post-reorder fold: every referrer re-pointed at its peers' shadows and diffed even when
+        // its own trees are untouched.
         const string libSource
             = """
             public class Lib
@@ -266,11 +257,9 @@ public sealed class PlanVerifierTests
     [Fact]
     public void FamiliesIntroducingNewErrors_Blocks_A_Reorder_That_Introduces_A_CS0108_Hiding_Warning()
     {
-        // #276: reordering D.M onto B.M's exact signature COMPILES — the only
-        // compiler signal is the CS0108 hiding warning on D.M's declaration —
-        // while existing d.M(...) call sites silently rebind from B.M to D.M.
-        // The verifier must treat that warning as a regression and block the
-        // family, attributing the declaration-located diagnostic to it.
+        // Reordering D.M onto B.M's exact signature compiles; the only compiler signal is the
+        // CS0108 hiding warning on D.M, while existing d.M(...) calls silently rebind from B.M to
+        // D.M. The verifier must treat that warning as a regression and attribute it to the family.
         const string source
             = """
             public class B { public void M(int x, string y) { } }

@@ -65,9 +65,9 @@ public sealed class TargetFrameworkTests
             targetFramework.NetStandardVersion);
     }
 
-    // #240 invariant: net48 must parse to null (rank last), NOT version 48. The NetVersion
-    // regex requires a dot (net{N}.{M}); a tweak that accepted the dot-less legacy moniker
-    // would mis-sort net48 ABOVE net9.0 and bind the under-resolved TFM at Compilations[0].
+    // net48 must parse to null (rank last), not version 48: the NetVersion regex requires a dot
+    // (net{N}.{M}), and one that accepted the dot-less legacy moniker would sort net48 above net9.0
+    // and bind the under-resolved TFM at Compilations[0].
     [Fact]
     public void NetVersion_Is_Null_For_A_Legacy_Framework_Moniker()
     {
@@ -90,9 +90,9 @@ public sealed class TargetFrameworkTests
             targetFramework.NetVersion);
     }
 
-    // The DESCENDING NetVersion sort that puts the newest TFM at Compilations[0] (#240) relies
-    // on a two-digit major parsing AND comparing above a single-digit one: net10.0 > net9.0
-    // (Version compares numerically, not lexically — where "net10.0" < "net9.0").
+    // The descending NetVersion sort that puts the newest TFM at Compilations[0] relies on a
+    // two-digit major comparing above a single-digit one: Version compares numerically, while
+    // "net10.0" < "net9.0" as strings.
     [Fact]
     public void NetVersion_Of_A_Two_Digit_Major_Parses_And_Sorts_Above_A_Single_Digit_Major()
     {
