@@ -91,6 +91,8 @@ internal static class ExpressionVisitor
                 declaration),
             ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(
                 elementAccess),
+            ImplicitElementAccessSyntax implicitElementAccess => ElementAccessVisitor.BuildBrackets(
+                implicitElementAccess.ArgumentList),
             IdentifierNameSyntax identifier => IdentifierVisitor.Build(
                 identifier),
             ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(

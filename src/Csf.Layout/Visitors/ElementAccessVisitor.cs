@@ -36,6 +36,20 @@ internal static class ElementAccessVisitor
                     argumentList));
         }
 
+        if (SoleTupleKey(
+            argumentList) is { } tuple)
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        "["),
+                    TupleExpressionVisitor.Build(
+                        tuple),
+                    new DocText(
+                        "]"),
+                ]);
+        }
+
         return ArgumentListVisitor.BuildChopped(
             argumentDocs: ArgumentListVisitor.RenderArguments(
                 argumentList.Arguments,
@@ -64,6 +78,22 @@ internal static class ElementAccessVisitor
             1,
             BuildBrackets(
                 argumentList));
+
+    // A lone tuple key opens on the bracket's line, `[(`, and its items chop one level in
+    // with `)]` hugging the last (the owner's ruling, 2026-12-17): the tuple is the key, so
+    // a line holding only `(` between the bracket and the items says nothing.
+    private static TupleExpressionSyntax? SoleTupleKey(
+        BracketedArgumentListSyntax argumentList)
+        => argumentList.Arguments is
+        [
+            {
+                NameColon: null,
+                RefKindKeyword.RawKind: 0,
+                Expression: TupleExpressionSyntax tuple,
+            },
+        ]
+        ? tuple
+        : null;
 
     // A comment inside the brackets has no place in the built form, so the text keeps it
     // (spec § 3); a hole below C# 11 must stay on one physical line (CS8967).
