@@ -524,13 +524,18 @@ internal static class ArgumentListVisitor
         {
             argumentDocs
                 .Add(
-                    PrependPrecedingLabel(
-                        renderArgument(
-                            arguments[index]),
-                        PrecedingToken(
-                            arguments,
-                            index,
-                            openParenToken)));
+                    new DocConcat(
+                        [
+                            PrependPrecedingLabel(
+                                renderArgument(
+                                    arguments[index]),
+                                PrecedingToken(
+                                    arguments,
+                                    index,
+                                    openParenToken)),
+                            CommentVisitor.BuildItemBlockComments(
+                                arguments[index]),
+                        ]));
         }
 
         return argumentDocs;
@@ -570,7 +575,7 @@ internal static class ArgumentListVisitor
                 index - 1);
 
     /// <summary>
-    /// Builds the comment emitted after each item's comma: the item's own trailing comment,
+    /// Builds the comment emitted after each item's comma: the item's own <c>//</c> comment,
     /// then the comma's. A same-line block comment on the comma is the next item's label,
     /// already emitted by <see cref="RenderArguments{TNode}"/>, so it is excluded here.
     /// </summary>
@@ -586,20 +591,21 @@ internal static class ArgumentListVisitor
             index < nodes.Count;
             index++)
         {
-            // The item's own trailing comment precedes the comma's so comments keep their
-            // source order and the round-trip check holds.
+            // The item's own `//` comment precedes the comma's so comments keep their source
+            // order and the round-trip check holds; its block comments are already written
+            // before the comma (RenderArguments).
             comments[index]
                 = index < nodes.SeparatorCount
                 ? new DocConcat(
                     [
-                        CommentVisitor.BuildTrailing(
+                        CommentVisitor.BuildItemLineComments(
                             nodes[index]),
                         CommentVisitor.BuildTrailingExcludingInlineBlock(
                             nodes
                                 .GetSeparator(
                                     index)),
                     ])
-                : CommentVisitor.BuildTrailing(
+                : CommentVisitor.BuildItemLineComments(
                     nodes[index]);
         }
 

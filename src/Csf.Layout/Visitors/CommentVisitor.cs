@@ -175,6 +175,78 @@ internal static class CommentVisitor
     }
 
     /// <summary>
+    /// The block comments a list item's trailing trivia holds before any <c>//</c> comment
+    /// (<c>first /* x */, second</c>): they describe the item, so they stay between it and
+    /// its comma. Written after the comma they would read as the next item's label.
+    /// </summary>
+    public static Doc BuildItemBlockComments(
+        SyntaxNode item)
+    {
+        List<Doc> docList
+            = new();
+
+        foreach (var trivia in item.GetTrailingTrivia())
+        {
+            if (trivia
+                .IsKind(
+                    SyntaxKind.SingleLineCommentTrivia))
+            {
+                break;
+            }
+
+            if (CommentTrivia.IsAny(
+                trivia))
+            {
+                AddSpaceThenComment(
+                    docList,
+                    trivia);
+            }
+        }
+
+        return docList.Count == 0
+            ? DocEmpty.Instance
+            : new DocConcat(
+                docList);
+    }
+
+    /// <summary>
+    /// The comments of a list item's trailing trivia from its first <c>//</c> comment on:
+    /// the part <see cref="BuildItemBlockComments"/> leaves for after the comma, where a
+    /// comment that runs to the end of the line can go.
+    /// </summary>
+    public static Doc BuildItemLineComments(
+        SyntaxNode item)
+    {
+        List<Doc> docList
+            = new();
+
+        var seenLineComment
+            = false;
+
+        foreach (var trivia in item.GetTrailingTrivia())
+        {
+            seenLineComment
+                |= trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia);
+
+            if (seenLineComment
+                && CommentTrivia.IsAny(
+                    trivia))
+            {
+                AddSpaceThenComment(
+                    docList,
+                    trivia);
+            }
+        }
+
+        return docList.Count == 0
+            ? DocEmpty.Instance
+            : new DocConcat(
+                docList);
+    }
+
+    /// <summary>
     /// Builds the comments, directives and disabled text in <paramref name="node"/>'s
     /// leading trivia, each followed by a hard line.
     /// </summary>
