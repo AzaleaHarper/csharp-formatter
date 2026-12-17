@@ -17,6 +17,55 @@ public class QueryExpressionVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Fact]
+    public void A_Clause_Value_With_Parts_Breaks_From_The_Clause_Line()
+    {
+        // The three-operand chain and the two-argument call break as they would anywhere,
+        // one level past the clause's line; the pair stays whole.
+        Assert.Equal(
+            "from o in orders\n    where o.Ok\n        && o.Count > 1\n        && o.IsOpen\n    where o.Count > 1\n    select Make(\n        o,\n        1)",
+            Render(
+                "from o in orders where o.Ok && o.Count > 1 && o.IsOpen where o.Count > 1 select Make(o, 1)"));
+    }
+
+    [Fact]
+    public void A_Comment_Between_Clauses_Keeps_The_Text()
+    {
+        // Exception 7: the rebuilt form has no place for a comment between the clauses, so
+        // the query keeps its normalized text, the comment inside it.
+        var rendered
+            = Render(
+                "from o in orders /* why */ where o.Ok select o");
+
+        Assert.Contains(
+            "/* why */",
+            rendered);
+
+        Assert.StartsWith(
+            "from o in orders",
+            rendered);
+    }
+
+    [Fact]
+    public void A_Select_Into_Continuation_Steps_The_Same_Way()
+    {
+        Assert.Equal(
+            "from o in orders\n    select o.Id into id\n        where id > 0\n        select id",
+            Render(
+                "from o in orders select o.Id into id where id > 0 select id"));
+    }
+
+    [Fact]
+    public void An_Into_Continuation_Steps_One_Level_From_Its_Line()
+    {
+        // `g.Any()` is a one-link chain with an argument list and breaks as it would
+        // anywhere (spec § 4), one level past the clause's line.
+        Assert.Equal(
+            "from o in orders\n    group o by o.Kind into g\n        where g\n            .Any()\n        select g.Key",
+            Render(
+                "from o in orders group o by o.Kind into g where g.Any() select g.Key"));
+    }
+
     [Theory]
     [InlineData(
         "from o in orders where o.Ok select o",
@@ -53,61 +102,12 @@ public class QueryExpressionVisitorTests
     }
 
     [Fact]
-    public void An_Into_Continuation_Steps_One_Level_From_Its_Line()
-    {
-        // `g.Any()` is a one-link chain with an argument list and breaks as it would
-        // anywhere (spec § 4), one level past the clause's line.
-        Assert.Equal(
-            "from o in orders\n    group o by o.Kind into g\n        where g\n            .Any()\n        select g.Key",
-            Render(
-                "from o in orders group o by o.Kind into g where g.Any() select g.Key"));
-    }
-
-    [Fact]
-    public void A_Select_Into_Continuation_Steps_The_Same_Way()
-    {
-        Assert.Equal(
-            "from o in orders\n    select o.Id into id\n        where id > 0\n        select id",
-            Render(
-                "from o in orders select o.Id into id where id > 0 select id"));
-    }
-
-    [Fact]
     public void Several_Orderby_Keys_Go_One_Per_Line()
     {
         Assert.Equal(
             "from o in orders\n    orderby o.Id descending,\n        o.Name,\n        o.Count ascending\n    select o",
             Render(
                 "from o in orders orderby o.Id descending, o.Name, o.Count ascending select o"));
-    }
-
-    [Fact]
-    public void A_Clause_Value_With_Parts_Breaks_From_The_Clause_Line()
-    {
-        // The three-operand chain and the two-argument call break as they would anywhere,
-        // one level past the clause's line; the pair stays whole.
-        Assert.Equal(
-            "from o in orders\n    where o.Ok\n        && o.Count > 1\n        && o.IsOpen\n    where o.Count > 1\n    select Make(\n        o,\n        1)",
-            Render(
-                "from o in orders where o.Ok && o.Count > 1 && o.IsOpen where o.Count > 1 select Make(o, 1)"));
-    }
-
-    [Fact]
-    public void A_Comment_Between_Clauses_Keeps_The_Text()
-    {
-        // Exception 7: the rebuilt form has no place for a comment between the clauses, so
-        // the query keeps its normalized text, the comment inside it.
-        var rendered
-            = Render(
-                "from o in orders /* why */ where o.Ok select o");
-
-        Assert.Contains(
-            "/* why */",
-            rendered);
-
-        Assert.StartsWith(
-            "from o in orders",
-            rendered);
     }
 
     private string Render(

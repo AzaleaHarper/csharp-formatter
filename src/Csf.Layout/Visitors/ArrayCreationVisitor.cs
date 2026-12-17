@@ -35,12 +35,6 @@ internal static class ArrayCreationVisitor
                 $"array creation kind {arrayCreation.GetType().Name} is not supported"),
         };
 
-    private static string Commas(
-        int count)
-        => new(
-            ',',
-            count);
-
     private static Doc BuildWithHeader(
         string headerText,
         InitializerExpressionSyntax? initializer)
@@ -59,4 +53,10 @@ internal static class ArrayCreationVisitor
                     initializer),
             ]);
     }
+
+    private static string Commas(
+        int count)
+        => new(
+            ',',
+            count);
 }
