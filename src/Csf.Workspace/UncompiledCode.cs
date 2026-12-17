@@ -19,6 +19,9 @@ namespace Csf.Workspace;
 /// </summary>
 internal static class UncompiledCode
 {
+    // What `new B(…)` or `[B(…)]` constructs through an alias; a static call through one
+    // (`B.Make(1, 2)`) spells the method's own name. Using directives sit in a compilation
+    // unit or a namespace only, so the walk enters nothing else.
     public static Dictionary<string, HashSet<string>> AliasTargets(
         List<SyntaxTree> trees)
     {
@@ -137,10 +140,6 @@ internal static class UncompiledCode
                     .ToString());
     }
 
-    // Every type alias the trees declare (`using B = Box;`, `global using B = Box;`), with the
-    // name of the type it stands for: what `new B(…)` or `[B(…)]` constructs. A static call
-    // through an alias (`B.Make(1, 2)`) spells the method's own name. Using directives sit in
-    // a compilation unit or a namespace only, so the walk enters nothing else.
     /// <summary>
     /// What the code of <paramref name="span"/>, compiled nowhere, could reference, the
     /// aliases of <paramref name="aliasTargets"/> followed.
@@ -724,7 +723,6 @@ internal sealed class UncompiledReferences
         return null;
     }
 
-    // Whether the token after `index` exists and is of `kind`.
     private static bool NextIs(
         int index,
         SyntaxKind kind,

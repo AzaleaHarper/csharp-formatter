@@ -7,39 +7,21 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Whole-file-set member-reorder pre-pass. It applies the spec § 7 "newspaper"
-/// member ordering to every type body in every file of one format invocation:
-/// the syntactic kind grouping (<see cref="MemberReorderRewriter"/>) followed by
-/// the semantic newspaper rule (<see cref="NewspaperOrderRewriter"/>).
+/// The member-ordering pre-pass (spec § 7) over every file of one run: the syntactic
+/// kind grouping (<see cref="MemberReorderRewriter"/>), then the newspaper rule
+/// (<see cref="NewspaperOrderRewriter"/>). The newspaper rule finds a method's helpers
+/// by binding its calls, and a call binds as in the project only when the types its
+/// arguments use resolve, which are often declared in other files of the set; one
+/// compilation over all the trees lets them bind. Members are independent declarations,
+/// so unlike <see cref="WholeSetParameterReorder"/> this needs no call-site rewrite and
+/// no safety gate.
 /// </summary>
-/// <remarks>
-/// <para>
-/// WHY WHOLE-SET. The newspaper rule finds each method's private helpers by binding
-/// its calls, and a call binds as it does in the project only when the types its
-/// arguments use resolve, which are often declared in other files of the set.
-/// Building one <see cref="CSharpCompilation"/> over all the trees
-/// (<see cref="FileSetCompilation"/>) lets <see cref="NewspaperOrderRewriter"/> bind
-/// them. It runs once per invocation, before the per-file pipeline.
-/// </para>
-/// <para>
-/// SAFETY. Member reordering does not touch call sites — members are independent
-/// declarations — so unlike <see cref="WholeSetParameterReorder"/> it needs no
-/// call-site rewrite and no safety gate. The two correctness invariants are
-/// honoured inside <see cref="NewspaperOrderRewriter"/> /
-/// <see cref="MemberReorderRewriter"/>: a type whose field/property initializer
-/// references a sibling is left untouched (initializer-evaluation order is
-/// significant), and enum members are never reordered (positional contract).
-/// </para>
-/// </remarks>
 public static class WholeSetMemberReorder
 {
     /// <summary>
-    /// Runs the whole-set member reorder over <paramref name="files"/> and returns
-    /// every file's (possibly rewritten) text. A file that fails to parse is
-    /// returned unchanged — the per-file pipeline reports its parse error.
-    /// <paramref name="initializerProofs"/>, from the loaded project, proves which
-    /// initializers run no code where the syntax alone cannot; without it the
-    /// syntax decides.
+    /// Every file's text after the reorder. A file that fails to parse is returned unchanged
+    /// for the per-file pipeline to report. <paramref name="initializerProofs"/>, from the
+    /// loaded project, proves which initializers run no code where the syntax alone cannot.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files,
@@ -54,26 +36,15 @@ public static class WholeSetMemberReorder
             return files;
         }
 
-        // The member reorder is two passes: a SYNTACTIC kind-grouping
-        // (MemberReorderRewriter) then a SEMANTIC newspaper pass
-        // (NewspaperOrderRewriter, which binds calls whole-set and so needs a
-        // SemanticModel bound to the post-kind-grouping tree).
-        //
-        // The naive shape rebuilds the compilation per file via
-        // ReplaceSyntaxTree — O(file count) each, O(file count²) overall, the
-        // dominant cold-start cost on a 6867-file set. Instead: run the
-        // syntactic pass over every tree FIRST, build ONE compilation from the
-        // already-kind-grouped trees, then bind each tree directly
-        // (GetSemanticModel, no ReplaceSyntaxTree) for the semantic pass.
+        // The newspaper pass needs a semantic model of the kind-grouped tree, so every
+        // tree is kind-grouped first and one compilation is built over the results:
+        // replacing each tree in the compilation in turn would cost O(file count²).
         var originalTrees
             = new SyntaxTree[files.Count];
 
         var kindGroupedTrees
             = new SyntaxTree[files.Count];
 
-        // Each file's parse + kind-grouping is independent (fresh rewriter per file,
-        // results into per-index slots), so run them in parallel — this loop and the
-        // newspaper loop below were the pre-pass's largest single-threaded stretch.
         Parallel
             .For(
                 0,
@@ -121,10 +92,8 @@ public static class WholeSetMemberReorder
         var rewritten
             = new FileText[files.Count];
 
-        // Per-file newspaper rewrites share one immutable compilation;
-        // CSharpCompilation.GetSemanticModel is documented thread-safe and each file
-        // gets its own rewriter instance and result slot, so the parallel loop is
-        // deterministic and byte-identical to the sequential one.
+        // GetSemanticModel on one immutable compilation is thread-safe and each file has
+        // its own rewriter and result slot, so the parallel loop is deterministic.
         Parallel
             .For(
                 0,
@@ -146,9 +115,6 @@ public static class WholeSetMemberReorder
         return rewritten;
     }
 
-    // The syntactic kind-grouping pass produces a fresh tree; a file that
-    // fails to parse is left at its original tree (the per-file pipeline
-    // reports the parse error and the file is excluded from the compilation).
     private static SyntaxTree KindGroupedTreeOrOriginal(
         SyntaxTree originalTree,
         FileText file,
@@ -298,12 +264,10 @@ public static class WholeSetMemberReorder
         };
     }
 
-    /// <summary>One file's source text before and after the pre-pass.</summary>
     public sealed record FileText(
         string Path,
         string Source)
     {
-        /// <summary>True when the pre-pass changed this file's text.</summary>
         public bool Changed { get; init; }
     }
 }

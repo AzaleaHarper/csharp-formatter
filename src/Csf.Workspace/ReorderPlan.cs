@@ -7,27 +7,19 @@ namespace Csf.Workspace;
 /// <see cref="Microsoft.CodeAnalysis.CSharp.CSharpCompilation"/>.
 /// </summary>
 /// <param name="ConsideredFamilyKeys">
-/// Every signature-family <see cref="FamilyKey"/> that became a reorder candidate
-/// in THIS compilation, INCLUDING families the local safety gate later blocked.
-/// The cross-(project, TFM) intersection needs this to tell "the family did not
-/// appear in this compilation" apart from "it appeared and was blocked".
+/// Every family that became a reorder candidate in this compilation, the ones the
+/// local safety gate then blocked included: the cross-(project, TFM) intersection
+/// must tell "did not appear here" apart from "appeared and was blocked".
 /// </param>
-/// <param name="FamilyKeyOf">Each surviving member symbol mapped to its family key.</param>
 /// <param name="MemberByFamilyKey">
-/// Each surviving family key mapped to one representative surviving member — the
-/// inverse of <see cref="FamilyKeyOf"/>. Lets the intersection builder check a
-/// family's surviving permutation by O(1) lookup instead of scanning every member.
+/// The inverse of <see cref="FamilyKeyOf"/>, one representative member per surviving
+/// family, so the intersection finds a family's permutation without scanning members.
 /// </param>
-/// <param name="Permutations">Each surviving member symbol mapped to its permutation.</param>
 /// <param name="UnrewritableReferenceFamilyKeys">
-/// Every family key the safety gate saw at an UNREWRITABLE reference position in
-/// this compilation — a method group, <c>nameof</c>, dynamic dispatch, an
-/// unresolved invocation / object-creation, or a collection-initializer
-/// <c>Add</c> call. Used by the per-(project, TFM) intersection to gate
-/// candidates that THIS compilation does not own but references unrewritably:
-/// the family is the union of all considering compilations' candidate keys, and
-/// any compilation that records an unrewritable reference to such a family
-/// blocks it for the whole universe.
+/// Every family the safety gate saw at a position it cannot rewrite (a method group,
+/// <c>nameof</c>, dynamic dispatch, an unresolved call, a collection-initializer
+/// <c>Add</c>). A compilation that does not own a family can still reference it this
+/// way, and one such reference anywhere blocks the family for the whole universe.
 /// </param>
 internal sealed record ReorderPlan(
     IReadOnlySet<string> ConsideredFamilyKeys,

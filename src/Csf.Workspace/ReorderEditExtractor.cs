@@ -7,28 +7,15 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Applies a <see cref="WholeSetReorderPlan"/> to every file in the universe and
-/// returns each changed file's rewritten text.
+/// Applies a <see cref="WholeSetReorderPlan"/> to every file in the universe. A file has
+/// one tree per compilation that compiles it, the <c>#if</c> variants included, and each
+/// tree's <see cref="CallSiteAndDeclarationRewriter"/> records the lists it reorders; the
+/// file's new text is composed from all of them (<see cref="ReorderEdits"/>), so the code
+/// only one tree compiles is rewritten too. Two trees must reorder the code both compile
+/// alike: when an overload or a <c>using</c> only one of them compiles takes a call over,
+/// either edit would leave the file wrong under the other, so the family is reported and
+/// the caller applies the plan again without it.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A file is parsed once per <see cref="ProjectCompilation"/> that compiles it
-/// (one entry per (project, TFM) the file participates in). For each parse the
-/// <see cref="CallSiteAndDeclarationRewriter"/> records every list it reorders
-/// (<see cref="ReorderEdit"/>), and the file's new text is composed of the lists of
-/// all its parses (<see cref="ReorderEdits"/>): a list two parses reorder is written
-/// once, and a list one parse compiles is placed inside the list that holds it.
-/// Edits that cannot be composed throw <see cref="ReorderConflictException"/>.
-/// </para>
-/// <para>
-/// The variants (#308) parse it too, so the code only they compile is rewritten. Every two
-/// parses must make the same edits in the code both compile, list by list
-/// (<see cref="ReorderEdit"/>): when an overload or a <c>using</c> that only one of them
-/// compiles takes a call over, the other's edit would leave the file wrong under one of them,
-/// so the family of every list they reorder apart is reported, and the caller applies the plan
-/// again without them.
-/// </para>
-/// </remarks>
 internal static class ReorderEditExtractor
 {
     public static IReadOnlyDictionary<string, string> Extract(
@@ -37,14 +24,6 @@ internal static class ReorderEditExtractor
         ISet<string>? disagreeingFamilies = null,
         IReadOnlyList<InactiveCodeVariant>? variants = null)
     {
-        // Files are independent: each parses its own per-(project, TFM) trees,
-        // builds its own SemanticModel, runs its own rewriter, and emits its own
-        // (path -> text) entry. Roslyn's SemanticModel.Compilation.GetSemanticModel
-        // is documented thread-safe; the lazy indexes on WorkspaceModel and
-        // ProjectCompilation use LazyInitializer for safe publication. A
-        // ReorderConflictException raised inside a worker propagates out of
-        // Parallel.ForEach as an AggregateException; unwrap so callers keep
-        // seeing the original exception.
         ConcurrentDictionary<string, string> rewrites
             = new(
                 StringComparer.Ordinal);
@@ -89,6 +68,7 @@ internal static class ReorderEditExtractor
         when (aggregateException
                 .InnerException is ReorderConflictException reorderConflict)
         {
+            // Callers catch the conflict itself, not the wrapper Parallel.ForEach adds.
             throw reorderConflict;
         }
 
@@ -154,8 +134,6 @@ internal static class ReorderEditExtractor
         WholeSetReorderPlan wholeSetReorderPlan,
         ConcurrentDictionary<string, byte> disagreeing)
     {
-        // A parse-broken tree cannot be rewritten soundly; the per-file pipeline reports its
-        // parse error.
         var parses
             = Parses(
                 realParses,
@@ -319,9 +297,7 @@ internal static class ReorderEditExtractor
                     syntaxTree));
     }
 
-    // True when every two rewrites reorder alike every list in the code both compile.
-    // Otherwise records the family of each list one of them reorders and the other does not,
-    // or reorders otherwise.
+    // Records the family of each list two rewrites reorder apart in the code both compile.
     private static bool Agree(
         ConcurrentDictionary<string, byte> disagreeing,
         List<Rewrite> rewrites)

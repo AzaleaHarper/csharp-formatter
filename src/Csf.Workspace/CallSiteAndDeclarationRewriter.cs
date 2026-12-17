@@ -7,22 +7,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Applies a whole-set reorder plan to one syntax tree: it permutes the parameter list
-/// of every planned declaration and rewrites the argument list of every call site that
-/// binds to a planned method / constructor / indexer so each argument still binds to the
-/// same parameter.
+/// Applies a <see cref="WholeSetReorderPlan"/> to one tree: permutes the parameters of
+/// every planned declaration and the arguments of every call that binds to a planned
+/// member, so each argument still binds to the same parameter. Positional arguments are
+/// permuted in place where that binds the same; otherwise (a named argument among them,
+/// an omitted optional) the arguments are named, which binds whatever the order.
 /// </summary>
-/// <remarks>
-/// A call site is rewritten one of two ways. When every argument is positional and
-/// contiguous and the reorder keeps them a contiguous run, the arguments are a pure
-/// POSITIONAL PERMUTATION — least churn, preferred. Otherwise (a mixed named+positional
-/// call, or a call that omits an optional whose group was reordered) the arguments are
-/// re-emitted in NAMED form: a named argument binds by name, so the call stays correct
-/// regardless of the new declaration order. A reduced extension invocation
-/// (<c>value.Extension(args)</c>) drops the <c>this</c> receiver — its arguments line up
-/// with the parameters shifted by one. A trailing <c>params</c> array is never reordered,
-/// so arguments that feed it stay positional at the tail.
-/// </remarks>
 internal sealed class CallSiteAndDeclarationRewriter
     : CSharpSyntaxRewriter
 {
@@ -36,10 +26,9 @@ internal sealed class CallSiteAndDeclarationRewriter
 
     private readonly WholeSetReorderPlan _plan;
 
-    // Descends into structured trivia (the base-call flag): explicit-parameter
-    // crefs (`<see cref="M(int, string)"/>`) live in XML doc comments and must
-    // reorder with the declaration they name, or they go stale (CS1574, a
-    // build break under TreatWarningsAsErrors with doc generation on).
+    // Structured trivia is visited because a cref with a parameter list
+    // (`<see cref="M(int, string)"/>`) must reorder with the declaration it names, or it
+    // goes stale (CS1574, a build break where documentation warnings are errors).
     public CallSiteAndDeclarationRewriter(
         SemanticModel model,
         WholeSetReorderPlan plan)
@@ -99,11 +88,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                                     permutation))));
     }
 
-    /// <summary>
-    /// Rewrites an attribute's argument list. Constructor arguments (positional and
-    /// <c>name:</c>) are reordered to match the constructor; property-initialiser
-    /// arguments (<c>Name = value</c>) keep their place after the constructor run.
-    /// </summary>
+    // Property-initialiser arguments (`Name = value`) keep their place after the
+    // constructor arguments.
     private SeparatedSyntaxList<AttributeArgumentSyntax> RewriteAttributeArguments(
         SeparatedSyntaxList<AttributeArgumentSyntax> arguments,
         IMethodSymbol constructor,
@@ -118,9 +104,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             constructorCount++;
         }
 
-        // A single constructor argument is NOT a no-op: if the parameter it binds to
-        // was moved, a positional re-emit would silently rebind it — IsContiguous-
-        // Permutation below rejects that single-slot case and forces named form.
+        // One argument is not a no-op: its parameter may have moved, and then it must be
+        // named.
         if (constructorCount < 1)
         {
             return arguments;
@@ -371,9 +356,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                     accessor!));
     }
 
-    // `g?[1, "x"]` — the element access of a conditional-access chain references
-    // the indexer through an ElementBindingExpression, a distinct node from the
-    // plain ElementAccessExpression above (#275 shape 2).
+    // `g?[1, "x"]`: the element access of a conditional-access chain.
     public override SyntaxNode? VisitElementBindingExpression(
         ElementBindingExpressionSyntax node)
     {
@@ -398,8 +381,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                     accessor!));
     }
 
-    // `new T { [1, "x"] = 5 }` — an object-initializer indexer assignment
-    // references the indexer through an ImplicitElementAccess (#275 shape 3).
+    // `new T { [1, "x"] = 5 }`: an indexer assignment in an object initializer.
     public override SyntaxNode? VisitImplicitElementAccess(
         ImplicitElementAccessSyntax node)
     {
@@ -424,9 +406,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                     accessor!));
     }
 
-    // The planned reorder for a node that binds to an indexer, with the get/set
-    // accessor RewriteArguments needs for parameter names — null when the node
-    // does not resolve to a planned indexer.
+    // The accessor supplies the parameter names RewriteArguments needs.
     private PlannedReorder? ReorderForIndexerReference(
         out IMethodSymbol? accessor,
         SyntaxNode node)
@@ -517,13 +497,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                             ParameterReorder.Apply)));
     }
 
-    // --- doc-comment crefs -------------------------------------------------------------
-    // An explicit-parameter cref names ONE member by its full parameter-type
-    // list, so the list must permute exactly like the declaration's. A bare
-    // cref (`<see cref="M"/>`) carries no list and needs no rewrite. The
-    // doc-comment binder resolves crefs through GetSymbolInfo like any other
-    // reference; an unresolved cref (already CS1574 before the reorder) is
-    // left untouched.
+    // A cref with a parameter list names one member by it, so the list permutes like the
+    // declaration's; a bare cref needs no rewrite.
     public override SyntaxNode? VisitIndexerMemberCref(
         IndexerMemberCrefSyntax node)
     {
@@ -558,7 +533,6 @@ internal sealed class CallSiteAndDeclarationRewriter
                             PermutedCrefParameters)));
     }
 
-    // --- call sites --------------------------------------------------------------------
     public override SyntaxNode? VisitInvocationExpression(
         InvocationExpressionSyntax node)
     {
@@ -697,7 +671,6 @@ internal sealed class CallSiteAndDeclarationRewriter
                             ParameterReorder.Apply)));
     }
 
-    // --- declarations ------------------------------------------------------------------
     public override SyntaxNode? VisitMethodDeclaration(
         MethodDeclarationSyntax node)
     {
@@ -780,11 +753,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                             PermutedCrefParameters)));
     }
 
-    // The plan permutation for the member a cref names — a method, constructor,
-    // or indexer. Same family-root resolution as call sites, so a cref to an
-    // override or interface member reorders with its family. The parameter is
-    // typed CrefSyntax so the cref-aware GetSymbolInfo overload binds — the
-    // SyntaxNode-typed ModelExtensions overload reports no symbol for crefs.
+    // The parameter is typed CrefSyntax so the cref-aware GetSymbolInfo overload binds;
+    // the SyntaxNode overload reports no symbol for a cref.
     private PlannedReorder? ReorderForCref(
         CrefSyntax cref)
     {
@@ -813,14 +783,10 @@ internal sealed class CallSiteAndDeclarationRewriter
                 iSymbol.OriginalDefinition);
     }
 
-    // ParameterReorder.Apply moves each element WITH its trivia — right for
-    // declarations, where attached comments must travel with their parameter.
-    // Inside a cref the space after each comma lexes as LEADING trivia of the
-    // next type (doc-comment lexing, not normal code), so a moved element
-    // would drag its slot's whitespace along: `(int, string)` reordering to
-    // `( string,int)`. Cref trivia is whitespace-only (XML admits no comments
-    // there), so each moved element instead ADOPTS the trivia of the slot it
-    // lands in, keeping the list's spacing exactly as written.
+    // Not ParameterReorder.Apply, which moves each element with its trivia: inside a cref
+    // the space after a comma lexes as leading trivia of the next type, so a moved element
+    // would drag it along (`(int, string)` to `( string,int)`). Cref trivia is whitespace
+    // only, so each element adopts the trivia of the slot it lands in instead.
     private static SeparatedSyntaxList<CrefParameterSyntax> PermutedCrefParameters(
         SeparatedSyntaxList<CrefParameterSyntax> parameters,
         int[] permutation)
@@ -886,12 +852,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                     constructor!));
     }
 
-    // A primary-constructor base specifier `class Derived(...) : Base(args)` is
-    // a PrimaryConstructorBaseTypeSyntax, NOT a ConstructorInitializerSyntax —
-    // separate Roslyn node, separate visitor. Without this override the args of
-    // the base call would not get rewritten when the base constructor's params
-    // are reordered, leaving the derived class invoking the base with the OLD
-    // argument order.
+    // `class Derived(...) : Base(args)`: a constructor call that is no
+    // ConstructorInitializerSyntax.
     public override SyntaxNode? VisitPrimaryConstructorBaseType(
         PrimaryConstructorBaseTypeSyntax node)
     {
@@ -957,9 +919,6 @@ internal sealed class CallSiteAndDeclarationRewriter
                 constructor.OriginalDefinition);
     }
 
-    // The visited argument list reordered to the plan, the written one's edit recorded: the
-    // tail shared by every visitor whose node binds to a planned method, constructor or indexer.
-    // T spans plain and bracketed argument lists alike.
     private T WithReorderedArguments<T>(
         T written,
         T visited,
@@ -1058,22 +1017,14 @@ internal sealed class CallSiteAndDeclarationRewriter
                         anchor.SpanStart - writtenReordered.FullSpan.Start))
             .ToList();
 
-    // --- argument rewriting ------------------------------------------------------------
-    /// <summary>
-    /// Rewrites a call's argument list so every argument still binds to the same
-    /// parameter after <paramref name="permutation"/> reorders <paramref name="callee"/>'s
-    /// declaration. A contiguous all-positional call becomes a positional permutation;
-    /// any other shape is re-emitted with every reordered argument named.
-    /// </summary>
     private SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         IMethodSymbol callee,
         int indexShift,
         int[] permutation)
     {
-        // An empty list has nothing to rebind. A single argument is NOT a no-op: the
-        // parameter it binds to may have been moved, in which case it must be re-emitted
-        // as a named argument so it still binds correctly (see EmitNamed).
+        // One argument is not a no-op: its parameter may have moved, and then it must be
+        // named.
         if (arguments.Count < 1)
         {
             return arguments;
@@ -1088,7 +1039,6 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         if (bindings is null)
         {
-            // A binding could not be resolved confidently — leave the call untouched.
             return arguments;
         }
 
@@ -1114,11 +1064,8 @@ internal sealed class CallSiteAndDeclarationRewriter
             permutation);
     }
 
-    /// <summary>
-    /// Re-emits the call's arguments in new-parameter order, naming every argument that
-    /// is not a trailing <c>params</c> argument. Named binding is order-independent, so
-    /// the call stays correct whatever the new declaration order is.
-    /// </summary>
+    // Every argument but a trailing `params` one is named, so the call binds whatever the
+    // declaration order.
     private static SeparatedSyntaxList<ArgumentSyntax> EmitNamed(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         ArgumentBinding[] bindings,
@@ -1159,9 +1106,6 @@ internal sealed class CallSiteAndDeclarationRewriter
             rebuilt);
     }
 
-    // Gives an argument an explicit `name:` prefix, keeping its leading/trailing trivia
-    // so the surrounding layout (line breaks, indentation) is preserved. An argument
-    // that is already named is returned unchanged.
     private static ArgumentSyntax WithNameColon(
         ArgumentSyntax argument,
         string parameterName)
@@ -1195,11 +1139,8 @@ internal sealed class CallSiteAndDeclarationRewriter
                 syntaxTriviaList);
     }
 
-    // An IdentifierName syntax whose token's Text carries the `@` escape when
-    // `name` collides with a reserved C# keyword. IParameterSymbol.Name returns
-    // the bare identifier (no `@`), so a parameter named `@implicit` becomes
-    // `implicit` here — emitting that directly produces the keyword token, not an
-    // identifier, and the call site stops parsing.
+    // IParameterSymbol.Name drops the `@` of a parameter named `@implicit`; emitted bare,
+    // the name lexes as the keyword and the call stops parsing.
     private static IdentifierNameSyntax IdentifierNameEscapingKeyword(
         string name)
     {
@@ -1221,8 +1162,7 @@ internal sealed class CallSiteAndDeclarationRewriter
                         valueText: name));
     }
 
-    // Rebuilds a separated list from reordered element nodes, keeping each separator
-    // token (and its trivia) at its original slot. Even slots are element nodes.
+    // Each separator token keeps its slot and trivia; the even slots are the elements.
     private static SeparatedSyntaxList<T> RebuildPreservingTrivia<T>(
         SeparatedSyntaxList<T> original,
         IReadOnlyList<T> reordered)
