@@ -13,7 +13,10 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonAutoSpawn
 {
-    private static readonly TimeSpan DefaultEndpointWaitTimeout
+    // Internal for the recovery test: a spawn over a stale socket file once cost this whole
+    // wait on top of the spawn, so the test bounds that case against a clean spawn plus a
+    // share of this, and must read the figure here rather than keep a copy of it.
+    internal static readonly TimeSpan DefaultEndpointWaitTimeout
         = TimeSpan.FromSeconds(
             10);
 

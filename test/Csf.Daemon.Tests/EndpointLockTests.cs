@@ -44,6 +44,48 @@ public sealed class EndpointLockTests
             second);
     }
 
+    [Fact]
+    public void A_Lock_Under_A_Missing_Folder_Is_Taken_And_The_Folder_Made()
+    {
+        var lockFolder
+            = Path.Combine(
+                _tempDir,
+                "csf");
+
+        using var endpointLock
+            = EndpointLock.TryAcquire(
+                Path.Combine(
+                    lockFolder,
+                    "global.sock.spawn.lock"));
+
+        Assert.NotNull(
+            endpointLock);
+
+        Assert.True(
+            Directory.Exists(
+                lockFolder));
+    }
+
+    // Null would send the caller waiting for a holder who is not there.
+    [Fact]
+    public void A_Lock_Whose_Folder_Cannot_Be_Made_Throws_Rather_Than_Reading_As_Held()
+    {
+        var fileWhereTheFolderGoes
+            = Path.Combine(
+                _tempDir,
+                "csf");
+
+        File.WriteAllText(
+            fileWhereTheFolderGoes,
+            "");
+
+        Assert.ThrowsAny<IOException>(
+            () => EndpointLock.TryAcquire(
+                Path.Combine(
+                    fileWhereTheFolderGoes,
+                    "global.sock.spawn.lock")));
+    }
+
     public void Dispose()
     {
         Directory.Delete(
