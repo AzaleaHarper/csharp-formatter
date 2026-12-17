@@ -24,12 +24,13 @@ public sealed class RewriterPipeline
     /// Every syntactic rule id that <c>csf_rule_&lt;id&gt; = false</c> can switch off, whether
     /// or not it is currently enabled.
     /// </summary>
-    public static IReadOnlyList<string> SyntacticRuleIds { get; } =
-    [
-        "array_initializer_to_collection",
-        "explicit_access",
-        "modifier_order",
-    ];
+    public static IReadOnlyList<string> SyntacticRuleIds { get; }
+        =
+        [
+            "array_initializer_to_collection",
+            "explicit_access",
+            "modifier_order",
+        ];
 
     /// <summary>
     /// The rewriters in pipeline order. Exposed for test introspection only.
@@ -56,19 +57,22 @@ public sealed class RewriterPipeline
     /// default configuration leaves off (spec § 14): where code goes is the default
     /// configuration's to decide, so no rewriter that moves code runs.</param>
     /// <param name="collectionExpressionsAllowed">False below C# 12.</param>
+    /// <param name="typePatternsAllowed">False below C# 9.</param>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
         bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
-        bool sortSystemDirectivesFirst = true)
+        bool sortSystemDirectivesFirst = true,
+        bool typePatternsAllowed = true)
     {
         // The cached singletons assume every default.
         if (!codeMovesAllowed
             || !collectionExpressionsAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
+            || !typePatternsAllowed
             || AnySyntacticRuleDisabled(
                 disabledRuleIds))
         {
@@ -78,7 +82,8 @@ public sealed class RewriterPipeline
                 collectionExpressionsAllowed: collectionExpressionsAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
-                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst,
+                typePatternsAllowed: typePatternsAllowed);
         }
 
         return fileScopedNamespacesAllowed
@@ -99,7 +104,8 @@ public sealed class RewriterPipeline
         bool collectionExpressionsAllowed = true,
         IReadOnlySet<string>? disabledRuleIds = null,
         bool memberReorderAllowed = true,
-        bool sortSystemDirectivesFirst = true)
+        bool sortSystemDirectivesFirst = true,
+        bool typePatternsAllowed = true)
     {
         List<CSharpSyntaxRewriter> rewriters
             = new()
@@ -170,6 +176,8 @@ public sealed class RewriterPipeline
                 [
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
+                    new EmptyPropertyPatternRewriter(
+                        typePatternsAllowed),
                     new RedundantEmptyStatementRewriter(),
                     new RedundantLambdaParenthesesRewriter(),
                 ]);

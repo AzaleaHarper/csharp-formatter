@@ -26,6 +26,11 @@ internal static class ArgumentListVisitor
             Open: "<",
             Close: ">");
 
+    internal static readonly (string Open, string Close) SquareBrackets
+        = (
+            Open: "[",
+            Close: "]");
+
     public static Doc Build(
         ArgumentListSyntax argumentList)
         => Build(

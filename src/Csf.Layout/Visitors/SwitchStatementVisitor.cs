@@ -122,9 +122,10 @@ internal static class SwitchStatementVisitor
             docList);
     }
 
-    // A `case` label's pattern breaks as a pattern does anywhere, its lines one level in
-    // from `case` so its braces stand apart from the section's; a `when` clause follows the
-    // rule a switch arm's does (spec § 3). A constant or `default` label is one text.
+    // A `case` label's pattern breaks as a pattern does anywhere, its items and combinator
+    // lines one level in from `case`; a property pattern's block is indented that level too
+    // so its braces stand apart from the section's (spec § 3). A constant or `default` label
+    // is one text.
     private static Doc LabelDoc(
         SwitchLabelSyntax label)
     {
@@ -139,12 +140,16 @@ internal static class SwitchStatementVisitor
             = new(
                 "case ");
 
-        DocIndent pattern
-            = new(
+        var pattern
+            = PatternVisitor.HasAPropertyBlock(
+                casePattern.Pattern)
+            ? new DocIndent(
                 1,
                 PatternVisitor.Build(
                     casePattern.Pattern,
-                    continuationIndent: 0));
+                    continuationIndent: 0))
+            : PatternVisitor.Build(
+                casePattern.Pattern);
 
         DocText colon
             = new(
@@ -160,8 +165,13 @@ internal static class SwitchStatementVisitor
                 ]);
         }
 
-        if (WhenClauseDoc.StaysOnThePatternLine(
-            whenClause))
+        // After a pattern broken over lines the clause takes a line of its own at the item
+        // level, as it does after a one-line pattern when its condition is deeper than a
+        // pair (spec § 3).
+        if (!DocShape.IsMultiLine(
+            pattern)
+            && WhenClauseDoc.StaysOnThePatternLine(
+                whenClause))
         {
             return new DocConcat(
                 [

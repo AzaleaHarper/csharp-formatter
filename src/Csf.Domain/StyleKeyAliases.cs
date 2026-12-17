@@ -30,56 +30,57 @@
 /// </remarks>
 public static class StyleKeyAliases
 {
-    private static readonly Alias[] Aliases =
-    [
-        new(
-            Keys: [
-                "dotnet_style_prefer_compound_assignment",
-            ],
-            RuleId: "compound_assignment",
-            TransformValue: true),
-        new(
-            Keys: [
-                "csharp_style_prefer_pattern_matching",
-            ],
-            RuleId: "null_check_to_pattern",
-            TransformValue: true),
-        new(
-            Keys: [
-                "csharp_style_prefer_switch_expression",
-            ],
-            RuleId: "switch_to_expression",
-            TransformValue: true),
-        new(
-            Keys: [
-                "csharp_prefer_simple_default_expression",
-            ],
-            RuleId: "target_typed_default",
-            TransformValue: true),
-        new(
-            Keys: [
-                "csharp_style_implicit_object_creation_when_type_is_apparent",
-            ],
-            RuleId: "target_typed_new",
-            TransformValue: true),
-        new(
-            Keys: [
-                "dotnet_style_qualification_for_event",
-                "dotnet_style_qualification_for_field",
-                "dotnet_style_qualification_for_method",
-                "dotnet_style_qualification_for_property",
-            ],
-            RuleId: "this_qualifier_strip",
-            TransformValue: false),
-        new(
-            Keys: [
-                "csharp_style_var_elsewhere",
-                "csharp_style_var_for_built_in_types",
-                "csharp_style_var_when_type_is_apparent",
-            ],
-            RuleId: "var_vs_explicit",
-            TransformValue: true),
-    ];
+    private static readonly Alias[] Aliases
+        =
+        [
+            new(
+                Keys: [
+                    "dotnet_style_prefer_compound_assignment",
+                ],
+                RuleId: "compound_assignment",
+                TransformValue: true),
+            new(
+                Keys: [
+                    "csharp_style_prefer_pattern_matching",
+                ],
+                RuleId: "null_check_to_pattern",
+                TransformValue: true),
+            new(
+                Keys: [
+                    "csharp_style_prefer_switch_expression",
+                ],
+                RuleId: "switch_to_expression",
+                TransformValue: true),
+            new(
+                Keys: [
+                    "csharp_prefer_simple_default_expression",
+                ],
+                RuleId: "target_typed_default",
+                TransformValue: true),
+            new(
+                Keys: [
+                    "csharp_style_implicit_object_creation_when_type_is_apparent",
+                ],
+                RuleId: "target_typed_new",
+                TransformValue: true),
+            new(
+                Keys: [
+                    "dotnet_style_qualification_for_event",
+                    "dotnet_style_qualification_for_field",
+                    "dotnet_style_qualification_for_method",
+                    "dotnet_style_qualification_for_property",
+                ],
+                RuleId: "this_qualifier_strip",
+                TransformValue: false),
+            new(
+                Keys: [
+                    "csharp_style_var_elsewhere",
+                    "csharp_style_var_for_built_in_types",
+                    "csharp_style_var_when_type_is_apparent",
+                ],
+                RuleId: "var_vs_explicit",
+                TransformValue: true),
+        ];
 
     // csf's canonical modifier order (mirrors ModifierOrderRewriter.BuildRank). A configured
     // csharp_preferred_modifier_order this order breaks (or severity none/silent) disables
@@ -93,39 +94,40 @@ public static class StyleKeyAliases
     // (no boolean style key reaches redundant_cast / unused_using). ide0074 (??= coalesce-assignment)
     // is the compound_assignment ??= variant — gap-filled alongside ide0054 to complete D3 coverage.
     private static readonly (string RuleId, string SeverityKey)[]
-        DiagnosticSeverityAliases =
-        [
-            (
-                "compound_assignment",
-                "dotnet_diagnostic.ide0054.severity"),
-            (
-                "compound_assignment",
-                "dotnet_diagnostic.ide0074.severity"),
-            (
-                "redundant_cast",
-                "dotnet_diagnostic.ide0004.severity"),
-            (
-                "switch_to_expression",
-                "dotnet_diagnostic.ide0066.severity"),
-            (
-                "target_typed_default",
-                "dotnet_diagnostic.ide0034.severity"),
-            (
-                "target_typed_new",
-                "dotnet_diagnostic.ide0090.severity"),
-            (
-                "this_qualifier_strip",
-                "dotnet_diagnostic.ide0003.severity"),
-            (
-                "unused_private_member",
-                "dotnet_diagnostic.ide0051.severity"),
-            (
-                "unused_using",
-                "dotnet_diagnostic.ide0005.severity"),
-            (
-                "var_vs_explicit",
-                "dotnet_diagnostic.ide0007.severity"),
-        ];
+        DiagnosticSeverityAliases
+            =
+            [
+                (
+                    "compound_assignment",
+                    "dotnet_diagnostic.ide0054.severity"),
+                (
+                    "compound_assignment",
+                    "dotnet_diagnostic.ide0074.severity"),
+                (
+                    "redundant_cast",
+                    "dotnet_diagnostic.ide0004.severity"),
+                (
+                    "switch_to_expression",
+                    "dotnet_diagnostic.ide0066.severity"),
+                (
+                    "target_typed_default",
+                    "dotnet_diagnostic.ide0034.severity"),
+                (
+                    "target_typed_new",
+                    "dotnet_diagnostic.ide0090.severity"),
+                (
+                    "this_qualifier_strip",
+                    "dotnet_diagnostic.ide0003.severity"),
+                (
+                    "unused_private_member",
+                    "dotnet_diagnostic.ide0051.severity"),
+                (
+                    "unused_using",
+                    "dotnet_diagnostic.ide0005.severity"),
+                (
+                    "var_vs_explicit",
+                    "dotnet_diagnostic.ide0007.severity"),
+            ];
 
     // Enum-valued aliases: keys whose value is a named enum string (not a boolean). Each entry maps
     // one or more keys to a rule id; the rule is disabled when ANY key's value equals the
@@ -138,30 +140,31 @@ public static class StyleKeyAliases
     // adding missing modifiers" which contradicts csf's explicit_access rule. always and
     // for_non_interface_members match csf's behavior — no disable. none/silent is NEUTRAL (per D1
     // convention: a suppressed enum key does not disable).
-    private static readonly EnumAlias[] EnumAliases =
-    [
-        new(
-            DisableValue: "always_for_clarity",
-            Keys: [
-                "dotnet_style_parentheses_in_arithmetic_binary_operators",
-                "dotnet_style_parentheses_in_other_binary_operators",
-                "dotnet_style_parentheses_in_other_operators",
-                "dotnet_style_parentheses_in_relational_binary_operators",
-            ],
-            RuleId: "strip_redundant_parens"),
-        new(
-            DisableValue: "never",
-            Keys: [
-                "dotnet_style_require_accessibility_modifiers",
-            ],
-            RuleId: "explicit_access"),
-        new(
-            DisableValue: "omit_if_default",
-            Keys: [
-                "dotnet_style_require_accessibility_modifiers",
-            ],
-            RuleId: "explicit_access"),
-    ];
+    private static readonly EnumAlias[] EnumAliases
+        =
+        [
+            new(
+                DisableValue: "always_for_clarity",
+                Keys: [
+                    "dotnet_style_parentheses_in_arithmetic_binary_operators",
+                    "dotnet_style_parentheses_in_other_binary_operators",
+                    "dotnet_style_parentheses_in_other_operators",
+                    "dotnet_style_parentheses_in_relational_binary_operators",
+                ],
+                RuleId: "strip_redundant_parens"),
+            new(
+                DisableValue: "never",
+                Keys: [
+                    "dotnet_style_require_accessibility_modifiers",
+                ],
+                RuleId: "explicit_access"),
+            new(
+                DisableValue: "omit_if_default",
+                Keys: [
+                    "dotnet_style_require_accessibility_modifiers",
+                ],
+                RuleId: "explicit_access"),
+        ];
 
     // Bare diagnostic id -> rule id, derived ONCE from DiagnosticSeverityAliases so the two never
     // drift (the severity-key form `dotnet_diagnostic.<id>.severity` and the bare-id form `<id>`
@@ -295,8 +298,9 @@ public static class StyleKeyAliases
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
-            ruleIdByDiagnosticId[DiagnosticIdFromSeverityKey(
-                severityKey)]
+            ruleIdByDiagnosticId[
+                DiagnosticIdFromSeverityKey(
+                    severityKey)]
                 = ruleId;
         }
 
@@ -306,7 +310,8 @@ public static class StyleKeyAliases
     // The bare diagnostic id inside a `dotnet_diagnostic.<id>.severity` key (e.g. `ide0051`).
     private static string DiagnosticIdFromSeverityKey(
         string severityKey)
-        => severityKey["dotnet_diagnostic.".Length..^".severity".Length];
+        => severityKey[
+            "dotnet_diagnostic.".Length..^".severity".Length];
 
     private static bool AliasDisablesRule(
         Alias alias,
@@ -375,9 +380,9 @@ public static class StyleKeyAliases
         }
 
         return (
-            rawValue[..colonIndex]
-                .Trim(),
-            rawValue[(colonIndex + 1)..]
+            rawValue[..colonIndex].Trim(),
+            rawValue[
+                (colonIndex + 1)..]
                 .Trim());
     }
 

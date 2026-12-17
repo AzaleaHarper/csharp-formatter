@@ -1,5 +1,4 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -14,9 +13,7 @@ internal static class AssignmentVisitor
     public static Doc Build(
         AssignmentExpressionSyntax assignment)
     {
-        // An atom value stays beside the operator, a deeper value splits after it, and a
-        // collection value keeps `Member = [` on one line so the three tokens do not strand
-        // on three lines (spec § 3).
+        // An atom value stays beside the operator; a deeper value splits after it (spec § 3).
         var target
             = ExpressionVisitor.Build(
                 assignment.Left);
@@ -30,9 +27,8 @@ internal static class AssignmentVisitor
                 assignment.Right))
         {
             return EqualsClauseDoc.BuildInline(
-                assignment
-                    .OperatorToken
-                    .Text,
+                OperatorText(
+                    assignment),
                 assignment.OperatorToken,
                 target,
                 Atoms.Text(
@@ -40,29 +36,10 @@ internal static class AssignmentVisitor
                 assignment.Right);
         }
 
-        if (assignment.Right is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collectionExpression)
-        {
-            return BuildCollectionValue(
-                collectionExpression,
-                operatorComment,
-                assignment.OperatorToken,
-                target);
-        }
-
-        return EqualsClauseDoc.BuildWrapped(
+        return BuildWrapped(
+            assignment,
             operatorComment,
-            assignment
-                .OperatorToken
-                .Text,
-            assignment.OperatorToken,
-            target,
-            ExpressionVisitor.BuildValueAfter(
-                assignment.OperatorToken,
-                assignment.Right),
-            assignment.Right);
+            target);
     }
 
     /// <summary>
@@ -72,45 +49,28 @@ internal static class AssignmentVisitor
     public static Doc BuildStatement(
         AssignmentExpressionSyntax assignment)
     {
-        var target
-            = ExpressionVisitor.Build(
-                assignment.Left);
+        return BuildWrapped(
+            assignment,
+            OperatorComment(
+                assignment),
+            ExpressionVisitor.Build(
+                assignment.Left));
+    }
 
-        var operatorText
-            = OperatorText(
-                assignment);
-
-        var operatorComment
-            = OperatorComment(
-                assignment);
-
-        // A collection-expression value keeps `=` on the statement's line and opens `[`
-        // below (spec § 3).
-        if (assignment.Right is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collectionExpression)
-        {
-            return BuildCollectionValue(
-                collectionExpression,
-                operatorComment,
-                assignment.OperatorToken,
-                target);
-        }
-
-        var wrappedValue
-            = ExpressionVisitor.BuildValueAfter(
-                assignment.OperatorToken,
-                assignment.Right);
-
-        return EqualsClauseDoc.BuildWrapped(
+    private static DocConcat BuildWrapped(
+        AssignmentExpressionSyntax assignment,
+        Doc operatorComment,
+        Doc target)
+        => EqualsClauseDoc.BuildWrapped(
             operatorComment,
-            operatorText,
+            OperatorText(
+                assignment),
             assignment.OperatorToken,
             target,
-            wrappedValue,
+            ExpressionVisitor.BuildValueAfter(
+                assignment.OperatorToken,
+                assignment.Right),
             assignment.Right);
-    }
 
     private static string OperatorText(
         AssignmentExpressionSyntax assignment)
@@ -124,39 +84,4 @@ internal static class AssignmentVisitor
         AssignmentExpressionSyntax assignment)
         => CommentVisitor.BuildLeading(
             assignment.OperatorToken);
-
-    // A comment that keeps its own line above the operator forces the wrapped shape, as it
-    // does for a declaration.
-    private static Doc BuildCollectionValue(
-        CollectionExpressionSyntax collectionExpression,
-        Doc operatorComment,
-        SyntaxToken operatorToken,
-        Doc target)
-    {
-        DocConcat collectionBlock
-            = new(
-                [
-                    CollectionExpressionVisitor.BuildBlock(
-                        collectionExpression),
-                    CommentVisitor.OwnedTrailingComment(
-                        collectionExpression),
-                ]);
-
-        return operatorComment is DocEmpty
-            ? EqualsClauseDoc.BuildInline(
-                operatorText: operatorToken.Text,
-                operatorToken: operatorToken,
-                target: target,
-                value: collectionBlock,
-                valueNode: collectionExpression,
-                valueOpensItsOwnLine: true)
-            : EqualsClauseDoc.BuildWrapped(
-                leadingComment: operatorComment,
-                operatorText: operatorToken.Text,
-                operatorToken: operatorToken,
-                target: target,
-                value: collectionBlock,
-                valueNode: collectionExpression,
-                valueOpensItsOwnLine: true);
-    }
 }

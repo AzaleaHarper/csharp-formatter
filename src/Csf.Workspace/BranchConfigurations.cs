@@ -305,10 +305,11 @@ internal static class BranchConfigurations
                 size - 1,
                 symbols))
             {
-                yield return [
-                    symbols[index],
-                    ..rest,
-                ];
+                yield return
+                    [
+                        symbols[index],
+                        ..rest,
+                    ];
             }
         }
     }

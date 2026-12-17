@@ -49,6 +49,17 @@ public class LambdaVisitorTests
                 "value => Compute(value, \"a literal that fits\")"));
     }
 
+    [Fact]
+    public void A_Collection_Body_Opens_Its_Bracket_One_Level_In_From_The_Lambda()
+    {
+        // The arrow ends the lambda's line and `[` opens below it one level in, as a
+        // `return` value's does (spec § 3).
+        Assert.Equal(
+            "() =>\n    [\n        1,\n        2\n    ]",
+            Render(
+                "() => [1, 2]"));
+    }
+
     // A comment between the list and `=>` is not placed by the chopped list, so the header
     // keeps its text, however long.
     [Fact]

@@ -195,7 +195,8 @@ internal sealed class DisabledTextGuard
         var leftIsBoundary
             = index == 0
             || !IsIdentifierChar(
-                _disabledText[index - 1]);
+                _disabledText[
+                    index - 1]);
 
         var endIndex
             = index + length;

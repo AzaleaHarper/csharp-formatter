@@ -161,27 +161,28 @@ public sealed class ModifierOrderRewriter
 
     private static Dictionary<SyntaxKind, int> BuildRank()
     {
-        SyntaxKind[] order =
-        [
-            SyntaxKind.PublicKeyword,
-            SyntaxKind.InternalKeyword,
-            SyntaxKind.ProtectedKeyword,
-            SyntaxKind.PrivateKeyword,
-            SyntaxKind.VirtualKeyword,
-            SyntaxKind.ExternKeyword,
-            SyntaxKind.OverrideKeyword,
-            SyntaxKind.AbstractKeyword,
-            SyntaxKind.ClosedKeyword,
-            SyntaxKind.NewKeyword,
-            SyntaxKind.StaticKeyword,
-            SyntaxKind.AsyncKeyword,
-            SyntaxKind.SealedKeyword,
-            SyntaxKind.UnsafeKeyword,
-            SyntaxKind.VolatileKeyword,
-            SyntaxKind.ReadOnlyKeyword,
-            SyntaxKind.FileKeyword,
-            SyntaxKind.RequiredKeyword,
-        ];
+        SyntaxKind[] order
+            =
+            [
+                SyntaxKind.PublicKeyword,
+                SyntaxKind.InternalKeyword,
+                SyntaxKind.ProtectedKeyword,
+                SyntaxKind.PrivateKeyword,
+                SyntaxKind.VirtualKeyword,
+                SyntaxKind.ExternKeyword,
+                SyntaxKind.OverrideKeyword,
+                SyntaxKind.AbstractKeyword,
+                SyntaxKind.ClosedKeyword,
+                SyntaxKind.NewKeyword,
+                SyntaxKind.StaticKeyword,
+                SyntaxKind.AsyncKeyword,
+                SyntaxKind.SealedKeyword,
+                SyntaxKind.UnsafeKeyword,
+                SyntaxKind.VolatileKeyword,
+                SyntaxKind.ReadOnlyKeyword,
+                SyntaxKind.FileKeyword,
+                SyntaxKind.RequiredKeyword,
+            ];
 
         return order
             .Select(

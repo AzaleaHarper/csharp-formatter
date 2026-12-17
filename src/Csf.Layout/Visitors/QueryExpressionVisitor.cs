@@ -50,12 +50,13 @@ internal static class QueryExpressionVisitor
     private static List<SyntaxNode> ClauseValues(
         QueryExpressionSyntax query)
     {
-        List<SyntaxNode> values =
-        [
-            query
-                .FromClause
-                .Expression,
-        ];
+        List<SyntaxNode> values
+            =
+            [
+                query
+                    .FromClause
+                    .Expression,
+            ];
 
         for (
             var body = query.Body;

@@ -11,10 +11,11 @@ namespace Csf.Cli.Tests;
 public sealed partial class DiagnosticsVariablesTests
 {
     // Variables csf reads that change no run in the daemon: the routing switch itself.
-    private static readonly string[] NotDiagnostics =
-    [
-        "CSF_NO_DAEMON",
-    ];
+    private static readonly string[] NotDiagnostics
+        =
+        [
+            "CSF_NO_DAEMON",
+        ];
 
     [Fact]
     public void A_Set_Switch_Keeps_The_Run_In_Its_Process()

@@ -469,31 +469,41 @@ public sealed class MemberReorderRewriter
                     v => v
                         .Identifier
                         .ValueText),
-            EventDeclarationSyntax e => [
-                e
-                    .Identifier
-                    .ValueText,
-            ],
-            PropertyDeclarationSyntax property => [
-                property
-                    .Identifier
-                    .ValueText,
-            ],
-            MethodDeclarationSyntax method => [
-                method
-                    .Identifier
-                    .ValueText,
-            ],
-            BaseTypeDeclarationSyntax type => [
-                type
-                    .Identifier
-                    .ValueText,
-            ],
-            DelegateDeclarationSyntax @delegate => [
-                @delegate
-                    .Identifier
-                    .ValueText,
-            ],
+            EventDeclarationSyntax e
+                =>
+                [
+                    e
+                        .Identifier
+                        .ValueText,
+                ],
+            PropertyDeclarationSyntax property
+                =>
+                [
+                    property
+                        .Identifier
+                        .ValueText,
+                ],
+            MethodDeclarationSyntax method
+                =>
+                [
+                    method
+                        .Identifier
+                        .ValueText,
+                ],
+            BaseTypeDeclarationSyntax type
+                =>
+                [
+                    type
+                        .Identifier
+                        .ValueText,
+                ],
+            DelegateDeclarationSyntax @delegate
+                =>
+                [
+                    @delegate
+                        .Identifier
+                        .ValueText,
+                ],
             _ => [],
         };
 
@@ -513,11 +523,13 @@ public sealed class MemberReorderRewriter
             PropertyDeclarationSyntax
             {
                 Initializer: not null,
-            } property => [
-                property
-                    .Initializer
-                    .Value,
-            ],
+            } property
+                =>
+                [
+                    property
+                        .Initializer
+                        .Value,
+                ],
             _ => [],
         };
 

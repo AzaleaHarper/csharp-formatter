@@ -120,7 +120,7 @@ public class BinaryExpressionVisitorTests
         "a + new Order\n{\n    Id = 1\n}")]
     [InlineData(
         "o.Tags == [1, 2]",
-        "o.Tags == [\n    1,\n    2\n]")]
+        "o.Tags ==\n[\n    1,\n    2\n]")]
     [InlineData(
         "a ?? b switch { 1 => 2, _ => 3 }",
         "a ?? b switch\n{\n    1 => 2,\n    _ => 3\n}")]
@@ -131,8 +131,9 @@ public class BinaryExpressionVisitorTests
         string expression,
         string expected)
     {
-        // The block opens below the pair's line at that line's indent (spec § 3); an operand
-        // with parts before its block breaks the chain as any operand with parts does.
+        // The block opens below the pair's line at that line's indent, a collection's `[`
+        // included (spec § 3); an operand with parts before its block breaks the chain as any
+        // operand with parts does.
         Assert.Equal(
             expected,
             Render(

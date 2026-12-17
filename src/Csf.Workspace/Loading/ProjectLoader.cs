@@ -23,16 +23,17 @@ public static class ProjectLoader
 
     // Microsoft.NET.Sdk's implicit `global using` set, for a project whose generated file is
     // absent (ImplicitGlobalUsingsTree).
-    private static readonly string[] SdkImplicitUsings =
-    [
-        "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Linq",
-        "System.Net.Http",
-        "System.Threading",
-        "System.Threading.Tasks",
-    ];
+    private static readonly string[] SdkImplicitUsings
+        =
+        [
+            "System",
+            "System.Collections.Generic",
+            "System.IO",
+            "System.Linq",
+            "System.Net.Http",
+            "System.Threading",
+            "System.Threading.Tasks",
+        ];
 
     private static bool DebugReferences
         => RunScope.Active is { } runScope
@@ -290,7 +291,8 @@ public static class ProjectLoader
         return index >= 0
             && index + 2
                 < segments.Length
-            ? segments[index + 1]
+            ? segments[
+                index + 1]
             : "";
     }
 
@@ -851,9 +853,10 @@ public static class ProjectLoader
 
         foreach (var loadedProject in loadedProjects)
         {
-            edges[loadedProject
-                .Project
-                .ProjectFilePath]
+            edges[
+                loadedProject
+                    .Project
+                    .ProjectFilePath]
                 = loadedProject
                     .Project
                     .ProjectReferencePaths
@@ -1089,11 +1092,12 @@ public static class ProjectLoader
             everyTfmResolved
                 &= allResolved;
 
-            alreadyBuilt[(
-                loadedProject
-                    .Project
-                    .ProjectFilePath,
-                targetFramework.Moniker)]
+            alreadyBuilt[
+                (
+                    loadedProject
+                        .Project
+                        .ProjectFilePath,
+                    targetFramework.Moniker)]
                 = cSharpCompilation;
 
             projectCompilations

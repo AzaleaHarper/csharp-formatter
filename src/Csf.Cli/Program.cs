@@ -419,11 +419,12 @@ internal static class Program
             return 2;
         }
 
-        List<string> files =
-        [
-            Path.GetFullPath(
-                commandLineOptions.Paths[0]),
-        ];
+        List<string> files
+            =
+            [
+                Path.GetFullPath(
+                    commandLineOptions.Paths[0]),
+            ];
 
         if (ShouldUseDaemon(
             commandLineOptions))

@@ -73,14 +73,15 @@ public class Shapes
         switch (o)
         {
             case (
-                    1,
-                    2):
+                1,
+                2):
             {
                 break;
             }
             case Point(
-                    1,
-                    2) q when q.Ok:
+                1,
+                2) q
+                when q.Ok:
             {
                 break;
             }

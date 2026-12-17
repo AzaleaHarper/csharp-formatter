@@ -139,7 +139,8 @@ public class Pairs
                 : 2);
 
         var list
-            = o.Tags == [
+            = o.Tags ==
+            [
                 1,
                 2,
             ];

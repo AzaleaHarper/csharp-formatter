@@ -76,10 +76,11 @@ internal static class HeaderDeclarationDoc
             }
         }
 
-        ReadOnlySpan<SyntaxNode> declarators =
-        [
-            ..declaration.Variables,
-        ];
+        ReadOnlySpan<SyntaxNode> declarators
+            =
+            [
+                ..declaration.Variables,
+            ];
 
         return CommentVisitor.HasNothingButWhitespaceInside(
             declaration,

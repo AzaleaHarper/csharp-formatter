@@ -11,17 +11,18 @@ internal sealed class TempGitRepository
 {
     // Given per command, so that the commits have an identity and meet no hook or signing
     // of the machine's, and no config is written.
-    private static readonly string[] Configuration =
-    [
-        "-c",
-        "user.name=csf tests",
-        "-c",
-        "user.email=csf-tests@example.invalid",
-        "-c",
-        "commit.gpgsign=false",
-        "-c",
-        "core.hooksPath=/dev/null",
-    ];
+    private static readonly string[] Configuration
+        =
+        [
+            "-c",
+            "user.name=csf tests",
+            "-c",
+            "user.email=csf-tests@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ];
 
     public TempGitRepository()
     {

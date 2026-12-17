@@ -518,18 +518,20 @@ public sealed class FullSample
             };
 
         // collection expression with 1 element
-        int[] exprOne =
-        [
-            5,
-        ];
+        int[] exprOne
+            =
+            [
+                5,
+            ];
 
         // collection expression with 2+ elements
-        int[] exprMany =
-        [
-            1,
-            2,
-            3,
-        ];
+        int[] exprMany
+            =
+            [
+                1,
+                2,
+                3,
+            ];
 
         // array with 1 element
         var arrayOne

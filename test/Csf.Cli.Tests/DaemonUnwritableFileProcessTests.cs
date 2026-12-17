@@ -169,9 +169,10 @@ public sealed class DaemonUnwritableFileProcessTests
     {
         if (!Environment.IsPrivilegedProcess)
         {
-            return [
-                CsfBinaryPath.Resolve(),
-            ];
+            return
+                [
+                    CsfBinaryPath.Resolve(),
+                ];
         }
 
         var setpriv
@@ -189,11 +190,12 @@ public sealed class DaemonUnwritableFileProcessTests
             ?? throw new InvalidOperationException(
                 "this test runs as root and needs setpriv (util-linux) to make a file unwritable");
 
-        return [
-            setpriv,
-            "--bounding-set",
-            "-dac_override,-fowner",
-            CsfBinaryPath.Resolve(),
-        ];
+        return
+            [
+                setpriv,
+                "--bounding-set",
+                "-dac_override,-fowner",
+                CsfBinaryPath.Resolve(),
+            ];
     }
 }

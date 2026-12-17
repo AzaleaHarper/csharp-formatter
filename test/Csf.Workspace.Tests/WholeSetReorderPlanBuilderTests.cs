@@ -528,11 +528,12 @@ public sealed class WholeSetReorderPlanBuilderTests
 
         // Both declarations resolve to the root's permutation: Check(zebra, apple)
         // alphabetises to (apple, zebra) — zebra 0→1, apple 1→0.
-        int[] expectedPermutation =
-        [
-            1,
-            0,
-        ];
+        int[] expectedPermutation
+            =
+            [
+                1,
+                0,
+            ];
 
         var virtualRoot
             = libCompilation

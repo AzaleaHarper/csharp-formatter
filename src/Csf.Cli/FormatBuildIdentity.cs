@@ -27,7 +27,8 @@ public static class FormatBuildIdentity
     /// test holds this list against the csf assemblies the CLI references.
     /// </summary>
     internal static IReadOnlyList<Assembly> FormattingAssemblies
-        => [
+        =>
+        [
             typeof(Csf.Daemon.DaemonServer).Assembly,
             typeof(Csf.Domain.Doc).Assembly,
             typeof(Csf.Io.SourceFileReader).Assembly,

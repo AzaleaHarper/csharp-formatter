@@ -239,16 +239,17 @@ public sealed class SourceEncodingFormatTests
                 .Split(
                     'é');
 
-        return [
-            ..preamble,
-            ..encoding
-                .GetBytes(
-                    parts[0]),
-            ..invalid,
-            ..encoding
-                .GetBytes(
-                    parts[1]),
-        ];
+        return
+            [
+                ..preamble,
+                ..encoding
+                    .GetBytes(
+                        parts[0]),
+                ..invalid,
+                ..encoding
+                    .GetBytes(
+                        parts[1]),
+            ];
     }
 
     [Fact]

@@ -18,16 +18,17 @@ public static class GitProcess
 {
     // git help environment: the variables that name the repository, its work tree, its
     // index or its object store, and the prefix an alias runs under.
-    private static readonly string[] RepositoryVariables =
-    [
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_COMMON_DIR",
-        "GIT_DIR",
-        "GIT_INDEX_FILE",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_PREFIX",
-        "GIT_WORK_TREE",
-    ];
+    private static readonly string[] RepositoryVariables
+        =
+        [
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_COMMON_DIR",
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_PREFIX",
+            "GIT_WORK_TREE",
+        ];
 
     private static readonly UTF8Encoding Utf8WithoutMark
         = new(

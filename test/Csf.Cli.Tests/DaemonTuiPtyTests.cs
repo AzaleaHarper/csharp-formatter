@@ -1082,12 +1082,13 @@ internal static class PtyTuiTestHelpers
                 .ToString(
                     "N")[..8];
 
-        string[] baseDirs =
-        [
-            Path.GetTempPath(),
-            "/dev/shm",
-            "/tmp",
-        ];
+        string[] baseDirs
+            =
+            [
+                Path.GetTempPath(),
+                "/dev/shm",
+                "/tmp",
+            ];
 
         List<string> tooLong
             = new();

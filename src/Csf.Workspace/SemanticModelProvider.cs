@@ -105,10 +105,11 @@ public static class SemanticModelProvider
 
         if (projectCompilations is null)
         {
-            return [
-                ForSingleTree(
-                    boundTree),
-            ];
+            return
+                [
+                    ForSingleTree(
+                        boundTree),
+                ];
         }
 
         List<SemanticModel> models

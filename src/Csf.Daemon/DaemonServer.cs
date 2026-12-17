@@ -778,10 +778,11 @@ public sealed class DaemonServer
             return DaemonResponse.OfStatus(
                 DaemonStatus.Ok) with
             {
-                Sessions =
-                [
-                    workspaceSessionInfo,
-                ],
+                Sessions
+                    =
+                    [
+                        workspaceSessionInfo,
+                    ],
             };
         }
         catch (Exception exception)

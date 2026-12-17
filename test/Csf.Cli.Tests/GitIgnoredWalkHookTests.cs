@@ -12,12 +12,13 @@ namespace Csf.Cli.Tests;
 public sealed class GitIgnoredWalkHookTests
     : IDisposable
 {
-    private static readonly string[] HookVariables =
-    [
-        "GIT_DIR",
-        "GIT_INDEX_FILE",
-        "GIT_WORK_TREE",
-    ];
+    private static readonly string[] HookVariables
+        =
+        [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+        ];
 
     private readonly string _root;
 

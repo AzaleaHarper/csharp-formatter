@@ -47,10 +47,11 @@ public class GoldenTestRunner
                 && File.Exists(
                     expected))
             {
-                yield return [
-                    Path.GetFileName(
-                        dir),
-                ];
+                yield return
+                    [
+                        Path.GetFileName(
+                            dir),
+                    ];
             }
         }
     }
@@ -111,7 +112,8 @@ public class GoldenTestRunner
             // either way, so the fixtures are mixed; don't normalise them here).
             var hadBom
                 = (await File.ReadAllBytesAsync(
-                    repoExpectedPath)) is [
+                    repoExpectedPath)) is
+                [
                     0xEF,
                     0xBB,
                     0xBF,

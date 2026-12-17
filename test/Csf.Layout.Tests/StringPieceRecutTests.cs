@@ -225,20 +225,21 @@ public sealed class StringPieceRecutTests
     [Fact]
     public void Every_Recut_Keeps_The_Strings_Value_And_Fits_Its_Lines()
     {
-        string[] statements =
-        [
-            """
+        string[] statements
+            =
+            [
+                """
                         return "one two three four five six seven eight nine ten eleven twelve thirteen "
                             + "fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one x"
                             + "twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven";
                 """,
-            """
+                """
                         Log(
                             "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod "
                                 + "tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim "
                                 + "veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex");
                 """,
-        ];
+            ];
 
         foreach (var statement in statements)
         {

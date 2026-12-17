@@ -153,8 +153,9 @@ public class ChainIndentUnitTests
 
     private static string LeadingWhitespace(
         string line)
-        => line[..(line.Length
-            - line
-                .TrimStart()
-                .Length)];
+        => line[
+            ..(line.Length
+                - line
+                    .TrimStart()
+                    .Length)];
 }

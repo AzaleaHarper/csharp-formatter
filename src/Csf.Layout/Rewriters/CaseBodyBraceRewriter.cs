@@ -189,10 +189,11 @@ public sealed class CaseBodyBraceRewriter
 
         if (sharedNames.Count == 0)
         {
-            return [
-                WrapAllSections(
-                    @switch),
-            ];
+            return
+                [
+                    WrapAllSections(
+                        @switch),
+                ];
         }
 
         var hoistable
@@ -205,9 +206,10 @@ public sealed class CaseBodyBraceRewriter
 
         if (hoistable is null)
         {
-            return [
-                @switch,
-            ];
+            return
+                [
+                    @switch,
+                ];
         }
 
         return Hoist(
@@ -561,7 +563,8 @@ public sealed class CaseBodyBraceRewriter
                 SyntaxKind.None)
         && declaration
             .Declaration
-            .Variables is [
+            .Variables is
+        [
             { } variable,
         ]
         && IsProvenNotRefStruct(
@@ -696,13 +699,14 @@ public sealed class CaseBodyBraceRewriter
             return section;
         }
 
-        List<StatementSyntax> statements =
-        [
-            ..section
-                .Statements
-                .Where(
-                    statement => statement is not EmptyStatementSyntax),
-        ];
+        List<StatementSyntax> statements
+            =
+            [
+                ..section
+                    .Statements
+                    .Where(
+                        statement => statement is not EmptyStatementSyntax),
+            ];
 
         if (statements.Count == 0)
         {
@@ -718,7 +722,8 @@ public sealed class CaseBodyBraceRewriter
 
     private static bool IsAlreadySingleBlock(
         SwitchSectionSyntax section)
-        => section.Statements is [
+        => section.Statements is
+        [
             BlockSyntax,
         ];
 }

@@ -32,6 +32,23 @@ public class IsPatternExpressionVisitorTests
     }
 
     [Fact]
+    public void Is_List_Pattern_Opens_Its_Bracket_On_The_Next_Line()
+    {
+        // The list opens `[` below `is` as a collection expression does below `=`, so
+        // the keyword ends its line without a dangling space (spec § 3).
+        var isPatternExpressionSyntax
+            = (IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
+                """o is [1, 2]""");
+
+        Assert.Equal(
+            "o is\n[\n    1,\n    2\n]",
+            _renderer
+                .Render(
+                    IsPatternExpressionVisitor.Build(
+                        isPatternExpressionSyntax)));
+    }
+
+    [Fact]
     public void Is_Not_Null_Renders_Inline_With_Spaces()
     {
         var isPatternExpressionSyntax

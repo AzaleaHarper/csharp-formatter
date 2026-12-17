@@ -10,12 +10,13 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static partial class RestoreInvoker
 {
-    private static readonly string[] BuildPropFileNames =
-    [
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props",
-    ];
+    private static readonly string[] BuildPropFileNames
+        =
+        [
+            "Directory.Build.props",
+            "Directory.Build.targets",
+            "Directory.Packages.props",
+        ];
 
     public static string AssetsPathFor(
         string projectPath)

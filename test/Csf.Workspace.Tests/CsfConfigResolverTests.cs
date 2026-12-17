@@ -508,9 +508,10 @@ public sealed class CsfConfigResolverTests
             string relative)
             => resolver
                 .For(
-                    paths[Array.IndexOf(
-                        scopeFiles,
-                        relative)])
+                    paths[
+                        Array.IndexOf(
+                            scopeFiles,
+                            relative)])
                 .Whitespace
                 .IndentSize;
 

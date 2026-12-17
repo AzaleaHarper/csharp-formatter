@@ -49,14 +49,15 @@ public sealed class WorkspaceSession
         = 256;
 
     // The files MSBuild reads from a project's folder and every folder above it.
-    private static readonly string[] AncestorInputNames =
-    [
-        ".editorconfig",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props",
-        "global.json",
-    ];
+    private static readonly string[] AncestorInputNames
+        =
+        [
+            ".editorconfig",
+            "Directory.Build.props",
+            "Directory.Build.targets",
+            "Directory.Packages.props",
+            "global.json",
+        ];
 
     // Folders a walk of the workspace never enters: build output, package caches, and hidden
     // folders such as .git.
@@ -131,10 +132,11 @@ public sealed class WorkspaceSession
         _key
             = _workspaceRoot;
 
-        _seedScope =
-        [
-            _workspaceRoot,
-        ];
+        _seedScope
+            =
+            [
+                _workspaceRoot,
+            ];
     }
 
     /// <summary>
