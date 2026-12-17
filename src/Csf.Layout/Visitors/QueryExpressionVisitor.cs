@@ -44,6 +44,119 @@ internal static class QueryExpressionVisitor
             ]);
     }
 
+    // Every clause value, continuations included: each lays out through its own visitor,
+    // which places the comments inside it.
+    private static List<SyntaxNode> ClauseValues(
+        QueryExpressionSyntax query)
+    {
+        List<SyntaxNode> values =
+        [
+            query
+                .FromClause
+                .Expression,
+        ];
+
+        for (
+            var body = query.Body;
+            body is not null;
+            body
+                = body.Continuation?.Body)
+        {
+            foreach (var clause in body.Clauses)
+            {
+                AddClauseValues(
+                    clause,
+                    values);
+            }
+
+            switch (body.SelectOrGroup)
+            {
+                case SelectClauseSyntax selectClause:
+                {
+                    values
+                        .Add(
+                            selectClause.Expression);
+
+                    break;
+                }
+                case GroupClauseSyntax groupClause:
+                {
+                    values
+                        .Add(
+                            groupClause.GroupExpression);
+
+                    values
+                        .Add(
+                            groupClause.ByExpression);
+
+                    break;
+                }
+            }
+        }
+
+        return values;
+    }
+
+    private static void AddClauseValues(
+        QueryClauseSyntax clause,
+        List<SyntaxNode> values)
+    {
+        switch (clause)
+        {
+            case FromClauseSyntax fromClause:
+            {
+                values
+                    .Add(
+                        fromClause.Expression);
+
+                break;
+            }
+            case LetClauseSyntax letClause:
+            {
+                values
+                    .Add(
+                        letClause.Expression);
+
+                break;
+            }
+            case JoinClauseSyntax joinClause:
+            {
+                values
+                    .Add(
+                        joinClause.InExpression);
+
+                values
+                    .Add(
+                        joinClause.LeftExpression);
+
+                values
+                    .Add(
+                        joinClause.RightExpression);
+
+                break;
+            }
+            case WhereClauseSyntax whereClause:
+            {
+                values
+                    .Add(
+                        whereClause.Condition);
+
+                break;
+            }
+            case OrderByClauseSyntax orderByClause:
+            {
+                foreach (var ordering in orderByClause.Orderings)
+                {
+                    values
+                        .Add(
+                            ordering.Expression);
+                }
+
+                break;
+            }
+        }
+    }
+
     private static DocConcat BuildBody(
         QueryBodySyntax body)
     {
@@ -168,6 +281,16 @@ internal static class QueryExpressionVisitor
                         : ""),
             ]);
 
+    private static string RangeVariable(
+        TypeSyntax? type,
+        SyntaxToken identifier)
+        => type is null
+        ? identifier
+            .IdentifierText()
+        : $"{NormalizedText.FlatText(
+            type)} {identifier
+            .IdentifierText()}";
+
     // The first key on the clause's line, every later one on a line of its own one level
     // in: the clause is a construct of several parts (spec § 3).
     private static DocConcat BuildOrderBy(
@@ -265,129 +388,4 @@ internal static class QueryExpressionVisitor
                     .Name}",
                 nameof(selectOrGroup)),
         };
-
-    private static string RangeVariable(
-        TypeSyntax? type,
-        SyntaxToken identifier)
-        => type is null
-        ? identifier
-            .IdentifierText()
-        : $"{NormalizedText.FlatText(
-            type)} {identifier
-            .IdentifierText()}";
-
-    // Every clause value, continuations included: each lays out through its own visitor,
-    // which places the comments inside it.
-    private static List<SyntaxNode> ClauseValues(
-        QueryExpressionSyntax query)
-    {
-        List<SyntaxNode> values =
-        [
-            query
-                .FromClause
-                .Expression,
-        ];
-
-        for (
-            var body = query.Body;
-            body is not null;
-            body
-                = body
-                    .Continuation
-                    ?.Body)
-        {
-            foreach (var clause in body.Clauses)
-            {
-                AddClauseValues(
-                    clause,
-                    values);
-            }
-
-            switch (body.SelectOrGroup)
-            {
-                case SelectClauseSyntax selectClause:
-                {
-                    values
-                        .Add(
-                            selectClause.Expression);
-
-                    break;
-                }
-                case GroupClauseSyntax groupClause:
-                {
-                    values
-                        .Add(
-                            groupClause.GroupExpression);
-
-                    values
-                        .Add(
-                            groupClause.ByExpression);
-
-                    break;
-                }
-            }
-        }
-
-        return values;
-    }
-
-    private static void AddClauseValues(
-        QueryClauseSyntax clause,
-        List<SyntaxNode> values)
-    {
-        switch (clause)
-        {
-            case FromClauseSyntax fromClause:
-            {
-                values
-                    .Add(
-                        fromClause.Expression);
-
-                break;
-            }
-            case LetClauseSyntax letClause:
-            {
-                values
-                    .Add(
-                        letClause.Expression);
-
-                break;
-            }
-            case JoinClauseSyntax joinClause:
-            {
-                values
-                    .Add(
-                        joinClause.InExpression);
-
-                values
-                    .Add(
-                        joinClause.LeftExpression);
-
-                values
-                    .Add(
-                        joinClause.RightExpression);
-
-                break;
-            }
-            case WhereClauseSyntax whereClause:
-            {
-                values
-                    .Add(
-                        whereClause.Condition);
-
-                break;
-            }
-            case OrderByClauseSyntax orderByClause:
-            {
-                foreach (var ordering in orderByClause.Orderings)
-                {
-                    values
-                        .Add(
-                            ordering.Expression);
-                }
-
-                break;
-            }
-        }
-    }
 }
