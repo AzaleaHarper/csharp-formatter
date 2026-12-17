@@ -5,37 +5,21 @@ using Csf.Workspace.Loading;
 namespace Csf.Cli;
 
 /// <summary>
-/// CLI bridge for the whole-set pre-passes. It loads the workspace, runs the
-/// parameter reorder (<see cref="WholeSetParameterReorder"/>) over every project in
-/// the enclosing solution, then the member reorder (<see cref="WholeSetMemberReorder"/>)
-/// over the formatting scope, and returns the result split into in-scope rewrites
-/// (fed to <see cref="FormatRunner"/>) and out-of-scope caller rewrites (written
-/// directly by <see cref="Program"/>).
+/// The whole-set pre-passes: the parameter reorder (<see cref="WholeSetParameterReorder"/>)
+/// over every project of the enclosing solution, then the member reorder
+/// (<see cref="WholeSetMemberReorder"/>) over the formatting scope, split into in-scope
+/// rewrites for <see cref="FormatRunner"/> and the callers outside the scope the reorder had
+/// to rewrite, which <see cref="Program"/> writes.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="ProjectLoader"/> always returns whatever loaded — a
-/// <see cref="WorkspaceModel"/> covering every project it could load, each carrying its
-/// <see cref="ProjectSoundness"/>. The loaded model is returned via
-/// <see cref="PrePassResult.WorkspaceModel"/> for the CALLER to publish to
-/// <see cref="SemanticModelProvider"/> in its own AsyncLocal context — under the
-/// AsyncLocal scoping (#207 M1), writes inside an awaited callee don't flow back to
-/// the awaiter, so the caller must publish post-await for its parallel format loop to
-/// see the workspace. The per-file cleanup rules then get rich per-project models
-/// wherever a project loaded (degraded models carry errors, so each rule's own veto
-/// skips an affected file). The parameter reorder runs unconditionally on that model
-/// and self-limits to the reorder-safe (fully Sound) set; the member reorder — which
-/// needs no references and touches no call sites — always runs. Only true file-only mode
-/// (no project encloses the formatted files) yields a null model, where reorder cannot
-/// run. <see cref="PrePassResult.ReorderDisabledReason"/> carries the degradation summary
-/// (which projects loaded Degraded/Failed and why) whenever a model loaded, independent of
-/// the reorder setting.
-/// </para>
-/// <para>
-/// In-scope rewrites are handed to <see cref="FormatRunner"/> per file; the pre-pass
-/// never writes them, so <c>--check</c> stays correct. Out-of-scope caller files are
-/// returned separately for <see cref="Program"/> to write or, under <c>--check</c>,
-/// to report.
+/// The loaded <see cref="WorkspaceModel"/> covers every project that loaded, each with its
+/// <see cref="ProjectSoundness"/>: the parameter reorder keeps to the fully sound projects,
+/// the member reorder, which touches no call site, runs everywhere, and only a scope no
+/// project encloses gives a null model. The caller, not the pre-pass, publishes the model to
+/// <see cref="SemanticModelProvider"/>: a write to its AsyncLocal inside an awaited callee
+/// does not reach the awaiter. The pre-pass writes nothing itself, so <c>--check</c> sees
+/// its rewrites as changes.
 /// </para>
 /// <para>
 /// The workspace-wide half (the plan, the universe rewrites, the fold, the summary and the
@@ -181,7 +165,6 @@ internal static class ParameterReorderPrePass
             loadedWorkspace.Analyses);
     }
 
-    // #308: the calls in inactive #if code that a reorder made cannot rewrite.
     private static void SayInactiveCodeWarnings(
         IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
     {
@@ -225,8 +208,8 @@ internal static class ParameterReorderPrePass
         return originalText;
     }
 
-    // Every parameter-reorder rewrite whose file is NOT in the formatting scope —
-    // a caller the reorder had to touch to keep the code compiling.
+    // The callers outside the formatting scope the reorder had to rewrite to keep the code
+    // compiling.
     private static Dictionary<string, string> OutOfScopeRewrites(
         IReadOnlyDictionary<string, string> paramRewrites,
         IReadOnlyList<string> scope)
@@ -416,12 +399,9 @@ internal static class ParameterReorderPrePass
                 .Warnings);
     }
 
-    // Runs the parameter reorder over the whole universe of the loaded workspace. Returns the
-    // per-file rewrites (path -> text, changed files only), the reason the reorder was skipped
-    // (if it was), the model to publish, and the warnings the reorder raised. The CALLER
-    // publishes the model via SemanticModelProvider in its own AsyncLocal context — under the
-    // AsyncLocal refactor (#207 M1), writes inside an awaited callee don't flow back to the
-    // awaiter, so publishing here would be invisible to the caller's parallel format loop.
+    // The parameter reorder over the whole loaded workspace: the changed files' text, why the
+    // reorder was skipped when it was, the model for the caller to publish, and the reorder's
+    // warnings.
     private static WorkspaceReorderAnalysis ParameterReorder(
         WorkspaceAnalysisCache? analyses,
         bool parameterReorderEnabled,
@@ -437,11 +417,8 @@ internal static class ParameterReorderPrePass
 
         try
         {
-            // Gate ONLY the reorder run — the loaded model is always returned to the caller
-            // so it can publish via SemanticModelProvider, feeding the rich per-project
-            // SemanticModels to every per-file cleanup rule; the publish is not about
-            // reorder. A config-disabled reorder therefore yields no rewrites but still
-            // returns the model for the caller to publish.
+            // Only the reorder is gated: the per-file semantic rules want the model whether or
+            // not the reorder runs.
             List<InactiveCodeWarning> inactiveCodeWarnings
                 = new();
 
@@ -478,14 +455,10 @@ internal static class ParameterReorderPrePass
                     []);
             }
 
-            // #283: publish the POST-reorder workspace. The reorder rewrote declarations in some
-            // files and call sites in others; the per-file semantic bind swaps ONLY the file under
-            // format into the published compilation, so publishing the pre-reorder model would bind
-            // post-reorder call sites against stale sibling declarations — the broken-bind
-            // compilation the redundant_null_forgiving strip-diff wrongly "proved" redundancy
-            // against. Fold cost is
-            // O(rewrites x TFM compilations containing them) — one incremental re-parse +
-            // ReplaceSyntaxTree per (rewritten file, containing compilation), a one-off per run.
+            // The published workspace is the one after the reorder: the per-file bind swaps only
+            // the file under format into the published compilation, so a pre-reorder model would
+            // bind that file's rewritten call sites against its siblings' old declarations, and
+            // a removal rule would prove redundancy against a broken bind.
             var foldTimestamp
                 = WorkspacePhaseTimers.Now();
 
@@ -547,12 +520,9 @@ internal static class ParameterReorderPrePass
         return null;
     }
 
-    // A concise human summary of any load degradation, or null when the whole workspace is
-    // Sound. Surfaced by Program to stderr.
-    // Which projects loaded Degraded/Failed and why, with what that costs this run: the
-    // parameter reorder (when it is on) keeps to the fully sound set, and
-    // unused_private_member removes nothing on a workspace that is not fully sound
-    // (SemanticModelProvider.CurrentWorkspaceIsFullySound). Null when every project is Sound.
+    // Which projects loaded degraded or failed and why, with what that costs this run: the
+    // parameter reorder keeps to the fully sound set, and unused_private_member removes
+    // nothing on a workspace that is not fully sound. Null when every project is sound.
     private static string? DegradationSummary(
         WorkspaceModel model,
         bool parameterReorderEnabled)
@@ -630,10 +600,8 @@ internal static class ParameterReorderPrePass
                 "1",
                 StringComparison.Ordinal);
 
-    // Runs the member reorder over the formatting scope, on top of any parameter
-    // rewrite, and returns the scope files whose final text differs from disk. When
-    // member reorder is config-disabled for the run the reorder is skipped, so only
-    // a parameter rewrite (if any) survives into the in-scope set.
+    // The member reorder over the formatting scope, on top of any parameter rewrite: the
+    // scope files whose final text differs from disk.
     private static Dictionary<string, string> MemberReorderInScope(
         bool memberReorderEnabled,
         Dictionary<string, string> originalText,
@@ -702,27 +670,20 @@ internal static class ParameterReorderPrePass
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>
     /// <param name="OutOfScope">Out-of-scope caller files the reorder rewrote.</param>
     /// <param name="ReorderDisabledReason">
-    /// Non-null when the parameter reorder was skipped for the whole run, or when a project
-    /// loaded Degraded/Failed (the degradation summary, reported whether or not the reorder
-    /// is enabled).
+    /// Why the parameter reorder was skipped, or the degradation summary when a project loaded
+    /// degraded or failed, reported whether or not the reorder is on.
     /// </param>
     /// <param name="WorkspaceModel">
-    /// The loaded workspace model, null only in true file-only mode (no enclosing project).
-    /// The caller publishes this via <see cref="SemanticModelProvider.SetActiveWorkspace"/>
-    /// after awaiting <see cref="RunAsync"/> so the value lives in the caller's
-    /// AsyncLocal context (writes inside the awaited callee don't flow back).
+    /// The loaded workspace, null when no project encloses the scope; the caller publishes it
+    /// through <see cref="SemanticModelProvider.SetActiveWorkspace"/>.
     /// </param>
     /// <param name="DeadCandidateFiles">
-    /// The file paths whose project compilation holds an <c>unused_private_member</c> removal
-    /// candidate, computed ONCE here over the loaded compilations (non-null only when the workspace
-    /// is fully Sound). The caller publishes it via
-    /// <see cref="SemanticModelProvider.SetActiveWorkspace"/>; the rule short-circuits its
-    /// whole-compilation work for any file absent from it. Null disables the optimization (the rule
-    /// runs its full per-file path).
+    /// <see cref="Csf.Cli.DeadCandidateFiles"/> for the workspace, published with it; null when
+    /// the workspace is not fully sound.
     /// </param>
     /// <param name="InactiveCodeWarnings">
-    /// The calls in inactive <c>#if</c> code the reorder could not rewrite (#308), said on
-    /// stderr by the run; kept with the result so a run that reuses it says them too.
+    /// The calls in inactive <c>#if</c> code the reorder could not rewrite, kept with the
+    /// result so a run that reuses it says them too.
     /// </param>
     /// <param name="Analyses">
     /// The warm session's cache the workspace came from, whose <see cref="WorkspaceAnalysisCache.CleanFiles"/>

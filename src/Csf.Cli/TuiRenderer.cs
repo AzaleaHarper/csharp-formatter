@@ -5,10 +5,8 @@ using SpectreLayout = Spectre.Console.Layout;
 namespace Csf.Cli;
 
 /// <summary>
-/// Pure projection of <see cref="TuiSnapshot"/> into a Spectre.Console
-/// <see cref="SpectreLayout"/>. No I/O, no mutation. The renderer never reads
-/// or writes <see cref="TuiState"/> directly — callers pass an immutable
-/// snapshot.
+/// Projects a <see cref="TuiSnapshot"/> into a Spectre.Console <see cref="SpectreLayout"/>;
+/// it takes a snapshot, never <see cref="TuiState"/>, so a render cannot race the poll loop.
 /// </summary>
 internal static class TuiRenderer
 {

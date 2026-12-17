@@ -11,12 +11,10 @@ namespace Csf.Cli;
 /// <remarks>
 /// Each file is in the set once. A directory walk follows no symbolic link, to a directory
 /// or to a file (git keeps a link, not what it points at), and the whole set is reduced to
-/// one path per real file, the first path that reached it. 2026-12-13, on a larger
-/// codebase: an npm workspace linked two project folders into <c>src/node_modules</c>; the
-/// walk followed the links and handed csf both projects twice, and each copy formatted from
-/// the original text was written over the parameter reorder made through the real path,
-/// breaking the build (an interface and its implementation left in different orders, calls
-/// in the old one).
+/// one path per real file, the first path that reached it (spec § 15): a file reached twice
+/// is formatted twice, and the copy formatted from the original text overwrites the
+/// parameter reorder made through the other path, leaving a declaration and its calls in
+/// different orders.
 /// <para>
 /// A walk skips the files git ignores (<see cref="GitIgnoredFiles"/>), as git would leave
 /// them out of the repository, and never enters git's own <c>.git</c> folder.
@@ -25,22 +23,16 @@ namespace Csf.Cli;
 /// A glob (<c>*</c> and <c>?</c> within a name, <c>**</c> across folders) is a walk of the
 /// folders before its first wildcard, kept to the files whose path under them matches; the
 /// walk's skips apply. A shell expands an unquoted glob itself; PowerShell and cmd hand it to
-/// csf as written, and so does a quoted one (audit DOC2, 2026-12-13: the help promised globs
-/// and csf answered "Path not found").
+/// csf as written, and so does a quoted one.
 /// </para>
 /// </remarks>
 public static class FileDiscovery
 {
-    // Directories a walk never enters. bin and obj: MSBuild output directories. Files under
-    // these (auto-generated AssemblyInfo, GlobalUsings, the source generator's emitted .cs,
-    // the NuGet restore markers) are regenerated on every build and must never be formatted:
-    // reformatting them is wasted work AND can break the build (e.g. a generated
-    // `[assembly: …]` const-interpolated-string that only compiles under the project's
-    // effective LangVersion, which csf doesn't re-derive). `dotnet format` excludes these for
-    // the same reason. node_modules: npm's dependency tree, other people's code (some
-    // packages ship C#), and where an npm workspace links the repository's own folders. The
-    // directory a walk starts from is not checked: `csf ~/bin/project` finds its files.
-    // .git: git's own store, never source.
+    // Directories a walk never enters (spec § 15). bin and obj hold what every build
+    // regenerates, and formatting a generated file can break the build. node_modules is other
+    // people's code (some packages ship C#) and where an npm workspace links the repository's
+    // own folders. .git is git's own store. The directory a walk starts from is not checked:
+    // `csf ~/bin/project` finds its files.
     private static readonly string[] ExcludedDirectoryNames =
     [
         ".git",
@@ -116,8 +108,8 @@ public static class FileDiscovery
     {
         if (File.Exists(path))
         {
-            // An explicitly-named file is always honoured, even under bin/obj or through a
-            // link — the directory skips apply only to recursive directory enumeration.
+            // A file named on the command line is always taken (spec § 15), even under bin or
+            // through a link.
             if (IsSupported(path))
             {
                 yield return Path.GetFullPath(path);

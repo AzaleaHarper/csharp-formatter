@@ -3,12 +3,9 @@
 namespace Csf.Cli;
 
 /// <summary>
-/// Composition root for <c>csf daemon --add-workspace &lt;root&gt;</c> and
-/// <c>csf daemon --remove-workspace &lt;root&gt;</c>. Connects to the global
-/// daemon socket (auto-spawning when needed), sends the matching op, and prints
-/// either a single-row table (default) or the raw protocol response
-/// (<c>--json</c>) to stdout. Returns <c>0</c> on success, <c>1</c> on errored
-/// response or unreachable daemon.
+/// <c>csf daemon --add-workspace &lt;root&gt;</c> and <c>--remove-workspace &lt;root&gt;</c>:
+/// the matching op against the global daemon, spawned when needed, answered as a one-row
+/// table or the raw response (<c>--json</c>).
 /// </summary>
 public static class DaemonAdminCommand
 {
