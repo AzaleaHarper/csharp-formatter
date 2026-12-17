@@ -7,9 +7,7 @@
 > reordering backed by a project loader. It
 > builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
 > not yet implemented** (see the parked spec). The numbered, citable spec is
-> `docs/formatting-spec.md`; the active
-> plans live in `docs/plans/` and the completed roadmap in
-> `docs/plans/`.
+> `docs/formatting-spec.md`.
 
 ## Quickstart
 
@@ -488,11 +486,10 @@ test/
 2. Run `dotnet test test/Csf.GoldenTests`.
 3. If it fails, the formatter has a bug — fix the code, not the expected.
 
-## Spec & plans
+## Spec
 
 - **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation.
-- **Active plans**: `docs/plans/` — the in-flight work; every plan and spec opens with a STATUS line saying what the code does today.
-- **Completed roadmap**: `docs/plans/` — the executed plans + their completion docs, from "empty solution" through the project loader.
+- **TODO author tagging**: `docs/todo-author-tagging.md` — the design of the `TODO(@author)` rewriter.
 
 ## License
 

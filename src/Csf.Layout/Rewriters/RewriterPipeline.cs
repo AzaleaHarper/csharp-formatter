@@ -8,9 +8,7 @@ namespace Csf.Layout.Rewriters;
 /// Composes the project's <see cref="CSharpSyntaxRewriter"/> passes in a fixed
 /// deterministic order. Order matters where one rewriter consumes another's output
 /// (e.g. <c>ExplicitAccessRewriter</c> must precede <c>ModifierOrderRewriter</c> so
-/// the sort sees the canonical access keyword). The full ordering rationale lives in
-/// <c>docs/plans/</c> § "Ordering
-/// rationale".
+/// the sort sees the canonical access keyword).
 /// </summary>
 public sealed class RewriterPipeline
 {
