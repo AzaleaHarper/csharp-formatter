@@ -5,8 +5,8 @@ namespace Csf.Cli;
 
 /// <summary>
 /// <c>csf daemon --status</c>: the running daemon's workspace sessions. It starts no daemon:
-/// a status that spawned one reported a daemon running whenever it was asked, and left that
-/// daemon behind. With no daemon it says so and exits 0; <c>--json</c> prints an empty
+/// a status that spawned one would report a daemon running whenever it was asked, and leave
+/// that daemon behind. With no daemon it says so and exits 0; <c>--json</c> prints an empty
 /// session list, so a script reads the same shape either way. The table ends with the path
 /// of the server's log file, where an auto-started server writes what it says outside a run.
 /// </summary>

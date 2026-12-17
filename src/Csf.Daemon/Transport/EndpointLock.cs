@@ -137,9 +137,9 @@ public sealed class EndpointLock
     }
 
     // Only the sharing mode's refusal means held. Every other reason the file cannot be
-    // opened (a folder that is a file, a lock file another user owns) is a fault of its own,
-    // and reading it as "held" turned it into a silent wait for the whole of a caller's
-    // budget, with "the daemon did not answer" at the end instead of the cause.
+    // opened (a folder that is a file, a lock file another user owns) is a fault of its own:
+    // read as "held", it would become a silent wait for the whole of a caller's budget,
+    // with "the daemon did not answer" at the end instead of the cause.
     private static bool IsHeldByAnotherProcess(
         IOException exception)
         => OperatingSystem.IsWindows()

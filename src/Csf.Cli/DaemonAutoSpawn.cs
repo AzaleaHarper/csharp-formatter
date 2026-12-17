@@ -13,9 +13,9 @@ namespace Csf.Cli;
 /// </summary>
 public static class DaemonAutoSpawn
 {
-    // Internal for the recovery test: a spawn over a stale socket file once cost this whole
-    // wait on top of the spawn, so the test bounds that case against a clean spawn plus a
-    // share of this, and must read the figure here rather than keep a copy of it.
+    // Internal for the recovery test, which bounds a spawn over a stale socket file against a
+    // clean spawn plus a share of this wait, and must read the figure here rather than keep a
+    // copy of it.
     internal static readonly TimeSpan DefaultEndpointWaitTimeout
         = TimeSpan.FromSeconds(
             10);
@@ -125,7 +125,7 @@ public static class DaemonAutoSpawn
                 pingResult);
         }
 
-        // DaemonClient.SendAsync turns a cancellation into an errored response, which would
+        // DaemonClient.ContactAsync turns a cancellation into an errored response, which would
         // read as "no daemon" and spawn one the caller no longer wants.
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -140,9 +140,9 @@ public static class DaemonAutoSpawn
         }
 
         // One client starts the daemon; the others wait for it to answer. Without the lock,
-        // every client of a concurrent first use spawned a daemon of its own, each unlinking
-        // the socket of the one before it, which lived on unreachable: eight clients, seven
-        // daemons, six of them outliving `--stop`.
+        // every client of a concurrent first use would spawn a daemon of its own, each
+        // unlinking the socket of the one before it, which would live on unreachable and
+        // outlive `--stop`.
         using var spawnLock
             = EndpointLock.TryAcquire(
                 EndpointLock.SpawnLockPath(
