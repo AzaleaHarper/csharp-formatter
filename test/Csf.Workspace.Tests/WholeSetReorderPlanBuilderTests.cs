@@ -8,12 +8,11 @@ namespace Csf.Workspace.Tests;
 
 public sealed class WholeSetReorderPlanBuilderTests
 {
-    // A type with two OVERLOADED constructors whose independent alphabetical
-    // parameter reorders make an existing call site ambiguous (CS0121) — the
-    // DaemonServer shape. Both ctors carry trailing optionals beyond position 3,
-    // so neither wins the "fewer defaulted optionals" tie-break and the 3-arg
-    // call genuinely binds to both after the reorder. A SEPARATE non-overloaded
-    // method `Solo` in the same set must still reorder (no over-conservatism).
+    // Two overloaded constructors whose independent alphabetical reorders make an existing call
+    // ambiguous (CS0121). Both carry trailing optionals beyond position 3, so neither wins the
+    // "fewer defaulted optionals" tie-break and the 3-argument call binds to both. The
+    // non-overloaded `Solo` in the same set must still reorder, so the guard is not
+    // over-conservative.
     private const string OverloadedCtorAmbiguityFixture
         = """
         using System;
@@ -44,13 +43,11 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Blocks_A_Family_Named_By_An_Unresolvable_Reference()
     {
-        // #307: the DECLARING compilation is healthy, but a second compilation
-        // references the candidate through a base type it cannot resolve (a
-        // missing metadata reference — the private preview ran before its NuGet
-        // restore). The call binds to a TOTALLY empty answer, so it cannot
-        // block by symbol; the name-level block must carry the family key
-        // back and drop it — otherwise the declaration reorders while this
-        // caller stays stale.
+        // The declaring compilation is healthy, but a second compilation references the candidate
+        // through a base type it cannot resolve (a missing metadata reference, as before a NuGet
+        // restore). The call binds to an empty answer and cannot block by symbol, so the name-level
+        // block must carry the family key back and drop it; otherwise the declaration reorders
+        // while this caller stays stale.
         var lib
             = ProjectCompilationOf(
                 "lib",
@@ -62,8 +59,8 @@ public sealed class WholeSetReorderPlanBuilderTests
                 }
                 """);
 
-        // `Missing` is undefined here, so `Derived`'s base chain is broken and
-        // `GetPaged(…)` resolves to nothing — yet it clearly NAMES the family.
+        // `Missing` is undefined here, so `Derived`'s base chain is broken and `GetPaged(…)`
+        // resolves to nothing, yet it clearly names the family.
         var app
             = ProjectCompilationOf(
                 "app",
@@ -116,11 +113,10 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Drops_A_Family_Fused_By_An_Implementation_In_Another_Project()
     {
-        // Cross-project #272 variant: the reorderable interface lives in Lib; a
-        // class in App implements it AND a same-signature interface of App's own,
-        // fusing the two families through one method. The fusion is only visible
-        // from App's compilation, so the cross-compilation block must carry it
-        // back and drop Lib's family — the plan ends up empty.
+        // Cross-project fusion: the reorderable interface lives in Lib, and a class in App
+        // implements it and a same-signature interface of App's own through one method. Only App's
+        // compilation sees the fusion, so the cross-compilation block must carry it back and drop
+        // Lib's family.
         const string libSource
             = """
             public class Identity { }
@@ -196,13 +192,11 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Drops_A_Family_Whose_Excluded_Member_Lives_In_Another_Project()
     {
-        // Audit shape 16: the virtual root is a candidate in Lib; the override in
-        // App carries [Theory]/[InlineData] (a positional data contract) and is
-        // excluded per-member, so App has NO local candidate — the half-included
-        // pass used to be skipped there entirely and contributed no
-        // cross-compilation key. Lib then reordered the family, App's override
-        // was rewritten via the family-key hit, and the InlineData rows silently
-        // re-paired with the wrong parameters. The exclusion must cross projects.
+        // The virtual root is a candidate in Lib; the override in App carries [Theory]/[InlineData]
+        // (a positional data contract) and is excluded, so App has no local candidate of its own.
+        // App must still contribute the cross-compilation key: otherwise Lib reorders the family,
+        // App's override is rewritten through the family-key hit, and the InlineData rows silently
+        // re-pair with the wrong parameters.
         const string libSource
             = """
             public class Checks
@@ -291,8 +285,8 @@ public sealed class WholeSetReorderPlanBuilderTests
                 source,
                 path: "/repo/App.cs");
 
-        // Build the compilation with a specific assembly name so the helper can
-        // map assemblyName → projectFilePath when building DeclaringProjectPathByFamilyKey.
+        // A specific assembly name lets the helper map it to a project file path for
+        // DeclaringProjectPathByFamilyKey.
         var cSharpCompilation
             = CSharpCompilation.Create(
                 assemblyName,
@@ -350,12 +344,9 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Drops_Family_When_Its_Assembly_Name_Is_Ambiguous_Across_Projects()
     {
-        // Two DISTINCT projects (A, B) share assembly name "Shared"; project C has a unique
-        // assembly name and is Degraded. The partial workspace (C Degraded) means the all-Sound
-        // fast-path is skipped and the prune+ambiguity gate runs. Because "Shared" is ambiguous
-        // (A and B both claim it), the declaring project cannot be resolved → family is dropped.
-        // C being Degraded is required to reach this code path: an all-Sound workspace would
-        // return early before the ambiguity check.
+        // Two distinct projects (A, B) share assembly name "Shared", so the declaring project
+        // cannot be resolved and the family is dropped. C is Degraded only to skip the all-Sound
+        // early return, which comes before the ambiguity check.
         const string sharedAssemblyName
             = "Shared";
 
@@ -451,15 +442,12 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Keeps_A_Cross_Project_Family_With_A_Plain_Override()
     {
-        // The GOOD cross-project case, pinning the invariant the Phase-1.5 key
-        // contribution depends on: in-set project references are
-        // CompilationReferences, so App resolves Lib's virtual root IN-SOURCE,
-        // the plain (unexcluded) override stays a LOCAL CANDIDATE in App and
-        // contributes no unrewritable key. Both declarations then share the
-        // root's permutation. If the loader ever switched to PE/emitted
-        // references, the override would stop being a candidate, Phase 1.5
-        // would cross-block the family, and this test fails loudly instead of
-        // every cross-project family silently going inert.
+        // In-set project references are CompilationReferences, so App resolves Lib's virtual root
+        // in source and the plain override stays a local candidate in App, contributing no
+        // unrewritable key; both declarations share the root's permutation. Were the loader to
+        // switch to PE/emitted references, the override would stop being a candidate and the family
+        // would be cross-blocked: this test fails loudly instead of every cross-project family
+        // silently going inert.
         const string libSource
             = """
             public class Checks
@@ -592,9 +580,8 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Keeps_A_Family_When_The_Unresolved_Name_Is_Unrelated()
     {
-        // Negative control for the #307 name-level block: the broken
-        // compilation's unresolved call names a DIFFERENT method, so the
-        // healthy family still reorders.
+        // Negative control for the name-level block: the broken compilation's unresolved call names
+        // a different method, so the healthy family still reorders.
         var lib
             = ProjectCompilationOf(
                 "lib2",
@@ -650,10 +637,8 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Keeps_A_Generic_Overload_Whose_Reorder_Stays_Unambiguous()
     {
-        // Guard against over-blocking: the position-aware comparison must not
-        // treat EVERY generic overload pair as colliding. The reorder gives
-        // (string apple, T zebra) against a sibling (int count, T value) —
-        // distinct at position 0, so the family stays reorderable.
+        // The position-aware comparison must not treat every generic overload pair as colliding:
+        // (string apple, T zebra) against a sibling (int count, T value) differs at position 0.
         const string source
             = """
             class Mixer
@@ -684,9 +669,8 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Keeps_An_Ambiguous_Assembly_Family_When_The_Workspace_Is_Fully_Sound()
     {
-        // Same A/B "Shared" setup as the ambiguity test above, but here BOTH projects are Sound
-        // and no Degraded project is present. The all-Sound fast-path fires before the
-        // ambiguity check, returning the plan unchanged — so the family is KEPT.
+        // The ambiguity test's A/B "Shared" setup with every project Sound: the all-Sound fast path
+        // returns before the ambiguity check, so the family is kept.
         const string sharedAssemblyName
             = "Shared";
 
@@ -773,12 +757,10 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Rewrites_Explicit_Parameter_Crefs_For_A_Reordered_Family()
     {
-        // #279: `<see cref="M(int, string)"/>` lives in structured trivia, which
-        // neither the gate nor the rewriter used to visit — the declaration
-        // reordered while every explicit-parameter cref kept the OLD list,
-        // leaving CS1574 warnings (a build break under TreatWarningsAsErrors
-        // with doc generation on). Crefs must be rewritten alongside call
-        // sites: bare-name, qualified, and indexer forms.
+        // `<see cref="M(int, string)"/>` lives in structured trivia. A cref left with the old
+        // parameter list after the declaration reorders is CS1574, a build break under
+        // TreatWarningsAsErrors with doc generation on, so crefs are rewritten with call sites:
+        // bare-name, qualified and indexer forms.
         const string source
             = """
             class Docs
@@ -821,9 +803,8 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Skips_A_Generic_Overload_Collision_When_The_Call_Sites_Live_In_Another_Project()
     {
-        // #252's escape route: the same-compilation case is backstopped by the
-        // opt-in PlanVerifier, but a caller in ANOTHER project never sees the
-        // collision. The guard is declaration-side, so it must block the family
+        // The opt-in PlanVerifier backstops a collision in the same compilation, but a caller in
+        // another project never sees it. The guard is declaration-side, so it must block the family
         // with no local call site at all.
         const string libSource
             = """
@@ -900,11 +881,10 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Skips_A_Generic_Overload_Whose_Reorder_Collides_With_Its_Sibling()
     {
-        // #252: two distinct generic methods declare DIFFERENT type-parameter
-        // symbols, so a symbol-identity comparison treats `Fill<T>(T, int)` and
-        // `Fill<T>(int, T)` as unrelated. The compiler compares signatures by
-        // type-parameter POSITION: reordering the second overload to
-        // (int count, T value) collides exactly with the first — CS0111.
+        // Two generic methods declare different type-parameter symbols, so a symbol-identity
+        // comparison treats `Fill<T>(T, int)` and `Fill<T>(int, T)` as unrelated. The compiler
+        // compares signatures by type-parameter position: reordering the second to (int count, T
+        // value) collides with the first, CS0111.
         const string source
             = """
             class Buffer
@@ -935,11 +915,9 @@ public sealed class WholeSetReorderPlanBuilderTests
     [Fact]
     public void Build_Skips_A_Generic_Overloaded_Family_Whose_Reorder_Shares_An_Optional_Prefix()
     {
-        // #252's headline shape: alphabetising the second overload's optional
-        // group floats `between` into slot 2, giving it a (T, string, string)
-        // callable prefix identical to the first overload's under
-        // type-parameter-position identity — `Send(1L, "x", "y")` becomes
-        // CS0121 (both overloads applicable, both substituting defaults).
+        // Alphabetising the second overload's optional group floats `between` into slot 2, giving
+        // it a (T, string, string) callable prefix identical to the first overload's under
+        // type-parameter-position identity: `Send(1L, "x", "y")` becomes CS0121.
         const string source
             = """
             class Sender
@@ -1014,7 +992,6 @@ public sealed class WholeSetReorderPlanBuilderTests
             = ApplyPlanAndRewrite(
                 OverloadedCtorAmbiguityFixture);
 
-        // The ambiguous ctor declaration is left exactly as written.
         Assert.Contains(
             """public Server(long apex, string mid, int num = 0, double dbl = 0.0, string between = "")""",
             rewritten);

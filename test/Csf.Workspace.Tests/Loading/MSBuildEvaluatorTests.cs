@@ -4,10 +4,9 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// Integration tests for <see cref="MSBuildEvaluator"/>: each RUNS <c>dotnet msbuild</c>
-/// against a minimal fixture <c>.csproj</c> written to a temp directory (outside the repo,
-/// so no ambient <c>Directory.Build.props</c> is inherited). The SDK is available in this
-/// environment; these prove the invoker's real round-trip, not a mock.
+/// Integration tests for <see cref="MSBuildEvaluator"/>: each runs <c>dotnet msbuild</c> against a
+/// minimal <c>.csproj</c> in a temp directory outside the repo, so no ambient
+/// <c>Directory.Build.props</c> is inherited.
 /// </summary>
 public sealed class MSBuildEvaluatorTests
 {
@@ -205,7 +204,7 @@ public sealed class MSBuildEvaluatorTests
                 .ContainsKey(
                     brokenPath));
 
-        // Left to Evaluate, which reports the failure as before.
+        // Left to Evaluate, which reports the failure.
         Assert.False(
             MSBuildEvaluator.Evaluate(
                 brokenPath)
@@ -449,9 +448,9 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        // A global.json pinning a non-existent SDK makes `dotnet msbuild` exit non-zero and
-        // print the installed-SDK list (not JSON) — both the exit guard and the parse guard
-        // must fire, and Evaluate must return a failure rather than throw (§3 fallback).
+        // A global.json pinning a non-existent SDK makes `dotnet msbuild` exit non-zero and print
+        // the installed-SDK list (not JSON): both the exit guard and the parse guard must fire, and
+        // Evaluate must return a failure rather than throw.
         projectFixture
             .WriteFile(
                 """{ "sdk": { "version": "99.0.0" } }""",
@@ -491,9 +490,8 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        // A net9.0-only DefineConstant guarded by a TFM condition: the #245/#246 capability
-        // the shallow parser cannot reproduce. Both TFMs must come back, and MODERN_ONLY
-        // must be present under net9.0 yet ABSENT under netstandard2.0.
+        // A net9.0-only DefineConstant guarded by a TFM condition, which the shallow parser cannot
+        // reproduce.
         projectFixture
             .WriteProject(
                 """
@@ -611,10 +609,9 @@ public sealed class MSBuildEvaluatorTests
     {
         using ProjectFixture projectFixture = new();
 
-        // The #237 shape: a real list guarded by one condition and a `$(...)`-carrying
-        // complement guarded by the other. The shallow parser yields a phantom
-        // `$(LibraryFrameworks)` TFM; full evaluation resolves the condition, so no
-        // `$(...)` token survives in the resolved list.
+        // A real list guarded by one condition and a `$(...)` complement guarded by the other. The
+        // shallow parser yields a phantom `$(LibraryFrameworks)` TFM; full evaluation resolves the
+        // condition.
         projectFixture
             .WriteProject(
                 """
@@ -725,9 +722,9 @@ public sealed class MSBuildEvaluatorTests
             tfmEvaluation.Compile);
     }
 
-    // One `dotnet msbuild` process per single-TFM project: the first call carries the
-    // per-framework properties and items, so there is no second call. On the reference corpus
-    // the evaluation processes were the loader's whole cost (234 CPU-s over 89 compilations).
+    // One `dotnet msbuild` process per single-TFM project: the first call carries the per-framework
+    // properties and items, so there is no second call. Evaluation processes are most of the
+    // loader's cost.
     [Fact]
     public void Evaluate_SingleTargetFramework_StartsOneProcess()
     {

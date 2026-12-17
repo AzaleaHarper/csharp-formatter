@@ -4,11 +4,10 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// 2026-12-14: restoring a two-project solution with MSBUILDENSURESTDOUTFORTASKPROCESSES=1
-/// in the environment (dotnet test gives it to the test host, so every end-to-end test that
-/// restores has it) left an MSBuild node alive for reuse that held the restore's output
-/// open, and csf waited on it for minutes: still waiting at a 60-second timeout, where the
-/// same restore without the variable took 2 seconds.
+/// Restoring a two-project solution with MSBUILDENSURESTDOUTFORTASKPROCESSES=1 in the environment
+/// (dotnet test gives it to the test host, so every end-to-end test that restores has it) can leave
+/// an MSBuild node alive for reuse that holds the restore's output open: a restore that takes 2
+/// seconds without the variable was still waiting at a 60-second timeout.
 /// </summary>
 public sealed class RestoreInvokerNodeReuseTests
 {

@@ -111,8 +111,6 @@ public sealed class ReorderEditExtractorTests
                 wholeSetReorderPlan,
                 workspaceModel);
 
-        // The declaration's parameters are sorted (a before b); the caller's
-        // arguments are permuted to match.
         Assert.Contains(
             "M(int a, int b)",
             rewrites[declarationPath]);

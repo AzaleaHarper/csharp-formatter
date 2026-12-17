@@ -42,10 +42,8 @@ public sealed class SelfLoadIntegrationTests
                 ProjectSoundness.Sound,
                 outcome.Soundness));
 
-        // csf is a multi-project solution: every src/ and test/ project compiles
-        // independently after the per-(project, TFM) refactor. The file we asked
-        // to format lives in Csf.Workspace, so we resolve types from THAT project's
-        // compilation specifically.
+        // Every src/ and test/ project compiles on its own, and the file asked for lives in
+        // Csf.Workspace, so types are resolved from that project's compilation.
         var cSharpCompilation
             = loadResult
                 .Model

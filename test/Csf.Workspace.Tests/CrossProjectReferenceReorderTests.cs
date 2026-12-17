@@ -7,11 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// A reference csf cannot rewrite blocks the family it reaches, from a project that does not
-/// own the family too. The plan keys a family by its root, and until 2026-12-14 such a
-/// reference recorded only the key of the member it named: a method group of an override or
-/// of an implementation in another project left the family to reorder, and the group then
-/// bound to the reordered method by position, or broke that project's build.
+/// A reference csf cannot rewrite blocks the family it reaches, also from a project that does not
+/// own the family. The plan keys a family by its root, so a method group of an override or
+/// implementation in another project must record the root's key: recording only the member it names
+/// would let the family reorder, and the group would then bind to the reordered method by position
+/// or break that project's build.
 /// </summary>
 public sealed class CrossProjectReferenceReorderTests
 {

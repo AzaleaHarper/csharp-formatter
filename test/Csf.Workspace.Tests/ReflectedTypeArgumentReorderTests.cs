@@ -7,11 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// A type argument handed to a type parameter marked <c>[DynamicallyAccessedMembers]</c> is a
-/// type the generic reflects over. Before 2026-12-14 the reorder left that out: a middleware
-/// registered as <c>UseMiddleware&lt;T&gt;()</c> had its InvokeAsync reordered from
-/// (context, configuration) to (configuration, context), built clean, and failed at runtime,
-/// because ASP.NET Core requires an HttpContext as the first parameter.
+/// A type argument handed to a type parameter marked <c>[DynamicallyAccessedMembers]</c> is a type
+/// the generic reflects over, so its methods keep their parameter order: a middleware registered as
+/// <c>UseMiddleware&lt;T&gt;()</c> with its InvokeAsync reordered from (context, configuration) to
+/// (configuration, context) builds clean and fails at runtime, because ASP.NET Core requires an
+/// HttpContext as the first parameter.
 /// </summary>
 public sealed class ReflectedTypeArgumentReorderTests
 {
@@ -36,8 +36,8 @@ public sealed class ReflectedTypeArgumentReorderTests
     [Fact]
     public void A_Call_With_A_Type_Argument_In_An_Inactive_Branch_That_Binds_To_Nothing_Is_Reported()
     {
-        // Inactive code never blocks by name (#308): the reorder is made and the call that may
-        // reflect over Gate is reported.
+        // Inactive code never blocks by name: the reorder is made and the call that may reflect
+        // over Gate is reported.
         List<InactiveCodeWarning> warnings
             = new();
 
@@ -444,7 +444,6 @@ public sealed class ReflectedTypeArgumentReorderTests
                 file => file.Source)
             .ToArray();
 
-    // The Pipeline class with its Use<T> marked for the given DynamicallyAccessedMemberTypes.
     private static string Marked(
         string kinds)
         => Pipeline

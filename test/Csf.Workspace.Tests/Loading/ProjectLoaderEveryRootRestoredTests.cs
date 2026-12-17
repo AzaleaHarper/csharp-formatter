@@ -4,12 +4,10 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// Two project roots with no solution above them, each owning a formatted file. The restore
-/// target is the first project, whose restore reaches its own graph only; the second root
-/// was never restored and loaded Failed (audit NST, 2026-12-13: a nested repository's
-/// project sorted first, and the outer project formatted without type information). Every
-/// root the target's restore did not reach gets its own restore. A real restore runs, as it
-/// does for csf.
+/// Two project roots with no solution above them, each owning a formatted file. The restore target
+/// is the first project, whose restore reaches only its own graph, so every root it did not reach
+/// gets its own restore; otherwise the second would load Failed and its files format without type
+/// information. A real restore runs, as it does for csf.
 /// </summary>
 public sealed class ProjectLoaderEveryRootRestoredTests
 {

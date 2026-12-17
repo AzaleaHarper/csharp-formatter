@@ -5,12 +5,11 @@ using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
 
-// Feature #150 Task 1: the SDK pre-emits source-generated files under
-// obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs when a
-// project sets <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>. csf
-// reads them as READ-ONLY semantic context so semantic rewrites on hand-written code
-// resolve generated symbols. csf never formats them (they live under obj/, which
-// FileDiscovery excludes — guarded in Csf.Cli.Tests.FileDiscoveryTests).
+// With <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles> the SDK writes
+// source-generated files under
+// obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs. csf reads them as
+// read-only semantic context so semantic rewrites of hand-written code resolve generated symbols;
+// it never formats them (FileDiscovery excludes obj/, guarded in Csf.Cli.Tests.FileDiscoveryTests).
 public sealed class GeneratedSourceTreesTests
 {
     [Fact]
@@ -42,7 +41,6 @@ public sealed class GeneratedSourceTreesTests
                 projectDirectory: directoryInfo.FullName,
                 source: """namespace Generated; public static class Greeter { public static string Hello() => "hi"; }""");
 
-            // The hand-written file references that generated symbol bare.
             var sourcePath
                 = Path.Combine(
                     directoryInfo.FullName,
@@ -68,7 +66,6 @@ public sealed class GeneratedSourceTreesTests
                     .Single()
                     .Compilation;
 
-            // The generated tree is part of the compilation, keyed by its real obj/ path.
             Assert.Contains(
                 cSharpCompilation.SyntaxTrees,
                 tree => tree
@@ -116,11 +113,9 @@ public sealed class GeneratedSourceTreesTests
         }
     }
 
-    // Pins I-1: a dual-config build leaves the SAME generated hint under both
-    // obj/Debug/<tfm>/generated/** and obj/Release/<tfm>/generated/**. The loader must
-    // pick ONE config (Debug) and add the generated type's tree exactly once — adding
-    // both would re-declare Generated.Greeter → CS0101/CS0111. Before the I-1 fix this
-    // assertion fails (the tree count is 2 and a duplicate-definition diagnostic appears).
+    // A dual-config build leaves the same generated hint under both obj/Debug/<tfm>/generated/**
+    // and obj/Release/<tfm>/generated/**. The loader must pick one config (Debug) and add the tree
+    // once: adding both would re-declare Generated.Greeter (CS0101/CS0111).
     [Fact]
     public void Load_Adds_A_Generated_Tree_Once_When_Both_Debug_And_Release_Emit_The_Same_Hint()
     {
@@ -142,8 +137,7 @@ public sealed class GeneratedSourceTreesTests
                 </Project>
                 """);
 
-            // The IDENTICAL generated hint emitted under both configs — exactly what a
-            // dual-config (`dotnet build` + `dotnet build -c Release`) build leaves behind.
+            // What `dotnet build` followed by `dotnet build -c Release` leaves behind.
             var generatedSource
                 = """namespace Generated; public static class Greeter { public static string Hello() => "hi"; }""";
 
@@ -186,7 +180,6 @@ public sealed class GeneratedSourceTreesTests
                     .Single()
                     .Compilation;
 
-            // The generated tree is present EXACTLY once, from the Debug config only.
             Assert.Equal(
                 1,
                 cSharpCompilation
@@ -198,7 +191,6 @@ public sealed class GeneratedSourceTreesTests
                                 $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
                                 StringComparison.Ordinal)));
 
-            // No duplicate-definition diagnostic — the generated type is declared once.
             Assert.DoesNotContain(
                 cSharpCompilation.GetDiagnostics(),
                 diagnostic => diagnostic.Id is "CS0101" or "CS0111");
@@ -219,8 +211,8 @@ public sealed class GeneratedSourceTreesTests
 
         try
         {
-            // A restored project with an obj/ but NO generated/ subdirectory — the
-            // default for a project that has not opted into EmitCompilerGeneratedFiles.
+            // A restored project with an obj/ but no generated/ directory: the default for a
+            // project that has not opted into EmitCompilerGeneratedFiles.
             WriteRestoredProject(
                 directoryInfo.FullName,
                 "App",
@@ -248,7 +240,6 @@ public sealed class GeneratedSourceTreesTests
             Assert.NotNull(
                 loadResult.Model);
 
-            // No generated/ tree was added; the compilation is exactly as today.
             Assert.DoesNotContain(
                 loadResult
                     .Model
@@ -278,10 +269,9 @@ public sealed class GeneratedSourceTreesTests
 
         try
         {
-            // ImplicitUsings enabled, so the loader's ImplicitGlobalUsingsTree step
-            // reads the SDK's GlobalUsings.g.cs (which sits directly under
-            // obj/<cfg>/<tfm>/, NOT under generated/). The generated/ filter must not
-            // also pick it up — exactly one such tree may exist in the compilation.
+            // ImplicitUsings is on, so the ImplicitGlobalUsingsTree step reads the SDK's
+            // GlobalUsings.g.cs, which sits directly under obj/<cfg>/<tfm>/, not under generated/.
+            // The generated/ scan must not add it a second time.
             WriteRestoredProject(
                 directoryInfo.FullName,
                 "App",
@@ -329,8 +319,6 @@ public sealed class GeneratedSourceTreesTests
             Assert.NotNull(
                 loadResult.Model);
 
-            // The GlobalUsings.g.cs is present exactly once (via ImplicitGlobalUsingsTree),
-            // never double-added by the generated/ scan.
             Assert.Equal(
                 1,
                 loadResult
@@ -511,8 +499,8 @@ public sealed class GeneratedSourceTreesTests
     }
 
     // A generator's folder under obj/ outlives the package that ran it. The project no longer
-    // references the generator, so its files are left out: before this a stale declaration
-    // bound a name the build no longer has (audit GEN, 2026-12-13).
+    // references the generator, so its files are left out: a stale declaration would bind a name
+    // the build no longer has.
     [Fact]
     public void Load_Leaves_Out_A_Generated_Tree_From_A_Generator_The_Project_No_Longer_References()
     {
@@ -575,9 +563,7 @@ public sealed class GeneratedSourceTreesTests
         }
     }
 
-    // A multi-TFM project (net8.0;net9.0) that emits a per-TFM generated file under
-    // obj/Debug/<tfm>/generated/** must scope each generated tree to its own TFM's
-    // compilation — net8.0's tree belongs only to the net8.0 compilation and vice versa
+    // Each per-TFM generated tree belongs only to its own TFM's compilation
     // (GeneratedSourceFileMatchesTfm matches the <tfm> path segment).
     [Fact]
     public void Load_Scopes_Each_Tfms_Generated_Tree_To_Only_That_Tfms_Compilation()
@@ -600,7 +586,6 @@ public sealed class GeneratedSourceTreesTests
                 </Project>
                 """);
 
-            // A distinct generated type per TFM, each under its own obj/Debug/<tfm>/generated.
             WriteGeneratedSourceFile(
                 generatorAssembly: "App.Generators",
                 hintName: "Net8.g.cs",
@@ -653,8 +638,8 @@ public sealed class GeneratedSourceTreesTests
         }
     }
 
-    // Mirrors ProjectLoaderTests.WriteRestoredProject: writes a project plus a minimal
-    // non-stale obj/project.assets.json so the loader treats it as already restored.
+    // Writes a project plus a minimal non-stale obj/project.assets.json so the loader treats it as
+    // already restored.
     private static void WriteRestoredProject(
         string projectDirectory,
         string projectName,
@@ -702,13 +687,10 @@ public sealed class GeneratedSourceTreesTests
                     1));
     }
 
-    // Writes a generated source file at the SDK's EmitCompilerGeneratedFiles layout:
-    // obj/<config>/<tfm>/generated/<generatorAssembly>/<generatorAssembly>/<hintName>.
-    // The doubled generator segment mirrors the real SDK layout
-    // (generated/<gen-asm>/<gen-type>/<hint>.cs); the test only needs the file to live
-    // under a generated/ directory two-or-more levels below the <tfm> directory. `config`
-    // and `tfm` default to Debug/net9.0 so single-config callers stay terse, and are
-    // overridable to cover the dual-config (Debug+Release) and multi-TFM cases.
+    // Writes a generated source file at
+    // obj/<config>/<tfm>/generated/<generatorAssembly>/<generatorAssembly>/<hintName>. The doubled
+    // segment mirrors the SDK's generated/<gen-asm>/<gen-type>/<hint>.cs; the loader only needs the
+    // file two or more levels below <tfm>/generated/. `config` and `tfm` default to Debug/net9.0.
     private static void WriteGeneratedSourceFile(
         string generatorAssembly,
         string hintName,

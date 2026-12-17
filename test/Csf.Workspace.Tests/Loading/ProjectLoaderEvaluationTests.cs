@@ -5,22 +5,19 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// The slice-2 wire-in: <see cref="ProjectLoader"/> PREFERS full MSBuild evaluation
-/// (<see cref="MSBuildEvaluator"/>) to build each project's model, and falls back to the
-/// shallow <see cref="ProjectFile"/> parse when evaluation fails. These tests RUN
-/// <c>dotnet msbuild</c> against minimal fixtures (the SDK is present in this environment)
-/// so they exercise the real evaluation primary path, not a mock.
+/// <see cref="ProjectLoader"/> prefers full MSBuild evaluation (<see cref="MSBuildEvaluator"/>) for
+/// each project's model and falls back to the shallow <see cref="ProjectFile"/> parse when
+/// evaluation fails. These tests run <c>dotnet msbuild</c> against minimal fixtures, so they
+/// exercise the real evaluation path.
 /// </summary>
 public sealed class ProjectLoaderEvaluationTests
 {
     [Fact]
     public void Load_Evaluates_Per_Tfm_Define_Constants_So_A_Net9_Gated_Symbol_Is_Active_Under_Net9_Only()
     {
-        // The #245/#246 capability: a `#if NET9_0`-gated declaration is ACTIVE under net9.0
-        // (where DefineConstants carries NET9_0) and INACTIVE under netstandard2.0 (where it
-        // does not). The shallow parser sees one DefineConstants set and cannot distinguish
-        // the two; full per-TFM evaluation can. Asserted through the loaded compilations: the
-        // net9.0 compilation binds the gated type, the netstandard2.0 one does not.
+        // A `#if NET9_0`-gated declaration is active under net9.0 and inactive under
+        // netstandard2.0. The shallow parser sees one DefineConstants set and cannot tell the two
+        // apart; per-TFM evaluation can.
         using ProjectFixture projectFixture = new();
 
         projectFixture
@@ -76,8 +73,7 @@ public sealed class ProjectLoaderEvaluationTests
                 ?.TypeKind
                 ?? TypeKind.Error);
 
-        // The netstandard2.0 compilation: NET9_0 is NOT defined, so the #if region is
-        // inactive and the type is absent — proof the per-TFM DefineConstants differ.
+        // NET9_0 is not defined here, so the type is absent: the per-TFM DefineConstants differ.
         Assert.Null(
             CompilationFor(
                 "netstandard2.0",
@@ -89,11 +85,9 @@ public sealed class ProjectLoaderEvaluationTests
     [Fact]
     public void Load_Falls_Back_To_The_Shallow_Parse_When_Evaluation_Fails_On_A_Bad_Global_Json()
     {
-        // §3 degraded fallback: a global.json pinning an absent SDK makes `dotnet msbuild`
-        // exit non-zero, so evaluation fails. The loader must NOT crash — it falls back to
-        // the shallow ProjectFile parse and still builds a model from it (exactly today's
-        // behavior). The fixture writes a non-stale assets file so the (best-effort) restore
-        // is skipped and the failure is purely the evaluation's.
+        // A global.json pinning an absent SDK makes `dotnet msbuild` exit non-zero. The loader must
+        // fall back to the shallow ProjectFile parse and still build a model. The assets file is
+        // non-stale so the best-effort restore is skipped and the only failure is the evaluation's.
         using ProjectFixture projectFixture = new();
 
         projectFixture
@@ -151,14 +145,10 @@ public sealed class ProjectLoaderEvaluationTests
     [Fact]
     public void Load_Resolves_A_Define_Constant_From_An_Imported_Props_The_Shallow_Parser_Cannot_See()
     {
-        // The discriminator that ONLY full evaluation gets right: a DefineConstants symbol
-        // contributed by an imported Directory.Build.props AND composed through `$()`
-        // expansion (`$(DefineConstants);IMPORTED_FLAG`). The shallow ProjectFile parser
-        // never imports Directory.Build.props for DefineConstants and drops `$(...)` tokens,
-        // so it would leave IMPORTED_FLAG undefined; MSBuild evaluation resolves the import
-        // and the expansion. A consumer in active (non-#if) code references a type that only
-        // exists when IMPORTED_FLAG is defined — so without evaluation the reference fails to
-        // bind, with it the type is present.
+        // Only full evaluation gets this right: a DefineConstants symbol contributed by an imported
+        // Directory.Build.props through `$()` expansion (`$(DefineConstants);IMPORTED_FLAG`). The
+        // shallow parser never imports Directory.Build.props for DefineConstants and drops `$(...)`
+        // tokens, so a type that exists only under IMPORTED_FLAG would not bind from active code.
         using ProjectFixture projectFixture = new();
 
         projectFixture
@@ -199,8 +189,7 @@ public sealed class ProjectLoaderEvaluationTests
         Assert.NotNull(
             loadResult.Model);
 
-        // IMPORTED_FLAG is defined (the import + expansion resolved), so the #if region
-        // compiles and the type exists. The shallow parser leaves it undefined → null type.
+        // IMPORTED_FLAG is defined, so the import and the expansion both resolved.
         Assert.NotEqual(
             TypeKind.Error,
             CompilationFor(
@@ -225,9 +214,8 @@ public sealed class ProjectLoaderEvaluationTests
                     == targetFrameworkMoniker)
             .Compilation;
 
-    // A self-contained temp project directory: outside the repo tree, so no ambient
-    // Directory.Build.props is imported, and cleaned up on Dispose. Mirrors
-    // MSBuildEvaluatorTests.ProjectFixture.
+    // A temp project directory outside the repo tree, so no ambient Directory.Build.props is
+    // imported; deleted on Dispose.
     private sealed class ProjectFixture
         : System.IDisposable
     {

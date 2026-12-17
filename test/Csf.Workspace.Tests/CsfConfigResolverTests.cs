@@ -86,9 +86,8 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // The per-file code-removal opt-out: csf_rule_unused_private_member = false records the
-        // id in the resolved disabled set (and RuleEnabled is false), turning the now-default-on
-        // rule back off for this scope.
+        // csf_rule_unused_private_member = false turns the default-on rule off for this scope: its
+        // id lands in the disabled set and RuleEnabled is false.
         tempTree
             .Write(
                 ".editorconfig",
@@ -123,11 +122,8 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // FIX 3 precedence: csf_rule_unused_using = true is the higher-precedence escape hatch and
-        // must WIN over a dotnet_diagnostic.IDE0005.severity = none suppression — exactly as it
-        // does over a named style key — so the rule stays ENABLED. (Before FIX 3 the suppression
-        // never reached the resolver at all, so this passed vacuously; after FIX 3 it pins that
-        // the re-enable wins over the now-effective TreeOptions suppression.)
+        // csf_rule_unused_using = true is the higher-precedence escape hatch: it wins over a
+        // dotnet_diagnostic.IDE0005.severity = none suppression, as it does over a named style key.
         tempTree
             .Write(
                 ".editorconfig",
@@ -185,12 +181,10 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // FIX 3: dotnet_diagnostic.IDE0051.severity = none must disable unused_private_member
-        // through the REAL AnalyzerConfigSet — which routes the key into TreeOptions, not the
-        // AnalyzerOptions map the resolver previously read. unused_private_member is now default-ON,
-        // so this is the genuinely discriminating case (like the unused_using none test): the rule
-        // is in the resolved disabled set ONLY because IDE0051 = none actively disables it through
-        // the documented alias path.
+        // dotnet_diagnostic.IDE0051.severity = none must disable the default-on
+        // unused_private_member through the real AnalyzerConfigSet, which routes the key into
+        // TreeOptions rather than the AnalyzerOptions map. The rule is disabled only if that alias
+        // path works.
         tempTree
             .Write(
                 ".editorconfig",
@@ -218,11 +212,10 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // FIX 3 (the discriminating case): unused_using is default-ON, so it is disabled ONLY if
-        // dotnet_diagnostic.IDE0005.severity = none actually reaches the resolver. Roslyn routes
-        // it into AnalyzerConfigOptionsResult.TreeOptions (as ide0005 -> Suppress), NOT the
-        // AnalyzerOptions string map the resolver read — so this FAILS before FIX 3 and PASSES
-        // after the TreeOptions wiring.
+        // unused_using is default-on, so it is disabled only if dotnet_diagnostic.IDE0005.severity
+        // = none reaches the resolver. Roslyn routes it into
+        // AnalyzerConfigOptionsResult.TreeOptions (as ide0005 -> Suppress), not the AnalyzerOptions
+        // string map.
         tempTree
             .Write(
                 ".editorconfig",
@@ -251,8 +244,7 @@ public sealed class CsfConfigResolverTests
         using TempTree tempTree = new();
 
         // `silent` lands in TreeOptions as ide0005 -> Hidden (distinct from `none` -> Suppress);
-        // both are non-enforcing, so both must disable, matching the named-key none/silent
-        // convention. FAILS before FIX 3, PASSES after.
+        // both are non-enforcing, so both disable, matching the named-key none/silent convention.
         tempTree
             .Write(
                 ".editorconfig",
@@ -280,9 +272,8 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // A non-suppressing severity (warning -> Warn in TreeOptions) must NOT disable: the rule
-        // is enforced, so csf keeps applying it. Guards the TreeOptions wiring against
-        // over-disabling on any present severity key.
+        // A non-suppressing severity (warning -> Warn) means the rule is enforced, so csf keeps
+        // applying it: a present severity key alone must not disable.
         tempTree
             .Write(
                 ".editorconfig",
@@ -427,8 +418,8 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Root_False_Does_Not_Stop_Ascent()
     {
-        // The nested config declares root = false, so discovery must keep ascending and pick up
-        // the parent's keys too (verifies DeclaresRoot treats "root = false" as non-root).
+        // The nested config declares root = false, so discovery must keep ascending and pick up the
+        // parent's keys too.
         using TempTree tempTree = new();
 
         tempTree
@@ -662,10 +653,8 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // IDE0051 severity none disables the rule via the standard alias; csf_rule_ = true
-        // is the higher-precedence escape hatch (re-enable wins, as for every other rule),
-        // so the two together leave the rule ENABLED. Pins the alias is wired AND the
-        // documented csf_rule_ precedence holds for unused_private_member.
+        // IDE0051 = none disables the rule through the standard alias, and csf_rule_ = true
+        // re-enables it with higher precedence, as for every other rule.
         tempTree
             .Write(
                 ".editorconfig",
@@ -693,9 +682,8 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // Explicit enable: csf_rule_unused_private_member = true keeps the (now default-on)
-        // rule enabled — its id is not in the disabled set. (A no-op against the empty
-        // default-off set, but it pins the explicit-enable path stays sound.)
+        // csf_rule_unused_private_member = true keeps the default-on rule enabled; its id is not in
+        // the disabled set.
         tempTree
             .Write(
                 ".editorconfig",
@@ -725,8 +713,7 @@ public sealed class CsfConfigResolverTests
     {
         using TempTree tempTree = new();
 
-        // No .editorconfig touches the rule: unused_private_member now ships ON, so its id is
-        // NOT in the resolved disabled set (and RuleEnabled is true) by default.
+        // No .editorconfig touches the rule, and unused_private_member ships on.
         tempTree
             .Write(
                 ".editorconfig",
@@ -795,9 +782,8 @@ public sealed class CsfConfigResolverTests
     }
 
     /// <summary>
-    /// A disposable on-disk directory tree for config-discovery tests: <see cref="Write"/>
-    /// creates parent directories, writes the file, and returns its absolute path; the whole
-    /// tree is recursively deleted on <see cref="Dispose"/>.
+    /// A disposable on-disk directory tree for config-discovery tests, deleted with everything in
+    /// it on <see cref="Dispose"/>.
     /// </summary>
     private sealed class TempTree
         : IDisposable

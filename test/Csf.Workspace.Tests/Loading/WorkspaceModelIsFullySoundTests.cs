@@ -5,17 +5,10 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// Pins the <see cref="WorkspaceModel.IsFullySound"/> contract — the gate that
-/// decides whether the cross-file rule may remove anything. A workspace is fully Sound iff at least one project
-/// loaded AND every loaded project's <see cref="ProjectLoadOutcome.Soundness"/>
-/// is <see cref="ProjectSoundness.Sound"/> — matches the loader's reorder gate.
+/// <see cref="WorkspaceModel.IsFullySound"/> decides whether the cross-file rule may remove
+/// anything: at least one project loaded and every loaded project
+/// <see cref="ProjectSoundness.Sound"/>, matching the loader's reorder gate.
 /// </summary>
-/// <remarks>
-/// Closes #183. The vacuous "no outcomes ⇒ true" case is explicitly disallowed:
-/// an empty Outcomes list typically means the loader didn't see any projects at
-/// all (test fixtures, file-only mode), and publishing a fingerprint over that
-/// "workspace" would mislead a CrossFile rule into caching against nothing.
-/// </remarks>
 public sealed class WorkspaceModelIsFullySoundTests
 {
     [Fact]
@@ -63,9 +56,8 @@ public sealed class WorkspaceModelIsFullySoundTests
     [Fact]
     public void IsFullySound_Is_False_When_Outcomes_Empty()
     {
-        // An empty Outcomes list — e.g. a workspace model assembled in a test without
-        // supplying outcomes — must NOT count as Sound. Publishing a fingerprint over
-        // an unknown workspace state would invite stale-hit CrossFile caches.
+        // An empty Outcomes list means no project was seen (a model assembled in a test, file-only
+        // mode), so it must not count as Sound: a removal authorised over it would rest on nothing.
         WorkspaceModel workspaceModel
             = new(
                 Compilations: [],

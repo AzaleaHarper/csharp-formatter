@@ -6,13 +6,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// A call the reorder cannot rewrite must keep its method's parameters where they are.
-/// Before 2026-12-14 the declaration was reordered and the call kept its old argument order
-/// when the call sat in a file with a syntax error, or in a file that mixes line endings (csf
-/// leaves such a file unchanged): with the error fixed, or as written, <c>Sub(10, 3)</c> then
-/// computed 3 − 10. A call in an inactive <c>#if</c> branch is rewritten: through a target
-/// framework that compiles the branch, or through a variant compilation with the branch's
-/// symbols defined when none does (#308).
+/// A call the reorder cannot rewrite keeps its method's parameters where they are: a call in a file
+/// with a syntax error, or in a file that mixes line endings (which csf leaves unchanged), would
+/// otherwise compute <c>Sub(10, 3)</c> as 3 − 10. A call in an inactive <c>#if</c> branch is
+/// rewritten, through a target framework that compiles the branch or, when none does, a variant
+/// compilation with the branch's symbols defined.
 /// </summary>
 public sealed class UncompiledCallerReorderTests
 {

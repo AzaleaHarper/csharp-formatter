@@ -4,11 +4,10 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// The universe holds every project that can call a method the reorder changes. Before
-/// 2026-12-14 two layouts hid a consumer, and the reorder left its calls in the old order:
-/// a folder with its own narrow solution (the nearest solution won over the outer one that
-/// lists the consumer), and a consumer no solution lists (with no solution the reference
-/// graph only leads down, from a project to what it references).
+/// The universe holds every project that can call a method the reorder changes, including a
+/// consumer outside a folder's own narrow solution (the outer solution lists it) and a consumer no
+/// solution lists (with no solution the reference graph only leads down, from a project to what it
+/// references). A hidden consumer would keep its calls in the old order.
 /// </summary>
 public sealed class SolutionLocatorConsumerTests
     : IDisposable

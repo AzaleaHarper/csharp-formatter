@@ -8,11 +8,10 @@ public sealed class ReorderPlannerDefenseInDepthTests
     [Fact]
     public void BuildPlan_Drops_A_Family_When_Any_In_Source_Member_Was_Filtered_Out()
     {
-        // The interface decl carries [Xunit.Theory]; ConsiderMethodLike filters it
-        // as a positional-data attribute. The class impl does not carry it. Same
-        // signature => same family root. Without the completeness pass, the impl
-        // is reordered alone and the interface decl is left at (b, a). With the
-        // pass, the whole family is dropped — plan is empty.
+        // The interface declaration carries [Xunit.Theory], a positional-data attribute that
+        // excludes it; the class implementation does not, yet shares its family root. Reordering
+        // the implementation alone would leave the interface at (b, a), so the whole family must be
+        // dropped.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """
@@ -53,10 +52,9 @@ public sealed class ReorderPlannerDefenseInDepthTests
     [Fact]
     public void BuildPlan_Skips_An_Override_When_OverriddenMethod_Is_Null_Despite_Resolved_Base()
     {
-        // The `override` modifier is syntactically valid but does not bind to any
-        // base method — OverriddenMethod is null. `BaseType` is `object` which is
-        // fully resolved, so the existing inheritance-resolved gate does not catch
-        // this case. The new IsOverride-OverriddenMethod-null gate must.
+        // The `override` modifier is valid syntax but binds no base method (OverriddenMethod is
+        // null), while the base type `object` is fully resolved, so only an
+        // IsOverride-with-null-OverriddenMethod check catches it.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """

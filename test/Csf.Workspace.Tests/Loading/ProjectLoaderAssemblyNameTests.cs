@@ -5,10 +5,10 @@ namespace Csf.Workspace.Tests.Loading;
 
 public sealed class ProjectLoaderAssemblyNameTests
 {
-    // The restore graph names a project after its PackageId, and the assets file carries that
-    // name; the compilation must carry the assembly's, or an [InternalsVisibleTo] grant naming
-    // the assembly misses it (audit PKG, 2026-12-13). The evaluation's AssemblyName comes
-    // first, which is the SDK's default, the file name, when the project sets none.
+    // The restore graph names a project after its PackageId, and the assets file carries that name;
+    // the compilation must carry the assembly's, or an [InternalsVisibleTo] grant naming the
+    // assembly misses it. The evaluation's AssemblyName comes first, which is the SDK's default,
+    // the file name, when the project sets none.
     [Theory]
     [InlineData(
         "<AssemblyName>Real.Name</AssemblyName>",

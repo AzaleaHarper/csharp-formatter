@@ -25,9 +25,9 @@ public sealed class FileSetCompilationTests
     [Fact]
     public void Create_Reuses_The_Process_Wide_MetadataReference_Cache()
     {
-        // A host BCL path resolved through the cache must be the SAME MetadataReference
-        // instance the compilation carries — proof FileSetCompilation no longer decodes BCL
-        // assemblies on a path of its own.
+        // A host BCL path resolved through the cache must be the same MetadataReference instance
+        // the compilation carries, so FileSetCompilation does not decode BCL assemblies on a path
+        // of its own.
         var firstDll
             = Csf.Workspace.Loading.FrameworkReferences.HostBclRefAssemblies(
                 out _)
@@ -331,11 +331,10 @@ public sealed class FileSetCompilationTests
     [Fact]
     public void References_Are_The_Reference_Pack_Not_The_Running_Runtime()
     {
-        // The loose-file compilation reads the installed Microsoft.NETCore.App.Ref pack, which the
-        // NativeAOT binary reads too. The runtime's loaded assemblies (shared/…, csf's own folder)
-        // are empty under NativeAOT, so a reference from there would format differently between
-        // the two builds (audit AOT1). An SDK is installed wherever csf is built and tested, so the
-        // pack is present here.
+        // The loose-file compilation reads the installed Microsoft.NETCore.App.Ref pack, as the
+        // NativeAOT binary does. The runtime's loaded assemblies are empty under NativeAOT, so a
+        // reference from there would format differently between the two builds. An SDK is installed
+        // wherever csf is built and tested, so the pack is present here.
         var referencePaths
             = FileSetCompilation.CreateEmpty()
                 .References

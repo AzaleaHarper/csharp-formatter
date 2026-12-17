@@ -7,13 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// C# evaluates a call's arguments in the order they are written, named or not. Until
-/// 2026-12-14 the reorder moved the arguments of every call it rewrote, so a call whose
-/// arguments each run code computed something else once rewritten:
-/// <c>Area(reader.Next(), reader.Next())</c> passed width 1 and height 2, and after the
-/// parameters swapped to (height, width) the rewritten <c>Area(reader.Next(), reader.Next())</c>
-/// passed width 2 and height 1, with a clean build. Such a call now keeps the order of the
-/// family it calls; a call whose arguments may run in either order is still rewritten.
+/// C# evaluates a call's arguments in the order they are written, named or not, so a call whose
+/// arguments each run code keeps the order of the family it calls: <c>Area(reader.Next(),
+/// reader.Next())</c> passes width 1 and height 2, and rewritten after the parameters swap to
+/// (height, width) it would pass width 2 and height 1, with a clean build. A call whose arguments
+/// may run in either order is still rewritten.
 /// </summary>
 public sealed class ArgumentEvaluationOrderReorderTests
 {
@@ -393,8 +391,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
     [Fact]
     public void An_Indexer_Whose_Arguments_Run_Code_Keeps_Its_Order()
     {
-        // The grid is a field: an element access on a parameter of the enclosing method
-        // blocks the indexer by itself, as a positional read of a mocked call could (#285).
+        // The grid is a field: an element access on a parameter of the enclosing method would block
+        // the indexer by itself, as a positional read of a mocked call could.
         AssertKeptAsWritten(
             """
             public static class Use
