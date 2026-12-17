@@ -5,14 +5,9 @@ namespace Csf.Benchmarks;
 internal static class Program
 {
     /// <summary>
-    /// Runs the benchmark suite. Pass <c>--ci</c> as the first argument to select the
-    /// fast <see cref="CiConfig"/> (ShortRun job) used by the CI perf job; any remaining
-    /// arguments are forwarded to BenchmarkDotNet as a normal filter (e.g.
-    /// <c>--ci --filter *FormatPipeline*</c>). With no <c>--ci</c> flag the fuller
-    /// <see cref="LocalConfig"/> (default adaptive job) is used — slower, but with tight
-    /// StdDev / StdErr and meaningful percentile columns and density plots. Both configs
-    /// report the same statistical columns and the same exporters (see
-    /// <see cref="BenchmarkConfigBase"/>).
+    /// <c>--ci</c> as the first argument selects <see cref="CiConfig"/>, otherwise
+    /// <see cref="LocalConfig"/>; the other arguments go to BenchmarkDotNet (e.g.
+    /// <c>--ci --filter *FormatPipeline*</c>).
     /// </summary>
     public static void Main(
         string[] args)
