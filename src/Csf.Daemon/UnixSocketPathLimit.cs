@@ -5,7 +5,7 @@ namespace Csf.Daemon;
 /// <summary>
 /// A Unix socket address holds 108 bytes of path, the terminating NUL included. A longer
 /// path fails at bind and connect with an error that names neither the path nor the
-/// limit, and the auto-spawn then waited its whole timeout for a daemon that could never
+/// limit, and the auto-spawn would wait its whole timeout for a daemon that can never
 /// listen. The check runs where the path is made, so the message comes first and says
 /// what to change.
 /// </summary>

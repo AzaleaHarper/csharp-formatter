@@ -141,27 +141,21 @@ public static class DaemonStreamName
 }
 
 /// <summary>
-/// A response the daemon sends back (one JSON object per line). <see cref="Error"/> is
-/// non-null on <c>errored</c>.
+/// A response the daemon sends back (one JSON object per line; null fields are left off the
+/// wire). <see cref="Error"/> is set on <c>errored</c>.
 /// For <c>op:"run"</c>: <c>started</c> once the run has begun, before anything it writes;
 /// from then on its files may be written. Then any number of <c>output</c> responses, each
 /// carrying text the run wrote in <see cref="Text"/> and its stream in <see cref="Stream"/>,
 /// and <c>ok</c> with the run's <see cref="ExitCode"/>, or <c>errored</c> when it failed.
 /// Without <c>started</c>, nothing was written: one <c>busy</c> when the daemon is serving
 /// another run, or one <c>errored</c> when this one could not begin.
-/// For <c>op:"ping"</c>: <see cref="Status"/> is <c>ok</c>; <see cref="Workspace"/>
-/// is the resolved workspace root; <see cref="LoadedAt"/> is the ISO-8601 load time;
-/// <see cref="Identity"/> is the daemon's opaque build-identity string (the client
-/// compares it to its own to detect a daemon running stale formatting rules after a
-/// csf rebuild — the daemon treats it as an opaque token and never interprets it);
-/// <see cref="Files"/> is the number of tracked source files;
-/// <see cref="Evictions"/> is the pool's lifetime LRU-eviction count and
-/// <see cref="MaxSessions"/> mirrors the pool cap (0 = unbounded) so clients can read
-/// memory pressure (#207 M2).
-/// <see cref="Deferred"/> is non-null only on <c>op:remove-workspace</c>
-/// responses; <c>true</c> when active leases prevented immediate eviction and the
-/// session was marked for eviction instead. Null / default values are omitted from the
-/// wire format.
+/// For <c>op:"ping"</c>: <see cref="Workspace"/> is the workspace root; <see cref="LoadedAt"/>
+/// the oldest load time (ISO-8601); <see cref="Identity"/> the daemon's build identity, an
+/// opaque token the client compares to its own to catch a daemon left running after a csf
+/// rebuild; <see cref="Files"/> the tracked files; <see cref="Evictions"/> the pool's
+/// lifetime evictions and <see cref="MaxSessions"/> its cap (0 = unbounded).
+/// <see cref="Deferred"/> is set on <c>op:remove-workspace</c> only: true when live leases
+/// kept the session from being evicted at once and it was marked for eviction instead.
 /// </summary>
 public sealed record DaemonResponse(
     [property: JsonPropertyName("deferred")] bool? Deferred,
@@ -226,11 +220,9 @@ public sealed record DaemonResponse(
 }
 
 /// <summary>
-/// Per-workspace session info for the <c>op:list-sessions</c> response. Mirrors the
-/// internal <see cref="WorkspaceSessionSnapshot"/> at the wire boundary so the public
-/// protocol does not leak the daemon-internal pool type. Order in the
-/// <see cref="DaemonResponse.Sessions"/> array follows the pool's LRU head→tail
-/// (most-recently-acquired first).
+/// One session of the <c>op:list-sessions</c> response, most recently acquired first: the
+/// wire shape of <see cref="WorkspaceSessionSnapshot"/>, kept apart so the protocol does
+/// not carry the pool's type.
 /// </summary>
 public sealed record WorkspaceSessionInfo(
     [property: JsonPropertyName("lastAcquiredAt")] string? LastAcquiredAt,
@@ -242,8 +234,7 @@ public sealed record WorkspaceSessionInfo(
 
 /// <summary>
 /// Source-generated JSON context for <see cref="DaemonRequest"/> and
-/// <see cref="DaemonResponse"/>. Keeps serialization AOT-safe: no reflection,
-/// no <c>RequiresDynamicCode</c>, no IL3050 warnings.
+/// <see cref="DaemonResponse"/>, so serialization stays AOT-safe.
 /// </summary>
 [JsonSerializable(typeof(DaemonRequest))]
 [JsonSerializable(typeof(DaemonResponse))]
@@ -254,10 +245,7 @@ public sealed record WorkspaceSessionInfo(
 internal sealed partial class DaemonJsonContext
     : JsonSerializerContext;
 
-/// <summary>
-/// Newline-delimited JSON serialization for daemon requests and responses.
-/// Uses source-generated context to remain AOT-compatible and fast.
-/// </summary>
+/// <summary>Newline-delimited JSON for daemon requests and responses.</summary>
 public static class DaemonSerializer
 {
     /// <summary>

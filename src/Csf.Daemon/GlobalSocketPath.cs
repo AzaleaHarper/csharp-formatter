@@ -1,16 +1,12 @@
 ﻿namespace Csf.Daemon;
 
 /// <summary>
-/// Resolves the multi-workspace daemon's shared Unix domain socket path:
-/// <c>${XDG_RUNTIME_DIR:-/tmp}/csf/global.sock</c>. Used by both the daemon server
-/// (which binds it) and the client (which connects to it). One global socket per
-/// user session — the daemon serves any workspace via per-request routing (#207 M1).
+/// The daemon's Unix domain socket path, <c>${XDG_RUNTIME_DIR:-/tmp}/csf/global.sock</c>:
+/// one per user session, since one daemon serves every workspace.
 /// </summary>
 public static class GlobalSocketPath
 {
-    /// <summary>
-    /// Returns the global socket path and ensures the containing directory exists.
-    /// </summary>
+    /// <summary>The socket path; its folder is created when missing.</summary>
     public static string Resolve()
     {
         var runtimeDir
