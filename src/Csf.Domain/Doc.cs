@@ -6,9 +6,9 @@
 /// </summary>
 /// <remarks>
 /// The hierarchy is sealed-by-private-constructor: external assemblies cannot subclass
-/// <see cref="Doc"/>. To extend with a new node kind, add the record here AND update
-/// every switch statement that pattern-matches on <see cref="Doc"/>
-/// (<see cref="Csf.Render.DocRenderer.Walk"/>, <see cref="Csf.Render.DocRenderer.MeasureFlat"/>).
+/// <see cref="Doc"/>. A new node kind needs a case in every switch over <see cref="Doc"/>:
+/// the walks in <c>DocRenderer</c> and the Layout passes over the IR
+/// (<c>BlankLineNormalizer</c>, <c>DocShape</c>, <c>InterpolatedStringVisitor</c>).
 /// </remarks>
 public abstract record Doc
 {
@@ -59,13 +59,13 @@ public sealed record DocGroup(
 /// The choice is made before the head renders, so the break comes first and a group in the
 /// head breaks only if the head alone does not fit: a declaration's type kept whole above
 /// its name, broken inside its
-/// <c>&lt;...&gt;</c> only when it is too long by itself (her rulings, 2026-12-12:
-/// <c>private readonly Mapping&lt;CustomerState&gt;</c> above <c>    _customerStateMapping;</c>).
+/// <c>&lt;...&gt;</c> only when it is too long by itself
+/// (<c>private readonly Mapping&lt;CustomerState&gt;</c> above <c>    _customerStateMapping;</c>).
 /// A head that broke puts the tail one level deeper still, below the head's own items.
 /// With <paramref name="TailStays"/>, the tail never moves: one line while it fits;
 /// otherwise the head with its groups judged as the line ending after it, then a space and
 /// the tail on the head's last line, past the width if need be. A parameter's name stays
-/// beside its type that way (her ruling, 2026-12-14: names never wrap in parameter lists),
+/// beside its type that way (names never wrap in parameter lists),
 /// the type broken inside its <c>&lt;...&gt;</c> only when it is too long by itself.
 /// </summary>
 public sealed record DocBreakBeforeTail(
@@ -82,8 +82,8 @@ public sealed record DocIndent(
     : Doc;
 
 /// <summary>
-/// Decreases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>.
-/// Used for chained-call dots that visually hang outside the body indent.
+/// Decreases indent by <paramref name="Levels"/> while rendering <paramref name="Inner"/>:
+/// a label sits one level out from the statements around it.
 /// </summary>
 public sealed record DocOutdent(
     int Levels,
@@ -92,7 +92,7 @@ public sealed record DocOutdent(
 
 /// <summary>
 /// Renders <paramref name="WhenBroken"/> if the enclosing group broke, else
-/// <paramref name="WhenFlat"/>. Common use: trailing comma (`,` when broken, empty when flat).
+/// <paramref name="WhenFlat"/>.
 /// </summary>
 public sealed record DocIfBreak(
     Doc WhenBroken,
@@ -118,10 +118,8 @@ public sealed record DocEmpty
 /// produces one visually blank line. Spec § 8.
 /// </summary>
 /// <remarks>
-/// Replaces the <c>DocOutdent(1024, DocLine(Hard))</c> workaround the visitors once
-/// used (see <c>LayoutConstants.BlankLine</c>). Having a
-/// dedicated primitive lets <c>BlankLineNormalizer</c> identify and collapse adjacent
-/// blank lines at the IR level rather than scrubbing rendered text.
+/// A dedicated kind lets <c>BlankLineNormalizer</c> find and collapse adjacent blank lines
+/// in the IR rather than scrubbing rendered text.
 /// </remarks>
 public sealed record DocBlankLine
     : Doc
@@ -140,9 +138,7 @@ public sealed record DocBlankLine
 /// Renders identically to <see cref="DocBlankLine"/> (a newline that resets the column
 /// to zero without emitting indent), but is a <em>distinct</em> kind so that
 /// <c>BlankLineNormalizer</c> does not mistake a column-zero directive line for a
-/// collapsible blank line. Replaces the <c>DocOutdent(1024, DocLine(Hard))</c> trick
-/// that drove the indent hugely negative to exploit the renderer's zero-clamp — the
-/// same workaround <see cref="DocBlankLine"/> retired for blank lines.
+/// collapsible blank line.
 /// </remarks>
 public sealed record DocColumnZeroLine
     : Doc

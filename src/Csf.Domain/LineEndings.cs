@@ -14,7 +14,7 @@ public enum LineEndingStyle
 }
 
 /// <summary>
-/// csf keeps each file's own line endings (ruling 2026-12-12). A file's line endings
+/// csf keeps each file's own line endings. A file's line endings
 /// follow its checkout, not its content: git with <c>core.autocrlf</c> gives the same
 /// commit CRLF on Windows and LF on Linux, so converting a file to one kind would change
 /// every line for one of the two, and the newlines inside a multi-line verbatim or raw
