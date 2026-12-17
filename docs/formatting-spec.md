@@ -2218,6 +2218,7 @@ Razor (`.cshtml`, `.razor`) formatting is designed and not implemented: csf disc
 ## 14. `#if` / `#else` / `#endif`
 
 - csf writes every preprocessor directive line (`#if`, `#else`, `#endif`, `#region`, `#endregion`, `#nullable`, `#pragma`) at column 0, as written, and keeps `#region` / `#endregion` and `#nullable` in place.
+- A file that carries an `#error` or `#warning` directive is formatted like any other file; the directive stays as written at column 0.
 - csf formats the code of every branch, the ones the build leaves off included. After the default configuration (no symbols defined) it formats the file once per symbol set that turns on a branch no earlier pass formatted, the smallest sets first, then in name order, then the default configuration again, repeating until a whole round changes nothing, so the output is a fixed point of every configuration.
 - The passes for those sets lay the code out and apply the in-place rules only; the rules that move code (member reorder, the using, named-argument and switch-case sorts, local-function placement, the namespace form) and the semantic rules follow the default configuration alone.
 - A branch no symbol set can turn on (`#if false`, `#if A && !A`) stays as written, and so does a branch under which the file does not parse or whose pass fails the round-trip check; a warning says so.

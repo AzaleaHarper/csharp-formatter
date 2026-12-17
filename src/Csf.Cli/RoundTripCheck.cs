@@ -119,12 +119,9 @@ public static partial class RoundTripCheck
         SyntaxTree formattedTree)
     {
         var diagnostics
-            = formattedTree
-                .GetDiagnostics()
-                .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error)
-                .ToList();
+            = MalformedTreeDiagnostics
+                .In(
+                    formattedTree);
 
         if (diagnostics.Count == 0)
         {
