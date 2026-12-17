@@ -179,7 +179,7 @@ public sealed class CleanFileMemoRunTests
                                 ..files
                             ]),
                 files,
-                loader);
+                workspaceLoader: loader);
 
     public void Dispose()
         => Directory

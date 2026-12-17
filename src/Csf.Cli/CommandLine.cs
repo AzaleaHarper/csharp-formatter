@@ -20,6 +20,9 @@ public sealed record CommandLineOptions(
     bool ShowHelp,
     bool ShowTui,
     bool ShowVersion,
+    string? Since,
+    bool Staged,
+    bool Stdin,
     IReadOnlyList<string> Paths,
     bool UseWorkspace,
     IReadOnlyList<string> WorkspaceRoots)
@@ -31,10 +34,24 @@ public sealed record CommandLineOptions(
         USAGE:
           csf [OPTIONS] <PATH>...     Format the given files/directories in place
           csf --check <PATH>...       Report what would change; write no source file
+          csf --staged [PATH]         Format the .cs files staged in git under PATH
+          csf --since <REV> [PATH]    Format the tracked .cs files changed since REV
+          csf --stdin <PATH>          Format standard input as PATH; result on stdout
           csf tui                     Open the interactive dashboard
 
         OPTIONS:
           -c, --check        Write no source file; exit 1 if changes would be made
+              --staged       Format only the .cs files staged in the git repository
+                             that holds PATH (the current folder when none is given);
+                             a staged file deleted from the working tree is skipped
+              --since <REV>  Format only the tracked .cs files changed since REV, in
+                             commits or in the working tree; untracked files are not
+                             included
+              --stdin        Read the source from standard input and format it as the
+                             content of PATH, which chooses the project and the
+                             .editorconfig and need not exist; the formatted source
+                             goes to standard output, everything else to stderr.
+                             With --check: print nothing; exit 1 if it would change
               --no-daemon    Format in-process instead of via the background server
               --no-workspace Format without loading projects: the file binds against
                              the BCL alone, at the newest C#; no reorder across
@@ -51,6 +68,14 @@ public sealed record CommandLineOptions(
         PATHS: files, directories (walked), or globs: * and ? within a name, ** across
                folders; a glob is a walk, with a walk's skips.
         """;
+
+    /// <summary>
+    /// Whether the run formats the files git reports changed (<c>--staged</c> or
+    /// <c>--since</c>) rather than the paths named.
+    /// </summary>
+    public bool ChangedFilesMode
+        => Staged
+            || Since is not null;
 
     public static CommandLineOptions Parse(
         string[] args)
@@ -107,6 +132,15 @@ public sealed record CommandLineOptions(
             = false;
 
         var showVersion
+            = false;
+
+        string? since
+            = null;
+
+        var staged
+            = false;
+
+        var stdin
             = false;
 
         var useWorkspace
@@ -330,6 +364,24 @@ public sealed record CommandLineOptions(
 
                     break;
                 }
+                case "--since":
+                {
+                    since
+                        = TakeValue(
+                            argList,
+                            "--since",
+                            ref i,
+                            "a git revision (e.g. main, HEAD~3, a commit)");
+
+                    break;
+                }
+                case "--staged":
+                {
+                    staged
+                        = true;
+
+                    break;
+                }
                 case "--status":
                 {
                     RequireDaemonMode(
@@ -337,6 +389,13 @@ public sealed record CommandLineOptions(
                         "--status");
 
                     daemonStatus
+                        = true;
+
+                    break;
+                }
+                case "--stdin":
+                {
+                    stdin
                         = true;
 
                     break;
@@ -440,6 +499,12 @@ public sealed record CommandLineOptions(
                         adminVerbs)}");
         }
 
+        RequireOneSourceSelection(
+            paths,
+            since,
+            staged,
+            stdin);
+
         // The env opt-out composes with the flag: either one forces in-process
         // formatting. CI runners that can't always rewrite argv (and the test
         // suites) set CSF_NO_DAEMON=1 to keep one-shot invocations off the daemon.
@@ -465,6 +530,9 @@ public sealed record CommandLineOptions(
             showHelp,
             showTui,
             showVersion,
+            since,
+            staged,
+            stdin,
             paths,
             useWorkspace,
             workspaceRoots);
@@ -649,6 +717,66 @@ public sealed record CommandLineOptions(
                     raw,
                     "0h",
                     StringComparison.Ordinal);
+
+    /// <summary>
+    /// <c>--staged</c>, <c>--since</c> and <c>--stdin</c> each choose what a run formats, so
+    /// a command line takes one of them: the git modes narrow the one path they may be given
+    /// to the files git reports, and <c>--stdin</c> needs exactly the path the input stands
+    /// for.
+    /// </summary>
+    private static void RequireOneSourceSelection(
+        List<string> paths,
+        string? since,
+        bool staged,
+        bool stdin)
+    {
+        List<string> selections
+            = [];
+
+        if (since is not null)
+        {
+            selections
+                .Add(
+                    "--since");
+        }
+
+        if (staged)
+        {
+            selections
+                .Add(
+                    "--staged");
+        }
+
+        if (stdin)
+        {
+            selections
+                .Add(
+                    "--stdin");
+        }
+
+        if (selections.Count > 1)
+        {
+            throw new ArgumentException(
+                $"{string.Join(", ", selections)} cannot be combined: each chooses what to format");
+        }
+
+        if (stdin
+            && paths.Count != 1)
+        {
+            throw new ArgumentException(
+                "--stdin takes exactly one path: the file the input stands for");
+        }
+
+        if (!(selections.Count == 1
+            && !stdin
+            && paths.Count > 1))
+        {
+            return;
+        }
+
+        throw new ArgumentException(
+            $"{selections[0]} takes at most one path: the folder or file to keep to");
+    }
 
     // CSF_NO_DAEMON is honored as a secondary opt-out so CI runners and test
     // harnesses that can't always rewrite argv can still force in-process
