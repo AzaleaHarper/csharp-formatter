@@ -12,7 +12,7 @@
 #
 # Required environment:
 #   GITEA_SERVER  - base server URL,        e.g. https://gitea.example.com
-#   GITEA_REPO    - owner/name,             e.g. azalea/csharp-formatter
+#   GITEA_REPO    - owner/name,             e.g. owner/csharp-formatter
 #   GITEA_PR      - pull-request number,    e.g. 95
 #   GITEA_TOKEN   - API token (workflow secret; must be configured in the repo)
 #
