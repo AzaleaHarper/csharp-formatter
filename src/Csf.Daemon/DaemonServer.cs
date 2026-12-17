@@ -421,8 +421,7 @@ public sealed class DaemonServer
                 cancellationToken);
         }
         catch (Exception exception)
-        when (exception is IOException
-            or ObjectDisposedException)
+        when (exception is IOException or ObjectDisposedException)
         {
             // ServeAsync answers for its own failures; what reaches here is the writer's
             // closing flush, which throws a client's broken pipe a second time. The reply

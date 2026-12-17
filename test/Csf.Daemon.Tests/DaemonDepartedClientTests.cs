@@ -53,19 +53,23 @@ public sealed class DaemonDepartedClientTests
             = new(
                 endpoint,
                 _tempDir,
-                runHandler: async (_, _, _, _, _) =>
-                    {
-                        runEntered
-                            .SetResult();
+                runHandler: async (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) =>
+                {
+                    runEntered
+                        .SetResult();
 
-                        await clientGone.Task;
+                    await clientGone.Task;
 
-                        return 0;
-                    },
+                    return 0;
+                },
                 transportFactory: factory);
 
-        using CancellationTokenSource stop
-            = new();
+        using CancellationTokenSource stop = new();
 
         var serving
             = server
@@ -74,9 +78,10 @@ public sealed class DaemonDepartedClientTests
 
         try
         {
-            await using (var client = await ConnectWhenListeningAsync(
-                endpoint,
-                factory))
+            await using (var client
+                = await ConnectWhenListeningAsync(
+                    endpoint,
+                    factory))
             {
                 await WriteRequestAsync(
                     client,
