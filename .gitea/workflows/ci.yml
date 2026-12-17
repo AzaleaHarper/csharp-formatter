@@ -6,12 +6,11 @@ on:
   pull_request:
     branches: [main]
 
-# Plan 02 acceptance called for cross-OS CI (linux / win / macos). The Gitea
-# Actions instance hosting this repo currently only has Linux runners, so
-# multi-OS jobs would queue forever. Cross-OS code-correctness is verified
-# locally via `dotnet test` (cross-platform stdlib APIs throughout — see
-# `docs/plans/` § Cross-platform).
-# Re-expand to a matrix once non-Linux runners are available.
+# Cross-OS CI (linux / win / macos) would be the goal, but the Gitea Actions
+# instance hosting this repo only has Linux runners, so multi-OS jobs would
+# queue forever. Cross-OS code-correctness is verified locally via `dotnet test`
+# (cross-platform stdlib APIs throughout). Re-expand to a matrix once non-Linux
+# runners are available.
 
 jobs:
   build-and-test:
