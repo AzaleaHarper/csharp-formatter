@@ -10,12 +10,12 @@ namespace Csf.Workspace;
 /// file no compilation parses without an error, read for the names in it. The rewriter never
 /// touches such a file, so a call in it keeps its old argument order and binds to the
 /// reordered parameters once the file is fixed; it cannot be bound, so a name in it blocks by
-/// name, as a call that binds to nothing does (#307): every family the name could reach. A
+/// name, as a call that binds to nothing does: every family the name could reach. A
 /// type alias can be declared in compiled code and used in the broken file, so the aliases of
 /// every tree are read too: <c>new B(3, 4)</c> constructs <c>Box</c> when a compiled
 /// <c>global using B = Box;</c> says so. The branches of an <c>#if</c> that no compilation of
-/// their file compiles are bound in a variant compilation instead (#308,
-/// <see cref="InactiveCodeVariants"/>); <see cref="InactiveEverywhere"/> finds them.
+/// their file compiles are bound in a variant compilation instead
+/// (<see cref="InactiveCodeVariants"/>); <see cref="InactiveEverywhere"/> finds them.
 /// </summary>
 internal static class UncompiledCode
 {

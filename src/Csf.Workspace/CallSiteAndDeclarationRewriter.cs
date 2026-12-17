@@ -43,7 +43,7 @@ internal sealed class CallSiteAndDeclarationRewriter
     }
 
     /// <summary>
-    /// The lists this rewriter reordered, one edit each (#308): two parses of a file compare
+    /// The lists this rewriter reordered, one edit each: two parses of a file compare
     /// them list by list, and the file's new text is made of them.
     /// </summary>
     public List<ReorderEdit> Edits { get; }

@@ -49,7 +49,7 @@ public static class WholeSetParameterReorder
                     files[index].Source);
         }
 
-        // A file with parse errors is never rewritten (RewriteFile returns it untouched),
+        // A file with parse errors is never rewritten (RewriteFile skips its tree),
         // but it stays in the compilation: the plan builder reads it for the calls it could
         // make (UncompiledCode), which a reorder would otherwise leave in the old order.
         if (trees
@@ -194,7 +194,7 @@ public static class WholeSetParameterReorder
     /// has seen.
     /// </summary>
     /// <exception cref="ReorderConflictException">
-    /// Two target frameworks' edits could not be reconciled; the caller disables the reorder
+    /// Two parses' edits of one file could not be composed; the caller disables the reorder
     /// for the whole run.
     /// </exception>
     public static IReadOnlyDictionary<string, string> Run(
@@ -263,7 +263,7 @@ public static class WholeSetParameterReorder
                 }
 
                 // A variant bound a call of these families differently from its base
-                // compilation (#308): the plan goes again without them.
+                // compilation: the plan goes again without them.
                 wholeSetReorderPlan
                     = wholeSetReorderPlan
                         .Without(

@@ -16,7 +16,7 @@ internal static class WholeSetReorderPlanBuilder
     /// <summary>
     /// The plan for <paramref name="compilations"/>. The variants of
     /// <paramref name="inactiveCode"/> take part as compilations of their own, each judging only
-    /// the code it alone compiles (#308); the references csf cannot rewrite there, and in the
+    /// the code it alone compiles; the references csf cannot rewrite there, and in the
     /// code no variant compiles, go to <paramref name="unboundReferences"/>. With a
     /// <paramref name="planCache"/>, a compilation instance the cache has planned under the same
     /// workspace-wide candidate names keeps its plan and skips both phases; the others are
@@ -52,11 +52,11 @@ internal static class WholeSetReorderPlanBuilder
 
         // Collection runs sequentially: it walks base and interface chains through symbols
         // the compilations share (project references, PE references), and first touches
-        // from many threads at once intermittently left Roslyn's shared lazy state
-        // unresolvable for the rest of the run, so the plan differed between identical
-        // runs. By gate time the declaration graph is materialized and the gate, the
-        // expensive phase, stays parallel. CSF_REORDER_SEQ overrides for diagnosis: `1`
-        // serializes both phases, `gate` just the gate, `0` neither.
+        // from many threads at once can leave Roslyn's shared lazy state unresolvable for
+        // the rest of the run, so the plan would differ between identical runs. By gate time
+        // the declaration graph is materialized and the gate, the expensive phase, stays
+        // parallel. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes both phases,
+        // `gate` just the gate, `0` neither.
         var sequentialMode
             = Environment.GetEnvironmentVariable(
                 "CSF_REORDER_SEQ");
@@ -133,7 +133,7 @@ internal static class WholeSetReorderPlanBuilder
             WorkspacePhase.ReorderCollect,
             collectTimestamp);
 
-        // A variant can only add the members of families real code roots (#308), so with no
+        // A variant can only add the members of families real code roots, so with no
         // candidate anywhere its candidates are never asked for.
         var variantPlanners
             = VariantPlanners(
@@ -327,7 +327,7 @@ internal static class WholeSetReorderPlanBuilder
     }
 
     // True when every cached plan was gated under this run's candidate names and
-    // any-candidate flag, so each stands for what its gate would produce now.
+    // any-candidate flag, so each stands for what its gate would produce in this run.
     private static bool CachedPlansApply(
         ReorderPlanCache.Entry?[] cached,
         string? namesFingerprint,
@@ -671,7 +671,7 @@ internal static class WholeSetReorderPlanBuilder
     // Drops every family that a file no compilation parses could call (UncompiledCode): the
     // rewriter cannot fix a call there, so reordering the family would leave that call in the
     // old order. A family whose representative no plan names counts as called. Inactive #if
-    // code is the variants' to bind (#308) and never drops a family.
+    // code is the variants' to bind and never drops a family.
     private static WholeSetReorderPlan WithoutFamiliesUncompiledCodeCouldCall(
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         WholeSetReorderPlan plan,

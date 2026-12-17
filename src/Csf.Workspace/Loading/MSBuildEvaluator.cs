@@ -508,7 +508,7 @@ public static class MSBuildEvaluator
     /// <c>Microsoft.Common.targets</c>; the target writes the (project, framework) evaluation to
     /// a file, so a project that fails costs that project alone. The result holds the evaluations
     /// that succeeded, by full project path; a project absent from it is evaluated by
-    /// <see cref="Evaluate"/> as before. The batch is a shortcut to the same answer, never a
+    /// <see cref="Evaluate"/> on its own. The batch is a shortcut to the same answer, never a
     /// different one:
     /// <list type="bullet">
     /// <item>a single-framework project is evaluated with no global property, as <c>dotnet build</c>
@@ -520,7 +520,7 @@ public static class MSBuildEvaluator
     /// re-assigned declaration);</item>
     /// <item>a project that cannot be evaluated (a bad import, a missing SDK), or that turns the
     /// user-extensions import off, writes no file and is left to <see cref="Evaluate"/>, which
-    /// reports the failure as before;</item>
+    /// reports the failure;</item>
     /// <item>when the user has MSBuild user extensions of their own, nothing is batched: csf's
     /// stand-in directory would hide them.</item>
     /// </list>
