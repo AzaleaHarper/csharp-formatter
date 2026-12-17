@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared builder for the "=> expr;" tail used by expression-bodied properties,
-/// accessors, and (later) indexers / local functions. Spec § 4.6: <c>=&gt;</c> always at
+/// accessors, and (later) indexers / local functions. Spec § 6: <c>=&gt;</c> always at
 /// line START — newline before <c>=&gt;</c>, indented +1 from the declaration header.
 /// </summary>
 internal static class ExpressionBodyDoc

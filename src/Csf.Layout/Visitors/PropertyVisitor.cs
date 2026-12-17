@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a property declaration. Spec § 4.6 (property <c>=&gt;</c> at line
-/// start, on its own line below the header) and § 4.10 (accessor block uses Allman).
+/// Builds Doc IR for a property declaration. Spec § 6 (property <c>=&gt;</c> at line
+/// start, on its own line below the header) and § 10 (accessor block uses Allman).
 /// Three shapes:
 /// <list type="bullet">
 ///   <item>Expression-bodied: <c>public Guid Id =&gt; ...;</c> — header on its own line,

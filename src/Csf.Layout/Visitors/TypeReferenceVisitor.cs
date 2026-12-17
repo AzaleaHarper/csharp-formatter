@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Central renderer for type references — the type expressions that appear in return
 /// types, property types, field types, parameter types, cast targets, base types,
 /// pattern types, etc. Consolidates the <c>NormalizeWhitespace().ToFullString().Trim()</c>
-/// pattern that ~12 visitors were duplicating. Spec § 4.3 — generic args
+/// pattern that ~12 visitors were duplicating. Spec § 3 — generic args
 /// fits-or-chop (Doc form via <see cref="Build"/>); inline string form via
 /// <see cref="Render"/> is the default used by every header-text consumer today.
 /// </summary>
@@ -133,7 +133,7 @@ internal static class TypeReferenceVisitor
         TypeSyntax type)
         => type switch
         {
-            // Spec § 4.9 ("no space inside []") forbids NormalizeWhitespace's `int[, ]`
+            // Spec § 9 ("no space inside []") forbids NormalizeWhitespace's `int[, ]`
             // output for multi-dim arrays. Render arrays manually so the rank specifiers
             // are canonical.
             ArrayTypeSyntax array => RenderArray(

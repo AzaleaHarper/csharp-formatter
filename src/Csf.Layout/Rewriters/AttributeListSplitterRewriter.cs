@@ -8,7 +8,7 @@ namespace Csf.Layout.Rewriters;
 /// <summary>
 /// Splits each <see cref="AttributeListSyntax"/> with multiple attributes into one
 /// list per attribute, preserving the target specifier on every split. This is the
-/// syntactic precondition for spec § 4.6 + § 4.9 ("each attribute on its own line";
+/// syntactic precondition for spec § 6 + § 9 ("each attribute on its own line";
 /// "no <c>[A][B]</c> inline"): once split, <see cref="Visitors.AttributeVisitor"/>
 /// renders one bracket pair per line, and <see cref="Csf.Cli.RoundTripCheck"/> sees
 /// the rewritten tree (not the original) so structural equivalence holds.

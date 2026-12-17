@@ -4,7 +4,7 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Member order keeps an initializer that may run code in its place (spec § 4.7,
+/// Member order keeps an initializer that may run code in its place (spec § 7,
 /// initialization order). When the project loads, csf proves from the compiled code which
 /// initializers run none, so a value whose type alone shows it runs no code sorts like any
 /// other: <c>null!</c> into a class another file declares, <c>typeof</c> into <c>Type</c>.

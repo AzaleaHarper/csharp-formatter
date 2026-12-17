@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an <see cref="IfStatementSyntax"/>. Spec § 4.3 (compound
+/// Builds Doc IR for an <see cref="IfStatementSyntax"/>. Spec § 3 (compound
 /// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start —
 /// implemented in <see cref="ConditionDoc"/>, shared with <see cref="LoopStatementVisitor"/>),
-/// § 4.5 (Allman braces around if/else bodies), § 4.8 (blank line before block
+/// § 5 (Allman braces around if/else bodies), § 8 (blank line before block
 /// statements — implemented in <see cref="BlockVisitor"/>'s boundary predicate, not
 /// here, since the separator is emitted at the block level).
 /// </summary>

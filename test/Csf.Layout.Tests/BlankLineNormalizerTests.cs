@@ -5,7 +5,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BlankLineNormalizer"/>. Spec § 4.8 — max one consecutive
+/// Tests for <see cref="BlankLineNormalizer"/>. Spec § 8 — max one consecutive
 /// blank line anywhere. Plan 2 / Task 23.
 /// </summary>
 /// <remarks>

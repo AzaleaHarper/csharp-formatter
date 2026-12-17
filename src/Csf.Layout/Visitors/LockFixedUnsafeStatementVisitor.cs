@@ -9,7 +9,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for the three "header + braced body" statement kinds that share an
 /// identical layout shape: <see cref="FixedStatementSyntax"/>,
 /// <see cref="LockStatementSyntax"/>, and <see cref="UnsafeStatementSyntax"/>. Spec
-/// § 4.5 (Allman braces around the body).
+/// § 5 (Allman braces around the body).
 /// </summary>
 /// <remarks>
 /// All three render their header text via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>
@@ -160,7 +160,7 @@ internal static class LockFixedUnsafeStatementVisitor
     /// <summary>
     /// True for the three statement kinds this visitor handles. Used by
     /// <see cref="BlockVisitor"/>'s dispatch and <c>IsBlockStatement</c> predicate
-    /// (spec § 4.8 blank-line-before-block).
+    /// (spec § 8 blank-line-before-block).
     /// </summary>
     public static bool IsLockFixedUnsafe(
         StatementSyntax statement)

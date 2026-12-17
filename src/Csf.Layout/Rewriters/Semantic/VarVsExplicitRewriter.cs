@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Rewrites a local-variable declaration between an explicit type and <c>var</c>
-/// (spec § 4.12). The rule: use <c>var</c> whenever Roslyn's inferred type
+/// (spec § 12). The rule: use <c>var</c> whenever Roslyn's inferred type
 /// <em>equals</em> the declared type; keep the explicit type when it intentionally
 /// widens to an interface, <c>object</c> or <c>dynamic</c> relative to the
 /// initializer's concrete type.

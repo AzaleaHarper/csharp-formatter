@@ -5,7 +5,7 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// Strings already cut into <c>+</c> pieces are re-cut to the indent csf gives them (spec
-/// § 4.12), and <c>csf_rule_recut_string_pieces = false</c> switches that off.
+/// § 12), and <c>csf_rule_recut_string_pieces = false</c> switches that off.
 /// </summary>
 public sealed class StringPieceRecutRuleTests
 {

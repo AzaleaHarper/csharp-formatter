@@ -351,7 +351,7 @@ internal static class BinaryExpressionVisitor
                     expression.GetLastToken()));
 
     /// <summary>
-    /// Wrap to 80 (spec § 4.2): a binary csf renders on one line stays
+    /// Wrap to 80 (spec § 2): a binary csf renders on one line stays
     /// there while the line fits, and otherwise wraps as a chain of two operators always
     /// does (<see cref="BuildBodyLevelInline"/>): the first operand where it is, each
     /// operator leading a continuation line one level in. A type test (<c>is</c>, <c>as</c>)

@@ -5,8 +5,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a local function declaration — a function-shaped statement
-/// inside a block. It follows the same § 4.3 (chop_always parameter list) and
-/// § 4.5 (Allman braces) rules as a method; a local function takes no access
+/// inside a block. It follows the same § 3 (chop_always parameter list) and
+/// § 5 (Allman braces) rules as a method; a local function takes no access
 /// modifier. Leading/trailing comments and statement separation are the
 /// caller's (<see cref="BlockVisitor"/>) responsibility.
 /// </summary>

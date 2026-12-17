@@ -144,7 +144,7 @@ public sealed class FrameworkReferencesTests
         // netstandard2.0's true reference facade is SDK-injected and absent from disk, so csf
         // falls back to the host runtime's TPA (net11's annotated BCL) — an APPROXIMATE stand-in.
         // The signal must report that fallback so the nullable-sensitive removal rules gate
-        // conservatively (spec § 6 host-fallback floor).
+        // conservatively (the host-fallback floor).
         var refAssemblies
             = FrameworkReferences
                 .RefAssemblies(

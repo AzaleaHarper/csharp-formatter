@@ -6,7 +6,7 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.AttributeVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/> so the wiring through TypeVisitor
-/// is also under test. Spec § 4.6 (each attribute on its own line) and § 4.9
+/// is also under test. Spec § 6 (each attribute on its own line) and § 9
 /// (no <c>[A][B]</c> inline).
 /// </summary>
 public class AttributeVisitorTests

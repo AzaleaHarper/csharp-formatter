@@ -17,7 +17,7 @@ public class CSharpDocBuilderTests
     {
         // Plan 2 / Task 22 added block-scoped namespace support; Plan 3 Task 5's
         // FileScopedNamespaceRewriter rewrites a sole block-scoped namespace to
-        // file-scoped form per spec § 4.6.
+        // file-scoped form per spec § 6.
         var source
             = "namespace Foo { public class Bar { } }";
 

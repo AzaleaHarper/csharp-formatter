@@ -121,7 +121,7 @@ public sealed class NewspaperOrderRewriterTests
                         source)));
     }
 
-    // Only exposed callers place a helper (spec § 4.7): Format stays under Run although
+    // Only exposed callers place a helper (spec § 7): Format stays under Run although
     // the orphan Unused, at the end, uses it too.
     [Fact]
     public void Keeps_A_Helper_Under_Its_Exposed_Caller_Though_An_Orphan_Uses_It()
@@ -632,7 +632,7 @@ public sealed class NewspaperOrderRewriterTests
     }
 
     // Helper is called by both A and B: it goes after the last of them, so both sit above it
-    // (spec § 4.7: "after the lexically last exposed caller").
+    // (spec § 7: "after the lexically last exposed caller").
     [Fact]
     public void Places_A_Shared_Helper_After_The_Last_Method_That_Uses_It()
     {

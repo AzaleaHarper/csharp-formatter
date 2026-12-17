@@ -87,7 +87,7 @@ public sealed class RedundantNullForgivingRewriter
     private readonly Dictionary<SemanticModel, FileBaseline> _baselineByModel
         = new();
 
-    // The conservative host-fallback FLOOR (spec § 6). True when the file's project has ANY TFM csf
+    // The conservative host-fallback FLOOR. True when the file's project has ANY TFM csf
     // compiled against APPROXIMATE host-fallback references (net11's annotated TPA standing in for a
     // netstandard*/net4x facade — ProjectCompilation.ReferencesAreApproximate). The per-TFM models
     // then carry net11's nullable annotations — a lie — so csf CANNOT prove a REFERENCE-type `!` is
@@ -104,7 +104,7 @@ public sealed class RedundantNullForgivingRewriter
 
     // Element 0 is the primary (bound) model — the same model every single-model path uses;
     // the remaining elements are the file's model in the project's OTHER TFM compilations
-    // (multi-TFM safety, spec § 6). A `!` is removable only if its strip introduces no net-new
+    // (multi-TFM safety). A `!` is removable only if its strip introduces no net-new
     // nullable warning under EVERY model in this list; a single-TFM project (or the no-workspace
     // / BCL-fallback path) has exactly one element, so the fold is byte-identical to today.
     private readonly IReadOnlyList<SemanticModel> _models;
@@ -122,7 +122,7 @@ public sealed class RedundantNullForgivingRewriter
             ]) { }
 
     /// <summary>
-    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary
+    /// Multi-TFM construction: <paramref name="models"/> element 0 is the primary
     /// bound model (every existing self-gate is decided against it); the remaining elements are
     /// this file's model in the project's other TFM compilations. A reference-type <c>!</c> is
     /// stripped only when doing so adds no net-new CS86xx nullable warning under <em>every</em>
@@ -175,7 +175,7 @@ public sealed class RedundantNullForgivingRewriter
 
         // Query the model on the ORIGINAL node; return the VISITED operand so any inner
         // rewrite survives. The original `x!` node's outer trivia is carried onto it.
-        // The host-fallback FLOOR (spec § 6) is enforced INSIDE the reference-type strip-diff
+        // The host-fallback FLOOR is enforced INSIDE the reference-type strip-diff
         // (RemovingSuppressionAddsNoNullableWarning), not here: the floor is nullable-sensitive,
         // so a value→value `!` (proven non-null without the strip-diff) still folds under it.
         if (!OperandIsProvablyNonNull(
@@ -274,7 +274,7 @@ public sealed class RedundantNullForgivingRewriter
     private bool RemovingSuppressionAddsNoNullableWarning(
         PostfixUnaryExpressionSyntax node)
     {
-        // Host-fallback FLOOR (spec § 6), scoped to the reference-type strip-diff ONLY: the project
+        // Host-fallback FLOOR, scoped to the reference-type strip-diff ONLY: the project
         // has a TFM csf modelled against APPROXIMATE references (net11's annotated TPA, not the TFM's
         // real facade), so a reference-type redundancy cannot be PROVEN under the unmodelable TFM —
         // report "not safe to strip" so the `!` is kept. The nullable-INSENSITIVE value→value case

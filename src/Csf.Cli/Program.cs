@@ -611,7 +611,7 @@ internal static class Program
                             Path.GetFullPath)
                         .ToList());
 
-        // Reorder is a RUN-level decision (spec § 5): a dimension is on only when EVERY
+        // Reorder is a RUN-level decision: a dimension is on only when EVERY
         // in-scope file leaves it enabled — if ANY file disables it, skip it for the whole
         // run (per-file partitioning is out of scope). For is memoized, so resolving each
         // file here also warms the cache the per-file format loop reuses.
@@ -785,7 +785,7 @@ internal static class Program
                             }
                         }
 
-                        // Advisory naming warnings (spec § 4.12) surface for every
+                        // Advisory naming warnings (spec § 12) surface for every
                         // non-errored file, regardless of whether it was reformatted.
                         await ReportWarningsAsync(
                             formatResult);
@@ -864,7 +864,7 @@ internal static class Program
                     .Path}: {result
                     .ErrorMessage}");
 
-    // 1d: non-fatal naming advisories (spec § 4.12) go to stderr, like errors,
+    // 1d: non-fatal naming advisories (spec § 12) go to stderr, like errors,
     // so they never pollute the formatter's stdout output.
     private static async Task ReportWarningsAsync(
         FormatResult result)
@@ -935,7 +935,7 @@ internal static class Program
         => checkOnly
             && changedCount > 0;
 
-    // The routing decision (spec § 1): the daemon is the default execution path;
+    // The routing decision: the daemon is the default execution path;
     // formatting runs in-process only when the user opts out via --no-daemon (or
     // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
     // Extracted per rule 2 so the branch reads as a sentence and the decision has

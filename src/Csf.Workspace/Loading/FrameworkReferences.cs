@@ -73,7 +73,7 @@ public static class FrameworkReferences
     /// runtime's TPA fallback (an APPROXIMATE stand-in for the TFM's real reference facade)
     /// rather than a real annotated ref pack. The loader records this on the per-TFM
     /// <see cref="ProjectCompilation"/> so the nullable-sensitive removal rules can gate
-    /// conservatively (spec § 6).
+    /// conservatively.
     /// </summary>
     /// <param name="netStandardPackageFolder">
     /// The restored <c>NETStandard.Library</c> package folder (from
@@ -115,7 +115,7 @@ public static class FrameworkReferences
     /// annotations on the resulting compilation are APPROXIMATE — a lie csf cannot prove against.
     /// The nullable-sensitive removal rules read this signal (via
     /// <see cref="ProjectCompilation.ReferencesAreApproximate"/>) to gate conservatively
-    /// (see the multi-TFM removal-safety floor, spec § 6). Reading the ACTUAL fallback here —
+    /// (the multi-TFM removal-safety floor). Reading the ACTUAL fallback here —
     /// rather than re-deriving from the moniker — keeps the signal correct if the fallback
     /// logic changes (e.g. <c>net99.9</c> parses as <c>net{N}.{M}</c> yet still falls back
     /// because no major-99 ref pack is installed).
@@ -270,7 +270,7 @@ public static class FrameworkReferences
     // i.e. csf could not resolve the TFM's own ref pack and resorted to the host's BCL (a
     // netstandard*/net4x moniker, or a net{N}.{M} whose ref pack is absent): that BCL is a
     // different TFM's, so the references are APPROXIMATE whatever it binds, and the
-    // nullable-sensitive removal rules gate on the signal (spec § 6 host-fallback floor).
+    // nullable-sensitive removal rules gate on the signal (the host-fallback floor).
     private static List<string> HostFallback(
         string frameworkReferenceName,
         out bool usedHostFallback)

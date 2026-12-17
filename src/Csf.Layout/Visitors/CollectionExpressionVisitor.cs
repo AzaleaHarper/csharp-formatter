@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a C# 12 collection expression: <c>[1, 2, 3]</c>. Spec § 4.3
+/// Builds Doc IR for a C# 12 collection expression: <c>[1, 2, 3]</c>. Spec § 3
 /// (chop_always when ≥ 1 element; empty <c>[]</c> stays inline) — same rule as
 /// argument lists and initializer braces, just with square brackets.
 /// </summary>
@@ -184,7 +184,7 @@ internal static class CollectionExpressionVisitor
                     BuildElement(
                         elements[index]));
 
-            // Trailing comma preserved when the author wrote one (spec § 4.6:
+            // Trailing comma preserved when the author wrote one (spec § 6:
             // "trailing comma required on every multi-element list");
             // TrailingCommaRewriter does not add one to a collection expression.
             if (!isLast

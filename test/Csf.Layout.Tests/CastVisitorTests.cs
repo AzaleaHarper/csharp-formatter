@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="CastVisitor"/>. Spec § 4.9 — no space inside the parentheses,
+/// Tests for <see cref="CastVisitor"/>. Spec § 9 — no space inside the parentheses,
 /// no space between the closing paren and the expression. Plan 2 / Task 16.
 /// </summary>
 public class CastVisitorTests

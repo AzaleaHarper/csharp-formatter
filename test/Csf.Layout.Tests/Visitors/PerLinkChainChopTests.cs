@@ -8,7 +8,7 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// The per-link chain-chop rule (spec § 4.4, refined). Each <c>.Member</c> link is
+/// The per-link chain-chop rule (spec § 4, refined). Each <c>.Member</c> link is
 /// decided independently by its receiver: a link whose receiver is a value / instance
 /// chops onto its own continuation line; a link whose receiver is a type reference
 /// (a static member access) stays inline, attached to the type name.
@@ -69,7 +69,7 @@ public sealed class PerLinkChainChopTests
     public void Console_WriteLine_With_Args_Splits_After_The_Type()
     {
         // `Console.WriteLine(x)` — `Console` is a type, the link stays inline; the
-        // argument list still chops per spec § 4.3.
+        // argument list still chops per spec § 3.
         const string source
             = """
             using System;

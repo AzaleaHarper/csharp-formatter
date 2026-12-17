@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a property accessor list. Spec § 4.6 (auto-property
+/// Builds Doc IR for a property accessor list. Spec § 6 (auto-property
 /// <c>{ get; set; }</c> stays inline; accessor expression body wraps before
-/// <c>=&gt;</c>) and § 4.10 (accessor block uses Allman). Distinguishes the
+/// <c>=&gt;</c>) and § 10 (accessor block uses Allman). Distinguishes the
 /// auto-property case (no accessor has a body) from the multi-line case
 /// (at least one accessor has an expression or block body).
 /// </summary>
@@ -16,7 +16,7 @@ namespace Csf.Layout.Visitors;
 /// Accessor-level attributes render on their own line ABOVE the accessor keyword
 /// — their presence forces the multi-line accessor-list
 /// shape. Block-bodied accessors (with or without statements) delegate to
-/// <see cref="BlockVisitor"/> for the body shape — including the spec § 4.8 blank-line-
+/// <see cref="BlockVisitor"/> for the body shape — including the spec § 8 blank-line-
 /// around-control-transfer rule when the body contains return/throw/etc. The visitor
 /// does NOT emit a leading or trailing newline; <see cref="PropertyVisitor"/> arranges
 /// separation.

@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="CollectionExpressionVisitor"/>. Spec § 4.3 — chop_always
+/// Tests for <see cref="CollectionExpressionVisitor"/>. Spec § 3 — chop_always
 /// when ≥ 1 element. Plan 2 / Task 17. C# 12 collection expressions:
 /// <c>[1, 2, 3]</c>, <c>[..source]</c>.
 /// </summary>

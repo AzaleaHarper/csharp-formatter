@@ -56,7 +56,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// where full cleanup is preserved. The false positive is a missed removal, never a break.
 /// </para>
 /// <para>
-/// MULTI-TFM SAFETY (spec § 6), FOLD-ONLY — NO host-fallback gate. A multi-targeting project
+/// MULTI-TFM SAFETY, FOLD-ONLY — NO host-fallback gate. A multi-targeting project
 /// compiles the file under every TFM, and a using used only under one TFM's <c>#if</c> branch
 /// (<c>using System.Text.Json;</c> needed only inside <c>#if NET9_0</c>) is genuinely unused
 /// under the others. csf parses ONE preprocessor configuration, so this previously rode on the
@@ -110,7 +110,7 @@ public sealed class UnusedUsingRewriter
 
     // Element 0 is the primary (bound) model — the same model every single-model path uses; the
     // remaining elements are the file's model in the project's OTHER TFM compilations (multi-TFM
-    // safety, spec § 6). A using is removable only if it is CS8019 under EVERY model and the file
+    // safety). A using is removable only if it is CS8019 under EVERY model and the file
     // binds error-free under EVERY model; a single-TFM project (or the no-workspace / BCL-fallback
     // path) has exactly one element, so the fold is byte-identical to today.
     private readonly IReadOnlyList<SemanticModel> _models;
@@ -127,7 +127,7 @@ public sealed class UnusedUsingRewriter
             ]) { }
 
     /// <summary>
-    /// Multi-TFM construction (spec § 6): <paramref name="models"/> element 0 is the primary bound
+    /// Multi-TFM construction: <paramref name="models"/> element 0 is the primary bound
     /// model; the remaining elements are this file's model in the project's other TFM compilations.
     /// A using is removed only when it is <c>CS8019</c> "unnecessary" under <em>every</em> model and
     /// the file binds error-free under <em>every</em> model — so a using needed only inside one TFM's
@@ -255,11 +255,11 @@ public sealed class UnusedUsingRewriter
     // which a fixed id list missed), so its CS8019 verdict cannot be trusted — veto every removal.
     // (CS8019 is Hidden, so it never trips GUARD 1.) Otherwise returns TRUE with the spans flagged
     // CS8019 ("Unnecessary using directive") under EVERY model — the INTERSECTION of each model's
-    // unnecessary set (spec § 6 multi-TFM fold): a using needed only inside one TFM's `#if` branch
+    // unnecessary set (the multi-TFM fold): a using needed only inside one TFM's `#if` branch
     // is NOT CS8019 in that TFM's model, so it drops out and is KEPT. For a 1-element list this is
     // exactly the prior single-model set, so removal stays byte-identical.
     //
-    // ROBUSTNESS (spec § 6, mirrors the cast fix). Removal keys CS8019 spans against the CURRENT
+    // ROBUSTNESS (mirrors the cast fix). Removal keys CS8019 spans against the CURRENT
     // tree's `node.Usings[i].Span`, but an extra TFM model's diagnostics are spans in its STALE
     // parse-time tree (only element 0 is rebound by the pipeline). Usings sit at the file top and
     // body rewrites do not move them, so the spans happen to coincide today — but to GUARANTEE the

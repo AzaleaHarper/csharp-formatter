@@ -3,7 +3,7 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the <c>CSF_NO_DAEMON</c> environment opt-out (spec § 1): a CI runner or
+/// Pins the <c>CSF_NO_DAEMON</c> environment opt-out: a CI runner or
 /// test harness that cannot rewrite argv can still force in-process formatting by
 /// exporting the variable, and it composes with the <c>--no-daemon</c> flag.
 /// </summary>

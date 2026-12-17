@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a <see cref="DeclarationExpressionSyntax"/> — the
 /// <c>var (a, b)</c> / <c>(int x, string y)</c> form that appears as the LHS of a
 /// tuple deconstruction assignment, or the <c>out var x</c> argument form.
-/// Spec § 4.3 — when the designation is a parenthesized list of ≥ 2 items the
+/// Spec § 3 — when the designation is a parenthesized list of ≥ 2 items the
 /// declaration chops_always, mirroring tuple literals.
 /// </summary>
 /// <remarks>

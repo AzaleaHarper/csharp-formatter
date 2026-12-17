@@ -102,7 +102,7 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Keeps_A_Cast_Identity_Under_The_Newest_Tfm_But_Type_Changing_Under_An_Older_Tfm()
     {
-        // Multi-TFM safety (spec § 6). The bound file (`C`) is compiled under two TFMs whose ONLY
+        // Multi-TFM safety. The bound file (`C`) is compiled under two TFMs whose ONLY
         // difference is the referenced `Target.Get` return type:
         //   newest TFM: int Get()  — `(int)Target.Get()` is an IDENTITY cast (int→int);
         //   older  TFM: long Get() — `(int)Target.Get()` NARROWS (long→int), load-bearing.
@@ -138,7 +138,7 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Keeps_A_Reference_Type_Identity_Cast_When_The_Project_Has_An_Approximate_Host_Fallback_Tfm()
     {
-        // The host-fallback FLOOR (spec § 6), scoped to REFERENCE-type casts. Both TFM models AGREE
+        // The host-fallback FLOOR, scoped to REFERENCE-type casts. Both TFM models AGREE
         // `(string)Target.Get()` is an identity cast (both reference `string Get()`), so the fold
         // alone would STRIP it. But the project has a host-fallback TFM (a netstandard2.0 modelled
         // against net11's annotated TPA, not its real facade) — reference-type cast-identity hinges
@@ -173,7 +173,7 @@ public sealed class RedundantCastRewriterTests
     [Fact]
     public void Removes_A_Value_Type_Identity_Cast_Even_When_References_Are_Approximate()
     {
-        // The host-fallback floor is scoped to REFERENCE-type casts (spec § 6): a value-type
+        // The host-fallback floor is scoped to REFERENCE-type casts: a value-type
         // identity cast (int→int) carries no reference nullability, so the approximate-references
         // floor must NOT suppress it. Both TFM models agree it is identity; the cast is dropped even
         // with the floor engaged — only the reference-type path is gated.
@@ -269,7 +269,7 @@ public sealed class RedundantCastRewriterTests
     // DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the multi-model
     // rewriter with the newest-TFM model as element 0 and the older-TFM model as the extra. Mirrors
     // a multi-TFM project where a referenced member's type differs per TFM.
-    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
+    // referencesAreApproximate engages the conservative host-fallback floor.
     private static string RewriteMultiTfm(
         string boundSource,
         string newestTfmTargetSource,

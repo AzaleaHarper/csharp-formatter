@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Rewrites <c>x == null</c> to <c>x is null</c> and <c>x != null</c> to
-/// <c>x is not null</c> (spec § 4.12). A constant <c>null</c> pattern is the
+/// <c>x is not null</c> (spec § 12). A constant <c>null</c> pattern is the
 /// canonical, allocation-free null test and reads better than an equality check.
 /// </summary>
 /// <remarks>

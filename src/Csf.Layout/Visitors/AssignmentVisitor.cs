@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for an assignment expression: <c>lhs = rhs</c> (and the compound forms
 /// <c>+=</c>, <c>-=</c>, <c>*=</c>, <c>/=</c>, <c>%=</c>, <c>&amp;=</c>, <c>|=</c>,
-/// <c>^=</c>, <c>&lt;&lt;=</c>, <c>&gt;&gt;=</c>, <c>??=</c>). Spec § 4.9 — single space
+/// <c>^=</c>, <c>&lt;&lt;=</c>, <c>&gt;&gt;=</c>, <c>??=</c>). Spec § 9 — single space
 /// around the operator.
 /// </summary>
 /// <remarks>

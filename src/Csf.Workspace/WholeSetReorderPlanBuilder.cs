@@ -45,7 +45,7 @@ internal static class WholeSetReorderPlanBuilder
         var planners
             = new ReorderPlanner[compilations.Count];
 
-        // Which trees come from generated files (spec § 4.15), one test for the whole set:
+        // Which trees come from generated files (spec § 15), one test for the whole set:
         // only the safety gate asks, and GeneratedTrees reads nothing until it does.
         var isGenerated
             = GeneratedTrees

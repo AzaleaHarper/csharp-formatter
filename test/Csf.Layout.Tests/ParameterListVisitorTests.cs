@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.ParameterListVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (chop_always for ≥1
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (chop_always for ≥1
 /// parameter): empty <c>()</c> stays inline; any non-empty list always chops with one
 /// parameter per line and the closing <c>)</c> on the same line as the last parameter.
 /// </summary>
@@ -258,7 +258,7 @@ public class ParameterListVisitorTests
     [Fact]
     public void Parameter_With_Attribute_Renders_Attribute_Inline_With_Type()
     {
-        // Per spec § 4.6 attributes on parameters render inline (rather than on their
+        // Per spec § 6 attributes on parameters render inline (rather than on their
         // own line) — they live inside the chopped param list. NormalizeWhitespace
         // gives canonical spacing.
         var source

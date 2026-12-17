@@ -6,11 +6,11 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a <see cref="BlockSyntax"/> (a brace-delimited list of statements).
-/// Spec § 4.5 (Allman: <c>{</c> and <c>}</c> on their own lines), "statements breathe"
+/// Spec § 5 (Allman: <c>{</c> and <c>}</c> on their own lines), "statements breathe"
 /// (one blank line between EVERY pair of consecutive statements
-/// in a block body; never before the first nor after the last), § 4.9 (canonical
+/// in a block body; never before the first nor after the last), § 9 (canonical
 /// spacing inside individual statements via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>). The narrower § 4.8 rule
+/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>). The narrower § 8 rule
 /// (blank only around control-transfer / block statements) still governs top-level
 /// statements via <see cref="TopLevelBoundaryRequiresBlankLine"/>.
 /// </summary>
@@ -76,7 +76,7 @@ internal static class BlockVisitor
     /// <summary>
     /// Renders a function body block (method / constructor / destructor / operator /
     /// local function). An EMPTY body collapses to <c>" { }"</c> on the same line as
-    /// the header — spec § 4.5; a populated body keeps the
+    /// the header — spec § 5; a populated body keeps the
     /// Allman <c>"\n{\n…\n}"</c> shape. An empty body that carries interior comments
     /// stays Allman so the comments survive on their own line.
     /// </summary>
@@ -137,7 +137,7 @@ internal static class BlockVisitor
 
     /// <summary>
     /// True when a blank line must separate a top-level statement from the one before
-    /// it — the same spec § 4.8 rule a block uses, exposed for the compilation-unit
+    /// it — the same spec § 8 rule a block uses, exposed for the compilation-unit
     /// level where <see cref="GlobalStatementVisitor"/> emits statements one per
     /// member rather than through <see cref="BuildStatementList"/>.
     /// </summary>
@@ -168,7 +168,7 @@ internal static class BlockVisitor
         _
             = currentDoc;
 
-        // Top-level statements (spec § 4.8): a blank line falls before / after any
+        // Top-level statements (spec § 8): a blank line falls before / after any
         // block or jump statement, and after a multi-line local declaration or local
         // function. A simple expression statement or a single-line declaration never
         // triggers a blank. Block bodies use the stronger Task 24i rule above.

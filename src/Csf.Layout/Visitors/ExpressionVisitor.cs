@@ -30,7 +30,7 @@ namespace Csf.Layout.Visitors;
 /// <see cref="LocalDeclarationVisitor"/>, <see cref="BlockVisitor"/>'s
 /// expression-statement arm, the attribute argument list path in
 /// <see cref="AttributeVisitor"/>) route their expressions through <see cref="Build"/>
-/// so kind-specific layout — the spec § 4.3 ternary-chop shape
+/// so kind-specific layout — the spec § 3 ternary-chop shape
 /// (<c>return cond\n    ? a\n    : b;</c>), argument-list chops, initializer blocks —
 /// fires end-to-end.
 /// </remarks>

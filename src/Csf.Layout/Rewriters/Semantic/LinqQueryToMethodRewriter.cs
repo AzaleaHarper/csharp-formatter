@@ -6,7 +6,7 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites LINQ <em>query</em> syntax into <em>method</em> syntax (spec § 4.12) —
+/// Rewrites LINQ <em>query</em> syntax into <em>method</em> syntax (spec § 12) —
 /// <c>from x in xs where p select f</c> becomes <c>xs.Where(x =&gt; p).Select(x =&gt; f)</c>.
 /// </summary>
 /// <remarks>

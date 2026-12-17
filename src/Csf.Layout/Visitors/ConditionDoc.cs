@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared layout for a parenthesized condition expression — the <c>(cond)</c> portion
-/// of an <c>if</c>, <c>while</c>, or <c>do…while</c>. Spec § 4.3 (compound
+/// of an <c>if</c>, <c>while</c>, or <c>do…while</c>. Spec § 3 (compound
 /// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start, first
 /// operand on the keyword line).
 /// </summary>
@@ -71,7 +71,7 @@ internal static class ConditionDoc
         if (condition is IsPatternExpressionSyntax isPattern)
         {
             // Pattern-bearing `is` conditions can chop (recursive pattern with ≥ 1
-            // sub-property per spec § 4.3); the pattern's own chop machinery fires and
+            // sub-property per spec § 3); the pattern's own chop machinery fires and
             // the parens' content sits at +1 indent so the chopped brace block lands at
             // +2 from the surrounding statement. The expression starts on the keyword's
             // line, one level out from that content, and an `and`/`or` continuation
@@ -205,7 +205,7 @@ internal static class ConditionDoc
     {
         // Compound &&/|| condition: first operand on the keyword line, each subsequent
         // operand starts a new hard line indented +1, with the operator at line start
-        // (e.g. `&& b`, `|| c`). Spec § 4.3 chop_always — never flat, even for two
+        // (e.g. `&& b`, `|| c`). Spec § 3 chop_always — never flat, even for two
         // operands.
         var operands
             = FlattenCompound(

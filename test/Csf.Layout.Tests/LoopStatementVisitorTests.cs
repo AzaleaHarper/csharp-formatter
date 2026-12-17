@@ -5,11 +5,11 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.LoopStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.3 (compound conditions in
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (compound conditions in
 /// <c>while</c>/<c>do</c> chop_always — same machinery as <c>if</c>, shared via
-/// <c>ConditionDoc</c>), § 4.5 (Allman braces around all loop bodies; <c>do…while</c>
+/// <c>ConditionDoc</c>), § 5 (Allman braces around all loop bodies; <c>do…while</c>
 /// puts the trailing <c>while (cond);</c> on its own line after the closing brace),
-/// § 4.8 (blank line before block statements — covered cross-cuttingly in
+/// § 8 (blank line before block statements — covered cross-cuttingly in
 /// <c>BlockVisitor</c> tests, not here).
 /// </summary>
 public class LoopStatementVisitorTests
@@ -20,7 +20,7 @@ public class LoopStatementVisitorTests
     [Fact]
     public void Bare_Body_While_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
         // the single-statement body in a block; LoopStatementVisitor then renders it
         // identically to the explicitly-braced form.
         var source
@@ -36,7 +36,7 @@ public class LoopStatementVisitorTests
     [Fact]
     public void Do_While_Compound_Condition_Chops()
     {
-        // Spec § 4.3 chop_always applies to do…while compound conditions too — same
+        // Spec § 3 chop_always applies to do…while compound conditions too — same
         // machinery as if, shared via ConditionDoc.
         var source
             = """public class C { public void M() { do { } while (a && b); } }""";
@@ -51,7 +51,7 @@ public class LoopStatementVisitorTests
     [Fact]
     public void Do_While_Renders_While_On_Own_Line_After_Closing_Brace()
     {
-        // Spec § 4.5: the trailing `while (cond);` clause sits on its own line below
+        // Spec § 5: the trailing `while (cond);` clause sits on its own line below
         // the do-body's closing brace.
         var source
             = """public class C { public void M() { do { Step(); } while (HasMore); } }""";
@@ -144,7 +144,7 @@ public class LoopStatementVisitorTests
     [Fact]
     public void While_Compound_And_Two_Operands_Chops()
     {
-        // Spec § 4.3 chop_always applies to while compound conditions too — same
+        // Spec § 3 chop_always applies to while compound conditions too — same
         // machinery as if.
         var source
             = "public class C { public void M() { while (a && b) { } } }";

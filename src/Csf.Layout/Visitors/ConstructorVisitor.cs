@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a constructor declaration. Spec § 4.3 (chop_always parameter
-/// list), § 4.5 (Allman braces; <c>: base(...)</c> / <c>: this(...)</c> initializer on
-/// its own line indented +1), § 4.6 (block-bodied only).
+/// Builds Doc IR for a constructor declaration. Spec § 3 (chop_always parameter
+/// list), § 5 (Allman braces; <c>: base(...)</c> / <c>: this(...)</c> initializer on
+/// its own line indented +1), § 6 (block-bodied only).
 /// </summary>
 /// <remarks>
 /// The constructor initializer's argument list chops through
@@ -76,7 +76,7 @@ internal static class ConstructorVisitor
             return DocEmpty.Instance;
         }
 
-        // Spec § 4.5: `: base(...)` / `: this(...)` on its own line indented +1 from
+        // Spec § 5: `: base(...)` / `: this(...)` on its own line indented +1 from
         // the constructor header. The initializer's argument
         // list chops exactly like any other argument list (each argument on its own
         // line at +1), via the shared ArgumentListVisitor.

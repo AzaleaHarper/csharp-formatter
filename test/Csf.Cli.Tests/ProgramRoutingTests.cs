@@ -3,7 +3,7 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the daemon-default routing decision (spec § 1) and the in-process
+/// Pins the daemon-default routing decision and the in-process
 /// formatter that backs both the <c>--no-daemon</c> opt-out and the
 /// daemon-unavailable fallback.
 /// </summary>

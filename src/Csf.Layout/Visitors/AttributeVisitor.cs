@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for the attribute lists attached to a declaration:
 /// each <see cref="AttributeSyntax"/> renders on its own line in its own bracket pair
-/// (spec § 4.6 + § 4.9), regardless of whether the author grouped them with commas
+/// (spec § 6 + § 9), regardless of whether the author grouped them with commas
 /// inside one <see cref="AttributeListSyntax"/>. Targets (<c>assembly:</c>,
 /// <c>return:</c>, etc.) are preserved on every emitted line. Author order of named
 /// arguments is preserved here; <see cref="Rewriters.Semantic.AlphabetizeCallSiteRewriter"/>

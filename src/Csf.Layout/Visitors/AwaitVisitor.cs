@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an <c>await</c> expression: <c>await expr</c>. Spec § 4.9 —
+/// Builds Doc IR for an <c>await</c> expression: <c>await expr</c>. Spec § 9 —
 /// single space between the keyword and operand.
 /// </summary>
 /// <remarks>Recurses into the operand via <see cref="ExpressionVisitor"/>.</remarks>

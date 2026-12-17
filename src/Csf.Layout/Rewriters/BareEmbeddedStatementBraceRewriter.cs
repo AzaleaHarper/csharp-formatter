@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Wraps the bare (non-block) embedded statement of every control-flow statement in
-/// a <see cref="BlockSyntax"/> so the body is always brace-delimited. Spec § 4.5
+/// a <see cref="BlockSyntax"/> so the body is always brace-delimited. Spec § 5
 /// ("Allman braces required, even single-statement bodies") for <c>if</c>,
 /// <c>else</c>, <c>while</c>, <c>for</c>, <c>foreach</c>, <c>do</c>, <c>lock</c>,
 /// <c>fixed</c> and <c>using</c>.

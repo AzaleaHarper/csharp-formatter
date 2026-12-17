@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Rewrites a <c>switch</c> <em>statement</em> into a <c>switch</c> <em>expression</em>
-/// (spec § 4.12) when — and only when — every section has the convertible shape:
+/// (spec § 12) when — and only when — every section has the convertible shape:
 /// either every section body is a single <c>return &lt;expr&gt;;</c> (producing
 /// <c>return governing switch { … };</c>) or every section body assigns the
 /// <em>same</em> lvalue and then <c>break</c>s (producing

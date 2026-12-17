@@ -7,7 +7,7 @@ namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
 /// Disabled text (the code of an inactive <c>#if</c> branch) is never reformatted
-/// (spec § 4.14): it may hold a string literal, so it must survive byte for byte.
+/// (spec § 14): it may hold a string literal, so it must survive byte for byte.
 /// </summary>
 public class DisabledTextTests
 {

@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a destructor declaration (<c>~Foo()</c>). Spec § 4.5 (Allman
-/// braces), § 4.6 (block-bodied only). Destructors take no parameters and accept no
+/// Builds Doc IR for a destructor declaration (<c>~Foo()</c>). Spec § 5 (Allman
+/// braces), § 6 (block-bodied only). Destructors take no parameters and accept no
 /// modifiers other than <c>extern</c>; the parameter list always renders inline.
 /// </summary>
 /// <remarks>

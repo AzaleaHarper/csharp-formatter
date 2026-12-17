@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared body renderer for the "function-shaped" members that all share the same
-/// body rules per spec § 4.5 / § 4.6: methods, constructors, destructors, operators,
+/// body rules per spec § 5 / § 6: methods, constructors, destructors, operators,
 /// and conversion operators. Each is either:
 /// <list type="bullet">
 ///   <item>Body-less with a trailing semicolon (abstract / partial / extern / interface
@@ -30,7 +30,7 @@ internal static class MethodBodyDoc
     /// <summary>
     /// Renders a function body from its raw parts, so non-<see cref="BaseMethodDeclarationSyntax"/>
     /// function-shaped nodes (notably <c>LocalFunctionStatementSyntax</c>) can share
-    /// the same § 4.5 / § 4.6 body rules.
+    /// the same § 5 / § 6 body rules.
     /// </summary>
     public static Doc BuildBody(
         BlockSyntax? body,

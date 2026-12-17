@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.LockFixedUnsafeStatementVisitor"/>, exercised
-/// end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman
+/// end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman
 /// braces around the body; bare-body <c>lock</c>/<c>fixed</c> is braced upstream by
 /// <c>BareEmbeddedStatementBraceRewriter</c>; <c>unsafe</c> always has a Block per
 /// language rules).
@@ -51,7 +51,7 @@ public class LockFixedUnsafeStatementVisitorTests
     public void Fixed_Statement_Renders_Allman()
     {
         // `fixed (T* p = ...)` — requires `unsafe` context on the containing class.
-        // Spec § 4.8 inserts a blank line before the fixed since it is a block
+        // Spec § 8 inserts a blank line before the fixed since it is a block
         // statement.
         var source
             = """public unsafe class C { public void M() { int[] a = new int[1]; fixed (int* p = &a[0]) { Use(p); } } }""";
@@ -68,7 +68,7 @@ public class LockFixedUnsafeStatementVisitorTests
     {
         // `lock (expr) { body }` — Allman, expression rendered inline. Local variable
         // for the gate object so the parameter-list chop_always rule doesn't clutter
-        // the expected string. Spec § 4.8 inserts a blank line before the lock since
+        // the expected string. Spec § 8 inserts a blank line before the lock since
         // it is a block statement.
         var source
             = """public class C { public void M() { object o = new(); lock (o) { DoIt(); } } }""";

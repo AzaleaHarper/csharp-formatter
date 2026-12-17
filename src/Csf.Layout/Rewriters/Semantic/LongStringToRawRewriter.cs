@@ -8,7 +8,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <summary>
 /// Rewrites a "long" regular string literal — one whose own source text exceeds the
 /// 80-column budget — into the equivalent single-line raw string literal
-/// <c>"""…"""</c> (spec § 4.12). A raw literal carries no backslash escapes, so an
+/// <c>"""…"""</c> (spec § 12). A raw literal carries no backslash escapes, so an
 /// escape-heavy value reads as its literal characters. Only a literal with such escapes
 /// converts (her ruling 2026-12-13): a plain one would gain four quotes and nothing else.
 /// </summary>
@@ -16,7 +16,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <para>
 /// This rewriter needs no <see cref="SemanticModel"/> — it is a pure literal
 /// transform. It lives in the semantic sub-pipeline only for cohesion with the
-/// other string rewrites (spec § 6 mega-pass 1).
+/// other string rewrites (the semantic mega-pass).
 /// </para>
 /// <para>
 /// IDEMPOTENCY GUARD: the "long" test is the literal's <em>own</em> source-text

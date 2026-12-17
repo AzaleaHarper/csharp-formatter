@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.PropertyVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.6 (property
-/// <c>=&gt;</c> at line start) and § 4.10 (accessor block uses Allman).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 6 (property
+/// <c>=&gt;</c> at line start) and § 10 (accessor block uses Allman).
 /// </summary>
 public class PropertyVisitorTests
 {
@@ -71,7 +71,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Expression_Bodied_Property_Wraps_With_Arrow_At_Line_Start()
     {
-        // Spec § 4.6: `=>` always on a new line for properties; body indented +1.
+        // Spec § 6: `=>` always on a new line for properties; body indented +1.
         var source
             = "public class C { public Guid Id => Guid.Empty; }";
 
@@ -111,7 +111,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Property_With_Empty_Block_Accessor_Renders_Allman()
     {
-        // Spec § 4.10: accessor block uses Allman.
+        // Spec § 10: accessor block uses Allman.
         var source
             = "public class C { public int Foo { get { } } }";
 
@@ -125,7 +125,7 @@ public class PropertyVisitorTests
     [Fact]
     public void Property_With_Expression_Bodied_Accessors_Wraps_Each_Arrow()
     {
-        // Spec § 4.6: accessor `=>` always wraps before `=>`.
+        // Spec § 6: accessor `=>` always wraps before `=>`.
         var source
             = """public class C { public int Foo { get => 0; set => _ = value; } }""";
 
