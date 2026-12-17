@@ -26,10 +26,9 @@ public sealed class DaemonServer
     : IDisposable
 {
     /// <summary>
-    /// The most a request line may be, in characters: 64 MiB, which is bytes for the ASCII
-    /// JSON on the wire. A run request for 7,500 files is about 500 KB. A longer line is
-    /// answered <c>errored</c> and its connection closed before the rest of it is read, so a
-    /// stray write into the socket cannot take the daemon's memory.
+    /// The most a request line may be, in characters (bytes, for the ASCII JSON on the wire).
+    /// A longer line is answered <c>errored</c> and its connection closed before the rest of
+    /// it is read, so a stray write into the socket cannot take the daemon's memory.
     /// </summary>
     internal const int MaxRequestLineLength
         = 64
@@ -49,14 +48,6 @@ public sealed class DaemonServer
             .FromSeconds(
                 30);
 
-    /// <summary>
-    /// The opaque build-identity string this daemon advertises on its <c>op:ping</c>
-    /// response. The server is identity-agnostic — it stores the value the host computed
-    /// (<see cref="DaemonResponse.Identity"/>) and echoes it back, never interpreting it.
-    /// A client compares it to its own identity to detect a daemon serving stale
-    /// formatting rules after a csf rebuild. Empty in test ctors that do not exercise the
-    /// handshake.
-    /// </summary>
     // The connections being served, so that stopping waits for them to end.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<
         Task,
@@ -64,22 +55,15 @@ public sealed class DaemonServer
             _connections
                 = new();
 
+    // The build identity echoed on op:ping, an opaque token the host computed: a client
+    // compares it to its own to catch a daemon left running after a csf rebuild.
     private readonly string _identity;
 
-    /// <summary>
-    /// When non-null, the server cancels its own <see cref="_shutdownSource"/> after
-    /// this much wall-clock time has elapsed since the last accepted connection or
-    /// the start of the server. The default null disables idle-shutdown — the server
-    /// runs until an explicit shutdown request or cancellation. Slice of issue #154
-    /// (Daemon Phase 3): clients running short-lived sessions stop leaking long-lived
-    /// daemon processes.
-    /// </summary>
+    // Null: the server runs until a shutdown request or cancellation.
     private readonly TimeSpan? _idleTimeout;
 
-    // Ticks-since-epoch of the last accepted connection (or RunAsync start). Stored
-    // as `long` so the watchdog can read it via Interlocked.Read without contention
-    // against the accept loop's Interlocked.Exchange writes — DateTime is not
-    // atomic across all platforms.
+    // UTC ticks of the last accepted connection or run end, a long so the watchdog reads it
+    // with Interlocked.Read: a DateTime is not atomic on every platform.
     private long _lastActivityTicksUtc;
 
     // Held while a run is served: the daemon serves one run at a time. A run already uses
@@ -92,59 +76,19 @@ public sealed class DaemonServer
 
     private readonly DaemonRunHandler? _runHandler;
 
-    /// <summary>
-    /// Optional delegate invoked when <c>op:add-workspace</c> arrives. Eagerly loads
-    /// the named workspace and returns the wire-shape info for the response. Null
-    /// when the server is not pool-backed (single-workspace test mode); in that case
-    /// <c>op:add-workspace</c> returns <c>errored</c>.
-    /// </summary>
+    // The pool callbacks, null on a server without a pool (the tests' single-workspace
+    // mode): add-workspace and remove-workspace then answer errored, list-sessions an empty
+    // array, reload nothing, and ping the request time as loadedAt with no pool fields.
     private readonly Func<string, WorkspaceSessionInfo>? _sessionAddEager;
 
-    /// <summary>
-    /// Optional delegate that returns the pool's aggregate <see cref="PoolSnapshot"/>
-    /// for the <c>ping</c> response: oldest <c>LoadedAt</c>, total tracked files,
-    /// lifetime evictions, and the pool cap. Null in Phase 1 (stateless server — the
-    /// server reports the request time as <c>loadedAt</c> and omits the pool fields).
-    /// Phase 2 wires this to <see cref="WorkspaceSessionPool.Snapshot"/> so clients
-    /// can read pool freshness + memory pressure (#207 M2).
-    /// </summary>
     private readonly Func<PoolSnapshot?>? _sessionInfo;
 
-    /// <summary>
-    /// Optional callback invoked when <c>op:reload</c> arrives, used to drop the warm
-    /// session so its next use reloads the workspace. Null in Phase 1
-    /// (stateless server — reload is a no-op acknowledgement). Phase 2 wires this to
-    /// <see cref="WorkspaceSession.Invalidate"/> so clients have an escape hatch for
-    /// sibling-source changes the mtime tracker does not see (issue #154 covers
-    /// sibling tracking in Phase 3; this hatch unblocks users until then).
-    /// </summary>
     private readonly Action? _sessionInvalidate;
 
-    /// <summary>
-    /// Optional callback invoked when <c>op:reload</c> arrives with a non-null
-    /// <see cref="DaemonRequest.Workspace"/>, used to drop only that one warm
-    /// workspace session instead of the whole pool (#207 M2 §2.3). Null when the
-    /// server is not pool-backed; in that case targeted reload falls back to the
-    /// pool-wide <see cref="_sessionInvalidate"/>. Production composition wires
-    /// this to <see cref="WorkspaceSessionPool.Invalidate"/>.
-    /// </summary>
     private readonly Action<string>? _sessionInvalidateOne;
 
-    /// <summary>
-    /// Optional delegate that returns per-workspace snapshots for the
-    /// <c>op:list-sessions</c> response (#207 M3 §2.2). Null when the server is not
-    /// pool-backed; in that case <c>op:list-sessions</c> returns an empty array.
-    /// Production composition wires this to <see cref="WorkspaceSessionPool.SnapshotSessions"/>
-    /// projected to <see cref="WorkspaceSessionInfo"/> at the wire boundary.
-    /// </summary>
     private readonly Func<IReadOnlyList<WorkspaceSessionInfo>>? _sessionList;
 
-    /// <summary>
-    /// Optional delegate invoked when <c>op:remove-workspace</c> arrives. Removes the
-    /// named workspace from the pool (synchronous when idle, deferred when leased).
-    /// Null when the server is not pool-backed; in that case <c>op:remove-workspace</c>
-    /// returns <c>errored</c>.
-    /// </summary>
     private readonly Func<string, RemoveOutcome>? _sessionRemove;
 
     private readonly CancellationTokenSource _shutdownSource
@@ -156,23 +100,11 @@ public sealed class DaemonServer
     // before it cancels, read once the loop has ended. Null while the server runs.
     private DaemonStopReason? _stopReason;
 
-    /// <summary>
-    /// Produces the <see cref="IDaemonListener"/> the accept loop binds. Defaults to
-    /// <see cref="UnixSocketDaemonTransportFactory"/> (the original Unix-socket
-    /// behavior); production OS-selects and tests inject the named-pipe factory to
-    /// exercise the Windows transport on this host. The server is transport-agnostic —
-    /// it only ever sees the bidirectional <see cref="Stream"/> a connection yields.
-    /// </summary>
     private readonly IDaemonTransportFactory _transportFactory;
 
     private readonly string _workspaceRoot;
 
-    /// <summary>
-    /// For unit testing: initializes a server bound to an explicit socket path
-    /// AND a single per-workspace root. This test ctor pre-dates the multi-workspace
-    /// daemon and continues to back per-workspace tests; the public multi-workspace
-    /// ctor (below) is for production composition.
-    /// </summary>
+    /// <summary>A server without a pool, over one workspace root; for the tests.</summary>
     internal DaemonServer(
         string socketPath,
         string workspaceRoot,
@@ -222,23 +154,13 @@ public sealed class DaemonServer
     }
 
     /// <summary>
-    /// Multi-workspace ctor (#207 M1): binds <paramref name="globalSocketPath"/>
-    /// directly as the listening socket. The pool callbacks name their workspaces, so
-    /// the server itself holds no per-workspace root. <paramref name="identity"/> is the
-    /// opaque build-identity string echoed on
-    /// <c>op:ping</c> (the host computes it; the server never interprets it).
-    /// <paramref name="sessionInfo"/> is an optional delegate that returns the
-    /// pool's aggregate session info for the <c>ping</c> response.
-    /// <paramref name="sessionInvalidate"/> is an optional callback the daemon
-    /// invokes on <c>op:reload</c> — typically <c>WorkspaceSessionPool.InvalidateAll</c>.
+    /// A server over a pool, bound to <paramref name="globalSocketPath"/>; the pool callbacks
+    /// name their workspaces, so the server holds no workspace root of its own.
+    /// <paramref name="identity"/> is the build identity echoed on <c>op:ping</c>.
     /// </summary>
-    // `identity` is deliberately the LAST parameter, not in its alphabetical slot after
-    // `globalSocketPath`: a leading `string identity` would give this ctor a
-    // (string, string) prefix identical to the internal test ctor
-    // (socketPath, workspaceRoot) and make every `new DaemonServer(path, root)` call
-    // ambiguous (CS0121). Keeping it after the TimeSpan? breaks the string-string
-    // collision. Per the alphabetize rule's own exception, ordering yields to "would
-    // break callers".
+    // `identity` is last, out of alphabetical order: after `globalSocketPath` it would give
+    // this constructor the (string, string) prefix of the internal one and make every
+    // `new DaemonServer(path, root)` ambiguous (CS0121).
     public DaemonServer(
         string globalSocketPath,
         TimeSpan? idleTimeout = null,
@@ -286,23 +208,15 @@ public sealed class DaemonServer
             = transportFactory
                 ?? new UnixSocketDaemonTransportFactory();
 
-        // Multi-workspace mode holds no single workspace root: each request names its
-        // own. The ping response's `Workspace` field is therefore empty in this mode.
         _workspaceRoot
             = string.Empty;
     }
 
-    /// <summary>
-    /// The endpoint identity this server is bound to — a Unix domain socket path on
-    /// Unix, a named-pipe name on Windows. The OS-specific meaning lives in the
-    /// transport; the server treats it as an opaque endpoint string.
-    /// </summary>
+    /// <summary>The endpoint this server binds: a socket path on Unix, a pipe name on Windows.</summary>
     public string SocketPath
         => _socketPath;
 
-    /// <summary>
-    /// Why <see cref="RunAsync"/> returned; null while the server runs.
-    /// </summary>
+    /// <summary>Why <see cref="RunAsync"/> returned; null while the server runs.</summary>
     public DaemonStopReason? StopReason
         => _stopReason;
 
@@ -317,8 +231,8 @@ public sealed class DaemonServer
     }
 
     /// <summary>
-    /// Starts the accept loop. Returns only when a <c>shutdown</c> request is
-    /// received or <paramref name="cancellationToken"/> is cancelled.
+    /// Serves the endpoint until a <c>shutdown</c> request, the idle timeout or
+    /// <paramref name="cancellationToken"/> ends it.
     /// </summary>
     public async Task RunAsync(
         CancellationToken cancellationToken = default)
@@ -333,13 +247,9 @@ public sealed class DaemonServer
             = cancellationTokenSource
                 .Token;
 
-        // Seed last-activity to "now" so the idle watchdog measures from server start,
-        // not from epoch — an idle-only daemon shuts down after one idleTimeout window.
+        // A daemon nobody contacts idles out one idle timeout after its start.
         MarkActive();
 
-        // The listener owns the OS endpoint: Unix-socket bind/listen (and stale-file
-        // cleanup) or named-pipe instance creation. Dispose unlinks the socket file /
-        // releases the pipe; the pid file beside the endpoint is the server's own.
         using var iDaemonListener
             = _transportFactory
                 .CreateListener(
@@ -355,11 +265,6 @@ public sealed class DaemonServer
             .Write(
                 _socketPath);
 
-        // Idle watchdog runs alongside the accept loop. It cancels _shutdownSource
-        // when (now - lastActivity) > idleTimeout, which unblocks AcceptAsync via the
-        // linked token and returns control to this method's catch/finally. Detached
-        // by design — the linked token also fires it on external cancel so it cleans
-        // up with us.
         var task
             = _idleTimeout is { } idleTimeout
                 ? IdleWatchdogAsync(
@@ -400,20 +305,17 @@ public sealed class DaemonServer
         }
         catch (OperationCanceledException)
         {
-            // Normal shutdown — either external cancellation, a shutdown op, or
-            // an idle timeout firing through the watchdog.
+            // The shutdown: cancellation from outside, a shutdown request or the idle timeout.
         }
         finally
         {
-            // Give the watchdog a chance to observe linkedToken's cancellation and
-            // return cleanly; swallow the OCE it throws on PeriodicTimer.WaitForNextTickAsync.
             try
             {
                 await task;
             }
             catch (OperationCanceledException)
             {
-                // Expected when watchdog is racing the shutdown.
+                // The watchdog's timer, cancelled by the same token.
             }
 
             // The connections in flight end before the daemon stops: a run in progress
@@ -549,7 +451,6 @@ public sealed class DaemonServer
         }
         catch (OperationCanceledException)
         {
-            // Connection cancelled — nothing to do.
         }
         catch (Exception ex)
         {
@@ -567,7 +468,7 @@ public sealed class DaemonServer
             }
             catch
             {
-                // Best-effort: if we can't write the error, silently drop it.
+                // The client is gone; there is nobody to tell.
             }
         }
     }
@@ -907,10 +808,6 @@ public sealed class DaemonServer
 
     private DaemonResponse HandlePing()
     {
-        // Pool-backed mode: snapshot the pool to report oldest LoadedAt, tracked
-        // files, lifetime evictions, and the cap. Stateless mode (no _sessionInfo):
-        // report request-time as loadedAt and omit pool fields so older clients
-        // still see a populated LoadedAt.
         var poolSnapshot
             = _sessionInfo
                 ?.Invoke();
@@ -1000,8 +897,7 @@ public sealed class DaemonServer
             = _sessionRemove(
                 daemonRequest.Workspace);
 
-        // Nothing was loaded for the path: the request removed nothing, and the client says so
-        // (audit DM12, 2026-12-13: `--remove-workspace` of a folder never added said "removed").
+        // Nothing was loaded for the path: the request removed nothing, and the client says so.
         if (!removeOutcome
             .Affected)
         {
@@ -1062,7 +958,6 @@ public sealed class DaemonServer
             DaemonStatus.Ok);
     }
 
-    // A response that carries its status and nothing else.
     private static DaemonResponse StatusResponse(
         string status)
         => DaemonResponse

@@ -1,28 +1,14 @@
 ﻿namespace Csf.Daemon;
 
 /// <summary>
-/// Resolves the workspace root for a file's path by walking up the directory tree.
-/// Used by the multi-workspace daemon when a format request doesn't carry an
-/// explicit <c>workspace</c> hint (#207 M1).
+/// Finds the workspace root of a file when a request names none: the nearest folder above
+/// it with a solution, else the nearest with a project, else the file's own folder, which
+/// loads no compilation and so serves the file in syntactic mode under its own
+/// <c>.editorconfig</c>.
 /// </summary>
-/// <remarks>
-/// Total: every path resolves to a workspace root; never null. Three tiers, in
-/// priority order. First pass walks parents looking for any <c>*.sln</c> or
-/// <c>*.slnx</c>; if found, returns that directory. Second pass (only if the first
-/// reached the filesystem root without a match) walks looking for <c>*.csproj</c>.
-/// When neither marker is found anywhere up-tree, the fallback is the file's own
-/// directory — a synthesized root that loads no <c>Compilation</c>, so the pooled
-/// session degrades to file-only/syntactic mode while still honoring that
-/// directory's editorconfig (daemon-default spec §4/§5).
-/// </remarks>
 public static class WorkspaceResolver
 {
-    /// <summary>
-    /// Returns the absolute workspace root for <paramref name="filePath"/>. Total:
-    /// a <c>*.sln</c>/<c>*.slnx</c> ancestor wins, else a <c>*.csproj</c> ancestor,
-    /// else the file's own directory. Never null — every path resolves to some
-    /// pooled workspace root.
-    /// </summary>
+    /// <summary>The absolute workspace root for <paramref name="filePath"/>; never null.</summary>
     public static string WalkUp(
         string filePath)
     {

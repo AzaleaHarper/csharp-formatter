@@ -4,13 +4,8 @@ using Spectre.Console;
 namespace Csf.Cli;
 
 /// <summary>
-/// Composition root for <c>csf daemon --tui</c>. Connects to the running daemon
-/// (auto-spawn if needed), starts a Spectre.Console <see cref="LiveDisplay"/>
-/// rendering the <see cref="TuiRenderer"/> layout, runs a background poll task
-/// (1 s tick) that refreshes the table and header from <c>op:list-sessions</c> +
-/// <c>op:ping</c>, and a foreground key-loop that dispatches vim keys via
-/// <see cref="TuiKeyHandler"/>. Returns <c>0</c> on quit, <c>1</c> on initial
-/// connect failure.
+/// <c>csf tui</c>: a live view of the daemon's sessions, polled once a second, with vim
+/// keys through <see cref="TuiKeyHandler"/>; the daemon is spawned when needed.
 /// </summary>
 public static class DaemonTuiCommand
 {
@@ -140,9 +135,8 @@ public static class DaemonTuiCommand
                                 Refresh,
                                 tuiState);
 
-                        // The poll loop ends with the input loop: its next tick is cancelled,
-                        // not waited for. Quitting used to wait the whole 2 s grace below (the
-                        // loop was never told to stop); it takes the key's round trip now.
+                        // The poll loop ends with the input loop: its next tick is cancelled, not
+                        // waited for, so quitting takes the key's round trip, not a tick.
                         using var pollCancellation
                             = CancellationTokenSource
                                 .CreateLinkedTokenSource(
@@ -191,8 +185,8 @@ public static class DaemonTuiCommand
                         }
                         catch
                         {
-                            // Best-effort shutdown: the display is going anyway, but a poll loop
-                            // that outlives its cancellation is a defect worth a line.
+                            // The display is going anyway, but a poll loop that outlives its
+                            // cancellation is a defect worth a line.
                             Console
                                 .Error
                                 .WriteLine(

@@ -20,8 +20,7 @@ internal static class Program
                 WorkspaceModel: null);
 
     // The informational version names the build: 0.0.1+<commit> when the build ran in a clone
-    // (Csf.Cli.csproj, CsfSourceRevision), 0.0.1 otherwise. Audit DOC (2026-12-13): the constant
-    // "0.0.1" told two builds apart from nothing.
+    // (Csf.Cli.csproj, CsfSourceRevision), 0.0.1 otherwise.
     private static string Version
         => typeof(Program)
             .Assembly
@@ -92,11 +91,8 @@ internal static class Program
             return 0;
         }
 
-        // --status is a daemon-mode flag (parser enforces this), so it lives in
-        // the DaemonServer branch — but it must short-circuit BEFORE
-        // RunDaemonServerAsync, which would otherwise bind the socket itself.
-        // DaemonStatusCommand is the CLIENT that talks to a running daemon, not
-        // the server.
+        // --status and --stop are clients of a running daemon, so they go before
+        // RunDaemonServerAsync, which would bind the endpoint itself.
         if (commandLineOptions
                 .DaemonServer
             && commandLineOptions
@@ -108,10 +104,6 @@ internal static class Program
                     emitJson: commandLineOptions.EmitJson);
         }
 
-        // --stop is a daemon-mode flag (parser enforces this) and, like --status,
-        // must short-circuit BEFORE RunDaemonServerAsync — DaemonStopCommand is the
-        // CLIENT that takes down a RUNNING daemon, not the server. It never
-        // auto-spawns: stopping an absent daemon is a no-op (exit 0).
         if (commandLineOptions
                 .DaemonServer
             && commandLineOptions
@@ -209,9 +201,6 @@ internal static class Program
             files);
     }
 
-    // -------------------------------------------------------------------------
-    // Daemon: server + client
-    // -------------------------------------------------------------------------
     /// <summary>
     /// Runs the daemon server (the <c>csf daemon [--workspace root]...</c> subcommand).
     /// Binds the shared <see cref="GlobalSocketPath"/> and serves runs for any workspace:
@@ -225,8 +214,6 @@ internal static class Program
     {
         PosixSession.Detach();
 
-        // OS-appropriate endpoint identity (Unix socket path / Windows pipe name) and
-        // the matching transport, both selected by OperatingSystem.IsWindows().
         var globalSocketPath
             = GlobalEndpoint.Current;
 
@@ -377,9 +364,8 @@ internal static class Program
         return 0;
     }
 
-    // The pool's onEvict callback (#207 M2 slice 7): one line per LRU eviction, on the
-    // daemon's stderr or in its log file, gives operators a visible trail of which
-    // workspaces were dropped, when they were first loaded, and why.
+    // One line per eviction in the daemon's log: which workspace was dropped, when it was
+    // loaded, and why.
     private static void WriteEvictionToStderr(
         EvictionEvent evictionEvent)
         => Console
@@ -435,9 +421,8 @@ internal static class Program
             workspaceLoader);
     }
 
-    // Projection helper for the sessionList callback (#207 M3 §2.2). Keeps the
-    // pool-internal WorkspaceSessionSnapshot from leaking into the wire protocol;
-    // WorkspaceSessionInfo is the public-facing protocol record.
+    // The pool's snapshot as the protocol says it, so the pool's own record stays off the
+    // wire.
     private static WorkspaceSessionInfo WorkspaceSessionSnapshotToInfo(
         WorkspaceSessionSnapshot workspaceSessionSnapshot)
         => new(
@@ -651,25 +636,13 @@ internal static class Program
             .ToList();
     }
 
-    // The composition root for workspace idle eviction (slice 4 lifecycle): the parsed
-    // SessionIdle (default 1h for an unspecified --session-idle) maps to the pool's
-    // nullable idle. TimeSpan.Zero — produced only by the `--session-idle 0` escape
-    // hatch — disables eviction (null), keeping a warm workspace immortal alongside the
-    // daemon. Any positive duration is passed through. Extracted from the pool-ctor call
-    // so the 1h-default-vs-disable mapping has a single tested seam.
+    // `--session-idle 0` parses as zero and means no eviction, which the pool spells null.
     internal static TimeSpan? ResolvePoolSessionIdle(
         TimeSpan sessionIdle)
         => sessionIdle == TimeSpan.Zero
             ? null
             : sessionIdle;
 
-    // -------------------------------------------------------------------------
-    // In-process formatter (the --no-daemon path AND the daemon-unavailable
-    // fallback). Owns the .editorconfig resolution and the
-    // parallel format loop. Extracted from Main so the two callers share it (DRY).
-    // Internal so the fallback target can be exercised directly in tests without
-    // standing up a daemon socket.
-    // -------------------------------------------------------------------------
     /// <summary>
     /// The whole of a csf run over <paramref name="files"/>: the config, the whole-set
     /// pre-pass over the workspace <paramref name="workspaceLoader"/> gives (a load of its own
@@ -693,9 +666,6 @@ internal static class Program
                 .RunScope
                 .Begin();
 
-        // Resolve each file's .editorconfig config once for the whole run. A scope with
-        // no .editorconfig yields a resolver that returns CsfOptions.Default for every
-        // file, so the rewrite stays byte-identical to csf's unconfigured behavior.
         var csfConfigResolver
             = Csf
                 .Workspace
@@ -706,10 +676,8 @@ internal static class Program
                             Path.GetFullPath)
                         .ToList());
 
-        // Reorder is a RUN-level decision: a dimension is on only when EVERY
-        // in-scope file leaves it enabled — if ANY file disables it, skip it for the whole
-        // run (per-file partitioning is out of scope). For is memoized, so resolving each
-        // file here also warms the cache the per-file format loop reuses.
+        // A reorder is on for the run only when every in-scope file leaves it on. For is
+        // memoized, so resolving each file here also warms the per-file loop's cache.
         var memberReorderEnabled
             = files
                 .All(
@@ -743,10 +711,6 @@ internal static class Program
         var erroredCount
             = 0;
 
-        // Whole-set pre-pass (workspace mode only): loads the enclosing solution,
-        // reorders parameters/members across the whole file set, and returns the
-        // rewritten text split into in-scope files (fed to FormatRunner below) and
-        // out-of-scope caller files (written/reported here).
         var phaseTimings
             = string
                 .Equals(
@@ -773,11 +737,9 @@ internal static class Program
                 source,
                 workspaceLoader);
 
-        // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),
-        // writes inside an awaited callee don't flow back to the awaiter, so the caller
-        // (this method) must publish in its OWN context so the parallel format loop's
-        // Task.Run children inherit it. Pre-AsyncLocal, the pre-pass published this itself,
-        // but that was process-global state which doesn't survive the AsyncLocal scoping.
+        // Published here, after the await, not by the pre-pass: a write to the AsyncLocal
+        // inside an awaited callee does not reach the awaiter, and the format loop's tasks
+        // inherit this method's context.
         if (prePassResult
                 .WorkspaceModel is not null)
         {
@@ -866,9 +828,6 @@ internal static class Program
                                         presuppliedSource: reorderedSource,
                                         useWorkspace: commandLineOptions.UseWorkspace);
 
-                        // Each switch arm is 2 statements (Interlocked.Increment + console write).
-                        // Extracting the Increment into the helper is blocked by ref-across-await
-                        // restrictions, and a lambda-based workaround hurts readability without gain.
                         switch (formatResult.Status)
                         {
                             case FormatStatus.Changed:
@@ -897,7 +856,6 @@ internal static class Program
                             }
                             case FormatStatus.NoChange:
                             {
-                                // Silent in non-verbose mode.
                                 await ReportUnchangedAsync(
                                     commandLineOptions.CheckOnly,
                                     formatResult,
@@ -907,8 +865,7 @@ internal static class Program
                             }
                         }
 
-                        // Advisory naming warnings (spec § 12) surface for every
-                        // non-errored file, regardless of whether it was reformatted.
+                        // Warnings are said for every file that did not error, reformatted or not.
                         await ReportWarningsAsync(
                             formatResult);
                     });
@@ -928,8 +885,7 @@ internal static class Program
             ?.SayWhatItDid(
                 files.Count);
 
-        // A no-op unless CSF_FINE_TIMINGS=1; on its own, not only beside CSF_PHASE_TIMINGS
-        // (audit CLI, 2026-12-13: the fine profile printed nothing without the phase one).
+        // A no-op unless CSF_FINE_TIMINGS=1, on its own, not only beside CSF_PHASE_TIMINGS.
         Csf
             .Domain
             .PerfTimers
@@ -991,7 +947,6 @@ internal static class Program
                 workspaceLoader);
     }
 
-    // 1b: extracted console-write bodies per rule 3.
     private static async Task ReportChangedAsync(
         bool checkOnly,
         FormatResult result,
@@ -1017,7 +972,6 @@ internal static class Program
                     .Path}");
     }
 
-    // 1a: extracted from inline ternary per rule 2.
     private static string FormatActionVerb(
         bool checkOnly)
         => checkOnly
@@ -1053,8 +1007,7 @@ internal static class Program
                 result.FormattedText ?? source);
     }
 
-    // 1d: non-fatal naming advisories (spec § 12) go to stderr, like errors,
-    // so they never pollute the formatter's stdout output.
+    // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
     private static async Task ReportWarningsAsync(
         FormatResult result)
     {
@@ -1117,18 +1070,14 @@ internal static class Program
                 $"rewrote caller: {path}");
     }
 
-    // 1c: extracted exit-code condition per rule 2.
     private static bool CheckModeFoundChanges(
         int changedCount,
         bool checkOnly)
         => checkOnly
             && changedCount > 0;
 
-    // The routing decision: the daemon is the default execution path;
-    // formatting runs in-process only when the user opts out via --no-daemon (or
-    // the CSF_NO_DAEMON env, which CommandLineOptions.Parse folds into NoDaemon).
-    // Extracted per rule 2 so the branch reads as a sentence and the decision has
-    // a single tested seam.
+    // The daemon is the default; --no-daemon and CSF_NO_DAEMON (folded into NoDaemon by
+    // the parser) opt out.
     internal static bool ShouldUseDaemon(
         CommandLineOptions commandLineOptions)
         => !commandLineOptions

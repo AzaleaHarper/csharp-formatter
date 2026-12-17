@@ -1,9 +1,6 @@
 ﻿namespace Csf.Io;
 
-/// <summary>
-/// An in-memory representation of a source file: the path it came from, the detected
-/// input encoding, and the decoded text.
-/// </summary>
+/// <summary>A source file as read: its path, the encoding its bytes were in, and its text.</summary>
 public sealed record SourceFile(
     string Path,
     SourceEncoding InputEncoding,

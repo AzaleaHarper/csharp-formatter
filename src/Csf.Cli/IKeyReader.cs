@@ -1,9 +1,8 @@
 ﻿namespace Csf.Cli;
 
 /// <summary>
-/// Awaitable source of console key presses. Abstracts <see cref="Console.ReadKey(bool)"/>
-/// + <see cref="Console.KeyAvailable"/> so the TUI input loop can be driven by tests
-/// via a queued double, while production uses <see cref="ConsoleKeyReader"/>.
+/// Awaitable source of console key presses, so the TUI input loop can be driven from a
+/// queue in tests.
 /// </summary>
 internal interface IKeyReader
 {
@@ -12,9 +11,8 @@ internal interface IKeyReader
 }
 
 /// <summary>
-/// Production <see cref="IKeyReader"/>. Polls <see cref="Console.KeyAvailable"/>
-/// on a 50ms tick so the read respects cancellation, then calls
-/// <see cref="Console.ReadKey(bool)"/> with <c>intercept: true</c>.
+/// The console's keys. Polls <see cref="Console.KeyAvailable"/> because
+/// <see cref="Console.ReadKey(bool)"/> itself cannot be cancelled.
 /// </summary>
 internal sealed class ConsoleKeyReader
     : IKeyReader

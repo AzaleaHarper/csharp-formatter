@@ -3,12 +3,8 @@
 namespace Csf.Cli;
 
 /// <summary>
-/// Tokyo Night dark palette for the daemon TUI. Single source of truth — the
-/// renderer must not reference raw colors, hex codes, or named Spectre.Console
-/// colors (red/grey/etc) directly. Colors are exposed both as typed
-/// <see cref="Color"/> values (for Spectre APIs like
-/// <see cref="Table.BorderColor(Color)"/>) and via the <see cref="Tag"/> helper
-/// for interpolated markup strings.
+/// The TUI's palette (Tokyo Night); the renderer names colours only through it, as
+/// <see cref="Color"/> values or <see cref="Tag"/> markup.
 /// </summary>
 internal static class TuiTheme
 {

@@ -4,27 +4,12 @@ using Csf.Daemon.Transport;
 namespace Csf.Cli;
 
 /// <summary>
-/// Composition root for the hidden power-user verb <c>csf daemon --stop</c>
-/// (slice 4 lifecycle). The daemon is immortal — it lives until killed, a
-/// version-mismatch auto-restart, or this explicit stop — so <c>--stop</c> is the
-/// ops control surface for taking it down by hand.
-/// <para>
-/// Unlike <see cref="DaemonStatusCommand"/> and <see cref="DaemonAdminCommand"/>,
-/// this command deliberately does NOT auto-spawn: stopping a daemon that is not
-/// running is a no-op, not a reason to start one. When no daemon is listening on
-/// <see cref="GlobalSocketPath"/> it prints a friendly note to stderr and exits
-/// <c>0</c> (success — the post-condition "no daemon running" already holds).
-/// </para>
-/// <para>
-/// On a reachable daemon it sends <see cref="DaemonOp.Shutdown"/> and then waits for
-/// the socket file to disappear — the daemon's real "I stopped" signal (its
-/// <c>RunAsync</c> deletes the socket on exit). Gating on the socket, not the reply,
-/// is deliberate: <c>op:shutdown</c> cancels the server which can close the
-/// connection before the Ok response is flushed, exactly as
-/// <see cref="DaemonAutoSpawn"/>'s stale-daemon path already assumes. A leftover
-/// stale socket (file present, no listener) takes no connection, so it reads as no
-/// daemon listening from the start.
-/// </para>
+/// <c>csf daemon --stop</c>: the way to take the daemon down by hand, since it otherwise
+/// lives until killed or replaced after a rebuild. Unlike the other daemon verbs it never
+/// spawns: no daemon listening is the state asked for, and exits 0. A live daemon is sent
+/// <see cref="DaemonOp.Shutdown"/> and then waited for by its endpoint going away, not by
+/// its reply: the shutdown cancels the server, which can close the connection before the
+/// reply is flushed.
 /// </summary>
 public static class DaemonStopCommand
 {
@@ -132,9 +117,8 @@ public static class DaemonStopCommand
                 .Control(
                     DaemonOp.Shutdown);
 
-        // Best-effort: the shutdown reply races the server's teardown (ContactAsync
-        // converts a lost connection into an errored response), so only a daemon that did
-        // not answer in time is read from the result — the socket-gone wait is the real
+        // The reply races the server's teardown (ContactAsync turns a lost connection into an
+        // errored response), so only a timeout is read from it; the endpoint going away is the
         // signal that the stop landed.
         return await daemonClient
             .ContactAsync(

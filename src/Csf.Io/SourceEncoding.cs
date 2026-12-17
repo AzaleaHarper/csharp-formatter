@@ -1,9 +1,6 @@
 ﻿namespace Csf.Io;
 
-/// <summary>
-/// The narrow set of encodings the formatter recognizes. Unsupported encodings cause
-/// a per-file error ("skip; log; exit 2").
-/// </summary>
+/// <summary>The encodings csf reads and writes.</summary>
 public enum SourceEncoding
 {
     Utf8NoBom,
@@ -13,9 +10,8 @@ public enum SourceEncoding
 }
 
 /// <summary>
-/// Resolves the canonical output encoding for a file extension.
-/// Per spec § 1: utf-8-bom for `.cs`, `.csx`, `.razor`, `.resx`, `.csproj`, `.props`,
-/// `.targets`, `.cshtml`. Plain utf-8 for everything else.
+/// The encoding csf writes a file in, by extension: UTF-8 with a byte-order mark for C#
+/// and project files (spec § 1 for <c>.cs</c> and <c>.csx</c>), plain UTF-8 otherwise.
 /// </summary>
 public static class SourceEncodingPolicy
 {
