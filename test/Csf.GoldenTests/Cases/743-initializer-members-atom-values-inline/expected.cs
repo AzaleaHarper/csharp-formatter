@@ -78,6 +78,5 @@ public class Builder
 
     private static string Make(
         int x)
-        => x
-            .ToString();
+        => x.ToString();
 }

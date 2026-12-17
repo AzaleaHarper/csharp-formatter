@@ -75,8 +75,7 @@ public sealed class DaemonLogProcessTests
 
         Assert.True(
             run.ExitCode == 1,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.DoesNotContain(
             "daemon unavailable",
@@ -113,8 +112,7 @@ public sealed class DaemonLogProcessTests
 
         Assert.True(
             status.ExitCode == 0,
-            status
-                .ToString());
+            status.ToString());
 
         Assert.Contains(
             $"log: {LogPath}",
@@ -136,7 +134,6 @@ public sealed class DaemonLogProcessTests
 
         Assert.True(
             stop.ExitCode == 0,
-            stop
-                .ToString());
+            stop.ToString());
     }
 }

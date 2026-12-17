@@ -104,8 +104,7 @@ internal static class InactiveCodeVariants
                     code)
                 .Lines
                 .Select(
-                    line => line
-                        .ToString())
+                    line => line.ToString())
                 .Where(
                     line => !line
                         .TrimStart()
@@ -121,8 +120,7 @@ internal static class InactiveCodeVariants
                 lines)))
         {
             depth
-                += token
-                    .Kind() switch
+                += token.Kind() switch
                 {
                     SyntaxKind.CloseBraceToken => -1,
                     SyntaxKind.OpenBraceToken => 1,
@@ -185,8 +183,7 @@ internal static class InactiveCodeVariants
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Select(
-                trivia => trivia
-                    .GetStructure())
+                trivia => trivia.GetStructure())
             .OfType<ConditionalDirectiveTriviaSyntax>()
         : [];
 
@@ -606,8 +603,7 @@ internal static class InactiveCodeVariants
                         definedApart);
 
                 var root
-                    = tree
-                        .GetRoot();
+                    = tree.GetRoot();
 
                 var regions
                     = BranchConfigurations.Regions(
@@ -750,8 +746,7 @@ internal static class InactiveCodeVariants
                 foreach (var tree in _compilations[next].SyntaxTrees)
                 {
                     if (ConditionalDirectives(
-                        tree
-                            .GetRoot())
+                        tree.GetRoot())
                         .FirstOrDefault(
                             directive => ConditionSymbolsOf(
                                 directive)
@@ -900,8 +895,7 @@ internal static class InactiveCodeVariants
             SyntaxTree tree)
         {
             var root
-                = tree
-                    .GetRoot();
+                = tree.GetRoot();
 
             if (!root.ContainsDirectives
                 || !ConditionSymbols(
@@ -926,8 +920,7 @@ internal static class InactiveCodeVariants
 
             var variantTree
                 = CSharpSyntaxTree.ParseText(
-                    tree
-                        .GetText(),
+                    tree.GetText(),
                     parseOptions
                         .WithPreprocessorSymbols(
                             symbols

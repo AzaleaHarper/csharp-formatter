@@ -47,8 +47,7 @@ public sealed class DaemonFixture
             }
         }
 
-        _daemonProcess
-            ?.Dispose();
+        _daemonProcess?.Dispose();
 
         try
         {

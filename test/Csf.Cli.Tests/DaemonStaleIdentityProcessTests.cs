@@ -100,8 +100,7 @@ public sealed class DaemonStaleIdentityProcessTests
         // fallback to the client's own process was taken.
         Assert.True(
             run.ExitCode == 1,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.DoesNotContain(
             "daemon unavailable",
@@ -153,8 +152,7 @@ public sealed class DaemonStaleIdentityProcessTests
 
         Assert.True(
             stopRun.ExitCode == 0,
-            stopRun
-                .ToString());
+            stopRun.ToString());
 
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(

@@ -94,8 +94,7 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 source);
 
         var compilationUnit
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
+            = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(

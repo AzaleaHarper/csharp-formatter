@@ -196,14 +196,12 @@ internal static class PlanVerifier
             var syntaxNode
                 = callSiteAndDeclarationRewriter
                     .Visit(
-                        originalTree
-                            .GetRoot());
+                        originalTree.GetRoot());
 
             if (syntaxNode is null
                 || ReferenceEquals(
                     syntaxNode,
-                    originalTree
-                        .GetRoot()))
+                    originalTree.GetRoot()))
             {
                 continue;
             }
@@ -603,16 +601,14 @@ internal static class PlanVerifier
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
         INamedTypeSymbol type)
     {
-        foreach (var member in type
-            .GetMembers())
+        foreach (var member in type.GetMembers())
         {
             yield return member;
         }
 
         foreach (var interfaceType in type.AllInterfaces)
         {
-            foreach (var member in interfaceType
-                .GetMembers())
+            foreach (var member in interfaceType.GetMembers())
             {
                 yield return member;
             }
@@ -623,8 +619,7 @@ internal static class PlanVerifier
             baseType is not null;
             baseType = baseType.BaseType)
         {
-            foreach (var member in baseType
-                .GetMembers())
+            foreach (var member in baseType.GetMembers())
             {
                 yield return member;
             }

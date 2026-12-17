@@ -102,10 +102,8 @@ public sealed class RewriterPipelineTests
                     firstPass);
 
         Assert.Equal(
-            firstPass
-                .ToFullString(),
-            secondPass
-                .ToFullString());
+            firstPass.ToFullString(),
+            secondPass.ToFullString());
     }
 
     [Fact]
@@ -171,10 +169,8 @@ public sealed class RewriterPipelineTests
                     compilationUnitSyntax);
 
         Assert.Equal(
-            compilationUnitSyntax
-                .ToFullString(),
-            result
-                .ToFullString());
+            compilationUnitSyntax.ToFullString(),
+            result.ToFullString());
     }
 
     [Fact]

@@ -370,11 +370,9 @@ public sealed class ConcatToInterpolationRewriter
             Token(
                 SyntaxKind.InterpolatedStringEndToken))
             .WithLeadingTrivia(
-                chainRoot
-                    .GetLeadingTrivia())
+                chainRoot.GetLeadingTrivia())
             .WithTrailingTrivia(
-                chainRoot
-                    .GetTrailingTrivia());
+                chainRoot.GetTrailingTrivia());
     }
 
     private static void AppendChain(
@@ -507,8 +505,7 @@ public sealed class ConcatToInterpolationRewriter
                         character));
         }
 
-        return stringBuilder
-            .ToString();
+        return stringBuilder.ToString();
     }
 
     private static string EscapeCharacter(
@@ -527,8 +524,7 @@ public sealed class ConcatToInterpolationRewriter
                 when IsUnwritable(
                     character)
                 => $"\\u{(int)character:x4}",
-            _ => character
-                .ToString(),
+            _ => character.ToString(),
         };
 
     // The two Unicode line separators count as new-line characters inside a regular string
@@ -576,13 +572,11 @@ public sealed class ConcatToInterpolationRewriter
                 visited
                     .GetLeadingTrivia()
                     .AddRange(
-                        interpolated
-                            .GetLeadingTrivia()))
+                        interpolated.GetLeadingTrivia()))
             .WithTrailingTrivia(
                 interpolated
                     .GetTrailingTrivia()
                     .AddRange(
-                        visited
-                            .GetTrailingTrivia()));
+                        visited.GetTrailingTrivia()));
     }
 }

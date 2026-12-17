@@ -45,7 +45,8 @@ public class DaemonProtocolTests
             DaemonSerializer.DeserializeRequest(
                 DaemonSerializer.SerializeRequest(
                     DaemonRequest.Control(
-                        DaemonOp.Ping)))?.Source);
+                        DaemonOp.Ping)))
+                ?.Source);
     }
 
     // --- Response serialization ---

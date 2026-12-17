@@ -91,11 +91,9 @@ public sealed class SwitchToExpressionRewriter
         return ReturnStatement(
             switchExpressionSyntax)
             .WithLeadingTrivia(
-                switchStatement
-                    .GetLeadingTrivia())
+                switchStatement.GetLeadingTrivia())
             .WithTrailingTrivia(
-                switchStatement
-                    .GetTrailingTrivia());
+                switchStatement.GetTrailingTrivia());
     }
 
     private static ExpressionSyntax? ReturnedExpression(
@@ -176,18 +174,15 @@ public sealed class SwitchToExpressionRewriter
         var assignmentExpressionSyntax
             = AssignmentExpression(
                 SyntaxKind.SimpleAssignmentExpression,
-                expressionSyntax
-                    .WithoutTrivia(),
+                expressionSyntax.WithoutTrivia(),
                 switchExpressionSyntax);
 
         return ExpressionStatement(
             assignmentExpressionSyntax)
             .WithLeadingTrivia(
-                switchStatement
-                    .GetLeadingTrivia())
+                switchStatement.GetLeadingTrivia())
             .WithTrailingTrivia(
-                switchStatement
-                    .GetTrailingTrivia());
+                switchStatement.GetTrailingTrivia());
     }
 
     private bool IsConvertibleShell(
@@ -219,8 +214,7 @@ public sealed class SwitchToExpressionRewriter
             .SelectMany(
                 section => section.Statements)
             .SelectMany(
-                statement => statement
-                    .DescendantNodesAndSelf())
+                statement => statement.DescendantNodesAndSelf())
             .Any(
                 IsGotoCaseOrDefault);
 
@@ -340,10 +334,8 @@ public sealed class SwitchToExpressionRewriter
         ExpressionSyntax first,
         ExpressionSyntax second)
         => SyntaxFactory.AreEquivalent(
-            first
-                .WithoutTrivia(),
-            second
-                .WithoutTrivia());
+            first.WithoutTrivia(),
+            second.WithoutTrivia());
 
     private static SwitchExpressionSyntax BuildSwitchExpression(
         IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms,
@@ -375,12 +367,10 @@ public sealed class SwitchToExpressionRewriter
             PatternFor(
                 switchLabelSyntax)
                 .WithLeadingTrivia(
-                    switchLabelSyntax
-                        .GetLeadingTrivia()),
+                    switchLabelSyntax.GetLeadingTrivia()),
             WhenClauseFor(
                 switchLabelSyntax),
-            value
-                .WithoutTrivia());
+            value.WithoutTrivia());
     }
 
     private static PatternSyntax PatternFor(
@@ -401,7 +391,6 @@ public sealed class SwitchToExpressionRewriter
         {
             WhenClause: { } whenClause,
         }
-        ? whenClause
-            .WithoutTrivia()
+        ? whenClause.WithoutTrivia()
         : null;
 }

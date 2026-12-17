@@ -85,7 +85,6 @@ internal sealed class DaemonLog
         Console.SetOut(
             _originalOutput);
 
-        _file
-            .Dispose();
+        _file.Dispose();
     }
 }

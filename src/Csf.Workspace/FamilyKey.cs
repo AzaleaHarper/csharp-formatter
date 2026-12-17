@@ -23,8 +23,7 @@ internal static class FamilyKey
             = symbol.OriginalDefinition;
 
         var documentationCommentId
-            = iSymbol
-                .GetDocumentationCommentId();
+            = iSymbol.GetDocumentationCommentId();
 
         if (!string.IsNullOrEmpty(
             documentationCommentId))
@@ -40,7 +39,6 @@ internal static class FamilyKey
 
         return location is not null
             ? $"{location.SourceTree?.FilePath}#{location.SourceSpan}"
-            : iSymbol
-                .ToDisplayString();
+            : iSymbol.ToDisplayString();
     }
 }

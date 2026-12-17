@@ -32,8 +32,7 @@ public static class InlineLambdas
 #if !DEBUG
             string releaseRegion,
 #endif
-            bool ready) => shipments
-                .Count();
+            bool ready) => shipments.Count();
 
         var noted
             = (int a, int b) => /* the sum */ a + b;

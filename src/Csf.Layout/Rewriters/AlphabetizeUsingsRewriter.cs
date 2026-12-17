@@ -104,14 +104,12 @@ public sealed class AlphabetizeUsingsRewriter(
                     usings[0]);
 
             var syntaxTriviaList
-                = usings[0]
-                    .GetLeadingTrivia();
+                = usings[0].GetLeadingTrivia();
 
             sorted[oldFirstIndex]
                 = usings[0]
                     .WithLeadingTrivia(
-                        sorted[0]
-                            .GetLeadingTrivia());
+                        sorted[0].GetLeadingTrivia());
 
             sorted[0]
                 = sorted[0]
@@ -133,8 +131,7 @@ public sealed class AlphabetizeUsingsRewriter(
                     && usingDirective
                         .GetLeadingTrivia()
                         .Concat(
-                            usingDirective
-                                .GetTrailingTrivia())
+                            usingDirective.GetTrailingTrivia())
                         .Any(
                             ConditionalDirectives.IsConditionalDirective));
 
@@ -161,8 +158,7 @@ public sealed class AlphabetizeUsingsRewriter(
         UsingDirectiveSyntax usingDirective)
     {
         var name
-            = usingDirective.Name
-                ?.ToString()
+            = usingDirective.Name?.ToString()
             ?? string.Empty;
 
         return name == "System"
@@ -182,8 +178,7 @@ public sealed class AlphabetizeUsingsRewriter(
             = usingDirective.Alias
                 ?.Name
                 .ToString()
-            ?? usingDirective.Name
-                ?.ToString()
+            ?? usingDirective.Name?.ToString()
             ?? string.Empty;
 
         return string.Concat(

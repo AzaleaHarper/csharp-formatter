@@ -83,8 +83,7 @@ internal static class SwitchExpressionVisitor
         // comma (spec § 3) before layout, and adding a separator here would change the parsed
         // tree and fail the round-trip check.
         var hasTrailingComma
-            = arms
-                .HasTrailingComma();
+            = arms.HasTrailingComma();
 
         List<Doc> docList
             = new(
@@ -237,8 +236,7 @@ internal static class SwitchExpressionVisitor
                             CommentVisitor.BuildLeadingAsPreceding(
                                 arm.EqualsGreaterThanToken),
                             CommentVisitor.BuildLeadingAsPreceding(
-                                expression
-                                    .GetFirstToken()),
+                                expression.GetFirstToken()),
                             DocLine.Hard,
                             resultDoc,
                         ])),

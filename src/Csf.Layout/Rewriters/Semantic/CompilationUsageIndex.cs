@@ -167,8 +167,7 @@ internal sealed class CompilationUsageIndex
 
         return new CompilationUsageIndex(
             disabledText,
-            reachabilityGraph
-                .LiveClosure(),
+            reachabilityGraph.LiveClosure(),
             stringValues,
             stringValuesOfTheRun);
     }
@@ -200,8 +199,7 @@ internal sealed class CompilationUsageIndex
         SyntaxTree syntaxTree)
     {
         var syntaxNode
-            = syntaxTree
-                .GetRoot();
+            = syntaxTree.GetRoot();
 
         var crefs
             = syntaxNode

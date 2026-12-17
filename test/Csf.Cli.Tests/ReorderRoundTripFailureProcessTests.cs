@@ -103,13 +103,15 @@ public sealed class ReorderRoundTripFailureProcessTests
         Assert.Equal(
             0,
             (await RunAsync(
-                path)).ExitCode);
+                path))
+                .ExitCode);
 
         Assert.Equal(
             0,
             (await RunAsync(
                 path,
-                "--check")).ExitCode);
+                "--check"))
+                .ExitCode);
     }
 
     private static async Task<CliRun> RunAsync(
@@ -142,11 +144,9 @@ public sealed class ReorderRoundTripFailureProcessTests
         }
 
         return new CliRun(
-            error
-                .ToString(),
+            error.ToString(),
             exitCode,
-            output
-                .ToString());
+            output.ToString());
     }
 
     public void Dispose()

@@ -61,8 +61,7 @@ public sealed class DaemonSpawnProcessTests
 
         Assert.True(
             run.ExitCode == 1,
-            run
-                .ToString());
+            run.ToString());
 
         Assert.DoesNotContain(
             "daemon unavailable",
@@ -88,8 +87,7 @@ public sealed class DaemonSpawnProcessTests
 
         Assert.True(
             stop.ExitCode == 0,
-            stop
-                .ToString());
+            stop.ToString());
 
         Assert.Empty(
             await DaemonProcesses.WaitUntilGoneAsync(
@@ -160,8 +158,7 @@ public sealed class DaemonSpawnProcessTests
             // 1 = would format; anything else is a failure of the run itself.
             Assert.True(
                 run.ExitCode == 1,
-                run
-                    .ToString());
+                run.ToString());
 
             Assert.DoesNotContain(
                 "daemon unavailable",
@@ -188,8 +185,7 @@ public sealed class DaemonSpawnProcessTests
 
         Assert.True(
             stop.ExitCode == 0,
-            stop
-                .ToString());
+            stop.ToString());
 
         var left
             = await DaemonProcesses.WaitUntilGoneAsync(

@@ -88,6 +88,37 @@ public class ConditionalAccessVisitorTests
                         conditionalAccessExpressionSyntax)));
     }
 
+    [Theory]
+    [InlineData(
+        "o?.Reset()",
+        "o?.Reset()")]
+    [InlineData(
+        "Make()?.Id",
+        "Make()?.Id")]
+    [InlineData(
+        "Make(1)?.Id",
+        "Make(\n    1)\n    ?.Id")]
+    [InlineData(
+        "Make(1)?.Reset()",
+        "Make(\n    1)\n    ?.Reset()")]
+    [InlineData(
+        "o?.Reset(1)",
+        "o\n    ?.Reset(\n        1)")]
+    public void A_Single_Access_Leaves_Its_Receiver_Only_When_The_Receiver_Breaks(
+        string expression,
+        string expected)
+    {
+        // An argument-free call is an atom with its receiver as a member is (spec § 3); after
+        // a receiver that breaks the one link starts a line of its own (spec § 4).
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                            expression))));
+    }
+
     [Fact]
     public void Conditional_Element_Access_Is_One_Unit()
     {

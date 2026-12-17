@@ -68,7 +68,6 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
             eviction.WorkspaceRoot);
 
         Assert.Empty(
-            pool
-                .Internal_LruOrderForTesting());
+            pool.Internal_LruOrderForTesting());
     }
 }

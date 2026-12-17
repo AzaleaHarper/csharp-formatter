@@ -375,8 +375,7 @@ public sealed class LinqQueryToMethodRewriterTests
         return new LinqQueryToMethodRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

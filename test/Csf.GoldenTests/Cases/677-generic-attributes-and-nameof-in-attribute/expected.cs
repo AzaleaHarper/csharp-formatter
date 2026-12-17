@@ -30,8 +30,7 @@ internal class Account
         [Validator<decimal>] decimal amount,
         string? fallback)
         => amount > 0
-        ? amount
-            .ToString()
+        ? amount.ToString()
         : fallback;
 
     [Obsolete(

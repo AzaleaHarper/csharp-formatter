@@ -51,8 +51,7 @@ public sealed class RunConsoleTests
                     ref started)
                     == 2)
                 {
-                    bothStarted
-                        .SetResult();
+                    bothStarted.SetResult();
                 }
 
                 // Both runs are under way before either writes.
@@ -72,10 +71,8 @@ public sealed class RunConsoleTests
             }
 
             return (
-                runError
-                    .ToString(),
-                runOutput
-                    .ToString());
+                runError.ToString(),
+                runOutput.ToString());
         }
 
         var first
@@ -104,12 +101,10 @@ public sealed class RunConsoleTests
 
         Assert.Equal(
             "daemon",
-            daemonOutput
-                .ToString());
+            daemonOutput.ToString());
 
         Assert.Equal(
             "",
-            daemonError
-                .ToString());
+            daemonError.ToString());
     }
 }

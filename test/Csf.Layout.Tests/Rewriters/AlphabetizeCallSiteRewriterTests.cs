@@ -602,8 +602,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
             SemanticModelProvider.ForSingleTree(
                 syntaxTree))
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

@@ -17,8 +17,7 @@ public class Shapes
 
     private static string? Describe(
         object? value)
-        => value
-            ?.ToString();
+        => value?.ToString();
 
     public int Classify(
         (int, int)[] pairs,
@@ -53,8 +52,7 @@ public class Shapes
     }
 
     public bool HasUser()
-        => _user
-            ?.Invoke() is not null;
+        => _user?.Invoke() is not null;
 
     public bool IsEmpty(
         string? text)

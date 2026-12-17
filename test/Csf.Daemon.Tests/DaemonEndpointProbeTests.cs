@@ -42,8 +42,7 @@ public sealed class DaemonEndpointProbeTests
                 .CreateListener(
                     SocketPath);
 
-        listener
-            .Start();
+        listener.Start();
 
         Assert.True(
             await SocketFactory
@@ -119,8 +118,7 @@ public sealed class DaemonEndpointProbeTests
                 .CreateListener(
                     endpoint);
 
-        listener
-            .Start();
+        listener.Start();
 
         var served
             = ServeOneRequestAsync(
@@ -165,8 +163,7 @@ public sealed class DaemonEndpointProbeTests
                 leaveOpen: true);
 
         var line
-            = await streamReader
-                .ReadLineAsync();
+            = await streamReader.ReadLineAsync();
 
         await AnswerOkAsync(
             connection);

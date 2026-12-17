@@ -173,8 +173,7 @@ internal static class CommentConservation
             }
 
             var text
-                = trivia
-                    .ToFullString();
+                = trivia.ToFullString();
 
             var key
                 = Key(
@@ -190,8 +189,7 @@ internal static class CommentConservation
                     seen.Text)
                 : (
                     1,
-                    text
-                        .Trim());
+                    text.Trim());
         }
 
         return comments;
@@ -216,8 +214,7 @@ internal static class CommentConservation
             }
         }
 
-        return key
-            .ToString();
+        return key.ToString();
     }
 
     private static bool Same(

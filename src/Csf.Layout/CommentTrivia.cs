@@ -15,16 +15,14 @@ internal static class CommentTrivia
     /// </summary>
     public static bool EndsTheLine(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.SingleLineDocumentationCommentTrivia;
+        => trivia.Kind() is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.SingleLineDocumentationCommentTrivia;
 
     /// <summary>
     /// Any comment: line, block, or either kind of doc comment.
     /// </summary>
     public static bool IsAny(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.SingleLineCommentTrivia
+        => trivia.Kind() is SyntaxKind.SingleLineCommentTrivia
         or SyntaxKind.MultiLineCommentTrivia
         or SyntaxKind.SingleLineDocumentationCommentTrivia
         or SyntaxKind.MultiLineDocumentationCommentTrivia;
@@ -34,8 +32,7 @@ internal static class CommentTrivia
     /// </summary>
     public static bool IsBlock(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.MultiLineCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia;
+        => trivia.Kind() is SyntaxKind.MultiLineCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia;
 
     /// <summary>
     /// A line or block comment, not a doc comment: a doc comment only ever starts a line, so
@@ -43,8 +40,7 @@ internal static class CommentTrivia
     /// </summary>
     public static bool IsPlain(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia;
+        => trivia.Kind() is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia;
 
     /// <summary>
     /// A line or block comment, or a preprocessor directive: trivia a rewrite must keep in

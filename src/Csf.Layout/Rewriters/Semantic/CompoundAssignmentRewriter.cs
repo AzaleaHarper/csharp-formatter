@@ -154,8 +154,7 @@ public sealed class CompoundAssignmentRewriter
 
         if (!CompoundByBinary
             .ContainsKey(
-                binary
-                    .Kind()))
+                binary.Kind()))
         {
             return false;
         }
@@ -247,8 +246,7 @@ public sealed class CompoundAssignmentRewriter
     {
         var compoundAssignment
             = AssignmentExpression(
-                CompoundByBinary[binary
-                    .Kind()].Expression,
+                CompoundByBinary[binary.Kind()].Expression,
                 assignment
                     .Left
                     .WithoutTrivia(),
@@ -286,8 +284,7 @@ public sealed class CompoundAssignmentRewriter
         var (
             expressionKind,
             operatorTokenKind)
-            = CompoundByBinary[binary
-                .Kind()];
+            = CompoundByBinary[binary.Kind()];
 
         // The assignment's outer trivia is reattached so comments and blank lines around the
         // statement survive.
@@ -304,15 +301,13 @@ public sealed class CompoundAssignmentRewriter
             assignment
                 .Left
                 .WithLeadingTrivia(
-                    assignment
-                        .GetLeadingTrivia())
+                    assignment.GetLeadingTrivia())
                 .WithTrailingTrivia(),
             syntaxToken,
             binary
                 .Right
                 .WithoutLeadingTrivia()
                 .WithTrailingTrivia(
-                    assignment
-                        .GetTrailingTrivia()));
+                    assignment.GetTrailingTrivia()));
     }
 }

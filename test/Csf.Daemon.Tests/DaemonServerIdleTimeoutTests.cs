@@ -47,11 +47,9 @@ public sealed class DaemonServerIdleTimeoutTests
         GC.SuppressFinalize(
             this);
 
-        _cts
-            .Cancel();
+        _cts.Cancel();
 
-        _cts
-            .Dispose();
+        _cts.Dispose();
 
         if (Directory.Exists(
             _tempDir))
@@ -87,8 +85,7 @@ public sealed class DaemonServerIdleTimeoutTests
                         500)));
 
         // Tear it down explicitly via cancellation; runTask should then complete.
-        _cts
-            .Cancel();
+        _cts.Cancel();
 
         await runTask;
 

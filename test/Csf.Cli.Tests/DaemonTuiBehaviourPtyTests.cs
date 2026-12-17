@@ -83,8 +83,7 @@ public sealed class DaemonTuiBehaviourPtyTests
             Assert.DoesNotContain(
                 "add-workspace",
                 PtyTuiTestHelpers.NormalizeVisibleText(
-                    stringBuilder
-                        .ToString()));
+                    stringBuilder.ToString()));
         }
         finally
         {
@@ -137,8 +136,7 @@ public sealed class DaemonTuiBehaviourPtyTests
             // mechanism is asserted instead: quitting says when the poll loop did not stop.
             Assert.DoesNotContain(
                 DaemonTuiCommand.PollLoopDidNotStopMessage,
-                stringBuilder
-                    .ToString());
+                stringBuilder.ToString());
         }
         finally
         {
@@ -200,8 +198,7 @@ public sealed class DaemonTuiBehaviourPtyTests
 
             var redrawn
                 = PtyTuiTestHelpers.NormalizeVisibleText(
-                    stringBuilder
-                        .ToString()[^Math.Min(
+                    stringBuilder.ToString()[^Math.Min(
                         stringBuilder.Length,
                         4000)..]);
 

@@ -232,11 +232,9 @@ public sealed class DaemonServer
     /// <inheritdoc/>
     public void Dispose()
     {
-        _runGate
-            .Dispose();
+        _runGate.Dispose();
 
-        _shutdownSource
-            .Dispose();
+        _shutdownSource.Dispose();
     }
 
     /// <summary>
@@ -262,8 +260,7 @@ public sealed class DaemonServer
                 .CreateListener(
                     _socketPath);
 
-        iDaemonListener
-            .Start();
+        iDaemonListener.Start();
 
         // The pid file is the server's to keep, whatever the transport: written once the
         // endpoint is held, removed once the last connection has ended, so a client facing
@@ -371,8 +368,7 @@ public sealed class DaemonServer
                 _stopReason
                     = DaemonStopReason.IdleTimeout;
 
-                _shutdownSource
-                    .Cancel();
+                _shutdownSource.Cancel();
 
                 return;
             }
@@ -519,8 +515,7 @@ public sealed class DaemonServer
             {
                 return line.Length == 0
                     ? null
-                    : line
-                        .ToString();
+                    : line.ToString();
             }
 
             var chunk
@@ -561,8 +556,7 @@ public sealed class DaemonServer
                 line.Length--;
             }
 
-            return line
-                .ToString();
+            return line.ToString();
         }
     }
 
@@ -643,8 +637,7 @@ public sealed class DaemonServer
                     start.Signal,
                     cancellationToken);
 
-            start
-                .Signal();
+            start.Signal();
 
             closing
                 = StatusResponse(
@@ -669,8 +662,7 @@ public sealed class DaemonServer
         {
             MarkActive();
 
-            _runGate
-                .Release();
+            _runGate.Release();
         }
 
         channel
@@ -694,8 +686,7 @@ public sealed class DaemonServer
         var connected
             = true;
 
-        await foreach (var response in responses
-            .ReadAllAsync())
+        await foreach (var response in responses.ReadAllAsync())
         {
             if (!connected)
             {
@@ -803,25 +794,20 @@ public sealed class DaemonServer
     private DaemonResponse HandleListSessions()
     {
         var sessions
-            = _sessionList
-                ?.Invoke()
-            ?? Array.Empty<WorkspaceSessionInfo>();
+            = _sessionList?.Invoke() ?? Array.Empty<WorkspaceSessionInfo>();
 
         return DaemonResponse.OfStatus(
             DaemonStatus.Ok) with
         {
             MemoryBytes = ManagedMemoryBytes(),
-            Sessions
-                = sessions
-                    .ToArray(),
+            Sessions = sessions.ToArray(),
         };
     }
 
     private DaemonResponse HandlePing()
     {
         var poolSnapshot
-            = _sessionInfo
-                ?.Invoke();
+            = _sessionInfo?.Invoke();
 
         return new DaemonResponse(
             Deferred: null,
@@ -867,8 +853,7 @@ public sealed class DaemonServer
         }
         else
         {
-            _sessionInvalidate
-                ?.Invoke();
+            _sessionInvalidate?.Invoke();
         }
 
         return StatusResponse(
@@ -950,8 +935,7 @@ public sealed class DaemonServer
         _stopReason
             = DaemonStopReason.ShutdownRequested;
 
-        _shutdownSource
-            .Cancel();
+        _shutdownSource.Cancel();
 
         return StatusResponse(
             DaemonStatus.Ok);

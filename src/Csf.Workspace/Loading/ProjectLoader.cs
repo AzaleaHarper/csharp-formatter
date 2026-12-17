@@ -1602,8 +1602,7 @@ public static class ProjectLoader
         while (pending.Count > 0)
         {
             var path
-                = pending
-                    .Dequeue();
+                = pending.Dequeue();
 
             if (!visited
                 .Add(
@@ -1684,8 +1683,7 @@ public static class ProjectLoader
             {
                 references
                     .Add(
-                        referencedCompilation
-                            .ToMetadataReference());
+                        referencedCompilation.ToMetadataReference());
 
                 return true;
             }
@@ -2032,8 +2030,7 @@ public static class ProjectLoader
         while (workStack.Count > 0)
         {
             var tarjanFrame
-                = workStack
-                    .Peek();
+                = workStack.Peek();
 
             if (tarjanFrame.NextEdge == 0)
             {
@@ -2083,8 +2080,7 @@ public static class ProjectLoader
                     tarjanStack);
             }
 
-            workStack
-                .Pop();
+            workStack.Pop();
 
             PropagateLowLinkToParent(
                 tarjanFrame.Node,
@@ -2149,8 +2145,7 @@ public static class ProjectLoader
         while (true)
         {
             var member
-                = tarjanStack
-                    .Pop();
+                = tarjanStack.Pop();
 
             onStack
                 .Remove(

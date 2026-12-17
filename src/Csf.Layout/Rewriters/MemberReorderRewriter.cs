@@ -108,8 +108,7 @@ public sealed class MemberReorderRewriter
                     postfix.Operand),
             PrefixUnaryExpressionSyntax prefix
                 when ExpressionShapes.IsPureUnaryOperator(
-                    prefix
-                        .Kind())
+                    prefix.Kind())
                 => RunsNoCode(
                     prefix.Operand),
             BinaryExpressionSyntax binary => RunsNoCode(

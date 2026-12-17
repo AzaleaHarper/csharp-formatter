@@ -151,22 +151,18 @@ public sealed class ConcatToInterpolationRewriterTests
                 SemanticModelProvider.ForSingleTree(
                     syntaxTree))
                 .Visit(
-                    syntaxTree
-                        .GetRoot());
+                    syntaxTree.GetRoot());
 
         Assert.Contains(
             "=> $\"{s}\";",
-            rewritten
-                .ToFullString());
+            rewritten.ToFullString());
 
         Assert.Contains(
             "=> $\"{Prefix}x\";",
-            rewritten
-                .ToFullString());
+            rewritten.ToFullString());
 
         Assert.DoesNotContain(
-            rewritten
-                .DescendantTokens(),
+            rewritten.DescendantTokens(),
             static token => token
                 .IsKind(
                     SyntaxKind.InterpolatedStringTextToken)
@@ -785,8 +781,7 @@ public sealed class ConcatToInterpolationRewriterTests
             semanticModel,
             ledger)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

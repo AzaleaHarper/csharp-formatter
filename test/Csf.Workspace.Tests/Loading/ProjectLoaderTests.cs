@@ -583,13 +583,15 @@ public sealed class ProjectLoaderTests
                 ProjectSoundness.Failed,
                 OutcomeFor(
                     loadResult.Model,
-                    "Broken.csproj").Soundness);
+                    "Broken.csproj")
+                    .Soundness);
 
             Assert.Equal(
                 ProjectSoundness.Sound,
                 OutcomeFor(
                     loadResult.Model,
-                    "Sound.csproj").Soundness);
+                    "Sound.csproj")
+                    .Soundness);
         }
         finally
         {
@@ -785,8 +787,7 @@ public sealed class ProjectLoaderTests
             // to System.String because the alias polluted Lib's compilation.
             Assert.Equal(
                 "Lib.Widget",
-                typeInfo.Type
-                    ?.ToDisplayString());
+                typeInfo.Type?.ToDisplayString());
         }
         finally
         {
@@ -932,8 +933,7 @@ public sealed class ProjectLoaderTests
                     ?.ToString());
 
             Assert.DoesNotContain(
-                semanticModel
-                    .GetDiagnostics(),
+                semanticModel.GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS8019");
         }
         finally
@@ -1211,8 +1211,7 @@ public sealed class ProjectLoaderTests
             = System.Diagnostics.Process.Start(
                 processStartInfo)!;
 
-        process
-            .WaitForExit();
+        process.WaitForExit();
 
         return process.ExitCode == 0;
     }

@@ -14,18 +14,15 @@ internal static class Lambdas
                 b) => a + b;
 
         var typed
-            = int (
-                string s) => s.Length;
+            = int (string s) => s.Length;
 
         var nullable
-            = string? (
-                bool flag) => flag
+            = string? (bool flag) => flag
                 ? "yes"
                 : null;
 
         Func<int, Task<int>> fetch
-            = async (
-                int id) =>
+            = async (int id) =>
             {
                 await Task.Delay(
                     id);
@@ -34,10 +31,8 @@ internal static class Lambdas
             };
 
         var staticTyped
-            = static Task<string> (
-                int id) => Task.FromResult(
-                id
-                    .ToString());
+            = static Task<string> (int id) => Task.FromResult(
+                id.ToString());
 
         Func<Task> fire
             = static async () => await Task.Yield();
@@ -53,9 +48,11 @@ internal static class Lambdas
                 + nullable(
                     true)
                 + fetch(
-                    1).Result
+                    1)
+                    .Result
                 + staticTyped(
-                    2).Result
+                    2)
+                    .Result
                 + fire().IsCompleted);
     }
 }

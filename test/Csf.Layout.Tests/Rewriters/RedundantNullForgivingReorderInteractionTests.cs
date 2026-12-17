@@ -125,8 +125,7 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             return new RedundantNullForgivingRewriter(
                 semanticModel)
                 .Visit(
-                    boundTree
-                        .GetRoot())
+                    boundTree.GetRoot())
                 .ToFullString();
         }
         finally

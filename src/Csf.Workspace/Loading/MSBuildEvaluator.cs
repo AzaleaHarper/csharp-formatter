@@ -561,8 +561,7 @@ public static class MSBuildEvaluator
                     StringComparer.Ordinal))
             {
                 var groupRequests
-                    = group
-                        .ToList();
+                    = group.ToList();
 
                 // `dotnet` resolves global.json from the working directory (see MSBuildStartInfo):
                 // the group's own, or any directory with none above it.
@@ -829,8 +828,7 @@ public static class MSBuildEvaluator
                             "CsfEvaluate"),
                         task)));
 
-        return document
-            .ToString();
+        return document.ToString();
     }
 
     private static (string? Reason, string? StandardOutput) RunToCompletion(
@@ -930,8 +928,7 @@ public static class MSBuildEvaluator
         string standardError)
     {
         var trimmedStandardError
-            = standardError
-                .Trim();
+            = standardError.Trim();
 
         if (trimmedStandardError.Length <= StandardErrorTailLength)
         {
@@ -1159,8 +1156,7 @@ public static class MSBuildEvaluator
                 {
                     [targetFramework]
                         = ToTfmEvaluation(
-                            row
-                                .ToMSBuildResult()),
+                            row.ToMSBuildResult()),
                 });
         }
 
@@ -1198,8 +1194,7 @@ public static class MSBuildEvaluator
                     .TryAdd(
                         targetFramework,
                         ToTfmEvaluation(
-                            row
-                                .ToMSBuildResult())))
+                            row.ToMSBuildResult())))
             {
                 return null;
             }
@@ -1382,8 +1377,7 @@ public static class MSBuildEvaluator
     private static bool IsPrivateAssetsAll(
         string? privateAssets)
         => string.Equals(
-            privateAssets
-                ?.Trim(),
+            privateAssets?.Trim(),
             "all",
             StringComparison.OrdinalIgnoreCase);
 
@@ -1391,8 +1385,7 @@ public static class MSBuildEvaluator
     private static bool IsReferenceOutputAssemblyFalse(
         string? referenceOutputAssembly)
         => string.Equals(
-            referenceOutputAssembly
-                ?.Trim(),
+            referenceOutputAssembly?.Trim(),
             "false",
             StringComparison.OrdinalIgnoreCase);
 

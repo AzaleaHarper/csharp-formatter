@@ -58,15 +58,13 @@ internal sealed class TuiKeyHandler
         {
             case '?':
             {
-                _tuiState
-                    .ToggleHelp();
+                _tuiState.ToggleHelp();
 
                 return true;
             }
             case 'G':
             {
-                _tuiState
-                    .SelectLast();
+                _tuiState.SelectLast();
 
                 return true;
             }
@@ -84,22 +82,19 @@ internal sealed class TuiKeyHandler
             }
             case 'g':
             {
-                _tuiState
-                    .SelectFirst();
+                _tuiState.SelectFirst();
 
                 return true;
             }
             case 'j':
             {
-                _tuiState
-                    .SelectDown();
+                _tuiState.SelectDown();
 
                 return true;
             }
             case 'k':
             {
-                _tuiState
-                    .SelectUp();
+                _tuiState.SelectUp();
 
                 return true;
             }
@@ -121,8 +116,7 @@ internal sealed class TuiKeyHandler
         {
             case ConsoleKey.DownArrow:
             {
-                _tuiState
-                    .SelectDown();
+                _tuiState.SelectDown();
 
                 return true;
             }
@@ -132,8 +126,7 @@ internal sealed class TuiKeyHandler
             }
             case ConsoleKey.UpArrow:
             {
-                _tuiState
-                    .SelectUp();
+                _tuiState.SelectUp();
 
                 return true;
             }
@@ -149,8 +142,7 @@ internal sealed class TuiKeyHandler
     private async Task<bool> HandleAddAsync(
         CancellationToken cancellationToken)
     {
-        _tuiState
-            .OpenAddModal();
+        _tuiState.OpenAddModal();
 
         _refreshDisplay();
 
@@ -213,8 +205,7 @@ internal sealed class TuiKeyHandler
 
                     _tuiState
                         .SetAddModalInput(
-                            stringBuilder
-                                .ToString());
+                            stringBuilder.ToString());
 
                     _refreshDisplay();
                 }
@@ -231,15 +222,13 @@ internal sealed class TuiKeyHandler
 
                 _tuiState
                     .SetAddModalInput(
-                        stringBuilder
-                            .ToString());
+                        stringBuilder.ToString());
 
                 _refreshDisplay();
             }
         }
 
-        _tuiState
-            .CloseAddModal();
+        _tuiState.CloseAddModal();
 
         _refreshDisplay();
 
@@ -256,8 +245,7 @@ internal sealed class TuiKeyHandler
         }
 
         var typedRoot
-            = stringBuilder
-                .ToString();
+            = stringBuilder.ToString();
 
         if (string.IsNullOrWhiteSpace(
             typedRoot))
@@ -354,8 +342,7 @@ internal sealed class TuiKeyHandler
         CancellationToken cancellationToken)
     {
         var workspaceRoot
-            = _tuiState
-                .TryGetSelectedWorkspaceRoot();
+            = _tuiState.TryGetSelectedWorkspaceRoot();
 
         if (workspaceRoot is null)
         {

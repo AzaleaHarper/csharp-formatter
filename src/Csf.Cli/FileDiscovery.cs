@@ -333,8 +333,7 @@ public static class FileDiscovery
                             '*' => "[^/]*",
                             '?' => "[^/]",
                             _ => Regex.Escape(
-                                c
-                                    .ToString()),
+                                c.ToString()),
                         });
             }
         }
@@ -353,21 +352,17 @@ public static class FileDiscovery
         string directory)
         => new FileSystemEnumerable<string>(
             directory,
-            static (
-                ref FileSystemEntry entry) => entry
-                .ToFullPath(),
+            static (ref FileSystemEntry entry) => entry.ToFullPath(),
             WalkOptions)
         {
             ShouldIncludePredicate
-                = static (
-                    ref FileSystemEntry entry) => !entry.IsDirectory
+                = static (ref FileSystemEntry entry) => !entry.IsDirectory
                     && IsWalkedSourceName(
                         entry.FileName)
                     && !IsLink(
                         ref entry),
             ShouldRecursePredicate
-                = static (
-                    ref FileSystemEntry entry) => !IsExcludedDirectoryName(
+                = static (ref FileSystemEntry entry) => !IsExcludedDirectoryName(
                     entry.FileName)
                     && !IsLink(
                         ref entry),

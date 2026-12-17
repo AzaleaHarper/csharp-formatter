@@ -217,8 +217,7 @@ public static class CSharpDocBuilder
                 source);
 
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
+            = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         return Build(
             Rewrite(

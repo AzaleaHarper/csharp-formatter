@@ -110,8 +110,7 @@ public class Channel
         if (flush)
         // flushing first keeps the order
         {
-            _queue
-                .Clear();
+            _queue.Clear();
         }
     }
 

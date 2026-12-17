@@ -44,8 +44,7 @@ public sealed class DaemonSilentProcessTests
                         "csf",
                         "global.sock")));
 
-        _silent
-            .Listen();
+        _silent.Listen();
     }
 
     private string RuntimeDirectory
@@ -60,8 +59,7 @@ public sealed class DaemonSilentProcessTests
 
     public void Dispose()
     {
-        _silent
-            .Dispose();
+        _silent.Dispose();
 
         DaemonProcesses.Kill(
             DaemonProcesses.WithRuntimeDirectory(
@@ -114,8 +112,7 @@ public sealed class DaemonSilentProcessTests
         // The file would be formatted: the run went in-process after the daemon's silence.
         Assert.True(
             check.ExitCode == 1,
-            check
-                .ToString());
+            check.ToString());
 
         Assert.Contains(
             "csf: daemon unavailable (the daemon at '",
@@ -137,8 +134,7 @@ public sealed class DaemonSilentProcessTests
 
         Assert.True(
             stop.ExitCode == 1,
-            stop
-                .ToString());
+            stop.ToString());
 
         Assert.Contains(
             "did not answer within 10s",
@@ -150,8 +146,7 @@ public sealed class DaemonSilentProcessTests
 
         Assert.True(
             status.ExitCode == 1,
-            status
-                .ToString());
+            status.ToString());
 
         Assert.Contains(
             "csf: daemon unavailable: the daemon at '",

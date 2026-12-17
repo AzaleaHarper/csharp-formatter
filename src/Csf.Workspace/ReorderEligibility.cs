@@ -140,8 +140,7 @@ internal static class ReorderEligibility
         while (frontier.Count > 0)
         {
             var path
-                = frontier
-                    .Dequeue();
+                = frontier.Dequeue();
 
             if (!unsafePaths
                 .Add(

@@ -156,8 +156,7 @@ internal static class InterpolatedStringVisitor
         => clause is null
         ? DocEmpty.Instance
         : new DocText(
-            clause
-                .ToString());
+            clause.ToString());
 
     /// <summary>
     /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start

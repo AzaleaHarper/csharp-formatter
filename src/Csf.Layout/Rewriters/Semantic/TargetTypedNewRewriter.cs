@@ -198,15 +198,13 @@ public sealed class TargetTypedNewRewriter
                 }
                 case PrefixUnaryExpressionSyntax prefix:
                 {
-                    return prefix
-                        .Kind() is SyntaxKind.PreIncrementExpression
+                    return prefix.Kind() is SyntaxKind.PreIncrementExpression
                         or SyntaxKind.PreDecrementExpression
                         or SyntaxKind.AddressOfExpression;
                 }
                 case PostfixUnaryExpressionSyntax postfix:
                 {
-                    return postfix
-                        .Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
+                    return postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
                 }
                 case RefExpressionSyntax:
                 {

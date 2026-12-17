@@ -43,8 +43,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 TimeSpan.FromHours(
                     1));
 
-        clock
-            .FireTimer();
+        clock.FireTimer();
 
         Assert.Empty(
             evictions);
@@ -83,8 +82,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
         Assert.Empty(
             evictions);
 
-        clock
-            .FireTimer();
+        clock.FireTimer();
 
         var eviction
             = Assert.Single(
@@ -99,8 +97,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
             eviction.WorkspaceRoot);
 
         Assert.Empty(
-            pool
-                .Internal_LruOrderForTesting());
+            pool.Internal_LruOrderForTesting());
     }
 
     private string MakeDir(
@@ -136,8 +133,7 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                     5),
                 timeProvider: clock);
 
-        pool
-            .Dispose();
+        pool.Dispose();
 
         Assert.True(
             clock.TimerDisposed);

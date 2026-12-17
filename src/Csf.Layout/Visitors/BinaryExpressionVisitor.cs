@@ -187,22 +187,19 @@ internal static class BinaryExpressionVisitor
                 expression,
                 continuationIndent),
             EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
-                expression
-                    .GetLastToken()),
+                expression.GetLastToken()),
             LeadingComment: operatorToken is { } token
                 ? new DocConcat(
                     [
                         CommentVisitor.BuildLeading(
                             token),
                         CommentVisitor.BuildLeading(
-                            expression
-                                .GetFirstToken()),
+                            expression.GetFirstToken()),
                     ])
                 : DocEmpty.Instance,
             OperatorText: operatorToken?.Text ?? "",
             TrailingComment: CommentVisitor.BuildSameLineTrailing(
-                expression
-                    .GetLastToken()));
+                expression.GetLastToken()));
 
     private static DocConcat BuildOperatorLine(
         Operand operand)
@@ -259,12 +256,17 @@ internal static class BinaryExpressionVisitor
 
     // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
     // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
-    // one is built operand by operand; every other pair is its normalized text, which keeps
-    // a ternary or a lambda inside an atom (an interpolation hole) on the line.
+    // one is built operand by operand, as is a pair whose operand opens a block (the text
+    // would hold the block on the line); every other pair is its normalized text, which
+    // keeps a ternary or a lambda inside an atom (an interpolation hole) on the line.
     private static Doc BuildPair(
         BinaryExpressionSyntax binary)
         => ContainsCorruptingVerbatimInterpolatedString(
             binary)
+        || Pairs.OpensABlock(
+            binary.Left)
+        || Pairs.OpensABlock(
+            binary.Right)
         ? new DocConcat(
             [
                 ExpressionVisitor.Build(
@@ -330,8 +332,7 @@ internal static class BinaryExpressionVisitor
 
             placed
                 .Add(
-                    operand
-                        .GetFirstToken());
+                    operand.GetFirstToken());
         }
 
         return binary
@@ -352,8 +353,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var syntaxKind
-            = binary
-                .Kind();
+            = binary.Kind();
 
         List<(SyntaxToken? Operator, ExpressionSyntax Operand)> joints
             = new();
@@ -418,8 +418,7 @@ internal static class BinaryExpressionVisitor
                     null,
                     expressionSyntax));
 
-        joints
-            .Reverse();
+        joints.Reverse();
 
         return joints;
     }
@@ -491,8 +490,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var syntaxKind
-            = binary
-                .Kind();
+            = binary.Kind();
 
         ExpressionSyntax expression
             = binary;
@@ -515,8 +513,7 @@ internal static class BinaryExpressionVisitor
         }
 
         return CommentVisitor.HasSameLineTrailingComment(
-            expression
-                .GetLastToken());
+            expression.GetLastToken());
     }
 
     private readonly record struct Operand(

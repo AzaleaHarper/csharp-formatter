@@ -127,8 +127,7 @@ public static class DaemonAutoSpawn
 
         // DaemonClient.SendAsync turns a cancellation into an errored response, which would
         // read as "no daemon" and spawn one the caller no longer wants.
-        cancellationToken
-            .ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (IsStaleRunningDaemon(
             pingResult))

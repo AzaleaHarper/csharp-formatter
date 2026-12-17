@@ -19,8 +19,7 @@ internal sealed class TuiEventLog
     {
         if (_entries.Count == Capacity)
         {
-            _entries
-                .Dequeue();
+            _entries.Dequeue();
         }
 
         _entries
@@ -29,8 +28,7 @@ internal sealed class TuiEventLog
     }
 
     public IReadOnlyList<TuiEventEntry> Snapshot()
-        => _entries
-            .ToList();
+        => _entries.ToList();
 }
 
 internal sealed record TuiEventEntry(

@@ -94,11 +94,9 @@ public sealed class RedundantCastRewriter
         return castExpressionSyntax
             .Expression
             .WithLeadingTrivia(
-                castExpressionSyntax
-                    .GetLeadingTrivia())
+                castExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                castExpressionSyntax
-                    .GetTrailingTrivia());
+                castExpressionSyntax.GetTrailingTrivia());
     }
 
     private bool IsRemovableIdentityCast(

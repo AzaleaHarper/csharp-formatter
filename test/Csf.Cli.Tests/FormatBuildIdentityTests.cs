@@ -72,8 +72,7 @@ public sealed class FormatBuildIdentityTests
         while (pending.Count > 0)
         {
             var assembly
-                = pending
-                    .Pop();
+                = pending.Pop();
 
             if (!names
                 .Add(
@@ -100,7 +99,6 @@ public sealed class FormatBuildIdentityTests
             }
         }
 
-        return names
-            .ToList();
+        return names.ToList();
     }
 }

@@ -415,8 +415,7 @@ public sealed class CaseBodyBraceRewriterTests
             .Visit(
                 CaseBodyBraceRewriter.MarkLocalsSafeToSplit(
                     semanticModel,
-                    syntaxTree
-                        .GetRoot()));
+                    syntaxTree.GetRoot()));
     }
 
     [Fact]
@@ -630,8 +629,7 @@ public sealed class CaseBodyBraceRewriterTests
                     "; ",
                     errors
                         .Select(
-                            d => d
-                                .ToString())));
+                            d => d.ToString())));
     }
 
     /// <summary>
@@ -724,8 +722,7 @@ public sealed class CaseBodyBraceRewriterTests
         }
         finally
         {
-            assemblyLoadContext
-                .Unload();
+            assemblyLoadContext.Unload();
         }
     }
 

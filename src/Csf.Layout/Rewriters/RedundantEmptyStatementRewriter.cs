@@ -39,11 +39,9 @@ public sealed class RedundantEmptyStatementRewriter
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
         && !HasComment(
-            node
-                .GetLeadingTrivia())
+            node.GetLeadingTrivia())
         && !HasComment(
-            node
-                .GetTrailingTrivia());
+            node.GetTrailingTrivia());
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)

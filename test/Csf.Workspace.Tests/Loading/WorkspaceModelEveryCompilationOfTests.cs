@@ -30,7 +30,8 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                 "net9.0",
                 "netstandard2.0")
                 .EveryCompilationOf(
-                    HolderPath)?.Count);
+                    HolderPath)
+                ?.Count);
     }
 
     [Fact]

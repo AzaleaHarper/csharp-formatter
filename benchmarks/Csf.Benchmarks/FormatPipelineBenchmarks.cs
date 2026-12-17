@@ -80,8 +80,7 @@ public class FormatPipelineBenchmarks
                 _source);
 
         var compilationUnit
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
+            = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
@@ -151,8 +150,7 @@ public class FormatPipelineBenchmarks
                 _source);
 
         _parsedRoot
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
+            = (CompilationUnitSyntax)syntaxTree.GetRoot();
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(

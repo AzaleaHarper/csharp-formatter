@@ -72,7 +72,8 @@ public sealed class ProjectLoaderEvaluationTests
                 "net9.0",
                 workspaceModel)
                 .GetTypeByMetadataName(
-                    "App.ModernOnly")?.TypeKind
+                    "App.ModernOnly")
+                ?.TypeKind
                 ?? TypeKind.Error);
 
         // The netstandard2.0 compilation: NET9_0 is NOT defined, so the #if region is
@@ -206,7 +207,8 @@ public sealed class ProjectLoaderEvaluationTests
                 "net9.0",
                 loadResult.Model)
                 .GetTypeByMetadataName(
-                    "App.Imported")?.TypeKind
+                    "App.Imported")
+                ?.TypeKind
                 ?? TypeKind.Error);
     }
 

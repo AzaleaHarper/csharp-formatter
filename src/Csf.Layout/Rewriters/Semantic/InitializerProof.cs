@@ -64,8 +64,7 @@ internal static class InitializerProof
                         .IsKind(
                             SyntaxKind.SuppressNullableWarningExpression),
                     PrefixUnaryExpressionSyntax prefix => ExpressionShapes.IsPureUnaryOperator(
-                        prefix
-                            .Kind()),
+                        prefix.Kind()),
                     InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
                         invocation),
                     _ => false,

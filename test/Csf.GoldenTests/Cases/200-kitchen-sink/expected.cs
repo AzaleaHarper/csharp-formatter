@@ -170,8 +170,7 @@ public sealed class KitchenSink<TValue, TError>
 
     public override int GetHashCode()
     {
-        return _count
-            .GetHashCode();
+        return _count.GetHashCode();
     }
 #region Nested types
     public enum Status : byte

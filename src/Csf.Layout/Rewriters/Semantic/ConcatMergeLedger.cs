@@ -61,8 +61,7 @@ public sealed class ConcatMergeLedger
             }
         }
 
-        _made
-            .Clear();
+        _made.Clear();
 
         return excludedAny;
     }

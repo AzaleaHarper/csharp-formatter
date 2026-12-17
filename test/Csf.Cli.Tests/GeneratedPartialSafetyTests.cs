@@ -110,8 +110,7 @@ public sealed class GeneratedPartialSafetyTests
             // the hand-written part's private field. This is exactly the fact #150 makes
             // available to a removal rule.
             Assert.DoesNotContain(
-                semanticModel
-                    .GetDiagnostics(),
+                semanticModel.GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0103");
 
             // Resolve the `_seed` reference in the generated tree to a symbol and assert it is
@@ -138,8 +137,7 @@ public sealed class GeneratedPartialSafetyTests
 
             Assert.Equal(
                 "N.C._seed",
-                iSymbol
-                    .ToDisplayString());
+                iSymbol.ToDisplayString());
 
             Assert.Equal(
                 Accessibility.Private,

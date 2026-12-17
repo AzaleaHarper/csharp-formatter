@@ -101,15 +101,13 @@ public sealed class ArrayInitializerToCollectionRewriter
                     = nodeOrToken
                         .WithTrailingTrivia(
                             WithoutPadding(
-                                nodeOrToken
-                                    .GetTrailingTrivia()));
+                                nodeOrToken.GetTrailingTrivia()));
             }
 
             elements[index]
                 = nodeOrToken.IsNode
                 ? ExpressionElement(
-                    (ExpressionSyntax)nodeOrToken
-                        .AsNode()!)
+                    (ExpressionSyntax)nodeOrToken.AsNode()!)
                 : nodeOrToken;
         }
 

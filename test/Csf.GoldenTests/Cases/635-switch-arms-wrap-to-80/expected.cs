@@ -32,9 +32,7 @@ public class C
                 nameof(value),
                 value,
                 "out of range"),
-            int n when n > 100 => n
-                .ToString()
-                + " is a value well past a hundred",
+            int n when n > 100 => n.ToString() + " is a value well past a hundred",
             _ => "many",
         };
 

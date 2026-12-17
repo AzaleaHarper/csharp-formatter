@@ -285,7 +285,8 @@ public static class SemanticModelProvider
             ?[0]
             .SyntaxTreeFor(
                 filePath)
-            ?.Options as CSharpParseOptions)?.LanguageVersion;
+            ?.Options as CSharpParseOptions)
+            ?.LanguageVersion;
 
     /// <summary>
     /// Whether any compilation of the file's project has

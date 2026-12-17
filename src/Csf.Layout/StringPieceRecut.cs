@@ -63,8 +63,7 @@ public static class StringPieceRecut
                 parseOptions);
 
         var sourceText
-            = tree
-                .GetText();
+            = tree.GetText();
 
         List<(TextSpan Span, string Replacement)> edits
             = [];
@@ -111,8 +110,7 @@ public static class StringPieceRecut
                     replacement);
         }
 
-        return result
-            .ToString();
+        return result.ToString();
     }
 
     // Cheap exit for the common case: no line past the limit holds a string.
@@ -467,8 +465,7 @@ public static class StringPieceRecut
             .Add(
                 current);
 
-        operands
-            .Reverse();
+        operands.Reverse();
 
         return operands;
     }
@@ -1052,8 +1049,7 @@ public static class StringPieceRecut
                         piece => piece
                             .Token
                             .ValueText)),
-            after
-                .ToString(),
+            after.ToString(),
             StringComparison.Ordinal);
     }
 

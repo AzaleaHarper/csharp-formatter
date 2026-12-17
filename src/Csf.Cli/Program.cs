@@ -24,7 +24,8 @@ internal static class Program
     private static string Version
         => typeof(Program)
             .Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion
         ?? "0.0.1";
 
     // The daemon's start line about its lifetime: how long without a run it stays up, or
@@ -272,8 +273,7 @@ internal static class Program
                     pooledWorkspaceLoader,
                     cancellationToken),
                 sessionAddEager: pooledWorkspaceLoader.AddEagerly,
-                sessionInfo: () => workspaceSessionPool
-                    .Snapshot(),
+                sessionInfo: () => workspaceSessionPool.Snapshot(),
                 sessionInvalidate: workspaceSessionPool.InvalidateAll,
                 sessionInvalidateOne: keyOrRoot => workspaceSessionPool
                     .Invalidate(
@@ -302,8 +302,7 @@ internal static class Program
                 e.Cancel
                     = true;
 
-                cancellationTokenSource
-                    .Cancel();
+                cancellationTokenSource.Cancel();
             };
 
         try

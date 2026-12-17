@@ -47,8 +47,7 @@ public class Ids
 
         var result
             = await Task.FromResult(
-                name
-                    .ToUpperInvariant());
+                name.ToUpperInvariant());
 
         var joined
             = string.Join(

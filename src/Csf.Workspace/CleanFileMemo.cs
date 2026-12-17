@@ -46,8 +46,7 @@ public sealed class CleanFileMemo
     public int LastSkippedCount { get; private set; }
 
     public void Clear()
-        => _byPath
-            .Clear();
+        => _byPath.Clear();
 
     /// <summary>
     /// The identity of the <paramref name="compilations"/> a file is bound in, as the key
@@ -78,8 +77,7 @@ public sealed class CleanFileMemo
         => $"{encoding}:{Convert.ToHexString(
             SHA256.HashData(
                 MemoryMarshal.AsBytes(
-                    text
-                        .AsSpan())))}";
+                    text.AsSpan())))}";
 
     /// <summary>
     /// Whether a formatted file may be recorded: not when it holds an
@@ -197,8 +195,7 @@ public sealed class CleanFileMemo
                 CultureInfo.InvariantCulture,
                 $"runMembers={memberReorderEnabled}");
 
-        return fingerprint
-            .ToString();
+        return fingerprint.ToString();
     }
 
     private sealed record Entry(

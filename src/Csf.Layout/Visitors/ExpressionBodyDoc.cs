@@ -27,8 +27,7 @@ internal static class ExpressionBodyDoc
                     CommentVisitor.BuildGapBefore(
                         expressionBody.ArrowToken),
                     CommentVisitor.OperatorThen(
-                        ArrowText
-                            .TrimEnd(),
+                        ArrowText.TrimEnd(),
                         expressionBody.ArrowToken,
                         expressionBody.Expression,
                         ExpressionVisitor.BuildValueAfter(

@@ -22,7 +22,8 @@ internal static class ParameterListVisitor
     {
         var closeToken
             = BracketTokens(
-                parameterList).Close;
+                parameterList)
+                .Close;
 
         return new DocConcat(
             [

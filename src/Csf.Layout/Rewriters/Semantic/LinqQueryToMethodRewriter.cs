@@ -59,11 +59,9 @@ public sealed class LinqQueryToMethodRewriter
         return BuildMethodChain(
             queryExpressionSyntax)
             .WithLeadingTrivia(
-                queryExpressionSyntax
-                    .GetLeadingTrivia())
+                queryExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                queryExpressionSyntax
-                    .GetTrailingTrivia());
+                queryExpressionSyntax.GetTrailingTrivia());
     }
 
     private bool IsMechanicallyTranslatable(
@@ -257,8 +255,7 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax expression)
     {
         var expressionSyntax
-            = expression
-                .WithoutTrivia();
+            = expression.WithoutTrivia();
 
         return BindsTighterThanMemberAccess(
             expressionSyntax)
@@ -397,8 +394,6 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable)
         => SimpleLambdaExpression(
             Parameter(
-                rangeVariable
-                    .WithoutTrivia()),
-            body
-                .WithoutTrivia());
+                rangeVariable.WithoutTrivia()),
+            body.WithoutTrivia());
 }

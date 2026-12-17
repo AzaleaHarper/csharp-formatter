@@ -74,7 +74,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     {
                         public override string Area(int width, int height) => "";
                     }
-                    """).IsEmpty);
+                    """)
+                .IsEmpty);
     }
 
     [Fact]
@@ -88,7 +89,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
                         public static string Run(Reader reader) => Shapes.Area(reader.Next(), reader.Next());
                     }
                     """,
-                Shapes).IsEmpty);
+                Shapes)
+                .IsEmpty);
     }
 
     // Lib declares the family; App, which references Lib, holds the only call.
@@ -122,8 +124,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 

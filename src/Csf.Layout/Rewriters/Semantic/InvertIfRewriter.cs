@@ -59,7 +59,8 @@ public sealed class InvertIfRewriter
             blockSyntax,
             IsBooleanNot(
                 TrailingIf(
-                    node)!.Condition));
+                    node)!
+                    .Condition));
     }
 
     private bool IsInvertibleMethodBody(
@@ -270,8 +271,7 @@ public sealed class InvertIfRewriter
             .WithCondition(
                 expressionSyntax)
             .WithLeadingTrivia(
-                trailingIf
-                    .GetLeadingTrivia());
+                trailingIf.GetLeadingTrivia());
     }
 
     // The operand's own parentheses go too: the guard of `if (!(a && b))` is `if (a && b)`.
@@ -287,8 +287,7 @@ public sealed class InvertIfRewriter
                 = parenthesized.Expression;
         }
 
-        return operand
-            .WithoutTrivia();
+        return operand.WithoutTrivia();
     }
 
     // The operand is parenthesized unless it binds tighter than `!` already, so `a && b` does
@@ -297,8 +296,7 @@ public sealed class InvertIfRewriter
         ExpressionSyntax condition)
     {
         var bareCondition
-            = condition
-                .WithoutTrivia();
+            = condition.WithoutTrivia();
 
         var operand
             = NeedsParenthesesUnderNot(
@@ -334,6 +332,7 @@ public sealed class InvertIfRewriter
         && _model
             .GetTypeInfo(
                 logicalNot.Operand)
-            .Type?.SpecialType
+            .Type
+            ?.SpecialType
             == SpecialType.System_Boolean;
 }
