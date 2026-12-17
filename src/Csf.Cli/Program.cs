@@ -61,8 +61,9 @@ internal static class Program
         }
         catch (ArgumentException ex)
         {
-            await Console.Error.WriteLineAsync(
-                ex.Message);
+            await Console.Error
+                .WriteLineAsync(
+                    ex.Message);
 
             return 3;
         }
@@ -143,8 +144,9 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync(
-                ex.Message);
+            await Console.Error
+                .WriteLineAsync(
+                    ex.Message);
 
             return 3;
         }
@@ -155,8 +157,9 @@ internal static class Program
             // nothing to say, so that a hook stays silent on success.
             if (!commandLineOptions.ChangedFilesMode)
             {
-                await Console.Error.WriteLineAsync(
-                    "no files found");
+                await Console.Error
+                    .WriteLineAsync(
+                        "no files found");
             }
 
             return 0;
@@ -199,17 +202,20 @@ internal static class Program
             = DaemonLog.Begin(
                 commandLineOptions.DaemonLogPath);
 
-        await Console.Error.WriteLineAsync(
-            $"csf daemon: socket={globalSocketPath}");
+        await Console.Error
+            .WriteLineAsync(
+                $"csf daemon: socket={globalSocketPath}");
 
-        await Console.Error.WriteLineAsync(
-            $"csf daemon: pid={Environment.ProcessId}");
+        await Console.Error
+            .WriteLineAsync(
+                $"csf daemon: pid={Environment.ProcessId}");
 
         // The lifetime is in the log so that nobody has to guess it: the auto-started daemon
         // is given no idle timeout and runs until it is stopped.
-        await Console.Error.WriteLineAsync(
-            DescribeIdleTimeout(
-                commandLineOptions.IdleTimeout));
+        await Console.Error
+            .WriteLineAsync(
+                DescribeIdleTimeout(
+                    commandLineOptions.IdleTimeout));
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
@@ -228,12 +234,13 @@ internal static class Program
                 = Path.GetFullPath(
                     root);
 
-            await Console.Error.WriteLineAsync(
-                pooledWorkspaceLoader
-                    .Reserve(
-                        absoluteRoot) is { } key
-                    ? $"csf daemon: prewarm={key}"
-                    : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
+            await Console.Error
+                .WriteLineAsync(
+                    pooledWorkspaceLoader
+                        .Reserve(
+                            absoluteRoot) is { } key
+                        ? $"csf daemon: prewarm={key}"
+                        : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
         }
 
         // Each run writes to its own client's streams, and stands in its client's working
@@ -249,7 +256,8 @@ internal static class Program
         using DaemonServer daemonServer
             = new(
                 globalSocketPath: globalSocketPath,
-                identity: FormatBuildIdentity.Current.ToString(),
+                identity: FormatBuildIdentity.Current
+                    .ToString(),
                 idleTimeout: commandLineOptions.IdleTimeout,
                 runHandler: (
                     error,
@@ -304,17 +312,19 @@ internal static class Program
                 .RunAsync(
                     cancellationTokenSource.Token);
 
-            await Console.Error.WriteLineAsync(
-                DescribeStop(
-                    daemonServer.StopReason,
-                    commandLineOptions.IdleTimeout));
+            await Console.Error
+                .WriteLineAsync(
+                    DescribeStop(
+                        daemonServer.StopReason,
+                        commandLineOptions.IdleTimeout));
         }
         catch (DaemonEndpointInUseException daemonEndpointInUseException)
         {
             // A second daemon started for the same endpoint, by two clients of a concurrent
             // first use: the one that answers on it serves them all, and this one leaves.
-            await Console.Error.WriteLineAsync(
-                $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
         }
 
         return 0;
@@ -324,11 +334,12 @@ internal static class Program
     // loaded, and why.
     private static void WriteEvictionToStderr(
         EvictionEvent evictionEvent)
-        => Console.Error.WriteLine(
-            $"csf daemon: evicted "
-                + $"workspace={evictionEvent.WorkspaceRoot} "
-                + $"loadedAt={evictionEvent.LoadedAt} "
-                + $"reason={evictionEvent.Reason}");
+        => Console.Error
+            .WriteLine(
+                $"csf daemon: evicted "
+                    + $"workspace={evictionEvent.WorkspaceRoot} "
+                    + $"loadedAt={evictionEvent.LoadedAt} "
+                    + $"reason={evictionEvent.Reason}");
 
     // Serves a client's run in the daemon: the same RunInProcessAsync the client would run
     // itself, with its arguments, files, working directory and environment, and writing to
@@ -402,8 +413,9 @@ internal static class Program
         }
         catch (DecoderFallbackException)
         {
-            await Console.Error.WriteLineAsync(
-                "error: standard input is not valid UTF-8");
+            await Console.Error
+                .WriteLineAsync(
+                    "error: standard input is not valid UTF-8");
 
             return 2;
         }
@@ -501,8 +513,9 @@ internal static class Program
             {
                 // The slowest path, taken exactly when the machine is already busy: say why
                 // this run takes the cold start, so that it is not read as csf being slow.
-                await Console.Error.WriteLineAsync(
-                    BusyFallbackMessage);
+                await Console.Error
+                    .WriteLineAsync(
+                        BusyFallbackMessage);
 
                 return await RunInProcessAsync(
                     commandLineOptions,
@@ -515,8 +528,9 @@ internal static class Program
             }
             case DaemonRunOutcome.Interrupted:
             {
-                await Console.Error.WriteLineAsync(
-                    $"csf: the run in the daemon did not finish ({daemonRunResult.Error}); some files may be written");
+                await Console.Error
+                    .WriteLineAsync(
+                        $"csf: the run in the daemon did not finish ({daemonRunResult.Error}); some files may be written");
 
                 return 2;
             }
@@ -537,8 +551,9 @@ internal static class Program
         string? reason,
         string? source)
     {
-        await Console.Error.WriteLineAsync(
-            $"csf: daemon unavailable ({reason}); formatting in-process");
+        await Console.Error
+            .WriteLineAsync(
+                $"csf: daemon unavailable ({reason}); formatting in-process");
 
         return await RunInProcessAsync(
             commandLineOptions,
@@ -564,8 +579,9 @@ internal static class Program
 
         return FileDiscovery.Discover(
             commandLineOptions.Paths,
-            warning => Console.Error.WriteLine(
-                warning))
+            warning => Console.Error
+                .WriteLine(
+                    warning))
             .ToList();
     }
 
@@ -667,16 +683,18 @@ internal static class Program
 
         if (prePassStopwatch is not null)
         {
-            await Console.Error.WriteLineAsync(
-                $"[phase] pre-pass: {prePassStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s");
+            await Console.Error
+                .WriteLineAsync(
+                    $"[phase] pre-pass: {prePassStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s");
         }
 
         if (prePassResult.ReorderDisabledReason is not null)
         {
-            await Console.Error.WriteLineAsync(
-                $"csf: {prePassResult.ReorderDisabledReason}");
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: {prePassResult.ReorderDisabledReason}");
         }
 
         var reorderedSources
@@ -774,10 +792,11 @@ internal static class Program
 
         if (perFileStopwatch is not null)
         {
-            await Console.Error.WriteLineAsync(
-                $"[phase] per-file format: {perFileStopwatch
-                    .Elapsed
-                    .TotalSeconds:F2}s over {files.Count} files");
+            await Console.Error
+                .WriteLineAsync(
+                    $"[phase] per-file format: {perFileStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s over {files.Count} files");
         }
 
         cleanFileGate
@@ -850,8 +869,9 @@ internal static class Program
         {
             if (!checkOnly)
             {
-                await Console.Out.WriteAsync(
-                    result.FormattedText);
+                await Console.Out
+                    .WriteAsync(
+                        result.FormattedText);
             }
 
             return;
@@ -870,8 +890,9 @@ internal static class Program
 
     private static Task ReportErroredAsync(
         FormatResult result)
-        => Console.Error.WriteLineAsync(
-            $"error: {result.Path}: {result.ErrorMessage}");
+        => Console.Error
+            .WriteLineAsync(
+                $"error: {result.Path}: {result.ErrorMessage}");
 
     // An editor takes stdout as the buffer whatever csf found, so an unchanged input goes
     // back too; a file left alone (a skip marker, generated code) has no formatted text, and
@@ -886,8 +907,9 @@ internal static class Program
             return;
         }
 
-        await Console.Out.WriteAsync(
-            result.FormattedText ?? source);
+        await Console.Out
+            .WriteAsync(
+                result.FormattedText ?? source);
     }
 
     // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
@@ -896,8 +918,9 @@ internal static class Program
     {
         foreach (string warning in result.Warnings)
         {
-            await Console.Error.WriteLineAsync(
-                $"warning: {result.Path}: {warning}");
+            await Console.Error
+                .WriteLineAsync(
+                    $"warning: {result.Path}: {warning}");
         }
     }
 
@@ -925,8 +948,9 @@ internal static class Program
     {
         if (checkOnly)
         {
-            await Console.Error.WriteLineAsync(
-                $"would rewrite caller: {path}");
+            await Console.Error
+                .WriteLineAsync(
+                    $"would rewrite caller: {path}");
 
             return;
         }

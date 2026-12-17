@@ -31,8 +31,9 @@ public static class DaemonTuiCommand
         // `csf tui < /dev/null` and `csf tui | cat` leave no daemon behind.
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
-            Console.Error.WriteLine(
-                "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");
+            Console.Error
+                .WriteLine(
+                    "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");
 
             return 2;
         }
@@ -179,8 +180,9 @@ public static class DaemonTuiCommand
                     {
                         // The display is going anyway, but a poll loop that outlives its
                         // cancellation is a defect worth a line.
-                        Console.Error.WriteLine(
-                            PollLoopDidNotStopMessage);
+                        Console.Error
+                            .WriteLine(
+                                PollLoopDidNotStopMessage);
                     }
 
                     return inputResult;
@@ -195,15 +197,21 @@ public static class DaemonTuiCommand
         CancellationToken cancellationToken)
     {
         var width
-            = AnsiConsole.Profile.Width;
+            = AnsiConsole.Profile
+                .Width;
 
         var height
-            = AnsiConsole.Profile.Height;
+            = AnsiConsole.Profile
+                .Height;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            if (AnsiConsole.Profile.Width != width
-                || AnsiConsole.Profile.Height != height)
+            if (AnsiConsole.Profile
+                .Width
+                != width
+                || AnsiConsole.Profile
+                    .Height
+                    != height)
             {
                 resizeCancellation
                     .Cancel();
@@ -359,5 +367,6 @@ public static class DaemonTuiCommand
         => TuiRenderer.BuildLayout(
             tuiState
                 .Snapshot(),
-            AnsiConsole.Profile.Height);
+            AnsiConsole.Profile
+                .Height);
 }

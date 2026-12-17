@@ -147,9 +147,10 @@ internal static class GitIgnoredFiles
 
         var startQuestion
             = enclosingRoot is null
-            || FileDiscovery.PathComparer.Equals(
-                enclosingRoot,
-                startDirectory)
+            || FileDiscovery.PathComparer
+                .Equals(
+                    enclosingRoot,
+                    startDirectory)
             ? null
             : Relative(
                 startDirectory,

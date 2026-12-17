@@ -232,7 +232,8 @@ public sealed class CsfConfigResolver
                     options),
             InsertFinalNewline
                 = ResolvedBool(
-                    WhitespaceOptions.Default.InsertFinalNewline,
+                    WhitespaceOptions.Default
+                        .InsertFinalNewline,
                     "insert_final_newline",
                     options),
             LineEnding
@@ -240,7 +241,8 @@ public sealed class CsfConfigResolver
                     options),
             TrimTrailingWhitespace
                 = ResolvedBool(
-                    WhitespaceOptions.Default.TrimTrailingWhitespace,
+                    WhitespaceOptions.Default
+                        .TrimTrailingWhitespace,
                     "trim_trailing_whitespace",
                     options),
             Utf8Bom
@@ -259,7 +261,8 @@ public sealed class CsfConfigResolver
             out var indentSize)
         && indentSize > 0
         ? indentSize
-        : WhitespaceOptions.Default.IndentSize;
+        : WhitespaceOptions.Default
+            .IndentSize;
 
     private static IndentStyle ResolvedIndentStyle(
         ImmutableDictionary<string, string> options)
@@ -269,7 +272,8 @@ public sealed class CsfConfigResolver
                 "indent_style",
                 out var value))
         {
-            return WhitespaceOptions.Default.IndentStyle;
+            return WhitespaceOptions.Default
+                .IndentStyle;
         }
 
         if (value
@@ -288,7 +292,8 @@ public sealed class CsfConfigResolver
             return IndentStyle.Tab;
         }
 
-        return WhitespaceOptions.Default.IndentStyle;
+        return WhitespaceOptions.Default
+            .IndentStyle;
     }
 
     private static bool ResolvedBool(
@@ -340,7 +345,8 @@ public sealed class CsfConfigResolver
                 "end_of_line",
                 out var value))
         {
-            return WhitespaceOptions.Default.LineEnding;
+            return WhitespaceOptions.Default
+                .LineEnding;
         }
 
         if (value
@@ -360,7 +366,8 @@ public sealed class CsfConfigResolver
         }
 
         // `cr` and anything malformed keep csf's default.
-        return WhitespaceOptions.Default.LineEnding;
+        return WhitespaceOptions.Default
+            .LineEnding;
     }
 
     private static bool ResolvedUtf8Bom(

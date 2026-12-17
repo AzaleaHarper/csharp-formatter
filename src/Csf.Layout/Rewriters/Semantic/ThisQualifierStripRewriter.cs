@@ -104,9 +104,10 @@ public sealed class ThisQualifierStripRewriter
             return false;
         }
 
-        return SymbolEqualityComparer.Default.Equals(
-            iSymbol,
-            bareNameSymbols[0]);
+        return SymbolEqualityComparer.Default
+            .Equals(
+                iSymbol,
+                bareNameSymbols[0]);
     }
 
     private static SimpleNameSyntax StripQualifier(

@@ -25,10 +25,11 @@ public sealed class FormatBuildIdentityTests
                 cliAssembly);
 
         var identityNames
-            = FormatBuildIdentity.FormattingAssemblies.Select(
-                assembly => assembly
-                    .GetName()
-                    .Name!)
+            = FormatBuildIdentity.FormattingAssemblies
+                .Select(
+                    assembly => assembly
+                        .GetName()
+                        .Name!)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();

@@ -655,10 +655,11 @@ public sealed class DaemonServer
         }
         catch (Exception exception)
         {
-            await Console.Error.WriteLineAsync(
-                $"csf daemon: a run failed: {exception}"
-                    .AsMemory(),
-                CancellationToken.None);
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf daemon: a run failed: {exception}"
+                        .AsMemory(),
+                    CancellationToken.None);
 
             closing
                 = ErrorResponse(
@@ -727,7 +728,8 @@ public sealed class DaemonServer
     private void MarkActive()
         => System.Threading.Interlocked.Exchange(
             ref _lastActivityTicksUtc,
-            DateTime.UtcNow.Ticks);
+            DateTime.UtcNow
+                .Ticks);
 
     private DaemonResponse HandleRequest(
         DaemonRequest? daemonRequest)
@@ -829,8 +831,9 @@ public sealed class DaemonServer
             Identity: _identity,
             LoadedAt: poolSnapshot is not null
                 ? poolSnapshot.OldestLoadedAt
-                : DateTimeOffset.UtcNow.ToString(
-                    "o"),
+                : DateTimeOffset.UtcNow
+                    .ToString(
+                        "o"),
             MaxSessions: poolSnapshot?.MaxSessions,
             Sessions: null,
             Status: DaemonStatus.Ok,

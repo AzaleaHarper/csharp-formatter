@@ -396,14 +396,17 @@ public sealed class DisabledTextGuardTests
     public void The_None_Guard_References_Nothing()
     {
         Assert.False(
-            DisabledTextGuard.None.MightReference(
-                "Hidden"));
+            DisabledTextGuard.None
+                .MightReference(
+                    "Hidden"));
 
         Assert.False(
-            DisabledTextGuard.None.MightReference(
-                "Hidden.Value"));
+            DisabledTextGuard.None
+                .MightReference(
+                    "Hidden.Value"));
 
         Assert.False(
-            DisabledTextGuard.None.ContainsAnyIdentifier());
+            DisabledTextGuard.None
+                .ContainsAnyIdentifier());
     }
 }

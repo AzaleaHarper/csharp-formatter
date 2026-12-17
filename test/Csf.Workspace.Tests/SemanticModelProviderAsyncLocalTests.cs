@@ -195,7 +195,8 @@ public class SemanticModelProviderAsyncLocalTests
                         .WaitAsync();
 
                     readByA
-                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles
+                            ?.Single()
                         ?? string.Empty;
                 });
 
@@ -215,7 +216,8 @@ public class SemanticModelProviderAsyncLocalTests
                         .Release();
 
                     readByB
-                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
+                        = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles
+                            ?.Single()
                         ?? string.Empty;
                 });
 

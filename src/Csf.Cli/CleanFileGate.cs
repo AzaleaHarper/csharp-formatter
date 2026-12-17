@@ -183,7 +183,8 @@ internal sealed class CleanFileGate(
                 _recordedCount,
                 _skippedCount);
 
-        RunConsole.DaemonError.WriteLine(
-            $"csf daemon: known clean: {_skippedCount} of {fileCount} file(s) skipped, {_recordedCount} recorded");
+        RunConsole.DaemonError
+            .WriteLine(
+                $"csf daemon: known clean: {_skippedCount} of {fileCount} file(s) skipped, {_recordedCount} recorded");
     }
 }

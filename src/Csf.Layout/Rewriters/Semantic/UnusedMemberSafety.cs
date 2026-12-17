@@ -125,9 +125,10 @@ internal static class UnusedMemberSafety
             .GetSymbolInfo(
                 expression)
             .Symbol is IFieldSymbol boundField
-        && SymbolEqualityComparer.Default.Equals(
-            boundField.OriginalDefinition,
-            field.OriginalDefinition);
+        && SymbolEqualityComparer.Default
+            .Equals(
+                boundField.OriginalDefinition,
+                field.OriginalDefinition);
 
     // Any error means csf's best-effort compilation diverges from the real build, so its
     // unused-member verdict cannot be trusted.
@@ -154,12 +155,13 @@ internal static class UnusedMemberSafety
         IMethodSymbol methodSymbol,
         SemanticModel? model)
         => model is { } semanticModel
-        && SymbolEqualityComparer.Default.Equals(
-            methodSymbol,
-            semanticModel
-                .Compilation
-                .GetEntryPoint(
-                    default));
+        && SymbolEqualityComparer.Default
+            .Equals(
+                methodSymbol,
+                semanticModel
+                    .Compilation
+                    .GetEntryPoint(
+                        default));
 
     /// <summary>
     /// Returns true when an attribute may mark <paramref name="member"/> as used invisibly
