@@ -115,8 +115,7 @@ public sealed class WorkspaceSession
     private readonly List<FileSystemWatcher> _watchers
         = new();
 
-    // The folder a session over a folder stands for (the pre-solution shape, kept for the
-    // admin path's tests): it must exist, and is watched and walked.
+    // The folder a session over a folder stands for: it must exist, and is watched and walked.
     private readonly string? _workspaceRoot;
 
     /// <summary>

@@ -2,10 +2,10 @@
 
 /// <summary>
 /// Holds <see cref="WorkspaceSession"/> instances by key: the solution a run's files belong
-/// to (<see cref="WorkspaceSessionKey"/>), or an absolute folder for the admin ops. Keys are
-/// taken as given. <see cref="Acquire"/> returns a <see cref="WorkspaceSessionLease"/>; a
-/// session lives until its leases are all released, and eviction walks the sessions from
-/// the least recently acquired.
+/// to (<see cref="WorkspaceSessionKey"/>), or an absolute folder for a session acquired with
+/// no seed scope. Keys are taken as given. <see cref="Acquire"/> returns a
+/// <see cref="WorkspaceSessionLease"/>; a session lives until its leases are all released,
+/// and eviction walks the sessions from the least recently acquired.
 /// <para>
 /// Lock order: the pool's lock before any session's. A session never calls back into the
 /// pool under its own lock; the one callback, a lease's disposal, runs from the caller's
@@ -27,8 +27,8 @@ public sealed class WorkspaceSessionPool
 
     private long _evictions;
 
-    // Sweeps idle sessions on its own: a sweep that ran only on the next Acquire kept the
-    // last sessions of a quiet daemon, and their memory, for as long as nobody asked for
+    // Sweeps idle sessions on its own: a sweep that ran only on the next Acquire would keep
+    // the last sessions of a quiet daemon, and their memory, for as long as nobody asked for
     // another. Null when sessions never idle out.
     private readonly ITimer? _idleSweepTimer;
 
