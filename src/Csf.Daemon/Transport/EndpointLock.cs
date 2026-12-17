@@ -32,9 +32,9 @@ public sealed class EndpointLock
     // Linux, 35 on macOS and the BSDs.
     private static int UnixWouldBlockErrno
         => OperatingSystem.IsMacOS()
-            || OperatingSystem.IsFreeBSD()
-            ? 35
-            : 11;
+        || OperatingSystem.IsFreeBSD()
+        ? 35
+        : 11;
 
     /// <summary>
     /// Takes the lock at <paramref name="lockPath"/>, waiting up to <paramref name="timeout"/>
@@ -109,17 +109,14 @@ public sealed class EndpointLock
         // The first client of an endpoint takes its spawn lock before any daemon has made the
         // socket folder; a missing folder is no holder.
         var lockFolder
-            = Path
-                .GetDirectoryName(
-                    lockPath);
+            = Path.GetDirectoryName(
+                lockPath);
 
-        if (!string
-            .IsNullOrEmpty(
-                lockFolder))
+        if (!string.IsNullOrEmpty(
+            lockFolder))
         {
-            Directory
-                .CreateDirectory(
-                    lockFolder);
+            Directory.CreateDirectory(
+                lockFolder);
         }
 
         try
@@ -148,6 +145,6 @@ public sealed class EndpointLock
     private static bool IsHeldByAnotherProcess(
         IOException exception)
         => OperatingSystem.IsWindows()
-            ? (exception.HResult & 0xFFFF) == WindowsSharingViolation
-            : exception.HResult == UnixWouldBlockErrno;
+        ? (exception.HResult & 0xFFFF) == WindowsSharingViolation
+        : exception.HResult == UnixWouldBlockErrno;
 }
