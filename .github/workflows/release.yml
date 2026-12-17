@@ -21,7 +21,10 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - os: ubuntu-latest
+          # The oldest supported runner, not ubuntu-latest: a NativeAOT binary needs the
+          # glibc it was linked against or newer, so 22.04 (glibc 2.35) is the floor
+          # for the distributions that can run the release.
+          - os: ubuntu-22.04
             rid: linux-x64
             binary: csf
             asset: csf-linux-x64
