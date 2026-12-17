@@ -2,10 +2,7 @@
 
 namespace Csf.Io;
 
-/// <summary>
-/// Reads a file from disk, detects its encoding via BOM sniff, and returns the decoded
-/// text along with the discovered <see cref="SourceEncoding"/>.
-/// </summary>
+/// <summary>Reads a source file, taking its encoding from its byte-order mark.</summary>
 /// <remarks>
 /// Decoding is strict. A byte sequence that is not valid in the file's encoding throws
 /// <see cref="SourceEncodingException"/> instead of becoming U+FFFD: csf writes back the
