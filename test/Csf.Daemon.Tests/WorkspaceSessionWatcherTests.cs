@@ -4,25 +4,23 @@ namespace Csf.Daemon.Tests;
 
 /// <summary>
 /// Pins the eager-invalidation contract for <see cref="WorkspaceSession"/>'s
-/// internal <see cref="FileSystemWatcher"/>. The watcher pro-actively drops
-/// <c>_state</c> when a <b>workspace-shaping</b> file (.csproj / .editorconfig)
-/// changes anywhere in the workspace, so the next request reloads without
-/// waiting for an explicit mtime check to fire — matching the mtime-poll set.
+/// internal <see cref="FileSystemWatcher"/>: it drops the session's state when a
+/// project input (a <c>.csproj</c>, an <c>.editorconfig</c>, ...) changes anywhere in the
+/// workspace, so the next request reloads without waiting for the per-use check.
 /// <para>
-/// A <c>.cs</c> content change is deliberately NOT a trigger (no cross-file rules
-/// yet — #181 — and watching <c>.cs</c> would storm the session against the
-/// client's own formatted-output writes; see <c>WorkspaceSession.IsWatchedExtension</c>).
-/// <see cref="Watcher_Does_Not_Invalidate_On_Cs_Write"/> pins that, and
-/// <see cref="Watcher_Does_Not_Reload_On_Cs_Write_Storm"/> pins the batch-write storm fix.
+/// A <c>.cs</c> write is deliberately NOT a trigger: runs write formatted sources back by
+/// the hundred, and a reload on each would load the workspace again and again, mid-run;
+/// see <c>WorkspaceSession.IsProjectInput</c>.
+/// <see cref="Watcher_Does_Not_Invalidate_On_Cs_Write"/> and
+/// <see cref="Watcher_Does_Not_Reload_On_Cs_Write_Storm"/> pin that.
 /// </para>
 /// </summary>
 /// <remarks>
 /// FSW events are asynchronous and platform-flavoured: this suite uses a
 /// generous wait + retry loop on the observable property (<c>LastLoadedAtOrNull</c>
-/// becoming null) rather than asserting on a tight time bound. The mtime
-/// poll fallback is still tested by the existing
-/// <c>WorkspaceSessionTests</c> harness — this suite covers only what the
-/// eager-watcher path adds.
+/// becoming null) rather than asserting on a tight time bound. The per-use check is
+/// covered by <c>WorkspaceSessionFreshnessTests</c>; this suite covers only what the
+/// watcher adds.
 /// </remarks>
 public sealed class WorkspaceSessionWatcherTests
     : IDisposable
@@ -69,12 +67,9 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Does_Not_Invalidate_On_Cs_Write()
     {
-        // Inverted contract (was Watcher_Invalidates_On_New_Cs_File): a .cs write must
-        // NOT drop the cached state. csf has no cross-file rules yet (#181) and the
-        // daemon FORMAT flow has the client write formatted .cs back to disk — watching
-        // .cs would storm the session reload against those very writes. The session
-        // therefore stays loaded; per-request single-file re-binding (ForSingleTree)
-        // already picks up any sibling's new content.
+        // A .cs write must NOT drop the state from the watcher: runs write formatted .cs files
+        // back to disk, and watching .cs would storm the session with reloads against those
+        // very writes. Sources are the next use's check to compare.
         _session.Snapshot();
 
         await WaitForLoadedAsync();
@@ -98,13 +93,12 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Does_Not_Reload_On_Cs_Write_Storm()
     {
-        // Regression for the reload-storm fix: a run writes the formatted .cs files back to
-        // disk. Simulate a multi-file batch by rewriting several .cs files under the (watched)
-        // workspace root and assert the warm session does NOT reload — LoadCountForTesting
-        // must stay at 1 (an edited source is folded into the model by the next use, never a
-        // reload; a NEW source file is a reload, so the files exist before the first load).
-        // A .csproj rewrite in the SAME harness SHOULD still reload, proving the watcher is
-        // narrowed, not deafened.
+        // A run writes the formatted .cs files back to disk. Simulate a multi-file batch by
+        // rewriting several .cs files under the (watched) workspace root and assert the warm
+        // session does NOT reload — LoadCountForTesting must stay at 1 (an edited source is
+        // folded into the model by the next use, never a reload; a NEW source file is a reload,
+        // so the files exist before the first load). A .csproj rewrite in the SAME harness
+        // SHOULD still reload, proving the watcher is narrowed, not deafened.
         WriteSeveralCsFiles();
 
         _session.Snapshot();
@@ -171,9 +165,8 @@ public sealed class WorkspaceSessionWatcherTests
     [Fact]
     public async Task Watcher_Ignores_Unrelated_Extensions()
     {
-        // The watcher must NOT fire on extensions outside the tracked set
-        // (.csproj, .editorconfig — .cs is deliberately excluded, see #181). A
-        // README.md write should leave the session loaded.
+        // The watcher must NOT fire on files outside the project inputs. A README.md write
+        // should leave the session loaded.
         _session.Snapshot();
 
         await WaitForLoadedAsync();
@@ -198,9 +191,7 @@ public sealed class WorkspaceSessionWatcherTests
     public async Task Watcher_Invalidates_On_New_Csproj()
     {
         // .csproj stays in the watched set: a project edit/add changes the compilation,
-        // so the next request must reload. Sibling to the .editorconfig case; together
-        // they pin that narrowing IsWatchedExtension to drop .cs did NOT also drop the
-        // two workspace-shaping extensions.
+        // so the next request must reload. Sibling to the .editorconfig case.
         _session.Snapshot();
 
         await WaitForLoadedAsync();

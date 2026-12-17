@@ -4,11 +4,11 @@ using Xunit;
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pins the idle-timeout contract on <see cref="DaemonServer"/> (slice of #154):
+/// Pins the idle-timeout contract on <see cref="DaemonServer"/>:
 /// when configured with a non-null <c>idleTimeout</c> and no connection arrives
 /// for that long, the server cancels its own shutdown source and <c>RunAsync</c>
 /// returns. When <c>idleTimeout</c> is null the server runs until externally
-/// cancelled, matching the prior default behaviour.
+/// cancelled.
 /// </summary>
 /// <remarks>
 /// The watchdog wakes at ~10% of the configured idleTimeout (floor 100ms), so a
@@ -63,9 +63,6 @@ public sealed class DaemonServerIdleTimeoutTests
     [Fact]
     public async Task RunAsync_Does_Not_Self_Exit_When_IdleTimeout_Is_Null()
     {
-        // Without a configured timeout the server must run until externally cancelled.
-        // Regression guard: the default behaviour of every daemon test prior to this
-        // PR depends on no self-shutdown.
         using DaemonServer daemonServer
             = new(
                 idleTimeout: null,
