@@ -24,7 +24,7 @@ public class ParameterListVisitorTests
     [Fact]
     public void A_Comment_Before_The_Type_Does_Not_Keep_A_Long_Default_On_Its_Line()
         => Assert.Equal(
-            "public class C\n{\n    public void Run(\n        [Required] /* every role */ CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+            "public class C\n{\n    public void Run(\n        [Required] /* every role */ CrewPositions roles\n            = CrewPositions.Quartermaster\n            | CrewPositions.Pilot\n            | CrewPositions.Steward) { }\n}\n",
             Render(
                 "public class C { public void Run([Required] /* every role */ CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
@@ -32,7 +32,7 @@ public class ParameterListVisitorTests
     [InlineData(
         "a default value with parts splits at = as a declaration does",
         "public class C { public void Run(E two = E.R | E.W, E three = E.R | E.W | E.X) { } }",
-        "public class C\n{\n    public void Run(\n        E two\n            = E.R | E.W,\n        E three\n            = E.R\n                | E.W\n                | E.X) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        E two\n            = E.R | E.W,\n        E three\n            = E.R\n            | E.W\n            | E.X) { }\n}\n")]
     [InlineData(
         "a name and default stay after a type too long by itself",
         "public class C { public void Run(IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue> states = null) { } }",
@@ -40,7 +40,7 @@ public class ParameterListVisitorTests
     [InlineData(
         "a default value with a comment inside keeps the comment on its operand's line",
         "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { } }",
-        "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster /* all */\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster /* all */\n            | CrewPositions.Pilot\n            | CrewPositions.Steward) { }\n}\n")]
     public void A_Default_Value_Lays_Out_As_A_Declarations_Does(
         string because,
         string source,
@@ -52,7 +52,7 @@ public class ParameterListVisitorTests
     [Fact]
     public void A_Long_Default_Value_Chops_As_A_Declarations_Value_Does()
         => Assert.Equal(
-            "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n",
+            "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster\n            | CrewPositions.Pilot\n            | CrewPositions.Steward) { }\n}\n",
             Render(
                 "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 

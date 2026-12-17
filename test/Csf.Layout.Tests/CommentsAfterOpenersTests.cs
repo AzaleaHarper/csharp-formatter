@@ -53,11 +53,11 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "after a ternary's ?",
         "var w = b ? /* c */ a : 1;",
-        "                ? /* c */ a\n                : 1;\n")]
+        "            ? /* c */ a\n            : 1;\n")]
     [InlineData(
         "after a ternary's :",
         "var w = b ? a : /* c */ 1;",
-        "                ? a\n                : /* c */ 1;\n")]
+        "            ? a\n            : /* c */ 1;\n")]
     [InlineData(
         "after a member access's dot",
         "var w = c./* c */ P;",
@@ -179,7 +179,7 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "after a ternary's ?",
         "var w = b ? // c\n a : 1;",
-        "                ? // c\n                    a\n                : 1;\n")]
+        "            ? // c\n                a\n            : 1;\n")]
     [InlineData(
         "after a member access's dot",
         "var w = c.// c\n P;",
@@ -225,7 +225,7 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "a ternary",
         "var w = b ? a : 1;",
-        "            = b\n                ? a\n                : 1;\n")]
+        "            = b\n            ? a\n            : 1;\n")]
     [InlineData(
         "a conditional access",
         "var w = c?.P;",

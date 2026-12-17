@@ -104,8 +104,8 @@ public record Coordinate(
 {
     public int Magnitude
         => X
-            + Y
-            + Z;
+        + Y
+        + Z;
 }
 
 // record struct
@@ -245,19 +245,19 @@ public sealed class FullSample
         // 2+ operators (wraps at 80 columns)
         var many
             = n
-                + 1
-                + 2
-                + 3
-                + 4
-                + 5
-                + 6
-                + 7
-                + 8
-                + 9
-                + 10
-                + 11
-                + 12
-                + 13;
+            + 1
+            + 2
+            + 3
+            + 4
+            + 5
+            + 6
+            + 7
+            + 8
+            + 9
+            + 10
+            + 11
+            + 12
+            + 13;
 
         return zero
             + one
@@ -918,8 +918,8 @@ public sealed class FullSample
     public int Ternary(
         int n)
         => n > 0
-            ? n
-            : -n;
+        ? n
+        : -n;
 
     // =====================================================================
     // === TUPLES: 2-element / 3+-element; deconstruction ===

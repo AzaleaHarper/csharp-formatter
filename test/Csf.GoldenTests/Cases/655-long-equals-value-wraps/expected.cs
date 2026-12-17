@@ -15,9 +15,9 @@ public enum WateringTechniqueKind
         = Sprinkle | DripEmitters,
     SprinkleDripEmittersSubsurfaceSoakingAndFloodFurrows
         = Sprinkle
-            | DripEmitters
-            | SubsurfaceSoaking
-            | FloodFurrows,
+        | DripEmitters
+        | SubsurfaceSoaking
+        | FloodFurrows,
 }
 
 public class Policy
@@ -28,5 +28,5 @@ public class Policy
     public void Require(
         WateringTechniqueKind wateringMethods
             = WateringTechniqueKind.Sprinkle
-                | WateringTechniqueKind.DripEmitters) { }
+            | WateringTechniqueKind.DripEmitters) { }
 }

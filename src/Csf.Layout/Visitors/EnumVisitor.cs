@@ -204,7 +204,8 @@ internal static class EnumVisitor
                 "=",
                 equalsValueClause.EqualsToken,
                 name,
-                ExpressionVisitor.Build(
+                ExpressionVisitor.BuildValueAfter(
+                    equalsValueClause.EqualsToken,
                     equalsValueClause.Value),
                 equalsValueClause.Value);
     }

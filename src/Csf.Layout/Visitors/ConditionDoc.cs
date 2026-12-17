@@ -36,38 +36,19 @@ internal static class ConditionDoc
     /// ternary already put their continuation lines one level in from the line they start on;
     /// a construct that opens a brace block on its first line puts the block at that line's
     /// indent, so inside a header it is indented once more and the block stands apart from
-    /// the body's braces below (spec § 3).
+    /// the body's braces below, its operator lines sharing that level as on a statement's
+    /// continuation line (spec § 3).
     /// </summary>
     public static Doc Content(
         ExpressionSyntax expression)
-    {
-        if (expression is IsPatternExpressionSyntax isPattern)
-        {
-            // The pattern's `{` goes one level in while its `and`/`or` continuation, which
-            // the pattern indents itself, stays at that same level.
-            return new DocConcat(
-                [
-                    new DocIndent(
-                        1,
-                        IsPatternExpressionVisitor.Build(
-                            firstLineIndent: -1,
-                            isPattern: isPattern)),
-                    CommentVisitor.OwnedTrailingComment(
-                        isPattern),
-                ]);
-        }
-
-        var doc
-            = ExpressionVisitor.Build(
-                expression);
-
-        return OpensABlockOnItsFirstLine(
+        => OpensABlockOnItsFirstLine(
             expression)
             ? new DocIndent(
                 1,
-                doc)
-            : doc;
-    }
+                ExpressionVisitor.BuildOnContinuationLine(
+                    expression))
+            : ExpressionVisitor.Build(
+                expression);
 
     // A construct whose first line ends in an opener that an Allman block follows: the block
     // sits at the first line's indent. Seen through the first operand of an operator chain

@@ -22,7 +22,7 @@ public static class Ansi
     public static bool IsEscape(
         char c)
         => c is '\e'
-            or '\u001b';
+        or '\u001b';
 
     public static string Paint(
         int code,

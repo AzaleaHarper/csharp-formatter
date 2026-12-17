@@ -35,11 +35,11 @@ public class Bar
 
     public bool Logical()
         => Count([with(C), "a"]) > 0
-            && Has(
-                [
-                    with(
-                        C)
-                ]);
+        && Has(
+            [
+                with(
+                    C)
+            ]);
 
     private static bool Has(
         HashSet<string> names)
@@ -81,12 +81,12 @@ public class Bar
 
         HashSet<string> picked
             = flag
-                ? [
-                    with(
-                        StringComparer.Ordinal),
-                    "x"
-                ]
-                : [];
+            ? [
+                with(
+                    StringComparer.Ordinal),
+                "x"
+            ]
+            : [];
 
         HashSet<string> commented =
         [
@@ -103,16 +103,16 @@ public class Bar
     public int Thrown(
         bool f)
         => f
-            ? 1
-            : throw new ArgumentException(
-                Count(
-                    [
-                        with(
-                            C),
-                        "a"
-                    ])
-                    .ToString(
-                        CultureInfo.InvariantCulture));
+        ? 1
+        : throw new ArgumentException(
+            Count(
+                [
+                    with(
+                        C),
+                    "a"
+                ])
+                .ToString(
+                    CultureInfo.InvariantCulture));
 
     private static int Count(
         HashSet<string> names)

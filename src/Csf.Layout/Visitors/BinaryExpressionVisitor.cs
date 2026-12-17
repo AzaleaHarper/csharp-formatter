@@ -7,12 +7,15 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for a binary expression: a broken chain puts the operator at the
-/// start of each continuation line, one level in (spec § 9); a <c>&amp;&amp;</c>,
-/// <c>||</c> or <c>??</c> chain breaks at any width, in every position (spec § 3).
+/// start of each continuation line, at the statement's continuation level (spec § 9); a
+/// <c>&amp;&amp;</c>, <c>||</c> or <c>??</c> chain breaks at any width, in every position
+/// (spec § 3).
 /// </summary>
 /// <remarks>
 /// A run of the same operator flattens to one operand list so every operator of the run
-/// sits at the same column; a differing operator ends the run.
+/// sits at the same column; a differing operator ends the run. The first operand shares
+/// the chain's level, so a chain of chains in it flattens; a later operand starts on an
+/// operator line and steps its own continuation from there (spec § 3).
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
@@ -23,12 +26,25 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static Doc Build(
         BinaryExpressionSyntax binary)
+        => Build(
+            binary,
+            continuationIndent: 1);
+
+    /// <param name="continuationIndent">
+    /// The indent of the operator lines, in levels from the line the chain starts on
+    /// (<see cref="ExpressionVisitor.Build(ExpressionSyntax, int)"/>).
+    /// </param>
+    public static Doc Build(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
         => ExpressionWrapping.Breaks(
             binary)
             ? BuildBroken(
-                binary)
+                binary,
+                continuationIndent)
             : BuildWhole(
-                binary);
+                binary,
+                continuationIndent);
 
     /// <summary>
     /// Whole form: one line while it fits, else broken at its operators (spec § 9). The one
@@ -39,6 +55,13 @@ internal static class BinaryExpressionVisitor
     /// </summary>
     public static Doc BuildWhole(
         BinaryExpressionSyntax binary)
+        => BuildWhole(
+            binary,
+            continuationIndent: 1);
+
+    private static Doc BuildWhole(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
     {
         if (binary is
             {
@@ -73,6 +96,7 @@ internal static class BinaryExpressionVisitor
 
         return FitsOrWraps(
             binary,
+            continuationIndent,
             new DocText(
                 NormalizedText.FlatText(
                     binary)));
@@ -128,13 +152,15 @@ internal static class BinaryExpressionVisitor
     // passes no fit test), and one in an interpolation hole.
     private static Doc FitsOrWraps(
         BinaryExpressionSyntax binary,
+        int continuationIndent,
         DocText flat)
     {
         if (HoldsALineCommentTheWrappedFormPlaces(
             binary))
         {
             return BuildBroken(
-                binary);
+                binary,
+                continuationIndent);
         }
 
         if (!CanRebuild.FromParts(
@@ -153,7 +179,8 @@ internal static class BinaryExpressionVisitor
                 StringComparison.Ordinal))
         {
             return BuildBroken(
-                binary);
+                binary,
+                continuationIndent);
         }
 
         if (flat
@@ -176,7 +203,8 @@ internal static class BinaryExpressionVisitor
                     WhenBroken: new DocConcat(
                         [
                             ExpressionVisitor.Build(
-                                binary.Left),
+                                binary.Left,
+                                continuationIndent),
                             new DocText(
                                 $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
                         ]),
@@ -186,18 +214,21 @@ internal static class BinaryExpressionVisitor
         return new DocGroup(
             new DocIfBreak(
                 WhenBroken: BuildBroken(
-                    binary),
+                    binary,
+                    continuationIndent),
                 WhenFlat: flat));
     }
 
     // The first operand stays on the line the chain starts on; every later operator starts a
-    // line one level in.
+    // line at the continuation indent.
     private static DocConcat BuildBroken(
-        BinaryExpressionSyntax binary)
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
     {
         var operands
             = WrappedOperands(
-                binary);
+                binary,
+                continuationIndent);
 
         List<Doc> continuationLines
             = new(
@@ -225,8 +256,8 @@ internal static class BinaryExpressionVisitor
             [
                 operands[0].Doc,
                 operands[0].TrailingComment,
-                new DocIndent(
-                    1,
+                DocIndentation.Indented(
+                    continuationIndent,
                     new DocConcat(
                         continuationLines)),
             ]);
@@ -236,11 +267,13 @@ internal static class BinaryExpressionVisitor
     // which its owner (see CommentVisitor.OwnsTrailingComment) prints; printed here too it
     // came out twice.
     private static List<Operand> WrappedOperands(
-        BinaryExpressionSyntax binary)
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
     {
         var operands
             = FlattenSameOperator(
-                binary);
+                binary,
+                continuationIndent);
 
         operands[^1]
             = operands[^1] with
@@ -252,24 +285,32 @@ internal static class BinaryExpressionVisitor
         return operands;
     }
 
+    // The first operand shares the chain's own continuation indent; a later one starts on an
+    // operator line and steps from it as any expression starting a line does.
     private static List<Operand> FlattenSameOperator(
-        BinaryExpressionSyntax binary)
+        BinaryExpressionSyntax binary,
+        int continuationIndent = 1)
         => Joints(
             binary)
             .Select(
                 joint => BuildOperand(
                     joint.Operand,
-                    joint.Operator))
+                    joint.Operator,
+                    joint.Operator is null
+                        ? continuationIndent
+                        : 1))
             .ToList();
 
     private static Operand BuildOperand(
         ExpressionSyntax expression,
-        SyntaxToken? operatorToken)
+        SyntaxToken? operatorToken,
+        int continuationIndent)
         // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
         // break before anything the caller appends on that line.
         => new(
             Doc: ExpressionVisitor.Build(
-                expression),
+                expression,
+                continuationIndent),
             EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
                 expression
                     .GetLastToken()),

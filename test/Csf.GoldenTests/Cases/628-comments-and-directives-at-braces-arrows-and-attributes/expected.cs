@@ -119,8 +119,8 @@ public class Channel
         int size,
         bool urgent)
         => urgent
-            ? size * 10
-            : size;
+        ? size * 10
+        : size;
 
     private sealed record Node(
         int Id)

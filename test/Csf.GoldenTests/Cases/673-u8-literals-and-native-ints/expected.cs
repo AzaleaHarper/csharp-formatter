@@ -20,12 +20,12 @@ internal static class Native
         => line
             .StartsWith(
                 "GET "u8)
-            || line
-                .StartsWith(
-                    "HEAD"u8)
-            || line
-                .SequenceEqual(
-                    Prefix);
+        || line
+            .StartsWith(
+                "HEAD"u8)
+        || line
+            .SequenceEqual(
+                Prefix);
 
     public static void Use()
     {

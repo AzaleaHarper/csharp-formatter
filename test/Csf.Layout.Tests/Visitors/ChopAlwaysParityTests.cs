@@ -64,7 +64,7 @@ public sealed class ChopAlwaysParityTests
 
         // `Fallback` is a type receiver, so its chain link stays inline.
         Assert.Contains(
-            "Mode\n                = w.Mode\n                    ?? Fallback.Mode,",
+            "Mode\n                = w.Mode\n                ?? Fallback.Mode,",
             formatted);
     }
 
@@ -424,7 +424,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "var value\n            = name\n                ?? fallback;",
+            "var value\n            = name\n            ?? fallback;",
             formatted);
     }
 

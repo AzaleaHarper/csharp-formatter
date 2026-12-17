@@ -206,8 +206,8 @@ public sealed class Positions
 
         var name
             = value
-                ?? throw new InvalidOperationException(
-                    "A long message that runs past the limit");
+            ?? throw new InvalidOperationException(
+                "A long message that runs past the limit");
 
         ref var slot
             = ref GetValueRefOrAddDefault(

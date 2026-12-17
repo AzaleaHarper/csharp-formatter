@@ -141,7 +141,7 @@ internal static class SwitchStatementVisitor
                 1,
                 PatternVisitor.Build(
                     casePattern.Pattern,
-                    startLineIndent: -1));
+                    continuationIndent: 0));
 
         DocText colon
             = new(

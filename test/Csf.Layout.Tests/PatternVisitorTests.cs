@@ -121,13 +121,11 @@ public class PatternVisitorTests
     }
 
     [Fact]
-    public void Combinators_Indent_From_The_Line_The_Pattern_Starts_On()
+    public void Combinators_Sit_At_The_Continuation_Indent()
     {
-        // Inside an `if`/`while` condition the pattern starts on the keyword's line,
-        // one level out from its base (-1): its combinators sit at the base, like a
-        // chopped condition's `&&`, and a tighter combinator on the right still
-        // indents from its own line. A pattern after a chopped receiver starts one
-        // level in (1): its combinators go one deeper again.
+        // On a line already one level in (a statement's `=` line, a header's parentheses)
+        // the combinators share that line's level (0) like a chain's operator lines; a
+        // tighter combinator on the right still indents from its own line.
         Assert.Equal(
             "1\nor 2\nor 3",
             _renderer
@@ -135,7 +133,7 @@ public class PatternVisitorTests
                     PatternVisitor.Build(
                         ParsePattern(
                             "1 or 2 or 3"),
-                        startLineIndent: -1)));
+                        continuationIndent: 0)));
 
         Assert.Equal(
             "1\nor > 5\n    and < 10",
@@ -144,7 +142,7 @@ public class PatternVisitorTests
                     PatternVisitor.Build(
                         ParsePattern(
                             "1 or > 5 and < 10"),
-                        startLineIndent: -1)));
+                        continuationIndent: 0)));
 
         Assert.Equal(
             "not (1\nor 2)",
@@ -153,16 +151,7 @@ public class PatternVisitorTests
                     PatternVisitor.Build(
                         ParsePattern(
                             "not (1 or 2)"),
-                        startLineIndent: -1)));
-
-        Assert.Equal(
-            "1\n        or 2",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(
-                            "1 or 2"),
-                        startLineIndent: 1)));
+                        continuationIndent: 0)));
     }
 
     [Fact]

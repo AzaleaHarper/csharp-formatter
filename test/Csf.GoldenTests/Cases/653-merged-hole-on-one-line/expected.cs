@@ -10,8 +10,8 @@ public class Page
 
     public string Html
         => "<html lang="
-            + _language.Code
-            + "><body><ul><li>a long piece of text</li></ul></body></html>";
+        + _language.Code
+        + "><body><ul><li>a long piece of text</li></ul></body></html>";
 
     public string Title
         => $"lang {_language.Code} set";
