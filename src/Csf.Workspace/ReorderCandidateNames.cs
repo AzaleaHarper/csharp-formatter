@@ -3,32 +3,18 @@
 namespace Csf.Workspace;
 
 /// <summary>
-/// The set of simple names by which a reorder candidate can be NAMED at a reference site,
-/// collected across the whole workspace after candidate collection. The safety gate
-/// (<see cref="ReorderPlanner"/> phase 2) consults it to SKIP binding any reference whose
-/// syntactic name cannot match a candidate. Binding each reference (<c>GetSymbolInfo</c>)
-/// is the gate's dominant cost, and on a typical set the candidate names are a tiny
-/// fraction of all identifiers — so most references are skipped without ever binding.
+/// The simple names by which a reorder candidate can be named at a reference site, over
+/// the whole workspace. Binding a reference is the safety gate's dominant cost and the
+/// candidate names are a tiny fraction of all identifiers, so the gate binds only a
+/// reference whose name could match a candidate: a reference blocks a candidate only by
+/// naming it.
 /// </summary>
 /// <remarks>
-/// A reference can only BLOCK a candidate if it NAMES that candidate, so a reference whose
-/// identifier text is in none of these sets is provably irrelevant to the gate. Three name
-/// kinds, matching the three reference shapes the gate inspects that carry a name:
-/// <list type="bullet">
-/// <item>method / local-function candidates → the method's own name (invocation callee,
-/// bare method-group / <c>nameof</c>);</item>
-/// <item>constructor candidates → the CONSTRUCTED TYPE's name (<c>new T(...)</c>), because a
-/// constructor reference names its type, not <c>.ctor</c>;</item>
-/// <item>a candidate named <c>Add</c> → <see cref="HasAddCandidate"/>, because a collection
-/// initializer calls <c>Add</c> IMPLICITLY (no <c>Add</c> token appears in syntax), so the
-/// gate must inspect every collection initializer whenever an <c>Add</c> candidate exists.</item>
-/// <item>an indexer candidate → <see cref="HasIndexerCandidate"/>, because an element access
-/// (<c>x[a, b]</c>) references it IMPLICITLY (no name token appears in syntax), so the gate
-/// must inspect every element access whenever an indexer candidate exists — this is where the
-/// positional-accessor veto (#285) catches a mocked multi-parameter indexer.</item>
-/// </list>
-/// Target-typed <c>new(...)</c> names no type syntactically, so the gate always inspects it
-/// regardless of this set.
+/// A constructor is named by its type (<c>new T(...)</c>). A collection initializer calls
+/// <c>Add</c>, an element access an indexer and a target-typed <c>new(...)</c> a
+/// constructor with no name token at all, so the gate inspects every one of those
+/// whenever such a candidate exists (<see cref="HasAddCandidate"/>,
+/// <see cref="HasIndexerCandidate"/>).
 /// </remarks>
 internal sealed class ReorderCandidateNames
 {
@@ -38,12 +24,8 @@ internal sealed class ReorderCandidateNames
     internal const string CollectionAddMethodName
         = "Add";
 
-    /// <summary>
-    /// Upper bound on the candidate-name count for which <see cref="TreeTextPrefilterNames"/>
-    /// engages. Per-tree text scanning costs O(names × source length); past a handful of
-    /// names (a cold, candidate-rich run) the per-node walk the prefilter replaces is
-    /// cheaper, so the prefilter switches itself off.
-    /// </summary>
+    // Scanning a tree's text costs O(names × length); past a handful of names the node
+    // walk the prefilter would replace is cheaper.
     private const int TreeTextPrefilterMaxNames
         = 16;
 
@@ -73,8 +55,8 @@ internal sealed class ReorderCandidateNames
             StringComparer.Ordinal);
 
     /// <summary>
-    /// Every constructor family key — the block set for a NAMELESS creation
-    /// (target-typed <c>new(...)</c>) that binds to an empty answer.
+    /// Every constructor family: the block set for a target-typed <c>new(...)</c> that binds
+    /// to nothing, since it names no type.
     /// </summary>
     public IReadOnlyCollection<string> AllConstructorFamilyKeys
         => _familyKeysByConstructedTypeName.Count == 0
@@ -92,29 +74,17 @@ internal sealed class ReorderCandidateNames
         => _familyKeysByDeclaringTypeName
             .Keys;
 
-    /// <summary>
-    /// True when any candidate is an <c>Add</c> method — a collection initializer then calls
-    /// it implicitly, so the gate cannot name-filter collection initializers away.
-    /// </summary>
     public bool HasAddCandidate { get; private set; }
 
     /// <summary>
-    /// True when any candidate could be a collection builder method, which a collection
+    /// Whether any candidate could be a collection builder method, which a collection
     /// expression's <c>with(…)</c> calls without naming it.
     /// </summary>
     public bool HasCollectionBuilderShapedCandidate { get; private set; }
 
-    /// <summary>
-    /// True when any candidate is an indexer — an element access then references it
-    /// implicitly, so the gate cannot name-filter element accesses away (the #285 veto).
-    /// </summary>
     public bool HasIndexerCandidate { get; private set; }
 
-    /// <summary>
-    /// True when every candidate is a named method or local function, so a tree whose text
-    /// holds none of the names cannot reference one: no <c>Add</c> candidate, no collection
-    /// builder, no indexer, no constructor (<see cref="TreeTextPrefilterNames"/>).
-    /// </summary>
+    // Only a named method or local function is referenced by a token that spells its name.
     private bool PrefilterIsSound
         => !HasAddCandidate
             && !HasCollectionBuilderShapedCandidate
@@ -122,17 +92,9 @@ internal sealed class ReorderCandidateNames
             && _constructedTypeNames.Count == 0;
 
     /// <summary>
-    /// The candidate method names to use as a per-TREE text pre-filter in the safety gate,
-    /// or null when tree-level filtering is unsound or unprofitable. Non-null ONLY when
-    /// every candidate is a named method / local function — no <c>Add</c> candidate (a
-    /// collection initializer references it with no token), no collection builder (nor does
-    /// <c>with(…)</c>), no indexer (element accesses are nameless), no constructor (a
-    /// target-typed <c>new(...)</c> names no type) — and the name count is small. A tree
-    /// whose source text contains NONE of these names cannot reference any candidate in any
-    /// bindable shape (every remaining reference form — invocation callee, bare method
-    /// group, <c>nameof</c> — carries the name as an identifier token, and an identifier's
-    /// text always appears in the source), so the gate skips the tree without walking or
-    /// binding it.
+    /// The names a tree's text must hold one of to reference any candidate, so the gate
+    /// skips a tree without walking it; null when a candidate can be referenced with no
+    /// name token or the names are too many to scan for.
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
         => PrefilterIsSound
@@ -141,7 +103,6 @@ internal sealed class ReorderCandidateNames
             ? _methodNames
             : null;
 
-    /// <summary>Records the gate-relevant name(s) of one reorder candidate symbol.</summary>
     public void Add(
         ISymbol candidate)
     {
@@ -161,8 +122,6 @@ internal sealed class ReorderCandidateNames
 
         if (candidate is not IMethodSymbol method)
         {
-            // Indexer (IPropertySymbol): referenced via element access, which carries no
-            // name token — flag its presence so the gate inspects every element access.
             if (candidate is IPropertySymbol
                 {
                     IsIndexer: true
@@ -268,12 +227,9 @@ internal sealed class ReorderCandidateNames
             : EmptyKeys;
 
     /// <summary>
-    /// Every candidate family key reachable by this method simple name — the
-    /// NAME-LEVEL block set (#307): a reference that names a candidate but binds
-    /// to a TOTALLY empty answer (missing metadata references — the private preview
-    /// ran before its NuGet restore and reordered a declaration whose callers
-    /// could not resolve) cannot block by symbol, so it blocks every family it
-    /// could have named. Correctness over coverage.
+    /// Every candidate family a method of this name belongs to: a reference that names a
+    /// candidate but binds to nothing (a missing metadata reference) cannot block by
+    /// symbol, so it blocks every family it could have named.
     /// </summary>
     public IReadOnlyCollection<string> FamilyKeysForMethodName(
         string name)
@@ -395,21 +351,18 @@ internal sealed class ReorderCandidateNames
                 Arity: 1
             };
 
-    /// <summary>True when a constructor candidate constructs a type with this simple name.</summary>
     public bool MatchesConstructedTypeName(
         string name)
         => _constructedTypeNames
             .Contains(
                 name);
 
-    /// <summary>True when a type with this simple name declares a candidate.</summary>
     public bool MatchesDeclaringTypeName(
         string name)
         => _familyKeysByDeclaringTypeName
             .ContainsKey(
                 name);
 
-    /// <summary>True when a method / local-function candidate has this name.</summary>
     public bool MatchesMethodName(
         string name)
         => _methodNames

@@ -30,18 +30,10 @@ internal static class WholeSetReorderPlanBuilder
         ICollection<UnboundReference>? unboundReferences = null,
         ReorderPlanCache? planCache = null)
     {
-        // The planner walks each compilation's syntax trees TWICE — Phase 1 collects
-        // candidates (binds declarations only), Phase 2's safety gate binds every
-        // reference and is the dominant cost. The gate ONLY ever blocks candidates
-        // (locally, and cross-(project, TFM) via UnrewritableReferenceFamilyKeys), so a
-        // workspace with no candidate anywhere has nothing to block — its plan is empty
-        // regardless of the gate. Split the phases across a barrier: collect everywhere
-        // first (cheap), and pay for the gate only if some compilation found a candidate.
-        // On an already-reorder-normal set (the steady state: a re-format, a second pass,
-        // the daemon warm path) that skips ~two-thirds of the planning cost. Each
-        // ReorderPlanner is independent (one compilation, isolated state) and
-        // CSharpCompilation.GetSemanticModel is documented thread-safe, so run the
-        // compilations in parallel within each phase.
+        // Candidates are collected in every compilation before any gate runs: the gate
+        // binds every reference, which is the dominant cost, and only ever blocks
+        // candidates, so a set with none anywhere (the steady state of a formatted set)
+        // skips it altogether.
         var planners
             = new ReorderPlanner[compilations.Count];
 
@@ -60,20 +52,13 @@ internal static class WholeSetReorderPlanBuilder
         var collectTimestamp
             = WorkspacePhaseTimers.Now();
 
-        // COLLECT RUNS SEQUENTIAL BY DEFAULT — the #300 fix. Candidate collection's
-        // GetDeclaredSymbol + family-root linking walks base/interface chains through
-        // symbols SHARED across compilations (CompilationReference source symbols, PE
-        // reference symbols), and running those first-touches from many threads at once
-        // intermittently left shared lazy state unresolvable for the rest of the run:
-        // every referring compilation's bind of an affected member then failed TOGETHER
-        // (fresh SemanticModels included — the poison lives below the model), flipping
-        // the whole-set plan between identical runs (private corpus: 0/1/14/15 files across
-        // 16 runs). Serializing ONLY this phase pinned 16/16 runs to the race-free
-        // verdict while the gate — the expensive phase — keeps full parallelism: by gate
-        // time the shared declaration graph is already materialized, and 16/16 parallel
-        // gates over a sequentially-collected workspace stayed stable. Cost: ~2.5s on
-        // the warm private corpus. CSF_REORDER_SEQ overrides for diagnosis: `1` serializes
-        // both phases, `gate` just the gate, `0` forces the old full-parallel collect.
+        // Collection runs sequentially: it walks base and interface chains through symbols
+        // the compilations share (project references, PE references), and first touches
+        // from many threads at once intermittently left Roslyn's shared lazy state
+        // unresolvable for the rest of the run, so the plan differed between identical
+        // runs. By gate time the declaration graph is materialized and the gate, the
+        // expensive phase, stays parallel. CSF_REORDER_SEQ overrides for diagnosis: `1`
+        // serializes both phases, `gate` just the gate, `0` neither.
         var sequentialMode
             = Environment
                 .GetEnvironmentVariable(
@@ -89,8 +74,6 @@ internal static class WholeSetReorderPlanBuilder
                 sequentialMode is "1"
                     or "gate");
 
-        // The cache's entry per compilation instance it has planned; null where the
-        // compilation is new to it (a load, the reverse cone of a refresh, or no cache).
         var cached
             = CachedEntries(
                 compilations,
@@ -113,10 +96,8 @@ internal static class WholeSetReorderPlanBuilder
             = planners
                 .Any(planner => planner.HasCandidates);
 
-        // The names by which any candidate can be referenced anywhere in the set — built
-        // once, then read concurrently by every compilation's gate to skip binding
-        // references that cannot name a candidate. Workspace-wide because a compilation's
-        // gate must recognise references to candidates OTHER compilations own.
+        // Workspace-wide, because a compilation's gate must recognise references to
+        // candidates other compilations own.
         var candidateNames
             = WorkspaceCandidateNames(
                 planners);
@@ -172,9 +153,8 @@ internal static class WholeSetReorderPlanBuilder
                 anyCandidate,
                 collectOptions);
 
-        // #300: force every candidate's signature types to materialize HERE, single-
-        // threaded, before the gate's parallel walks bind call sites against them from
-        // many threads at once — see ReorderPlanner.PrewarmCandidateSignatures.
+        // Single-threaded, before the parallel gates bind calls against the signatures
+        // (ReorderPlanner.PrewarmCandidateSignatures).
         foreach (var planner in planners
                 .Concat(
                     variantPlanners))
@@ -265,18 +245,9 @@ internal static class WholeSetReorderPlanBuilder
                                 .Compilation
                                 .SyntaxTrees));
 
-        // PlanVerifier (shadow-compilation diagnostic diff) is the catch-all
-        // safety net for any reorder shape the static gates miss. It is
-        // OPT-IN (CSF_VERIFY_PLAN=1), NOT on the default path: per-project
-        // GetDiagnostics() round-trips Roslyn's full type-binding and adds
-        // minutes to a cold pre-pass on the private corpus. The canonical
-        // params-overload ambiguity shape that motivated it
-        // (IsAuthorizedAsync(AuthorizationPolicy, object) vs sibling
-        // (object, params IAuthorizationRequirement[])) is caught cheaply by
-        // the static gate ReorderPlanner.ReorderCausesAmbiguityWith. Enable
-        // the verifier in CI or when adopting csf on an unfamiliar codebase
-        // to prove no reorder breaks the build; when it flags something the
-        // static gates missed, enrich them and turn it back off.
+        // Opt-in (CSF_VERIFY_PLAN=1): a full GetDiagnostics per project adds minutes to a
+        // cold pre-pass on a large set. Turn it on in CI or when adopting csf on an
+        // unfamiliar codebase; when it flags a shape the static gates miss, teach them it.
         if (IsPlanVerificationRequested())
         {
             var blockedByVerifier
@@ -299,11 +270,8 @@ internal static class WholeSetReorderPlanBuilder
                 .ReorderSafeProjectPaths(
                     loadOutcomes);
 
-        // Fully-Sound (or empty) workspace ⇒ every project is reorder-safe ⇒ no-op. Return the
-        // SAME plan unchanged so reorder output stays byte-identical on clean repos and we skip
-        // the family→project mapping entirely. (On an all-Sound workspace a family is reorderable
-        // regardless of which Sound project declares it, so the duplicate-assembly ambiguity
-        // handling below is unnecessary here — it only matters when some project is non-Sound.)
+        // With every project sound, a family is reorderable whichever project declares it,
+        // so the family-to-project attribution and its ambiguities are skipped.
         if (reorderSafeProjectPaths.Count == loadOutcomes.Count
             && loadOutcomes
                 .All(outcome => outcome.Soundness == ProjectSoundness.Sound))
@@ -323,7 +291,6 @@ internal static class WholeSetReorderPlanBuilder
                 reorderSafeProjectPaths);
     }
 
-    // The cache's entry for each compilation instance, or null: for every one without a cache.
     private static ReorderPlanCache.Entry?[] CachedEntries(
         IReadOnlyList<ProjectCompilation> compilations,
         ReorderPlanCache? planCache)
@@ -365,7 +332,6 @@ internal static class WholeSetReorderPlanBuilder
         return reorderPlanner;
     }
 
-    // The union of every compilation's candidate names — the gate's syntactic pre-filter.
     private static ReorderCandidateNames WorkspaceCandidateNames(
         IReadOnlyList<ReorderPlanner> planners)
     {
@@ -399,7 +365,6 @@ internal static class WholeSetReorderPlanBuilder
                                 namesFingerprint,
                                 StringComparison.Ordinal));
 
-    // Stores the plan of every compilation gated in this run, and the run's counts.
     private static void StorePlans(
         bool anyCandidate,
         ReorderPlanCache.Entry?[] cached,
@@ -455,10 +420,8 @@ internal static class WholeSetReorderPlanBuilder
                 "1",
                 StringComparison.Ordinal);
 
-    // family key -> declaring project path. The representative member symbol in any
-    // per-compilation plan carries the declaring ASSEMBLY (a source symbol in the owning
-    // project, or a metadata symbol in a referrer — both report the owning assembly name).
-    // Map that assembly name to its project path via the loaded compilations.
+    // A family's representative member, source or metadata symbol, names its declaring
+    // assembly; the loaded compilations map that name to a project path.
     private static Dictionary<string, string> DeclaringProjectPathByFamilyKey(
         IReadOnlyList<ProjectCompilation> compilations,
         IReadOnlyList<ReorderPlan> perCompilationPlans)
@@ -480,7 +443,7 @@ internal static class WholeSetReorderPlanBuilder
 
             if (assemblyName is null)
             {
-                continue; // can't attribute families to a nameless assembly; skip gracefully
+                continue;
             }
 
             if (projectPathByAssemblyName
@@ -496,16 +459,14 @@ internal static class WholeSetReorderPlanBuilder
                             .ProjectFilePath,
                         StringComparison.Ordinal))
                 {
-                    // Two DISTINCT projects share an assembly name (a misconfigured duplicate
-                    // <AssemblyName> — also breaks a real build). Ambiguous: we cannot prove
-                    // which project declares a family, so drop the attribution and let the
-                    // prune freeze those families (positive proof only).
+                    // Two projects share an assembly name, so neither can be proven to
+                    // declare a family: no attribution, and the prune freezes the family.
                     ambiguousAssemblyNames
                         .Add(
                             assemblyName);
                 }
 
-                continue; // multi-target (same path) keeps the first entry — identical value
+                continue;
             }
 
             projectPathByAssemblyName[assemblyName]
@@ -550,11 +511,7 @@ internal static class WholeSetReorderPlanBuilder
         return declaringProjectPathByFamilyKey;
     }
 
-    /// <summary>
-    /// File-only fallback (no workspace). Wraps a single compilation as a one-element
-    /// plan list and reuses the intersection logic — degenerate case, no cross-
-    /// compilation gating applies, every surviving family becomes part of the plan.
-    /// </summary>
+    /// <summary>The plan for the files alone, with no workspace: one compilation and its variants.</summary>
     public static WholeSetReorderPlan BuildFromSingleCompilation(
         CSharpCompilation compilation,
         InactiveCode? inactiveCode = null,
@@ -626,9 +583,8 @@ internal static class WholeSetReorderPlanBuilder
             compilation.SyntaxTrees);
     }
 
-    // Phase 1 for one compilation: build its planner and collect candidates, leaving the
-    // safety gate for CompletePlan once the whole-set candidate count is known.
-    // One planner per variant, its candidates collected when any real compilation has one.
+    // One planner per variant, its candidates collected only when a real compilation has
+    // one: a variant can only add members to families real code roots.
     private static ReorderPlanner[] VariantPlanners(
         IReadOnlyList<InactiveCodeVariant> variants,
         Func<SyntaxTree, bool> isGenerated,
@@ -864,8 +820,6 @@ internal static class WholeSetReorderPlanBuilder
             keptPermutations);
     }
 
-    // The union of every compilation's considered family keys — the universe of
-    // candidate families before intersection.
     private static HashSet<string> UniversalConsidered(
         IReadOnlyList<ReorderPlan> perCompilationPlans)
     {
@@ -883,11 +837,8 @@ internal static class WholeSetReorderPlanBuilder
         return considered;
     }
 
-    // Family keys an unrewritable reference touched in a compilation that does
-    // NOT itself own the family. A compilation that owns the family handles its
-    // own unrewritable references via the local gate (the family then fails the
-    // consensus check below); cross-compilation blocking is the only mechanism
-    // by which a non-owning compilation's reference can gate a family.
+    // A compilation that considers a family blocks it through its own gate; this is the
+    // only way a reference in a compilation that does not consider it can.
     private static HashSet<string> CrossCompilationBlocked(
         IReadOnlyList<ReorderPlan> perCompilationPlans,
         HashSet<string> universalConsidered)
@@ -922,9 +873,6 @@ internal static class WholeSetReorderPlanBuilder
         return blocked;
     }
 
-    // Records a family if it survived every compilation that considered it AND
-    // no other compilation cross-blocked it AND every surviving permutation
-    // agreed. Otherwise the family is silently dropped.
     private static void AddIfKept(
         HashSet<string> crossCompilationBlocked,
         string familyKey,
@@ -974,8 +922,8 @@ internal static class WholeSetReorderPlanBuilder
             = permutation;
     }
 
-    // #300 diagnosis sibling of ReorderPlanner.Diag for the whole-set intersection,
-    // which has no single owning compilation to prefix with.
+    // ReorderPlanner.Diag's sibling for the intersection, which has no one compilation to
+    // prefix with.
     private static void DiagLine(
         string message)
         => Console
@@ -983,9 +931,7 @@ internal static class WholeSetReorderPlanBuilder
             .WriteLine(
                 $"[reorder-diag] (intersection): {message}");
 
-    // Returns true with the consensus permutation when every compilation that
-    // considered `familyKey` kept it AND every surviving permutation is
-    // identical. Otherwise false; the family is dropped.
+    // Every compilation that considered the family must have kept it, with one permutation.
     private static bool TryConsensusPermutation(
         string familyKey,
         IReadOnlyList<ReorderPlan> perCompilationPlans,
