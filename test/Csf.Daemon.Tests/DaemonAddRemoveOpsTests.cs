@@ -105,8 +105,7 @@ public class DaemonAddRemoveOpsTests
     [Fact]
     public async Task AddWorkspaceOp_OnSingleWorkspaceServer_ReturnsErrored()
     {
-        // Use the internal single-workspace ctor (no sessionAddEager delegate)
-        // — InternalsVisibleTo is set on Csf.Daemon → Csf.Daemon.Tests.
+        // The single-workspace server has no add-workspace handler (no sessionAddEager delegate).
         _daemonServer
             = new DaemonServer(
                 socketPath: _socketPath,
@@ -276,10 +275,8 @@ public class DaemonAddRemoveOpsTests
             DaemonStatus.Ok,
             daemonResponse.Status);
 
-        // files = sum across the pool (both temp workspaces have 0 tracked
-        // files since they have no .editorconfig / no .csproj — sum is 0).
-        // The point is the aggregate snapshot fires; the value is whatever
-        // the pool returns.
+        // Neither temp workspace has an .editorconfig or a .csproj, so the sum is 0: the
+        // point is that the pool aggregate is reported, whatever its value.
         Assert.NotNull(
             daemonResponse.Files);
     }
@@ -674,9 +671,8 @@ public class DaemonAddRemoveOpsTests
 
     private async Task WaitForSocketAsync()
     {
-        // Server's bind happens early in RunAsync but is asynchronous; poll
-        // until the socket file exists. 10 s upper bound matches the established
-        // pattern the other daemon fixtures use for CI tolerance.
+        // The bind inside RunAsync is asynchronous: poll until the socket file exists,
+        // for up to 10 s to tolerate slow CI.
         for (
             var i = 0;
             i < 500;

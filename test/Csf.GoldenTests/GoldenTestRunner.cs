@@ -5,8 +5,7 @@ namespace Csf.GoldenTests;
 /// <summary>
 /// Discovers every directory under <c>Cases/</c> with an <c>input.cs</c> and an
 /// <c>expected.cs</c>, formats <c>input.cs</c>, and asserts byte-equal with
-/// <c>expected.cs</c>. The single primary spec encoder; new cases are added by anyone
-/// who notices a formatter discrepancy and creates a folder.
+/// <c>expected.cs</c>.
 /// </summary>
 /// <remarks>
 /// Each case is formatted by the CLI's own in-process run (<see cref="CliRun"/>). A case

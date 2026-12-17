@@ -6,8 +6,8 @@ namespace Csf.Daemon.Tests;
 /// <summary>
 /// A client that leaves before its reply, on both transports: the daemon's connection
 /// handler ends without an exception, and the daemon serves the next client. The reply write
-/// into the departed client was always dropped; on a pipe the writer's closing flush threw
-/// the same broken pipe again, out of the handler, where nobody awaited it.
+/// into the departed client is dropped; on a pipe the writer's closing flush throws the same
+/// broken pipe again, and that must not escape the handler, where nobody awaits it.
 /// </summary>
 public sealed class DaemonDepartedClientTests
     : IDisposable

@@ -60,8 +60,8 @@ public sealed class DaemonEndpointProbeTests
                     CancellationToken.None));
 
     /// <summary>
-    /// A socket file a daemon that died left behind once read as listening (the probe was
-    /// File.Exists), and --stop waited its whole endpoint-gone timeout on it.
+    /// A socket file left behind by a daemon that died is not listening: read as listening, it
+    /// would leave --stop waiting its whole endpoint-gone timeout.
     /// </summary>
     [Fact]
     public async Task A_Socket_File_Nobody_Answers_On_Is_Not_Listening()
@@ -93,9 +93,9 @@ public sealed class DaemonEndpointProbeTests
     }
 
     /// <summary>
-    /// A probe that connected and dropped the connection left the daemon answering
-    /// "malformed request" into a closed stream on every poll. The probe sends a request the
-    /// daemon can read, a ping, and reads the daemon's answer.
+    /// The probe sends a request the daemon can read, a ping, and reads the daemon's answer: a
+    /// probe that connected and dropped the connection would leave the daemon answering
+    /// "malformed request" into a closed stream on every poll.
     /// </summary>
     [Fact]
     public async Task Probe_Over_A_Pipe_Sends_A_Ping()

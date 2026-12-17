@@ -3,8 +3,8 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Protocol round-trip tests: serialize → deserialize → assert equality.
-/// Covers well-formed requests/responses and malformed-line handling.
+/// Serialize/deserialize round-trips of the daemon protocol, and how a malformed line is
+/// handled.
 /// </summary>
 public class DaemonProtocolTests
 {
@@ -51,7 +51,6 @@ public class DaemonProtocolTests
                 ?.Source);
     }
 
-    // --- Response serialization ---
     [Fact]
     public void DaemonResponse_ListSessions_RoundTrip()
     {
@@ -116,7 +115,6 @@ public class DaemonProtocolTests
                 .MarkedForEviction);
     }
 
-    // --- Malformed input ---
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -187,7 +185,6 @@ public class DaemonProtocolTests
             deserialized.Error);
     }
 
-    // --- Null-field omission in serialized output ---
     [Fact]
     public void Null_Fields_Are_Omitted_From_Serialized_Request()
     {

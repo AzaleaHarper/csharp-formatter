@@ -3,10 +3,10 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// <see cref="IdlePeriods.TenthClamped"/> replaced two spellings of the same rule: the
-/// session pool divided the <see cref="TimeSpan"/> and compared, the server clamped
-/// milliseconds. Each row is one caller's bounds with a whole below, between and above
-/// them; the helper must give what both spellings gave, to the tick.
+/// <see cref="IdlePeriods.TenthClamped"/> against two independent spellings of the same
+/// rule: divide the <see cref="TimeSpan"/> and compare, and clamp milliseconds. Each row is
+/// one caller's bounds with a whole below, between and above them; the helper must agree
+/// with both, to the tick.
 /// </summary>
 public sealed class IdlePeriodsTests
 {
@@ -73,7 +73,7 @@ public sealed class IdlePeriodsTests
             actual);
     }
 
-    // The pool's former spelling.
+    // The rule as a TimeSpan division and compare.
     private static TimeSpan DividedThenCompared(
         TimeSpan max,
         TimeSpan min,
@@ -92,7 +92,7 @@ public sealed class IdlePeriodsTests
             : tenth;
     }
 
-    // The server's former spelling.
+    // The rule as a millisecond clamp.
     private static TimeSpan ClampedMilliseconds(
         TimeSpan max,
         TimeSpan min,

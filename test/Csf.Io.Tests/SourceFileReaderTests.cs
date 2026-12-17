@@ -364,11 +364,8 @@ public class SourceFileReaderTests
     [Fact]
     public void Encode_For_Cs_Utf16_Le_Includes_Bom_And_Body()
     {
-        // We don't currently take a per-file encoding override, so this test
-        // exercises the policy + body shape via the public path. UTF-16 paths
-        // come into play when we write back a file we read as UTF-16 LE.
-        // Given Csf.Io's current shape, this asserts the *helper* that the
-        // refactor introduces, via a new test entry point.
+        // No public path takes a per-file encoding, so the helper is tested directly: a file
+        // read as UTF-16 LE is written back with this BOM.
         var result
             = SourceFileWriter.PrependBytes(
                 new byte[]

@@ -10,9 +10,9 @@ public sealed class CsfOptionsTests
         var csfOptions
             = CsfOptions.Default;
 
-        // Default's disabled set is EXACTLY the ship-off-by-default rule ids, which is now
-        // EMPTY — every registered rule (including the CrossFile unused_private_member) ships
-        // ON. So Default's disabled set is empty and an unconfigured run enables every rule.
+        // Default disables exactly the ship-off-by-default rule ids, and there are none: every
+        // registered rule (the CrossFile unused_private_member included) ships on, so an
+        // unconfigured run enables every rule.
         Assert.Equal(
             DefaultDisabledRules.Ids,
             csfOptions.DisabledRuleIds);
@@ -31,7 +31,6 @@ public sealed class CsfOptionsTests
                 .RuleEnabled(
                     "null_forgiving"));
 
-        // The CrossFile unused_private_member rule is now ENABLED by default.
         Assert.True(
             csfOptions
                 .RuleEnabled(
