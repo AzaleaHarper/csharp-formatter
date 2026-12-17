@@ -1,7 +1,10 @@
 ﻿#!/usr/bin/env pwsh
-# csf local install (Windows) — AOT-publish the CLI and put `csf` on PATH.
+# csf install from source (Windows) — AOT-publish the CLI from this clone and put `csf` on PATH.
 #
 # Usage: .\scripts\install-local.ps1
+#
+# This is the from-source path, for working on csf itself: it needs the .NET SDK and the MSVC
+# toolchain. To install a prebuilt release binary instead (neither needed), run scripts\install.ps1.
 #
 # Publishes src/Csf.Cli as a NativeAOT win-x64 binary (the same flags CI's
 # 'NativeAOT Publish' job uses, with -r win-x64) and installs it to

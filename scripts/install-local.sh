@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# csf local install — AOT-publish the CLI and put `csf` on PATH.
+# csf install from source — AOT-publish the CLI from this clone and put `csf` on PATH.
 #
 # Usage: scripts/install-local.sh
+#
+# This is the from-source path, for working on csf itself: it needs the .NET SDK.
+# To install a prebuilt release binary instead (no SDK), run scripts/install.sh.
 #
 # Publishes src/Csf.Cli as a NativeAOT linux-x64 binary (the same flags CI's
 # 'NativeAOT Publish' job uses) and installs it to ~/.local/bin/csf. Safe to
