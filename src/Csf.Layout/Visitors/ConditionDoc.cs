@@ -69,7 +69,12 @@ internal static class ConditionDoc
             {
                 Initializer: not null,
             } => true,
+            StackAllocArrayCreationExpressionSyntax
+            {
+                Initializer: not null,
+            } => true,
             ImplicitArrayCreationExpressionSyntax
+                or ImplicitStackAllocArrayCreationExpressionSyntax
                 or InitializerExpressionSyntax
                 or SwitchExpressionSyntax => true,
             WithExpressionSyntax

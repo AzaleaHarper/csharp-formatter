@@ -1,0 +1,120 @@
+﻿using Csf.Layout.Visitors;
+using Csf.Render;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Csf.Layout.Tests;
+
+/// <summary>
+/// Tests for <see cref="QueryExpressionVisitor"/>: a query csf keeps puts <c>from</c> on
+/// its first line and every later clause on a line of its own one level in, an <c>into</c>
+/// continuation one level in from the line that carries it, clause values laid out as
+/// anywhere (spec § 3).
+/// </summary>
+public class QueryExpressionVisitorTests
+{
+    private readonly DocRenderer _renderer
+        = new();
+
+    [Fact]
+    public void A_Clause_Value_With_Parts_Breaks_From_The_Clause_Line()
+    {
+        // The three-operand chain and the two-argument call break as they would anywhere,
+        // one level past the clause's line; the pair stays whole.
+        Assert.Equal(
+            "from o in orders\n    where o.Ok\n        && o.Count > 1\n        && o.IsOpen\n    where o.Count > 1\n    select Make(\n        o,\n        1)",
+            Render(
+                "from o in orders where o.Ok && o.Count > 1 && o.IsOpen where o.Count > 1 select Make(o, 1)"));
+    }
+
+    [Fact]
+    public void A_Comment_Between_Clauses_Keeps_The_Text()
+    {
+        // Exception 7: the rebuilt form has no place for a comment between the clauses, so
+        // the query keeps its normalized text, the comment inside it.
+        var rendered
+            = Render(
+                "from o in orders /* why */ where o.Ok select o");
+
+        Assert.Contains(
+            "/* why */",
+            rendered);
+
+        Assert.StartsWith(
+            "from o in orders",
+            rendered);
+    }
+
+    [Fact]
+    public void A_Select_Into_Continuation_Steps_The_Same_Way()
+    {
+        Assert.Equal(
+            "from o in orders\n    select o.Id into id\n        where id > 0\n        select id",
+            Render(
+                "from o in orders select o.Id into id where id > 0 select id"));
+    }
+
+    [Fact]
+    public void An_Into_Continuation_Steps_One_Level_From_Its_Line()
+    {
+        // `g.Any()` is a one-link chain with an argument list and breaks as it would
+        // anywhere (spec § 4), one level past the clause's line.
+        Assert.Equal(
+            "from o in orders\n    group o by o.Kind into g\n        where g\n            .Any()\n        select g.Key",
+            Render(
+                "from o in orders group o by o.Kind into g where g.Any() select g.Key"));
+    }
+
+    [Theory]
+    [InlineData(
+        "from o in orders where o.Ok select o",
+        "from o in orders\n    where o.Ok\n    select o")]
+    [InlineData(
+        "from int o in orders select o",
+        "from int o in orders\n    select o")]
+    [InlineData(
+        "from o in orders join l in lines on o.Id equals l.OrderId select l",
+        "from o in orders\n    join l in lines on o.Id equals l.OrderId\n    select l")]
+    [InlineData(
+        "from o in orders join l in lines on o.Id equals l.OrderId into ls select ls",
+        "from o in orders\n    join l in lines on o.Id equals l.OrderId into ls\n    select ls")]
+    [InlineData(
+        "from o in orders let n = o.Name select n",
+        "from o in orders\n    let n = o.Name\n    select n")]
+    [InlineData(
+        "from o in orders from l in o.Lines select l",
+        "from o in orders\n    from l in o.Lines\n    select l")]
+    [InlineData(
+        "from o in orders orderby o.Id descending select o",
+        "from o in orders\n    orderby o.Id descending\n    select o")]
+    [InlineData(
+        "from o in orders group o by o.Kind",
+        "from o in orders\n    group o by o.Kind")]
+    public void Every_Later_Clause_Starts_A_Line_One_Level_In(
+        string source,
+        string expected)
+    {
+        Assert.Equal(
+            expected,
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void Several_Orderby_Keys_Go_One_Per_Line()
+    {
+        Assert.Equal(
+            "from o in orders\n    orderby o.Id descending,\n        o.Name,\n        o.Count ascending\n    select o",
+            Render(
+                "from o in orders orderby o.Id descending, o.Name, o.Count ascending select o"));
+    }
+
+    private string Render(
+        string source)
+        => _renderer
+            .Render(
+                QueryExpressionVisitor.Build(
+                    (QueryExpressionSyntax)SyntaxFactory.ParseExpression(
+                        source)));
+}
