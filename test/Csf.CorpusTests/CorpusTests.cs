@@ -7,21 +7,17 @@ using Xunit.Abstractions;
 namespace Csf.CorpusTests;
 
 /// <summary>
-/// Smoke test that runs the formatter over every <c>.cs</c> file in a corpus
-/// directory (<c>CSF_CORPUS_ROOT</c>) and reports a pass rate.
-/// Spec § 8 round-trip safety net is exercised end-to-end across thousands of
-/// real-world files. Plan 2 / Task 24.
+/// Smoke test that formats every <c>.cs</c> file under a corpus directory
+/// (<c>CSF_CORPUS_ROOT</c>) and reports a pass rate: the round-trip safety net exercised
+/// end-to-end across thousands of real-world files.
 /// </summary>
 /// <remarks>
-/// Opt-in via the <c>CSF_RUN_CORPUS=1</c> environment variable — CI hosts that
-/// don't have the corpus available skip silently. <c>CSF_CORPUS_ROOT</c> names the
-/// corpus root; without it the test skips.
+/// Opt-in via <c>CSF_RUN_CORPUS=1</c>, so hosts without a corpus skip silently; without
+/// <c>CSF_CORPUS_ROOT</c> the test skips too.
 /// <para>
-/// Acceptance per the plan: ≥ 95% of files format without error (no parse
-/// errors, no round-trip failures) and the full corpus completes inside a time budget
-/// that scales with its size (20 ms a file, at least 30 s).
-/// Failing files are catalogued in the test output so they
-/// become candidate goldens for Plan 3.
+/// Acceptance: ≥ 95% of files format without error (no parse errors, no round-trip
+/// failures), inside a time budget that scales with the corpus size (20 ms a file, at
+/// least 30 s). Failing files are listed in the test output as candidate goldens.
 /// </para>
 /// </remarks>
 public class CorpusTests
@@ -29,18 +25,15 @@ public class CorpusTests
     private const int MinimumBudgetSeconds
         = 30;
 
-    // Plan 4 Phase A closed every fixable corpus failure: the formatter now
-    // formats 4289/4289 (100%) on the private corpus. The 95% bar is kept as a
-    // coarse regression floor; the exact exit gate is the zero-error assertion
-    // below (every Errored file is a regression — see FormatsCorpusAtAcceptanceRate).
+    // A coarse floor only: the exact gate is the zero-error assertion in
+    // FormatsCorpusAtAcceptanceRate, where every Errored file is a regression.
     private const double MinimumPassRate
         = 0.95;
 
-    // The time floor scales with the corpus: the 30 s of the original 4,289-file corpus
-    // was a fixed number that a larger corpus fails by size alone. 20 ms a file is about
-    // four times the measured in-process cost on a quiet machine, so only a real
-    // regression (or a very loaded machine) trips it; the lower bound keeps a small
-    // corpus from asserting on start-up cost.
+    // The budget scales with the corpus, so a larger corpus does not fail by size alone.
+    // 20 ms a file is about four times the measured in-process cost on a quiet machine, so
+    // only a real regression (or a very loaded machine) trips it; the 30 s floor keeps a
+    // small corpus from asserting on start-up cost.
     private const double PerFileBudgetSeconds
         = 0.020;
 
@@ -146,11 +139,8 @@ public class CorpusTests
             passRate >= MinimumPassRate,
             $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
-        // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
-        // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
-        // file, so the corpus formats 4289/4289. Any Errored file is therefore a
-        // regression: fix the formatter, or consciously amend this test — never
-        // let it drift silently.
+        // Zero tolerance: any Errored file is a regression. Fix the formatter, or amend this
+        // test deliberately; never let it drift silently.
         Assert.Empty(
             corpusResult.Failed);
 
@@ -392,10 +382,8 @@ public class CorpusTests
                     worktree,
                     corpusSubpath);
 
-            // Pass 1: format, then commit the result as the idempotency
-            // baseline. --no-daemon keeps this an in-process one-shot: the daemon is
-            // the default execution path now, but this test must not auto-spawn one
-            // onto the (possibly CI) host.
+            // Pass 1: format, then commit the result as the idempotency baseline. --no-daemon
+            // keeps the run in-process, so the test never auto-spawns a daemon onto the host.
             await Program.Main(
                 [
                     "--no-daemon",
