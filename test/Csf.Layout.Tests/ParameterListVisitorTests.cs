@@ -164,7 +164,7 @@ public class ParameterListVisitorTests
         "public class C\n{\n    public void Foo(\n        int x,\n        /* y: */ int y) { }\n}\n")]
     [InlineData(
         "public class C { public void Foo(int x /* x */, int y) { } }",
-        "public class C\n{\n    public void Foo(\n        int x, /* x */\n        int y) { }\n}\n")]
+        "public class C\n{\n    public void Foo(\n        int x /* x */,\n        int y) { }\n}\n")]
     [InlineData(
         "public class C { public void Foo([A] // note\nint x, int y) { } }",
         "public class C\n{\n    public void Foo(\n        [A] // note\n        int x,\n        int y) { }\n}\n")]
