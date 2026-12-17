@@ -58,6 +58,18 @@ public class LockFixedUnsafeStatementVisitorTests
     }
 
     [Fact]
+    public void Fixed_Header_With_Several_Declarators_Chops_After_The_Parenthesis()
+    {
+        var source
+            = """public unsafe class C { public void M() { fixed (byte* p = a, q = b) { } } }""";
+
+        Assert.Equal(
+            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (\n            byte* p = a,\n            q = b)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
     public void Fixed_Statement_Renders_Allman()
     {
         // `fixed (T* p = ...)` — requires `unsafe` context on the containing class.

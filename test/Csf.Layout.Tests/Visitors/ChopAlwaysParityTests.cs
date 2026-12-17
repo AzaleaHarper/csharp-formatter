@@ -232,7 +232,7 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Multi_Declarator_For_Initializer_Puts_Later_Declarators_One_Level_In()
+    public void Multi_Declarator_For_Initializer_Puts_Later_Declarators_At_The_Same_Level()
     {
         const string source
             = """
@@ -253,7 +253,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            int a = 0,\n                b = 1;",
+            "for (\n            int a = 0,\n            b = 1;",
             formatted);
     }
 

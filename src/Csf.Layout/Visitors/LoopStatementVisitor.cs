@@ -137,6 +137,8 @@ internal static class LoopStatementVisitor
             .Count
             == 0;
 
+    // An empty clause is a bare `;` line, except an empty incrementor clause, which would be
+    // a line of nothing but the caller's `)`: that `)` hugs the condition instead (spec § 3).
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
         => new DocConcat(
@@ -151,10 +153,18 @@ internal static class LoopStatementVisitor
                     @for),
                 new DocText(
                     ";"),
-                DocLine.Hard,
-                ClauseListDoc(
-                    @for.Incrementors,
-                    ExpressionVisitor.Build),
+                @for
+                    .Incrementors
+                    .Count
+                    == 0
+                    ? DocEmpty.Instance
+                    : new DocConcat(
+                        [
+                            DocLine.Hard,
+                            ClauseListDoc(
+                                @for.Incrementors,
+                                ExpressionVisitor.Build),
+                        ]),
             ]);
 
     private static Doc ForInitializerDoc(
@@ -168,8 +178,8 @@ internal static class LoopStatementVisitor
 
     /// <summary>
     /// The expressions of one <c>for</c> clause: the first on the clause's line, every later
-    /// one on a line of its own one level in (spec § 3). A comment between the items has no
-    /// place in that form, so the clause keeps its text (exception 7).
+    /// one on a line of its own at that same level (spec § 3). A comment between the items
+    /// has no place in that form, so the clause keeps its text (exception 7).
     /// </summary>
     private static Doc ClauseListDoc(
         SeparatedSyntaxList<ExpressionSyntax> items,
@@ -199,40 +209,37 @@ internal static class LoopStatementVisitor
                 items[0]);
         }
 
-        List<Doc> later
+        List<Doc> docs
             = new(
-                (items.Count - 1)
-                    * 3);
+                items.Count * 3);
+
+        docs
+            .Add(
+                build(
+                    items[0]));
 
         for (
             var index = 1;
             index < items.Count;
             index++)
         {
-            later
+            docs
                 .Add(
                     new DocText(
                         ","));
 
-            later
+            docs
                 .Add(
                     DocLine.Hard);
 
-            later
+            docs
                 .Add(
                     build(
                         items[index]));
         }
 
         return new DocConcat(
-            [
-                build(
-                    items[0]),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        later)),
-            ]);
+            docs);
     }
 
     // The trivia the items' own layouts do not place: around each separator and on the
