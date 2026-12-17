@@ -107,6 +107,7 @@ log "checksum verified"
 mkdir -p "$install_dir"
 install -m 755 "$work/$asset" "$install_dir/csf"
 log "installed $("$install_dir/csf" --version) -> $install_dir/csf"
+log "licence: PolyForm Noncommercial 1.0.0; business use needs a commercial licence (COMMERCIAL-LICENSE.md in the release)"
 
 case ":$PATH:" in
   *":$install_dir:"*) ;;
