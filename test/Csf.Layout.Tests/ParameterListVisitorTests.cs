@@ -61,9 +61,8 @@ public class ParameterListVisitorTests
     [Fact]
     public void An_Atom_Default_Stays_Beside_Its_Name_However_Long()
     {
-        // The name stays beside the type (her ruling 2026-12-14: names never wrap in parameter
-        // lists) and an atom default stays beside the name: an atom has no part to break at
-        // (spec § 3).
+        // The name stays beside the type (names never wrap in a parameter list) and an atom default
+        // stays beside the name: an atom has no part to break at (spec § 3).
         Assert.Contains(
             "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)",
             Render(
@@ -179,10 +178,9 @@ public class ParameterListVisitorTests
     [Fact]
     public void Directive_In_Parameter_List_Is_Preserved_Verbatim()
     {
-        // Issue #238: a parameter parked inside an `#if`/`#endif` in the list — common in
-        // primary constructors — was dropped along with the directives by the per-parameter
-        // chopper, changing the token stream. The list with interleaved directives renders
-        // verbatim so every directive and parameter survives.
+        // A parameter inside an `#if`/`#endif` in the list (common in primary constructors) would go
+        // with the directives in the per-parameter chopper, changing the token stream; such a list
+        // renders verbatim so every directive and parameter survives.
         var source
             = "public class C(\n    int a\n#if DEV\n   ,\n    int b\n#endif\n)\n{\n}\n";
 
@@ -237,9 +235,7 @@ public class ParameterListVisitorTests
     [Fact]
     public void Parameter_With_Attribute_Renders_Attribute_Inline_With_Type()
     {
-        // Per spec § 6 attributes on parameters render inline (rather than on their
-        // own line) — they live inside the chopped param list. NormalizeWhitespace
-        // gives canonical spacing.
+        // Spec § 6: a parameter's attributes stay on its line unless that line passes 80 columns.
         var source
             = "public class C { public void Foo([In] int x) { } }";
 

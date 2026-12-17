@@ -7,13 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="AnonymousObjectVisitor"/>. An anonymous object
-/// (<c>new { Name = 1, Count = 2 }</c>) renders its member list as an Allman
-/// brace block — <c>{</c> and <c>}</c> aligned with the enclosing statement,
-/// members one level deeper — the same shape as object initializers and
-/// <c>with</c> expressions. Before this visitor the construct fell through
-/// <see cref="ExpressionVisitor"/>'s <c>NormalizeWhitespace</c> fallback, which
-/// emitted the braces at column 0.
+/// An anonymous object's members form an Allman brace block, braces aligned with the enclosing
+/// statement and members one level deeper: the shape of an object initializer and a <c>with</c>.
 /// </summary>
 public class AnonymousObjectVisitorTests
 {

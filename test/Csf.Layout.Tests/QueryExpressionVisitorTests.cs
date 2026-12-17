@@ -48,8 +48,8 @@ public class QueryExpressionVisitorTests
     [Fact]
     public void A_Comment_Inside_A_Clause_Outside_Its_Values_Keeps_The_Text()
     {
-        // Exception 7: the rebuilt form has no place for a comment between a clause's parts,
-        // so the query keeps its normalized text, the comment inside it.
+        // Spec § 3, exception 7: the rebuilt form has no place for a comment between a clause's
+        // parts, so the query keeps its normalized text, the comment inside it.
         var rendered
             = Render(
                 "from o in orders join l in lines /* why */ on o.Id equals l.OrderId select o");

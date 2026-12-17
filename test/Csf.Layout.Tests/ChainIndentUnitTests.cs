@@ -10,8 +10,7 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// A chopped chain link's indent is text in the file's indent unit (<see
 /// cref="SemanticContext.IndentUnit"/>), so it follows <c>indent_style</c> and
-/// <c>indent_size</c> as the renderer's own indentation does. Audit L2, 2026-12-13: under
-/// tabs the links got tabs plus four spaces, and under a size of two they went four in.
+/// <c>indent_size</c> as the renderer's own indentation does.
 /// </summary>
 public class ChainIndentUnitTests
 {

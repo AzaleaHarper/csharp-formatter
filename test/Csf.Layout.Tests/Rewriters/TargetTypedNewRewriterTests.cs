@@ -10,7 +10,6 @@ public sealed class TargetTypedNewRewriterTests
     [Fact]
     public void Folds_A_Field_Initializer_When_The_Type_Matches()
     {
-        // Fields are in scope too — `List<int> _items = new List<int>()` → `new()`.
         var output
             = Rewrite(
                 """using System.Collections.Generic; class C { private List<int> _items = new List<int>(); }""");
@@ -27,7 +26,6 @@ public sealed class TargetTypedNewRewriterTests
     [Fact]
     public void Folds_A_Generic_Local_When_The_Type_Matches()
     {
-        // List<int> x = new List<int>() — created type == declared type → fold to new().
         var output
             = Rewrite(
                 """using System.Collections.Generic; class C { void M() { List<int> x = new List<int>(); } }""");
@@ -157,7 +155,6 @@ public sealed class TargetTypedNewRewriterTests
     [Fact]
     public void Folds_And_Preserves_Constructor_Arguments()
     {
-        // StringBuilder sb = new StringBuilder(16) → new(16): the argument list carries over.
         var output
             = Rewrite(
                 """using System.Text; class C { void M() { StringBuilder sb = new StringBuilder(16); } }""");

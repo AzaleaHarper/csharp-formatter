@@ -4,11 +4,10 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Position parity (#303, then spec § 3's pair rule): a binary chain takes the same shape
-/// in EVERY statement position, whichever the operator: two atoms joined by one operator
-/// are a pair and stay whole, any other chain breaks one operand per line; <c>?.</c>-chains
-/// chop identically to <c>.</c>-chains (spec § 4), including the null-conditional
-/// assignment shape; and <c>for</c>-header internal statements take their ordinary
+/// Position parity: a binary chain takes the same shape in every statement position, whichever
+/// the operator: two atoms joined by one operator are a pair and stay whole, any other chain breaks
+/// one operand per line (spec § 3); <c>?.</c>-chains chop as <c>.</c>-chains do (spec § 4), the
+/// null-conditional assignment included; and <c>for</c>-header statements take their ordinary
 /// statement layout.
 /// </summary>
 public sealed class ChopAlwaysParityTests
@@ -16,9 +15,8 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Await_Operand_Logical_Chain_In_Return_Chops_Per_Operand()
     {
-        // The pre-ruling flat path: a 1-operator chain whose operands are await
-        // expressions collapsed to one flat DocText and shipped past the line
-        // limit (the private corpus authorization handlers, #303).
+        // Each operand is `await` on a call with an argument, so no atom: the `&&` chain breaks per
+        // operand.
         const string source
             = """
             class C
@@ -70,10 +68,7 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Complex_Argument_List_Chops_In_Equals_Clause()
     {
-        // #305 ruling 2026-08-28: an argument list chops when any argument is
-        // itself an invocation-with-arguments, an object creation, a
-        // collection expression, or a block lambda — even in the flat-
-        // preferring `=` clause where a type-receiver call renders inline.
+        // An argument list chops in an `=` clause as it does anywhere (spec § 3).
         const string source
             = """
             class C
@@ -101,10 +96,8 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Complex_Argument_Property_Initializer_Chops()
     {
-        // #305 ruling 2026-08-28: the flat text path rendered
-        // `{ get; } = Factory.Make(..., new() { ... })` to any width — a
-        // structurally complex argument now routes the initializer through
-        // the expression visitors so the argument list chops.
+        // A property initializer's value lays out through the expression visitors, so its argument
+        // list chops at any width (spec § 3).
         const string source
             = """
             class C
@@ -130,9 +123,9 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Conditional_Access_Assignment_Chops_With_Equals_Continuation()
     {
-        // `a?.b = x` nests the assignment INSIDE the conditional access, so it
-        // never reaches AssignmentVisitor.BuildStatement — the chain chops per
-        // link and the `=` still opens its continuation line (#303 ruling 2).
+        // `a?.b = x` nests the assignment INSIDE the conditional access, so it never reaches
+        // AssignmentVisitor.BuildStatement: the chain chops per link and the `=` still opens its
+        // continuation line.
         const string source
             = """
             class C
@@ -205,8 +198,8 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void For_Header_Expression_Initializer_Splits_At_Equals()
     {
-        // Ruling 3: header internals take the statement layout; an expression
-        // initializer is an assignment and gets the `=` continuation line.
+        // Header internals take the statement layout; an expression initializer is an assignment and
+        // gets the `=` continuation line.
         const string source
             = """
             class C
@@ -260,8 +253,7 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Multi_Operator_Comparison_Lambda_Chops()
     {
-        // Three operators — outside the single-operator small-lambda rule;
-        // the logical chain chops per operand.
+        // Three operators: no pair, so the logical chain chops per operand.
         const string source
             = """
             class C
@@ -465,8 +457,7 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Ternary_Condition_Compound_Chops()
     {
-        // #305 ruling 2026-08-28: the `?`/`:` arms already chopped; a
-        // multi-clause condition now chops with them.
+        // A ternary's condition with parts breaks along with its `?`/`:` lines (spec § 3).
         const string source
             = """
             class C
@@ -500,8 +491,7 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Trivial_For_Initializer_Stays_Inline()
     {
-        // Refined ruling 2026-08-27: a literal/identifier atom initializer
-        // (`var i = 0` or equivalent) keeps the whole clause on one line.
+        // A `for` header's declaration keeps an atom value beside its `=` (spec § 3, exception 5).
         const string source
             = """
             class C

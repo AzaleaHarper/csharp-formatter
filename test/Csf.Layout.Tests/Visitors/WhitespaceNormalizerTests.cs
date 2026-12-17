@@ -152,13 +152,13 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("List<int?[]> rows = null;")]
     public void Keeps_A_Nullable_Element_Type_Glued_To_Its_Rank(
         string statement)
-        // Roslyn writes `object? []`; csf rendered it so 1,100 times in one repo.
+        // Roslyn writes `object? []`.
         => Assert.Equal(
             statement,
             NormalizeStatement(
                 statement));
 
-    // Roslyn writes `(int? )x`; one repo holds about 750 of these.
+    // Roslyn writes `(int? )x`.
     [Theory]
     [InlineData("var a = (int?)o;")]
     [InlineData("var a = (decimal?)(object)null;")]

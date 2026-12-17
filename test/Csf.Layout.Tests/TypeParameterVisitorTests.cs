@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Csf.Layout.Tests;
 
-/// <summary>
-/// Tests for <see cref="TypeParameterVisitor"/>. Plan 2 / Task 20 — central
-/// renderer for type-parameter declaration lists (<c>&lt;T, U&gt;</c>) on classes,
-/// structs, records, methods, and delegates.
-/// </summary>
 public class TypeParameterVisitorTests
 {
     [Fact]

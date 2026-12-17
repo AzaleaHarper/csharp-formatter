@@ -4,13 +4,10 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 5. Explicitly-implemented interface members qualify the member name
-/// with the interface (<c>void IDisposable.Dispose()</c>, <c>string IPolicy.Name</c>).
-/// The member visitors built the header from the identifier only, dropping the
-/// <c>ExplicitInterfaceSpecifier</c> — silently turning the interface implementation
-/// into an ordinary member and failing the round-trip check on 9 corpus files. Each
-/// fact formats a snippet and asserts the qualifier survives, across methods,
-/// properties, indexers and events.
+/// Explicitly implemented interface members keep their interface qualifier
+/// (<c>void IDisposable.Dispose()</c>, <c>string IPolicy.Name</c>) across methods, properties, indexers
+/// and events; without it the implementation becomes an ordinary member and the round-trip check
+/// refuses the file.
 /// </summary>
 public sealed class ExplicitInterfaceMemberTests
 {

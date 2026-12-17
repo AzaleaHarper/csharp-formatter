@@ -27,7 +27,6 @@ public sealed class TargetTypedDefaultRewriterTests
     [Fact]
     public void Folds_A_Generic_Local_When_The_Type_Matches()
     {
-        // List<int> x = default(List<int>) — default type == declared type → fold to default.
         var output
             = Rewrite(
                 """using System.Collections.Generic; class C { void M() { List<int> x = default(List<int>); } }""");
@@ -44,7 +43,6 @@ public sealed class TargetTypedDefaultRewriterTests
     [Fact]
     public void Folds_A_Primitive_Local_When_The_Type_Matches()
     {
-        // int x = default(int) — default type == declared type → fold to bare default.
         var output
             = Rewrite(
                 "class C { void M() { int x = default(int); } }");

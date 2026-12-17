@@ -13,8 +13,8 @@ public class EnumVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
-    // Flat-island parity (2026-12-13): a member value too long for its line goes after `=` on
-    // the next line, laid out as an initialized declaration's value is.
+    // A member value with parts goes after `=` on the next line, as an initialized declaration's
+    // value does (spec § 3).
     [Fact]
     public void A_Long_Member_Value_Goes_Below_Its_Name_And_Chops()
         => Assert.Equal(
@@ -124,7 +124,7 @@ public class EnumVisitorTests
     [Fact]
     public void Modifiers_Are_Preserved_In_Author_Order()
     {
-        // Plan 3 / Task 20 normalizes; Plan 2 preserves what the author wrote.
+        // Layout keeps the written order; modifier order is a rewrite (spec § 12), not run here.
         var source
             = "public unsafe enum X { A, }";
 

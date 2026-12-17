@@ -7,10 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="ArgumentListVisitor"/>. Spec § 3 — chop_always when ≥ 1
-/// argument; empty <c>()</c> stays inline. Both ordinary
-/// <see cref="ArgumentListSyntax"/> and <see cref="AttributeArgumentListSyntax"/>
-/// share the same chopper, so attribute-arg cases live here too. Plan 2 / Task 17.
+/// Tests for <see cref="ArgumentListVisitor"/> (spec § 3). <see cref="ArgumentListSyntax"/> and
+/// <see cref="AttributeArgumentListSyntax"/> share one chopper, so attribute cases live here too.
 /// </summary>
 public class ArgumentListVisitorTests
 {
@@ -134,9 +132,7 @@ public class ArgumentListVisitorTests
     [Fact]
     public void Attribute_Mixed_Positional_And_NameEquals_Chops()
     {
-        // The May-9 spec lock-in: AttributeArgumentList chops chop_always like
-        // ArgumentList. `[Test("x", Skip = "y", Reason = "z")]` chops to one
-        // argument per line.
+        // An attribute's list chops as a call's does: one argument per line.
         var attributeArgumentListSyntax
             = ParseAttributeArgumentList(
                 """("x", Skip = "y", Reason = "z")""");
@@ -211,8 +207,7 @@ public class ArgumentListVisitorTests
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(
         string source)
     {
-        // Parse a class declaration with `[A(args)]` and pluck out the attribute's
-        // argument list — SyntaxFactory has no direct parser for AttributeList.
+        // SyntaxFactory has no parser for an attribute argument list, so parse a class and pluck it out.
         var compilationUnitSyntax
             = SyntaxFactory.ParseCompilationUnit(
                 $"[A{source}] class C {{ }}");
@@ -261,9 +256,7 @@ public class ArgumentListVisitorTests
     [Fact]
     public void Out_Variable_Declaration_Argument_Renders()
     {
-        // `out var result` — argument with `out` modifier and a declaration
-        // expression value. Tests both the ref-kind prefix path and that the
-        // expression visitor doesn't mangle the declaration form.
+        // Covers the ref-kind prefix and that the declaration expression is not mangled.
         var argumentListSyntax
             = ParseArgumentList(
                 "(out var result)");

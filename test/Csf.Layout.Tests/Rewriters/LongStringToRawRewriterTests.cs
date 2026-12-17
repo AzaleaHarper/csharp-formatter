@@ -124,12 +124,10 @@ public sealed class LongStringToRawRewriterTests
     [Fact]
     public void Leaves_Short_String_On_A_Long_Input_Line_Alone()
     {
-        // IDEMPOTENCY GUARD. The semantic pipeline runs on the unformatted parse tree,
-        // so a literal's input column says nothing about its column in canonical
-        // output (the layout engine reflows every line). Here a one-character literal
-        // sits far past column 80 on a minified input line, yet it is a SHORT string
-        // and must NOT be converted — converting it would make `format` non-idempotent,
-        // since a second pass over the reflowed (short) line would not convert it.
+        // The semantic pipeline runs on the unformatted tree, so a literal's input column says nothing
+        // about its column in the output. This one-character literal sits past column 80 on a minified
+        // line, yet it is short: converting it would make formatting non-idempotent, as a second pass
+        // over the reflowed line would not.
         string padding
             = new(
                 'x',
@@ -262,7 +260,7 @@ public sealed class LongStringToRawRewriterTests
         return (string)syntaxToken.Value!;
     }
 
-    // Her ruling 2026-12-13: a long string turns raw only to drop its escapes.
+    // A long string turns raw only to drop its escapes.
     [Theory]
     [InlineData(
         "\\\"quoted\\\"",

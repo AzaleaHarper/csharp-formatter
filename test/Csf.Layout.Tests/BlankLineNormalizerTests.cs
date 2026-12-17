@@ -5,15 +5,12 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="BlankLineNormalizer"/>. Spec § 8 — max one consecutive
-/// blank line anywhere. Plan 2 / Task 23.
+/// Spec § 8: at most one consecutive blank line anywhere.
 /// </summary>
 /// <remarks>
-/// The canonical visitor call pattern for inserting a blank line between two
-/// declarations / statements is <c>[content, DocBlankLine, DocLine(Hard), nextContent]</c>;
-/// the blank emits the inter-section newline at clamped-zero indent, and the
-/// subsequent hard line re-applies the surrounding indent. These tests use that
-/// canonical shape to exercise the normalizer.
+/// Visitors insert a blank line as <c>[content, DocBlankLine, DocLine(Hard), nextContent]</c>:
+/// the blank emits its newline at clamped-zero indent and the hard line re-applies the
+/// surrounding indent. These tests use that shape.
 /// </remarks>
 public class BlankLineNormalizerTests
 {

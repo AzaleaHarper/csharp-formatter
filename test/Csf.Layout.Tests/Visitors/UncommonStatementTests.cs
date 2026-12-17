@@ -4,11 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 9. Covers the statement kinds that previously hit
-/// <c>BlockVisitor.BuildStatementBody</c>'s default-arm throw:
-/// <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c> (including <c>goto case</c>/
-/// <c>goto default</c>), labeled statements, and the empty statement. Each fact
-/// formats a snippet and asserts the uncommon statement renders.
+/// The less common statement kinds: <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c>
+/// (including <c>goto case</c>/<c>goto default</c>), labeled statements, and the empty
+/// statement. Each fact formats a snippet and asserts the statement renders.
 /// </summary>
 public sealed class UncommonStatementTests
 {
@@ -138,9 +136,8 @@ public sealed class UncommonStatementTests
     [Fact]
     public void Label_De_Indents_One_Level_Out_From_Surrounding_Statements()
     {
-        // Plan 4 Task 24e rule 6: a label renders one indent level OUT from the
-        // statements around it — here the statements sit at +2 (8 spaces) and the
-        // `Retry:` label at +1 (4 spaces), aligned with the method's open brace.
+        // Here the statements sit at +2 (8 spaces) and the `Retry:` label at +1 (4 spaces),
+        // aligned with the method's open brace.
         const string source
             = """
             class C
@@ -159,7 +156,6 @@ public sealed class UncommonStatementTests
                     CSharpDocBuilder.BuildFromSource(
                         source));
 
-        // Plan 4 Task 24f gap 2: a blank line follows the label.
         Assert.Contains(
             "\n    Retry:\n\n        Console.WriteLine();",
             formatted);
@@ -212,7 +208,7 @@ public sealed class UncommonStatementTests
         // A bare `;` is an EmptyStatementSyntax node; NormalizeWhitespace does not
         // collapse it, so the visitor must emit a literal `;` to preserve the tree. The
         // `;` is LABELED here (`end: ;`) so the RedundantEmptyStatementRewriter keeps it —
-        // a free-standing `;` in a block is now stripped as a no-op — while the renderer's
+        // a free-standing `;` in a block is stripped as a no-op — while the renderer's
         // literal-semicolon emission is still exercised.
         const string source
             = """

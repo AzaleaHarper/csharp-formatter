@@ -39,8 +39,7 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Assignment_Of_Single_Operator_Binary_With_Block_Comment_Wraps()
     {
-        // The block-comment flavour of #280: `x /* mid */ + y` keeps the
-        // comment by wrapping.
+        // `x /* mid */ + y` keeps the comment by wrapping.
         const string source
             = """
             class C
@@ -65,8 +64,7 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Binary_Expression_Keeps_First_Operand_On_Return_Line()
     {
-        // Plan 4 Task 24f gap 1: the first operand stays on the `return` line; only
-        // the 2nd-and-later operators wrap below.
+        // The first operand stays on the `return` line; only the 2nd-and-later operators wrap below.
         const string source
             = """
             class C
@@ -291,7 +289,6 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Return_Of_Single_Operator_Binary_Stays_Inline()
     {
-        // Plan 4 Task 24h: a single-operator binary does not wrap.
         const string source
             = """
             class C
@@ -315,10 +312,9 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Return_Of_Single_Operator_Binary_With_Operand_Comment_Wraps()
     {
-        // #280: a single-operator binary normally stays inline, but an
-        // operand-attached same-line comment cannot survive the flat
-        // NormalizeWhitespace path — the file was round-trip-refused. Such a
-        // binary must take the wrapped path, which splices the comment.
+        // An operand-attached same-line comment cannot survive the flat NormalizeWhitespace path
+        // (the round-trip check would refuse the file), so a single-operator binary holding one
+        // takes the wrapped path, which splices the comment.
         const string source
             = """
             class C
@@ -391,7 +387,6 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Single_Operator_Binary_In_Expression_Body_Stays_Inline()
     {
-        // Plan 4 Task 24h: a single-operator binary does not wrap.
         const string source
             = """
             class C
@@ -433,8 +428,8 @@ public sealed class WrapPolicyTests
     [Fact]
     public void Three_Dot_Member_Access_Chain_In_Return_Breaks_Every_Accessor()
     {
-        // The user's real-corpus case: `return expected.ww.ww.ww;` must chop with
-        // the receiver on the `return` line and each `.ww` on its own line.
+        // `return expected.ww.ww.ww;` chops with the receiver on the `return` line and each `.ww`
+        // on its own line.
         const string source
             = """
             class C

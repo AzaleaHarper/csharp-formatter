@@ -6,24 +6,18 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Pins the fast-path / fallback contract of <see cref="SimpleNameRendering.TextWithoutTrivia"/>:
-/// <list type="bullet">
-///   <item>Plain identifier → <see cref="Microsoft.CodeAnalysis.SyntaxToken.Text"/> fast-path,
-///     allocation-free, preserves verbatim source spelling including <c>@</c> escapes.</item>
-///   <item>Generic name → falls back to the NormalizeWhitespace pipeline so type arguments
-///     render correctly.</item>
-/// </list>
-/// The byte-identical guarantee is independently locked by <c>Csf.GoldenTests</c>; these
-/// tests are the unit-level contract pinning.
+/// <see cref="SimpleNameRendering.TextWithoutTrivia"/>: a plain identifier takes the
+/// allocation-free <see cref="Microsoft.CodeAnalysis.SyntaxToken.Text"/> fast path, keeping
+/// <c>@</c> escapes; a generic name falls back to NormalizeWhitespace so its type arguments
+/// render.
 /// </summary>
 public sealed class SimpleNameRenderingTests
 {
     [Fact]
     public void Escaped_Identifier_Preserves_The_At_Sign()
     {
-        // `@class` is a verbatim identifier — the `@` MUST be kept in the output for
-        // the source to round-trip (otherwise the identifier becomes the `class` keyword,
-        // which the parser rejects). SyntaxToken.Text keeps the `@`; ValueText strips it.
+        // `@class` must keep its `@` or it becomes the `class` keyword and the parser rejects it.
+        // SyntaxToken.Text keeps the `@`; ValueText strips it.
         var identifierNameSyntax
             = (IdentifierNameSyntax)SyntaxFactory.ParseName(
                 "@class");
@@ -37,9 +31,7 @@ public sealed class SimpleNameRenderingTests
     [Fact]
     public void Generic_Name_Falls_Back_To_NormalizeWhitespace_Pipeline()
     {
-        // The fast path only handles plain identifiers. A generic name carries its own
-        // type-argument subtree which must render through NormalizeWhitespace; the helper
-        // must take that path for correctness.
+        // A generic name carries a type-argument subtree the fast path cannot render.
         var genericNameSyntax
             = (GenericNameSyntax)SyntaxFactory.ParseName(
                 "List<int>");
@@ -53,8 +45,7 @@ public sealed class SimpleNameRenderingTests
     [Fact]
     public void Nested_Generic_Name_Falls_Back_To_NormalizeWhitespace_Pipeline()
     {
-        // Confirms the fall-back path handles arbitrary type-argument nesting (the
-        // case the fast path can't shortcut).
+        // Nested type arguments are what the fast path cannot shortcut.
         var genericNameSyntax
             = (GenericNameSyntax)SyntaxFactory.ParseName(
                 "Dictionary<string, List<int>>");

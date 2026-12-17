@@ -4,11 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.IndexerVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 6: indexer bodies follow
-/// property rules — expression-bodied <c>=&gt;</c> wraps to its own indented line,
-/// accessor blocks use Allman. The bracketed parameter list (<c>[int i]</c>) chops
-/// per § 3.
+/// Exercised end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 6: an indexer
+/// body follows the property rules; the bracketed parameter list chops per § 3.
 /// </summary>
 public class IndexerVisitorTests
 {
@@ -18,8 +15,7 @@ public class IndexerVisitorTests
     [Fact]
     public void Abstract_Indexer_Bare_Get_Set_Renders_Inline_Auto_Style()
     {
-        // Indexers cannot be true auto-implemented but abstract indexers DO render with
-        // the inline-auto shape (`{ get; set; }`) since both accessors are bare.
+        // An abstract indexer's bare accessors take the inline-auto shape (`{ get; set; }`).
         var source
             = """public abstract class C { public abstract int this[int i] { get; set; } }""";
 
@@ -81,8 +77,7 @@ public class IndexerVisitorTests
     [Fact]
     public void Indexer_With_Statements_In_Accessor_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: indexer getter with a return statement renders through
-        // BlockVisitor at +1 from the accessor's brace level.
+        // The getter's block goes through BlockVisitor, one level in from the accessor's braces.
         var source
             = """public class C { public int this[int i] { get { return 0; } } }""";
 

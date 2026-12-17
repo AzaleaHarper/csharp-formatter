@@ -7,10 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="MemberAccessVisitor"/>. Plan 2 / Task 15 introduced the
-/// inline form; the member-access chain-chop (a chain of 2+ <c>.</c> operators
-/// chops one accessor per line, identical in shape to the invocation chain-chop)
-/// was added later — see the visitor's remarks.
+/// Tests for <see cref="MemberAccessVisitor"/>: a single link stays inline, and a chain
+/// of two or more <c>.</c> operators chops one link per line, as an invocation chain does.
 /// </summary>
 public class MemberAccessVisitorTests
 {
@@ -20,7 +18,7 @@ public class MemberAccessVisitorTests
     // C# "Color Color": a property or field named as its type, read in static code. Without its
     // project loaded the type does not resolve, and `CrewPositions.Pilot` (the enum's member)
     // must not read as the instance variable's, which static code cannot reach, and break
-    // `CrewPositions` above `.Pilot` (2026-12-13; every case: ReceiverClassifierTests).
+    // `CrewPositions` above `.Pilot`. ReceiverClassifierTests holds every case.
     [Theory]
     [InlineData(
         "a property, its type unresolved",
@@ -193,8 +191,6 @@ public class MemberAccessVisitorTests
     [Fact]
     public void Three_Dot_Property_Chain_Chops_All_Accessors()
     {
-        // The user's real-corpus case: `expected.ww.ww.ww`. Three `.` operators,
-        // every accessor on its own continuation line.
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
                 """expected.ww.ww.ww""");
@@ -210,8 +206,6 @@ public class MemberAccessVisitorTests
     [Fact]
     public void Two_Dot_Property_Chain_Chops()
     {
-        // `obj.Foo.Bar` — two `.` operators, a pure property chain. It chops:
-        // receiver on its own line, each `.accessor` on a continuation line.
         var memberAccessExpressionSyntax
             = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
                 """obj.Foo.Bar""");

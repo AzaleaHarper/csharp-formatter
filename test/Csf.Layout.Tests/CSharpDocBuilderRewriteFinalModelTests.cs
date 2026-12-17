@@ -18,8 +18,7 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
     [Fact]
     public void Rewrite_FinalModel_Tree_Differs_When_Syntactic_Pipeline_Mutates()
     {
-        // Usings are in wrong order — AlphabetizeUsingsRewriter (syntactic pipeline)
-        // will reorder them, producing a new tree.
+        // Unsorted usings: the syntactic pipeline reorders them, producing a new tree.
         const string source
             = "using System.Linq;\nusing System;\nclass C {}\n";
 
@@ -29,10 +28,8 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
             = RewriteWithModel(
                 source);
 
-        // Postcondition: the syntactic pipeline must have returned a finalModel
-        // (the rewrite produced some output), and its tree must NOT equal the
-        // rewritten root — the usings reorder mutated the tree, so the last
-        // semantic model is stale relative to rewrittenRoot.
+        // The usings reorder mutated the tree, so the last semantic model is stale relative to
+        // rewrittenRoot.
         Assert.NotNull(
             finalModel);
 
@@ -54,11 +51,8 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
     [Fact]
     public void Rewrite_FinalModel_Tree_ReferenceEquals_RewrittenRoot_When_Syntactic_Pipeline_Is_NoOp()
     {
-        // A file that is already fully csf-formatted so every rewrite pipeline
-        // step is a no-op: the syntactic pipeline leaves the tree untouched, the
-        // settle pass fast-paths (no switch), and the newspaper pass fast-paths
-        // (only one method). The final semantic model must therefore still be
-        // bound to the same tree as the rewritten root.
+        // Already formatted, so every rewrite step is a no-op (the settle pass has no switch, the
+        // newspaper pass only one method) and the final model stays bound to the rewritten tree.
         const string source
             = "internal class C\n"
             + "{\n"
@@ -83,9 +77,6 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
                 + "when the syntactic pipeline was a no-op.");
     }
 
-    // ---------------------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------------------
     private static (CompilationUnitSyntax Root, SemanticModel? FinalModel) RewriteWithModel(
         string source)
     {

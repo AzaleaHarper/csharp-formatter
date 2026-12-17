@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.EventVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 / § 10 (Allman accessor
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman accessor
 /// block; <c>add</c>/<c>remove</c> indented +1). The simpler event-field shape
 /// (<c>public event EventHandler X;</c>) is rendered by <see cref="Visitors.FieldVisitor"/>
 /// and tested separately in <see cref="FieldVisitorTests"/>.
@@ -18,9 +18,8 @@ public class EventVisitorTests
     [Fact]
     public void Event_Modifiers_Are_Canonically_Ordered()
     {
-        // Plan 3 Task 6's ModifierOrderRewriter sorts modifiers into spec § 6
-        // order, which ranks `internal` before `protected` — so the idiomatic
-        // `protected internal` is canonicalised to `internal protected`.
+        // The spec § 12 modifier order ranks `internal` before `protected`, so the idiomatic
+        // `protected internal` becomes `internal protected`.
         var source
             = """public class C { protected internal event System.EventHandler Click { add { } remove { } } }""";
 
@@ -57,8 +56,6 @@ public class EventVisitorTests
     [Fact]
     public void Event_With_Statements_In_Accessor_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: event accessor with a body renders through BlockVisitor
-        // at +1 from the accessor's brace level.
         var source
             = """public class C { public event System.EventHandler Click { add { _ = value; } remove { } } }""";
 

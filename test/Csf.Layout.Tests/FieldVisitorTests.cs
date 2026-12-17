@@ -9,9 +9,8 @@ namespace Csf.Layout.Tests;
 /// <summary>
 /// Tests for <see cref="Visitors.FieldVisitor"/>, exercised end-to-end via
 /// <see cref="CSharpDocBuilder.BuildFromSource"/>. Covers <c>FieldDeclarationSyntax</c>
-/// and <c>EventFieldDeclarationSyntax</c> (spec § 6 — modifier order preserved in
-/// Plan 2). The blank-line rule from spec § 8 is exercised in
-/// <see cref="TypeVisitorBlankLineTests"/>.
+/// and <c>EventFieldDeclarationSyntax</c> (spec § 6). The blank-line rule from spec § 8 is
+/// exercised in <see cref="TypeVisitorBlankLineTests"/>.
 /// </summary>
 public class FieldVisitorTests
 {
@@ -33,7 +32,6 @@ public class FieldVisitorTests
     [Fact]
     public void Const_Field_Initializer_Breaks_Equals()
     {
-        // A field initializer's `=` always breaks onto its own continuation line.
         var source
             = "public class C { public const int Max = 50; }";
 
@@ -82,13 +80,11 @@ public class FieldVisitorTests
     [Fact]
     public void Multi_Declarator_Field_With_Corrupting_Initializer_Preserves_String_In_BodyText()
     {
-        // #241 review: a MULTI-declarator field falls to FieldVisitor.BodyText (the
-        // single-declarator path routes through EqualsClauseDoc instead). BodyText must
-        // render its corrupting verbatim interpolated initializer (`@$"""{X}"""` — escaped
-        // quote) byte-exact; the raw NormalizeWhitespace idiom injects a space inside the
-        // string and the file then fails the round-trip check (silent format-skip — the
-        // symptom #241 removes). The pipeline splitter normally pre-splits this shape, so
-        // BodyText is exercised by calling FieldVisitor.Build DIRECTLY, bypassing the split.
+        // A multi-declarator field goes through FieldVisitor.BodyText (a single declarator goes
+        // through EqualsClauseDoc). BodyText must write the verbatim interpolated initializer
+        // (`@$"""{X}"""`, an escaped quote) byte-exact: NormalizeWhitespace injects a space inside
+        // the string and the file then fails the round-trip check. The pipeline splits this shape
+        // first, so the test calls FieldVisitor.Build directly.
         var corruptingInitializer
             = "@$\"\"\"{nameof(C)}\"\":x,\"";
 
@@ -110,8 +106,6 @@ public class FieldVisitorTests
     [Fact]
     public void Multiple_Variable_Declarators_Are_Split_In_Author_Order()
     {
-        // Plan 4 / Task 24d: SplitVariableDeclarationRewriter splits a multi-variable
-        // field declaration into one field per variable, preserving source order.
         var source
             = "public class C { private int _x, _y, _z; }";
 
@@ -124,7 +118,6 @@ public class FieldVisitorTests
     [Fact]
     public void Readonly_Static_Field_Initializer_Breaks_Equals()
     {
-        // A field initializer's `=` always breaks onto its own continuation line.
         var source
             = "public class C { public static readonly int X = 42; }";
 

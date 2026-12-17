@@ -6,12 +6,11 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="NormalizedText.SafeNormalizedText"/> — the interpolation-safe
-/// replacement for the <c>WithoutTrivia().NormalizeWhitespace().ToFullString()</c> idiom.
-/// Issue #241: Roslyn's <c>NormalizeWhitespace()</c> injects a space inside a verbatim
-/// interpolated string whose text begins with an escaped quote (<c>@$"""{x}"</c> →
-/// <c>@$" ""{x}"</c>). The helper keeps that construct byte-exact, and is byte-identical
-/// to the plain idiom for every node that does not contain it.
+/// <see cref="NormalizedText.SafeNormalizedText"/>, the interpolation-safe stand-in for
+/// <c>WithoutTrivia().NormalizeWhitespace().ToFullString()</c>: Roslyn's <c>NormalizeWhitespace()</c> puts
+/// a space inside a verbatim interpolated string whose text begins with an escaped quote
+/// (<c>@$"""{x}"</c> → <c>@$" ""{x}"</c>). The helper keeps that construct exact and matches the plain
+/// idiom for every node without it.
 /// </summary>
 public class NormalizedTextTests
 {
@@ -84,14 +83,10 @@ public class NormalizedTextTests
     [Fact]
     public void SafeNormalizedText_Preserves_Eleven_Or_More_Corrupting_Strings_Without_Prefix_Collision()
     {
-        // Regression (#241 review): placeholders are `{base}0 … {base}10 …`. Restoring them in
-        // insertion order replaces `{base}1` before `{base}10`, so the `{base}1` substring
-        // matches INSIDE the still-present `{base}10` token and corrupts it — the 11th string
-        // renders with a malformed trailing digit (e.g. `@$"""{h10}"""` → `@$"""{h1}"""0`).
-        // Longest-key-first restoration eliminates the prefix collision. Eleven elements force
-        // the two-digit placeholder, so this fails on the buggy order and passes on the fix.
-        // Asserting each original substring is present isolates the restoration from the
-        // array's whitespace reflow (which NormalizeWhitespace performs and is not under test).
+        // Placeholders are `{base}0 … {base}10 …`: restored in insertion order, `{base}1` matches inside
+        // `{base}10` and corrupts the 11th string (`@$"""{h10}"""` → `@$"""{h1}"""0`), so restoration goes
+        // longest key first. Eleven strings force the two-digit placeholder. Each original is asserted
+        // present rather than the whole text, as NormalizeWhitespace's reflow of the array is not under test.
         var corruptingStrings
             = Enumerable.Range(
                 0,

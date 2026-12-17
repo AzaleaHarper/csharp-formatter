@@ -36,8 +36,6 @@ public sealed class IsPatternSpacingTests
     [Fact]
     public void Typed_List_Pattern_Chops_One_Element_Per_Line()
     {
-        // Plan 4 Task 24g gap 3: `value is int[] [1, 2, ..]` — a list pattern in a
-        // typed position — chops its element list one element per line.
         const string source
             = """
             class C

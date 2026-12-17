@@ -7,9 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="CollectionExpressionVisitor"/>. Spec § 3 — chop_always
-/// when ≥ 1 element. Plan 2 / Task 17. C# 12 collection expressions:
-/// <c>[1, 2, 3]</c>, <c>[..source]</c>.
+/// Tests for <see cref="CollectionExpressionVisitor"/>: one or more elements chop (spec § 3).
 /// </summary>
 public class CollectionExpressionVisitorTests
 {
@@ -19,11 +17,9 @@ public class CollectionExpressionVisitorTests
     [Fact]
     public void Block_Form_Puts_Brackets_On_Their_Own_Lines()
     {
-        // The block form is for a collection expression used as an initializer
-        // value: `[` and `]` each sit on their own line, aligned with the
-        // enclosing statement, elements one level deeper — the same Allman shape
-        // as object-initializer braces. The leading hard line lets the caller
-        // place `[` below the `= ` on the previous line.
+        // The block form is for a collection expression used as an initializer value, the same
+        // Allman shape as object-initializer braces. The leading hard line lets the caller place `[`
+        // below the `= ` on the previous line.
         var collectionExpressionSyntax
             = (CollectionExpressionSyntax)SyntaxFactory.ParseExpression(
                 """[1, 2, 3]""");

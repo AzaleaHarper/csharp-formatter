@@ -4,10 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.AttributeVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/> so the wiring through TypeVisitor
-/// is also under test. Spec § 6 (each attribute on its own line) and § 9
-/// (no <c>[A][B]</c> inline).
+/// Exercised end-to-end via <see cref="CSharpDocBuilder.BuildFromSource"/> so the wiring through
+/// TypeVisitor is under test too. Spec § 6: one attribute list per line, <c>[A][B]</c> split.
 /// </summary>
 public class AttributeVisitorTests
 {
@@ -17,9 +15,8 @@ public class AttributeVisitorTests
     [Fact]
     public void Attribute_Arguments_Chop_One_Per_Line_After_The_Positional()
     {
-        // Task 17: AttributeArgumentList chops chop_always per the May 9 spec
-        // lock-in (parallel with ArgumentList). Sorting the named arguments needs the
-        // semantic model (AlphabetizeCallSiteRewriterTests), which BuildFromSource lacks.
+        // The named arguments stay in source order: sorting them needs the semantic model
+        // (AlphabetizeCallSiteRewriterTests), which BuildFromSource lacks.
         var source
             = """[Test("input", Reason = "y", Skip = "x")] public class Foo { }""";
 
@@ -68,9 +65,8 @@ public class AttributeVisitorTests
     [Fact]
     public void Targeted_Attribute_Preserves_Target_When_Split()
     {
-        // [type: A, B] applied to a class -> two lines, both keeping the type: target.
-        // We use `type:` (not `assembly:`) because assembly attributes attach to the
-        // compilation unit, not to a TypeDeclarationSyntax.
+        // `type:` rather than `assembly:` because assembly attributes attach to the compilation
+        // unit, not to a TypeDeclarationSyntax.
         var source
             = "[type: Serializable, Obsolete] public class Foo { }";
 

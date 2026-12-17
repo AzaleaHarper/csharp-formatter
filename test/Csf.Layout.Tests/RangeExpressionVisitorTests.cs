@@ -8,7 +8,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="RangeExpressionVisitor"/>. Spec § 9 — <c>..</c> renders
-/// tight (no surrounding spaces); both operands are optional. Plan 2 / Task 19.
+/// tight (no surrounding spaces); both operands are optional.
 /// </summary>
 public class RangeExpressionVisitorTests
 {

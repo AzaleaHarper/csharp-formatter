@@ -4,13 +4,10 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.IfStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (compound
-/// <c>&amp;&amp;</c>/<c>||</c> conditions chop_always with operator at line start),
-/// § 5 (Allman braces; bare-body <c>if (x) DoIt();</c> is braced upstream by
-/// <c>BareEmbeddedStatementBraceRewriter</c>),
-/// § 8 (blank line before block statements — covered cross-cuttingly in the
-/// <c>BlockVisitor</c> tests, but spot-checked here).
+/// <see cref="Visitors.IfStatementVisitor"/> through <see cref="CSharpDocBuilder.BuildFromSource"/>:
+/// compound conditions (spec § 3), Allman braces with bare bodies braced upstream by
+/// <c>BareEmbeddedStatementBraceRewriter</c> (§ 5), and a spot check of the blank before a block
+/// statement (§ 8).
 /// </summary>
 public class IfStatementVisitorTests
 {
@@ -20,9 +17,8 @@ public class IfStatementVisitorTests
     [Fact]
     public void Bare_Body_If_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
-        // the single-statement body in a block; IfStatementVisitor then renders it
-        // identically to the explicitly-braced form.
+        // BareEmbeddedStatementBraceRewriter braces the body upstream, so it renders as the braced form
+        // does (spec § 5).
         var source
             = "public class C { public void M() { if (x) DoIt(); } }";
 
@@ -35,11 +31,9 @@ public class IfStatementVisitorTests
     [Fact]
     public void Bare_Body_If_Spanning_Conditional_Directive_Renders_Without_Braces()
     {
-        // A bare if-body split across #if/#else/#endif cannot be braced — the synthetic
-        // close-brace would land in a disabled branch and unbalance another configuration
-        // (Serilog JsonValueFormatter, CS1513). BareEmbeddedStatementBraceRewriter leaves
-        // it bare, so IfStatementVisitor must render the bare body and preserve the
-        // directive trivia rather than throwing.
+        // A bare if-body split across #if/#else/#endif cannot be braced: the synthetic close brace would
+        // land in a disabled branch and unbalance another configuration (CS1513). The rewriter leaves it
+        // bare, so the visitor must render the bare body and keep the directive trivia.
         var source
             = """
             public class C
@@ -144,8 +138,7 @@ public class IfStatementVisitorTests
     [Fact]
     public void If_Else_Renders_Allman_With_Else_On_Own_Line()
     {
-        // Spec § 5 Allman: `else` is on its own line above its body brace; NOT
-        // K&R-style `} else {`.
+        // Spec § 5: `else` on its own line, not `} else {`.
         var source
             = """public class C { public void M() { if (x) { A(); } else { B(); } } }""";
 
@@ -185,7 +178,6 @@ public class IfStatementVisitorTests
     [Fact]
     public void Simple_If_With_Block_Body_Renders_Allman()
     {
-        // The simplest case: a single-statement block body.
         var source
             = "public class C { public void M() { if (x) { A(); } } }";
 

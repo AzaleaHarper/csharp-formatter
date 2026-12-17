@@ -7,8 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="AssignmentVisitor"/>. Spec § 9 — single space around the
-/// assignment operator. Plan 2 / Task 16.
+/// <see cref="AssignmentVisitor"/>: one space either side of the assignment operator (spec § 9).
 /// </summary>
 public class AssignmentVisitorTests
 {

@@ -10,10 +10,8 @@ namespace Csf.Layout.Tests.Visitors;
 /// <summary>
 /// The same-line comment after an expression's last token is printed exactly once: by the
 /// list that lays the expression out as an item (after its separator), or else by the
-/// expression's own layout (<see cref="CommentVisitor.OwnsTrailingComment"/>). A wrapped
-/// binary printed it as well as the list around it, twice, and a chain, an identifier, a
-/// call and every other expression printed it nowhere when no list did: either way the
-/// round-trip check refused the file.
+/// expression's own layout (<see cref="CommentVisitor.OwnsTrailingComment"/>). Printed
+/// twice or nowhere, the round-trip check refuses the file.
 /// </summary>
 public sealed class TrailingCommentOwnershipTests
 {
@@ -106,7 +104,7 @@ public sealed class TrailingCommentOwnershipTests
     }
 
     // EnumVisitor prints a member's comment after its comma and lays the value out as text,
-    // so no layout asks who owns it today; the answer is pinned here for when one does.
+    // so no layout asks who owns it yet; the answer is pinned here for when one does.
     [Theory]
     [InlineData(
         "an enum member's value, which the member list prints",

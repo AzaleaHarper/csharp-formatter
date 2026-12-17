@@ -23,7 +23,6 @@ public class TypeArgumentListDocTests
     [Fact]
     public void A_Generic_Calls_List_Stays_On_Its_Line_However_Long()
     {
-        // Her ruling, 2026-12-12: "Every generic call".
         Assert.Equal(
             """Resolve<IAccessGroupAssociationRepository, AccessGroupAssociationRowWithALongName>()""",
             _renderer
@@ -45,7 +44,6 @@ public class TypeArgumentListDocTests
     [Fact]
     public void A_List_Of_One_Type_Stays_On_Its_Line_However_Long()
     {
-        // Her rulings, 2026-12-12: "Chop 2+ items only", and "Hmm no one line".
         Assert.Equal(
             """Resolve<IAccessGroupAssociationRepositoryWithAVeryLongNameThatRunsPastEightyColumns>()""",
             Render(

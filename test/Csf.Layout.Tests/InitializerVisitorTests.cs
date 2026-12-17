@@ -7,10 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="InitializerVisitor"/>. Spec § 3 — chop_always when ≥ 1
-/// element. Empty <c>{ }</c> stays inline. Plan 2 / Task 17. The "Add trailing
-/// comma" rule (spec § 12) is a Plan 3 syntax rewrite; Plan 2
-/// preserves the author's trailing-comma choice.
+/// Spec § 3: an initializer with one or more elements chops; an empty <c>{ }</c> stays inline.
+/// The visitor keeps the author's trailing comma; adding one is a rewrite (spec § 12).
 /// </summary>
 public class InitializerVisitorTests
 {
@@ -20,8 +18,8 @@ public class InitializerVisitorTests
     [Fact]
     public void An_Entry_Keeps_Both_Its_Own_Comment_And_The_One_On_Its_Comma()
     {
-        // Audit RF3 (2026-12-13): `A = 1 /* x */, // y` kept one of the two comments, and the
-        // round-trip check refused the file. Both follow the comma, the entry's own first.
+        // `A = 1 /* x */, // y`: both comments follow the comma, the entry's own first; losing
+        // either makes the round-trip check refuse the file.
         var initializerExpressionSyntax
             = ParseInitializer(
                 "new Widget { A = 1 /* x */, // y\n B = 2 }");
@@ -67,9 +65,8 @@ public class InitializerVisitorTests
     [Fact]
     public void Nested_Initializer_Indents_Inside_Outer()
     {
-        // Outer brace at the caller's level, outer elements at +1; the inner
-        // brace aligns with the element line it sits on, inner sub-elements one
-        // level deeper still. Trailing-comma rule unchanged — preserved as authored.
+        // The inner brace aligns with the element line it sits on, its elements one level deeper.
+        // The trailing comma stays as authored.
         var initializerExpressionSyntax
             = ParseInitializer(
                 """new Outer { Inner = new Inner { X = 1 } }""");

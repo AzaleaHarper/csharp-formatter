@@ -248,11 +248,9 @@ public sealed class CaseBodyBraceRewriterTests
     [Fact]
     public void Hoists_Explicitly_Typed_Cross_Section_Local_And_Wraps_Sections()
     {
-        // `msg` is declared in `case 1:` and referenced in `case 2:` —
-        // cross-section scope. It is an explicitly-typed single-variable local,
-        // so it is HOISTABLE: the rewriter lifts `string msg;` above the switch,
-        // rewrites the origin to an assignment, and braces every section. The
-        // result must still compile (no CS0103).
+        // `msg` is declared in `case 1:` and used in `case 2:`. As an explicitly typed single
+        // variable it is hoistable: `string msg;` goes above the switch, the origin becomes an
+        // assignment, every section is braced, and the result must still compile (no CS0103).
         const string input
             = """
             class C
@@ -284,7 +282,6 @@ public sealed class CaseBodyBraceRewriterTests
                 .OfType<SwitchStatementSyntax>()
                 .Single();
 
-        // Every section is now brace-wrapped.
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.True(
@@ -502,9 +499,8 @@ public sealed class CaseBodyBraceRewriterTests
     [Fact]
     public void Leaves_Switch_With_Shared_Var_Local_Unwrapped()
     {
-        // `acc` crosses sections but is declared with `var`, which is NOT
-        // hoistable (a hoisted `var acc;` is illegal — no initializer to infer
-        // from). The rewriter falls back to leaving the whole switch bare.
+        // `acc` crosses sections but is declared with `var`, which cannot be hoisted (`var acc;`
+        // has no initializer to infer from), so the whole switch stays bare.
         const string input
             = """
             class C
@@ -536,7 +532,6 @@ public sealed class CaseBodyBraceRewriterTests
                 .OfType<SwitchStatementSyntax>()
                 .Single();
 
-        // No section was wrapped — every section keeps its bare statement list.
         foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
             Assert.False(

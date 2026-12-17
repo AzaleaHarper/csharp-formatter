@@ -7,9 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="DeclarationExpressionVisitor"/>. Spec § 3 —
-/// <c>var (a, b) = …</c> chops_always when the parenthesized designation has
-/// ≥ 2 designators; <c>out var x</c> stays inline. Plan 2 / Task 18.
+/// <see cref="DeclarationExpressionVisitor"/>: a parenthesized designation of two or more
+/// designators chops (spec § 3); <c>out var x</c> stays inline.
 /// </summary>
 public class DeclarationExpressionVisitorTests
 {
@@ -36,7 +35,6 @@ public class DeclarationExpressionVisitorTests
     [Fact]
     public void Out_Var_Single_Variable_Renders_Inline()
     {
-        // `out var x` — SingleVariableDesignation; never chops.
         var declarationExpressionSyntax
             = ParseDeclarationExpression(
                 """F(out var x)""");
