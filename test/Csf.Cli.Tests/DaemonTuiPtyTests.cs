@@ -1024,7 +1024,6 @@ public sealed class DaemonTuiDisconnectionPtyTests
 
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    deadlineMs: 10000,
                     expectedSubstring: "DISCONNECTED",
                     stdoutBuffer: stringBuilder,
                     tuiProcess: process);
@@ -1100,7 +1099,6 @@ public sealed class DaemonTuiAutoSpawnPtyTests
             // first ping) so allow 12s for the header to land.
             await PtyTuiTestHelpers
                 .WaitForOutputAsync(
-                    deadlineMs: 12000,
                     expectedSubstring: "csf daemon",
                     stdoutBuffer: stringBuilder,
                     tuiProcess: process);
@@ -1168,8 +1166,13 @@ public sealed class DaemonTuiAutoSpawnPtyTests
 /// </summary>
 internal static class PtyTuiTestHelpers
 {
+    // A deadline, not a budget: a passing test returns as soon as the text lands, so a
+    // long deadline costs nothing when the TUI is quick and only matters when it is slow.
+    // 8 s failed on the CI runner under two concurrent runs (the header had not been
+    // drawn: only the cursor-hide escape had arrived), so the deadline allows for a
+    // loaded machine.
     public const int ReadDeadlineMs
-        = 8000;
+        = 30000;
 
     private const string ScriptBinaryPath
         = "/usr/bin/script";
