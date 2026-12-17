@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a <c>checked(expr)</c> / <c>unchecked(expr)</c> expression. Spec
-/// § 4.9 — no space inside the parentheses; the keyword sits directly against the
+/// § 9 — no space inside the parentheses; the keyword sits directly against the
 /// opening paren.
 /// </summary>
 /// <remarks>Recurses into the inner expression via

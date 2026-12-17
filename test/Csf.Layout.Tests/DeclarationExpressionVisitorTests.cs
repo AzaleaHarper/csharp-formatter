@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="DeclarationExpressionVisitor"/>. Spec § 4.3 —
+/// Tests for <see cref="DeclarationExpressionVisitor"/>. Spec § 3 —
 /// <c>var (a, b) = …</c> chops_always when the parenthesized designation has
 /// ≥ 2 designators; <c>out var x</c> stays inline. Plan 2 / Task 18.
 /// </summary>

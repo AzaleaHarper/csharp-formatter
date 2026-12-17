@@ -9,7 +9,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a field declaration. Handles both
 /// <see cref="FieldDeclarationSyntax"/> (regular and <c>const</c> fields) and
 /// <see cref="EventFieldDeclarationSyntax"/> (the <c>event EventHandler Foo;</c>
-/// shape, NOT the property-like accessor form). Spec § 4.6 — modifiers come in tree
+/// shape, NOT the property-like accessor form). Spec § 6 — modifiers come in tree
 /// order (<see cref="Rewriters.ModifierOrderRewriter"/> has already sorted them).
 /// </summary>
 /// <remarks>
@@ -25,7 +25,7 @@ namespace Csf.Layout.Visitors;
 /// </para>
 /// The visitor emits NO leading or trailing newline; <see cref="TypeVisitor"/> arranges
 /// separation between members and inserts the blank-line-after-content rule from
-/// spec § 4.8.
+/// spec § 8.
 /// </remarks>
 internal static class FieldVisitor
 {

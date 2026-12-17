@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a method declaration. Spec § 4.3 (chop_always parameter list),
-/// § 4.5 (Allman braces), § 4.6. The body — block, expression body or bare <c>;</c> —
+/// Builds Doc IR for a method declaration. Spec § 3 (chop_always parameter list),
+/// § 5 (Allman braces), § 6. The body — block, expression body or bare <c>;</c> —
 /// renders through <see cref="MethodBodyDoc"/>.
 /// </summary>
 /// <remarks>

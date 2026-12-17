@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for a literal expression: numeric (<c>42</c>, <c>3.14</c>), string
 /// (<c>"hi"</c>), boolean (<c>true</c> / <c>false</c>), <c>null</c>, <c>default</c>,
-/// character. Spec § 4.2 — literals reproduce the author's text byte-for-byte (no
+/// character. Spec § 2 — literals reproduce the author's text byte-for-byte (no
 /// rewriting of <c>0xFF</c> → decimal, <c>"A"</c> → <c>"A"</c>, etc.).
 /// </summary>
 /// <remarks>

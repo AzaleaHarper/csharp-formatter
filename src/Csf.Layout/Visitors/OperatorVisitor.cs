@@ -9,8 +9,8 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for operator declarations — both arithmetic / unary / comparison
 /// operators (<see cref="OperatorDeclarationSyntax"/>, e.g. <c>operator +</c>) and
 /// conversion operators (<see cref="ConversionOperatorDeclarationSyntax"/>, e.g.
-/// <c>implicit operator int</c>). Spec § 4.3 (chop_always parameter list), § 4.5
-/// (Allman braces), § 4.6 (block-bodied only — expression bodies are rejected).
+/// <c>implicit operator int</c>). Spec § 3 (chop_always parameter list), § 5
+/// (Allman braces), § 6 (block-bodied only — expression bodies are rejected).
 /// </summary>
 /// <remarks>
 /// The two header shapes differ only in the "what comes after <c>operator</c>" segment:

@@ -3,7 +3,7 @@
 `csf` is a high-performance, near-zero-config formatter for C# (and Razor) source code. It applies a single, opinionated layout to every file — no flags change it. What a team may choose is which of csf's *rewrites* run — the changes to code rather than to its layout, such as `var`, guard clauses, member order or the removal of unused private members: each can be switched off in `.editorconfig` (see [Choosing rewrites per repository](#choosing-rewrites-per-repository)). With no `.editorconfig` at all, every rewrite is on.
 
 > **Status:** csf formats `.cs` files end to end: every rule in
-> § 4 of the spec, the semantic rewrites, whole-solution member and parameter
+> the spec, the semantic rewrites, whole-solution member and parameter
 > reordering backed by a project loader. It
 > builds as one NativeAOT binary. Razor (`.cshtml` / `.razor`) is **designed but
 > not yet implemented** (see the parked spec). The numbered, citable spec is
@@ -473,7 +473,7 @@ src/
   Csf.Domain/     ← Doc IR types, spec constants, PerfTimers
   Csf.Render/     ← Wadler/Hughes pretty-printer
   Csf.Io/         ← read/write with BOM-aware encoding, git blame
-  Csf.Layout/     ← SyntaxTree → Doc IR (per spec § 4), the rewriters
+  Csf.Layout/     ← SyntaxTree → Doc IR (per the spec), the rewriters
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
   Csf.Cli/        ← entry point, file discovery, parallelism, round-trip safety
@@ -491,7 +491,8 @@ test/
 
 ## Spec
 
-- **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation.
+- **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation (`spec § N`), each with the code before and after.
+- The spec's examples are tests (`SpecExamplesTests` in `test/Csf.GoldenTests`): after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks from csf's output; review the diff, then run the tests again without the variable.
 - **TODO author tagging**: `docs/todo-author-tagging.md` — the design of the `TODO(@author)` rewriter.
 
 ## License

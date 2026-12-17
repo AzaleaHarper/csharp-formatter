@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Wraps the statement list of every <see cref="SwitchSectionSyntax"/> in a
-/// <see cref="BlockSyntax"/> so each case body is brace-delimited. Spec § 4.3
+/// <see cref="BlockSyntax"/> so each case body is brace-delimited. Spec § 3
 /// ("always wrap case body in { }"). A section that is already exactly one block
 /// is left untouched.
 /// <para>
@@ -43,7 +43,7 @@ namespace Csf.Layout.Rewriters;
 /// declaration keeps side-effect order and definite assignment. Otherwise the
 /// whole switch is left untouched (bare case bodies);
 /// <see cref="Visitors.SwitchStatementVisitor"/> renders the rare bare body
-/// directly, a documented, correctness-driven exception to spec § 4.3.
+/// directly, a documented, correctness-driven exception to spec § 3.
 /// </para>
 /// </summary>
 public sealed class CaseBodyBraceRewriter

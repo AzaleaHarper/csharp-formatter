@@ -8,7 +8,7 @@ namespace Csf.Workspace.Tests;
 
 /// <summary>
 /// Pins <see cref="SemanticModelProvider.ProjectHasApproximateTfmReferences"/> — the per-file
-/// host-fallback FLOOR (spec § 6) the nullable-sensitive removal rules gate on. True when the
+/// host-fallback FLOOR the nullable-sensitive removal rules gate on. True when the
 /// file's project has ANY TFM compilation built against APPROXIMATE host-fallback references
 /// (<see cref="ProjectCompilation.ReferencesAreApproximate"/>); false for an accurate-refs
 /// project and for the no-workspace single-file path (those stay byte-identical).

@@ -7,7 +7,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// A string the source already cut into <c>+</c> pieces is re-cut where a piece's line
-/// runs past the line limit at the indent csf gave it (spec § 4.12): words move on, the
+/// runs past the line limit at the indent csf gave it (spec § 12): words move on, the
 /// value stays, and nothing else is touched.
 /// </summary>
 public sealed class StringPieceRecutTests

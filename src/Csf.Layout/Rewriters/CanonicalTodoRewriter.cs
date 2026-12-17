@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters;
 /// <summary>
 /// Normalises <c>// todo</c>, <c>//FIXME</c>, <c>// Hack:</c>, <c>// xxx</c> etc.
 /// to canonical upper case, with exactly one space between the comment-syntax
-/// prefix and the marker. Spec § 4.12 row "Canonical TODO marker".
+/// prefix and the marker. Spec § 12 row "Canonical TODO marker".
 /// </summary>
 /// <remarks>
 /// All four comment kinds are handled — <c>//</c>, <c>///</c>, <c>/* */</c>,

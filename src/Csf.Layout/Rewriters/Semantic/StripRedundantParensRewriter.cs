@@ -8,7 +8,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// <summary>
 /// Removes parentheses that are <em>provably</em> redundant — parens whose removal
 /// cannot change precedence, associativity, or the meaning of the surrounding
-/// expression (spec § 4.9, § 4.12). Examples: <c>return (x);</c>, <c>((a + b))</c>,
+/// expression (spec § 9, § 12). Examples: <c>return (x);</c>, <c>((a + b))</c>,
 /// a paren wrapping a single primary expression.
 /// </summary>
 /// <remarks>
@@ -62,7 +62,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// argument, an enum value): a file that does not parse back keeps every paren.
 /// </para>
 /// <para>
-/// The <see cref="SemanticModel"/> is held for parity with the other § 4.12 semantic
+/// The <see cref="SemanticModel"/> is held for parity with the other § 12 semantic
 /// rewriters and to leave room for type-identity confirmation; the current
 /// precedence reasoning is purely syntactic and already sound on its own.
 /// </para>

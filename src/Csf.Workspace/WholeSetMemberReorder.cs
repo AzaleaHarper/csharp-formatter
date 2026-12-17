@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Whole-file-set member-reorder pre-pass. It applies the spec § 4.7 "newspaper"
+/// Whole-file-set member-reorder pre-pass. It applies the spec § 7 "newspaper"
 /// member ordering to every type body in every file of one format invocation:
 /// the syntactic kind grouping (<see cref="MemberReorderRewriter"/>) followed by
 /// the semantic newspaper rule (<see cref="NewspaperOrderRewriter"/>).

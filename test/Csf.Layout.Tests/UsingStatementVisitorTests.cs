@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.UsingStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces around
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces around
 /// the body; bare-body <c>using (x) DoIt();</c> is wrapped in a block by
 /// <c>BareEmbeddedStatementBraceRewriter</c>).
 /// </summary>
@@ -37,7 +37,7 @@ public class UsingStatementVisitorTests
     [Fact]
     public void Bare_Body_Using_Is_Wrapped_In_Allman_Braces()
     {
-        // Spec § 4.5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
+        // Spec § 5 mandates Allman braces. BareEmbeddedStatementBraceRewriter wraps
         // the single-statement body in a block; UsingStatementVisitor then renders it
         // identically to the explicitly-braced form.
         var source
@@ -86,7 +86,7 @@ public class UsingStatementVisitorTests
         // Expression-form using: `using (existingDisposable) { ... }` — the resource
         // is supplied via UsingStatementSyntax.Expression rather than .Declaration.
         // Local variable so the parameter-list chop_always rule doesn't clutter the
-        // expected string. Spec § 4.8 inserts a blank line before the using.
+        // expected string. Spec § 8 inserts a blank line before the using.
         var source
             = """public class C { public void M() { System.IDisposable d = GetDisposable(); using (d) { Use(d); } } }""";
 

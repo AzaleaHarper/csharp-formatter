@@ -5,7 +5,7 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// csf's own off-switch (spec § 4.15): <c>// @csformat-skip</c> before a file's first token
+/// csf's own off-switch (spec § 15): <c>// @csformat-skip</c> before a file's first token
 /// leaves the whole file untouched — not formatted, and no signature it declares nor call
 /// it makes is reordered, so no other file changes for its sake.
 /// </summary>

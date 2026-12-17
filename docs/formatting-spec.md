@@ -1,642 +1,2278 @@
-# `csf` — high-performance opinionated C# / Razor formatter — design
+# csf formatting spec
 
-**STATUS (2026-12-16):** live — the normative format reference: § 4 is what the golden tests encode and the code cites it by section; of the two parts marked _Deferred_ below, daemon mode has since shipped (`Csf.Daemon`, csf's default path; see the archived daemon specs) and Razor has not (no `Csf.Razor` project; `FileDiscovery` finds `.cs` only).
+`csf` is an opinionated formatter for C# source: one layout for every file, no style options. It also makes mechanical rewrites to the code itself (§ 12), each of which a repository can switch off in `.editorconfig`. `csf <path>...` formats files and directories in place; `csf --check <path>...` writes nothing and exits 1 when a file would change. This document says what csf does, rule by rule, each with the code before and after; the code cites a rule as `spec § N`.
 
-**Status**: design v1 — **implemented for C#.** This document remains the normative format reference: § 4 is what the golden tests encode. Razor and daemon mode are designed here but **not yet built**; those sections carry a _Deferred_ marker.
-**Date**: 2026-05-08 (design) · last reconciled with the implementation 2026-05-23.
-**Author**: Leah Harper
-**Target audience**: implementers and maintainers. § 4 is the citable spec; §§ 5–9 describe architecture, some of it aspirational (watch for _Deferred_ markers).
+Every example is a test: `test/Csf.GoldenTests` (`SpecExamplesTests`) formats each `before` block and asserts the `after` block, so an after block is csf's own output; after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks (and fails once, naming what it rewrote). A before fence marked `workspace` is formatted inside a small project, as the rules that need one require.
 
----
+## 1. File-level
 
-## 1. Goals & non-goals
+- csf writes `.cs` and `.csx` files as UTF-8 with a byte-order mark.
+- csf keeps a file's own line endings: an all-LF file stays LF, an all-CRLF file stays CRLF. A file that mixes the two is left unchanged, with a warning. `end_of_line` in `.editorconfig` decides only for a file with no line break yet.
+- csf ends a file with exactly one newline.
+- csf strips trailing whitespace from every line, blank lines included.
+- csf collapses a run of blank lines to one.
 
-### Goals
+```csharp before id=1-1
+namespace Demo;
 
-- **Opinionated**: there is one correct format. No user-tunable formatting options.
-- **High performance**: must run on large solutions (5 000+ files) with sub-30s wall time. (A daemon mode for IDE save-on-format under 5 ms round-trip is designed in § 9 but **Deferred** — not yet built.)
-- **Aggressive rewrites**: the tool is not a pure-whitespace formatter; it does mechanical code-mods (LINQ→method, switch→expression, `var`↔explicit, member reordering, rename-locals, alphabetize, invert-`if`, `Async`-suffix, `is null` rewrite, …).
-- **File types**: `.cs`, `.csx` (implemented). `.cshtml`, `.razor` are **Deferred** — designed in the Razor spec, not yet built.
-- **Trustworthy**: never emits broken code. Every output round-trip-parses. Errors fail loud; original file is never lost.
-- **NativeAOT**: ships as a single native binary (~30 MB) with no runtime dependency on installed .NET SDK.
 
-### Non-goals
 
-- **Configurability**. No config file. No `.editorconfig` respect (deliberately — it would defeat the purpose). The only opt-out is per-source `// @csformat-skip` markers.
-- **Linting** beyond what mechanical formatting catches. (Use Roslyn analyzers for that.)
-- **Cross-language formatting**. C# (and C# inside Razor) only.
-- **Editor plugins** in v1. The binary itself ships first; plugins follow.
+public class Note
+{
+    public int Count;
 
----
 
-## 2. Language & runtime
-
-**Language**: C# 12 on .NET 9 LTS, compiled with NativeAOT.
-
-**Why C# (and not Rust/Go/etc.)**: Roslyn is the only complete C# parser. Reproducing it would be a multi-year project. Roslyn is a .NET library, so consuming it natively means writing the formatter in .NET. NativeAOT closes the perf gap with Rust/Go for cold-start CLIs.
-
-**Why .NET 9 LTS**: stable AOT support; extensive workspace-loading APIs; future-proof through 2027.
-
-**Why NativeAOT**: <50 ms cold start (vs ~200 ms for JITted .NET); single-binary distribution; no JIT warmup; no reflection-based init.
-
----
-
-## 3. Architectural approach
-
-### Considered
-
-| | Approach | Pros | Cons |
-|-|-|-|-|
-| **A1** | Roslyn → SyntaxRewriter pipeline → Doc IR → Renderer (Wadler/Hughes pretty-printer) | Battle-tested algorithm; clean separation between rewrites and layout; "fits-or-chop" trivial | Most upfront infrastructure |
-| **A2** | Token-stream emitter (state-machine) | Less infrastructure; fast | Hard to express width-budget decisions; nested constructs awkward |
-| **A3** | Trivia-only `CSharpSyntaxRewriter` round-trip | Most Roslyn-native | No global width budget; ends up needing a parallel Doc IR anyway |
-
-### Chosen: **A1**
-
-Two phase-separated concerns:
-
-1. **Rewrites** — correctness operations (semantic-aware via `SemanticModel`).
-2. **Layout** — a Wadler/Hughes Doc IR + a single rendering algorithm with a width budget.
-
-Each can be tested, profiled, and evolved independently.
-
-### Workspace mode
-
-Default: load `.sln` / `.csproj` for full semantic-rewrite power. Fall back to file-only mode automatically when no project is found. `--workspace-strict` flag fails loud on workspace load errors instead.
-
-**Language version** (2026-12-14). A rule that writes newer syntax runs only where every compilation of the file allows it, so a project that targets several frameworks gets what the oldest of them compiles. The version is MSBuild's evaluated `LangVersion` for each framework; when evaluation fails, the project file's, else an ancestor `Directory.Build.props`'s, else the SDK's default for the framework (7.3 for net4x, netstandard2.0 and netcoreapp2.x; 8 for netstandard2.1 and netcoreapp3.x; 9 for net5.0; from net6.0 the major plus 4, capped at the newest version Roslyn knows). `default` is the compiler's latest major version, not the framework's default. Until then csf held a multi-target project to its newest framework's version, and wrote a file-scoped namespace its netstandard2.0 build rejects (CS8370).
-
-csf also reads each file at the version of the compilation it binds the file in (its project's newest framework), and the semantic pipeline's rebind after each rule, unused_private_member's after each removal, and the TODO-tagged tree keep that version. Until then every file was read at Roslyn's default, the newest. C# 14 changed what some older code means: `field` in an accessor is the property's backing field, and a call on an array can take a span overload. So in a C# 13 project csf deleted a field named `field` that accessors read (CS0103), a cast they need (CS0266), and an overload only the C# 13 build calls (CS1929), and dropped a `!` the build needs to stay free of warnings (CS8603).
-
-The rules that check every framework of the file's project (redundant_cast, redundant_null_forgiving and unused_using; § 6) read it at each framework's version as well. Roslyn reads all the trees of one compilation at one version, and the version decides what some text is: a tree parsed at C# 15 and bound at C# 13 still reads `field` in an accessor as the backing field. So another framework's compilation binds the file's text parsed again at its own version (`CompilationVersion`, once per tree and version), and a rule asks it about a node's counterpart there, the node with the same span and kind; where there is none, the rule proves nothing under that framework. Reading every framework at the newest, csf removed a cast, a `!` and a using that a net9.0;net11.0 project's net9.0 build needs (CS0266, warning CS8603, CS1929).
-
-A file that does not parse at its version (a C# 14 `extension` block in an `#else` its build turns off) is parsed at the newest to be formatted, and no semantic rule touches it: bound at any version, the newest parse reads `field` in an accessor as the backing field, and csf removed a cast such a file's C# 13 build needs (CS0266). The branch passes of § 4.14 bind nothing and parse at the newest.
-
----
-
-## 4. The format spec — what the formatter produces
-
-This section is the *normative* part of the document. Implementations MUST honor every rule below.
-
-### 4.1 File-level
-
-| Concern | Rule |
-|---|---|
-| Encoding | `utf-8-bom` for `.cs`, `.csx`, `.razor`, `.resx`, `.csproj`, `.props`, `.targets`, `.cshtml`. Plain `utf-8` for everything else. |
-| Line endings | `LF` (`\n`) only. CRLF gets rewritten. |
-| Final newline | Exactly one `\n` at EOF. |
-| Trailing whitespace | Always stripped, including from blank lines. |
-| Consecutive blank lines | Maximum 1 (collapse runs). |
-
-### 4.2 Indentation & line width
-
-| Concern | Rule |
-|---|---|
-| Indent unit | `.cs` / `.csx`: **4 spaces**. `.cshtml` / `.razor`: **2 spaces**. |
-| Tabs | Forbidden (everywhere). |
-| Max line length | **80 columns**. |
-| Wrap bias | When in doubt, **wrap (vertical > horizontal)**. |
-| Alignment | No column alignment of args/params/dots. Indent under the opening token only. |
-
-### 4.3 Wrap policy (the consequential one)
-
-| Construct | Rule |
-|---|---|
-| Method/ctor signatures (parameters) | **chop_always** when ≥ 1 item. Empty `()` stays inline. |
-| Method/ctor invocations (arguments) | **chop_always** when ≥ 1 item. Empty `()` stays inline. Within a chopped list, a SINGLE accessor argument (`parameter.value` — one member-access link) renders inline on its line; `parameter.value1.value2` chops per link (ruled 2026-08-28, #305). |
-| AttributeArgumentList (`[Foo(arg1, arg2)]`) | **chop_always** when ≥ 2 args (ruled 2026-08-28: a single-argument attribute — `[Collection("x")]` — stays inline). Empty `()` stays inline. Empty `[Foo]` (no parens at all) stays inline. |
-| Object/collection initializers `{ … }` | **chop_always** when ≥ 1 element. Empty `{ }` stays inline. |
-| Collection expressions `[ … ]` | **chop_always** when ≥ 1 element. Empty `[]` stays inline. |
-| Generic type args `<T>` | **fits-or-chop** (inline when fits in 80; else each on its own line). |
-| Tuple types & literals | **chop_always** when ≥ 2 items. |
-| Tuple deconstruction (`var (a, b) = …`) | **chop_always** when ≥ 2 items. |
-| Inheritance list (`: A, B, C`) | chop_always. |
-| `where T : …` constraints | each on its own line indented +4. |
-| Compound `if` / `while` / `do` clauses (`a && b` etc.) | **chop_always** even at 2 clauses; operator at line start. |
-| `&&` / `\|\|` / `??` chains in every other statement position — `return`, assignment / declaration RHS, expression statements, initializer member assignments, lambda bodies, `for` conditions | **chop_always** even at 2 clauses; operator at line start. Parity with the row above (#303, ruled 2026-08-27). EXCEPTION — the small lambda (final ruling same day): a lambda body with exactly ONE binary operator whose sides are each at most one property deep (`x => x.A && x.B`) stays inline; more operators or a deeper operand wraps. Arithmetic / relational / bitwise binaries keep the 2-operator wrap rule. |
-| Assignments / initialized declarations (`=`, `+=`, `??=`, …) | **chop_always**: the operator opens its own continuation line (operator at line start), regardless of width — `var path` ⏎ `= Resource;`. Confirmed as intended house style 2026-08-27. `for`-header internal statements included, EXCEPT a trivial initializer — `var i = 0` / identifier / signed-literal atom — which keeps its clause on one line (both ruled 2026-08-27); a collection-expression RHS keeps `=` inline and opens `[ … ]` below. `using` directives (plain, `static`, and alias `using X = Y;`) never wrap — one line at any length (#299; reaffirmed 2026-08-27). |
-| Static call heads (`Type.Method(args…)`) | An ARGUMENT-BEARING static method invocation splits after the type — `Factory` ⏎ `.Create(1, 2)` — like a value link (ruled 2026-08-28: the glued `Type.Method(` head "looks weird"). Zero-argument calls (`Guid.NewGuid()`, `Console.WriteLine()`) and type-receiver accessors (`Locale.EnGb`) are value atoms and stay inline. |
-| Value atoms in argument / initializer positions | The atom set — literal, identifier, `default`, `typeof`/`sizeof`, a SINGLE accessor (`parameter.value`), a zero-arg 1-link static call, `nameof(x)` — renders inline where it is an argument or an initializer member value. Object/array-initializer members follow the ARGUMENT rule (ruled 2026-08-28): `X = 1` / `Name = w.Name` / `Stamp = Guid.NewGuid()` stay inline; any deeper value splits at `=` (`Inner` ⏎ `= new Inner { … }`); a collection-expression value keeps `Member = [` with the block below. An atom member too long for its line splits at `=` as a deeper value does, the atom kept whole (2026-12-12, wrap to 80). |
-| Compile-time operators (`nameof`, `typeof`, `sizeof`, `default`) | ATOMS, never wrapped: `nameof(x)` renders inline everywhere and never triggers an outer list's complexity chop (ruled 2026-08-28). `typeof`/`sizeof`/`default` are their own syntax kinds and already render inline. |
-| Interpolation holes (`$"…{expr}…"`) | **Never wrap**: a hole stays on one line, as the string it sits in, at every language version — a long hole is a long string, with no break point. Until 2026-12-12 csf chopped holes in C# 11+ code (`$"rate {row` ⏎ `.Rate:P1}"`). A hole the author wrote across lines (C# 11+) is laid out as code. |
-| Chop-always through wrappers (`(a \|\| b)`, `!(a && b)`, ternary conditions) | The `&&`/`\|\|`/`??` chop looks THROUGH parentheses and unary `!` — `return (!a \|\| b);` and `if (!(a && b))` chop the inner compound with the wrapper preserved (layout only; parens are never rewritten away). A ternary whose `?`/`:` arms chop also chops its multi-clause condition (first operand on the current line, continuations at +1). Ruled 2026-08-28 (#305). |
-| Flat-preferring positions with complex arguments | A `=`-clause / property-initializer value whose argument list contains a structurally COMPLEX argument — an invocation that itself takes arguments, an object creation, a collection expression, or a block-bodied lambda — routes through the visitors and chops one argument per line. All-simple argument lists (identifiers, literals, shallow member access, argument-free calls) keep the flat render while the line fits, and otherwise route through the visitors too (2026-12-12, wrap to 80; until then at any width). So does every position csf keeps on one line: `if`/`while` conditions and the operands of a chopped one, expression bodies, `when` clauses, `case` labels, catch filters, `yield return`, foreach collections, `using`/`lock` headers, and `throw` and `ref` expressions; a type test (`is`, `as`) breaks inside its left operand, the type staying after the operator; code holding a comment or a directive, and code in an interpolation hole, stay flat. Property initializers (`{ get; } = …`) were previously always flat-text. Ruled 2026-08-28 (#305). |
-| A comment after an expression's last token | Printed once, where its line ends. A list that lays the expression out as an item (arguments, attribute arguments, initializer and collection elements, switch arms, enum members, an enclosing binary's operands, a ternary's condition and first branch, a chopped condition's operands) puts it after its own separator; anywhere else the expression's own layout ends with it, an assignment's on its right side, as in a declaration. After a `//` comment the code that followed on its line (a `;`, a `)`, a `:`) goes on the next line, one level in from the line its clause starts on: `return value // note` / `    ;`. Until 2026-12-13 a wrapped binary printed it as well as the list around it, twice, and every other expression printed it nowhere when no list did; either way the round-trip check refused the file. |
-| Flat-island parity (ruled 2026-08-28) | The wrap rules apply in EVERY expression position — no flat-text islands. Specifically closed: a switch-arm or `case` `when` filter chops a compound `&&`/`||` condition by its shape, as an `if` condition does, and keeps any other condition on one line while it fits (2026-12-13; until then a filter chopped any condition the visitors wrap, `when item` above `.IsReady`); a `foreach` header chops a wrapping collection expression (closing `)` hugs the last line); operands of an already-chopped `if`/`while` condition route through the visitors when they wrap (EXCEPT a logical sub-group — `(a && b) \|\| c` still chops at the top operator only, preserving precedence grouping); anonymous-object member values get the same body-level chop as object-initializer members; an enum member's value and a parameter's default value stay on their line while it fits, and one too long for it goes after `=` on the next line, one level in, laid out as an initialized declaration's value is (`A | B | C` chops; 2026-12-13, wrap to 80; until then they stayed flat at any width). |
-| Chain chop stays maximal | Reviewed against lambda-heavy mapper classes 2026-08-28 and CONFIRMED: short chains (`context.Mapper.Map(...)`, `selected.ForEach(...)`) and shallow member-access arguments chop per the standard per-link rule; no small-chain inline exception exists. |
-| Pattern with property sub-patterns | **chop_always** when ≥ 1 sub-property. |
-| Switch expression arms | always one arm per line; `=>` at line end when the result wraps. A result that wraps by its shape (a chain, a compound condition) goes on the next line one level in; any other result stays on the arm's line when that line fits in the width, and otherwise goes there too. A result that breaks by its shape (a call whose arguments chop, an initializer) is judged by its first line, `pattern => Head(` (2026-12-12; until then it kept the arm's line however long). After a `when` clause that breaks, the result stays after `=>` on the clause's last line only when all of it fits there, and otherwise goes on the next line one level in (2026-12-12). A `when` clause (her ruling, 2026-12-13) stays on the pattern's line while the arm fits there through the result's first line; else it starts the next line, one level in, while that line fits so; else it stays on the pattern's line with the result below while that line fits up to `=>`; else it starts the next line with the result below; a condition too long even for a line of its own breaks on the pattern's line, since moving it gains nothing. A compound condition stays on the pattern's line while its first operand fits there, and moves with its operators one level deeper. A `case … when …:` label too long for its line places its clause the same way. |
-| Switch *statement* cases | always wrap case body in `{ }`; `case` indented +4 from `switch`; body +4 from `case`. Except where braces would hide a name (2026-12-13): the sections share one scope, so a local, `const`, local function, label or top-level pattern / `out var` variable that one section declares and another section or any case label uses (a `when` clause included) keeps the switch as written, unless the local can move above the switch unchanged in meaning: one variable, a type that is provably not a ref struct (predefined, array, pointer, nullable or tuple syntax, or a named type the compiler binds to a type that is not a ref struct; an unresolved type or a type parameter does not count), no `const`/`scoped`, no array initializer or `stackalloc`, the switch in a block, and the name nowhere else in that block. Until 2026-12-13 csf braced such switches and hoisted locals from nested blocks, writing code that did not compile or that silently meant something else. |
-| Razor multi-attribute element | **Prettier-style**: tag name on its own line, attrs at +2, close (`>` or `/>`) on its own line. |
-
-### 4.4 Chained calls
-
-- `.`-chains and `?.`-chains: **chop_always** when ≥ 2 calls.
-- Dot is **outdented** (sits one level out from the body indent).
-- Identical treatment for `?.` — including a null-conditional assignment
-  (`a?.b.c = x`, which Roslyn nests the assignment inside the conditional access):
-  the chain chops per link and the `=` takes its continuation line
-  (implemented 2026-08-27, #303 ruling 2).
-- A single `.Member` link chops when its receiver is a value and stays with a type
-  (`Guid.NewGuid()`, `CrewPositions.Pilot`). The semantic model decides; a name it does
-  not resolve counts as a type when it starts with a capital. A name that is also its
-  variable's type's name (C# "Color Color") needs that type resolved to be told apart:
-  when it does not resolve, as when a file is formatted without its project, the model
-  reads every member as the variable's (`CrewPositions` above `.Pilot`). The name then
-  counts as the type only where C# leaves no other meaning: where only a constant can
-  stand (a parameter's default value, an enum member's or constant's value, an
-  attribute's argument, a `case` label, a pattern), where an instance variable cannot be
-  reached (static code, an initializer, a constructor's `: this(...)` or `: base(...)`),
-  and in the variable's own initializer or getter. Elsewhere it is the variable
-  (`HttpContext.User` chops), as the model reads it (2026-12-13).
-
-### 4.5 Braces, statements, control flow
-
-| Concern | Rule |
-|---|---|
-| Brace style | **Allman** everywhere. |
-| `if`/`else`/`for`/`foreach`/`while`/`do`/`using`/`lock`/`fixed`/`try`/`catch`/`finally` | Braces required, even single-statement bodies. |
-| `do { … } while(…)` | `while` on a new line after `}`. |
-| Empty method/ctor body | inline `{ }` (the only single-line block exception). |
-| Empty type body | inline `{ }`. |
-| `: base(…)` / `: this(…)` initializer | own line below ctor signature, indented +4. |
-| `return` / `throw` / `break` / `continue` | 1 blank line before and after. |
-| Single-statement single-line if/return | forbidden — always Allman. |
-
-### 4.6 Members & types
-
-| Concern | Rule |
-|---|---|
-| Namespace | **file-scoped only** (`namespace X;`); block form rewritten. The name always stays on one line, at any length, like a `using` directive; a name the source broke across lines is joined (her ruling 2026-12-12: consistency and readability, since a chopped namespace adds visual noise and detracts from reading the code). |
-| Usings | **outside** the namespace, **before** it. |
-| Top-of-file order | header comment / `#nullable` / 1 blank / using blocks / 1 blank / `namespace X;` / 1 blank / first type. |
-| Using directive layout | 4 blocks separated by 1 blank: `global using` (System.* first, alpha) / `using` (System.* first, alpha) / `using static` (alpha) / aliases (alpha). |
-| Method bodies | block-bodied only. No `=> expr;` for methods/ctors/operators/indexers. |
-| Property bodies | expression-bodied allowed. **`=>` ALWAYS on a new line** (even when it would fit one line). |
-| Indexer bodies | same rule as properties. |
-| Accessor bodies | expression-body allowed; **`=>` ALWAYS on a new line** (e.g. `get\n    => _x;`). Block bodies use Allman. |
-| Auto-property | inline `{ get; set; }`. |
-| Declaration names | A field, property, event, parameter or local whose type and name do not fit one line puts the name on the next line, one level in; a type too long by itself chops its `<...>` list (a list of 2+ items only: a 1-item list never chops) or its tuple type `(A First, B Second)` (her ruling 2026-12-13: "chop it like other lists of 2 or more items, with the name below"), and the name goes one level deeper than the items (her rulings 2026-12-12; locals 2026-12-13); a list or tuple nested in one chops in its turn, only if its line still does not fit. What continues the name's line on a line of its own, `= value` or `=> body`, goes one level deeper than the name (her ruling 2026-12-13: "that = should be indented to the right more for the name"); an accessor block's braces stay at the declaration's indent. The type and name stay on one line while they fit, the value going below instead, and a parameter default that fits stays beside the name. A plain `var` never moves its name (below it the name would start where it starts beside it); a header with a comment between its type and name is kept as written; a method never breaks before `(`. |
-| Parameter attributes | A parameter whose line passes 80 puts its attribute lists on a line of their own above it, at its indent (her ruling 2026-12-13: an inline attribute that pushes a parameter past 80 goes on its own line above it), in every parameter list: methods, constructors, primary constructors, records, lambdas, delegates. Lists too long together go one per line; while they fit they stay glued on one line, as written. The rest of the parameter is then laid out as a declaration name is (above). A parameter that fits keeps its attributes beside it; one with a comment between its attributes and its type stays as it was. |
-| Modifier order (canonical, formatter rewrites to this) | `public`, `internal`, `protected`, `private`, `virtual`, `extern`, `override`, `abstract`, `new`, `static`, `async`, `sealed`, `unsafe`, `volatile`, `readonly`, `file`, `required`. |
-| Explicit access modifier | always added when omitted (types get explicit `internal`; members get explicit `private`). |
-| Attributes | each on its own line. No `[A][B]` inline. |
-| Enum members | one per line. |
-| Trailing comma | required on every multi-element list (multiline AND single-line). |
-| `KEEP_USER_LINEBREAKS` | OFF — formatter re-derives all line breaks deterministically. |
-
-### 4.7 Member ordering inside a type
-
-1. **Kind groups in this order**: `const` → `static readonly` → fields → ctors (arity asc) → finalizer → events → properties → indexers → methods → operators → conversion ops → nested types.
-2. **Within each non-method kind**: alphabetical by name, except where the order is part of what the code does:
-    - Dependency detection: skip reorder where a member's initializer references a sibling.
-    - **Initialization order.** Field, auto-property and event-field initializers run in the order written: the static ones when the type is first used, the instance ones in each constructor. An initializer that may run code (a call, a constructor, a property, a user-defined operator, or a read of another type's member) keeps its place among the others in its sequence. Initializers between two such initializers still sort among themselves. If keeping that order would put a member in another kind's group, the type is left as written.
-        - Runs no code: literals, `default`, `typeof`, `sizeof`, `nameof`, `null!`, a lambda (making the delegate runs none of its body), a constant (a `const` field or an enum member, of any type), a member of a built-in type (`string.Empty`), and operators, built-in casts and arrays over those, when the value converts to the member's type by the language's own rules: a user-defined conversion is a call.
-        - When the project loads, csf decides this from the compiled code, which shows each value's type and its conversion to the member's type, under every target framework that builds the file. The proof comes from the whole project, not from the files a run is given, so a hook that formats the staged files orders a type as a check over the repository does.
-        - Without a project the test is syntactic, and counts as code what it cannot see through: a conversion to a type that is not built in (`null!` into a class, `typeof(...)` into `Type`) and a read of another type's member (an enum member, a constant).
-        - `new()` and `[]` count as code in both, since the constructor or collection builder may be user code.
-    - **Layout.** A struct lays out its instance storage in the order written, as does a class marked `[StructLayout(LayoutKind.Sequential)]`. Instance storage means fields, event fields, auto-properties and properties that use `field`. When the sort would move it, the type is left as written. `LayoutKind.Auto` and `LayoutKind.Explicit` types sort.
-3. **Within methods**:
-    - Externally-visible methods (any access != strictly `private`) come first, alphabetical.
-    - Private helpers follow the **newspaper rule**:
-        - A helper called by exactly one exposed method appears immediately after that method.
-        - A helper called by ≥ 2 exposed methods appears after the **lexically last** exposed caller; one that reaches it through other helpers counts as a caller.
-        - Recursive: a helper's own private helpers follow it; one that several helpers use follows the last of them.
-        - Orphan privates (called by no one) at the end of the methods section, alphabetical, each followed by its own helpers as above.
-    - A method that overrides or implements another orders like any other method: moving a declaration changes no call, so whether the member it overrides or implements resolves plays no part.
-    - A method uses a helper when it calls it or passes it as a method group (`items.Where(IsValid)`, `Changed += OnChanged`); a name inside `nameof` is not a use. A use the compiler cannot bind to one method (an argument whose type does not resolve) counts for each private method it could be.
-4. **Local functions**: placed inside their containing method body in **first-use order** (newspaper rule applied locally).
-
-### 4.8 Blank lines
-
-- Between members: **0 if the preceding member has no value/initializer/body** (bare field, bare event, abstract method declaration); **1 otherwise**.
-- 1 blank around single-line auto-properties / single-line local methods.
-- 1 blank before block statements; 1 blank around control-transfer (`return`/`throw`/`break`/`continue`).
-- 1 blank before single-line comments.
-- Maximum 1 consecutive blank anywhere.
-
-### 4.9 Operators, expressions, parens
-
-- Wrap binary / `=` / `?:` / `=>` (in property and accessor positions) at **line start**.
-- Outdent dots, commas, and binary operators when chains wrap.
-- Remove redundant parentheses (arithmetic, relational, other binary operators).
-- Standard C# spacing: no space inside `()`/`[]`/`<>`; single space around all binary operators; no space after unary; space after `,` and `;`; space around `=>` everywhere; space inside `{ … }` of object initializers.
-
-### 4.10 Lambdas
-
-- **No parens around un-typed single arg** (`x =>`, not `(x) =>`).
-- Multi-statement body uses block form. Single-statement uses expression form.
-- **Lambda `=>` always at line END; body always wraps to next line at +4** — for both block bodies AND expression bodies. The expression form does not stay inline even when it would fit; this is for consistency with switch-expression arms (§ 4.3) and to keep `=>` placement uniform.
-- **A parameter list too long for its line chops as a method's does** (her ruling 2026-12-13): one parameter per line one level in, `) =>` ending the last; the body keeps its place, at the parameters' indent, as a method's `=>` line is. What comes before the list (attributes, modifiers, a return type) stays on the first line. A list holding comments chops as a method's does, each comment where it was, and one with a line comment never stays on one line; a list holding a directive is kept exactly as written. This holds whatever the body, one that stays on its line too (`(...) => 1`): after a line comment or with a directive the body goes below. A comment or directive elsewhere in a lambda whose body stays on its line (after its `=>`, inside its body) keeps the lambda as written.
-- **A lambda's attributes stay on its line** (`[Authorize] () => "secret"`): a lambda is an expression, so its attribute lists do not take lines of their own as a declaration's do.
-
-> **Note on `=>` direction.** Property and accessor `=>` is always at line **start** (newline *before* `=>`, see § 4.6). Lambda and switch-arm `=>` is always at line **end** (newline *after* `=>`, see § 4.3 and this section). The two rules look symmetric but go opposite directions — this is intentional: properties/accessors are *declarations* (the name is the anchor), lambdas/switch-arms are *expressions* (the input is the anchor).
-
-### 4.11 Naming
-
-| Symbol kind | Rule |
-|---|---|
-| Class / struct / enum / record / delegate | PascalCase. |
-| Interface | `I` + PascalCase. |
-| Type parameter | `T` for single; `T`-prefixed PascalCase for multi (`TKey`, `TValue`, `TResult`). |
-| Method (any access) + local function | PascalCase. |
-| Property / event | PascalCase. |
-| Public / protected / internal field | PascalCase. (Rare; consider rewrite to property.) |
-| Private field (instance + static, with or without `readonly`) | `_camelCase`. |
-| Constants (any access) | PascalCase. |
-| Method parameter | camelCase, no prefix. |
-| Local variable + lambda parameter | camelCase, no prefix; subject to rename-to-camelCase-of-type rule (§ 4.13). |
-| `Task`/`ValueTask`/`IAsyncEnumerable`-returning method | `Async` suffix enforced (rewrite). Public methods get a warning instead of a rewrite. |
-| Boolean property/field/method | `Is`/`Has`/`Can`/`Should` prefix enforced (rewrite). Public symbols get a warning instead. |
-| Test method | exempt from PascalCase rule (allow `Method_Scenario_Expectation` form) when class ends with `Test`/`Tests`/`Spec`/`Specs` or method has `[Fact]`/`[Theory]`/`[TestMethod]`. |
-| Acronyms in identifiers | .NET runtime convention: 2-letter acronyms ALL CAPS (`IOReader`, `IPAddress`); 3+ Pascal (`HttpClient`, `UrlBuilder`, `JsonReader`); camelCase: 2-letter all lower (`ipAddress`), 3+ keeps internal case (`httpClient`). |
-
-### 4.12 Mechanical rewrites
-
-The `Sem` column marks rewrites that require a `SemanticModel` (and therefore a loaded workspace). In **file-only** mode, `Sem` rewrites become *warnings* instead of rewrites; the formatter notes what would change and emits to the user without modifying the file.
-
-| Rewrite | Sem | Rule |
-|---|---|---|
-| LINQ query syntax → method syntax | ✅ | Always; fall back to query syntax for transparent-identifier patterns that can't be mechanically rewritten. Also kept (2026-12-14): a degenerate query, `from x in e select x`, which is `e.Select(x => x)`, a new sequence and never `e` itself; and a query whose range variable has a type, `from int x in e`, which reads `e.Cast<int>()`. Until 2026-12-14 both became `e` alone: `query is List<int>` turned true, a cast that threw no longer did, and `from int x in boxes where x > 1 select x` over an `object[]` became code that does not compile. |
-| Switch statement → switch expression | ✅ | When every case is a single assign or `return`. |
-| `var` ↔ explicit type | ✅ | `var` whenever Roslyn's inferred type matches the declared type; explicit when intentionally widening to interface / `object` / `dynamic`. |
-| Strip `this.` qualifier | ✅ | When redundant. Kept only when shadowing makes it required. |
-| Strip `base.` qualifier | ✅ | When the bare name binds to the same member. Kept on a member a class below the call can still override (virtual, abstract, or an override not sealed: a method, property or event) unless the calling class is sealed or a struct: `base.M()` calls the member it names, a bare `M()` the override in the object's run-time type. Until 2026-12-14 it went whenever the bind matched, so `base.Sound()` in `Dog` became `Sound()` and a `Puppy` ran its own override. |
-| `x = x OP y` → `x OP= y` | ✅ | When the target is a name or a chain of names, the same on both sides. Not when `x OP= y` would call a user-defined compound assignment operator (C# 14 `operator +=`, `operator checked +=`, …, on the type, a base, an interface a type parameter is constrained to, or in an extension block), as the compiler binds it at that spot: such an operator changes x in place where `x = x OP y` makes a new value, and an alias of x sees the difference. Until 2026-12-14 the fold was made, so `tally = tally + 5` on a `Tally` with `operator +=` left an alias at 1 before csf and moved it to 6 after. |
-| `== null` / `!= null` → `is null` / `is not null` | — | Always. |
-| String concat (`+`) → string interpolation (`$"…"`) | — | Only where the merged string fits on its line (her pick 2026-12-12): a merge whose line comes out past 80 is not made, and the concatenation keeps its pieces and breaks before each `+`. Never when a literal piece holds `{` or `}`, so a logging template keeps `{Count}` rather than `{{Count}}`. Until 2026-12-12: always. Only when every piece that would become a hole formats there as `+` formats it (2026-12-14): `+` calls `ToString()`, a hole `ISpanFormattable.TryFormat` or `IFormattable.ToString(null, null)` when the value has them. So a piece is folded when its type is a string, char, bool, built-in number, decimal, enum, `DateTime`, `DateTimeOffset`, `TimeSpan`, `Guid`, `DateOnly` or `TimeOnly` (each tested in de-DE: same text both ways), a nullable one of those, or a struct or sealed class implementing neither interface; `object`, an interface, a class not sealed or a type parameter keeps the concatenation, as it may hold anything at run time. Until 2026-12-14 any piece was folded, so a `Money` whose `ToString()` said "plain" and whose `IFormattable.ToString` said "formatted" printed `xformatted` after csf. |
-| Re-cut a string already in `+` pieces | — | Where csf's indent puts a piece past 80 (her question 2026-12-12: be aware of the new indent when deciding where to trim). The words that no longer fit move on: to the start of the next piece when the source cut the two between words (a space at the cut) and the next piece goes on with the same text line, else into a new piece, so a cut the source made inside a word (between two HTML tags, before a path's next part) or at a line break stays where it is. A string with its own line breaks (`\n`) is cut only at them, a line to a piece, each break kept on the side of the cut the source's pieces keep it (the end of a piece, or its start when the pieces open with their breaks), and no piece is left holding nothing but a line break; any other between words, never in the indent that opens a text line. Words handed to the next piece are cut as late as the line allows, so the source's cuts move least; words that need a new piece are cut near an even share, so no piece is left with a word or two. A string not in pieces is never cut and no two pieces are joined; verbatim and raw pieces, and everything after the chain's first operand that is not a literal, stay as written; a chain with a comment or directive among its pieces is left alone; a re-cut is kept only when fewer of its lines run past 80, none further, and its value is unchanged. `csf_rule_recut_string_pieces = false` turns it off. |
-| Long regular string > 80 cols → raw string `"""…"""` | — | Only where it drops escapes (her ruling 2026-12-13): the literal holds a `\"`, `\\` or `\'` escape and no other. A plain string stays as written (a raw one would add four quotes and nothing else), and so does one with a `\u`, `\U` or `\x` escape, which the raw form would write as the character itself, perhaps an invisible one. A value with a control character, or that starts or ends with `"`, stays too: a single-line raw string cannot hold it. Until 2026-12-13 every such string over 80 turned raw. |
-| Re-indent raw string content | — | To match enclosing scope. |
-| `#region` / `#endregion` | — | Stripped always. Members keep order/visibility; markers go. |
-| Inversion of nested `if` | — | Recursive: if the entire body of an `if` is the function remainder, invert to `if (!cond) return; rest`. Apply iteratively until happy path is at minimal indent. |
-| Rename locals + non-public parameters + private fields | ✅ | To camelCase-of-type. Roslyn `SymbolFinder` rewrites all references. Skip when same-type collision in scope (keep author's role-qualifier name). Don't rename public parameters or non-private fields. |
-| `Async` suffix on `Task`-returning method | ✅ | Rewrite for non-public methods; warn (don't rewrite) for public. |
-| `Is`/`Has`/`Can`/`Should` prefix on bool member | ✅ | Rewrite for non-public; warn (don't rewrite) for public. |
-| Alphabetize call-site named args / initializer assignments / `with` expressions / attribute named-args | — | Where the sort cannot change what the code runs (2026-12-14; the notes under § 4.15 give the rule): a name binds the same in any order, but the arguments and values run in the order written, and each assignment runs its setter. |
-| Alphabetize parameter declarations on **non-public** methods/ctors | — | Always. Public-parameter declarations untouched. Universal exceptions: `this` extension first; `params` and optional last; `CancellationToken` last. |
-| Alphabetize using directives | — | Within each block (System / others / using-static / aliases). |
-| Alphabetize switch case labels | — | Yes; `default:` always last. Skip when reordering would change behavior (fall-through chains). |
-| Reorder type members | — | Per § 4.7 (kind-grouped + newspaper). Member-order rewriter does not need `SemanticModel` for kind grouping; it does need it for the newspaper rule's call-graph analysis. ✅ for that sub-rule. |
-| Reorder Razor file-top directives | — | Per § 4.13 canonical order. |
-| Reorder switch case labels | — | Alphabetical with `default:` last. |
-| Add trailing comma | — | Every multi-element list. |
-| Add explicit access modifier | — | Types: explicit `internal` if omitted. Members: explicit `private`. |
-| Canonical modifier order | — | Per § 4.6 modifier order list. |
-| Canonical TODO marker | — | `// todo`, `// Hack:`, `//FIXME` etc → `// TODO(@user): …`. Mixed-case normalization. |
-| Trailing comment that pushes line > 80 cols | — | Lift comment to its own line above the code. |
-| Strip redundant parentheses | — | Arithmetic, relational, other binary operators. Kept around a null-conditional access that is the receiver of a member access, element access, call, `!`, `++`, `--` or `?.`: unwrapped, the chain takes that operator in and skips it with the rest when its receiver is null. Until 2026-12-14 they went, so `(name?.Length).Equals(null)`, `true` for a null name, became `name?.Length.Equals(null)`, which is null. Kept too wherever the text without them would parse as something else (2026-12-14): a member whose parens changed is parsed again from its text and keeps all its parens unless that gives back the same tree, and the whole file is checked the same way last. Until then `F((a < b), c > (-d))` became `F(a < b, c > (-d))`, a call of a generic `a<b, c>` that does not compile, and `((/*c*/f))(y)` the cast `(/*c*/f)(y)`. Where only the parens stood between the expression and a word, a space takes their place: `return(x)` becomes `return x`, `(x)is string` `x is string`. |
-| File-scoped namespace | — | Block-scoped `namespace X { … }` → `namespace X;`. |
-| Expression-body normalization | — | Methods/ctors/operators/indexers → block; properties/accessors → expression form with wrapped `=>` per § 4.6. |
-| `#nullable` directive | — | Preserved verbatim (presence/absence and value). |
-| `global using` placement | — | Own block at top of file, alphabetical, above regular `using` block. |
-
-### 4.13 Razor / cshtml / razor specifics — **Deferred** (designed, not yet implemented)
-
-- HTML / Razor indent: 2 spaces.
-- Multi-attribute elements: Prettier-style — tag name alone on a line, attrs at +2, close (`>` or `/>`) on its own line. Applies to both self-close and with-children.
-- Self-close uses `<foo />` (with space).
-- Razor file-top directive order (re-written if out-of-order): `@page` → `@layout` → `@inherits` → `@implements` → `@typeparam` → `@using` (alpha) → `@inject` (alpha) → `@model`. 1 blank between groups.
-- `@{ … }` C# blocks: `@{` and `}` on their own lines, body indented +2; C# content inside formatted with the C# rules.
-- `@section X { … }`: `{` on declaration line, body indented +2, `}` on own line aligned with `@section`.
-- Razor expressions in attributes (`asp-action="@nameof(X)"`): kept inline.
-
-### 4.14 `#if` / `#else` / `#endif`
-
-- Directive lines themselves at column 0.
-- All branches formatted by re-parsing each combination of preprocessor symbols (slower but correct). Inactive branches do not drift.
-- Implemented 2026-12-12 (her ruling: format all code, inactive branches included, unless csf itself is switched off). After the default configuration (no symbols defined), csf formats the file once per symbol set that turns on a branch no earlier pass formatted: sets of the names the file's own conditions use, the fewest symbols first, then in name order. It then formats the default configuration again and repeats until a whole round changes nothing, so the output is a fixed point of every configuration. A whole-file `#if SYMBOL` wrap is formatted the same way (until then it was left unformatted, #306).
-- The passes for those sets lay out the code and apply the in-place rules only. Rules that move code (member reorder, the using, named-argument and switch-case sorts, local-function placement, the namespace form) and the semantic rules follow the default configuration alone.
-- A branch no set can turn on (`#if false`, `#if A && !A`) stays as written. So does a branch under which the file does not parse, or whose pass fails the round-trip check; a warning says so.
-
-### 4.15 Off-limits markers
-
-```csharp
-// @csformat-skip                               // whole file untouched
-// @csformat-skip-rule(member-order, async-suffix)  // most rules apply, named ones don't
+    public int Size;
+}
 ```
 
-- `// @csformat-skip` implemented 2026-12-12 (her ruling: csf formats all code unless csf itself is switched off). The comment goes before the file's first token, among the header comments, and may carry a note after the marker (`// @csformat-skip: vendored`). The file is left byte for byte, even when it does not parse. The parameter reorder changes no signature the file declares (either half of a partial method included) and nothing in it reaches: a call, an object creation, a constructor initializer, a primary-constructor base call, an attribute, an element access or a doc-comment cref with a parameter list (ReorderPlanner blocks them). So no other file changes for its sake. A marker below the first token, in a block comment or inside a branch that is off does not count.
-- Generated files are never formatted (her ruling 2026-12-12; implemented 2026-12-12). A file is generated when `.editorconfig` sets `generated_code = true` for it or, when no such key applies, when its name ends in `.designer.cs`, `.generated.cs`, `.g.cs` or `.g.i.cs` or starts with `TemporaryGeneratedFile_`, or a comment before its first token holds `<auto-generated` or `<autogenerated` (case ignored throughout). These are the rules Roslyn applies to generated code, which the compiler's analyzers and `dotnet format` follow; `generated_code = false` makes csf format a file whatever its name or header says. A generated file is left byte for byte, like one with `// @csformat-skip`, and the parameter reorder changes nothing it declares or reaches, out-of-scope files included. Files under `bin/` and `obj/` are not even discovered.
-- Each file once (2026-12-13). A directory walk enters no `bin`, `obj` or `node_modules` below the walked directory and follows no symbolic link, to a directory or to a file (git keeps a link, not what it points at); the set of files is then reduced to one path per real file, the first path that reached it, which also covers overlapping arguments and a file named through a link. A file named on the command line is always taken. On a larger codebase an npm workspace linked two project folders into `node_modules`: the walk handed csf both projects twice, and each copy formatted from its original text was written over the parameter reorder made through the real path, breaking the build.
-- Files git ignores (her ruling 2026-12-13, "always robust fixes"). A directory walk skips the files git ignores, as git itself says: one `git check-ignore` per repository the walk reaches, each file asked of the nearest repository at or above it. A file git tracks is never ignored, whatever pattern matches it; a repository inside the walk (a clone, a submodule) is skipped whole when the repository around it ignores its folder; the walk never enters `.git`. The walked directory counts as named: when its repository ignores it, that repository's rules are not applied. A file named on the command line is always taken. When git cannot answer for a repository (not installed, a repository it refuses as another user's, no answer within two minutes) every file found there is taken, as before, and a warning says so. git runs without the variables that name a repository, which a git hook exports, so a pre-commit hook running csf asks each file's own repository. On a larger codebase a walk of the repository formatted eleven untracked scratch files in an ignored folder, which git could not give back.
-- The parameter reorder leaves no caller behind (2026-12-14, "always robust fixes"). A signature is reordered only when csf rewrites every call to it, so these keep their order: a method the compiler calls by pattern from syntax that names no method (`Slice` for a range or a list pattern's `..`, the query operators such as `Join` and `GroupBy`, the members of an `[InterpolatedStringHandler]` type, an async method builder's `AwaitOnCompleted`); a method, constructor or indexer one of whose parameters an interpolated string handler reads arguments for (`[InterpolatedStringHandlerArgument("zone")]`), with its whole family, since C# requires each argument the handler reads to be written before the handler's own (CS8950); every method, constructor and indexer of a type a `typeof` names and of the types it derives from, since `typeof` hands the type to code that can call those members by reflection with the arguments in parameter order (a template engine's filter type, `Activator.CreateInstance`); the members of the kinds a `[DynamicallyAccessedMembers]` mark names, of a type handed to the marked type parameter and of the types it derives from (`UseMiddleware<T>()` reflects over the public methods and constructors of `T`), whereas a type reflection reaches another way (an unmarked type argument, `GetType()`, an assembly scan) is not seen and only the repository's tests can catch it; a signature any of whose calls would run two arguments in the other order once they move, where the order can matter, since C# evaluates arguments in the order they are written (`Area(reader.Next(), reader.Next())`; a constant, a lambda, `typeof`, `default` or an `out` variable moves past anything, and plain reads of fields, locals and parameters move past each other); anything code compiled nowhere could call (a file no compilation parses without an error, an `#if` branch no compilation of its file has on), read by name, with a type alias declared anywhere standing for its type, an attribute name for its class with the Attribute suffix and a `typeof` for every member of its type (a construction, an element access or a collection initializer that names nothing blocks every constructor, indexer or `Add` it could reach; a qualifier such as `A.` and a call that passes nothing do not count); and anything a file that mixes line endings declares or reaches, since csf leaves that file unchanged. A reference csf cannot rewrite blocks the family it reaches from every project, by the family's root (a method group of an override in another project counts), and a reference that binds to nothing (a call, a `typeof`, a type argument) blocks every family whose name it spells, in its own project too. The callers are looked for in every solution above the formatted files that lists their projects and in every project of the repository that project references connect to those, listed in a solution or not. A caller outside the formatting scope is written with only the call-site edits, in its own line endings, and it is written even when a file in scope fails.
-- The call-site sort changes nothing the code runs (2026-12-14, "always robust fixes"). A name binds the same in any order, but C# evaluates arguments and initializer values in the order they are written, and runs each initializer assignment's and attribute property's setter in turn. Sorting by name changed what programs computed, each shown by a program built and run before and after the sort: named arguments, initializer values and `with` values that run code; initializer setters that write another member; an attribute's setters that do; a virtual property a derived record overrides, set through `with` on a base reference; an indexer target (a dictionary keeps the order it is filled in); nested initializers, which run the setters of the members they reach. An attribute's property settings sorted ahead of a named constructor argument did not compile (CS1016), nor did a call whose interpolated string handler reads another argument, sorted ahead of it (CS8950: `Write(zone: 7, message: $"at {2}")` with `message` marked `[InterpolatedStringHandlerArgument("zone")]`). The sort now needs the semantic model and runs as the rule `alphabetize_call_sites`, after every other semantic rule. Named arguments sort when the call binds (so every conversion an argument goes through is known), no parameter of the method it binds to is one an interpolated string handler reads arguments for, and no two arguments that swap can matter to each other: one of them is inert (a constant, a lambda, `typeof`, `default`, an `out` variable) or both are free of side effects (the rule the parameter reorder uses). An object or `with` initializer sorts when every target is a field or an auto-property declared in source that is not virtual, abstract or an override and has no `#if` in or before its declaration, no value is a nested initializer, and the values pass the same rule; an indexer target keeps its order. An attribute's named constructor arguments are constants and sort among themselves; its property and field settings sort among themselves when every target is a field or such an auto-property, and always after the constructor arguments. The rule assumes no constructor hands out the object it builds before its initializer has run. A list with a comment among its items keeps its order too: the sort moved the items and left each comment on its line, beside another item (on the larger private codebase main did that to 6 comments in 5 initializers). A comment above an item counts, since it may head the items that follow, and so does one after the last item on its line when the items take more than one line; a comment after a call that takes one line speaks of the whole line, and one inside an item moves with it.
-- `// @csformat-skip-rule(…)` is not built yet; `.editorconfig` keys (`csf_rule_*`, `csf_reorder_members`, `csf_reorder_parameters`) switch rules off per directory meanwhile.
+```csharp after id=1-1
+namespace Demo;
 
----
+public class Note
+{
+    public int Count;
 
-## 5. Project layout
-
-```
-csharp-formatter/
-├── src/
-│   ├── Csf.Domain/          ← Doc IR types + spec constants (SpecConstants: line=80, indents, …)
-│   ├── Csf.Render/          ← Doc IR → text (Wadler/Hughes algorithm)
-│   ├── Csf.Io/              ← read/write, BOM-aware encoding, git blame
-│   ├── Csf.Layout/          ← SyntaxTree → Doc IR, AND every per-file rewrite:
-│   │   ├── Rewriters/            ← syntactic rewrites: alphabetize (usings / switch
-│   │   │                            cases), modifier order, member reorder, trailing
-│   │   │                            comma, region strip, file-scoped namespace, explicit
-│   │   │                            access, TODO author tag, attribute split, …
-│   │   └── Rewriters/Semantic/   ← SemanticModel-backed rewrites: var↔explicit, invert-if,
-│   │                                is-null pattern, LINQ→method, switch→expression, rename
-│   │                                locals, async-suffix, bool-prefix, strip-this, raw string,
-│   │                                call-site sort, …
-│   ├── Csf.Workspace/       ← .sln/.csproj loading (Loading/) + the whole-solution
-│   │   └── Loading/             ← parameter/member REORDER pre-pass. The reorder needs the
-│   │                                cross-file call graph, so it sits ABOVE the per-file
-│   │                                pipeline; ProjectLoader builds one compilation per
-│   │                                (project, TFM). FileSetCompilation is the --no-workspace
-│   │                                BCL-only fallback.
-│   └── Csf.Cli/             ← entry point, file discovery, parallelism, round-trip check, exit codes
-├── test/
-│   ├── Csf.Domain.Tests/  Csf.Render.Tests/  Csf.Io.Tests/        ← per-component unit tests
-│   ├── Csf.Layout.Tests/  Csf.Workspace.Tests/  Csf.Cli.Tests/    ← per-component unit tests
-│   ├── Csf.GoldenTests/      ← input.cs + expected.cs snapshot pairs (the spec encoder)
-│   └── Csf.CorpusTests/      ← opt-in whole-corpus round-trip + perf gate
-├── benchmarks/Csf.Benchmarks/   ← BenchmarkDotNet perf harness
-├── docs/
-│   ├── formatting-spec.md       ← this document
-│   └── todo-author-tagging.md   ← the TODO(@author) rewriter design
-└── README.md
+    public int Size;
+}
 ```
 
-> **Reconciliation note.** The original design imagined a standalone
-> `Csf.Rewriters` project (one sub-folder per concern) and a `Csf.Razor` project.
-> Neither shipped that way. The rewrites live inside `Csf.Layout/Rewriters/`
-> (split syntactic vs. `Rewriters/Semantic/`) plus the whole-set reorder in
-> `Csf.Workspace/`; there is no `Csf.Razor` project (Razor is deferred). The
-> `Csf.UnitTests` / `Csf.IntegrationTests` split became per-component
-> `Csf.<Component>.Tests` projects instead.
+## 2. Indentation and line width
 
----
+- csf indents with 4 spaces per level and writes no tabs.
+- csf lays code out to fit 80 columns where a rule lets it choose; a rule that always breaks (§ 3) breaks at any width.
+- csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`.
 
-## 6. Components & data flow
+```csharp before id=2-1
+public class Grid
+{
+	private int   _rows  = 1;
+	private int   _width = 2;
 
-### Per-file pipeline (`.cs` / `.csx`)
-
-```
-[Csf.Io]  read bytes → detect encoding (BOM) → string
-   ↓
-[Csf.Workspace]  (lazy) get Compilation for owning project.
-                 NOTE: whole-solution parameter/member REORDER runs here as a
-                 separate pre-pass over the file universe BEFORE the per-file
-                 loop below — it needs the cross-file call graph.
-   ↓
-[Csf.Layout/Rewriters]  per-file rewrites in passes (each a tree walk):
-
-    Mega-pass 1 — semantic rewrites:
-      LinqQueryToMethod, SwitchToExpression, VarVsExplicit,
-      ThisQualifierStrip, NullChecksToIsPattern, ConcatToInterpolation,
-      LongStringToRaw, InvertIfForEarlyReturn, AsyncSuffix, BoolPrefix,
-      RenameLocals, FileScopedNamespace, ExpressionBodyNormalize,
-      ExplicitAccessModifier, StripRedundantParens, RegionStrip
-
-    Mega-pass 2 — reorder rewrites:
-      AlphabetizeCallSites, AlphabetizeNonPublicParams, AlphabetizeUsings,
-      ModifierOrderCanonical, MemberReorderKindGrouped, CanonicalTodoMarker
-
-    Mega-pass 3 — trivia rewrites:
-      AddTrailingCommas, StripTrailingWhitespace,
-      NormalizeBlankLinesBetweenMembers
-   ↓
-[Csf.Layout]  DocBuilder walks rewritten SyntaxTree → Doc IR
-   ↓
-[Csf.Render]  DocRenderer renders with width=80 → text
-   ↓
-[round-trip safety check]  re-parse output; structurally compare to rewritten tree
-   ↓
-[Csf.Io]  write back with the original encoding (utf-8-bom for .cs/.csx/etc.)
+	public int Area()
+	{
+		return _rows * _width;
+	}
+}
 ```
 
-### Razor pipeline — **Deferred** (not yet built; design only — see the Razor spec)
+```csharp after id=2-1
+public class Grid
+{
+    private int _rows
+        = 1;
 
-```
-[Csf.Razor.Parser]  Microsoft.AspNetCore.Razor.Language → Razor AST
-   ↓
-For each HTML node:        → HtmlDocBuilder → HTML Doc IR fragment
-For each C# block (@{…}):  → recurse into .cs pipeline → Doc IR fragment
-For each directive (@page, @inject, …): RazorDirectiveBuilder → Doc IR fragment
-For each component (<MyC />): HtmlDocBuilder
-   ↓
-Combine fragments → single Doc IR
-   ↓
-[Csf.Render]  same renderer (HTML uses 2-space indent context)
-   ↓
-[Csf.Io]  write back
-```
+    private int _width
+        = 2;
 
-### Doc IR types (in `Csf.Domain`)
-
-```csharp
-public abstract record Doc;
-public sealed record DocText(string Value)                         : Doc;
-public sealed record DocLine(LineMode Mode)                        : Doc;  // Soft, Hard, SoftLine
-public sealed record DocGroup(Doc Inner, bool ShouldBreak = false) : Doc;
-public sealed record DocIndent(int Levels, Doc Inner)              : Doc;  // +N
-public sealed record DocOutdent(int Levels, Doc Inner)             : Doc;  // -N (chained-call dot)
-public sealed record DocIfBreak(Doc WhenBroken, Doc WhenFlat)      : Doc;  // e.g. trailing comma
-public sealed record DocConcat(IReadOnlyList<Doc> Items)           : Doc;
+    public int Area()
+    {
+        return _rows * _width;
+    }
+}
 ```
 
-(Hot-path implementation switches to `readonly struct` with discriminated-union encoding for zero heap allocation.)
+## 3. Wrap policy
 
----
+Two kinds of list exist: those csf always breaks, one item per line, and those it breaks only when the line does not fit in 80 columns.
 
-## 7. Performance strategy
+csf always breaks, one item per line, one level in, with the closing bracket hugging the last item:
 
-### Pass coalescing
-25 conceptual rewrites → 3 mega-passes, leveraging that most rewriters touch disjoint node kinds.
+- a method, constructor, delegate, local function or indexer parameter list with one or more parameters; an empty `()` stays inline;
+- an argument list with one or more arguments, wherever the call stands on its own: an expression statement, a `return`, the value after `=`, a link of a chain (§ 4). An empty `()` stays inline, and a call whose only argument is an expression-bodied lambda keeps it on the line (`.Where(p => p.IsActive)`). In an `if`, `while` or `do` condition, a `when` clause, a `case` label, an expression body and the operands of a binary expression, a call stays on one line while the line fits, unless one of its arguments is complex (a call that itself takes arguments, an object creation, a collection expression or a block-bodied lambda), which chops the list one argument per line;
+- an attribute's argument list with two or more arguments; a single argument (`[Collection("x")]`) stays inline;
+- an object or collection initializer `{ ... }` and a collection expression `[ ... ]` with one or more elements; an empty one stays inline;
+- a tuple type, tuple literal or deconstruction with two or more items;
+- a base list (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own;
+- a `&&`, `||` or `??` chain in an `if`, `while` or `do` condition, in a `return`, on the right of an assignment or declaration, in an expression statement, in an initializer member, in a `for` condition and in a lambda body: each operand on a line of its own with the operator at the start of the line. The one exception is a lambda body with exactly one such operator whose operands are each at most one member deep (`v => v.HasTicket && v.IsStaff`), which stays on its line;
+- an assignment or initialized declaration: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the width, so `var path = Resource;` becomes `var path` over `= Resource;`. A collection-expression value keeps `=` on the declaration's line and opens `[` on the next; a `for` header's trivial initializer (`var i = 0`) stays on one line; a `using` directive never wraps;
+- the arms of a switch expression, one per line, each ending in a trailing comma; the sections of a switch statement, each body in braces (§ 5).
 
-### Allocation discipline
-- Doc nodes pooled via `ArrayPool<Doc>`; per-thread reusable `DocBuilder`.
-- Doc IR encoded as `readonly struct` discriminated unions on hot path.
-- `Span<char>` + pooled `StringBuilder` in renderer; no `+`/`Concat` on hot paths.
-- `SemanticModel.GetSymbolInfo` results memoized per-pass.
+**Atoms.** A literal, an identifier, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`, a single member access (`parameter.Value`), an argument-free static call (`Guid.NewGuid()`) and a type-qualified member (`Locale.EnGb`) are atoms: as an argument or an initializer member's value each takes one line whole, and as the value of an initializer member it stays beside the `=` (`Id = 1`, `Stamp = Guid.NewGuid()`), where a deeper value splits after the `=`. A deeper member access (`settings.Printer.Name`) breaks one link per line (§ 4), and a static call with arguments (`Factory.Create(1, 2)`) breaks after the type as a chain does.
 
-### Parallelism
-- File-level: `Parallel.ForEachAsync` capped at `ProcessorCount`.
-- Project-level: workspace evaluation parallelized.
-- Solution-level: project compilations built concurrently while file enumeration proceeds.
-- Pipeline-level: write-back fire-and-forget on a separate task; next file's parse begins immediately.
+Within the width csf breaks only when the line does not fit: a generic type argument list (one argument per line), a binary expression of arithmetic, relational or bitwise operators (operator at the start of each continuation line), a ternary (`?` and `:` each start a line when the whole does not fit), an interpolated string's holes never (a hole stays on one line, however long). A switch-expression arm whose result does not fit after `=>` puts the result on the next line, one level in; a `when` clause that does not fit on the pattern's line starts the next line, one level in.
 
-### Caching
-- **Format-skip cache**: shipped 2026-05 as `.csf-cache/` at the git-repo root, **removed 2026-12-16**. In workspace mode every file's key held one hash of the whole workspace (the cross-file rule is on by default), so any edit missed every entry; it could not skip the pre-pass, which is half of a run; the daemon never used it; CI is cold. The daemon's warm workspace is the repeat-run saving. Design history: `archive/2026-05-18-incremental-format-cache-design.md`.
-- **Compilation cache** (`~/.cache/csf/compilation/`, cross-run): **Deferred.** What shipped instead is an in-process `MetadataReferenceCache` (`Csf.Workspace/Loading/`) — one decoded `MetadataReference` per DLL path per run; no cross-run on-disk compilation cache yet.
-
-### Daemon mode — **Deferred** (not yet built)
-`csf daemon start` would spawn a long-running process listening on a Unix socket / named pipe; editor plugins would format files via JSON-RPC (see § 9), keeping workspace + Compilation hot for a <5 ms per-file round-trip. **No daemon ships today** — `csf` runs invoke-per-process.
-
-### Performance budget (5 000-file solution)
-
-| Operation | Cold | Warm |
-|---|---|---|
-| Solution startup | <2 s | <100 ms |
-| Per-file format (avg) | <10 ms | skipped |
-| Whole-solution format | <30 s | <1 s |
-| Daemon round-trip per file | n/a | <5 ms |
-
-### NativeAOT readiness
-- No reflection-based init (`Activator.CreateInstance`, `Type.GetMethod`).
-- No `Expression.Compile`.
-- JSON via `[JsonSerializable]` source-generated context.
-- Pattern-matched dispatch (compiles to switch tables).
-- Pin SDK to .NET 9 LTS.
-- Output: `dotnet publish -r linux-x64 -p:PublishAot=true` → ~30 MB native binary per platform.
-
----
-
-## 8. Error handling
-
-### Failure classes
-
-| Class | Trigger | Handling |
-|---|---|---|
-| Parse error in input | Roslyn diagnostics with `Error` severity | Skip file; log location; exit 2 |
-| Workspace load fail | Project can't restore / resolve | Per-project: fall back to file-only; warn once. `--workspace-strict` fails loud. |
-| Unsupported encoding | Not UTF-8 / UTF-8-BOM / UTF-16 | Skip; log; exit 2 |
-| Rewriter bug (invalid tree) | Round-trip check fails | Revert to original; log; emit reduced repro to `~/.cache/csf/bugs/`; exit 2 |
-| Renderer bug | Output won't re-parse | Same as rewriter bug |
-| Concurrent modification | File changed between read and write | Skip; log; exit 2 |
-| I/O write error | Disk full, permission | Bubble up; original untouched; exit 3 |
-| Spec violation by rewrite | Rewrite touches off-limits symbol | Pre-rewrite analyzer flags off-limits; rewriter checks set; treat violation as bug (revert + log) |
-
-### Round-trip safety check
-
-After all rewrites and rendering:
-
-1. Re-parse the output text → `outputTree`.
-2. Compare `outputTree.GetRoot()` with `rewrittenTree.GetRoot()` (structural equality modulo trivia).
-3. Equal: write to disk. Not equal: revert; log; exit 2.
-
-The original file is **never** lost.
-
-### Idempotence
-
-`format(format(x)) ≡ format(x)`. Enforced by a CI property test that re-runs the formatter on its own output and asserts no diff.
-
-### Exit codes
-
-```
-0  success — no changes needed, or all changes applied
-1  --check mode: changes would be made
-2  one or more files errored or were skipped
-3  catastrophic: workspace load fail, unhandled exception, I/O fail
+```csharp before id=3-1
+public class Printer
+{
+    public void Print(string text, int copies)
+    {
+        Send(text, copies, Options.Duplex);
+        Send(text, copies, settings.Printer.Name);
+        Reset();
+    }
+}
 ```
 
----
+```csharp after id=3-1
+public class Printer
+{
+    public void Print(
+        string text,
+        int copies)
+    {
+        Send(
+            text,
+            copies,
+            Options.Duplex);
 
-## 9. CLI & daemon protocol
+        Send(
+            text,
+            copies,
+            settings
+                .Printer
+                .Name);
 
-### CLI
-
-```
-csf [OPTIONS] [PATHS...]
-
-OPERATION:
-  --check, -c              Don't write changes; exit 1 if changes would apply.
-  --diff                   [DEFERRED — not yet built] Show unified diff per file.
-  --jobs, -j <n>           Max parallel files (default: ProcessorCount).
-
-WORKSPACE:
-  --workspace <path>       Force a specific .sln or .csproj.
-  --no-workspace           File-only mode (semantic rewrites disabled).
-  --workspace-strict       Fail loud if workspace can't load.
-
-STDIN:
-  --type <cs|csx|cshtml|razor>     Treat stdin as this file type.
-  --stdin-filepath <path>          Hint path (for project-aware mode).
-
-OUTPUT:
-  --json                   Structured JSON to stdout.
-  --quiet, -q              No output unless errors.
-  --verbose, -v            Per-file logging.
-
-META:
-  --version, -V            Print version and exit.
-  --help, -h               Show this help.
+        Reset();
+    }
+}
 ```
 
-### Daemon — **Deferred** (not yet implemented)
-
+```csharp before id=3-2
+[Collection("Printers")]
+[Route("api/printers", Name = "Printers")]
+public class PrinterController
+{
+}
 ```
-csf daemon start            Listen on ~/.cache/csf/daemon.sock or \\.\pipe\csf-daemon
-csf daemon stop
-csf daemon status
-csf daemon ping
+
+```csharp after id=3-2
+[Collection("Printers")]
+[Route(
+    "api/printers",
+    Name = "Printers")]
+public class PrinterController { }
 ```
 
-Wire protocol — line-delimited JSON-RPC 2.0 (`format`, `check`, `version`, `shutdown`). Requests carry path + content; responses carry formatted text + `changed` flag + any errors.
+```csharp before id=3-3
+public class Builder
+{
+    public Order Build()
+    {
+        var order = new Order { Id = 1, Tags = ["new", "paid"] };
+        int[] sizes = [1, 2, 3];
+        var pair = (first: 1, second: 2);
+        var (first, second) = pair;
+        return order;
+    }
+}
+```
 
-### Configuration policy
+```csharp after id=3-3
+public class Builder
+{
+    public Order Build()
+    {
+        Order order
+            = new()
+            {
+                Id = 1,
+                Tags =
+                [
+                    "new",
+                    "paid"
+                ],
+            };
 
-**No config file**, ever. **`.editorconfig` is ignored.** The only respected user knobs are in-source `// @csformat-skip` markers and the operational flags above.
+        int[] sizes =
+        [
+            1,
+            2,
+            3
+        ];
 
----
+        var pair
+            = (
+                first: 1,
+                second: 2);
 
-## 10. Testing strategy
+        var (
+            first,
+            second)
+            = pair;
 
-### Test pyramid
+        return order;
+    }
+}
+```
 
-- **Unit tests** (~1 000): per rewriter, per Doc-IR builder method, per renderer method.
-- **Integration tests** (~100): whole-pipeline runs, workspace load, daemon round-trip.
-- **Golden tests** (~500 → ~3 000): input.* + expected.* snapshot pairs in `test/Csf.GoldenTests/Cases/`. Primary spec encoder.
-- **Property tests** (~50): idempotence, round-trip parseability, random C# corpus.
-- **Performance benchmarks**: BenchmarkDotNet on hot paths; results posted to PR comments.
-- **NativeAOT compile test**: CI builds AOT binary on every PR, all OS targets.
+```csharp before id=3-4
+public class Gate
+{
+    public bool Open(Visitor visitor)
+    {
+        if (visitor.HasTicket && visitor.Age >= 18)
+        {
+            return true;
+        }
 
-### Corpus seed for round-trip tests
+        return visitor.IsStaff || visitor.IsGuest;
+    }
 
-- Snapshot of `<private-repo>` (the user's idiom; Razor + MVC patterns).
-- Snapshot of CSharpier's golden corpus (community edge cases).
-- Snapshot of the Roslyn source (most diverse C# patterns).
-- Snapshot of the .NET runtime source (exotic syntax).
+    public bool Any(List<Visitor> visitors)
+    {
+        return visitors.Any(v => v.HasTicket && v.IsStaff);
+    }
+}
+```
 
-### Test-driven rewrites
+```csharp after id=3-4
+public class Gate
+{
+    public bool Any(
+        List<Visitor> visitors)
+    {
+        return visitors
+            .Any(v => v.HasTicket && v.IsStaff);
+    }
 
-Every rewrite ships with a golden test BEFORE its implementation:
-1. Add `Cases/N-rewrite-name/input.cs` and `expected.cs` (failing).
-2. Implement the rewriter.
-3. Test passes; commit.
+    public bool Open(
+        Visitor visitor)
+    {
+        if (visitor
+                .HasTicket
+            && visitor.Age >= 18)
+        {
+            return true;
+        }
 
-This is the single most important convention for keeping the formatter trustworthy long-term.
+        return visitor
+            .IsStaff
+            || visitor
+                .IsGuest;
+    }
+}
+```
 
----
+```csharp before id=3-5
+using System.Collections.Generic;
 
-## 11. Open questions / TBDs
+public class Loader
+{
+    public void Load()
+    {
+        var path = Resource;
+        int[] sizes = [1, 2];
+        for (var i = 0; i < sizes.Length; i++)
+        {
+            total += sizes[i];
+        }
+    }
+}
+```
 
-These came up during design and need answers before implementation lands. None are blockers for starting work, but each will need a decision in the planning phase.
+```csharp after id=3-5
+using System.Collections.Generic;
 
-> **Reconciliation (2026-05-23):** several of these were settled by the shipped
-> code — where doc and code disagree, **the code is authoritative** (naming:
-> `Csf.Layout/Rewriters/Semantic/IdentifierNaming.cs`; ordering: the reorder
-> pre-pass in `Csf.Workspace/`). Two are annotated inline below (#3 resolved,
-> #9 deferred-with-Razor); the rest are left as the original design record.
+public class Loader
+{
+    public void Load()
+    {
+        var path
+            = Resource;
 
-1. **CamelCase rule for special types**:
-    - `IFoo` → drop leading `I` for variable name? (`IUserService userService` vs `iUserService`). The .NET convention drops it.
-    - Generic types in variable names: `List<User> users` (pluralize from element) vs `list` (camelCase of type name)?
-    - `Func<…>` / `Action<…>` / `Task<…>`: what's the canonical name? (`func` is uninformative.)
-2. **Off-limits attribute alternative**: in addition to `// @csformat-skip` markers, support a `[FormatterIgnore]` attribute? (Probably yes — comments rot, attributes don't.)
-3. **`#if` formatting inactive branches**: re-parse-each-combination is correct but expensive. Confirm the perf cost is acceptable or design a cheaper alternative (e.g., parse without preprocessor symbols and treat `#if` blocks as opaque text). **[Resolved.]** The whole-set reorder builds one compilation per (project, TFM) and parses each branch under the symbols that activate it. The per-file layout rewriters parse a single configuration and guard against preprocessor-blindness via `DisabledTextGuard` (not a full re-parse of every combination) — see the residual-9-errors plan's Phase C.
-4. **CSharpier compatibility shim**: should `csf` accept CSharpier's `--check` / `--write` flag spellings as aliases for transition?
-5. **`global using` autodetection**: when scanning a project, consolidate per-file `global using` directives into a single `GlobalUsings.cs` at project root? Or leave them where they are?
-6. **Tuple deconstruction**: confirmed chop_always when ≥ 2 items, but what about declaration form `(int x, int y) result = …` vs assignment form `(x, y) = …`? Both treated the same?
-7. **Switch case fall-through alphabetization**: when cases fall through (no `break`), reordering changes behavior. Detect and skip? Currently spec says skip; need exact detection rules.
-8. **Public API rewrite policy**: confirmed that Async-suffix and bool-prefix rewrites only apply to non-public members; public members get warnings. Is the warning emitted to stderr? `--json` payload? Both?
-9. **Razor `@code` / `@functions` blocks** in `.razor` files: format as type-member-style C# (with the §4.7 member ordering applied). No samples in the corpus — needs validation when first encountered. **[Deferred with Razor — not yet implemented.]**
-10. **Extension methods (C# 14 preview `extension` syntax)**: not in language yet; track for future support.
+        int[] sizes =
+        [
+            1,
+            2
+        ];
 
----
+        for (
+            var i = 0;
+            i < sizes.Length;
+            i++)
+        {
+            total
+                += sizes[i];
+        }
+    }
+}
+```
 
-## 12. Glossary
+```csharp before id=3-6
+public class Ids
+{
+    public void Make()
+    {
+        var created = Factory.Create(1, 2);
+        var id = Guid.NewGuid();
+        var locale = Locale.EnGb;
+    }
+}
+```
 
-- **Doc IR**: the Wadler/Hughes pretty-printer's intermediate representation. A tree of `Text`, `Line`, `Group`, `Indent`, `IfBreak` nodes that the renderer walks with a width budget.
-- **Group**: a Doc IR node representing a unit that either fits on one line (flat) or breaks. The renderer makes the flat-vs-broken decision per group.
-- **Newspaper rule** (Uncle Bob, *Clean Code*): caller appears above callee. Reading top-down feels like a newspaper — headline first, supporting details after.
-- **Outdent**: a Doc IR operation that decreases indent by N levels for its content. Used for chained-call dots that visually sit *outside* the body indent.
-- **Chop_always**: wrap policy where every item in a list goes on its own line, regardless of whether the inline form would fit.
-- **Mega-pass**: a single tree walk that fires multiple rewriters per node, merging what would otherwise be many sequential `CSharpSyntaxRewriter.Visit` traversals.
-- **Round-trip safety check**: post-format step that re-parses the output and asserts structural equality with the rewritten tree, guaranteeing no syntactic damage.
-- **Workspace**: Roslyn's term for a loaded `.sln` or `.csproj` with resolved references and a `Compilation` per project. Required for semantic-aware rewrites.
+```csharp after id=3-6
+public class Ids
+{
+    public void Make()
+    {
+        var created
+            = Factory
+                .Create(
+                    1,
+                    2);
+
+        var id
+            = Guid.NewGuid();
+
+        var locale
+            = Locale.EnGb;
+    }
+}
+```
+
+```csharp before id=3-7
+public class Rating
+{
+    public string Name(int stars)
+    {
+        return stars switch { 1 => "poor", 2 => "fair", _ => "unknown" };
+    }
+
+    public void Report(int stars)
+    {
+        switch (stars)
+        {
+            case 1:
+                Log("poor");
+                break;
+            default:
+                Log("unknown");
+                break;
+        }
+    }
+}
+```
+
+```csharp after id=3-7
+public class Rating
+{
+    public string Name(
+        int stars)
+    {
+        return stars switch
+        {
+            1 => "poor",
+            2 => "fair",
+            _ => "unknown",
+        };
+    }
+
+    public void Report(
+        int stars)
+    {
+        switch (stars)
+        {
+            case 1:
+            {
+                Log(
+                    "poor");
+
+                break;
+            }
+            default:
+            {
+                Log(
+                    "unknown");
+
+                break;
+            }
+        }
+    }
+}
+```
+
+```csharp before id=3-8
+public class Repository<TKey, TValue> : Store, IRepository<TKey, TValue> where TKey : notnull where TValue : class
+{
+    private Dictionary<TKey, TValue> _items;
+    private Dictionary<TKey, IReadOnlyList<KeyValuePair<TValue, TValue>>> _pairsByKey = new();
+}
+```
+
+```csharp after id=3-8
+public class Repository<TKey, TValue>
+    : Store,
+    IRepository<TKey, TValue>
+    where TKey : notnull
+    where TValue : class
+{
+    private Dictionary<TKey, TValue> _items;
+
+    private Dictionary<TKey, IReadOnlyList<KeyValuePair<TValue, TValue>>>
+        _pairsByKey
+            = new();
+}
+```
+
+```csharp before id=3-9
+public class Labels
+{
+    public string Plural(int count)
+    {
+        return count == 1 ? "1 item" : $"{count} items";
+    }
+}
+```
+
+```csharp after id=3-9
+public class Labels
+{
+    public string Plural(
+        int count)
+    {
+        return count == 1
+            ? "1 item"
+            : $"{count} items";
+    }
+}
+```
+
+## 4. Chained calls
+
+- csf breaks a chain of two or more `.` or `?.` links one link per line, each link indented one level from the receiver's line; the first receiver stays on the line that starts the statement.
+- csf breaks a single link too when its receiver is a value (`_items.Clear()` becomes `_items` over `.Clear()`), and keeps it on the line when the receiver is a type (`Console.WriteLine()`, `Guid.NewGuid()`). The semantic model decides what the receiver is; a name it cannot resolve counts as a type when it starts with a capital letter.
+- csf treats a null-conditional assignment (`a?.b.c = x`) as a chain: the links break and the `=` takes its continuation line.
+- A chain inside a chopped argument list (§ 3) breaks the same way, one level deeper.
+
+```csharp before id=4-1
+public class Query
+{
+    public List<string> Names(List<Person> people)
+    {
+        return people.Where(p => p.IsActive).Select(p => p.Name).ToList();
+    }
+
+    public void Clear(Cache? cache)
+    {
+        cache?.Items.Clear();
+        _items.Clear();
+        Console.WriteLine();
+    }
+}
+```
+
+```csharp after id=4-1
+public class Query
+{
+    public void Clear(
+        Cache? cache)
+    {
+        cache
+            ?.Items
+            .Clear();
+
+        _items
+            .Clear();
+
+        Console.WriteLine();
+    }
+
+    public List<string> Names(
+        List<Person> people)
+    {
+        return people
+            .Where(p => p.IsActive)
+            .Select(p => p.Name)
+            .ToList();
+    }
+}
+```
+
+## 5. Braces, statements and control flow
+
+- csf writes Allman braces everywhere: `{` on its own line, at the indent of the line that opens it.
+- csf braces the body of every `if`, `else`, `for`, `foreach`, `while`, `do`, `using`, `lock` and `fixed` statement, a single statement included; `else if` stays a chain, and a `using (a) using (b)` chain stays a chain.
+- csf writes `do { ... }` with `while (...)` on its own line after the `}`.
+- csf keeps an empty method, constructor or type body inline as `{ }`, on the line that ends the signature.
+- csf puts a constructor's `: base(...)` or `: this(...)` on its own line below the signature, one level in; the argument list then chops as any other (§ 3).
+- csf puts one blank line before and after a `return`, `throw`, `break` or `continue` statement, except at the start or end of a block.
+- csf wraps each switch section's statements in braces and indents `case` one level from `switch`, the body one more. Where the braces would hide a name the sections share (a local, a `const`, a local function, a label or a pattern variable declared in one section and used in another or in a `case ... when`), csf declares the local above the switch when that cannot change its meaning (one variable, a type it can prove is not a ref struct, no `const`, `scoped`, array initializer or `stackalloc`, the name used nowhere else in the block), and otherwise leaves the switch as written.
+
+```csharp before id=5-1
+public class Counter : Base
+{
+    public Counter(int start) : base(start) { }
+
+    public int Next(int value)
+    {
+        if (value < 0) return 0;
+        do value++; while (value < 10);
+        return value;
+    }
+}
+```
+
+```csharp after id=5-1
+public class Counter
+    : Base
+{
+    public Counter(
+        int start)
+        : base(
+            start) { }
+
+    public int Next(
+        int value)
+    {
+        if (value < 0)
+        {
+            return 0;
+        }
+
+        do
+        {
+            value++;
+        }
+        while (value < 10);
+
+        return value;
+    }
+}
+```
+
+## 6. Members and types
+
+- csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
+- csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
+- csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, even when the whole would fit on one line. An auto-property stays inline: `{ get; set; }`.
+- csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
+- csf writes one enum member per line, and a trailing comma after the last element of every multi-line list the grammar allows one in: initializers, collection initializers, enum members, anonymous objects and switch-expression arms.
+- csf declares one variable per declaration: `int x = 1, y = 2;` becomes two statements, and a field or event with several declarators becomes one member each, in source order.
+- csf writes modifiers in one order (§ 12, `modifier_order`) and makes the implicit access modifier explicit (§ 12, `explicit_access`).
+- A field, property, event, parameter or local whose type and name do not fit on one line puts the name on the next line, one level in. A type too long by itself breaks inside a `<...>` list of two or more arguments, one argument per line, and the name goes one level deeper than the arguments; a one-argument list never breaks. What follows the name on a line of its own (`= value`, `=> body`) goes one level deeper than the name. A parameter whose line passes 80 columns puts its attribute lists on a line of their own above it, at the parameter's indent.
+
+```csharp before id=6-1
+using System.Linq;
+using System;
+using static System.Math;
+using Money = System.Decimal;
+using System.Collections.Generic;
+namespace Shop.Billing
+{
+    public class Invoice
+    {
+        public List<Money> Lines = new();
+        public Money Total => Abs(Lines.Where(l => l > 0).Sum());
+        public void Print() => Console.WriteLine(Total);
+    }
+}
+```
+
+```csharp after id=6-1
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static System.Math;
+using Money = System.Decimal;
+
+namespace Shop.Billing;
+
+public class Invoice
+{
+    public List<Money> Lines
+        = new();
+
+    public Money Total
+        => Abs(Lines.Where(l => l > 0).Sum());
+
+    public void Print()
+        => Console
+            .WriteLine(
+                Total);
+}
+```
+
+```csharp before id=6-2
+public class Account
+{
+    private int _balance, _limit;
+    public int Balance => _balance;
+    public int Limit { get => _limit; set => _limit = value; }
+    public int Add(int amount) => _balance + amount;
+}
+```
+
+```csharp after id=6-2
+public class Account
+{
+    private int _balance;
+
+    private int _limit;
+
+    public int Balance
+        => _balance;
+
+    public int Limit
+    {
+        get
+            => _limit;
+        set
+            => _limit = value;
+    }
+
+    public int Add(
+        int amount)
+        => _balance + amount;
+}
+```
+
+```csharp before id=6-3
+public class AccountService
+{
+    private readonly IReadOnlyDictionary<CustomerStateKey, CustomerStateValue> _customerStates;
+    private readonly IDocumentQueryBuilderFactory<ISubscriptionsPagedQueryBuilder> _queryBuilderFactory;
+
+    public void Record([FromServices] IReadOnlyDictionary<string, AccountTransaction> transactionsByIdentifier) { }
+}
+```
+
+```csharp after id=6-3
+public class AccountService
+{
+    private readonly IReadOnlyDictionary<CustomerStateKey, CustomerStateValue>
+        _customerStates;
+
+    private readonly IDocumentQueryBuilderFactory<ISubscriptionsPagedQueryBuilder>
+        _queryBuilderFactory;
+
+    public void Record(
+        [FromServices]
+        IReadOnlyDictionary<string, AccountTransaction> transactionsByIdentifier) { }
+}
+```
+
+## 7. Member ordering
+
+csf orders the members of a type (`csf_reorder_members = false` keeps the order written). Enum members and a union's case types are never reordered.
+
+1. **Kind groups**, in this order: `const` fields; `static` fields; instance fields; constructors, by ascending parameter count; properties and indexers; events; the finalizer, operators, conversion operators and methods; nested types.
+2. **Within a group other than the methods**, members sort alphabetically by name, except where the order is part of what the code does:
+    - **Initialization order.** Field, auto-property and event-field initializers run in the order written. An initializer that may run code (a call, a constructor, a property read, a user-defined operator or conversion, a read of another type's member) keeps its place in the sequence; the initializers between two such anchors sort among themselves. Literals, `default`, `typeof`, `sizeof`, `nameof`, `null!`, lambdas, constants, members of built-in types (`string.Empty`) and built-in operators over those run no code. With a project loaded csf decides this from the compiled code, under every target framework that builds the file; without one the test is syntactic and counts as code what it cannot see through (a conversion to a type that is not built in, a read of another type's member). `new()` and `[]` count as code in both. If keeping the order would put a member in another kind's group, the type is left as written.
+    - **Layout.** A struct, and a class marked `[StructLayout(LayoutKind.Sequential)]`, lays its instance storage (fields, event fields, auto-properties, properties that use `field`) out in the order written; when the sort would move any of it, the type is left as written.
+3. **Within the methods group** csf applies the newspaper rule: methods that are not strictly `private` come first, alphabetically; a private helper follows the method that uses it (immediately after a sole user; after the lexically last of several users, a use through other helpers counting); a helper's own helpers follow it in turn; private methods no method uses come last, alphabetically, each followed by its helpers. A method uses a helper when it calls it or passes it as a method group (`items.Where(IsValid)`, `Changed += OnChanged`); a name inside `nameof` is not a use. A method that overrides or implements another orders like any other.
+4. **Local functions** go inside their block in first-use order, each immediately before the statement that first uses it; unused ones go at the end of the block, alphabetically.
+
+```csharp before id=7-1
+public class Ledger : IDisposable
+{
+    public static Ledger operator +(Ledger a, Ledger b) => a;
+    public int this[int i] => i;
+    class Inner { }
+    ~Ledger() { }
+    public event Action Changed;
+    public int Total { get; set; }
+    public Ledger() { }
+    public Ledger(int seed) { }
+    int count;
+    static readonly int Limit = 10;
+    const int Max = 5;
+    public void Dispose() { }
+}
+```
+
+```csharp after id=7-1
+public class Ledger
+    : IDisposable
+{
+    private const int Max
+        = 5;
+
+    private static readonly int Limit
+        = 10;
+
+    private int count;
+
+    public Ledger() { }
+
+    public Ledger(
+        int seed) { }
+
+    public int this[
+        int i]
+        => i;
+
+    public int Total { get; set; }
+
+    public event Action Changed;
+
+    ~Ledger() { }
+
+    public static Ledger operator +(
+        Ledger a,
+        Ledger b)
+        => a;
+
+    public void Dispose() { }
+
+    internal class Inner { }
+}
+```
+
+```csharp before id=7-2
+public class Inventory
+{
+    private static string Plural(int count) => count == 1 ? "1 item" : $"{count} items";
+    public string Describe() => $"{Header()}, {Footer()}";
+    private string Footer() => Plural(_sum);
+    private string Header() => Plural(_count);
+    public void Watch() => Changed += OnChanged;
+    private void OnChanged() { }
+    private void Unused() { }
+    private int _count;
+    private int _sum;
+    public event Action Changed;
+}
+```
+
+```csharp after id=7-2
+public class Inventory
+{
+    private int _count;
+
+    private int _sum;
+
+    public event Action Changed;
+
+    public string Describe()
+        => $"{Header()}, {Footer()}";
+
+    private string Header()
+        => Plural(_count);
+
+    private string Footer()
+        => Plural(_sum);
+
+    private static string Plural(
+        int count)
+        => count == 1
+            ? "1 item"
+            : $"{count} items";
+
+    public void Watch()
+        => Changed += OnChanged;
+
+    private void OnChanged() { }
+
+    private void Unused() { }
+}
+```
+
+```csharp before id=7-3
+public class Clock
+{
+    private readonly int _zone = 1;
+    private readonly int _offset = 0;
+    private readonly DateTime _started = DateTime.UtcNow;
+    private readonly int _beats = 1;
+    private readonly int _alarms = 0;
+}
+
+public struct Point
+{
+    public int Y;
+    public int X;
+}
+```
+
+```csharp after id=7-3
+public class Clock
+{
+    private readonly int _offset
+        = 0;
+
+    private readonly int _zone
+        = 1;
+
+    private readonly DateTime _started
+        = DateTime.UtcNow;
+
+    private readonly int _alarms
+        = 0;
+
+    private readonly int _beats
+        = 1;
+}
+
+public struct Point
+{
+    public int Y;
+
+    public int X;
+}
+```
+
+## 8. Blank lines
+
+- csf puts one blank line between any two members of a type, bare fields and abstract methods included.
+- csf puts one blank line before a block statement (`if`, `for`, `switch`, `try`, ...) and around a `return`, `throw`, `break` or `continue`, except at the start or end of the block.
+- csf puts one blank line between a declaration or an expression statement and the statement that follows it.
+- csf keeps a line comment with the statement below it and puts one blank line above the comment.
+- csf writes no two consecutive blank lines anywhere, and none after an opening brace or before a closing one.
+
+```csharp before id=8-1
+public abstract class Shape
+{
+    private int _a;
+    private int _b;
+    public abstract int Area();
+    public abstract int Perimeter();
+    public int Both()
+    {
+        var total = Area() + Perimeter();
+        return total;
+    }
+}
+```
+
+```csharp after id=8-1
+public abstract class Shape
+{
+    private int _a;
+
+    private int _b;
+
+    public abstract int Area();
+
+    public int Both()
+    {
+        var total
+            = Area() + Perimeter();
+
+        return total;
+    }
+
+    public abstract int Perimeter();
+}
+```
+
+## 9. Operators, expressions and parentheses
+
+- csf wraps a binary expression that does not fit in 80 columns with the operator at the start of each continuation line, one level in from the line the expression starts on; a `&&`, `||` or `??` chain in a statement position wraps at any width (§ 3). An `=` that wraps starts its line (§ 3); a `=>` in a property or accessor starts its line (§ 6); a lambda's `=>` ends its line (§ 10).
+- csf removes parentheses that cannot change the meaning of an expression (§ 12, `strip_redundant_parens`) and keeps every other pair as written.
+- csf writes standard spacing: no space inside `()`, `[]` or `<>`; one space around every binary operator and around `=>`; none after a unary operator; one after `,` and `;`; one inside the braces of an initializer.
+
+```csharp before id=9-1
+public class Physics
+{
+    public double Energy(double mass, double velocity, double height, double gravity)
+    {
+        var kinetic = (0.5 * mass) * (velocity * velocity);
+        var potential = mass*gravity*height;
+        return kinetic + potential + mass * gravity * height * velocity * velocity * 0.5 + 1;
+    }
+}
+```
+
+```csharp after id=9-1
+public class Physics
+{
+    public double Energy(
+        double mass,
+        double velocity,
+        double height,
+        double gravity)
+    {
+        var kinetic
+            = (0.5 * mass) * (velocity * velocity);
+
+        var potential
+            = mass
+                * gravity
+                * height;
+
+        return kinetic
+            + potential
+            + mass * gravity * height * velocity * velocity * 0.5
+            + 1;
+    }
+}
+```
+
+## 10. Lambdas
+
+- csf keeps a lambda's parameter list as written (`x =>` stays `x =>`, `(x) =>` stays `(x) =>`), and its body form, block or expression.
+- csf puts a lambda's `=>` at the end of its line. An expression body stays on that line while it fits; one that does not, and every block body, goes on the next line one level in, the block's `{` and `}` at that indent.
+- A parameter list too long for its line chops as a method's does: one parameter per line one level in, `) =>` ending the last, the body staying where it would otherwise be. Attributes, modifiers and a return type stay on the first line, and a lambda's attributes stay on its line (`[Authorize] () => "secret"`).
+- A lambda that is the only argument of a call stays flat with the call while the line fits (`.Where(p => p.IsActive)`); a block-bodied lambda chops the argument list it sits in.
+
+```csharp before id=10-1
+public class Filters
+{
+    public List<int> Positive(List<int> values)
+    {
+        return values.Where(x => x > 0).Select(x => { var doubled = x * 2; return doubled; }).ToList();
+    }
+
+    public Func<int, int, int> Pick = (firstOperandWithALongName, secondOperandWithALongName) => firstOperandWithALongName;
+}
+```
+
+```csharp after id=10-1
+public class Filters
+{
+    public Func<int, int, int> Pick
+        = (firstOperandWithALongName, secondOperandWithALongName) =>
+            firstOperandWithALongName;
+
+    public List<int> Positive(
+        List<int> values)
+    {
+        return values
+            .Where(x => x > 0)
+            .Select(
+                x =>
+                    {
+                        var doubled
+                            = x * 2;
+
+                        return doubled;
+                    })
+            .ToList();
+    }
+}
+```
+
+## 11. Naming
+
+csf renames nothing. A private field without an underscore, a `Task`-returning method without an `Async` suffix, a boolean without an `Is` prefix and a test method named `Method_Scenario_Expectation` are all left as written; only the implicit access modifier is added (§ 12).
+
+```csharp before id=11-1
+class Timer
+{
+    int count;
+    Task Load() => Task.CompletedTask;
+    bool ready;
+}
+```
+
+```csharp after id=11-1
+internal class Timer
+{
+    private int count;
+
+    private bool ready;
+
+    private Task Load()
+        => Task.CompletedTask;
+}
+```
+
+## 12. Mechanical rewrites
+
+Beyond layout, csf changes the code itself with the rewrites below. Each rule that has an id can be switched off for the files an `.editorconfig` section matches with `csf_rule_<id> = false` (and back on with `= true`); `csf_reorder_members` and `csf_reorder_parameters` switch the two reorders off for the whole run. A rule that needs a loaded project says so; every other rule runs on a lone file too, which csf binds against the base class library alone. csf never writes syntax the project's language version lacks (raw strings need C# 11, `new()` C# 9, switch expressions and `default` C# 8); a project that targets several frameworks gets only what the oldest of them compiles.
+
+### Explicit access modifier (`csf_rule_explicit_access`)
+
+csf writes the implicit access modifier: `internal` on a top-level type, `private` on a member. Interface members, enum members, static constructors, finalizers, operators and explicit interface implementations have no access slot and are left alone.
+
+```csharp before id=12-1
+class Widget
+{
+    int _size;
+    void Resize() { }
+    enum Kind { Small, Large }
+}
+```
+
+```csharp after id=12-1
+internal class Widget
+{
+    private int _size;
+
+    private void Resize() { }
+
+    internal enum Kind
+    {
+        Small,
+        Large,
+    }
+}
+```
+
+### Modifier order (`csf_rule_modifier_order`)
+
+csf writes modifiers in this order: `public`, `internal`, `protected`, `private`, `virtual`, `extern`, `override`, `abstract`, `closed`, `new`, `static`, `async`, `sealed`, `unsafe`, `volatile`, `readonly`, `file`, `required`. Any other keyword (`partial`) keeps its place at the end.
+
+```csharp before id=12-2
+public class Config
+{
+    readonly static private int _max = 1;
+    async static public Task RunAsync() { }
+}
+```
+
+```csharp after id=12-2
+public class Config
+{
+    private static readonly int _max
+        = 1;
+
+    public static async Task RunAsync() { }
+}
+```
+
+### File-scoped namespace
+
+csf rewrites `namespace X { ... }` to `namespace X;` under the conditions of § 6.
+
+```csharp before id=12-3
+namespace Shop.Billing
+{
+    public class Invoice
+    {
+    }
+}
+```
+
+```csharp after id=12-3
+namespace Shop.Billing;
+
+public class Invoice { }
+```
+
+### One attribute per list
+
+csf splits an attribute list holding several attributes into one list per attribute, each keeping the target specifier (`field:`, `return:`).
+
+```csharp before id=12-4
+[Serializable][Obsolete]
+public class Legacy
+{
+    [field: NonSerialized][JsonIgnore] public int Count;
+}
+```
+
+```csharp after id=12-4
+[Serializable]
+[Obsolete]
+public class Legacy
+{
+    [field: NonSerialized]
+    [JsonIgnore]
+    public int Count;
+}
+```
+
+### One variable per declaration
+
+csf splits a local, field or event declaration with several declarators into one declaration per variable, in source order, each keeping the attributes, modifiers and type and its own initializer.
+
+```csharp before id=12-5
+public class Pair
+{
+    private int _a = 1, _b;
+
+    public void Reset()
+    {
+        int x = 1, y = 2;
+    }
+}
+```
+
+```csharp after id=12-5
+public class Pair
+{
+    private int _a
+        = 1;
+
+    private int _b;
+
+    public void Reset()
+    {
+        var x
+            = 1;
+
+        var y
+            = 2;
+    }
+}
+```
+
+### Trailing comma
+
+csf adds a trailing comma after the last element of an initializer, a collection initializer, an anonymous object, an enum's members and a switch expression's arms. Argument, parameter, tuple and type-argument lists take none (the grammar allows none).
+
+```csharp before id=12-6
+public class Catalogue
+{
+    public int[] Sizes = { 1, 2, 3 };
+    public Order First = new Order { Id = 1, Name = "first" };
+}
+
+public enum Kind { Small, Large }
+```
+
+```csharp after id=12-6
+public class Catalogue
+{
+    public int[] Sizes
+        =
+        {
+            1,
+            2,
+            3,
+        };
+
+    public Order First
+        = new()
+        {
+            Id = 1,
+            Name = "first",
+        };
+}
+
+public enum Kind
+{
+    Small,
+    Large,
+}
+```
+
+### Empty object initializer
+
+csf drops an empty `{ }` from an object creation that has an argument list: `new Point(0, 0) { }` becomes `new Point(0, 0)`. An initializer with members, and `new Point { }` without parentheses, stay.
+
+```csharp before id=12-7
+public class Points
+{
+    public Point Origin()
+    {
+        return new Point(0, 0) { };
+    }
+}
+```
+
+```csharp after id=12-7
+public class Points
+{
+    public Point Origin()
+    {
+        return new Point(
+            0,
+            0);
+    }
+}
+```
+
+### Redundant empty statement
+
+csf drops a stray `;` that stands as a statement of its own in a block. An empty statement that is a loop's or `if`'s body (`while (Probe()) ;`), one after a label, and one carrying a comment stay.
+
+```csharp before id=12-8
+public class Engine
+{
+    public void Cycle()
+    {
+        Start(); ;
+        Stop();
+    }
+}
+```
+
+```csharp after id=12-8
+public class Engine
+{
+    public void Cycle()
+    {
+        Start();
+
+        Stop();
+    }
+}
+```
+
+### Braces on embedded statements
+
+csf wraps the bare body of an `if`, `else`, `for`, `foreach`, `while`, `do`, `lock`, `fixed` or `using` statement in a block (§ 5).
+
+```csharp before id=12-9
+public class Loop
+{
+    public int Count(int n)
+    {
+        if (n < 0) return 0;
+        while (n > 10) n--;
+        return n;
+    }
+}
+```
+
+```csharp after id=12-9
+public class Loop
+{
+    public int Count(
+        int n)
+    {
+        if (n < 0)
+        {
+            return 0;
+        }
+
+        while (n > 10)
+        {
+            n--;
+        }
+
+        return n;
+    }
+}
+```
+
+### Braces on switch sections
+
+csf wraps each switch section's statements in a block (§ 5). A local that two sections share is declared above the switch when that is provably sound, as below; otherwise the switch is left as written.
+
+```csharp before id=12-10
+public class Till
+{
+    public string Ring(int code)
+    {
+        switch (code)
+        {
+            case 1:
+                string text = "one";
+                return text;
+            case 2:
+                text = "two";
+                return text;
+            default:
+                return "none";
+        }
+    }
+}
+```
+
+```csharp after id=12-10
+public class Till
+{
+    public string Ring(
+        int code)
+    {
+        string text;
+
+        switch (code)
+        {
+            case 1:
+            {
+                text
+                    = "one";
+
+                return text;
+            }
+            case 2:
+            {
+                text
+                    = "two";
+
+                return text;
+            }
+            default:
+            {
+                return "none";
+            }
+        }
+    }
+}
+```
+
+### Local function placement
+
+csf moves each local function to just before the statement that first uses it; a local function nothing in the block uses goes to the end of the block, alphabetically (§ 7).
+
+```csharp before id=12-11
+public class Runner
+{
+    public void Run()
+    {
+        Prepare();
+        Go();
+        void Go() { }
+        void Prepare() { }
+        void Spare() { }
+    }
+}
+```
+
+```csharp after id=12-11
+public class Runner
+{
+    public void Run()
+    {
+        void Prepare() { }
+
+        Prepare();
+
+        void Go() { }
+
+        Go();
+
+        void Spare() { }
+    }
+}
+```
+
+### Using directive order
+
+csf sorts each run of `using` directives as § 6 describes. A run that holds a conditional directive (`#if`) is left in its order.
+
+```csharp before id=12-12
+using System.Text;
+using System;
+using System.Collections.Generic;
+
+public class Notes
+{
+    public List<StringBuilder> Items = new();
+    public DateTime When;
+}
+```
+
+```csharp after id=12-12
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+public class Notes
+{
+    public List<StringBuilder> Items
+        = new();
+
+    public DateTime When;
+}
+```
+
+### Switch case order
+
+csf sorts the case labels of a switch statement and the arms of a switch expression alphabetically, `default:` and `_` last, when every label is a constant and no section falls through, carries a `when` clause, a pattern or a `goto case`; any other switch keeps its order.
+
+```csharp before id=12-13
+public class Codes
+{
+    public int Rank(string code)
+    {
+        return code switch { "b" => 2, "a" => 1, _ => 0 };
+    }
+
+    public void Log(string code)
+    {
+        switch (code)
+        {
+            case "b":
+                Write("b");
+                break;
+            case "a":
+                Write("a");
+                break;
+            default:
+                Write("?");
+                break;
+        }
+    }
+}
+```
+
+```csharp after id=12-13
+public class Codes
+{
+    public void Log(
+        string code)
+    {
+        switch (code)
+        {
+            case "a":
+            {
+                Write(
+                    "a");
+
+                break;
+            }
+            case "b":
+            {
+                Write(
+                    "b");
+
+                break;
+            }
+            default:
+            {
+                Write(
+                    "?");
+
+                break;
+            }
+        }
+    }
+
+    public int Rank(
+        string code)
+    {
+        return code switch
+        {
+            "a" => 1,
+            "b" => 2,
+            _ => 0,
+        };
+    }
+}
+```
+
+### Canonical TODO marker
+
+csf writes a `todo`, `fixme`, `hack` or `xxx` marker in upper case with one space after `//`. When the file is in a git repository, an untagged marker also gains the author of its line from `git blame`, as `// TODO(@handle): ...` (the local part of the commit's author e-mail; the configured `user.email` for an uncommitted line). The tag cannot be shown here: these examples are formatted outside a repository.
+
+```csharp before id=12-14
+public class Parser
+{
+    // todo: rename
+    //FIXME handle the empty case
+    public void Parse() { } // Hack: temporary
+}
+```
+
+```csharp after id=12-14
+public class Parser
+{
+    // TODO: rename
+    // FIXME handle the empty case
+    public void Parse() { } // HACK: temporary
+}
+```
+
+### Member reorder (`csf_reorder_members`)
+
+csf orders a type's members as § 7 describes; the examples are there.
+
+### Parameter reorder (`csf_reorder_parameters`)
+
+This rule needs a loaded project. csf sorts a method's, constructor's or indexer's parameters alphabetically, required parameters before optional ones, a `CancellationToken` last within its group, a `this` receiver first and a `params` array last, and rewrites every call, in every project of the solution and of the repository that reaches the declaration, to match. A signature is reordered only when csf can rewrite every call to it: a method the compiler calls by pattern (`Slice`, `GetEnumerator`, the query operators, an interpolated string handler's members), a member of a type a `typeof` or a `[DynamicallyAccessedMembers]` type argument hands to reflection, a parameter an `[InterpolatedStringHandlerArgument]` reads, a call whose arguments would run in another order where that can matter (`Area(reader.Next(), reader.Next())`), code no compilation builds, a file csf leaves unchanged (a skip marker, a generated file, mixed line endings) and a reference that binds to nothing all keep their order, with their whole override family. A caller outside the files being formatted is written with only its call-site edits.
+
+```csharp before id=12-15 workspace
+namespace Orchard;
+
+public class Scales
+{
+    public int Weigh(int pears, int apples, string note = "", CancellationToken token = default)
+    {
+        return apples + pears;
+    }
+
+    public int Both()
+    {
+        return Weigh(1, 2) + Weigh(3, 4, "late");
+    }
+}
+```
+
+```csharp after id=12-15
+namespace Orchard;
+
+public class Scales
+{
+    public int Both()
+    {
+        return Weigh(2, 1) + Weigh(4, 3, "late");
+    }
+
+    public int Weigh(
+        int apples,
+        int pears,
+        string note = "",
+        CancellationToken token = default)
+    {
+        return apples + pears;
+    }
+}
+```
+
+### Re-cut string pieces (`csf_rule_recut_string_pieces`)
+
+Where csf's indent puts a piece of a string the source already cut into `+` pieces past 80 columns, the words that no longer fit move to the start of the next piece, or into a new piece after the last. A cut the source made inside a word, or at a line break, stays; a string with its own `\n` breaks is cut only at them; a string not in pieces is never cut and no two pieces are joined; verbatim and raw pieces, non-literal operands and a chain with a comment or directive in it stay as written. A re-cut is kept only when fewer lines run past 80, none further, and the value is unchanged.
+
+```csharp before id=12-16
+public class Messages
+{
+    public void Report(bool verbose)
+    {
+        if (verbose)
+        {
+            Write("The configuration file could not be found in any of the paths " +
+                "given on the command line, so the built-in defaults are used instead.");
+        }
+    }
+}
+```
+
+```csharp after id=12-16
+public class Messages
+{
+    public void Report(
+        bool verbose)
+    {
+        if (!verbose)
+        {
+            return;
+        }
+
+        Write(
+            "The configuration file could not be found in any of the paths "
+                + "given on the command line, so the "
+                + "built-in defaults are used instead.");
+    }
+}
+```
+
+### Call-site order (`alphabetize_call_sites`)
+
+csf sorts named arguments, the members of an object or `with` initializer and an attribute's named arguments by name where that cannot change what the code runs: the call binds, no argument that moves past another can matter to it (one of them is a constant, a lambda, `typeof`, `default` or an `out` variable, or both are free of side effects); an initializer's targets are fields or auto-properties declared in source that are not virtual, abstract or overrides, no value is a nested initializer, and an indexer target keeps its order; an attribute's property settings sort among themselves after its constructor arguments. A list with a comment among its items keeps its order.
+
+```csharp before id=12-17
+public class Order
+{
+    public int Id;
+    public string Name = "";
+}
+
+public class Mailer
+{
+    public void Send()
+    {
+        Deliver(text: "hello", copies: 2, duplex: true);
+        var order = new Order { Name = "first", Id = 1 };
+    }
+
+    private void Deliver(string text, int copies, bool duplex) { }
+}
+```
+
+```csharp after id=12-17
+public class Order
+{
+    public int Id;
+
+    public string Name
+        = "";
+}
+
+public class Mailer
+{
+    public void Send()
+    {
+        Deliver(
+            copies: 2,
+            duplex: true,
+            text: "hello");
+
+        Order order
+            = new()
+            {
+                Id = 1,
+                Name = "first",
+            };
+    }
+
+    private void Deliver(
+        string text,
+        int copies,
+        bool duplex) { }
+}
+```
+
+### Compound assignment (`compound_assignment`)
+
+csf folds `x = x OP y` into `x OP= y` for `+ - * / % & | ^ << >>` when the target is a name or a chain of names, the same on both sides, and `OP=` would not call a user-defined compound assignment operator (C# 14).
+
+```csharp before id=12-18
+public class Tally
+{
+    private int _total;
+
+    public void Add(int amount)
+    {
+        _total = _total + amount;
+        _total = _total * 2;
+    }
+}
+```
+
+```csharp after id=12-18
+public class Tally
+{
+    private int _total;
+
+    public void Add(
+        int amount)
+    {
+        _total
+            += amount;
+
+        _total
+            *= 2;
+    }
+}
+```
+
+### String concatenation to interpolation (`concat_to_interpolation`)
+
+csf merges a `+` chain of strings into one interpolated string when the merged line fits in 80 columns, no literal piece holds `{` or `}` (a logging template keeps its pieces), and every piece that would become a hole formats the same either way: a string, char, bool, built-in number, decimal, enum, `DateTime`, `DateTimeOffset`, `TimeSpan`, `Guid`, `DateOnly`, `TimeOnly`, a nullable of those, or a struct or sealed class that implements neither `IFormattable` nor `ISpanFormattable`. An `object`, an interface, an unsealed class or a type parameter keeps the concatenation.
+
+```csharp before id=12-19
+public class Notices
+{
+    public string Greeting(string name)
+    {
+        return "Hello " + name + ", welcome back.";
+    }
+
+    public string Locked(string name)
+    {
+        return "The account named " + name + " has been locked after too many failed attempts";
+    }
+
+    public string Template(string count)
+    {
+        return "Processed {Count} items for " + count;
+    }
+}
+```
+
+```csharp after id=12-19
+public class Notices
+{
+    public string Greeting(
+        string name)
+    {
+        return $"Hello {name}, welcome back.";
+    }
+
+    public string Locked(
+        string name)
+    {
+        return "The account named "
+            + name
+            + " has been locked after too many failed attempts";
+    }
+
+    public string Template(
+        string count)
+    {
+        return "Processed {Count} items for " + count;
+    }
+}
+```
+
+### Guard clause (`invert_if`)
+
+When an `if` block is the whole remainder of a `void` method or local function, csf inverts the condition, returns early, and lifts the block's statements out, repeating until the happy path is at the method's indent.
+
+```csharp before id=12-20
+public class Notifier
+{
+    public void Notify(bool enabled)
+    {
+        if (enabled)
+        {
+            Prepare();
+            Send();
+        }
+    }
+}
+```
+
+```csharp after id=12-20
+public class Notifier
+{
+    public void Notify(
+        bool enabled)
+    {
+        if (!enabled)
+        {
+            return;
+        }
+
+        Prepare();
+
+        Send();
+    }
+}
+```
+
+### LINQ query to method syntax (`linq_query_to_method`)
+
+csf rewrites a query expression into method calls. It keeps a query with a transparent identifier it cannot rewrite mechanically, a degenerate `from x in e select x` (which is `e.Select(x => x)`, not `e`), and a query with a typed range variable (`from int x in e`, a `Cast<int>()`).
+
+```csharp before id=12-21
+using System.Collections.Generic;
+using System.Linq;
+
+public class Numbers
+{
+    public IEnumerable<int> Doubled(IEnumerable<int> values)
+    {
+        return from v in values where v > 0 select v * 2;
+    }
+}
+```
+
+```csharp after id=12-21
+using System.Collections.Generic;
+using System.Linq;
+
+public class Numbers
+{
+    public IEnumerable<int> Doubled(
+        IEnumerable<int> values)
+    {
+        return values
+            .Where(v => v > 0)
+            .Select(v => v * 2);
+    }
+}
+```
+
+### Long string to raw string (`long_string_to_raw`)
+
+csf turns a regular string literal longer than 80 columns into a single-line raw string `"""..."""` only when that drops escapes: the literal holds `\"`, `\\` or `\'` and no other escape. A plain long string stays; so does one with a `\u`, `\U` or `\x` escape, one with a control character, and one that starts or ends with `"`.
+
+```csharp before id=12-22
+public class Messages
+{
+    public const string Plain = "this sentence is long enough to run well past the eighty column budget on a line of its own";
+    public const string Path = "copy \"C:\\Program Files\\Orchard\\settings.json\" to the backup folder before you upgrade";
+}
+```
+
+```csharp after id=12-22
+public class Messages
+{
+    public const string Path
+        = """copy "C:\Program Files\Orchard\settings.json" to the backup folder before you upgrade""";
+
+    public const string Plain
+        = "this sentence is long enough to run well past the eighty column budget on a line of its own";
+}
+```
+
+### Null check to pattern (`null_check_to_pattern`)
+
+csf rewrites `x == null` to `x is null` and `x != null` to `x is not null`.
+
+```csharp before id=12-23
+public class Checks
+{
+    public bool HasName(string name)
+    {
+        return name != null;
+    }
+
+    public bool IsEmpty(string text)
+    {
+        return text == null;
+    }
+}
+```
+
+```csharp after id=12-23
+public class Checks
+{
+    public bool HasName(
+        string name)
+    {
+        return name is not null;
+    }
+
+    public bool IsEmpty(
+        string text)
+    {
+        return text is null;
+    }
+}
+```
+
+### Redundant `base.` (`redundant_base_qualifier`)
+
+csf drops a `base.` when the bare name binds to the same member. It keeps `base.` on a member a class below the call could still override (virtual, abstract, or an override not sealed) unless the calling class is sealed or a struct, since `base.M()` calls that member and `M()` the run-time type's override.
+
+```csharp before id=12-24
+public class Animal
+{
+    public string Name = "";
+    public virtual string Sound() => "";
+}
+
+public class Dog : Animal
+{
+    public override string Sound() => "woof";
+    public string Describe() => base.Name + base.Sound();
+}
+```
+
+```csharp after id=12-24
+public class Animal
+{
+    public string Name
+        = "";
+
+    public virtual string Sound()
+        => "";
+}
+
+public class Dog
+    : Animal
+{
+    public string Describe()
+        => Name + base.Sound();
+
+    public override string Sound()
+        => "woof";
+}
+```
+
+### Redundant cast (`redundant_cast`)
+
+csf drops a cast to the type the value already has, nullable annotation included. In a project that targets several frameworks the cast goes only when it is an identity cast under every one of them; when any framework's reference assemblies are approximated by the host's, reference-type casts stay.
+
+```csharp before id=12-25
+public class Scales
+{
+    public int Weigh(int apples)
+    {
+        int count = (int)apples;
+        return count;
+    }
+}
+```
+
+```csharp after id=12-25
+public class Scales
+{
+    public int Weigh(
+        int apples)
+    {
+        var count
+            = apples;
+
+        return count;
+    }
+}
+```
+
+### Redundant `else` (`redundant_else`)
+
+When every path through an `if` branch ends in `return`, `throw`, `break` or `continue`, csf drops the `else` and dedents its body to follow the `if`.
+
+```csharp before id=12-26
+public class Doors
+{
+    public string State(bool open)
+    {
+        if (open)
+        {
+            return "open";
+        }
+        else
+        {
+            return "closed";
+        }
+    }
+}
+```
+
+```csharp after id=12-26
+public class Doors
+{
+    public string State(
+        bool open)
+    {
+        if (open)
+        {
+            return "open";
+        }
+
+        return "closed";
+    }
+}
+```
+
+### Redundant null-forgiving `!` (`redundant_null_forgiving`)
+
+csf drops a `!` that suppresses no warning: on a value that is provably non-null in its context. The multi-framework and approximated-reference rules of `redundant_cast` apply.
+
+```csharp before id=12-27
+public class Lengths
+{
+    public int Measure()
+    {
+        int count = 0;
+        return count!;
+    }
+}
+```
+
+```csharp after id=12-27
+public class Lengths
+{
+    public int Measure()
+    {
+        var count
+            = 0;
+
+        return count;
+    }
+}
+```
+
+### Redundant parentheses (`strip_redundant_parens`)
+
+csf drops parentheses that cannot change precedence, associativity or meaning: around a whole `return` value, doubled parentheses, parentheses around a single primary expression. It keeps parentheses around a null-conditional access that is the receiver of a member access, call, element access, `!`, `++`, `--` or `?.` (`(name?.Length).Equals(null)`), and wherever the text without them would parse as something else (`F((a < b), c > (d))`). Where only the parentheses separated the expression from a word, a space takes their place (`return(x)` becomes `return x`).
+
+```csharp before id=12-28
+public class Sums
+{
+    public int Total(int a, int b, int c)
+    {
+        var product = ((a + b)) * c;
+        return (product);
+    }
+}
+```
+
+```csharp after id=12-28
+public class Sums
+{
+    public int Total(
+        int a,
+        int b,
+        int c)
+    {
+        var product
+            = (a + b) * c;
+
+        return product;
+    }
+}
+```
+
+### Switch statement to switch expression (`switch_to_expression`)
+
+csf rewrites a switch statement into a switch expression when every section is a single `return`, or every section assigns the same target and breaks.
+
+```csharp before id=12-29
+public class Ranks
+{
+    public int Rank(int n)
+    {
+        switch (n)
+        {
+            case 1: return 10;
+            case 2: return 20;
+            default: return 0;
+        }
+    }
+}
+```
+
+```csharp after id=12-29
+public class Ranks
+{
+    public int Rank(
+        int n)
+    {
+        return n switch
+        {
+            1 => 10,
+            2 => 20,
+            _ => 0,
+        };
+    }
+}
+```
+
+### Target-typed `default` (`target_typed_default`)
+
+csf rewrites `default(T)` to `default` in a declaration whose declared type is exactly `T`.
+
+```csharp before id=12-30
+public class Defaults
+{
+    public int Zero()
+    {
+        int zero = default(int);
+        return zero;
+    }
+}
+```
+
+```csharp after id=12-30
+public class Defaults
+{
+    public int Zero()
+    {
+        int zero
+            = default;
+
+        return zero;
+    }
+}
+```
+
+### Target-typed `new` (`target_typed_new`)
+
+csf rewrites `T x = new T(...)` to `T x = new(...)`, the initializer kept, when the created type is the declared type.
+
+```csharp before id=12-31
+using System.Collections.Generic;
+
+public class Baskets
+{
+    public List<int> Make()
+    {
+        List<int> sizes = new List<int>();
+        return sizes;
+    }
+}
+```
+
+```csharp after id=12-31
+using System.Collections.Generic;
+
+public class Baskets
+{
+    public List<int> Make()
+    {
+        List<int> sizes
+            = new();
+
+        return sizes;
+    }
+}
+```
+
+### Redundant `this.` (`this_qualifier_strip`)
+
+csf drops a `this.` when the bare name binds to the same member, and keeps it where a parameter or local of the same name shadows the member.
+
+```csharp before id=12-32
+public class Mirror
+{
+    private int _value;
+
+    public int Value(int _value)
+    {
+        return this._value + _value;
+    }
+
+    public int Twice()
+    {
+        return this._value * 2;
+    }
+}
+```
+
+```csharp after id=12-32
+public class Mirror
+{
+    private int _value;
+
+    public int Twice()
+    {
+        return _value * 2;
+    }
+
+    public int Value(
+        int _value)
+    {
+        return this._value + _value;
+    }
+}
+```
+
+### Unused private member (`unused_private_member`)
+
+This rule needs a loaded project. csf removes a private field the compiler reports as never used (CS0169), a private field assigned but never read (CS0414) when every assignment is in the declaring file with a side-effect-free right-hand side (the assignments go too), and a private method nothing in the compilation reaches. It keeps a member that carries any attribute, or whose type carries one for serialization; a constructor, a partial method, an explicit interface implementation, an `extern` method, an operator and the entry point; a member whose name appears in disabled `#if` text; and everything when the project did not load fully sound or targets several frameworks. A member a generated partial uses (`[ObservableProperty]`, `[GeneratedRegex]`) counts as used.
+
+```csharp before id=12-33 workspace
+namespace Orchard;
+
+public class Harvest
+{
+    private readonly int _baskets = 3;
+    private int _unusedCount;
+
+    public int Weigh(int apples)
+    {
+        return Scale(apples) + _baskets;
+    }
+
+    private static int Scale(int apples)
+    {
+        return apples * 2;
+    }
+
+    private static int Discarded(int pears)
+    {
+        return pears;
+    }
+}
+```
+
+```csharp after id=12-33
+namespace Orchard;
+
+public class Harvest
+{
+    private readonly int _baskets
+        = 3;
+
+    public int Weigh(
+        int apples)
+    {
+        return Scale(apples) + _baskets;
+    }
+
+    private static int Scale(
+        int apples)
+    {
+        return apples * 2;
+    }
+}
+```
+
+### Unused `using` (`unused_using`)
+
+csf removes a top-level `using` directive the compiler reports as unnecessary (CS8019). In a project that targets several frameworks, a using goes only when every framework's build does without it.
+
+```csharp before id=12-34
+using System;
+using System.Text;
+
+public class Stamps
+{
+    public DateTime Now()
+    {
+        return DateTime.UtcNow;
+    }
+}
+```
+
+```csharp after id=12-34
+using System;
+
+public class Stamps
+{
+    public DateTime Now()
+    {
+        return DateTime.UtcNow;
+    }
+}
+```
+
+### `var` and explicit types (`var_vs_explicit`)
+
+csf writes `var` for a local whose declared type is the type of its initializer, and keeps an explicit type that widens the initializer's type to an interface, a base type, `object` or `dynamic`. A declaration whose right side is a target-typed `new()` keeps its type (the type is what `new()` needs).
+
+```csharp before id=12-35
+using System.Collections.Generic;
+
+public class Views
+{
+    public int Count(List<int> items)
+    {
+        int count = items.Count;
+        string label = count.ToString();
+        IEnumerable<int> view = items;
+        return label.Length;
+    }
+}
+```
+
+```csharp after id=12-35
+using System.Collections.Generic;
+
+public class Views
+{
+    public int Count(
+        List<int> items)
+    {
+        var count
+            = items
+                .Count;
+
+        var label
+            = count
+                .ToString();
+
+        IEnumerable<int> view
+            = items;
+
+        return label
+            .Length;
+    }
+}
+```
+
+## 13. Razor
+
+Razor (`.cshtml`, `.razor`) formatting is designed and not implemented: csf discovers and formats `.cs` and `.csx` files only.
+
+## 14. `#if` / `#else` / `#endif`
+
+- csf writes every preprocessor directive line (`#if`, `#else`, `#endif`, `#region`, `#endregion`, `#nullable`, `#pragma`) at column 0, as written, and keeps `#region` / `#endregion` and `#nullable` in place.
+- csf formats the code of every branch, the ones the build leaves off included. After the default configuration (no symbols defined) it formats the file once per symbol set that turns on a branch no earlier pass formatted, the smallest sets first, then in name order, then the default configuration again, repeating until a whole round changes nothing, so the output is a fixed point of every configuration.
+- The passes for those sets lay the code out and apply the in-place rules only; the rules that move code (member reorder, the using, named-argument and switch-case sorts, local-function placement, the namespace form) and the semantic rules follow the default configuration alone.
+- A branch no symbol set can turn on (`#if false`, `#if A && !A`) stays as written, and so does a branch under which the file does not parse or whose pass fails the round-trip check; a warning says so.
+
+```csharp before id=14-1
+public class Settings
+{
+#if LEGACY
+    public int Old() {return 1;}
+#else
+    public int Current() {return 2;}
+#endif
+}
+```
+
+```csharp after id=14-1
+public class Settings
+{
+#if LEGACY
+    public int Old()
+    {
+        return 1;
+    }
+#else
+    public int Current()
+    {
+        return 2;
+    }
+#endif
+}
+```
+
+## 15. Off-limits markers
+
+- `// @csformat-skip` before a file's first token, among its header comments, leaves the file byte for byte, even when it does not parse; a note may follow the marker (`// @csformat-skip: vendored`). The marker does not count below the first token, in a block comment or inside a branch that is off. The parameter reorder (§ 12) changes no signature such a file declares or reaches, so no other file changes for its sake.
+- A generated file is left byte for byte in the same way: one `.editorconfig` marks with `generated_code = true`, or, when no such key applies, one whose name ends in `.designer.cs`, `.generated.cs`, `.g.cs` or `.g.i.cs` or starts with `TemporaryGeneratedFile_`, or that has `<auto-generated` or `<autogenerated` in a comment before its first token (case ignored). `generated_code = false` formats a file whatever its name or header says.
+- A directory walk enters no `bin`, `obj` or `node_modules` folder, follows no symbolic link, skips the files git ignores (one `git check-ignore` per repository; a tracked file is never ignored; when git cannot answer, every file is taken and a warning says so), never enters `.git`, and formats each real file once however many paths reach it. A file named on the command line is always taken.
+- `// @csformat-skip-rule(...)` is not implemented; `.editorconfig` keys (`csf_rule_<id>`, `csf_reorder_members`, `csf_reorder_parameters`, § 12) switch rules off per directory instead.
+
+```csharp before id=15-1
+// @csformat-skip: vendored
+namespace Vendored { public class Blob { int x; } }
+```
+
+```csharp after id=15-1
+// @csformat-skip: vendored
+namespace Vendored { public class Blob { int x; } }
+```
+
+```csharp before id=15-2
+// <auto-generated/>
+namespace Generated { public class Blob { int x; } }
+```
+
+```csharp after id=15-2
+// <auto-generated/>
+namespace Generated { public class Blob { int x; } }
+```

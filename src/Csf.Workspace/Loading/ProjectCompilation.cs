@@ -40,7 +40,7 @@ public sealed record ProjectCompilation(
     /// "netstandard2.0" compilation carries net11's annotations, a lie. The nullable-sensitive
     /// removal rules (<c>RedundantNullForgiving</c> now; <c>RedundantCast</c> later) therefore
     /// must NOT strip on the strength of a redundancy they cannot prove under the real facade
-    /// (the multi-TFM removal-safety floor, spec § 6; see
+    /// (the multi-TFM removal-safety floor; see
     /// <see cref="Csf.Workspace.SemanticModelProvider.ProjectHasApproximateTfmReferences"/>).
     /// A false-negative (a kept-but-redundant suppression) is safe; a false-positive (a
     /// wrongly-stripped load-bearing suppression) is a net-new build break. Defaults to

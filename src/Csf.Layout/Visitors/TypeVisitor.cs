@@ -7,7 +7,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a type declaration. Empty types render inline as
-/// <c>[modifiers] class Name { }</c> (spec § 4.5). Members of every kind — methods,
+/// <c>[modifiers] class Name { }</c> (spec § 5). Members of every kind — methods,
 /// properties, fields, constructors / destructors / events / indexers / operators,
 /// nested types — dispatch to their visitors; positional records and bodyless
 /// records are covered too.
@@ -17,7 +17,7 @@ namespace Csf.Layout.Visitors;
 /// exactly one blank line, in every type kind (class / struct / record /
 /// interface), so all members "breathe". No blank precedes the first member or
 /// follows the last. The inheritance list goes through
-/// <see cref="BaseListVisitor"/> so it chops onto its own line per spec § 4.6; the
+/// <see cref="BaseListVisitor"/> so it chops onto its own line per spec § 6; the
 /// type parameter list fits or chops through <see cref="TypeParameterVisitor"/>.
 /// </remarks>
 internal static class TypeVisitor

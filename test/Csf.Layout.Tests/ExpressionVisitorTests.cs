@@ -69,7 +69,7 @@ public class ExpressionVisitorTests
     [Fact]
     public void Dispatcher_Routes_Ternary_To_Always_Chop()
     {
-        // Task 16 ternary arm: spec § 4.3 forces the three-line shape regardless of
+        // Task 16 ternary arm: spec § 3 forces the three-line shape regardless of
         // input length.
         var expressionSyntax
             = SyntaxFactory

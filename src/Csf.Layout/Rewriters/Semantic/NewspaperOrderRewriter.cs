@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Applies spec § 4.7 step 3 — the <em>newspaper rule</em> — to the methods
+/// Applies spec § 7 step 3 — the <em>newspaper rule</em> — to the methods
 /// section of each type. This is the semantic refinement of the syntactic
 /// <see cref="MemberReorderRewriter"/>: it runs <em>after</em> that kind-grouping
 /// pass and reorders only the methods group, leaving every other member-kind
@@ -20,11 +20,11 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// body) — the <c>private</c> methods it transitively uses (calls, or passes as a
 /// method group). So each exposed method is followed by the private helpers it uses,
 /// caller before callee. A helper several entry points reach is emitted under the
-/// <em>last</em> of them, so every method that uses it sits above it (spec § 4.7:
+/// <em>last</em> of them, so every method that uses it sits above it (spec § 7:
 /// "after the lexically last exposed caller"; one that reaches it through other
 /// helpers counts as a caller). Below an entry point the same holds for the helpers
 /// themselves: one that several of them use waits for the last of them, so it follows
-/// every method that uses it, not only the first (spec § 4.7: "a helper's own private
+/// every method that uses it, not only the first (spec § 7: "a helper's own private
 /// helpers follow it"). The private methods no entry point reaches and no
 /// other of them reaches are the orphans (with the first member of a cycle nothing
 /// outside it reaches): they close the methods group alphabetically, each followed by
@@ -186,7 +186,7 @@ public sealed class NewspaperOrderRewriter
                 .ToList();
 
         // No reorder when there is nothing to reorder, or when a sibling-
-        // referencing initializer makes any reorder unsafe (the § 4.7 guard).
+        // referencing initializer makes any reorder unsafe (the § 7 guard).
         if (methods.Count < 2
             || HasCrossReferencingInitializer(originalMembers)
             || PreprocessorTrivia
@@ -614,7 +614,7 @@ public sealed class NewspaperOrderRewriter
                 .OfType<IMethodSymbol>();
 
     /// <summary>
-    /// Appends the private helpers no entry point reaches. An orphan (spec § 4.7:
+    /// Appends the private helpers no entry point reaches. An orphan (spec § 7:
     /// "called by no one") is one that no other of them reaches, or the first of a
     /// cycle that nothing outside the cycle reaches: the orphans come alphabetically,
     /// each followed, as the entry points are, by the helpers it is the last of them

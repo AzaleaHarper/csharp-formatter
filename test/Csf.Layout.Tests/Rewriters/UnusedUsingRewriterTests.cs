@@ -74,7 +74,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Using_Needed_Only_Under_One_Tfm()
     {
-        // Multi-TFM safety (spec § 6), FOLD. The bound file's `t.Do()` resolves differently per TFM:
+        // Multi-TFM safety, FOLD. The bound file's `t.Do()` resolves differently per TFM:
         //   newest TFM: `Target` has an INSTANCE `Do()` that shadows the `using N` extension — so
         //               the using contributes nothing and the compiler flags it CS8019 (unnecessary);
         //   older  TFM: `Target` has NO instance `Do()`, so the call resolves ONLY via the `using N`

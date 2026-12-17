@@ -5,7 +5,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a ternary (conditional) expression: <c>condition ? whenTrue : whenFalse</c>.
-/// Spec § 4.3 — ternaries chop ALWAYS to three lines, even when they would fit inline:
+/// Spec § 3 — ternaries chop ALWAYS to three lines, even when they would fit inline:
 /// the condition on its own line, then <c>?</c> and <c>:</c> at line start indented +1.
 /// </summary>
 /// <remarks>

@@ -23,7 +23,7 @@ namespace Csf.Workspace;
 /// <para>
 /// This is deliberately <em>less</em> accurate than a full project load: it has no
 /// project-specific references and no preprocessor defines. It is enough for the spec
-/// § 4.12 mechanical rewrites, all of which only need the BCL and the file's own symbols.
+/// § 12 mechanical rewrites, all of which only need the BCL and the file's own symbols.
 /// The project loader (workspace mode) supplies a richer compilation.
 /// </para>
 /// </remarks>

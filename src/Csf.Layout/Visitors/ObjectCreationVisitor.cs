@@ -9,8 +9,8 @@ namespace Csf.Layout.Visitors;
 ///   <item><see cref="ObjectCreationExpressionSyntax"/> — <c>new Type(args) { init }</c>.</item>
 ///   <item><see cref="ImplicitObjectCreationExpressionSyntax"/> — <c>new(args) { init }</c>.</item>
 /// </list>
-/// Spec § 4.3 (chop_always argument list when ≥ 1 arg; empty <c>()</c> inline),
-/// § 4.6 (object-initializer brace block chops when ≥ 1 element).
+/// Spec § 3 (chop_always argument list when ≥ 1 arg; empty <c>()</c> inline),
+/// § 6 (object-initializer brace block chops when ≥ 1 element).
 /// </summary>
 /// <remarks>
 /// The argument list and initializer are both optional and independent. A bare

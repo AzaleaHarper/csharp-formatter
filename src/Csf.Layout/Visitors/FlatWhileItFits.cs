@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// The layout of code that its position keeps on one line while the line fits (spec § 4.3,
+/// The layout of code that its position keeps on one line while the line fits (spec § 3,
 /// flat-preferring positions): <paramref name="flat"/> when its first line fits in the width
 /// with the rest of its line, and otherwise <paramref name="wrapped"/>, the visitors' layout,
 /// which breaks the code where it can. Until 2026-12-12 these positions kept the flat text

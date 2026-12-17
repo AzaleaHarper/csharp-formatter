@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Strips a redundant <c>this.</c> member qualifier — <c>this.field</c> becomes
-/// <c>field</c> (spec § 4.12). The qualifier is dropped only when the bare name still
+/// <c>field</c> (spec § 12). The qualifier is dropped only when the bare name still
 /// binds to the <em>same</em> member symbol; it is kept when a parameter or local of
 /// the same name shadows the member.
 /// </summary>

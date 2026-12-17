@@ -11,7 +11,7 @@ namespace Csf.Layout.Visitors;
 /// parameter, field, property, call result, <c>this</c>, <c>new X()</c>, a literal …).
 /// </summary>
 /// <remarks>
-/// This is the per-link chain-chop rule (spec § 4.4, refined): a <c>.Member</c> link
+/// This is the per-link chain-chop rule (spec § 4, refined): a <c>.Member</c> link
 /// whose receiver is a value chops onto its own continuation line; a link whose
 /// receiver is a type stays inline, attached to the type name.
 /// <para>

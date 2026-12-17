@@ -8,10 +8,10 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for comment trivia attached to a syntax node: single-line
 /// (<c>//</c>), multi-line (<c>/* */</c>), and XML doc (<c>///</c>, <c>/** */</c>).
-/// Spec § 4.6 — XML doc preserved as written. Comments stay in place: this visitor
+/// Spec § 6 — XML doc preserved as written. Comments stay in place: this visitor
 /// emits leading-trivia comments on their own line(s) before the parent
 /// declaration / statement, and a same-line trailing comment stays on its line
-/// (the § 4.12 lift of an over-long trailing comment to its own line is not
+/// (the § 12 lift of an over-long trailing comment to its own line is not
 /// implemented).
 /// </summary>
 /// <remarks>
@@ -404,7 +404,7 @@ internal static class CommentVisitor
     {
         // Preprocessor directives (`#if`, `#endif`, `#region`, `#endregion`, `#nullable`,
         // `#pragma`, `#define`, `#undef`, `#warning`, `#error`, `#line`) render at column 0
-        // per spec § 4.14, regardless of the surrounding indent. DocColumnZeroLine emits
+        // per spec § 14, regardless of the surrounding indent. DocColumnZeroLine emits
         // the directive's leading line flush at column 0; the trailing hard line then
         // returns to the current indent for whatever follows.
         var directiveText
@@ -432,7 +432,7 @@ internal static class CommentVisitor
     {
         // Roslyn moves code between `#if NOT_DEFINED` and `#endif` out of the syntax tree
         // and into DisabledTextTrivia. Per the "active-branch-only" strategy
-        // (spec § 4.14), we preserve disabled text verbatim at the author's original
+        // (spec § 14), we preserve disabled text verbatim at the author's original
         // indent: the literal leading whitespace is baked into the trivia text.
         //
         // The text goes out as ONE DocText after a column-zero line, its line breaks bare

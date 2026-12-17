@@ -6,7 +6,7 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Alphabetises switch case labels / switch-expression arms, with <c>default:</c>
-/// and the <c>_</c> discard arm pinned last. Spec § 4.12. Reordering is only safe
+/// and the <c>_</c> discard arm pinned last. Spec § 12. Reordering is only safe
 /// when every case is a mutually-exclusive constant — a switch containing pattern
 /// labels, <c>when</c> guards, <c>goto case</c> / <c>goto default</c>, or a bare-name
 /// label is left alone, since first-match order would otherwise be observable.

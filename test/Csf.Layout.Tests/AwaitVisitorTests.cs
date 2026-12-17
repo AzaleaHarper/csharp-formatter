@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="AwaitVisitor"/>. Spec § 4.9 — single space between
+/// Tests for <see cref="AwaitVisitor"/>. Spec § 9 — single space between
 /// <c>await</c> keyword and operand; no other transformations. Plan 2 / Task 19.
 /// </summary>
 public class AwaitVisitorTests

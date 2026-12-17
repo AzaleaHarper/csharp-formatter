@@ -5,7 +5,7 @@ namespace Csf.Workspace;
 
 /// <summary>
 /// Tells the parameter reorder which of its syntax trees come from generated files
-/// (spec § 4.15, <see cref="GeneratedCode"/>). csf never formats those, so the reorder
+/// (spec § 15, <see cref="GeneratedCode"/>). csf never formats those, so the reorder
 /// must change nothing they declare or reach: a signature changed without them would
 /// leave their calls bound to the wrong parameters, and their own calls to a reordered
 /// method would never be rewritten.

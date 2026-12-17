@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Builds Doc IR for the using-BLOCK form (<see cref="UsingStatementSyntax"/>) —
 /// <c>using (resource) { body }</c> and <c>await using (resource) { body }</c>.
-/// Spec § 4.5 (Allman braces around the body).
+/// Spec § 5 (Allman braces around the body).
 /// </summary>
 /// <remarks>
 /// A chained <c>using (a) using (b) { ... }</c> is modelled by Roslyn as an outer

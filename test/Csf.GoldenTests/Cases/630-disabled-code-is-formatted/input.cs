@@ -1,6 +1,6 @@
 namespace Foo;
 
-// The code of an inactive #if branch is formatted too (spec § 4.14), each branch under
+// The code of an inactive #if branch is formatted too (spec § 14), each branch under
 // a symbol set that turns it on; a string literal in it is kept as written.
 public class Settings
 {

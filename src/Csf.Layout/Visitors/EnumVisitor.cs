@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an enum declaration. Spec § 4.5 (Allman braces around the
-/// member block), § 4.6 (one enum member per line; trailing comma required even
+/// Builds Doc IR for an enum declaration. Spec § 5 (Allman braces around the
+/// member block), § 6 (one enum member per line; trailing comma required even
 /// on the final member). Empty enums collapse to <c>[modifiers] enum Name { }</c>
 /// inline; non-empty enums chop with each member on its own line.
 /// </summary>
@@ -16,7 +16,7 @@ namespace Csf.Layout.Visitors;
 /// optional <c>: int</c> base type appears immediately after the identifier with
 /// canonical spacing. Each member's optional <c>= value</c> initializer is
 /// preserved via <c>NormalizeWhitespace</c>; member-level attributes render on
-/// their own lines via <see cref="AttributeVisitor"/> per spec § 4.9.
+/// their own lines via <see cref="AttributeVisitor"/> per spec § 9.
 /// <see cref="Build"/> emits a trailing hard line for top-level use;
 /// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
 /// </remarks>
@@ -178,7 +178,7 @@ internal static class EnumVisitor
     /// The member's name and its <c>= value</c>, on one line while the line fits, as csf has
     /// always written it; otherwise the value goes on the next line one level in and is laid out
     /// as an initialized declaration's value is, so a long <c>A | B | C</c> chops (flat-island
-    /// parity, spec § 4.3, 2026-12-13). A member holding a comment keeps its one line
+    /// parity, spec § 3, 2026-12-13). A member holding a comment keeps its one line
     /// (<see cref="FlatWhileItFits"/>).
     /// </summary>
     private static Doc MemberDoc(

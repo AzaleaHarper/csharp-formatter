@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.DestructorVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces),
-/// § 4.6 (block-bodied only — expression bodies throw).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces),
+/// § 6 (block-bodied only — expression bodies throw).
 /// </summary>
 public class DestructorVisitorTests
 {
@@ -44,7 +44,7 @@ public class DestructorVisitorTests
     [Fact]
     public void Expression_Bodied_Destructor_Renders_Verbatim()
     {
-        // Spec § 4.6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
+        // Spec § 6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
         // Until then, Plan 2 preserves the author's expression-body form verbatim.
         var source
             = "public class Foo { ~Foo() => Console.WriteLine(); }";

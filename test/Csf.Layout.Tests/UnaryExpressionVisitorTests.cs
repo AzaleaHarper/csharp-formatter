@@ -7,7 +7,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="UnaryExpressionVisitor"/>. Spec § 4.9 — no space between
+/// Tests for <see cref="UnaryExpressionVisitor"/>. Spec § 9 — no space between
 /// the unary operator and its operand. Plan 2 / Task 16.
 /// </summary>
 public class UnaryExpressionVisitorTests

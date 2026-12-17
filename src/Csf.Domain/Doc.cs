@@ -151,7 +151,7 @@ public sealed record DocEmpty
 /// <summary>
 /// A canonical blank line in the output. Renders as a single newline at clamped-zero
 /// indent — when combined with the surrounding context's own hard line breaks, this
-/// produces one visually blank line. Spec § 4.8.
+/// produces one visually blank line. Spec § 8.
 /// </summary>
 /// <remarks>
 /// Replaces the <c>DocOutdent(1024, DocLine(Hard))</c> workaround the visitors once
@@ -169,7 +169,7 @@ public sealed record DocBlankLine
 /// <summary>
 /// A hard line break after which the cursor sits at column 0, ignoring the current
 /// indent. Used for lines that must begin in column 0 regardless of nesting:
-/// preprocessor directives (spec § 4.14), block-comment continuations, and disabled
+/// preprocessor directives (spec § 14), block-comment continuations, and disabled
 /// text whose original indent is baked into its own literal text.
 /// </summary>
 /// <remarks>

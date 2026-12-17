@@ -2,7 +2,7 @@
 
 /// <summary>
 /// A C# language feature whose emission csf gates on a project's effective language
-/// version — emitting it under an older version is a compile error (spec § 4.12).
+/// version — emitting it under an older version is a compile error (spec § 12).
 /// </summary>
 public enum LanguageFeature
 {

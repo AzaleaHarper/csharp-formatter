@@ -49,7 +49,7 @@ public class FormatRunnerTests
         // A bare-body control statement (`lock (x) Stmt;`, no braces) used to be
         // out of scope and surface a graceful NotImplementedException error.
         // BareEmbeddedStatementBraceRewriter now wraps the embedded statement in
-        // `{ }` (spec § 4.5), so the file formats cleanly rather than erroring.
+        // `{ }` (spec § 5), so the file formats cleanly rather than erroring.
         var path
             = Write(
                 "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) Console.WriteLine();\n    }\n}\n",

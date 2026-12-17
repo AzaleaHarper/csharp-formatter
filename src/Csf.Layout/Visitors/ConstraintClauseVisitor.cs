@@ -8,7 +8,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for `where T : ...` constraint clauses on generic methods and types:
 /// each clause on its own line, indented +1 from the declaration header.
 /// Renders each clause via NormalizeWhitespace, but for a generic list in a type
-/// constraint, which fits or chops (spec § 4.3, 2026-12-12). Clauses keep the order
+/// constraint, which fits or chops (spec § 3, 2026-12-12). Clauses keep the order
 /// and content the author wrote; no rewriter canonicalizes them.
 /// </summary>
 internal static class ConstraintClauseVisitor
@@ -62,7 +62,7 @@ internal static class ConstraintClauseVisitor
 
     // A clause renders as written, normalized, unless its one type constraint holds a
     // generic list that can chop: then that type renders through the central type builder,
-    // its list fitting or chopping (spec § 4.3), as a base list's types do
+    // its list fitting or chopping (spec § 3), as a base list's types do
     // (`where T : IStore<` / `    TKey,` / `    TValue>`), the clause's other constraints
     // (`class`, `new()`) staying on its line. A clause with several type constraints keeps
     // the old path: the list that ran the line long would chop, however short, mid-clause

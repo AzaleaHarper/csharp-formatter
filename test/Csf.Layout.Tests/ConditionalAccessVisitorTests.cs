@@ -9,7 +9,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="ConditionalAccessVisitor"/>. Plan 2 / Task 15. Chain-chop
-/// (spec § 4.4) for <c>?.</c>-chains is deferred to Task 17.
+/// (spec § 4) for <c>?.</c>-chains is deferred to Task 17.
 /// </summary>
 public class ConditionalAccessVisitorTests
 {

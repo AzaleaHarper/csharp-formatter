@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout;
 
 /// <summary>
-/// Generated files are never formatted (spec § 4.15). A file is generated when the
+/// Generated files are never formatted (spec § 15). A file is generated when the
 /// <c>.editorconfig</c> key <c>generated_code</c> says so or, when no such key applies,
 /// when its name or its header comment does: the rules Roslyn applies to generated code
 /// (<c>GeneratedCodeUtilities</c>), which the compiler's analyzers and

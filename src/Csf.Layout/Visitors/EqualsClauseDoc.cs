@@ -6,7 +6,7 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Shared layout for the <c>= value</c> clause of an assignment or an initialized
-/// declaration. Spec § 4.9 — single space around <c>=</c>. There is also the
+/// declaration. Spec § 9 — single space around <c>=</c>. There is also the
 /// wrapping form: the operator moves onto its own continuation line, indented one level
 /// past the assignment target.
 /// </summary>

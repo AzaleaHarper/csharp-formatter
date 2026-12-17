@@ -5,8 +5,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for an invocation expression: <c>receiver(args)</c>,
-/// <c>obj.Method(args)</c>. Spec § 4.3 (chop_always argument list when ≥ 1
-/// argument), § 4.4 (method-/member-access chain of 2+ <c>.</c> operators chops
+/// <c>obj.Method(args)</c>. Spec § 3 (chop_always argument list when ≥ 1
+/// argument), § 4 (method-/member-access chain of 2+ <c>.</c> operators chops
 /// with outdented dots).
 /// </summary>
 /// <remarks>

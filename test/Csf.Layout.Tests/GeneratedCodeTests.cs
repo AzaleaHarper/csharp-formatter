@@ -4,7 +4,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Generated files are never formatted (spec § 4.15). <see cref="GeneratedCode"/> tells
+/// Generated files are never formatted (spec § 15). <see cref="GeneratedCode"/> tells
 /// which files are generated, by the rules Roslyn uses: the <c>generated_code</c>
 /// editorconfig key, else the file's name or its <c>&lt;auto-generated&gt;</c> header.
 /// </summary>

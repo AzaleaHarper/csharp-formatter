@@ -137,7 +137,7 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Forgiving_Load_Bearing_Under_An_Older_Tfm_But_Redundant_Under_The_Newest()
     {
-        // Multi-TFM safety (spec § 6) — the MoreLINQ regression. The bound file (`C`) is compiled
+        // Multi-TFM safety — the MoreLINQ regression. The bound file (`C`) is compiled
         // under two TFMs whose ONLY difference is the referenced `Target.Accept` annotation:
         //   newest TFM: Accept(string?) — `key!` redundant (stripping adds no CS8604);
         //   older  TFM: Accept(string)  — `key!` load-bearing (stripping adds CS8604).
@@ -253,7 +253,7 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Keeps_A_Redundant_Forgiving_When_The_Project_Has_An_Approximate_Host_Fallback_Tfm()
     {
-        // The conservative host-fallback FLOOR (spec § 6) — the REAL MoreLINQ fix. Both TFM models
+        // The conservative host-fallback FLOOR — the REAL MoreLINQ fix. Both TFM models
         // AGREE the `!` is redundant (both reference the nullable Accept(string?)), so the slice-3a
         // fold alone would STRIP it. But here the project has a host-fallback TFM (e.g. a
         // netstandard2.0 modelled against net11's annotated TPA, not its true unannotated facade) —
@@ -562,7 +562,7 @@ public sealed class RedundantNullForgivingRewriterTests
     // but reference DIFFERENT `Target` definitions — the only cross-TFM divergence — then runs the
     // multi-model rewriter with the newest-TFM model as element 0 and the older-TFM model as the
     // extra. Mirrors a multi-TFM project where a referenced BCL annotation differs per TFM.
-    // referencesAreApproximate engages the conservative host-fallback floor (spec § 6).
+    // referencesAreApproximate engages the conservative host-fallback floor.
     private static string RewriteMultiTfm(
         string boundSource,
         string newestTfmTargetSource,
@@ -666,7 +666,7 @@ public sealed class RedundantNullForgivingRewriterTests
     [Fact]
     public void Strips_A_Value_Type_Even_When_References_Are_Approximate()
     {
-        // The host-fallback floor is scoped to NULLABLE-SENSITIVE removal (spec § 6): CS86xx
+        // The host-fallback floor is scoped to NULLABLE-SENSITIVE removal: CS86xx
         // tracks REFERENCE nullability only, so a value→value `!` is redundant regardless of
         // which references back the TFM. The floor must therefore NOT suppress it — only the
         // reference-type strip-diff is gated by the approximate references. A non-nullable value

@@ -5,7 +5,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.JumpStatementVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.8 (the surrounding-blank
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 8 (the surrounding-blank
 /// rule belongs to <see cref="Visitors.BlockVisitor"/>; this visitor itself is a leaf
 /// renderer for return/break/continue/throw/yield).
 /// </summary>

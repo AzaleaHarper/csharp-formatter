@@ -7,7 +7,7 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// Decides from the compiled code whether the initializers of a field, a property or an
-/// event field run no code (spec § 4.7, initialization order), for
+/// event field run no code (spec § 7, initialization order), for
 /// <see cref="MemberReorderRewriter"/>, which sees only syntax. An initializer's operation
 /// tree holds the conversion of its value to the member's type, so a value that runs
 /// nothing itself is proven only when that conversion is the language's own.

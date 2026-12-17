@@ -9,7 +9,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.LocalDeclarationVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.9 (canonical spacing).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 9 (canonical spacing).
 /// Plan 2 preserves the author's <c>var</c>/explicit-type choice; Plan 3/4 add the
 /// rewriter.
 /// </summary>

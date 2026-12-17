@@ -96,7 +96,7 @@ public class TypeVisitorTests
     [Fact]
     public void Nested_Class_With_Members_Triggers_Blank_Line_After()
     {
-        // A nested type with members "has content" per spec § 4.8 — blank line after.
+        // A nested type with members "has content" per spec § 8 — blank line after.
         // Both members are nested types so canonical member order keeps a nested
         // type as the follower (a field would sort ahead of them).
         var source

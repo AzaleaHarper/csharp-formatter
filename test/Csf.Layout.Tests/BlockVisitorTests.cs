@@ -5,8 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.BlockVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 4.5 (Allman braces),
-/// § 4.8 (blank around control-transfer), § 4.9 (canonical spacing).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 5 (Allman braces),
+/// § 8 (blank around control-transfer), § 9 (canonical spacing).
 /// </summary>
 public class BlockVisitorTests
 {
@@ -42,7 +42,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_After_Return_When_Statement_Follows()
     {
-        // Spec § 4.8: blank line AFTER a control-transfer when something else follows
+        // Spec § 8: blank line AFTER a control-transfer when something else follows
         // (in this case unreachable code, but the rule is mechanical).
         var source
             = """public class C { public int M() { return 0; var x = 1; } }""";
@@ -57,7 +57,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_If_Following_Local_Declaration()
     {
-        // Spec § 4.8: blank line BEFORE block statements (if/while/for/...). The if
+        // Spec § 8: blank line BEFORE block statements (if/while/for/...). The if
         // is the second statement of the body; the local declaration above it must
         // be separated by a single blank line.
         var source
@@ -73,7 +73,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_Return()
     {
-        // Spec § 4.8: blank line BEFORE a control-transfer statement.
+        // Spec § 8: blank line BEFORE a control-transfer statement.
         var source
             = """public class C { public int M() { var x = 1; return x; } }""";
 
@@ -87,7 +87,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_Switch_Following_Local_Declaration()
     {
-        // Spec § 4.8: blank line BEFORE block statements — `switch` qualifies after
+        // Spec § 8: blank line BEFORE block statements — `switch` qualifies after
         // the Task 13 IsBlockStatement extension.
         var source
             = """public class C { public void M() { var x = 1; switch (x) { } } }""";
@@ -102,7 +102,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Before_While_Following_Local_Declaration()
     {
-        // Spec § 4.8: blank line BEFORE block statements — `while` qualifies after
+        // Spec § 8: blank line BEFORE block statements — `while` qualifies after
         // the Task 13 IsBlockStatement extension.
         var source
             = """public class C { public void M() { var x = 1; while (x > 0) { } } }""";
@@ -148,7 +148,7 @@ public class BlockVisitorTests
     [Fact]
     public void Blank_Line_Inserted_Between_Two_Consecutive_If_Statements()
     {
-        // Two block statements back-to-back: spec § 4.8 puts a blank before the
+        // Two block statements back-to-back: spec § 8 puts a blank before the
         // SECOND one (and any subsequent ones), regardless of what kind of statement
         // preceded it.
         var source

@@ -6,8 +6,8 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Applies the guard-clause / invert-<c>if</c> transformation (spec § 4.12,
-/// spec § 4.12): an <c>if</c> whose block body is the entire remainder of a
+/// Applies the guard-clause / invert-<c>if</c> transformation (spec § 12): an
+/// <c>if</c> whose block body is the entire remainder of a
 /// <c>void</c>-returning method or local function becomes
 /// <c>if (!cond) { return; }</c> followed by the body statements lifted into the
 /// enclosing block — the happy path then sits at minimal indentation.

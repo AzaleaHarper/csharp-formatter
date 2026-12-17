@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a method/ctor/op/indexer parameter list. Spec § 4.3 (chop_always):
+/// Builds Doc IR for a method/ctor/op/indexer parameter list. Spec § 3 (chop_always):
 /// any non-empty list ALWAYS chops with one parameter per line; empty <c>()</c> stays
 /// inline. The closing token sits at the end of the last parameter's line, never on
 /// its own line — unless a comment ends that line. C# disallows trailing commas in
@@ -128,7 +128,7 @@ internal static class ParameterListVisitor
     /// <summary>
     /// Reproduces the parameter list's source text byte-for-byte: the opening bracket on
     /// the current line, then every subsequent source line at column zero so a directive
-    /// (<c>#if</c> / <c>#endif</c>) lands flush-left per spec § 4.14 and a disabled-text
+    /// (<c>#if</c> / <c>#endif</c>) lands flush-left per spec § 14 and a disabled-text
     /// parameter keeps its baked-in indent. Used only when the list carries interleaved
     /// directives; the structured chopper handles every other list.
     /// </summary>
