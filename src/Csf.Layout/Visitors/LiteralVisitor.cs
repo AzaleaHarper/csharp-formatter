@@ -4,15 +4,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a literal expression: numeric (<c>42</c>, <c>3.14</c>), string
-/// (<c>"hi"</c>), boolean (<c>true</c> / <c>false</c>), <c>null</c>, <c>default</c>,
-/// character. Spec § 2 — literals reproduce the author's text byte-for-byte (no
-/// rewriting of <c>0xFF</c> → decimal, <c>"A"</c> → <c>"A"</c>, etc.).
+/// Builds Doc IR for a literal expression.
 /// </summary>
 /// <remarks>
-/// Reads <see cref="LiteralExpressionSyntax.Token"/>'s
-/// <c>Text</c> rather than <c>ValueText</c> so escape sequences and numeric prefixes
-/// stay exactly as the author wrote them.
+/// Reads the token's <c>Text</c> rather than <c>ValueText</c> so escape sequences and
+/// numeric prefixes stay exactly as the author wrote them.
 /// </remarks>
 internal static class LiteralVisitor
 {

@@ -4,26 +4,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a C# 12 collection expression: <c>[1, 2, 3]</c>. Spec § 3
-/// (chop_always when ≥ 1 element; empty <c>[]</c> stays inline) — same rule as
-/// argument lists and initializer braces, just with square brackets.
+/// Builds the Doc IR for a collection expression: one or more elements chop one per line
+/// with <c>]</c> on its own line, an empty <c>[]</c> stays inline (spec § 3).
 /// </summary>
 /// <remarks>
-/// Each element is a <see cref="CollectionElementSyntax"/> — a plain
-/// <see cref="ExpressionElementSyntax"/>, a <see cref="SpreadElementSyntax"/>
-/// (<c>..source</c>) or a C# 15 <see cref="WithElementSyntax"/>
-/// (<c>with(comparer)</c>). The element renders via
-/// <see cref="Microsoft.CodeAnalysis.SyntaxNodeExtensions.NormalizeWhitespace"/>
-/// for the spread prefix and recurses through <see cref="ExpressionVisitor"/>
-/// for the underlying expression so nested invocations / nested collection
-/// literals chop independently.
-///
-/// Unlike the brace initializer, a collection expression does NOT emit a
-/// leading hard line — its surrounding context (an argument, an assignment
-/// RHS) controls placement. The chopped form is
-/// <c>[\n    e1,\n    e2,\n    eN\n]</c> — the closing <c>]</c> sits on its own
-/// line, aligned with the <c>[</c> (the same Allman shape as the block form,
-/// minus the leading hard line).
+/// <see cref="Build"/> emits no leading hard line, since the surrounding argument or
+/// value position places the <c>[</c>; <see cref="BuildBlock"/> does, for a value that
+/// opens <c>[</c> on the line below its <c>=</c>.
 /// </remarks>
 internal static class CollectionExpressionVisitor
 {
@@ -40,11 +27,8 @@ internal static class CollectionExpressionVisitor
             collection);
     }
 
-    // An empty `[]` becomes `[ // comment ]` (indented + own-line layout) when
-    // the close-bracket carries a stranded comment — same shape as
-    // BlockVisitor.BuildEmpty for an empty method body whose `}` has a leading
-    // comment. Without this branch the renderer drops the comment and round-trip
-    // fails.
+    // A comment inside empty brackets takes the shape of an empty block whose `}` carries
+    // one.
     private static Doc BuildEmpty(
         CollectionExpressionSyntax collection)
     {
@@ -55,7 +39,6 @@ internal static class CollectionExpressionVisitor
 
         if (doc is DocEmpty)
         {
-            // `[/* why */]` keeps its comment; without one this is the `[]` it always was.
             return CommentVisitor
                 .TokenThen(
                     "[",
@@ -103,19 +86,14 @@ internal static class CollectionExpressionVisitor
             ]);
 
     /// <summary>
-    /// Builds the block form for a collection expression used as an initializer or
-    /// assignment value: <c>[</c> and <c>]</c> each on their own line, aligned with
-    /// the enclosing statement, elements one level deeper — the Allman shape
-    /// <see cref="InitializerVisitor"/> uses for object-initializer braces. The
-    /// leading hard line lets the caller place <c>[</c> below the <c>= </c> on the
-    /// previous line. Empty <c>[]</c> stays inline.
+    /// Builds the block form of a collection expression used as a value: a leading hard
+    /// line, then <c>[</c> and <c>]</c> each on their own line (spec § 3).
     /// </summary>
     public static Doc BuildBlock(
         CollectionExpressionSyntax collection)
     {
         if (collection.Elements.Count == 0)
         {
-            // `[/* why */]` keeps its comment; without one this is the `[]` it always was.
             return CommentVisitor
                 .TokenThen(
                     "[",
@@ -170,9 +148,6 @@ internal static class CollectionExpressionVisitor
                 .Add(
                     DocLine.Hard);
 
-            // An own-line comment above an element (`// note\n2`) is parked in the
-            // element's leading trivia — emit it on its own line(s) above so it
-            // survives the round-trip.
             docList
                 .Add(
                     CommentVisitor
@@ -184,9 +159,8 @@ internal static class CollectionExpressionVisitor
                     BuildElement(
                         elements[index]));
 
-            // Trailing comma preserved when the author wrote one (spec § 6:
-            // "trailing comma required on every multi-element list");
-            // TrailingCommaRewriter does not add one to a collection expression.
+            // The trailing-comma rule (spec § 6) does not cover a collection expression, so
+            // the comma is kept as written.
             if (!isLast
                 || hasTrailingComma)
             {
@@ -196,8 +170,6 @@ internal static class CollectionExpressionVisitor
                             ","));
             }
 
-            // A `// note` stranded after this element's comma is parked on the
-            // separator's trailing trivia — emit it after the `,` on the same line.
             docList
                 .Add(
                     TrailingComment(

@@ -5,22 +5,14 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Guards symbol edits against references hidden in inactive
-/// <c>#if</c>/<c>#else</c>/<c>#elif</c> branches. csf parses ONE preprocessor
-/// configuration, so a reference inside a disabled branch is
-/// <see cref="SyntaxKind.DisabledTextTrivia"/> — invisible to the syntax walk. A
-/// per-file rewriter that removes a symbol (<see cref="UnusedPrivateMemberRewriter"/>,
-/// <see cref="UnusedUsingRewriter"/>) would see only the visible references and miss the
-/// hidden one, so the build breaks under the symbol set that activates that branch —
-/// CS0103 (Serilog <c>SecondaryLoggerSink</c>'s <c>_attemptDispose</c>,
-/// <c>MessageTemplateTextFormatter</c>'s <c>pt</c>). A symbol whose name appears in
-/// disabled text is left untouched.
+/// Guards symbol removals against references hidden in inactive <c>#if</c> branches.
 /// </summary>
 /// <remarks>
-/// The disabled text is matched as raw text, so a name appearing only in a comment or
-/// string literal within a disabled branch also suppresses the edit. That is a
-/// false-positive (a missed edit), which is harmless; the converse — editing when a
-/// hidden reference exists — is the build break this guards against.
+/// csf parses one preprocessor configuration, so a reference inside a disabled branch is
+/// <see cref="SyntaxKind.DisabledTextTrivia"/>, invisible to the syntax walk; a rewriter that
+/// removed the symbol would break the build under the symbol set that activates the branch.
+/// The disabled text is matched as raw text, so a name that appears only in a comment or string
+/// there also suppresses the edit: a missed edit is harmless, the converse is the build break.
 /// </remarks>
 internal sealed class DisabledTextGuard
 {
@@ -47,13 +39,9 @@ internal sealed class DisabledTextGuard
     }
 
     /// <summary>
-    /// True when the disabled text contains ANY identifier — a maximal run that starts
-    /// with a letter or <c>_</c> and continues with letters, digits or <c>_</c>. Used by
-    /// the unused-using removal as a conservative file-level veto: any identifier in a
-    /// disabled branch could be the TYPE a using imports (whose name need not match the
-    /// namespace), so removing CS8019 usings is unsafe whenever this is true.
-    /// <see cref="None"/> has empty text, so this returns <see langword="false"/>. Scans
-    /// the string once.
+    /// Returns true when the disabled text contains any identifier. The unused-using removal
+    /// uses it as a file-level veto: any identifier in a disabled branch could be a type a
+    /// using imports, and a type's name need not match its namespace.
     /// </summary>
     public bool ContainsAnyIdentifier()
     {
@@ -68,9 +56,7 @@ internal sealed class DisabledTextGuard
         return false;
     }
 
-    // An identifier may START with a letter or `_`, but not a digit (a digit-led run is a
-    // number, not an identifier). Detecting any start char is enough to prove the disabled
-    // text contains at least one identifier, since every identifier opens with one.
+    // A digit-led run is a number, not an identifier, so only a letter or `_` proves one.
     private static bool IsIdentifierStartChar(
         char character)
         => char
@@ -79,9 +65,8 @@ internal sealed class DisabledTextGuard
             || character == '_';
 
     /// <summary>
-    /// Collects every disabled-branch text fragment under <paramref name="root"/>.
-    /// Returns <see cref="None"/> when the node carries no disabled text (the common
-    /// case — a file with no conditional compilation), so the guard is a no-op.
+    /// Collects every disabled-branch text fragment under <paramref name="root"/>;
+    /// <see cref="None"/> when there is none.
     /// </summary>
     public static DisabledTextGuard ForNode(
         SyntaxNode root)
@@ -91,10 +76,9 @@ internal sealed class DisabledTextGuard
                 null));
 
     /// <summary>
-    /// Collects the disabled-branch text of every tree in <paramref name="syntaxTrees"/>: a
-    /// private member of a partial type can be named in an inactive branch of another file of
-    /// its type. Only a tree that holds a directive can hold disabled text, so the others are
-    /// not walked. Returns <see cref="None"/> when no tree carries disabled text.
+    /// Collects the disabled-branch text of every tree in <paramref name="syntaxTrees"/>,
+    /// because a private member of a partial type can be named in an inactive branch of another
+    /// file; <see cref="None"/> when there is none. Only a tree with a directive is walked.
     /// </summary>
     public static DisabledTextGuard ForTrees(
         IEnumerable<SyntaxTree> syntaxTrees)
@@ -121,8 +105,6 @@ internal sealed class DisabledTextGuard
             stringBuilder);
     }
 
-    // Appends every disabled-branch text fragment under root, one per line; the builder is
-    // created on the first fragment, so null comes back when there is none.
     private static StringBuilder? AppendDisabledText(
         SyntaxNode root,
         StringBuilder? stringBuilder)
@@ -158,8 +140,8 @@ internal sealed class DisabledTextGuard
                 stringBuilder.ToString());
 
     /// <summary>
-    /// True when <paramref name="name"/> appears as a whole-word identifier in any
-    /// disabled branch — a possible hidden reference, so renaming it is unsafe.
+    /// Returns true when <paramref name="name"/> appears as a whole-word identifier in any
+    /// disabled branch, a possible hidden reference.
     /// </summary>
     public bool MightReference(
         string name)

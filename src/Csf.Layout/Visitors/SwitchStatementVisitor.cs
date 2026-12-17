@@ -5,34 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the statement-form <see cref="SwitchStatementSyntax"/>. Spec § 3
-/// (case body always braces — even when single statement; <c>case</c> indented +1 from
-/// <c>switch</c>, body +1 from <c>case</c>).
+/// Builds Doc IR for a switch statement: <c>case</c> one level in from <c>switch</c>, each
+/// body in braces one level deeper (spec § 5).
 /// </summary>
 /// <remarks>
-/// The switch-EXPRESSION form (<c>x switch { 1 => "one", _ => "other" }</c>) is a
-/// different syntax kind handled by <see cref="SwitchExpressionVisitor"/>, not this
-/// visitor.
-/// <para>
-/// Spec § 3 mandates braces around every case body. Adding braces to a bare
-/// <c>case 1: A(); break;</c> is a SYNTAX rewrite handled upstream by
-/// <see cref="Rewriters.CaseBodyBraceRewriter"/>, which wraps the section's
-/// statements in <c>{ … }</c>.
-/// </para>
-/// <para>
-/// DOCUMENTED EXCEPTION: when a switch's sections share locals across the section
-/// boundary (C# switch sections share one declaration space), brace-wrapping each
-/// section would make those locals section-private and break compilation
-/// (CS0103). For that rare shape <see cref="Rewriters.CaseBodyBraceRewriter"/>
-/// deliberately leaves the whole switch bare, and this visitor renders the bare
-/// case body directly — the section's statements indented +1 under the label,
-/// with no synthetic braces.
-/// </para>
-/// <para>
-/// A "braced" case body is a <see cref="SwitchSectionSyntax"/> whose
-/// <see cref="SwitchSectionSyntax.Statements"/> list contains EXACTLY one
-/// <see cref="BlockSyntax"/>; any other shape is rendered as a bare body.
-/// </para>
+/// The braces are added upstream by <see cref="Rewriters.CaseBodyBraceRewriter"/>. A switch
+/// whose sections share a name stays bare (spec § 5), since braces would make the name
+/// section-private (CS0103), and its sections render as bare statement lists.
 /// </remarks>
 internal static class SwitchStatementVisitor
 {
@@ -66,7 +45,6 @@ internal static class SwitchStatementVisitor
     }
 
     private static DocConcat BuildEmptyBody()
-        // `\n{\n}` — Allman empty switch body.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -115,7 +93,6 @@ internal static class SwitchStatementVisitor
     private static DocConcat BuildSection(
         SwitchSectionSyntax section)
     {
-        // Each label on its own line, then the (single, required) braced body.
         List<Doc> docList
             = new(
                 section.Labels.Count + 1);
@@ -131,7 +108,7 @@ internal static class SwitchStatementVisitor
                 .Add(
                     CommentVisitor
                         .BuildLeading(
-                            label)); // preserve a leading // comment on the case/default label (#256)
+                            label));
 
             docList
                 .Add(
@@ -149,11 +126,8 @@ internal static class SwitchStatementVisitor
     }
 
     /// <summary>
-    /// A label: a <c>case pattern when condition:</c> label stays on one line while the line
-    /// fits, and otherwise its when clause is laid out as a switch arm's is
-    /// (<see cref="WhenClauseLayout"/>, her ruling 2026-12-13): on the next line one level in
-    /// while that line fits, else on the pattern's line with its condition broken there; a
-    /// compound condition stays on the pattern's line while its first operand fits there.
+    /// A <c>case pattern when condition:</c> label stays on one line while it fits; otherwise
+    /// its when clause is laid out as a switch arm's is (<see cref="WhenClauseLayout"/>).
     /// </summary>
     private static Doc LabelDoc(
         SwitchLabelSyntax label)
@@ -185,10 +159,6 @@ internal static class SwitchStatementVisitor
 
     private static string LabelText(
         SwitchLabelSyntax label)
-        // `case 1:`, `default:`, `case int n when …:` — NormalizeWhitespace
-        // canonicalizes spacing inside the label and includes the trailing `:`.
-        // SafeNormalizedText keeps a verbatim escaped-quote interpolated `case`
-        // constant / `when` filter intact (issue #241).
         => NormalizedText
             .SafeFlatText(
                 label);
@@ -196,8 +166,6 @@ internal static class SwitchStatementVisitor
     private static Doc BuildSectionBody(
         SwitchSectionSyntax section)
     {
-        // Spec § 3 requires braces around the case body, and CaseBodyBraceRewriter
-        // wraps bare bodies into a single BlockSyntax upstream.
         if (IsBracedBody(section))
         {
             return BlockVisitor
@@ -206,10 +174,7 @@ internal static class SwitchStatementVisitor
                         .Statements[0]);
         }
 
-        // DOCUMENTED EXCEPTION to § 3: a switch whose sections share locals across
-        // the section boundary cannot be brace-wrapped without breaking name
-        // resolution (CS0103), so CaseBodyBraceRewriter deliberately leaves it bare.
-        // Render the bare statement list directly, indented +1 under the label.
+        // A section CaseBodyBraceRewriter left bare: its switch shares a name across sections.
         return BlockVisitor
             .BuildBareStatementList(
                 section.Statements);

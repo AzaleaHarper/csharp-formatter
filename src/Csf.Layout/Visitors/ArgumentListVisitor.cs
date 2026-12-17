@@ -6,30 +6,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an argument list — both <see cref="ArgumentListSyntax"/>
-/// (invocations, ctors, <c>this(...)</c>, <c>base(...)</c>) and
-/// <see cref="AttributeArgumentListSyntax"/> (attribute usages). Spec § 3
-/// (chop_always when ≥ 1 argument; empty <c>()</c> stays inline). May 9 spec
-/// lock-in: the AttributeArgumentList path applies the SAME chop_always rule,
-/// so attribute usages with arguments now chop instead of staying inline.
+/// Builds the Doc IR for an argument list, both <see cref="ArgumentListSyntax"/> and
+/// <see cref="AttributeArgumentListSyntax"/>: one or more arguments chop one per line
+/// with the closing bracket hugging the last, an empty <c>()</c> stays inline (spec § 3).
 /// </summary>
 /// <remarks>
-/// The two argument-list kinds share a single chopper that
-/// takes a pre-rendered list of argument <see cref="Doc"/>s and emits them
-/// chopped at +1 indent, comma-separated, with the closing <c>)</c> at the end
-/// of the last argument's line (not on its own line). C# disallows trailing
-/// commas in argument lists, so the spec's trailing-comma rule (§ line 146)
-/// does not apply here — same as <see cref="ParameterListVisitor"/>.
-///
-/// Argument expressions render via <see cref="ExpressionVisitor.Build"/> so
-/// nested invocations, lambdas, ternaries etc. all flow through the dispatcher
-/// and produce kind-specific layout. The <c>name:</c> / <c>name =</c> / ref-kind
-/// prefix is built as a literal text node — none of those tokens have spec
-/// layout of their own.
+/// C# allows no trailing comma in an argument list, so the trailing-comma rule
+/// (spec § 6) does not apply here or in <see cref="ParameterListVisitor"/>.
 /// </remarks>
 internal static class ArgumentListVisitor
 {
-    /// <summary>The bracket pair of an argument list (and of a method's parameter list).</summary>
     internal static readonly (string Open, string Close) RoundBrackets
         = (
             Open: "(",
@@ -45,11 +31,9 @@ internal static class ArgumentListVisitor
         => Build(argumentList, linePrefix: "");
 
     /// <summary>
-    /// Renders an argument list, prefixing each chopped argument's line with
-    /// <paramref name="linePrefix"/> literal text. A chain segment passes the
-    /// chain-dot outdent text so a wrapped argument sits a full +1 indent (4 spaces)
-    /// past the <c>.Method(</c> it belongs to. An empty prefix
-    /// keeps the standard +1-indent chop used everywhere else.
+    /// Renders an argument list with <paramref name="linePrefix"/> before each chopped
+    /// argument: a chain segment passes its chain-dot outdent text so a chopped argument
+    /// sits a full level past the <c>.Method(</c> it belongs to.
     /// </summary>
     public static Doc Build(
         ArgumentListSyntax argumentList,
@@ -68,9 +52,7 @@ internal static class ArgumentListVisitor
                 linePrefix);
         }
 
-        // Inside an interpolation hole that must stay on one line (a hole below C# 11),
-        // the chop_always rule would emit hard line breaks and produce CS8967. Render the
-        // arguments inline — `(a, b)` — so the hole keeps to a single physical line.
+        // A hole below C# 11 must stay on one physical line (CS8967), so no chop there.
         if (SemanticContext.InFlatInterpolationHole)
         {
             return BuildInlineArguments(
@@ -89,11 +71,8 @@ internal static class ArgumentListVisitor
             linePrefix: linePrefix);
     }
 
-    /// <summary>
-    /// True when the list holds exactly one argument and that argument is a simple
-    /// (non-chain-bodied) lambda. Such a list renders inline —
-    /// <c>.Where(item =&gt; item &gt; 0)</c> on one line — rather than chopping.
-    /// </summary>
+    // A call whose only argument is an expression-bodied lambda keeps it on the line
+    // (spec § 3).
     private static bool IsSingleInlineLambdaArgument(
         ArgumentListSyntax argumentList)
         => argumentList
@@ -114,16 +93,9 @@ internal static class ArgumentListVisitor
                     argumentList
                         .Arguments[0]);
 
-    /// <summary>
-    /// Renders the single-inline-lambda list width-aware (issue #297). The group's flat
-    /// form is the gap-6 inline shape — <c>(x =&gt; x.Foo())</c> on one line; when that
-    /// overflows the budget the group breaks to the standard § 3 chop, and the lambda
-    /// itself gets a second flat-or-wrapped choice at its chopped position (inline on
-    /// the chopped line when it now fits, else <c>header =&gt;</c> with the body below).
-    /// Inside a flat interpolation hole the list must stay on one physical line
-    /// (CS8967), so the flat form is returned outright — same reasoning as the
-    /// <see cref="SemanticContext.InFlatInterpolationHole"/> branch below.
-    /// </summary>
+    // Flat form is the inline `(x => x.Foo())`; when it overflows, the list chops (spec § 3)
+    // and the lambda gets its own flat-or-wrapped choice at its chopped position. A flat
+    // interpolation hole allows only the flat form (CS8967).
     private static Doc BuildSingleInlineLambdaArgument(
         ArgumentListSyntax argumentList,
         string linePrefix)
@@ -249,13 +221,8 @@ internal static class ArgumentListVisitor
     private static string ArgumentPrefix(
         ArgumentSyntax argument)
     {
-        // `name: ` for named args, `ref `/`out `/`in `/`scoped ref ` for ref-kinds.
-        // Either, both, or neither may appear. The C# syntax orders them
-        // `name: out value` — NameColon FIRST, then RefKindKeyword — so the prefix
-        // must concatenate in that order or the output stops parsing.
-        // `.Text` rather than `.ValueText` preserves a leading `@` escape for an
-        // identifier that collides with a C# keyword (e.g. a parameter named
-        // `@implicit`). The ref-kind keyword has no `@` form so either works there.
+        // C# writes `name: out value`: the name-colon must precede the ref kind or the
+        // output stops parsing.
         var nameColon
             = argument
                 .NameColon is null
@@ -287,12 +254,7 @@ internal static class ArgumentListVisitor
 
         if (argumentList.Arguments.Count == 1)
         {
-            // A single-argument attribute stays inline (#305 ruling,
-            // 2026-08-28): `[Collection("ActiveWorkspace")]` chopped to two
-            // lines carried no information — the chop_always >= 1 rule keeps
-            // to attribute lists with 2+ arguments.
-            // The argument's own same-line comment goes before the `)`, which a `//` comment
-            // moves to the next line.
+            // A single-argument attribute stays inline (spec § 3).
             return new DocConcat(
                 [
                     new DocText(
@@ -345,11 +307,6 @@ internal static class ArgumentListVisitor
         Doc expressionDoc,
         string prefix)
     {
-        // An own-line comment above an argument (`// note\n2`) is parked in the
-        // argument node's leading trivia — emit it on its own line(s) above the
-        // argument so it survives the round-trip. An INLINE block-comment label that
-        // sat on the same line as its argument (`/* checkOnly: */ false`) is emitted
-        // inline, immediately before the argument, by BuildArgumentLeading.
         var leadingComment
             = CommentVisitor
                 .BuildArgumentLeading(
@@ -373,14 +330,8 @@ internal static class ArgumentListVisitor
             ]);
     }
 
-    /// <summary>
-    /// An argument's expression Doc. A SINGLE accessor (`parameter.value` — one
-    /// member-access link off a non-chain receiver) renders inline in argument
-    /// position (#305 ruling, 2026-08-28: "parameter.value shouldn't wrap but
-    /// parameter.value1.value2 should"); deeper chains keep the standard
-    /// per-link chop. Everything else routes through <see cref="ExpressionVisitor"/>
-    /// unchanged.
-    /// </summary>
+    // An atom (a single member access, an argument-free static call) takes one line whole
+    // in argument position; a deeper chain breaks per link (spec § 3).
     private static Doc BuildArgumentExpression(
         ExpressionSyntax expression)
         => IsArgumentAtom(
@@ -393,12 +344,8 @@ internal static class ArgumentListVisitor
                 .Build(
                     expression);
 
-    /// <summary>
-    /// Argument-position atoms delegate to the shared value-atom set
-    /// (#305 rulings, 2026-08-28) — bare identifiers/literals route through
-    /// <see cref="ExpressionVisitor"/> anyway, so only the accessor/static-call
-    /// shapes change hands here.
-    /// </summary>
+    // Identifiers and literals come out flat from ExpressionVisitor anyway; only the
+    // member-access and static-call atoms need the flat path forced.
     private static bool IsArgumentAtom(
         ExpressionSyntax expression)
         => expression is MemberAccessExpressionSyntax
@@ -410,8 +357,7 @@ internal static class ArgumentListVisitor
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)
     {
-        // Attribute args have either `NameColon` (positional named: `name: value`)
-        // or `NameEquals` (property/field: `Name = value`), but never both.
+        // The grammar gives an attribute argument a `NameColon` or a `NameEquals`, never both.
         if (argument
                 .NameEquals is not null)
         {
@@ -469,15 +415,6 @@ internal static class ArgumentListVisitor
         Doc openParenTrailing,
         IReadOnlyList<Doc> separatorComments)
     {
-        // Shape: `(\n    arg1,\n    arg2,\n    argN)` — open paren, then each
-        // argument on its own hard line at +1 indent, with `,` after every arg
-        // except the last and `)` glued to the last arg's line. Inside a chain
-        // segment `linePrefix` carries the chain-dot outdent text so each wrapped
-        // argument sits a full +1 indent past the segment's `.Method(`.
-        //
-        // `openParenTrailing` carries any same-line `// note` parked on the
-        // OpenParenToken's trailing trivia: `new T( // label\n    arg)`. Without
-        // emitting it the comment is silently dropped and round-trip fails.
         List<Doc> docList
             = new(
                 argumentDocs.Count * 3 + 2)
@@ -531,11 +468,9 @@ internal static class ArgumentListVisitor
                             linePrefix));
             }
 
-            // Inside a chain segment's argument list (linePrefix set), wrap the argument
-            // so its OWN wrapped continuation lines indent one level past the receiver —
-            // a `holder.Id` arg renders `holder` then `.Id` a further +4 in, not flush
-            // with the receiver. The linePrefix above still positions the receiver's
-            // first line; the indent only affects the argument's continuation lines.
+            // In a chain segment the prefix positions only the argument's first line; its
+            // own continuation lines must still sit one level past the receiver, not flush
+            // with it.
             docList
                 .Add(
                     linePrefix.Length > 0
@@ -549,18 +484,12 @@ internal static class ArgumentListVisitor
                 var doc
                     = separatorComments[index];
 
-                // The last argument's own same-line trailing comment is emitted
-                // INSIDE the parens, after the arg, on the same line — and the
-                // closing `)` then drops to the next line because the comment
-                // consumes everything to end-of-line. Without the line break
-                // `arg // note)` would parse with `)` inside the comment.
+                // A `//` comment after the last argument runs to end of line, so the
+                // closing bracket must drop to the next line or it is swallowed.
                 docList
                     .Add(
                         doc);
 
-                // A comment on its own line before the closing bracket (`2\n    // note\n)`)
-                // is parked on the bracket's leading trivia: it goes below the last item,
-                // and the bracket follows on the next line (each comment ends its line).
                 if (closeLeading is not DocEmpty)
                 {
                     docList
@@ -591,8 +520,6 @@ internal static class ArgumentListVisitor
                     new DocText(
                         ","));
 
-            // A `// note` stranded after this argument's comma is parked on the
-            // separator's trailing trivia — emit it after the `,` on the same line.
             docList
                 .Add(
                     separatorComments[index]);
@@ -603,10 +530,8 @@ internal static class ArgumentListVisitor
     }
 
     /// <summary>
-    /// A list holding nothing but its items: chopped one item a line
-    /// (<see cref="BuildChopped"/>) when its group breaks, <paramref name="flatText"/> when
-    /// it does not. There is no comment to carry, nothing after the open bracket and no
-    /// line prefix, so the separator comments are one empty doc per item.
+    /// Renders a list holding nothing but its items: chopped one item a line when its group
+    /// breaks, <paramref name="flatText"/> when it does not.
     /// </summary>
     internal static DocGroup ChoppedOrFlat(
         List<Doc> itemDocs,
@@ -640,9 +565,7 @@ internal static class ArgumentListVisitor
     }
 
     /// <summary>
-    /// The comments on their own lines before a closing bracket (<c>2\n    // note\n)</c>),
-    /// parked on the bracket's leading trivia; <see cref="DocEmpty"/> when there are none.
-    /// Each comment ends its own line, so the bracket follows on the next.
+    /// Gets the comments on their own lines before a closing bracket, or <see cref="DocEmpty"/>.
     /// </summary>
     internal static Doc CloseLeading(
         SyntaxToken closeBracketToken)
@@ -651,17 +574,15 @@ internal static class ArgumentListVisitor
                 closeBracketToken);
 
     /// <summary>
-    /// True when any argument carries an inline block-comment label on the same line as
-    /// its value — the <c>/* checkOnly: */ false</c> idiom for documenting positional
-    /// arguments. The first argument's label is parked on the open-paren's trailing trivia
-    /// (<c>( /* x: */ first</c>), every later argument's on its own leading trivia, so both
-    /// are probed. Such a list must chop one argument per line (all-or-nothing) so each
-    /// label stays glued to its argument; rendering it inline forces a hard line break at
-    /// every comment (Roslyn's NormalizeWhitespace) and mangles the output. The unified
-    /// wrapping predicate (<see cref="ExpressionWrapping.Wraps"/>) consults this so a
-    /// flat-path context (an <c>=&gt;</c> body, a <c>return</c>, a lambda body) routes the
-    /// call into the chopper instead of the flat renderer.
+    /// True when an argument carries a same-line block-comment label
+    /// (<c>/* checkOnly: */ false</c>).
     /// </summary>
+    /// <remarks>
+    /// Such a list must chop so each label stays glued to its argument: rendered flat,
+    /// Roslyn's <c>NormalizeWhitespace</c> forces a line break at every comment. Roslyn
+    /// parks the first label on the open paren's trailing trivia and every later one on
+    /// its own argument's leading trivia, so both are probed.
+    /// </remarks>
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
         => CommentVisitor
@@ -676,11 +597,9 @@ internal static class ArgumentListVisitor
                                 argument));
 
     /// <summary>
-    /// The Doc emitted immediately after the open <c>(</c>. An inline block-comment label
-    /// for the first argument (<c>( /* x: */ first</c>) is NOT emitted here — it is
-    /// relocated onto the first argument by <see cref="RenderArguments"/> — so this
-    /// returns <see cref="DocEmpty"/> in that case. A genuine same-line <c>// note</c>
-    /// trailing the open paren (<c>new T( // note</c>) stays put.
+    /// Gets the comment emitted after the open bracket. A block-comment label for the first
+    /// argument is relocated onto that argument by <see cref="RenderArguments"/>, so only a
+    /// genuine same-line <c>// note</c> is emitted here.
     /// </summary>
     internal static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
@@ -693,13 +612,9 @@ internal static class ArgumentListVisitor
                     openParenToken);
 
     /// <summary>
-    /// Renders each argument, prepending any inline block-comment label that Roslyn parks
-    /// on the token PRECEDING it on the same line: the open-paren for the first argument
-    /// (<c>( /* x: */ first</c>) and the preceding comma for every later one
-    /// (<c>first, /* y: */ second</c>). Roslyn attaches a same-line label to that
-    /// preceding token, not to the argument, so each argument adopts its own label here.
-    /// A label that follows a newline is already on the argument's own leading trivia and
-    /// is rendered by <see cref="RenderArgument"/>.
+    /// Renders each argument with its same-line block-comment label in front. Roslyn
+    /// attaches such a label to the preceding token (the open paren or the comma), not to
+    /// the argument, so each argument adopts its own label here.
     /// </summary>
     internal static List<Doc> RenderArguments<TNode>(
         SeparatedSyntaxList<TNode> arguments,
@@ -765,18 +680,9 @@ internal static class ArgumentListVisitor
                     index - 1);
 
     /// <summary>
-    /// Builds the per-argument trailing comment Docs: a <c>// note</c> stranded
-    /// between an argument's <c>,</c> and the next argument is parked on the
-    /// separator comma's trailing trivia, and a comment between an argument and its
-    /// comma on the argument's own trailing trivia; both render after the comma.
-    /// The LAST argument has no following separator, so its <c>// note</c> sits on
-    /// the argument's own trailing trivia instead — checked as a fallback. Missing/comment-less slots are
-    /// <see cref="DocEmpty"/>.
-    /// <para>
-    /// A same-line inline block comment on the comma (<c>first, /* y: */ second</c>) is
-    /// the NEXT argument's label, relocated onto it by <see cref="RenderArguments{TNode}"/>;
-    /// it is excluded here so it is not also emitted after the comma.
-    /// </para>
+    /// Builds the comment emitted after each item's comma: the item's own trailing comment,
+    /// then the comma's. A same-line block comment on the comma is the next item's label,
+    /// already emitted by <see cref="RenderArguments{TNode}"/>, so it is excluded here.
     /// </summary>
     internal static Doc[] SeparatorComments<TNode>(
         SeparatedSyntaxList<TNode> nodes)
@@ -790,10 +696,8 @@ internal static class ArgumentListVisitor
             index < nodes.Count;
             index++)
         {
-            // A comment between an item and its comma (`a /* x */, b`, or `a // x` with the
-            // comma on the next line, the shape a parameter reorder leaves) is the item's
-            // own trailing trivia: it goes after the comma, ahead of any comment the comma
-            // itself carries. Comments keep their order, so the round-trip check holds.
+            // The item's own trailing comment precedes the comma's so comments keep their
+            // source order and the round-trip check holds.
             comments[index]
                 = index < nodes.SeparatorCount
                     ? new DocConcat(

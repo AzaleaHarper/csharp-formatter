@@ -5,18 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Drops a redundant empty object-initializer <c>{ }</c> from a constructor call:
-/// <c>new Coordinate(1, 2, 3) { }</c> becomes <c>new Coordinate(1, 2, 3)</c>. An
-/// empty initializer adds nothing — the constructor already produced the object —
-/// so it is pure noise. Spec § 6 ("no empty initializer braces").
-/// <para>
-/// SAFETY: the empty initializer is removed ONLY when the creation also has an
-/// argument list. <c>new Coordinate { }</c> with no <c>()</c> would become the
-/// uncompilable <c>new Coordinate</c>; keeping the argument-list guard ensures the
-/// result is always a complete object-creation expression. An initializer with
-/// one or more members is never touched.
-/// </para>
+/// Drops an empty object initializer from a creation that has an argument list:
+/// <c>new Coordinate(1, 2, 3) { }</c> becomes <c>new Coordinate(1, 2, 3)</c> (spec § 12).
 /// </summary>
+/// <remarks>
+/// Without the argument list the result would be the incomplete <c>new Coordinate</c>, so
+/// <c>new Coordinate { }</c> is left alone.
+/// </remarks>
 public sealed class EmptyObjectInitializerRewriter
     : CSharpSyntaxRewriter
 {
@@ -70,10 +65,6 @@ public sealed class EmptyObjectInitializerRewriter
                         node.GetTrailingTrivia()));
     }
 
-    /// <summary>
-    /// True when the creation has both an argument list and an empty initializer —
-    /// the only shape from which the initializer can be safely dropped.
-    /// </summary>
     private static bool HasRedundantEmptyInitializer(
         ArgumentListSyntax? argumentList,
         InitializerExpressionSyntax? initializer)

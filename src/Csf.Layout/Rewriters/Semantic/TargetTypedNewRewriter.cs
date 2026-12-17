@@ -6,55 +6,27 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Folds an explicitly-typed object creation in a variable declaration whose created type
-/// is the declared type — <c>List&lt;int&gt; x = new List&lt;int&gt;()</c> →
-/// <c>List&lt;int&gt; x = new()</c> (and <c>new T(args) { init }</c> →
-/// <c>new(args) { init }</c>). The declared type already states the type; repeating it on
-/// the right is noise. Target-typed <c>new</c> is a C# 9 feature (this rewriter is gated
-/// in <see cref="SemanticRewriterPipeline.Build"/>).
+/// Folds <c>T x = new T(args) { init }</c> into <c>T x = new(args) { init }</c> (spec § 12),
+/// and moves the created type of <c>var x = new T()</c> onto the declaration so both forms
+/// converge on <c>T x = new()</c>. Target-typed <c>new</c> is a C# 9 feature, so the rule is
+/// language-version gated in <see cref="SemanticRewriterPipeline.Build"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// CORRECTNESS CRUX — type EQUALITY, not assignability. <c>new()</c> target-types to the
-/// <em>declared</em> type, so the fold is sound only when the created type EXACTLY equals
-/// the declared type. <c>List&lt;int&gt; x = new List&lt;int&gt;()</c> is safe, but
-/// <c>IList&lt;int&gt; x = new List&lt;int&gt;()</c> must be KEPT — <c>new()</c> would
-/// target-type to the interface <c>IList&lt;int&gt;</c>, which has no constructor (CS0144).
-/// Likewise <c>Base b = new Derived()</c> is KEPT: created <c>Derived</c> ≠ declared
-/// <c>Base</c>, and <c>new()</c> would construct a <c>Base</c> — a different object.
-/// Equality is proven through the <see cref="SemanticModel"/> via
-/// <see cref="SymbolEqualityComparer.Default"/> (both type symbols non-null); any mismatch
-/// or unresolved type KEEPS the creation.
+/// <c>new()</c> target-types to the declared type, so the fold needs type equality, not
+/// assignability: <c>IList&lt;int&gt; x = new List&lt;int&gt;()</c> would target-type to an
+/// interface (CS0144) and <c>Base b = new Derived()</c> would construct a different object.
+/// An unresolved type on either side keeps the creation. The implicit form needs
+/// parentheses even with a brace initializer, since <c>new { init }</c> is an anonymous
+/// object, so an empty argument list is supplied when the original has none.
 /// </para>
 /// <para>
-/// SCOPE: a <see cref="VariableDeclarationSyntax"/> — locals AND fields. csf's house style
-/// for an object-creation declaration is <c>T x = new()</c>, so this normalises BOTH forms:
-/// an EXPLICIT type whose initializer is <c>new T()</c> matching it is folded
-/// (<c>List&lt;int&gt; x = new List&lt;int&gt;()</c> → <c>… = new()</c>), and a <c>var</c>
-/// declaration whose initializer is <c>new T()</c> has the created type moved onto the
-/// declaration (<c>var x = new List&lt;int&gt;()</c> → <c>List&lt;int&gt; x = new()</c>), so the
-/// two forms CONVERGE on <c>T x = new()</c>. A <c>var</c> local the code writes to again keeps
-/// <c>var</c> (NULLABILITY GUARD below). Under C# &lt; 9 the whole rewriter is gated off, so
-/// such declarations fall back to <c>var x = new T()</c> via <c>VarVsExplicitRewriter</c>.
-/// Argument, return, and assignment contexts are out of scope (overload / inference nuance).
-/// Each variator of an explicit multi-variable declaration is checked independently; a
-/// <c>var</c> declaration is only ever single-variator.
-/// </para>
-/// <para>
-/// An <c>ObjectCreationExpressionSyntax</c> may carry a brace initializer with no argument
-/// list (<c>new T { init }</c>); the implicit form requires parentheses
-/// (<c>new() { init }</c>, since <c>new { init }</c> is an anonymous object), so an empty
-/// argument list is supplied when the original has none.
-/// </para>
-/// <para>
-/// NULLABILITY GUARD: where nullable annotations are on, <c>var x = new T()</c> declares
-/// <c>T? x</c>, and <c>T x = new()</c> a non-nullable <c>x</c>. A later write of a value that
-/// may be null (<c>x = x.Parent</c>, <c>x = null</c> in a lambda, a <c>ref</c> or
-/// <c>out</c> argument, a deconstruction) is then a CS8600 warning, an error under
-/// <c>TreatWarningsAsErrors</c>. So a <c>var</c> local that is written after its
-/// declaration keeps <c>var</c>, unless its type is a struct (<c>var</c> declares exactly a
-/// struct type). The guard does not ask whether annotations are on: in file-only mode and
-/// in the daemon csf does not know the project's <c>Nullable</c> setting.
+/// Where nullable annotations are on, <c>var x = new T()</c> declares <c>T? x</c> but
+/// <c>T x = new()</c> a non-nullable <c>x</c>, so a later write of a possibly-null value
+/// becomes CS8600, an error under <c>TreatWarningsAsErrors</c>. A <c>var</c> local that is
+/// written after its declaration therefore keeps <c>var</c>, unless its type is a struct.
+/// The guard does not ask whether annotations are on: in file-only mode and in the daemon
+/// csf does not know the project's <c>Nullable</c> setting.
 /// </para>
 /// </remarks>
 public sealed class TargetTypedNewRewriter
@@ -65,13 +37,8 @@ public sealed class TargetTypedNewRewriter
         : base(
             model) { }
 
-    // Builds the `new(args) { init }` replacement, carrying over the original creation's
-    // argument list (an empty `()` when the original had only a brace initializer), its
-    // brace initializer, and its OUTER trivia (leading on the `new` keyword, trailing on
-    // the whole node) so surrounding spacing and comments survive. The `new` keyword's
-    // OWN trailing trivia is dropped: in the explicit form it was the space before the
-    // type (`new List`), but the implicit form glues the keyword straight to `(`
-    // (`new(args)`). The Doc renderer re-derives internal layout regardless.
+    // A fresh `new` token: the original keyword's trailing space separated it from the type,
+    // but the implicit form glues the keyword to `(`.
     protected override ExpressionSyntax FoldToTargetTyped(
         ObjectCreationExpressionSyntax value)
     {
@@ -89,14 +56,8 @@ public sealed class TargetTypedNewRewriter
                 value);
     }
 
-    // `var x = new T(args)` → `T x = new(args)`: `var` infers the created type, so moving
-    // that type onto the declaration and dropping it from the (now implicit) creation makes
-    // the `var` and explicit forms CONVERGE on `T x = new()`. A local written after its
-    // declaration keeps `var` (the nullability guard in the class remarks). Only a
-    // single-variator `var` whose initializer is an explicit object
-    // creation qualifies: `var` with several declarators must share one inferred type, and a
-    // non-`new` / array / anonymous-object initializer has no explicit type to move (an
-    // anonymous type cannot be named, so `var` must stay).
+    // Only an explicit object creation has a type to move onto the declaration; an array or
+    // anonymous-object initializer (whose type cannot be named) leaves `var` in place.
     protected override VariableDeclarationSyntax FoldVarDeclaration(
         VariableDeclarationSyntax node,
         VariableDeclarationSyntax visitedDeclaration)
@@ -144,9 +105,8 @@ public sealed class TargetTypedNewRewriter
                                         objectCreation)))));
     }
 
-    // Whether the `var` local `declarator` declares may hold null later: its type is not
-    // known to be a struct, and some code in the member writes to it after the declaration.
-    // Only identifiers named like the local and standing where a value is stored are bound.
+    // The name and write-position checks come before GetSymbolInfo so that only plausible
+    // identifiers pay for binding.
     private bool IsNullableLocalWrittenLater(
         VariableDeclaratorSyntax declarator,
         ObjectCreationExpressionSyntax objectCreation)
@@ -199,10 +159,7 @@ public sealed class TargetTypedNewRewriter
                             local));
     }
 
-    // Whether `expression` stands where a value is stored: the left of an assignment (any
-    // operator, through parentheses and the tuples of a deconstruction), `++`/`--`, the
-    // operand of `&` (a pointer can write through it), a `ref`/`out`/`in` argument, or a
-    // `ref` expression.
+    // `&local` counts as a write: a pointer can store through it.
     private static bool IsWrittenTo(
         ExpressionSyntax expression)
     {
@@ -263,9 +220,6 @@ public sealed class TargetTypedNewRewriter
         }
     }
 
-    // The fold is sound only when the created type EXACTLY equals the declared type — see
-    // the type-equality crux in the class remarks. Both types are resolved through the
-    // SemanticModel; an unresolved (null) type on either side KEEPS the creation.
     protected override bool MatchesDeclaredType(
         TypeSyntax declaredType,
         ObjectCreationExpressionSyntax value)

@@ -6,41 +6,22 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for any <see cref="PatternSyntax"/> kind. Spec § 3 — recursive
-/// patterns with ≥ 1 property sub-pattern chop_always, and non-empty list patterns
-/// chop one element per line; everything else (constants,
-/// types, relational ops, <c>and</c>/<c>or</c>/<c>not</c>, var patterns, declaration
-/// patterns, the discard <c>_</c>) renders inline.
+/// Builds Doc IR for every <see cref="PatternSyntax"/> kind: a property pattern with
+/// sub-patterns and a non-empty list pattern chop one item per line; every other form
+/// renders inline.
 /// </summary>
-/// <remarks>
-/// C# has 11 concrete <c>PatternSyntax</c> kinds; this visitor
-/// dispatches on the runtime type. The chop_always trigger for the recursive
-/// pattern (<c>{ X: 1, Y: 2 }</c>, <c>Type { X: 1 } v</c>, <c>(a, b)</c>) is the
-/// PROPERTY pattern clause — the brace-delimited one. A bare positional clause
-/// (<c>(a, b)</c>) without a property clause stays inline today; the spec calls
-/// out property sub-patterns specifically.
-/// <para>
-/// Sub-patterns of the recursive pattern recurse through <see cref="Build"/>, so
-/// a nested <c>{ X: { Y: 1 } }</c> chops at every level. Inline forms (constant,
-/// type, relational, var-without-deconstruction, declaration, discard) render
-/// via <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> for canonical
-/// spacing — those forms have no internal layout to preserve.
-/// </para>
-/// </remarks>
 internal static class PatternVisitor
 {
     public static Doc Build(
         PatternSyntax pattern)
         => Build(pattern, startLineIndent: 0);
 
-    /// <summary>
-    /// <paramref name="startLineIndent"/>: the indent, in levels relative to the
-    /// pattern's base, of the line the pattern starts on — 0 when it starts on a line at
-    /// its base; -1 inside an <c>if</c>/<c>while</c> condition, whose parentheses indent
-    /// everything after the keyword's line; one level in when what is tested ends on a
-    /// chopped line (<c>node</c> / <c>    .Kind is A</c>). An <c>and</c>/<c>or</c>
-    /// continuation goes one level deeper than that line.
-    /// </summary>
+    /// <param name="startLineIndent">
+    /// The indent, in levels relative to the pattern's base, of the line the pattern starts
+    /// on: 0 at its base; -1 inside an <c>if</c>/<c>while</c> condition, whose parentheses
+    /// indent everything after the keyword's line; 1 when what is tested ends on a chopped
+    /// line. An <c>and</c>/<c>or</c> continuation goes one level deeper than that line.
+    /// </param>
     public static Doc Build(
         PatternSyntax pattern,
         int startLineIndent)
@@ -81,15 +62,11 @@ internal static class PatternVisitor
         BinaryPatternSyntax binary,
         int startLineIndent)
     {
-        // A pattern combinator (`and` / `or`) wraps like a
-        // binary operator — the left pattern stays on the line, the combinator leads
-        // a continuation line. That line sits one level deeper than the line the
-        // pattern starts on (ruling 2026-12-12: at the line's own indent it read like
-        // a new statement or a peer of the line), as csf indents `&&`/`||` chains. A
-        // left operand that is itself a combinator belongs to the same chain and
-        // shares its level; a combinator on the right binds tighter (`a or b and c`)
-        // and starts on the continuation line, so it is indented again from there and
-        // precedence shows.
+        // The combinator line sits one level deeper than the line the pattern starts on, as
+        // a `&&`/`||` chain does; at the line's own indent it reads like a peer statement. A
+        // left operand that is itself a combinator is the same chain and shares the level; a
+        // combinator on the right binds tighter (`a or b and c`), so it is indented again
+        // from the continuation line and precedence shows.
         DocConcat continuation
             = new(
                 [
@@ -131,11 +108,6 @@ internal static class PatternVisitor
     private static Doc BuildList(
         ListPatternSyntax list)
     {
-        // A non-empty list pattern chops one element per
-        // line, Allman-bracketed — `[` and `]` on their own lines, elements at +1.
-        // An empty `[]` stays inline. The optional designation (`[..] rest`) glues
-        // to the close-bracket line. Each element recurses so a nested list /
-        // recursive pattern chops independently.
         if (list.Patterns.Count == 0)
         {
             return BuildInline(
@@ -211,8 +183,6 @@ internal static class PatternVisitor
 
     private static Doc BuildSlice(
         SlicePatternSyntax slice)
-        // `..` or `..pattern` — the slice marker, optionally followed by a
-        // sub-pattern that recurses (e.g. `..var rest`).
         => slice
             .Pattern is null
             ? new DocText(
@@ -228,9 +198,6 @@ internal static class PatternVisitor
     private static DocConcat BuildParenthesized(
         ParenthesizedPatternSyntax parenthesized,
         int startLineIndent)
-        // `(inner-pattern)` — preserve the explicit grouping, but recurse so a
-        // recursive pattern inside still chops. The inner pattern starts on this
-        // pattern's line.
         => new DocConcat(
             [
                 new DocText(
@@ -245,9 +212,6 @@ internal static class PatternVisitor
     private static Doc BuildRecursive(
         RecursivePatternSyntax recursive)
     {
-        // Header is `[Type][PositionalPatternClause]` joined inline — these
-        // appear before the property `{ … }` block when present (e.g. `Foo(1, 2) { X: 3 }`,
-        // though that combination is rare).
         var headerText
             = BuildRecursiveHeaderText(
                 recursive);
@@ -259,8 +223,6 @@ internal static class PatternVisitor
         if (propertyPatternClauseSyntax is null
             || propertyPatternClauseSyntax.Subpatterns.Count == 0)
         {
-            // No property clause, or empty `{ }` — render fully inline via
-            // NormalizeWhitespace (which preserves `Type { } v` etc.).
             var inline
                 = BuildInline(
                     recursive);
@@ -293,9 +255,6 @@ internal static class PatternVisitor
     private static string BuildRecursiveHeaderText(
         RecursivePatternSyntax recursive)
     {
-        // `Type` and/or `(positional)` rendered as plain text — both are inline
-        // forms even when the recursive pattern has properties that chop. A
-        // standalone `{ … }` (no Type, no positional) yields an empty header.
         var typeText
             = recursive
                 .Type
@@ -324,10 +283,8 @@ internal static class PatternVisitor
                     pattern));
 
     /// <summary>
-    /// A positional pattern too long for its line (<c>(Kind.A, Reason.B, false)</c>, a
-    /// switch arm's tuple) chops as a tuple expression or an argument list does: the
-    /// type and <c>(</c>, then one subpattern per line one level in, <c>)</c> and any
-    /// designation on the last. Spec 4.2: wrap to the width.
+    /// A positional pattern too long for its line chops as a tuple does: one subpattern per
+    /// line one level in, <c>)</c> and any designation on the last.
     /// </summary>
     private static DocConcat BuildChoppedPositional(
         PositionalPatternClauseSyntax positional,
@@ -398,21 +355,9 @@ internal static class PatternVisitor
         string headerText,
         PropertyPatternClauseSyntax propertyClause)
     {
-        // Shape: `<header>\n{\n    sub1,\n    sub2\n}<designation>`. The brace
-        // block aligns with the surrounding context (Allman: `{` and `}` at the
-        // pattern's own indent level) and the sub-patterns sit one level deeper.
-        // The designation (`v` in `Type { X: 1 } v`) is glued to the close brace
-        // line — it's a simple identifier, not a layout-bearing form.
-        //
-        // Trailing comma after the last sub-pattern follows the author's
-        // choice: TrailingCommaRewriter does not add one to a property pattern, and
-        // adding a separator here would change the parsed tree and fail the
-        // round-trip check.
-        // The subpatterns with their comments, as an argument list carries its arguments':
-        // a comment above a subpattern, an inline `/* label */` before it (also one that
-        // trails the previous comma), and a `// note` after a comma or after the last
-        // subpattern. Left out, the round-trip check refused the file (audit L5,
-        // 2026-12-13).
+        // The trailing comma follows the author: TrailingCommaRewriter does not add one to a
+        // property pattern, and adding a separator here would change the parsed tree and fail
+        // the round-trip check.
         var subpatternDocs
             = ArgumentListVisitor
                 .RenderArguments(
@@ -474,10 +419,6 @@ internal static class PatternVisitor
     private static Doc BuildSubpattern(
         SubpatternSyntax subpattern)
     {
-        // `name: pattern` (most common) or just `pattern` (rare positional sub-form).
-        // The expression-colon form `Body.IsValid: true` uses ExpressionColon, the
-        // identifier form `X: true` uses NameColon. Both render the same: text
-        // before `:` from NormalizeWhitespace, then space, then recursive pattern.
         var labelText
             = SubpatternLabelText(
                 subpattern);
@@ -514,9 +455,6 @@ internal static class PatternVisitor
     private static string SubpatternLabelText(
         SubpatternSyntax subpattern)
     {
-        // `name:` for the identifier label form; `expr:` for the dotted-expression
-        // form (C# 10+ extended property pattern: `Body.IsValid: true`). When the
-        // sub-pattern has no label (positional pattern element), return empty.
         if (subpattern
                 .ExpressionColon is { } expressionColon)
         {
@@ -587,9 +525,6 @@ internal static class PatternVisitor
     private static DocConcat BuildUnary(
         int startLineIndent,
         UnaryPatternSyntax unary)
-        // `not Y` — single space between operator and operand, recurse so a
-        // `not { X: 1 }` chops the inner recursive pattern. The operand starts on this
-        // pattern's line.
         => new DocConcat(
             [
                 new DocText(
@@ -604,8 +539,7 @@ internal static class PatternVisitor
     /// <summary>
     /// True when a property pattern of <paramref name="pattern"/> holds a <c>//</c> comment
     /// between its braces: no flat rendering can keep the comment, so the pattern chops
-    /// (<see cref="BuildRecursiveWithProperties"/>) however short it is. A flat text of it
-    /// put the next subpattern on a nine-space continuation (audit L5, 2026-12-13).
+    /// however short it is.
     /// </summary>
     internal static bool HoldsALineComment(
         PatternSyntax pattern)

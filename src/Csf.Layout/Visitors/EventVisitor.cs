@@ -4,24 +4,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an event declaration with explicit <c>add</c>/<c>remove</c>
-/// accessors (<see cref="EventDeclarationSyntax"/>). Spec § 5 / § 10: header on
-/// its own line, Allman accessor block. The simpler event-field shape
-/// (<see cref="EventFieldDeclarationSyntax"/>, <c>public event EventHandler X;</c>)
-/// is rendered by <see cref="FieldVisitor"/>.
+/// Builds the Doc IR for an event with explicit <c>add</c>/<c>remove</c> accessors,
+/// Allman-braced (spec § 5). An event field (<c>public event EventHandler X;</c>) is
+/// rendered by <see cref="FieldVisitor"/>.
 /// </summary>
-/// <remarks>
-/// Reuses <see cref="AccessorListVisitor"/>: the accessor list is keyword-agnostic and
-/// works identically for property <c>get</c>/<c>set</c>/<c>init</c> and event
-/// <c>add</c>/<c>remove</c>, block bodies included (<see cref="BlockVisitor"/>).
-/// </remarks>
 internal static class EventVisitor
 {
     public static Doc Build(
         EventDeclarationSyntax eventDecl)
     {
-        // Events with explicit accessors must have a non-null accessor list — Roslyn
-        // would otherwise classify the declaration as an EventFieldDeclaration.
+        // Roslyn parses an event without an accessor list as an EventFieldDeclaration,
+        // so AccessorList is never null here.
         return new DocConcat(
             [
                 CommentVisitor
@@ -42,15 +35,9 @@ internal static class EventVisitor
             ]);
     }
 
-    /// <summary>
-    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>).
-    /// </summary>
     private static Doc HeadDoc(
         EventDeclarationSyntax eventDecl)
     {
-        // An explicitly-implemented interface event qualifies the name with the
-        // interface: `event Action ISink.Done`. Dropping it silently changes the
-        // member from an interface implementation to an ordinary event.
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
@@ -61,7 +48,6 @@ internal static class EventVisitor
                 .Identifier
                 .IdentifierText();
 
-        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         return DeclarationHeadDoc
             .Build(
                 afterName: DocEmpty.Instance,

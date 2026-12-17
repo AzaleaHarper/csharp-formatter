@@ -6,29 +6,16 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites <c>x == null</c> to <c>x is null</c> and <c>x != null</c> to
-/// <c>x is not null</c> (spec § 12). A constant <c>null</c> pattern is the
-/// canonical, allocation-free null test and reads better than an equality check.
+/// Rewrites <c>x == null</c> to <c>x is null</c> and <c>x != null</c> to <c>x is not null</c>,
+/// whichever side the <c>null</c> is on (spec § 12).
 /// </summary>
 /// <remarks>
-/// <para>
-/// CORRECTNESS GUARD: the rewrite is sound only when <c>==</c>/<c>!=</c> resolves
-/// to the built-in reference-equality operator. If the operand's type declares a
-/// user-defined <c>operator ==</c>, then <c>x == null</c> <em>calls that operator</em>
-/// and the <c>is null</c> pattern — which always tests reference identity — is not
-/// equivalent. This rewriter therefore consults the <see cref="SemanticModel"/>:
-/// it proceeds only when the resolved symbol is a
-/// <see cref="MethodKind.BuiltinOperator"/> (or unresolved — the BCL reference
-/// types resolve to no symbol when no user operator applies), and only when csf saw
-/// every type the operator lookup searches: the operand is not <c>dynamic</c> (bound at
-/// run time), and its type, its base classes and a type parameter's constraints all
-/// resolve, none of them a partial type of a one-file compilation.
-/// </para>
-/// <para>
-/// Either operand may be the <c>null</c> literal: both <c>x == null</c> and
-/// <c>null == x</c> are rewritten, the non-null operand becoming the pattern's
-/// input expression.
-/// </para>
+/// The pattern always tests reference identity, so the rewrite is sound only when the
+/// comparison resolves to the built-in operator: a user-defined <c>operator ==</c> is called by
+/// <c>x == null</c> and not by <c>x is null</c>. The compiler binds the built-in operator only
+/// when no type its lookup searches declares one, so csf must also have seen every such type:
+/// the operand is not <c>dynamic</c>, and its type, base classes and a type parameter's
+/// constraints all resolve and none is a partial type of a one-file compilation.
 /// </remarks>
 public sealed class NullCheckToPatternRewriter
     : CSharpSyntaxRewriter
@@ -66,9 +53,7 @@ public sealed class NullCheckToPatternRewriter
             return binaryExpressionSyntax;
         }
 
-        // `x != null` → `x is not null` uses the negated constant pattern (C# 9). Below
-        // C# 9 it fails with CS8370, so leave the `!=` comparison as-is; `x == null` →
-        // `x is null` (the constant pattern, C# 7) is always emitted.
+        // The `not` pattern needs C# 9 (CS8370 below); the constant pattern only C# 7.
         if (node
                 .IsKind(
                     SyntaxKind.NotEqualsExpression)
@@ -121,10 +106,7 @@ public sealed class NullCheckToPatternRewriter
             || IsNullLiteral(
                 binaryExpression.Right);
 
-    // An expression inside a lambda converted to Expression&lt;TDelegate&gt; cannot
-    // contain `is` pattern-matching (CS8122). Rewriting `x != null` to
-    // `x is not null` would compile in a regular delegate but break inside an
-    // Expression tree — so the rewriter must skip such positions.
+    // An expression tree cannot contain an `is` pattern (CS8122).
     private bool IsInsideExpressionTree(
         SyntaxNode node)
     {
@@ -152,31 +134,21 @@ public sealed class NullCheckToPatternRewriter
                     lambda)
                 .ConvertedType;
 
-        // The `is` pattern is legal only when the lambda becomes a REGULAR
-        // delegate (TypeKind.Delegate). An expression-tree target
-        // (Expression<TDelegate>) is a CLASS; an unresolved target is null /
-        // TypeKind.Error. Only allow the rewrite when the resolved target is
-        // PROVEN to be a delegate.
+        // An expression-tree target is a class and an unresolved one is null or an error type,
+        // so only a proven delegate target allows the rewrite.
         if (iTypeSymbol is null
             || iTypeSymbol.TypeKind != TypeKind.Delegate)
         {
             return true;
         }
 
-        // Even when csf RESOLVED the lambda to a delegate, the real compiler may
-        // pick a different overload: a method group with both `Foo(Predicate<T>)`
-        // and `Foo(Expression<Predicate<T>>)` (NSubstitute's `Arg.Is`, Moq's
-        // `It.Is`, …) can bind to either, and csf's per-project compilation has
-        // resolved it differently from the full build before. Treat the lambda
-        // as a possible expression tree whenever ANY overload of the invoked
-        // method accepts an Expression at the lambda's argument position.
+        // csf's compilation can resolve an overload set differently from the full build: a
+        // method group with both `Foo(Predicate<T>)` and `Foo(Expression<Predicate<T>>)` binds
+        // to either, so any overload taking an Expression at the lambda's position counts.
         return LambdaArgumentHasExpressionOverload(
             lambda);
     }
 
-    // True when `lambda` is an argument to an invocation that has at least one
-    // overload taking a System.Linq.Expressions.Expression-derived parameter at
-    // the lambda's position.
     private bool LambdaArgumentHasExpressionOverload(
         LambdaExpressionSyntax lambda)
     {
@@ -216,8 +188,6 @@ public sealed class NullCheckToPatternRewriter
                 .Type
             : null;
 
-    // System.Linq.Expressions.Expression or any generic instantiation /
-    // subclass of it (Expression<TDelegate>, LambdaExpression, …).
     private static bool IsExpressionType(
         ITypeSymbol type)
     {
@@ -262,9 +232,8 @@ public sealed class NullCheckToPatternRewriter
             return false;
         }
 
-        // No symbol, or the built-in comparison, which `is null` matches exactly: the compiler
-        // binds that only when no type its lookup searches declares `==`, so csf must have seen
-        // every one of them.
+        // The compiler binds the built-in operator only when no type its lookup searches
+        // declares `==`, so csf must have seen every one of them.
         return SeesEveryEqualityOperatorOf(
             _model
                 .GetTypeInfo(
@@ -277,11 +246,8 @@ public sealed class NullCheckToPatternRewriter
                 .Type);
     }
 
-    // True when the lookup for a user-defined `==` on the operand's type searches only types
-    // csf sees whole. Not for a dynamic operand, which binds at run time against the runtime
-    // type; nor when the type, a base class or, for a type parameter, a constraint does not
-    // resolve (it is declared in a file the compilation does not hold) or is a partial type of
-    // a one-file compilation (another part may declare the operator).
+    // A dynamic operand binds at run time; an unresolved type is declared in a file the
+    // compilation does not hold; another part of a partial type may declare the operator.
     private bool SeesEveryEqualityOperatorOf(
         ITypeSymbol? type)
     {

@@ -5,18 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a <see cref="TryStatementSyntax"/>. Spec § 5 (Allman everywhere
-/// — each <c>try</c>/<c>catch</c>/<c>finally</c> keyword on its own line, body in
-/// braces; same shape as <c>else</c>/<c>else if</c> in
-/// <see cref="IfStatementVisitor"/>).
+/// Builds Doc IR for a try statement: <c>try</c>, each <c>catch</c> and <c>finally</c> on its
+/// own line above an Allman body (spec § 5), a <c>when</c> filter on its own line below the
+/// catch declaration.
 /// </summary>
-/// <remarks>
-/// A <see cref="CatchClauseSyntax"/> always carries a <see cref="BlockSyntax"/> body
-/// (language-enforced), so there is no bare-body catch case to throw on. The optional
-/// <see cref="CatchClauseSyntax.Declaration"/> renders on the <c>catch</c> line; the
-/// optional <see cref="CatchClauseSyntax.Filter"/> (the <c>when (expr)</c> clause)
-/// renders on its OWN line below the declaration at the same indent.
-/// </remarks>
 internal static class TryStatementVisitor
 {
     public static Doc Build(
@@ -61,9 +53,6 @@ internal static class TryStatementVisitor
     private static DocConcat BuildCatch(
         CatchClauseSyntax @catch)
     {
-        // Spec § 5 Allman: the `catch (...)` clause on its own line above the body
-        // brace. A `when (expr)` filter renders on its OWN
-        // line below the declaration, at the same indent as `catch`.
         List<Doc> docList
             = new(
                 4)
@@ -91,9 +80,6 @@ internal static class TryStatementVisitor
     private static string CatchDeclarationText(
         CatchClauseSyntax @catch)
     {
-        // `catch` plus its optional `(T ex)` declaration, joined with a single space.
-        // Each piece gets its own NormalizeWhitespace pass so spacing INSIDE the piece
-        // is canonical without disturbing the boundary between pieces.
         List<string> pieces
             = new()
             {
@@ -139,8 +125,6 @@ internal static class TryStatementVisitor
             .Add(
                 DocLine.Hard);
 
-        // The filter stays on its line while the line fits, and otherwise its condition
-        // breaks as an if condition does (wrap to 80).
         docList
             .Add(
                 FlatWhileItFits
@@ -179,7 +163,6 @@ internal static class TryStatementVisitor
 
     private static DocConcat BuildFinally(
         FinallyClauseSyntax @finally)
-        // Spec § 5 Allman: `finally` keyword on its own line above the body brace.
         => new DocConcat(
             [
                 DocLine.Hard,

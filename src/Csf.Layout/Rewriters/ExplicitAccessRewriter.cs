@@ -5,11 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Adds the implicit access modifier explicitly to types (<c>internal</c>) and members
-/// (<c>private</c>). Spec § 6 row "Explicit access modifier".
-/// Skip cases: interface members, enum members, static ctors / finalizers / operators
-/// (no access slot), explicit-interface implementations.
+/// Makes the implicit access modifier explicit: <c>internal</c> on a type, <c>private</c> on
+/// a member (spec § 12).
 /// </summary>
+/// <remarks>
+/// Interface members, enum members, static constructors, finalizers, operators and explicit
+/// interface implementations have no access slot and are left alone.
+/// </remarks>
 public sealed class ExplicitAccessRewriter
     : CSharpSyntaxRewriter
 {
@@ -111,8 +113,7 @@ public sealed class ExplicitAccessRewriter
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
-        // The interface itself gets internal; its members keep their implicit
-        // public, so we deliberately do not descend into them.
+        // Interface members keep their implicit public, so there is no descent.
         => WithExplicitAccess(SyntaxKind.InternalKeyword, node);
 
     public override SyntaxNode? VisitMethodDeclaration(
@@ -197,9 +198,8 @@ public sealed class ExplicitAccessRewriter
             return node;
         }
 
-        // Move the anchor token's leading trivia (indentation, blank lines, doc
-        // comments) onto the new access keyword and clear it from its old home
-        // so it is never duplicated.
+        // The anchor's leading trivia (indent, blank lines, doc comment) moves to the new
+        // keyword and must leave its old home, or it is duplicated.
         var anchorToken
             = FirstNonAttributeToken(
                 node);
@@ -233,11 +233,9 @@ public sealed class ExplicitAccessRewriter
         => modifiers
             .Any(t => AccessKinds.Contains(t.Kind()));
 
-    // A `file`-local type cannot carry an accessibility modifier (CS9052), and a `partial`
-    // type may declare its accessibility on a sibling declaration in another file — adding
-    // one here risks conflicting with that sibling (CS0262). csf processes files
-    // independently, so it cannot coordinate partials; in both cases leave the access slot
-    // implicit.
+    // A `file` type cannot carry an access modifier (CS9052), and a `partial` type may
+    // declare its access on a sibling in another file, which a file-by-file pass cannot
+    // see (CS0262).
     private static bool ForbidsExplicitAccess(
         SyntaxTokenList modifiers)
         => modifiers
@@ -250,11 +248,8 @@ public sealed class ExplicitAccessRewriter
                         .IsKind(
                             SyntaxKind.PartialKeyword));
 
-    // The access keyword is inserted into Modifiers, which follows AttributeLists.
-    // Anchor on the first non-attribute token (first modifier, else the keyword /
-    // return-type token) so an attributed declaration keeps its attribute and doc
-    // comment in place — anchoring on GetFirstToken() would relocate the `[`'s
-    // leading trivia past the attribute.
+    // Modifiers follow the attribute lists; anchoring on GetFirstToken() would move the
+    // `[`'s leading trivia (the doc comment) past the attribute.
     private static SyntaxToken FirstNonAttributeToken(
         MemberDeclarationSyntax node)
         => node.AttributeLists.Count == 0

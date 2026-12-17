@@ -4,11 +4,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a parenthesized expression: <c>(inner)</c>. Spec § 9 — no
-/// space inside the parens.
+/// Builds Doc IR for a parenthesized expression (spec § 9: no space inside the parens).
 /// </summary>
-/// <remarks>Recurses into the inner expression via
-/// <see cref="ExpressionVisitor"/>.</remarks>
 internal static class ParenthesizedExpressionVisitor
 {
     public static Doc Build(

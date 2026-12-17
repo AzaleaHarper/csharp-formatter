@@ -4,25 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a property declaration. Spec § 6 (property <c>=&gt;</c> at line
-/// start, on its own line below the header) and § 10 (accessor block uses Allman).
-/// Three shapes:
-/// <list type="bullet">
-///   <item>Expression-bodied: <c>public Guid Id =&gt; ...;</c> — header on its own line,
-///     <c>=&gt; expr;</c> indented +1.</item>
-///   <item>Auto-property accessor list: <c>{ get; set; }</c> stays inline beside the
-///     header.</item>
-///   <item>Multi-line accessor list: header on its own line, Allman <c>{ }</c> with each
-///     accessor indented +1, delegated to <see cref="AccessorListVisitor"/>.</item>
-/// </list>
+/// Builds Doc IR for a property declaration: <c>=&gt;</c> at the start of its own line one
+/// level in and an auto-property's <c>{ get; set; }</c> inline (spec § 6), an accessor block
+/// in Allman braces (spec § 5).
 /// </summary>
-/// <remarks>
-/// Block-bodied accessors render through <see cref="AccessorListVisitor"/> and
-/// <see cref="BlockVisitor"/>. A property initializer (<c>= 0;</c>) follows the
-/// accessor list with its <c>=</c> on a continuation line: a value that wraps
-/// (<see cref="ExpressionWrapping.Wraps"/>) renders through
-/// <see cref="ExpressionVisitor"/>, any other stays flat text while its line fits.
-/// </remarks>
 internal static class PropertyVisitor
 {
     public static Doc Build(
@@ -45,10 +30,9 @@ internal static class PropertyVisitor
     }
 
     /// <summary>
-    /// The header, then the body. What continues the name's line (an inline
-    /// <c>{ get; set; }</c> and its <c>= value</c>, or the <c>=&gt;</c> line) goes with the
-    /// name, so a name below a long type takes its <c>=</c> or <c>=&gt;</c> one level deeper
-    /// (her ruling 2026-12-13); an accessor block's braces stay at the declaration's indent.
+    /// What continues the name's line (an inline <c>{ get; set; }</c> and its <c>= value</c>,
+    /// or the <c>=&gt;</c> line) goes with the name, so a name below a long type takes it one
+    /// level deeper (spec § 6); an accessor block's braces stay at the declaration's indent.
     /// </summary>
     private static Doc HeadAndBody(
         PropertyDeclarationSyntax property)
@@ -136,12 +120,8 @@ internal static class PropertyVisitor
             return DocEmpty.Instance;
         }
 
-        // A wrapping initializer value (#305 ruling, 2026-08-28: an argument
-        // list with a structurally complex argument, a chopping chain, a
-        // compound binary) routes through the expression visitors so it chops
-        // — the flat text path rendered `{ get; } = Factory.Make(new X(...))`
-        // to any width. A non-wrapping value keeps the flat text render while its
-        // line fits.
+        // A wrapping value goes through the expression visitors so it chops; the flat-text
+        // path would render it to any width.
         if (ExpressionWrapping.Wraps(property.Initializer!.Value))
         {
             return new DocIndent(
@@ -166,9 +146,7 @@ internal static class PropertyVisitor
                 .SafeFlatText(
                     property.Initializer);
 
-        // A property initializer's `=` breaks onto its own continuation line, like a
-        // field or local declaration's `=`:  `public int X { get; }` ⏎ `    = value;`.
-        // The value stays on that line while the line fits (FlatWhileItFits).
+        // The `=` starts its own continuation line whatever the width (spec § 3).
         return new DocIndent(
             1,
             new DocConcat(
@@ -207,17 +185,10 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
         => property.Initializer is not null;
 
-    /// <summary>
-    /// The header: the name moves below a long type (<see cref="DeclarationHeadDoc"/>),
-    /// <paramref name="afterName"/> with it.
-    /// </summary>
     private static Doc HeadDoc(
         Doc afterName,
         PropertyDeclarationSyntax property)
     {
-        // An explicitly-implemented interface member qualifies the name with the
-        // interface: `string IPolicy.Name`. Dropping it silently changes the member
-        // from an interface implementation to an ordinary property.
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(

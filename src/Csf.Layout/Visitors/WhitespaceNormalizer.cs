@@ -5,22 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Roslyn's <c>NormalizeWhitespace</c> with the spaces it leaves out put back. Its
-/// separator rules glue a word to some tokens before it (<c>B()is null</c>,
-/// <c>x!with { }</c>, <c>n++is 1</c>, <c>{ }when</c>, <c>catch (E)when</c>,
-/// <c>(a, b)in xs</c>, <c>F(v)select v</c>) and a bracket to some words
-/// (<c>var(a, b)</c>, <c>return[1, 2]</c>), and it spaces a comma before an omitted
-/// array size or type argument (<c>int[, ]</c>, <c>Dictionary&lt;, &gt;</c>) and a nullable
-/// element type from its rank (<c>object? []</c>) and a function pointer type from what
-/// follows it (<c>new delegate*&lt;int, int&gt; [2]</c>, <c>delegate*&lt;int, int&gt; *</c>,
-/// <c>sizeof(delegate*&lt;int, int&gt; )</c>). csf renders many nodes as normalized text,
-/// so these reached its output (<c>B()is null</c> 55 times in three real-world repos,
-/// 2026-12-12). It also takes out the space Roslyn puts after the <c>with</c> of a C# 15
-/// collection argument (<c>[with (capacity), x]</c>): csf hugs it like a call. And it ends
-/// the line after a lambda's attribute list as after a declaration's; a lambda is an
-/// expression, so its attributes stay on its line (<c>[Pure] static (int x) =&gt; x</c>).
-/// Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>;
-/// a test keeps <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
+/// Roslyn's <c>NormalizeWhitespace</c> with the spaces it leaves out put back: its separator
+/// rules glue a word to some tokens before it (<c>B()is null</c>, <c>x!with { }</c>,
+/// <c>{ }when</c>, <c>(a, b)in xs</c>) and a bracket to some words (<c>var(a, b)</c>,
+/// <c>return[1, 2]</c>), and space a comma before an omitted size or type argument
+/// (<c>int[, ]</c>), a nullable type from its rank (<c>object? []</c>) and a function pointer
+/// type from what follows it. It also removes the space Roslyn puts after a collection
+/// argument's <c>with</c>, and keeps a lambda's attribute lists on its line (spec § 10).
+/// Every visitor normalizes through <see cref="NormalizeSpacing{TNode}"/>; a test keeps
+/// <c>NormalizeWhitespace</c> out of the rest of Csf.Layout.
 /// </summary>
 internal static class WhitespaceNormalizer
 {
@@ -191,13 +184,9 @@ internal static class WhitespaceNormalizer
                 left.TrailingTrivia);
 
     /// <summary>
-    /// Roslyn spaces the <c>?</c> of a nullable type from the token after it: an array's rank
-    /// reads as <c>object? []</c> for <c>object?[]</c> (1,100 lines in one real-world repo,
-    /// 2026-12-12), and the close of a cast, a <c>typeof</c>, a <c>default</c> or a tuple type
-    /// as <c>(int? )x</c>, <c>typeof(int? )</c>, <c>default(int? )</c> and
-    /// <c>(int? , string? )</c> (184 lines in one real-world repo, 2026-12-14). A null-conditional
-    /// <c>x?[0]</c> is an expression, not a type: its <c>?</c> is not a
-    /// <see cref="NullableTypeSyntax"/> token and is left alone.
+    /// Roslyn spaces the <c>?</c> of a nullable type from the token after it: <c>object? []</c>,
+    /// <c>(int? )x</c>, <c>typeof(int? )</c>, <c>(int? , string? )</c>. A null-conditional
+    /// <c>x?[0]</c> is an expression, not a type, and is left alone.
     /// </summary>
     private static bool IsSpaceAfterANullableType(
         SyntaxToken left,
@@ -219,13 +208,9 @@ internal static class WhitespaceNormalizer
                 left.TrailingTrivia);
 
     /// <summary>
-    /// Roslyn glues a generic's closing <c>&gt;</c> to the token after it (<c>new Func&lt;int&gt;[2]</c>,
-    /// <c>Func&lt;int&gt;*</c>) but spaces a function pointer's: <c>new delegate*&lt;int, int&gt; [2]</c>,
-    /// a pointer to one as <c>delegate*&lt;int, int&gt; *</c>, and <c>sizeof(delegate*&lt;int, int&gt; )</c>
-    /// (2026-12-16). A cast's <c>)</c> is already glued. An array creation, a cast and a
-    /// parameter render their type as normalized text, so the space reached csf's output;
-    /// a declared array type never did, since <see cref="TypeReferenceVisitor"/> writes its
-    /// rank itself.
+    /// Roslyn glues a generic's closing <c>&gt;</c> to the token after it but spaces a function
+    /// pointer's: <c>new delegate*&lt;int, int&gt; [2]</c>, <c>delegate*&lt;int, int&gt; *</c>,
+    /// <c>sizeof(delegate*&lt;int, int&gt; )</c>. A cast's <c>)</c> is already glued.
     /// </summary>
     private static bool IsSpaceAfterAFunctionPointerType(
         SyntaxToken left,
@@ -256,13 +241,10 @@ internal static class WhitespaceNormalizer
                 .All(static piece => piece.IsKind(SyntaxKind.WhitespaceTrivia));
 
     /// <summary>
-    /// Puts back the spacing an inline block comment was written with. Roslyn spaces a
-    /// comment that follows a bracket on the wrong side: <c>F(/* a */ 1)</c> normalized to
-    /// <c>F( /* a */1)</c> (2026-12-12). A token whose trailing trivia holds block comments
-    /// on its own line keeps that trivia as written, each run of spaces as one, and no space
-    /// before a closing <c>,</c> <c>;</c> <c>)</c> <c>]</c> <c>}</c> (as Roslyn writes
-    /// <c>F(1 /* b */, 2)</c>). Only where Roslyn kept the same comments on the same token;
-    /// anything else it moved is left as it normalized it.
+    /// Puts back the spacing an inline block comment was written with: Roslyn spaces a comment
+    /// after a bracket on the wrong side, <c>F(/* a */ 1)</c> becoming <c>F( /* a */1)</c>.
+    /// Each run of spaces becomes one and none goes before a closing <c>,</c> <c>;</c> <c>)</c>
+    /// <c>]</c> <c>}</c>; only where Roslyn kept the same comments on the same token.
     /// </summary>
     private static void RespaceInlineBlockComments(
         SyntaxNode node,
@@ -319,7 +301,6 @@ internal static class WhitespaceNormalizer
                 .All(
                     IsSpacingOrSingleLineBlockComment);
 
-    // Whitespace, or a block comment that stays on its line.
     private static bool IsSpacingOrSingleLineBlockComment(
         SyntaxTrivia trivia)
         => trivia
@@ -393,9 +374,6 @@ internal static class WhitespaceNormalizer
                 trivia);
     }
 
-    /// <summary>
-    /// A token no space goes before: a comma, a semicolon, or a closing bracket of any kind.
-    /// </summary>
     private static bool IsListOrStatementCloser(
         SyntaxToken token)
         => token
@@ -405,12 +383,11 @@ internal static class WhitespaceNormalizer
                 or SyntaxKind.CloseBracketToken
                 or SyntaxKind.CloseBraceToken;
 
-    // Roslyn breaks the line before a lambda's attribute lists and after each of them, as it does
-    // around a declaration's. The lists stay on the lambda's line instead: after each list one
-    // space, the indentation before the next token gone; before the first list the break goes
-    // too, unless Roslyn makes it with no attribute lists there (an initializer starts each
-    // element on a line of its own): <paramref name="node"/> normalized with them left out says.
-    // Only bare line breaks and whitespace are touched; a comment keeps its line.
+    // Roslyn breaks the line before a lambda's attribute lists and after each, as around a
+    // declaration's; they stay on the lambda's line (spec § 10). The break before the first
+    // list goes too, unless Roslyn makes it with no lists there (an initializer starts each
+    // element on its own line), which the node normalized without them tells. Only bare line
+    // breaks and whitespace are touched; a comment keeps its line.
     private static TNode KeepLambdaAttributesOnTheirLine<TNode>(
         TNode node,
         TNode normalized)
@@ -597,8 +574,6 @@ internal static class WhitespaceNormalizer
                             Parent: LambdaExpressionSyntax
                         });
 
-    // A line break between two tokens: only line breaks and whitespace between them, one at
-    // least a line break.
     private static bool IsALineBreak(
         SyntaxTriviaList after,
         SyntaxTriviaList before)

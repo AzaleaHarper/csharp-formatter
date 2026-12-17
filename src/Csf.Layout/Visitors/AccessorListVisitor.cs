@@ -6,19 +6,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a property accessor list. Spec § 6 (auto-property
-/// <c>{ get; set; }</c> stays inline; accessor expression body wraps before
-/// <c>=&gt;</c>) and § 10 (accessor block uses Allman). Distinguishes the
-/// auto-property case (no accessor has a body) from the multi-line case
-/// (at least one accessor has an expression or block body).
+/// Builds the Doc IR for a property accessor list: an auto-property stays inline as
+/// <c>{ get; set; }</c>, any accessor with a body puts the list in Allman braces with
+/// the expression body's <c>=&gt;</c> starting its own line (spec § 6, § 5).
 /// </summary>
 /// <remarks>
-/// Accessor-level attributes render on their own line ABOVE the accessor keyword
-/// — their presence forces the multi-line accessor-list
-/// shape. Block-bodied accessors (with or without statements) delegate to
-/// <see cref="BlockVisitor"/> for the body shape — including the spec § 8 blank-line-
-/// around-control-transfer rule when the body contains return/throw/etc. The visitor
-/// does NOT emit a leading or trailing newline; <see cref="PropertyVisitor"/> arranges
+/// Emits no leading or trailing newline; <see cref="PropertyVisitor"/> arranges the
 /// separation.
 /// </remarks>
 internal static class AccessorListVisitor
@@ -39,8 +32,6 @@ internal static class AccessorListVisitor
     private static DocText BuildAutoInline(
         AccessorListSyntax accessorList)
     {
-        // Auto-property: each accessor is (modifiers +) keyword + semicolon. Render
-        // inline as ` { get; private set; }` beside the header.
         var fragments
             = accessorList
                 .Accessors
@@ -56,10 +47,6 @@ internal static class AccessorListVisitor
 
     private static DocConcat BuildMultiLine(
         AccessorListSyntax accessorList)
-        // Allman braces around the accessor list, each accessor indented +1 from the
-        // property header's indent. Comments and directives between the braces keep
-        // their places as in a block: a comment after `{` on its line, the lines above
-        // an accessor, a comment after an accessor on its line, the lines above `}`.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -91,17 +78,13 @@ internal static class AccessorListVisitor
                 .Add(
                     DocLine.Hard);
 
-            // The comment and directive lines above the accessor (above its attributes,
-            // when it has any: AttributeVisitor leaves the first list's to the caller).
+            // AttributeVisitor leaves the first attribute list's leading trivia to its caller.
             docList
                 .Add(
                     CommentVisitor
                         .BuildLeading(
                             accessor));
 
-            // An accessor-level attribute renders on the
-            // line ABOVE the keyword. AttributeVisitor.Build emits each attribute
-            // followed by a hard line, so the keyword lands on the next line.
             docList
                 .Add(
                     AttributeVisitor
@@ -120,8 +103,6 @@ internal static class AccessorListVisitor
                             accessor));
         }
 
-        // Comment and directive lines after the last accessor, with the `}` on the line
-        // after the last one (as a block's).
         docList
             .Add(
                 CommentVisitor
@@ -160,7 +141,6 @@ internal static class AccessorListVisitor
     private static string AccessorPrefix(
         AccessorDeclarationSyntax accessor)
     {
-        // Modifiers (e.g. `private`) in tree order; ModifierOrderRewriter already sorted them.
         var modifiers
             = accessor.Modifiers.Count == 0
                 ? ""
@@ -198,8 +178,6 @@ internal static class AccessorListVisitor
 
     private static DocConcat BuildAutoAccessor(
         string prefix)
-        // `prefix;` on its own line. Reachable only in the multi-line branch when one
-        // accessor has a body and another is bare (e.g. `{ get => 0; set; }`).
         => new DocConcat(
             [
                 new DocText(
@@ -209,10 +187,6 @@ internal static class AccessorListVisitor
     private static DocConcat BuildBlockBodiedAccessor(
         AccessorDeclarationSyntax accessor,
         string prefix)
-        // `prefix\n{\n[stmts]\n}` — Allman block body via BlockVisitor. Empty body
-        // collapses to `\n{\n}`; populated bodies render their statements at +1
-        // relative to the accessor's brace level. Indent comes from the enclosing
-        // DocIndent in BuildMultiLine.
         => new DocConcat(
             [
                 new DocText(
@@ -225,10 +199,8 @@ internal static class AccessorListVisitor
 
     internal static bool IsInlineableAutoPropertyList(
         AccessorListSyntax accessorList)
-        // An auto-property `{ get; set; }` stays inline ONLY when no accessor carries
-        // an attribute — an accessor attribute renders on its own line above the
-        // keyword (rule 5), which the inline form cannot express — and no comment or
-        // directive sits between the braces, which the inline form would drop.
+        // The inline form has no place for an accessor attribute (spec § 6 puts it on its
+        // own line) nor for a comment or directive between the braces.
         => accessorList
             .Accessors
             .All(
@@ -248,8 +220,7 @@ internal static class AccessorListVisitor
             && accessor
                 .ExpressionBody is null;
 
-    // A comment or directive between the braces: after `{`, anywhere in an accessor, or
-    // before `}`. The braces' outer trivia is the property's.
+    // The braces' outer trivia belongs to the property, so only the inside is inspected.
     private static bool HasCommentOrDirectiveInside(
         AccessorListSyntax accessorList)
         => accessorList

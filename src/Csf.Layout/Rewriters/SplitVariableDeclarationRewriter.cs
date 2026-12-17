@@ -5,20 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Splits a declaration that declares more than one variable in one statement into
-/// one declaration per variable, preserving source order (spec § 6: one variable
-/// per declaration). Covers <see cref="LocalDeclarationStatementSyntax"/> (split into
-/// multiple statements in the enclosing statement list), <see cref="FieldDeclarationSyntax"/>
-/// and <see cref="EventFieldDeclarationSyntax"/> (split into multiple members in the
-/// enclosing type). Each split keeps the original's attribute lists, modifiers, and
-/// type; each variable keeps its own initializer. A single-variable declaration is
-/// untouched.
-/// <para>
-/// This must run before later passes and the renderer so they observe single-variable
-/// declarations. The follow-on newline-before-<c>=</c> rule for declarations then
-/// applies to each split declaration independently. The round-trip check compares
-/// against the rewritten tree, so splitting in the tree is round-trip-safe.
-/// </para>
+/// Splits a local, field or event field that declares several variables into one
+/// declaration per variable, in source order, each repeating the attributes, modifiers and
+/// type (spec § 6).
 /// </summary>
 public sealed class SplitVariableDeclarationRewriter
     : CSharpSyntaxRewriter
@@ -251,15 +240,8 @@ public sealed class SplitVariableDeclarationRewriter
         VariableDeclarationSyntax declaration)
         => declaration.Variables.Count > 1;
 
-    /// <summary>
-    /// One declaration per variable, each comment kept once and in order (none dropped,
-    /// none copied): the first piece keeps everything above the declaration (a doc comment,
-    /// a <c>// note</c>) and the comments in its attributes, modifiers and type; the last
-    /// keeps the original <c>;</c> with the comment after it; a comment ending the line
-    /// after a comma (<c>a = 1, // note</c>) follows that piece's <c>;</c>; and a comment
-    /// before a later variable (an inline <c>/* label */</c> after the comma, or one on its
-    /// own line) goes above that piece. See <see cref="SplitTrivia"/>.
-    /// </summary>
+    // Each comment survives once and in order, placed as SplitTrivia describes; the last
+    // piece keeps the original `;` and the comment after it.
     private static IEnumerable<T> SplitKeepingComments<T>(
         Func<T, VariableDeclarationSyntax> declarationOf,
         T owner,
@@ -278,8 +260,8 @@ public sealed class SplitVariableDeclarationRewriter
         var lastIndex
             = variables.Count - 1;
 
-        // The later pieces repeat the attributes, modifiers and type: without their
-        // comments, which stay on the first piece.
+        // The repeated attributes, modifiers and type carry no comments, which stay on the
+        // first piece.
         var prefixEnd
             = variables[0]
                 .SpanStart;

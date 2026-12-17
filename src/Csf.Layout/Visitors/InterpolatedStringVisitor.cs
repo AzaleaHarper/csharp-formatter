@@ -5,25 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an interpolated string: <c>$"text {expr} more {expr:F2} text"</c>.
-/// Spec § 9 — the literal text segments preserve the author's exact characters
-/// (including escapes); the <c>{expr}</c> holes recurse through
-/// <see cref="ExpressionVisitor"/> so embedded whitespace tightens to canonical form.
+/// Builds the Doc IR for an interpolated string: the text runs keep the author's exact
+/// characters, and each <c>{expr}</c> hole is laid out as code on one line (spec § 3).
 /// </summary>
-/// <remarks>
-/// Roslyn shape: <see cref="InterpolatedStringExpressionSyntax"/> has
-/// a <c>StringStartToken</c> (one of <c>$"</c>, <c>$@"</c>, <c>@$"</c>, <c>$"""</c>,
-/// <c>$$"""</c>, ...), an ordered list of <c>Contents</c> entries, and a
-/// <c>StringEndToken</c> (<c>"</c> or <c>"""</c>). Each content entry is either:
-/// <list type="bullet">
-///   <item><see cref="InterpolatedStringTextSyntax"/> — a raw text run; render its
-///   <c>TextToken.Text</c> verbatim, since escape sequences live there in source form.</item>
-///   <item><see cref="InterpolationSyntax"/> — an <c>{expr}</c> hole with an optional
-///   <c>AlignmentClause</c> (<c>,N</c>) and optional <c>FormatClause</c> (<c>:format</c>).
-///   The expression goes through <see cref="ExpressionVisitor"/>; alignment and format
-///   render via their <c>.ToString()</c> for now (preserving the author's syntax).</item>
-/// </list>
-/// </remarks>
 internal static class InterpolatedStringVisitor
 {
     public static Doc Build(
@@ -111,12 +95,9 @@ internal static class InterpolatedStringVisitor
     private static Doc HoleExpression(
         InterpolationSyntax interpolation)
     {
-        // A hole the author wrote across lines (a C# 11 feature, CS8967 below it) is laid
-        // out as code. Every other hole stays on one line, as the string it sits in does:
-        // csf never breaks a line inside a string, and a break inside a hole splits the
-        // string all the same (`$"rate {row` ⏎ `.Rate:P1}"`, 125 times in three larger
-        // codebases, 2026-12-12). A long hole is then a long string, which has no break
-        // point (spec § 2 wrap to 80 leaves it).
+        // A hole the author wrote across lines (C# 11) is laid out as code. Every other
+        // hole stays on one line (spec § 3): csf never breaks inside a string, and a
+        // break inside a hole splits the string all the same.
         if (SemanticContext.NewlinesInInterpolationsAllowed
             && interpolation
                 .ToString()
@@ -128,10 +109,8 @@ internal static class InterpolatedStringVisitor
                     interpolation.Expression);
         }
 
-        // The flat-hole scope makes build-time breakers (the chain chopper, argument
-        // lists) emit their inline form, then Flatten collapses any width-driven group
-        // break that is left. The source hole was on one line, so the result is valid at
-        // any language version.
+        // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
+        // emit their inline form; Flatten then collapses any width-driven break left.
         using var flatHoleScope
             = SemanticContext.EnterFlatInterpolationHole();
 
@@ -190,11 +169,9 @@ internal static class InterpolatedStringVisitor
                 clause.ToString());
 
     /// <summary>
-    /// The interpolation hole delimiter is one brace per leading <c>$</c> in the start
-    /// token: a normal <c>$"..."</c> uses <c>{ }</c>, while an interpolated raw string
-    /// <c>$$"""..."""</c> uses <c>{{ }}</c> (and <c>$$$</c> uses <c>{{{ }}}</c>). Roslyn
-    /// stores the raw <c>{{expr}}</c> source on the interpolation node, so the emitted
-    /// brace run must match the author's <c>$</c> count to round-trip exactly.
+    /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start
+    /// token (<c>$$"""</c> holes are <c>{{ }}</c>). The emitted run must match the
+    /// author's count to round-trip.
     /// </summary>
     private static int InterpolationBraceCount(
         string startTokenText)

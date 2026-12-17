@@ -6,20 +6,20 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Checks that the syntactic rewriters neither drop nor duplicate a comment. The round-trip
-/// check compares the rendered output with the REWRITTEN tree, so a rewriter that loses or
-/// copies a comment passes it (2026-12-12: the attribute and declaration splitters did both).
-/// This compares the comments of the pipeline's input and output as a multiset: their order
-/// may change (the reorder and alphabetize rewriters move whole members with their comments),
-/// the count of each may not. Comments compare case- and whitespace-insensitively, since
-/// <see cref="CanonicalTodoRewriter"/> canonicalises TODO markers by design.
+/// Checks that the rewriters neither drop nor duplicate a comment.
 /// </summary>
+/// <remarks>
+/// The round-trip check compares the rendered output with the rewritten tree, so a rewriter
+/// that loses or copies a comment passes it. Comments are compared as a multiset because the
+/// reorder and alphabetize rewriters move whole members, and case- and
+/// whitespace-insensitively because <see cref="CanonicalTodoRewriter"/> changes marker case.
+/// </remarks>
 internal static class CommentConservation
 {
     /// <summary>
     /// Throws when <paramref name="output"/> holds a different multiset of comments than
-    /// <paramref name="input"/>, naming the first rewriter that changed it. FormatRunner
-    /// reports the message as the file's error and leaves the file unchanged.
+    /// <paramref name="input"/>, naming the first rewriter that changed it; the caller reports
+    /// the message and leaves the file unchanged.
     /// </summary>
     public static void Verify(
         CompilationUnitSyntax input,
@@ -40,7 +40,7 @@ internal static class CommentConservation
             return;
         }
 
-        // Only on failure: re-run the rewriters one at a time to name the culprit.
+        // Re-running the rewriters one at a time is paid only on failure.
         SyntaxNode node
             = input;
 
@@ -93,12 +93,9 @@ internal static class CommentConservation
 
     /// <summary>
     /// As <see cref="Verify(CompilationUnitSyntax, CompilationUnitSyntax, IReadOnlyList{CSharpSyntaxRewriter})"/>
-    /// for rewriters that cannot simply be re-run, the semantic ones, each built against
-    /// the model of the tree it visited: <paramref name="steps"/> holds the tree after
-    /// each rewriter that changed it, in order, and the culprit is named from those. A
-    /// step that may drop comments (one that deletes code together with the comments on
-    /// it) may lose some but never copy one; every other step must keep each comment
-    /// exactly once.
+    /// for the semantic rewriters, which cannot be re-run because each binds to the model
+    /// of the tree it visited: the culprit is named from the recorded steps instead. A step
+    /// that deletes code may lose the comments on it but never copy one.
     /// </summary>
     public static void Verify(
         CompilationUnitSyntax input,
@@ -118,8 +115,6 @@ internal static class CommentConservation
             return;
         }
 
-        // Only when the comments changed: walk the steps to name the culprit, or to find
-        // that only the code-removing rules dropped some.
         var current
             = before;
 
@@ -235,8 +230,6 @@ internal static class CommentConservation
                                 out var other)
                         && other.Count == pair.Value.Count);
 
-    // True when every comment of after was in before at least as often: some may be gone,
-    // none copied.
     private static bool NoneAdded(
         Dictionary<string, (int Count, string Text)> after,
         Dictionary<string, (int Count, string Text)> before)

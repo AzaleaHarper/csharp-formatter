@@ -6,12 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Splits each <see cref="AttributeListSyntax"/> with multiple attributes into one
-/// list per attribute, preserving the target specifier on every split. This is the
-/// syntactic precondition for spec § 6 + § 9 ("each attribute on its own line";
-/// "no <c>[A][B]</c> inline"): once split, <see cref="Visitors.AttributeVisitor"/>
-/// renders one bracket pair per line, and <see cref="Csf.Cli.RoundTripCheck"/> sees
-/// the rewritten tree (not the original) so structural equivalence holds.
+/// Splits an attribute list of several attributes into one list per attribute, the target
+/// specifier repeated, so that <see cref="Visitors.AttributeVisitor"/> renders one bracket
+/// pair per line (spec § 6).
 /// </summary>
 public sealed class AttributeListSplitterRewriter
     : CSharpSyntaxRewriter
@@ -21,21 +18,9 @@ public sealed class AttributeListSplitterRewriter
         where T : SyntaxNode
         => (T)new AttributeListSplitterRewriter().Visit(node)!;
 
-    // Single dispatch point for every attribute host. We pattern-match on
-    // MemberDeclarationSyntax (the abstract base shared by all member kinds —
-    // TypeDecl, MethodDecl, PropertyDecl, FieldDecl, CtorDecl, EventDecl,
-    // IndexerDecl, OperatorDecl, ConversionOperatorDecl, DestructorDecl,
-    // EnumDecl, EnumMemberDecl, DelegateDecl, GlobalStatement) which exposes
-    // both `AttributeLists` and a virtual `WithAttributeLists`. One branch
-    // here covers ~15 syntax kinds (methods, properties, fields, constructors, …),
-    // so every member kind inherits splitter support without touching this file.
-    //
-    // Hosts NOT covered by MemberDeclarationSyntax have no arm here; their attribute
-    // lists reach the layout as written:
-    //   * CompilationUnitSyntax (assembly attributes)
-    //   * ParameterSyntax (parameter attributes)
-    //   * TypeParameterSyntax (type-parameter attributes)
-    //   * AccessorDeclarationSyntax (accessor attributes)
+    // MemberDeclarationSyntax covers every member kind in one arm. Attribute lists on a
+    // compilation unit, parameter, type parameter or accessor are not split and reach the
+    // layout as written.
     public override SyntaxNode? Visit(
         SyntaxNode? node)
     {
@@ -102,16 +87,11 @@ public sealed class AttributeListSplitterRewriter
                 attributeListSyntaxList);
     }
 
-    /// <summary>
-    /// Splits <c>[A, B, C]</c> into <c>[A]</c>, <c>[B]</c>, <c>[C]</c> keeping every comment
-    /// once, in order (none dropped, none copied): the first list keeps the original
-    /// <c>[</c> with everything above it (a doc comment, a <c>// note</c>), the last keeps
-    /// the original <c>]</c> with everything after it, a comment ending the line after a
-    /// comma (<c>[A, // note</c>) follows that attribute's <c>]</c>, and a comment before an
-    /// attribute (an inline <c>/* label */</c> after the comma, or one on its own line)
-    /// goes before that attribute's <c>[</c>. The target specifier is repeated on every
-    /// list without its comments, which stay on the first.
-    /// </summary>
+    // Every comment survives once, in order: the first list keeps the original `[` and
+    // what is above it, the last keeps the original `]` and what follows, a comment ending
+    // the line after a comma follows that attribute's `]`, and a comment before an attribute
+    // goes before its `[`. The repeated target carries none of its comments, which stay on
+    // the first list.
     private static void AppendSplitList(
         AttributeListSyntax attributeList,
         List<AttributeListSyntax> attributeListSyntaxList)

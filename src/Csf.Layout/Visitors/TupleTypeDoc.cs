@@ -6,19 +6,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// A tuple type in a type, <c>(A First, B Second)</c>, fits-or-chop as a generic argument list
-/// does (<see cref="TypeArgumentListDoc"/>; her ruling 2026-12-13): on one line while that
-/// fits, otherwise one element per line one level in, the closing <c>)</c> on the last one's
-/// line. A tuple type has two elements or more, the lists that chop. Each element's type is
-/// built in turn, so a list nested in it chops only if its line still does not fit; a
-/// declaration's name then goes one level deeper than the elements
-/// (<see cref="DeclarationHeadDoc"/>).
-/// <code>
-///     private readonly (
-///         ShipmentEventType EventType,
-///         NotificationKind Notification)[]
-///             notificationMappings;
-/// </code>
+/// Lays out a tuple type as a generic argument list is laid out
+/// (<see cref="TypeArgumentListDoc"/>): on one line while it fits, otherwise one element per
+/// line one level in with <c>)</c> on the last. Each element's type is built in turn, so a
+/// list nested in it chops only if its line still does not fit.
 /// </summary>
 internal static class TupleTypeDoc
 {
@@ -42,8 +33,7 @@ internal static class TupleTypeDoc
                         tuple));
     }
 
-    // An element: its type, built so a list in it may chop, then its name when it has one, as
-    // written (`@class` keeps its `@`).
+    // `Identifier.Text` so `@class` keeps its `@`.
     private static Doc ElementDoc(
         TupleElementSyntax element)
         => element

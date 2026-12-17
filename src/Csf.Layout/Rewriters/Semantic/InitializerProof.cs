@@ -14,9 +14,8 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 internal static class InitializerProof
 {
-    // Whether every initializer of `member` is made only of syntax that RunsNoCode can
-    // accept once bound, so binding it may prove it. A call, `new`, `[]` or an
-    // interpolated string runs code whatever the types, and is not worth binding.
+    // A syntactic pre-screen before binding: a call, `new`, `[]` or an interpolated string
+    // runs code whatever the types, so RunsNoCode could never accept it.
     internal static bool MayBeProvable(
         MemberDeclarationSyntax member)
     {
@@ -30,11 +29,6 @@ internal static class InitializerProof
                 .All(initializer => IsProvableSyntax(initializer.Value));
     }
 
-    // Whether `expression` is made only of what RunsNoCode can accept once bound: names
-    // and member accesses (a constant, an enum member, a member of a built-in type),
-    // literals, `default`, `typeof`, `sizeof`, `nameof`, lambdas (whose bodies do not
-    // run), `!`, parentheses, `checked`, operators, casts, the conditional operator and
-    // arrays.
     private static bool IsProvableSyntax(
         ExpressionSyntax expression)
         => expression
@@ -82,10 +76,7 @@ internal static class InitializerProof
                         _ => false,
                     });
 
-    // Whether every initializer of `member`, bound by `semanticModel`, runs no code: no
-    // call, constructor, property, user-defined operator or conversion, and no read of
-    // another type's member but a constant or a member of a built-in type. A value or a
-    // type the compilation cannot resolve proves nothing.
+    // A value or a type the compilation cannot resolve proves nothing: unresolved counts as code.
     internal static bool RunsNoCode(
         SemanticModel semanticModel,
         MemberDeclarationSyntax member,
@@ -216,7 +207,6 @@ internal static class InitializerProof
         };
     }
 
-    // The types C# names with a keyword.
     private static bool IsBuiltIn(
         INamedTypeSymbol type)
         => type

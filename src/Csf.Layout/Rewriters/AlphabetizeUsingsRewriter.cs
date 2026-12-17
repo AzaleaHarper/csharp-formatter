@@ -5,17 +5,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Alphabetises using directives within each using block (global / regular /
-/// static / alias), optionally hoisting System.* first within each block.
-/// Spec § 6. Directives are never moved between blocks — block separation is
-/// the renderer's job.
+/// Sorts each run of using directives by block (global, plain, static, alias) and
+/// alphabetically within a block, <c>System</c> first where configured (spec § 6). A
+/// directive never moves between runs.
 /// </summary>
 public sealed class AlphabetizeUsingsRewriter(
     bool sortSystemDirectivesFirst = true)
     : CSharpSyntaxRewriter
 {
-    // Internal so UsingsVisitor can reuse the same kind classification when grouping directives
-    // for dotnet_separate_import_directive_groups (kind is part of the group key).
+    // Shared with UsingsVisitor, whose directive groups key on the same kind.
     internal static int BlockKindOf(
         UsingDirectiveSyntax usingDirective)
     {
@@ -87,9 +85,8 @@ public sealed class AlphabetizeUsingsRewriter(
                     SortBlock)
                 .ToArray();
 
-        // The first directive owns the block's leading trivia (file-header
-        // comment, blank lines). Swap that trivia onto whatever now sorts first
-        // so it is neither lost nor duplicated onto two directives.
+        // The first directive owns the run's leading trivia (file header, blank lines);
+        // it must travel to whichever directive now sorts first.
         if (!ReferenceEquals(
             sorted[0],
             usings[0]))
@@ -120,13 +117,8 @@ public sealed class AlphabetizeUsingsRewriter(
                 sorted);
     }
 
-    // Reordering usings that are interleaved with #if/#elif/#else/#endif is
-    // unsafe: the conditional directives ride along as leading/trailing trivia
-    // on the using nodes, so sorting re-pairs them — silently moving whatever
-    // follows (a namespace, a class) into the wrong branch. #246: it buried
-    // ExpressionValueProvider in a dead !HAVE_LINQ branch on netstandard2.0,
-    // yielding CS0246. Alphabetising is cosmetic; correctness wins, so a block
-    // carrying any conditional directive is left exactly as written.
+    // Conditional directives ride along as trivia on the using nodes, so sorting would
+    // re-pair them and move whatever follows into the wrong branch.
     private static bool BlockCarriesConditionalDirective(
         SyntaxList<UsingDirectiveSyntax> usings)
         => usings
@@ -144,9 +136,8 @@ public sealed class AlphabetizeUsingsRewriter(
     private IEnumerable<UsingDirectiveSyntax> SortBlock(
         IGrouping<int, UsingDirectiveSyntax> block)
     {
-        // System.* sorts first only in the global-using and plain-using blocks
-        // when sortSystemDirectivesFirst is enabled; the static and alias blocks
-        // are always pure alphabetical (spec § 6).
+        // System sorts first only in the global and plain blocks; the static and alias
+        // blocks stay purely alphabetical.
         var hoistSystem
             = sortSystemDirectivesFirst
                 && block
@@ -180,13 +171,9 @@ public sealed class AlphabetizeUsingsRewriter(
                     StringComparison.Ordinal);
     }
 
-    // Aliases sort by the alias identifier; every other directive by its
-    // namespace/type. A directive's name can be wrapped across lines in the
-    // source, so its node text carries the wrap trivia — a newline (which sorts
-    // before every letter) plus indentation. All whitespace is stripped so the
-    // key is the name alone; otherwise a wrapped using sorts to the front, and
-    // once the formatter un-wraps it the next pass sorts differently (the sort
-    // would not be idempotent).
+    // A name wrapped across lines carries its wrap trivia in the node text, and a newline
+    // sorts before every letter; stripping whitespace keeps the order idempotent once the
+    // formatter unwraps it.
     private static string SortKeyOf(
         UsingDirectiveSyntax usingDirective)
     {
