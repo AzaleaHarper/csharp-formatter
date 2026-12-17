@@ -182,7 +182,10 @@ public sealed class NullCheckToPatternRewriter
         int index,
         IMethodSymbol method)
         => index >= 0
-        && index < method.Parameters.Length
+        && index
+            < method
+                .Parameters
+                .Length
         ? method
             .Parameters[index]
             .Type

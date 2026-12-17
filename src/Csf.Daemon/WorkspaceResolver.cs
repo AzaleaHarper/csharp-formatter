@@ -45,8 +45,7 @@ public static class WorkspaceResolver
                 ],
                 startDirectory);
 
-        return projectDir
-            ?? startDirectory;
+        return projectDir ?? startDirectory;
     }
 
     private static string? WalkUpForExtensions(
@@ -92,8 +91,7 @@ public static class WorkspaceResolver
             return false;
         }
         catch (Exception exception)
-        when (exception is IOException
-            or UnauthorizedAccessException)
+        when (exception is IOException or UnauthorizedAccessException)
         {
             return false;
         }

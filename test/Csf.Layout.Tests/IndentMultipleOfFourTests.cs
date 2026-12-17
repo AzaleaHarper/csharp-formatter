@@ -60,7 +60,9 @@ public class IndentMultipleOfFourTests
         {
             Assert.Equal(
                 0,
-                LeadingSpaces(line) % 4);
+                LeadingSpaces(
+                    line)
+                    % 4);
         }
     }
 

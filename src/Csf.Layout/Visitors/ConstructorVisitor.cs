@@ -38,7 +38,10 @@ internal static class ConstructorVisitor
         ConstructorDeclarationSyntax constructor)
     {
         var modifiers
-            = constructor.Modifiers.Count == 0
+            = constructor
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

@@ -304,7 +304,9 @@ public sealed class NamedPipeTransportE2ETests
         var stopwatch
             = Stopwatch.StartNew();
 
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(10))
+        while (stopwatch.Elapsed
+            < TimeSpan.FromSeconds(
+                10))
         {
             var daemonResponse
                 = await SendOverPipeAsync(

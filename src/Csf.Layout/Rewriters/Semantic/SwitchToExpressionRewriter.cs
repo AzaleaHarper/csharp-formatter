@@ -192,7 +192,10 @@ public sealed class SwitchToExpressionRewriter
 
     private bool IsConvertibleShell(
         SwitchStatementSyntax switchStatement)
-        => switchStatement.Sections.Count > 0
+        => switchStatement
+            .Sections
+            .Count
+        > 0
         && switchStatement
             .Sections
             .All(
@@ -204,7 +207,10 @@ public sealed class SwitchToExpressionRewriter
 
     private static bool IsSingleLabelSection(
         SwitchSectionSyntax section)
-        => section.Labels.Count == 1;
+        => section
+            .Labels
+            .Count
+        == 1;
 
     private static bool ContainsGotoCase(
         SwitchStatementSyntax switchStatement)

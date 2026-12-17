@@ -5,10 +5,10 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// The <c>when</c> clause of a switch-expression arm or a <c>case</c> label (spec § 3): a
-/// condition that is an atom, or two atoms joined by one operator the chain rule keeps whole
-/// (<c>when i > 0</c>), stays on the pattern's line; any other starts the next line one level
-/// in and breaks from there, and what follows the clause (<c>=&gt; result</c>, <c>:</c>) then
-/// starts a line of its own at that indent.
+/// condition that is an atom or a pair (<c>when ready</c>, <c>when i > 0</c>) stays on the
+/// pattern's line; any other starts the next line one level in and breaks from there, and
+/// what follows the clause (<c>=&gt; result</c>, <c>:</c>) then starts a line of its own at
+/// that indent.
 /// </summary>
 internal static class WhenClauseDoc
 {
@@ -49,22 +49,13 @@ internal static class WhenClauseDoc
                         whenClause.Condition),
             ]);
 
+    // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
+    // where the pattern leaves it no room of its own; a pair reads as one condition.
     public static bool StaysOnThePatternLine(
         WhenClauseSyntax whenClause)
         => Atoms.IsAtom(
             whenClause.Condition)
-        || IsPairOfAtoms(
-            whenClause.Condition);
-
-    // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
-    // where the pattern leaves it no room of its own; a pair reads as one condition.
-    private static bool IsPairOfAtoms(
-        ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax binary
-        && !ExpressionWrapping.Breaks(
-            binary)
-        && Atoms.IsAtom(
-            binary.Left)
-        && Atoms.IsAtom(
-            binary.Right);
+        || whenClause.Condition is BinaryExpressionSyntax binary
+            && BinaryExpressionVisitor.StaysWhole(
+                binary);
 }

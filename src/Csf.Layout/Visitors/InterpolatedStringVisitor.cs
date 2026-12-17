@@ -143,8 +143,7 @@ internal static class InterpolatedStringVisitor
                 // SoftLine is zero-width when flat; Soft and Hard collapse to a single
                 // space so adjacent tokens stay separated on the one-line result.
                 LineMode.SoftLine => DocEmpty.Instance,
-                LineMode.Hard
-                    or LineMode.Soft => DocText.Space,
+                LineMode.Hard or LineMode.Soft => DocText.Space,
                 _ => throw new NotSupportedException(
                     $"Unknown line mode: {docLine.Mode}"),
             },

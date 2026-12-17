@@ -72,7 +72,6 @@ public static class FormatSkipMarker
         return rest.IsEmpty
             || !(char.IsLetterOrDigit(
                 rest[0])
-                || rest[0] is '-'
-                    or '_');
+                || rest[0] is '-' or '_');
     }
 }

@@ -14,7 +14,10 @@ internal static class BaseListVisitor
         BaseListSyntax? baseList)
     {
         if (baseList is null
-            || baseList.Types.Count == 0)
+            || baseList
+                .Types
+                .Count
+                == 0)
         {
             return DocEmpty.Instance;
         }
@@ -34,7 +37,8 @@ internal static class BaseListVisitor
         List<Doc> items
             = new(
                 4
-                    + (types.Count - 1) * 5)
+                    + (types.Count - 1)
+                        * 5)
             {
                 DocLine.Hard,
                 CommentVisitor.BuildLeading(

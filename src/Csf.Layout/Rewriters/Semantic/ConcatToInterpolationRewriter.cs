@@ -259,17 +259,14 @@ public sealed class ConcatToInterpolationRewriter
                 => true,
             INamedTypeSymbol
             {
-                TypeKind: TypeKind.Struct
-                    or TypeKind.Class,
-            } namedType => (namedType.IsValueType
-                || namedType.IsSealed)
+                TypeKind: TypeKind.Struct or TypeKind.Class,
+            } namedType => (namedType.IsValueType || namedType.IsSealed)
                 && !namedType
                     .AllInterfaces
                     .Any(
                         iface => iface is
                         {
-                            Name: "IFormattable"
-                                or "ISpanFormattable",
+                            Name: "IFormattable" or "ISpanFormattable",
                             Arity: 0,
                         }
                             && IsInTheSystemNamespace(
@@ -328,7 +325,14 @@ public sealed class ConcatToInterpolationRewriter
         {
             RawKind: (int)SyntaxKind.StringLiteralExpression,
         } literal
-            && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
+            && literal
+                .Token
+                .ValueText
+                .AsSpan()
+                .IndexOfAny(
+                    '{',
+                    '}')
+                >= 0;
 
     private static bool HasNonLiteralOperand(
         ExpressionSyntax expression)
@@ -437,7 +441,11 @@ public sealed class ConcatToInterpolationRewriter
     {
         // An emitted empty text token is absent from the output's reparse, and the round-trip
         // check would refuse the file.
-        if (stringLiteral.Token.ValueText.Length == 0)
+        if (stringLiteral
+            .Token
+            .ValueText
+            .Length
+            == 0)
         {
             return;
         }
@@ -530,8 +538,7 @@ public sealed class ConcatToInterpolationRewriter
         char character)
         => char.IsControl(
             character)
-        || character is '\u2028'
-            or '\u2029';
+        || character is '\u2028' or '\u2029';
 
     private static SyntaxToken InterpolatedTextToken(
         string text,

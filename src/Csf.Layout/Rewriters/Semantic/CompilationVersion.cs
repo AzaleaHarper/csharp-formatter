@@ -105,7 +105,12 @@ public static class CompilationVersion
                         findInsideTrivia: true,
                         getInnermostNodeForTie: true);
             candidate is not null
-                && candidate.Span.Length <= node.Span.Length;
+                && candidate
+                    .Span
+                    .Length
+                    <= node
+                        .Span
+                        .Length;
             candidate = candidate.Parent)
         {
             if (candidate.Span == node.Span

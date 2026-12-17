@@ -43,8 +43,7 @@ internal static class UsingStatementVisitor
             : "using";
 
         var resource
-            = (SyntaxNode?)@using.Declaration
-            ?? @using.Expression;
+            = (SyntaxNode?)@using.Declaration ?? @using.Expression;
 
         var resourceText
             = resource is null

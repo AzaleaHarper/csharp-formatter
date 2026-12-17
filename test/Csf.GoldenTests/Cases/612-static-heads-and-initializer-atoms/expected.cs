@@ -23,8 +23,7 @@ public class Bar
                         Y = 2,
                     },
                 Mode
-                    = w.Mode
-                    ?? Fallback.Mode,
+                    = w.Mode ?? Fallback.Mode,
             };
 
         Console.WriteLine();

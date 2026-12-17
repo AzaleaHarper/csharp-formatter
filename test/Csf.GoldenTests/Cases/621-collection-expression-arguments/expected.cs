@@ -25,16 +25,44 @@ public class Bar
 
     public int Binary(
         IEnumerable<string> rest)
-        => Count([with(C), ..rest,]) + Count([with(C),]);
+        => Count(
+            [
+                with(
+                    C),
+                ..rest,
+            ])
+        + Count(
+            [
+                with(
+                    C),
+            ]);
 
     public int Checked()
-        => checked(Count([with(C), "a",]) + 1);
+        => checked(Count(
+            [
+                with(
+                    C),
+                "a",
+            ])
+            + 1);
 
     public string Concat()
-        => "n=" + Count([with(C), "a",]);
+        => "n="
+        + Count(
+            [
+                with(
+                    C),
+                "a",
+            ]);
 
     public bool Logical()
-        => Count([with(C), "a",]) > 0
+        => Count(
+            [
+                with(
+                    C),
+                "a",
+            ])
+        > 0
         && Has(
             [
                 with(

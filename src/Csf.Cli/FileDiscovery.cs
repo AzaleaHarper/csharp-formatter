@@ -43,16 +43,14 @@ public static class FileDiscovery
 
     // How the file system compares paths: case ignored on Windows and macOS.
     internal static readonly StringComparer PathComparer
-        = OperatingSystem.IsWindows()
-        || OperatingSystem.IsMacOS()
+        = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
     // The platform's rule, as the walk's "*.cs" pattern applied it before: case ignored on
     // Windows and macOS, kept elsewhere (MSBuild's globs on Linux take no Foo.CS either).
     private static readonly bool PlatformIgnoresCase
-        = OperatingSystem.IsWindows()
-        || OperatingSystem.IsMacOS();
+        = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
     internal static readonly StringComparison PathComparison
         = PlatformIgnoresCase
@@ -181,7 +179,12 @@ public static class FileDiscovery
 
     private static bool IsGlob(
         string path)
-        => path.AsSpan().IndexOfAny('*', '?') >= 0;
+        => path
+            .AsSpan()
+            .IndexOfAny(
+                '*',
+                '?')
+        >= 0;
 
     // The files under the glob's literal folders whose path there matches the rest of it.
     private static IEnumerable<string> FilesMatching(
@@ -301,12 +304,14 @@ public static class FileDiscovery
             if (c == '*'
                 && index + 1
                     < pattern.Length
-                && pattern[index + 1] == '*')
+                && pattern[index + 1]
+                    == '*')
             {
                 var crossesFolders
                     = index + 2
                     < pattern.Length
-                    && pattern[index + 2] == '/';
+                    && pattern[index + 2]
+                        == '/';
 
                 regex
                     .Append(
@@ -393,7 +398,8 @@ public static class FileDiscovery
     // it is an ordinary file to format.
     private static bool IsLink(
         ref FileSystemEntry entry)
-        => (entry.Attributes & FileAttributes.ReparsePoint) != 0
+        => (entry.Attributes & FileAttributes.ReparsePoint)
+        != 0
         && entry
             .ToFileSystemInfo()
             .LinkTarget is not null;

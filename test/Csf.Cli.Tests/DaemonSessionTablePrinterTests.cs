@@ -176,7 +176,9 @@ public sealed class DaemonSessionTablePrinterTests
             "0m 0s",
             IdleColumn(
                 lastAcquiredAt: Wire(
-                    DateTimeOffset.UtcNow + TimeSpan.FromHours(1))));
+                    DateTimeOffset.UtcNow
+                        + TimeSpan.FromHours(
+                            1))));
     }
 
     [Fact]

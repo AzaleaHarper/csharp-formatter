@@ -41,8 +41,7 @@ internal static class ParameterReorderPrePass
         IWorkspaceLoader? workspaceLoader = null)
     {
         var loader
-            = workspaceLoader
-            ?? ProjectWorkspaceLoader.Instance;
+            = workspaceLoader ?? ProjectWorkspaceLoader.Instance;
 
         var scope
             = files
@@ -150,8 +149,7 @@ internal static class ParameterReorderPrePass
     private static void SayInactiveCodeWarnings(
         IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
     {
-        foreach (var warning in inactiveCodeWarnings
-            ?? [])
+        foreach (var warning in inactiveCodeWarnings ?? [])
         {
             Console.Error.WriteLine(
                 $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
@@ -231,8 +229,7 @@ internal static class ParameterReorderPrePass
         IWorkspaceLoader? workspaceLoader = null)
     {
         var loader
-            = workspaceLoader
-            ?? ProjectWorkspaceLoader.Instance;
+            = workspaceLoader ?? ProjectWorkspaceLoader.Instance;
 
         var fullPath
             = Path.GetFullPath(

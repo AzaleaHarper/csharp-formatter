@@ -145,8 +145,7 @@ public sealed class AlphabetizeUsingsRewriter(
         // blocks stay purely alphabetical.
         var hoistSystem
             = sortSystemDirectivesFirst
-            && block.Key is 0
-                or 1;
+            && block.Key is 0 or 1;
 
         return block
             .OrderByDescending(

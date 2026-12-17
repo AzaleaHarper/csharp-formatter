@@ -161,7 +161,10 @@ public sealed class AlphabetizeSwitchCasesRewriter
                 .Add(
                     section);
 
-            if (section.Statements.Count > 0)
+            if (section
+                .Statements
+                .Count
+                > 0)
             {
                 groups
                     .Add(

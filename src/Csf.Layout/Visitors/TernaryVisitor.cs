@@ -65,7 +65,7 @@ internal static class TernaryVisitor
     private static Doc ConditionComment(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
-        && ExpressionWrapping.Breaks(
+        && BinaryExpressionVisitor.Breaks(
             binary)
         ? DocEmpty.Instance
         : CommentVisitor.BuildSameLineTrailing(

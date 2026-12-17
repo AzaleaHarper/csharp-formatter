@@ -45,8 +45,7 @@ public static class Labeller
         parcel
             ?.Tags
             ?["carrier"]
-            = defaults?["carrier"]
-                ?? "unknown";
+            = defaults?["carrier"] ?? "unknown";
 
         parcel
             ?.Next

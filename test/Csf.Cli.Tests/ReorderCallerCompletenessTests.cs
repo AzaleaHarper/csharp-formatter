@@ -48,7 +48,11 @@ public sealed class ReorderCallerCompletenessTests
 
         Assert.Equal(
             4,
-            use.Split("\r\n").Length - 1);
+            use
+                .Split(
+                    "\r\n")
+                .Length
+                - 1);
 
         Assert.DoesNotContain(
             "\n",

@@ -47,7 +47,9 @@ public sealed class RunConsoleTests
                 runError,
                 runOutput))
             {
-                if (Interlocked.Increment(ref started) == 2)
+                if (Interlocked.Increment(
+                    ref started)
+                    == 2)
                 {
                     bothStarted
                         .SetResult();

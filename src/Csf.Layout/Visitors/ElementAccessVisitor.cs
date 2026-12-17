@@ -38,7 +38,10 @@ internal static class ElementAccessVisitor
 
         List<Doc> docList
             = new(
-                argumentList.Arguments.Count * 2
+                argumentList
+                    .Arguments
+                    .Count
+                    * 2
                     + 1)
             {
                 new DocText(
@@ -47,7 +50,10 @@ internal static class ElementAccessVisitor
 
         for (
             var index = 0;
-            index < argumentList.Arguments.Count;
+            index
+                < argumentList
+                    .Arguments
+                    .Count;
             index++)
         {
             if (index > 0)

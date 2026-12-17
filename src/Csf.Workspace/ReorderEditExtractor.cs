@@ -38,7 +38,10 @@ internal static class ReorderEditExtractor
 
         for (
             var index = 0;
-            index < workspaceModel.Compilations.Count;
+            index
+                < workspaceModel
+                    .Compilations
+                    .Count;
             index++)
         {
             indexOf[workspaceModel.Compilations[index]]
@@ -58,8 +61,7 @@ internal static class ReorderEditExtractor
                             filePath,
                             indexOf,
                             workspaceModel),
-                        variants
-                            ?? [],
+                        variants ?? [],
                         wholeSetReorderPlan,
                         disagreeing)));
         }

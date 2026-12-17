@@ -86,8 +86,7 @@ public static class ProjectDeadCandidateAnalysis
 
     private static bool IsUnusedFieldDiagnostic(
         Diagnostic diagnostic)
-        => diagnostic.Id is "CS0169"
-        or "CS0414";
+        => diagnostic.Id is "CS0169" or "CS0414";
 
     // Must mirror the rule's own method path exactly (reachability and shape), or a file it
     // would change could be skipped.

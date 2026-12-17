@@ -431,8 +431,7 @@ public sealed class WorkspaceSession
             var staleness
                 = _state is null
                 ? Staleness.Reload(
-                    _invalidationReason
-                        ?? "first use")
+                    _invalidationReason ?? "first use")
                 : Staleness.Of(
                     solutionScope,
                     _state);
@@ -466,8 +465,7 @@ public sealed class WorkspaceSession
             EnsureWatchers();
 
             return Outcome(
-                staleness.ReloadReason
-                    ?? "a source file could not be read",
+                staleness.ReloadReason ?? "a source file could not be read",
                 0,
                 WorkspaceUse.Loaded);
         }
@@ -551,8 +549,7 @@ public sealed class WorkspaceSession
                         path);
             }
             catch (Exception exception)
-            when (exception is IOException
-                or UnauthorizedAccessException)
+            when (exception is IOException or UnauthorizedAccessException)
             {
                 return false;
             }
@@ -672,8 +669,7 @@ public sealed class WorkspaceSession
                         name))
             {
                 environment[name]
-                    = entry.Value as string
-                    ?? string.Empty;
+                    = entry.Value as string ?? string.Empty;
             }
         }
 
@@ -792,8 +788,7 @@ public sealed class WorkspaceSession
                 }
             }
             catch (Exception exception)
-            when (exception is IOException
-                or UnauthorizedAccessException)
+            when (exception is IOException or UnauthorizedAccessException)
             {
                 // A folder that went away or cannot be read: what it held is not tracked.
             }
@@ -820,12 +815,13 @@ public sealed class WorkspaceSession
 
         try
         {
-            return (File.GetAttributes(folder) & FileAttributes.ReparsePoint)
+            return (File.GetAttributes(
+                folder)
+                & FileAttributes.ReparsePoint)
                 == 0;
         }
         catch (Exception exception)
-        when (exception is IOException
-            or UnauthorizedAccessException)
+        when (exception is IOException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -1028,7 +1024,10 @@ public sealed class WorkspaceSession
     {
         if (_watchers.Count > 0
             || _state is null
-            || _state.WalkRoots.Count > MaxWatchers)
+            || _state
+                .WalkRoots
+                .Count
+                > MaxWatchers)
         {
             return;
         }
@@ -1204,8 +1203,7 @@ public sealed class WorkspaceSession
                     : null;
             }
             catch (Exception exception)
-            when (exception is IOException
-                or UnauthorizedAccessException)
+            when (exception is IOException or UnauthorizedAccessException)
             {
                 return null;
             }
@@ -1297,7 +1295,9 @@ public sealed class WorkspaceSession
 
             foreach (var (path, stamp) in state.ProjectInputs)
             {
-                if (FileStamp.Of(path) != stamp)
+                if (FileStamp.Of(
+                    path)
+                    != stamp)
                 {
                     return Reload(
                         $"{path} changed");
@@ -1308,7 +1308,10 @@ public sealed class WorkspaceSession
                 = Walk(
                     state.WalkRoots);
 
-            if (walked.Count != state.WalkedFiles.Count
+            if (walked.Count
+                != state
+                    .WalkedFiles
+                    .Count
                 || !walked
                     .Keys
                     .All(

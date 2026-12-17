@@ -236,7 +236,10 @@ internal static class TuiRenderer
                     TuiTheme.TableHeader,
                     "Marked"));
 
-        if (snapshot.Sessions.Count == 0)
+        if (snapshot
+            .Sessions
+            .Count
+            == 0)
         {
             table
                 .AddRow(
@@ -253,7 +256,10 @@ internal static class TuiRenderer
 
         for (
             var i = 0;
-            i < snapshot.Sessions.Count;
+            i
+                < snapshot
+                    .Sessions
+                    .Count;
             i++)
         {
             var workspaceSessionInfo
@@ -290,8 +296,7 @@ internal static class TuiRenderer
                     selectionMarker,
                     workspaceCell,
                     Markup.Escape(
-                        workspaceSessionInfo.LoadedAt
-                            ?? ""),
+                        workspaceSessionInfo.LoadedAt ?? ""),
                     workspaceSessionInfo
                         .TrackedFileCount
                         .ToString(),
@@ -332,7 +337,10 @@ internal static class TuiRenderer
     private static Panel BuildEventLogPanel(
         TuiSnapshot snapshot)
     {
-        if (snapshot.EventLog.Count == 0)
+        if (snapshot
+            .EventLog
+            .Count
+            == 0)
         {
             return new Panel(
                 new Markup(

@@ -225,8 +225,7 @@ public sealed class FileSetCompilationTests
             = FileSetCompilation.CreateEmpty()
                 .References
                 .Select(
-                    reference => reference.Display
-                        ?? string.Empty)
+                    reference => reference.Display ?? string.Empty)
                 .ToList();
 
         Assert.NotEmpty(

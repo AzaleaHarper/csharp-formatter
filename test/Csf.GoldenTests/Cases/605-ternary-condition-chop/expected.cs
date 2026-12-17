@@ -7,8 +7,7 @@ public class Bar
     private int? M(
         Bar? x)
     {
-        return x is Bar b
-            && b.Ready
+        return x is Bar b && b.Ready
             ? 1
             : null;
     }

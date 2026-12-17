@@ -223,7 +223,9 @@ public sealed class DaemonAutoSpawnRecoveryTests(
             socketPath))
         {
             if (daemonProcess.HasExited
-                || stopwatch.Elapsed > TimeSpan.FromSeconds(10))
+                || stopwatch.Elapsed
+                    > TimeSpan.FromSeconds(
+                        10))
             {
                 throw new InvalidOperationException(
                     "the daemon to be killed did not bind its socket: "
@@ -318,7 +320,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                 $"/proc/{pid}/stat");
 
         var afterName
-            = stat[(stat.LastIndexOf(')') + 2)..]
+            = stat[(stat
+                .LastIndexOf(
+                    ')')
+                + 2)..]
                 .Split(
                     ' ');
 
@@ -347,7 +352,9 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                     socketPath: socketPath));
 
         Assert.True(
-            stopwatch.Elapsed < TimeSpan.FromSeconds(2),
+            stopwatch.Elapsed
+                < TimeSpan.FromSeconds(
+                    2),
             $"the failure took {stopwatch.Elapsed}: the 10 s endpoint wait ran");
 
         Assert.Contains(
@@ -363,7 +370,10 @@ public sealed class DaemonAutoSpawnRecoveryTests(
     public void UnixSocketPathLimit_PassesAPathOfTheLimitAndRefusesOneByteMore()
     {
         var atTheLimit
-            = "/" + new string ('a', 106);
+            = "/"
+            + new string(
+                'a',
+                106);
 
         Assert.Equal(
             atTheLimit,

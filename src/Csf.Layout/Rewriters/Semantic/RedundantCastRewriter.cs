@@ -159,8 +159,7 @@ public sealed class RedundantCastRewriter
                     castExpression.Expression)
                 .Type;
 
-        if (castType is null
-            || operandType is null)
+        if (castType is null || operandType is null)
         {
             return false;
         }

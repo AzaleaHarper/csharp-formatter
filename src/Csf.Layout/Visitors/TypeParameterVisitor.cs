@@ -19,7 +19,10 @@ internal static class TypeParameterVisitor
         TypeParameterListSyntax? list)
     {
         if (list is null
-            || list.Parameters.Count < 2
+            || list
+                .Parameters
+                .Count
+                < 2
             || !CanRebuild.FromParts(
                 list))
         {

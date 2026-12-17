@@ -501,8 +501,7 @@ public sealed class NewspaperOrderRewriter
             if (symbolInfo.Symbol is not null
                 || candidates.Length == 1)
             {
-                if ((symbolInfo.Symbol
-                    ?? candidates[0]) is IMethodSymbol used
+                if ((symbolInfo.Symbol ?? candidates[0]) is IMethodSymbol used
                     && privateBySymbol
                         .ContainsKey(
                             DeclarationOf(
@@ -559,8 +558,7 @@ public sealed class NewspaperOrderRewriter
     // own; the declaration is the method it was reduced from.
     private static IMethodSymbol DeclarationOf(
         IMethodSymbol used)
-        => (used.ReducedFrom
-            ?? used).OriginalDefinition;
+        => (used.ReducedFrom ?? used).OriginalDefinition;
 
     // Every helper beyond judgement is reached from one, so the kept helpers' edges and the
     // edges into them drop out together with their symbols here: the free methods see the graph

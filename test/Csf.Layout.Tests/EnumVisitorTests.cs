@@ -36,7 +36,9 @@ public class EnumVisitorTests
         string source,
         string expected)
         => Assert.True(
-            expected == Render(source),
+            expected
+                == Render(
+                    source),
             because);
 
     [Fact]

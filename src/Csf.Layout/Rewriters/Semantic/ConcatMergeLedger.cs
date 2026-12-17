@@ -87,7 +87,13 @@ public sealed class ConcatMergeLedger
                         StringComparison.Ordinal))
         {
             var lineStart
-                = formatted.LastIndexOf('\n', Math.Max(at - 1, 0)) + 1;
+                = formatted
+                    .LastIndexOf(
+                        '\n',
+                        Math.Max(
+                            at - 1,
+                            0))
+                + 1;
 
             var lineEnd
                 = formatted
@@ -96,7 +102,10 @@ public sealed class ConcatMergeLedger
                         at + merged.Length);
 
             var lineLength
-                = (lineEnd < 0 ? formatted.Length : lineEnd) - lineStart;
+                = (lineEnd < 0
+                    ? formatted.Length
+                    : lineEnd)
+                - lineStart;
 
             if (lineLength > lineLimit)
             {

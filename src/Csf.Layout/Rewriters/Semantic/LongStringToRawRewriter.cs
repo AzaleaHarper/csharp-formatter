@@ -105,7 +105,10 @@ public sealed class LongStringToRawRewriter
 
     private static bool ExceedsColumnBudget(
         SyntaxToken token)
-        => token.Text.Length > ColumnBudget;
+        => token
+            .Text
+            .Length
+        > ColumnBudget;
 
     private static bool HoldsOnlyEscapesTheRawFormDrops(
         SyntaxToken token)
@@ -192,7 +195,9 @@ public sealed class LongStringToRawRewriter
         string value)
         => Math.Max(
             MinimumFenceLength,
-            LongestQuoteRun(value) + 1);
+            LongestQuoteRun(
+                value)
+                + 1);
 
     private static int LongestQuoteRun(
         string value)

@@ -357,14 +357,20 @@ public static class FrameworkReferences
         Version netStandardVersion,
         TargetFramework targetFramework)
     {
-        if (netStandardVersion == new Version(2, 1))
+        if (netStandardVersion
+            == new Version(
+                2,
+                1))
         {
             return NetStandard21SdkPackRefDirectory(
                 netStandardVersion,
                 targetFramework);
         }
 
-        if (netStandardVersion == new Version(2, 0)
+        if (netStandardVersion
+            == new Version(
+                2,
+                0)
             && netStandardPackageFolder is not null)
         {
             return NetStandard20PackageRefDirectory(

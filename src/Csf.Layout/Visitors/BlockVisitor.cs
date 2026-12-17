@@ -82,7 +82,10 @@ internal static class BlockVisitor
     // shape too: an inline ` { }` after the comment would become part of it.
     private static bool IsCollapsibleEmptyBody(
         BlockSyntax block)
-        => block.Statements.Count == 0
+        => block
+            .Statements
+            .Count
+        == 0
         && !CommentVisitor.HasLeadingCommentOrDirective(
             block.CloseBraceToken)
         && !CommentVisitor.HasLeadingCommentOrDirective(
@@ -169,8 +172,7 @@ internal static class BlockVisitor
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
-        => statement is LocalDeclarationStatementSyntax
-        or LocalFunctionStatementSyntax
+        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
         && DocShape.IsMultiLine(
             statementDoc);
 
@@ -237,7 +239,10 @@ internal static class BlockVisitor
     private static DocConcat BuildBraced(
         BlockSyntax block)
     {
-        if (block.Statements.Count == 0)
+        if (block
+            .Statements
+            .Count
+            == 0)
         {
             return BuildEmpty(
                 block);

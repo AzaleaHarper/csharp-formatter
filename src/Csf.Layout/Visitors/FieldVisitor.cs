@@ -41,7 +41,11 @@ internal static class FieldVisitor
             = BodyText(
                 field);
 
-        if (field.Declaration.Variables.Count == 1
+        if (field
+            .Declaration
+            .Variables
+            .Count
+            == 1
             && field
                 .Declaration
                 .Variables[0] is
@@ -73,7 +77,11 @@ internal static class FieldVisitor
     private static DocConcat? TryBuildInitializedDoc(
         BaseFieldDeclarationSyntax field)
     {
-        if (field.Declaration.Variables.Count != 1)
+        if (field
+            .Declaration
+            .Variables
+            .Count
+            != 1)
         {
             return null;
         }
@@ -83,8 +91,7 @@ internal static class FieldVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax.Initializer is null
-            || variableDeclaratorSyntax.ArgumentList is not null)
+        if (variableDeclaratorSyntax.Initializer is null || variableDeclaratorSyntax.ArgumentList is not null)
         {
             return null;
         }

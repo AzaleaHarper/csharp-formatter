@@ -53,7 +53,13 @@ public sealed record DaemonSpawnTarget(
         string processPath)
     {
         var fileName
-            = processPath[(processPath.LastIndexOfAny(['/', '\\',]) + 1)..];
+            = processPath[(processPath
+                .LastIndexOfAny(
+                    [
+                        '/',
+                        '\\',
+                    ])
+                + 1)..];
 
         if (fileName
             .EndsWith(

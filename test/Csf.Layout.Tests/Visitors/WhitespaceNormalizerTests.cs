@@ -288,8 +288,7 @@ public sealed class WhitespaceNormalizerTests
         string statement,
         string? expected = null)
         => Assert.Equal(
-            expected
-                ?? statement,
+            expected ?? statement,
             NormalizeStatement(
                 statement));
 

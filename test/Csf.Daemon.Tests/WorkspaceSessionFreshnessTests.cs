@@ -260,7 +260,10 @@ public sealed class WorkspaceSessionFreshnessTests
                 .ToString());
 
         Assert.Equal(
-            first.Snapshot.Version + 1,
+            first
+                .Snapshot
+                .Version
+                + 1,
             second
                 .Snapshot
                 .Version);

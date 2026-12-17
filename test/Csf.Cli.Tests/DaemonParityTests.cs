@@ -914,10 +914,8 @@ public sealed class DaemonParityTests
         await AssertSameRunAsync(
             inProcessCopy,
             daemonCopy,
-            argumentsAfter
-                ?? arguments,
-            environmentAfter
-                ?? environmentBefore,
+            argumentsAfter ?? arguments,
+            environmentAfter ?? environmentBefore,
             "the run after the change");
     }
 
@@ -1012,7 +1010,10 @@ public sealed class DaemonParityTests
             $"stderr differs\n{context}");
 
         Assert.True(
-            Tree(inProcessCopy) == Tree(daemonCopy),
+            Tree(
+                inProcessCopy)
+                == Tree(
+                    daemonCopy),
             $"the files differ after {run}\nin-process:\n{Tree(inProcessCopy)}\nthrough the daemon:\n{Tree(daemonCopy)}");
 
         return inProcess;
@@ -1068,7 +1069,9 @@ public sealed class DaemonParityTests
             = DateTime.UtcNow.AddSeconds(
                 5);
 
-        while (DaemonLogCount(text) < count
+        while (DaemonLogCount(
+            text)
+            < count
             && DateTime.UtcNow < deadline)
         {
             await Task.Delay(
@@ -1076,7 +1079,9 @@ public sealed class DaemonParityTests
         }
 
         Assert.True(
-            DaemonLogCount(text) == count,
+            DaemonLogCount(
+                text)
+                == count,
             $"expected {count} daemon log line(s) with '{text}'\ndaemon log:\n{DaemonOutput()}");
     }
 

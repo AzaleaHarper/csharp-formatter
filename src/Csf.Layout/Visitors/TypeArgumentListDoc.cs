@@ -18,7 +18,10 @@ internal static class TypeArgumentListDoc
     public static Doc Build(
         TypeArgumentListSyntax typeArguments)
     {
-        if (typeArguments.Arguments.Count == 1)
+        if (typeArguments
+            .Arguments
+            .Count
+            == 1)
         {
             return new DocConcat(
                 [
@@ -51,7 +54,10 @@ internal static class TypeArgumentListDoc
     /// </summary>
     public static bool CanChop(
         TypeArgumentListSyntax typeArguments)
-        => typeArguments.Arguments.Count >= 2
+        => typeArguments
+            .Arguments
+            .Count
+        >= 2
         && CanHoldChops(
             typeArguments);
 
@@ -81,7 +87,10 @@ internal static class TypeArgumentListDoc
         TypeArgumentListSyntax typeArguments)
         => CanChop(
             typeArguments)
-        || typeArguments.Arguments.Count == 1
+        || typeArguments
+            .Arguments
+            .Count
+            == 1
             && CanHoldChops(
                 typeArguments)
             && TypeReferenceVisitor.HoldsAList(

@@ -79,7 +79,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     public Point(int y, int x) { }
                 }
                 """,
-                Marked("PublicConstructors") + """
+                Marked(
+                    "PublicConstructors")
+                    + """
 
                     class Startup
                     {
@@ -116,7 +118,9 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked("PublicFields") + """
+                Marked(
+                    "PublicFields")
+                    + """
 
                     class Startup
                     {
@@ -135,7 +139,9 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked("PublicMethods") + """
+                Marked(
+                    "PublicMethods")
+                    + """
 
                     class Startup
                     {
@@ -164,7 +170,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     {
                     }
                     """,
-                Marked("PublicMethods") + """
+                Marked(
+                    "PublicMethods")
+                    + """
 
                     class Startup
                     {
@@ -213,7 +221,9 @@ public sealed class ReflectedTypeArgumentReorderTests
         var output
             = Reordered(
                 Gate,
-                Marked("PublicMethods") + """
+                Marked(
+                    "PublicMethods")
+                    + """
 
                     class Startup
                     {
@@ -255,7 +265,9 @@ public sealed class ReflectedTypeArgumentReorderTests
     {
         Assert.True(
             PlanAcrossProjects(
-                Marked("PublicMethods") + """
+                Marked(
+                    "PublicMethods")
+                    + """
 
                         public static class Startup
                         {
@@ -390,7 +402,9 @@ public sealed class ReflectedTypeArgumentReorderTests
                     public int this[string row, int column] => 0;
                 }
                 """,
-                Marked("PublicProperties") + """
+                Marked(
+                    "PublicProperties")
+                    + """
 
                     class Startup
                     {

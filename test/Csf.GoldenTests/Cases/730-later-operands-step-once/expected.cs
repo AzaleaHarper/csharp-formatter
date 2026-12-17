@@ -40,7 +40,10 @@ public class Physics
             ?? 1;
 
         var ok
-            = Make(1) + Make(2)
+            = Make(
+                1)
+            + Make(
+                2)
             > 0
             && o.Ok;
 
@@ -77,7 +80,12 @@ public class Physics
             };
 
         _x
-            = Make(1, 2) + Make(3, 4)
+            = Make(
+                1,
+                2)
+            + Make(
+                3,
+                4)
             > 0
             && o.Ok;
 

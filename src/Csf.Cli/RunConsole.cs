@@ -77,14 +77,12 @@ internal sealed class RunConsole(
         Recording recording
             = new(
                 previous,
-                previous?.Error
-                    ?? DaemonError);
+                previous?.Error ?? DaemonError);
 
         Streams.Value
             = new RunStreams(
                 recording.Tee,
-                previous?.Output
-                    ?? DaemonOutput);
+                previous?.Output ?? DaemonOutput);
 
         return recording;
     }

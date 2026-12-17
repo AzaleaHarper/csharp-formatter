@@ -44,7 +44,10 @@ public static class BlankLineNormalizer
 
         for (
             var index = 0;
-            index < concat.Items.Count;
+            index
+                < concat
+                    .Items
+                    .Count;
             index++)
         {
             var original

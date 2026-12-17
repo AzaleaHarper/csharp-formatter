@@ -50,12 +50,10 @@ public sealed class DaemonClient
             = socketPath;
 
         daemonClient._transportFactory
-            = transportFactory
-            ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
 
         daemonClient._responseTimeout
-            = responseTimeout
-            ?? DefaultResponseTimeout;
+            = responseTimeout ?? DefaultResponseTimeout;
 
         return daemonClient;
     }

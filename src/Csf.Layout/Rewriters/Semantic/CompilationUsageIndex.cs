@@ -415,12 +415,10 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method.ReducedFrom
-            ?? method;
+            = method.ReducedFrom ?? method;
 
         iMethodSymbol
-            = iMethodSymbol.PartialDefinitionPart
-            ?? iMethodSymbol;
+            = iMethodSymbol.PartialDefinitionPart ?? iMethodSymbol;
 
         return iMethodSymbol.OriginalDefinition;
     }
@@ -443,7 +441,10 @@ internal sealed class CompilationUsageIndex
         => stringValues
             .Contains(
                 name)
-        || stringValuesOfTheRun?.Contains(name) == true;
+        || stringValuesOfTheRun
+            ?.Contains(
+                name)
+            == true;
 
     /// <summary>
     /// Returns true when <paramref name="name"/> is a whole word of the inactive <c>#if</c> text of

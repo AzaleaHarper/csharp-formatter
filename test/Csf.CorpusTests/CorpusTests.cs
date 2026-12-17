@@ -127,7 +127,12 @@ public class CorpusTests
 
         for (
             var failureIndex = 0;
-            failureIndex < Math.Min(20, corpusResult.Failed.Count);
+            failureIndex
+                < Math.Min(
+                    20,
+                    corpusResult
+                        .Failed
+                        .Count);
             failureIndex++)
         {
             var corpusFailure
@@ -140,8 +145,7 @@ public class CorpusTests
 
         Assert.True(
             passRate >= MinimumPassRate,
-            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; "
-                + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
+            $"pass rate {passRate:P1} below threshold {MinimumPassRate:P0}; " + $"first failure: {(corpusResult.Failed.Count > 0 ? corpusResult.Failed[0].Reason : """none""")}");
 
         // Plan 4 exit gate — zero tolerance. Phase A closed every fixable corpus
         // failure and the Roslyn 4.14 bump (#92) fixed the last invalid-input
@@ -157,9 +161,11 @@ public class CorpusTests
                 files.Count * PerFileBudgetSeconds);
 
         Assert.True(
-            stopwatch.Elapsed.TotalSeconds < budgetSeconds,
-            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget for "
-                + $"{files.Count} files is {budgetSeconds:F0} s");
+            stopwatch
+                .Elapsed
+                .TotalSeconds
+                < budgetSeconds,
+            $"corpus took {stopwatch.Elapsed.TotalSeconds:F1} s; budget for " + $"{files.Count} files is {budgetSeconds:F0} s");
     }
 
     private static IReadOnlyList<string> DiscoverFiles(
@@ -253,8 +259,7 @@ public class CorpusTests
                                 .Add(
                                     new CorpusFailure(
                                         path,
-                                        formatResult.ErrorMessage
-                                            ?? """unknown"""));
+                                        formatResult.ErrorMessage ?? """unknown"""));
 
                             return;
                         }
@@ -356,7 +361,10 @@ public class CorpusTests
         var worktree
             = Path.Combine(
                 Path.GetTempPath(),
-                "csf-idempotency-" + Guid.NewGuid().ToString("N"));
+                "csf-idempotency-"
+                    + Guid.NewGuid()
+                        .ToString(
+                            "N"));
 
         try
         {
@@ -436,7 +444,9 @@ public class CorpusTests
     }
 
     private static bool IsOptedIn()
-        => Environment.GetEnvironmentVariable("CSF_RUN_CORPUS") == "1";
+        => Environment.GetEnvironmentVariable(
+            "CSF_RUN_CORPUS")
+        == "1";
 
     private static string? ResolveCorpusRoot()
     {

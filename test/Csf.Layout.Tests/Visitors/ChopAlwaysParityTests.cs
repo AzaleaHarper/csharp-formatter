@@ -4,12 +4,12 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// #303 rulings (2026-08-27): <c>&amp;&amp;</c> / <c>||</c> / <c>??</c> chains chop in
-/// EVERY statement position from one operator — parity with compound if/while
-/// conditions — EXCEPT the small-lambda rule (one operator, operands at most one
-/// property deep, stays inline); <c>?.</c>-chains chop identically to
-/// <c>.</c>-chains (spec § 4), including the null-conditional assignment shape; and
-/// <c>for</c>-header internal statements take their ordinary statement layout.
+/// Position parity (#303, then spec § 3's pair rule): a binary chain takes the same shape
+/// in EVERY statement position, whichever the operator: two atoms joined by one operator
+/// are a pair and stay whole, any other chain breaks one operand per line; <c>?.</c>-chains
+/// chop identically to <c>.</c>-chains (spec § 4), including the null-conditional
+/// assignment shape; and <c>for</c>-header internal statements take their ordinary
+/// statement layout.
 /// </summary>
 public sealed class ChopAlwaysParityTests
 {
@@ -40,10 +40,10 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Coalesce_In_Initializer_Member_Assignment_Chops()
+    public void Coalesce_Pair_In_Initializer_Member_Splits_At_Equals_And_Stays_Whole()
     {
-        // `Prop = a ?? b,` inside `{ }` braces stayed flat while a `.`-chain in
-        // the same position chopped (#303).
+        // A pair is not an atom, so it leaves the member's `=` line as any value with parts
+        // does, and is then written whole on its own line (spec § 3).
         const string source
             = """
             class C
@@ -62,9 +62,8 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        // `Fallback` is a type receiver, so its chain link stays inline.
         Assert.Contains(
-            "Mode\n                = w.Mode\n                ?? Fallback.Mode,",
+            "Mode\n                = w.Mode ?? Fallback.Mode,",
             formatted);
     }
 
@@ -178,10 +177,11 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Deep_Operand_Single_Operator_Lambda_Body_Starts_On_The_Arrow_Line()
+    public void Deep_Operand_Comparison_Lambda_Body_Breaks_From_The_Arrow_Line()
     {
-        // The body follows the arrow wherever the lambda stands; a single-operator binary
-        // stays whole while its line fits.
+        // The body follows the arrow wherever the lambda stands; `x.Parent.Id` is a chain of
+        // two, so the comparison is no pair and breaks as it would anywhere, one level in
+        // from the lambda's line.
         const string source
             = """
             class C
@@ -198,7 +198,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "x => x.Parent.Id == id",
+            "x => x\n                    .Parent\n                    .Id\n                    == id",
             formatted);
     }
 
@@ -289,10 +289,10 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Negated_Parenthesized_Condition_Chops()
+    public void Negated_Parenthesized_Pair_Stays_Whole()
     {
-        // #305 ruling 2026-08-28: `if (!(a && b))` chops the inner compound
-        // with the `!(` wrapper preserved.
+        // `!(a && b)`: the pair inside the parentheses stays whole, the `!(` wrapper with
+        // it (spec § 3).
         const string source
             = """
             class C
@@ -312,23 +312,15 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "(!(required",
-            formatted);
-
-        Assert.Contains(
-            "&& !has))",
-            formatted);
-
-        Assert.DoesNotContain(
-            "required && !has",
+            "if (!(required && !has))",
             formatted);
     }
 
     [Fact]
-    public void Return_Parenthesized_Or_Chops_Through_The_Parens()
+    public void Return_Parenthesized_Or_Pair_Stays_Whole()
     {
-        // #305 ruling 2026-08-28: chop-always sees through parentheses. The
-        // parens are preserved — layout only, never a rewrite.
+        // The pair inside the parentheses stays whole (spec § 3); the parentheses are layout's
+        // to keep, the rewriter's to drop.
         const string source
             = """
             class C
@@ -348,11 +340,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "|| x",
-            formatted);
-
-        Assert.DoesNotContain(
-            "IsProd || x",
+            "!x.IsProd || x.IsAccepting)",
             formatted);
     }
 
@@ -382,8 +370,7 @@ public sealed class ChopAlwaysParityTests
     [Fact]
     public void Single_Operator_Arithmetic_Stays_Inline()
     {
-        // The chop_always kinds are && / || / ?? only; a 1-operator arithmetic
-        // binary keeps the 2-operator wrap rule.
+        // Two atoms, one operator: a pair (spec § 3).
         const string source
             = """
             class C
@@ -405,7 +392,7 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Single_Operator_Coalesce_Declaration_Chops()
+    public void Single_Operator_Coalesce_Declaration_Stays_Whole_Below_Equals()
     {
         const string source
             = """
@@ -424,14 +411,14 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "var value\n            = name\n            ?? fallback;",
+            "var value\n            = name ?? fallback;",
             formatted);
     }
 
     [Fact]
-    public void Single_Operator_Logical_Return_Chops()
+    public void Single_Operator_Logical_Return_Stays_Whole()
     {
-        // Parity with `if (a && b)`, which chops even at 2 clauses.
+        // Parity with `if (a && b)`: a pair in every position.
         const string source
             = """
             class C
@@ -448,17 +435,15 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "return a\n            && b;",
+            "return a && b;",
             formatted);
     }
 
     [Fact]
     public void Small_Lambda_Single_Operator_Shallow_Body_Stays_Inline()
     {
-        // The small-lambda rule (ruled 2026-08-27, superseding the earlier
-        // no-exception answer): exactly one operator, each side at most one
-        // property deep — the statement-position chop-always parity does not
-        // reach inside such a lambda.
+        // `x.A && x.B` is a pair of two atoms and stays whole, in a lambda as anywhere
+        // (spec § 3).
         const string source
             = """
             class C

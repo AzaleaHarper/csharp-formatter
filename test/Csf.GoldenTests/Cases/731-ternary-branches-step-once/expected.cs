@@ -96,11 +96,19 @@ public class Labels
         {
         }
 
-        return settings.Printer.Name.Length > 10
+        return settings
+            .Printer
+            .Name
+            .Length
+            > 10
             ? settings
                 .Printer
                 .Owner
                 .Name
-            : settings.Printer.Model.Name + "x";
+            : settings
+                .Printer
+                .Model
+                .Name
+                + "x";
     }
 }

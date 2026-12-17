@@ -39,7 +39,10 @@ public class Order
         {
             Id = "a",
             Note
-                = new Clock().Now.ToString() + Kind.Fancy,
+                = new Clock()
+                    .Now
+                    .ToString()
+                + Kind.Fancy,
             Quantity = 2,
         };
 }

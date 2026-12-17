@@ -140,8 +140,7 @@ public static class SourceFileReader
                     : null)
                 ?? (
                     start + decoderFallbackException.Index,
-                    decoderFallbackException.BytesUnknown
-                        ?? []);
+                    decoderFallbackException.BytesUnknown ?? []);
 
             throw new SourceEncodingException(
                 decoderFallbackException,
@@ -165,7 +164,8 @@ public static class SourceFileReader
             => (char)(bigEndian
                 ? bytes[offset] << 8
                     | bytes[offset + 1]
-                : bytes[offset + 1] << 8
+                : bytes[offset + 1]
+                    << 8
                     | bytes[offset]);
 
         while (offset + Utf16UnitBytes

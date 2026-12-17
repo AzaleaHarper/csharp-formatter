@@ -230,7 +230,10 @@ internal static class CommentConservation
                     .TryGetValue(
                         pair.Key,
                         out var other)
-                    && other.Count == pair.Value.Count);
+                    && other.Count
+                        == pair
+                            .Value
+                            .Count);
 
     private static bool NoneAdded(
         Dictionary<string, (int Count, string Text)> after,
@@ -241,7 +244,10 @@ internal static class CommentConservation
                     .TryGetValue(
                         pair.Key,
                         out var other)
-                    && pair.Value.Count <= other.Count);
+                    && pair
+                        .Value
+                        .Count
+                        <= other.Count);
 
     private static string Message(
         Dictionary<string, (int Count, string Text)> after,
@@ -315,7 +321,8 @@ internal static class CommentConservation
         if (first.Length > 60)
         {
             first
-                = first[..60] + "…";
+                = first[..60]
+                + "…";
         }
 
         return texts.Count == 1
