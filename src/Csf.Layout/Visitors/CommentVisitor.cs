@@ -1099,7 +1099,7 @@ internal static class CommentVisitor
     /// <summary>
     /// True when the same-line comment after <paramref name="expression"/>'s last token is the
     /// expression's own to print. The comment has exactly one printer: a parent that lays the
-    /// expression out as one of its items (an argument, an initializer element, a switch arm's
+    /// expression out as one of its items (an argument, a tuple element, an initializer element, a switch arm's
     /// result, a binary operand, a query clause's value) splices it after its own separator; an enclosing expression
     /// that ends at the same token owns it instead, except an assignment, which hands it to
     /// its right side as a declaration's <c>=</c> clause does; anywhere else the expression's
@@ -1157,7 +1157,7 @@ internal static class CommentVisitor
         => parent switch
         {
             BinaryExpressionSyntax => true,
-            ArgumentSyntax argument => argument.Parent is ArgumentListSyntax,
+            ArgumentSyntax argument => argument.Parent is ArgumentListSyntax or TupleExpressionSyntax,
             AttributeArgumentSyntax
                 or InitializerExpressionSyntax
                 or CollectionElementSyntax
