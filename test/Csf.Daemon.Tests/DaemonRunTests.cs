@@ -219,6 +219,53 @@ public sealed class DaemonRunTests
     }
 
     [Fact]
+    public async Task A_Run_Over_Standard_Input_Gives_The_Handler_The_Source()
+    {
+        await using var daemon
+            = TestDaemon
+                .Start(
+                    async (_, output, request, _, cancellationToken) =>
+                        {
+                            await output
+                                .WriteAsync(
+                                    request
+                                        .Source
+                                        .AsMemory(),
+                                    cancellationToken);
+
+                            return 0;
+                        });
+
+        List<string> writes
+            = new();
+
+        var result
+            = await daemon
+                .Client
+                .RunAsync(
+                    RunRequest() with
+                    {
+                        Source = "class A{}\n",
+                    },
+                    TextWriter.Null,
+                    new RecordingWriter(
+                        "stdout",
+                        writes));
+
+        Assert
+            .Equal(
+                DaemonRunOutcome.Completed,
+                result.Outcome);
+
+        Assert
+            .Equal(
+                [
+                    "stdout:class A{}\n"
+                ],
+                writes);
+    }
+
+    [Fact]
     public async Task A_Run_Sends_Its_Writes_In_Order_And_Ends_With_Its_Exit_Code()
     {
         await using var daemon

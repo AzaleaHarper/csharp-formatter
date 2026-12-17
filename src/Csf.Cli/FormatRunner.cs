@@ -97,12 +97,17 @@ public sealed class FormatRunner
     /// <paramref name="alreadyRead"/>, when non-null, is the file as the caller read it
     /// (the daemon's clean-file memo hashes it before deciding to format): it is formatted
     /// instead of a second read, so the memo's key names exactly the bytes formatted.
+    /// <paramref name="sourceText"/>, when non-null, is formatted in place of the file's own
+    /// text (a run over standard input): the path still chooses the project and the
+    /// <c>.editorconfig</c>, and the file need not exist. Text carries no byte order mark,
+    /// so change detection then goes by the text alone (<see cref="IsAlreadyFinal"/>).
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool checkOnly,
         string path,
         bool captureText = false,
         string? presuppliedSource = null,
+        string? sourceText = null,
         bool useWorkspace = true,
         SourceFile? alreadyRead = null,
         CancellationToken cancellationToken = default)
@@ -110,11 +115,16 @@ public sealed class FormatRunner
         try
         {
             var sourceFile
-                = alreadyRead
-                    ?? await SourceFileReader
-                        .ReadAsync(
-                            path,
-                            cancellationToken);
+                = sourceText is null
+                    ? alreadyRead
+                        ?? await SourceFileReader
+                            .ReadAsync(
+                                path,
+                                cancellationToken)
+                    : new SourceFile(
+                        path,
+                        SourceEncoding.Utf8Bom,
+                        sourceText);
 
             var originalText
                 = sourceFile

@@ -62,6 +62,11 @@ public static class FileDiscovery
         = OperatingSystem.IsWindows()
             || OperatingSystem.IsMacOS();
 
+    internal static readonly StringComparison PathComparison
+        = PlatformIgnoresCase
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+
     private static readonly string[] SupportedExtensions =
     [
         ".cs"
@@ -162,7 +167,8 @@ public static class FileDiscovery
             $"Path not found: {path}");
     }
 
-    private static bool IsSupported(
+    /// <summary>Whether <paramref name="path"/> names a file csf formats (by extension).</summary>
+    internal static bool IsSupported(
         string path)
         => SupportedExtensions
             .Any(ext => path.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
