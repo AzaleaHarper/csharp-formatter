@@ -156,21 +156,42 @@ public static class MSBuildEvaluator
 
     private static int _processCount;
 
-    /// <summary>How many evaluations <see cref="EvaluateAll"/> has delivered in this process.</summary>
+    /// <summary>
+    /// How many evaluations <see cref="EvaluateAll"/> has delivered in this run
+    /// (<see cref="RunScope"/>), or in this process outside a run.
+    /// </summary>
     public static int BatchedEvaluationCount
         => Volatile
             .Read(
                 ref _batchedEvaluationCount);
 
     /// <summary>
-    /// How many <c>dotnet msbuild</c> processes this process has started for evaluation: one
-    /// per single-TFM project, one plus one per framework for a multi-TFM project. Tests pin
-    /// the count; the <c>CSF_PHASE_TIMINGS=1</c> loader detail line reports it.
+    /// How many <c>dotnet msbuild</c> processes this run (<see cref="RunScope"/>) has started for
+    /// evaluation, or this process outside a run: one per single-TFM project, one plus one per
+    /// framework for a multi-TFM project. The <c>CSF_PHASE_TIMINGS=1</c> loader detail line
+    /// reports it.
     /// </summary>
     public static int ProcessCount
         => Volatile
             .Read(
                 ref _processCount);
+
+    /// <summary>
+    /// Starts both counts from zero, for the run that begins: a daemon serves many runs from one
+    /// process, and each run's loader detail line reports that run's processes and evaluations.
+    /// </summary>
+    internal static void BeginRun()
+    {
+        Volatile
+            .Write(
+                ref _processCount,
+                0);
+
+        Volatile
+            .Write(
+                ref _batchedEvaluationCount,
+                0);
+    }
 
     /// <summary>
     /// Fully evaluates <paramref name="projectPath"/> via <c>dotnet msbuild</c>. Returns

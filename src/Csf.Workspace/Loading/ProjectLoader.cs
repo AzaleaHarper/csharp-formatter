@@ -31,15 +31,12 @@ public static class ProjectLoader
 {
     // CSF_DEBUG_REFS=1 prints each reference that fails to resolve (the specific package DLL or
     // project reference behind a project's "did not resolve" degradation) to stderr — for debugging
-    // workspace soundness. Off by default (no output).
-    private static readonly bool DebugReferences
-        = string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_DEBUG_REFS"),
-                "1",
-                StringComparison.Ordinal);
+    // workspace soundness. Off by default (no output). Read when the run began (RunScope), so a
+    // run the daemon serves goes by its own client's environment; outside a run, once per process.
+    private static readonly bool ProcessDebugReferences
+        = RunScope
+            .SwitchIsOn(
+                "CSF_DEBUG_REFS");
 
     // Microsoft.NET.Sdk's base implicit `global using` set — the fallback used by
     // ImplicitGlobalUsingsTree when the project's actual generated file is absent.
@@ -53,6 +50,12 @@ public static class ProjectLoader
         "System.Threading",
         "System.Threading.Tasks",
     ];
+
+    private static bool DebugReferences
+        => RunScope.Active is { } runScope
+            ? runScope
+                .DebugReferences
+            : ProcessDebugReferences;
 
     /// <summary>
     /// Returns <paramref name="dllPaths"/> deduplicated by simple assembly name
@@ -343,20 +346,13 @@ public static class ProjectLoader
         string key,
         string message)
     {
-        if (RunScope.Active is { } runScope
-            && !runScope
-                .Said
-                .TryAdd(
-                    key,
-                    0))
+        if (RunScope.NotYetSaid(key))
         {
-            return;
+            Console
+                .Error
+                .WriteLine(
+                    message);
         }
-
-        Console
-            .Error
-            .WriteLine(
-                message);
     }
 
     // Whether <paramref name="exception"/> is one a load, or locating its solution, fails with
