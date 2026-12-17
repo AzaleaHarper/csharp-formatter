@@ -18,7 +18,7 @@ public class EnumVisitorTests
     [Fact]
     public void A_Long_Member_Value_Goes_Below_Its_Name_And_Chops()
         => Assert.Equal(
-            "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering\n        = Sprinkle\n            | DripEmitters\n            | SubsurfaceSoaking\n            | FloodFurrows\n            | HandWatering,\n    [Description(\"A long flags member with an attribute\")]\n    SprinkleSubsurfaceSoakingFloodFurrows\n        = Sprinkle\n            | SubsurfaceSoaking\n            | FloodFurrows,\n}\n",
+            "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering\n        = Sprinkle\n        | DripEmitters\n        | SubsurfaceSoaking\n        | FloodFurrows\n        | HandWatering,\n    [Description(\"A long flags member with an attribute\")]\n    SprinkleSubsurfaceSoakingFloodFurrows\n        = Sprinkle\n        | SubsurfaceSoaking\n        | FloodFurrows,\n}\n",
             Render(
                 """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
 
@@ -42,7 +42,7 @@ public class EnumVisitorTests
     [Fact]
     public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
         => Assert.Equal(
-            "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
+            "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n        | W\n        | X,\n}\n",
             Render(
                 "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
 

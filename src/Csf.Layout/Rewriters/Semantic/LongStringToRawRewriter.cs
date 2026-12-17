@@ -207,8 +207,8 @@ public sealed class LongStringToRawRewriter
         {
             current
                 = character == '"'
-                    ? current + 1
-                    : 0;
+                ? current + 1
+                : 0;
 
             longest
                 = Math.Max(

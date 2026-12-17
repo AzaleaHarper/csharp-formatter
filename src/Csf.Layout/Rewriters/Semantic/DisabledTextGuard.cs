@@ -62,7 +62,7 @@ internal sealed class DisabledTextGuard
         char character)
         => char.IsLetter(
             character)
-            || character == '_';
+        || character == '_';
 
     /// <summary>
     /// Collects every disabled-branch text fragment under <paramref name="root"/>;
@@ -136,10 +136,10 @@ internal sealed class DisabledTextGuard
     private static DisabledTextGuard Of(
         StringBuilder? stringBuilder)
         => stringBuilder is null
-            ? None
-            : new DisabledTextGuard(
-                stringBuilder
-                    .ToString());
+        ? None
+        : new DisabledTextGuard(
+            stringBuilder
+                .ToString());
 
     /// <summary>
     /// Returns true when <paramref name="name"/> appears as a whole-word identifier in any
@@ -150,11 +150,11 @@ internal sealed class DisabledTextGuard
         => name
             .All(
                 IsIdentifierChar)
-            ? _words
-                .Contains(
-                    name)
-            : OccursAsAWholeWord(
-                name);
+        ? _words
+            .Contains(
+                name)
+        : OccursAsAWholeWord(
+            name);
 
     // The scan for a name holding a character the word set splits on (a combining mark, a
     // formatting character): each occurrence counts when no identifier character touches it.
@@ -198,16 +198,16 @@ internal sealed class DisabledTextGuard
     {
         var leftIsBoundary
             = index == 0
-                || !IsIdentifierChar(
-                    _disabledText[index - 1]);
+            || !IsIdentifierChar(
+                _disabledText[index - 1]);
 
         var endIndex
             = index + length;
 
         var rightIsBoundary
             = endIndex >= _disabledText.Length
-                || !IsIdentifierChar(
-                    _disabledText[endIndex]);
+            || !IsIdentifierChar(
+                _disabledText[endIndex]);
 
         return leftIsBoundary
             && rightIsBoundary;
@@ -217,7 +217,7 @@ internal sealed class DisabledTextGuard
         char character)
         => char.IsLetterOrDigit(
             character)
-            || character == '_';
+        || character == '_';
 
     private static HashSet<string> WordsOf(
         string text)

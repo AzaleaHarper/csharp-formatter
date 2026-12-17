@@ -59,7 +59,8 @@ internal static class AssignmentVisitor
                 .Text,
             assignment.OperatorToken,
             target,
-            ExpressionVisitor.Build(
+            ExpressionVisitor.BuildValueAfter(
+                assignment.OperatorToken,
                 assignment.Right),
             assignment.Right);
     }
@@ -98,7 +99,8 @@ internal static class AssignmentVisitor
         }
 
         var wrappedValue
-            = ExpressionVisitor.Build(
+            = ExpressionVisitor.BuildValueAfter(
+                assignment.OperatorToken,
                 assignment.Right);
 
         return EqualsClauseDoc.BuildWrapped(

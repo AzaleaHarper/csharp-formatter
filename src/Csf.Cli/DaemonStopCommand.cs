@@ -28,11 +28,11 @@ public static class DaemonStopCommand
     {
         var endpointGoneTimeout
             = socketGoneTimeout
-                ?? DefaultEndpointGoneTimeout;
+            ?? DefaultEndpointGoneTimeout;
 
         var effectiveEndpoint
             = socketPath
-                ?? GlobalEndpoint.Current;
+            ?? GlobalEndpoint.Current;
 
         // A listening endpoint is how a live daemon advertises itself (the socket file on
         // Unix, an accepting pipe on Windows). Nothing listening means nothing to stop —

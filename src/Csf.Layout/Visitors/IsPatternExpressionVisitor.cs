@@ -13,18 +13,17 @@ internal static class IsPatternExpressionVisitor
     public static Doc Build(
         IsPatternExpressionSyntax isPattern)
         => Build(
-            firstLineIndent: 0,
+            continuationIndent: 1,
             isPattern: isPattern);
 
-    /// <summary>
-    /// Builds the expression with <paramref name="firstLineIndent"/>, the indent in levels
-    /// relative to its base of the line it starts on: 0 normally, -1 inside an
-    /// <c>if</c>/<c>while</c> condition, whose parentheses indent everything after the
-    /// keyword's line. An <c>and</c>/<c>or</c> continuation goes one level deeper than
-    /// the line the pattern starts on.
-    /// </summary>
+    /// <param name="continuationIndent">
+    /// The indent of the pattern's <c>and</c>/<c>or</c> lines, in levels from the line the
+    /// expression starts on (<see cref="ExpressionVisitor.Build(ExpressionSyntax, int)"/>),
+    /// wherever the tested expression's own lines end: as a chain's operator lines, they
+    /// take the level of the position, not of the last link (spec § 3).
+    /// </param>
     public static Doc Build(
-        int firstLineIndent,
+        int continuationIndent,
         IsPatternExpressionSyntax isPattern)
     {
         // A chopping pattern leads with a hard line, so a trailing space after `is`
@@ -32,23 +31,18 @@ internal static class IsPatternExpressionVisitor
         var separator
             = HasChoppingPattern(
                 isPattern.Pattern)
-                ? " is"
-                : " is ";
-
-        var expressionDoc
-            = ExpressionVisitor.Build(
-                isPattern.Expression);
+            ? " is"
+            : " is ";
 
         return new DocConcat(
             [
-                expressionDoc,
+                ExpressionVisitor.Build(
+                    isPattern.Expression),
                 new DocText(
                     separator),
                 PatternVisitor.Build(
                     isPattern.Pattern,
-                    DocShape.LastLineIndent(
-                        expressionDoc)
-                        ?? firstLineIndent),
+                    continuationIndent),
             ]);
     }
 

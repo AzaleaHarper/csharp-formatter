@@ -194,10 +194,10 @@ public sealed class LanguageVersionMatrixTests
 
         var major
             = compilesAt == "preview"
-                ? int.MaxValue
-                : (int)decimal.Parse(
-                    compilesAt,
-                    CultureInfo.InvariantCulture);
+            ? int.MaxValue
+            : (int)decimal.Parse(
+                compilesAt,
+                CultureInfo.InvariantCulture);
 
         SemanticModelProvider.SetActiveWorkspace(
             workspace: null);
@@ -284,13 +284,13 @@ public sealed class LanguageVersionMatrixTests
 
         var frameworkElement
             = frameworks.Length == 1
-                ? $"<TargetFramework>{targetFrameworks}</TargetFramework>"
-                : $"<TargetFrameworks>{targetFrameworks}</TargetFrameworks>";
+            ? $"<TargetFramework>{targetFrameworks}</TargetFramework>"
+            : $"<TargetFrameworks>{targetFrameworks}</TargetFrameworks>";
 
         var langVersionElement
             = langVersion is null
-                ? ""
-                : $"<LangVersion>{langVersion}</LangVersion>";
+            ? ""
+            : $"<LangVersion>{langVersion}</LangVersion>";
 
         var projectPath
             = Path.Combine(

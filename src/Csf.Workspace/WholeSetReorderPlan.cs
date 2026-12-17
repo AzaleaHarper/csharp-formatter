@@ -52,8 +52,8 @@ internal sealed class WholeSetReorderPlan
             .TryGetValue(
                 familyKey,
                 out var permutation)
-            ? permutation
-            : null;
+        ? permutation
+        : null;
 
     /// <summary>
     /// The family of <paramref name="symbol"/> and its permutation, or <c>null</c> when the

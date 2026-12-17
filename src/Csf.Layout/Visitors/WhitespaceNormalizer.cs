@@ -102,9 +102,9 @@ internal static class WhitespaceNormalizer
         => token
             .IsKind(
                 SyntaxKind.WithKeyword)
-            && token.Parent is WithElementSyntax
-            && IsSpacing(
-                token.TrailingTrivia);
+        && token.Parent is WithElementSyntax
+        && IsSpacing(
+            token.TrailingTrivia);
 
     private static bool NeedsSpaceBetween(
         SyntaxToken left,
@@ -147,9 +147,9 @@ internal static class WhitespaceNormalizer
         => token
             .IsKind(
                 SyntaxKind.IdentifierToken)
-            || SyntaxFacts.IsKeywordKind(
-                token
-                    .Kind());
+        || SyntaxFacts.IsKeywordKind(
+            token
+                .Kind());
 
     private static bool SeparatesFromAWord(
         SyntaxToken left)
@@ -173,7 +173,7 @@ internal static class WhitespaceNormalizer
     private static bool IsListBracket(
         SyntaxToken openBracket)
         => openBracket.Parent is CollectionExpressionSyntax
-            || openBracket.Parent is ListPatternSyntax;
+        || openBracket.Parent is ListPatternSyntax;
 
     /// <summary>
     /// Roslyn spaces every comma, even before an omitted array size or type argument,
@@ -185,11 +185,11 @@ internal static class WhitespaceNormalizer
         => left
             .IsKind(
                 SyntaxKind.CommaToken)
-            && right
-                .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
-                    or SyntaxKind.OmittedTypeArgumentToken
-            && IsSpacing(
-                left.TrailingTrivia);
+        && right
+            .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
+            or SyntaxKind.OmittedTypeArgumentToken
+        && IsSpacing(
+            left.TrailingTrivia);
 
     /// <summary>
     /// Roslyn spaces the <c>?</c> of a nullable type from the token after it: <c>object? []</c>,
@@ -202,17 +202,17 @@ internal static class WhitespaceNormalizer
         => left
             .IsKind(
                 SyntaxKind.QuestionToken)
-            && left.Parent is NullableTypeSyntax
-            && right
-                .Kind() switch
-            {
-                SyntaxKind.CloseParenToken
-                    or SyntaxKind.CommaToken => true,
-                SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
-                _ => false,
-            }
-            && IsSpacing(
-                left.TrailingTrivia);
+        && left.Parent is NullableTypeSyntax
+        && right
+            .Kind() switch
+        {
+            SyntaxKind.CloseParenToken
+                or SyntaxKind.CommaToken => true,
+            SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
+            _ => false,
+        }
+        && IsSpacing(
+            left.TrailingTrivia);
 
     /// <summary>
     /// Roslyn glues a generic's closing <c>&gt;</c> to the token after it but spaces a function
@@ -225,29 +225,29 @@ internal static class WhitespaceNormalizer
         => left
             .IsKind(
                 SyntaxKind.GreaterThanToken)
-            && left.Parent is FunctionPointerParameterListSyntax
-            && right
-                .Kind() switch
-            {
-                SyntaxKind.CloseParenToken
-                    or SyntaxKind.CommaToken
-                    or SyntaxKind.GreaterThanToken => true,
-                SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
-                SyntaxKind.AsteriskToken => right.Parent is PointerTypeSyntax,
-                _ => false,
-            }
-            && IsSpacing(
-                left.TrailingTrivia);
+        && left.Parent is FunctionPointerParameterListSyntax
+        && right
+            .Kind() switch
+        {
+            SyntaxKind.CloseParenToken
+                or SyntaxKind.CommaToken
+                or SyntaxKind.GreaterThanToken => true,
+            SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
+            SyntaxKind.AsteriskToken => right.Parent is PointerTypeSyntax,
+            _ => false,
+        }
+        && IsSpacing(
+            left.TrailingTrivia);
 
     // Some whitespace and nothing else: a comment or a line break is never touched.
     private static bool IsSpacing(
         SyntaxTriviaList trivia)
         => trivia.Count > 0
-            && trivia
-                .All(
-                    static piece => piece
-                        .IsKind(
-                            SyntaxKind.WhitespaceTrivia));
+        && trivia
+            .All(
+                static piece => piece
+                    .IsKind(
+                        SyntaxKind.WhitespaceTrivia));
 
     /// <summary>
     /// Puts back the spacing an inline block comment was written with: Roslyn spaces a comment
@@ -309,9 +309,9 @@ internal static class WhitespaceNormalizer
                 trivia => trivia
                     .IsKind(
                         SyntaxKind.MultiLineCommentTrivia))
-            && triviaList
-                .All(
-                    IsSpacingOrSingleLineBlockComment);
+        && triviaList
+            .All(
+                IsSpacingOrSingleLineBlockComment);
 
     private static bool IsSpacingOrSingleLineBlockComment(
         SyntaxTrivia trivia)
@@ -394,10 +394,10 @@ internal static class WhitespaceNormalizer
         SyntaxToken token)
         => token
             .Kind() is SyntaxKind.CommaToken
-                or SyntaxKind.SemicolonToken
-                or SyntaxKind.CloseParenToken
-                or SyntaxKind.CloseBracketToken
-                or SyntaxKind.CloseBraceToken;
+        or SyntaxKind.SemicolonToken
+        or SyntaxKind.CloseParenToken
+        or SyntaxKind.CloseBracketToken
+        or SyntaxKind.CloseBraceToken;
 
     // Roslyn breaks the line before a lambda's attribute lists and after each, as around a
     // declaration's; they stay on the lambda's line (spec § 10). The break before the first
@@ -463,12 +463,12 @@ internal static class WhitespaceNormalizer
                     = before
                         .IsKind(
                             SyntaxKind.OpenParenToken)
-                        || before
-                            .IsKind(
-                                SyntaxKind.OpenBracketToken)
-                        ? SyntaxTriviaList.Empty
-                        : SyntaxFactory.TriviaList(
-                            SyntaxFactory.Space);
+                    || before
+                        .IsKind(
+                            SyntaxKind.OpenBracketToken)
+                    ? SyntaxTriviaList.Empty
+                    : SyntaxFactory.TriviaList(
+                        SyntaxFactory.Space);
 
                 unindented
                     .Add(
@@ -583,13 +583,13 @@ internal static class WhitespaceNormalizer
     private static bool IsInALambdasAttributeList(
         SyntaxToken token)
         => token.Parent is { } parent
-            && parent
-                .AncestorsAndSelf()
-                .Any(
-                    static ancestor => ancestor is AttributeListSyntax
-                    {
-                        Parent: LambdaExpressionSyntax
-                    });
+        && parent
+            .AncestorsAndSelf()
+            .Any(
+                static ancestor => ancestor is AttributeListSyntax
+                {
+                    Parent: LambdaExpressionSyntax
+                });
 
     private static bool IsALineBreak(
         SyntaxTriviaList after,
@@ -600,10 +600,10 @@ internal static class WhitespaceNormalizer
             || before
                 .Any(
                     SyntaxKind.EndOfLineTrivia))
-            && IsBareSpacing(
-                after)
-            && IsBareSpacing(
-                before);
+        && IsBareSpacing(
+            after)
+        && IsBareSpacing(
+            before);
 
     private static bool IsBareSpacing(
         SyntaxTriviaList trivia)
@@ -611,7 +611,7 @@ internal static class WhitespaceNormalizer
             .All(
                 static item => item
                     .Kind() is SyntaxKind.EndOfLineTrivia
-                        or SyntaxKind.WhitespaceTrivia);
+                    or SyntaxKind.WhitespaceTrivia);
 
     // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
     // the one after them when the lists are not there. Unknown counts as no: the break was the
@@ -624,16 +624,16 @@ internal static class WhitespaceNormalizer
             .TryGetValue(
                 before,
                 out var beforeWithout)
-            && counterparts
-                .TryGetValue(
-                    after,
-                    out var afterWithout)
-            && (beforeWithout
-                .TrailingTrivia
+        && counterparts
+            .TryGetValue(
+                after,
+                out var afterWithout)
+        && (beforeWithout
+            .TrailingTrivia
+            .Any(
+                SyntaxKind.EndOfLineTrivia)
+            || afterWithout
+                .LeadingTrivia
                 .Any(
-                    SyntaxKind.EndOfLineTrivia)
-                || afterWithout
-                    .LeadingTrivia
-                    .Any(
-                        SyntaxKind.EndOfLineTrivia));
+                    SyntaxKind.EndOfLineTrivia));
 }

@@ -102,18 +102,18 @@ public class CommentsAfterOperatorsTests
                 .Contains(
                     "/* block */",
                     StringComparison.Ordinal)
-                ? "/* block */"
+            ? "/* block */"
+            : member
+                .Contains(
+                    "/* inline */",
+                    StringComparison.Ordinal)
+                ? "/* inline */"
                 : member
                     .Contains(
-                        "/* inline */",
+                        "/* why */",
                         StringComparison.Ordinal)
-                    ? "/* inline */"
-                    : member
-                        .Contains(
-                            "/* why */",
-                            StringComparison.Ordinal)
-                        ? "/* why */"
-                        : "// why";
+                    ? "/* why */"
+                    : "// why";
 
         Assert.Equal(
             1,

@@ -412,8 +412,8 @@ public sealed class BuildCheckScriptTests
 
         var stop
             = stopBeforeCompiling
-                ? """<Target Name="StopBeforeTheCompiler" BeforeTargets="CoreCompile"><Error Text="this build stops before the compiler runs" /></Target>"""
-                : "";
+            ? """<Target Name="StopBeforeTheCompiler" BeforeTargets="CoreCompile"><Error Text="this build stops before the compiler runs" /></Target>"""
+            : "";
 
         File.WriteAllText(
             Path.Combine(

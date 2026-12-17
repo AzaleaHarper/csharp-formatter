@@ -125,8 +125,8 @@ public sealed class SplitVariableDeclarationRewriter
     private static bool IsMultiVariableLocal(
         StatementSyntax statement)
         => statement is LocalDeclarationStatementSyntax local
-            && IsMultiVariable(
-                local.Declaration);
+        && IsMultiVariable(
+            local.Declaration);
 
     private static IEnumerable<StatementSyntax> SplitStatement(
         StatementSyntax statement)
@@ -280,15 +280,15 @@ public sealed class SplitVariableDeclarationRewriter
         {
             var semicolon
                 = index == lastIndex
-                    ? semicolonOf(
-                        owner)
-                    : SyntaxFactory.Token(
-                        SyntaxKind.SemicolonToken)
-                        .WithTrailingTrivia(
-                            SplitTrivia.After(
-                                variables
-                                    .GetSeparator(
-                                        index)));
+                ? semicolonOf(
+                    owner)
+                : SyntaxFactory.Token(
+                    SyntaxKind.SemicolonToken)
+                    .WithTrailingTrivia(
+                        SplitTrivia.After(
+                            variables
+                                .GetSeparator(
+                                    index)));
 
             if (index == 0)
             {

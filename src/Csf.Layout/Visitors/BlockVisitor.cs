@@ -83,16 +83,16 @@ internal static class BlockVisitor
     private static bool IsCollapsibleEmptyBody(
         BlockSyntax block)
         => block.Statements.Count == 0
-            && !CommentVisitor.HasLeadingCommentOrDirective(
-                block.CloseBraceToken)
-            && !CommentVisitor.HasLeadingCommentOrDirective(
-                block.OpenBraceToken)
-            && !CommentVisitor.HasSameLineTrailingLineComment(
-                block.OpenBraceToken)
-            && !CommentVisitor.EndsWithLineComment(
-                block
-                    .OpenBraceToken
-                    .GetPreviousToken());
+        && !CommentVisitor.HasLeadingCommentOrDirective(
+            block.CloseBraceToken)
+        && !CommentVisitor.HasLeadingCommentOrDirective(
+            block.OpenBraceToken)
+        && !CommentVisitor.HasSameLineTrailingLineComment(
+            block.OpenBraceToken)
+        && !CommentVisitor.EndsWithLineComment(
+            block
+                .OpenBraceToken
+                .GetPreviousToken());
 
     /// <summary>
     /// Renders a top-level statement at the current indent, with no braces or surrounding
@@ -151,28 +151,28 @@ internal static class BlockVisitor
         StatementSyntax statement)
         => IsBlockStatement(
             statement)
-            || JumpStatementVisitor.IsJumpStatement(
-                statement);
+        || JumpStatementVisitor.IsJumpStatement(
+            statement);
 
     private static bool IsBlockStatement(
         StatementSyntax statement)
         => statement is IfStatementSyntax
-            or SwitchStatementSyntax
-            or TryStatementSyntax
-            or UsingStatementSyntax
-            or CheckedStatementSyntax
-            || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
-                statement)
-            || LoopStatementVisitor.IsLoop(
-                statement);
+        or SwitchStatementSyntax
+        or TryStatementSyntax
+        or UsingStatementSyntax
+        or CheckedStatementSyntax
+        || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
+            statement)
+        || LoopStatementVisitor.IsLoop(
+            statement);
 
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
         => statement is LocalDeclarationStatementSyntax
-            or LocalFunctionStatementSyntax
-            && DocShape.IsMultiLine(
-                statementDoc);
+        or LocalFunctionStatementSyntax
+        && DocShape.IsMultiLine(
+            statementDoc);
 
     private static DocConcat BuildStatement(
         StatementSyntax statement)

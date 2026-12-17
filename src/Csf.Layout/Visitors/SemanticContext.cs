@@ -66,7 +66,7 @@ internal static class SemanticContext
     /// </summary>
     public static string IndentUnit
         => IndentUnitSlot.Value
-            ?? DefaultIndentUnit;
+        ?? DefaultIndentUnit;
 
     /// <summary>
     /// Gets the number of space columns one <see cref="IndentUnit"/> covers:
@@ -76,7 +76,7 @@ internal static class SemanticContext
     /// </summary>
     public static int IndentUnitWidth
         => IndentUnitWidthSlot.Value
-            ?? DefaultIndentUnit.Length;
+        ?? DefaultIndentUnit.Length;
 
     /// <summary>
     /// Gets the lambda-body layouts of the current <see cref="Scope"/>; null outside a scope,
@@ -125,8 +125,8 @@ internal static class SemanticContext
     private static int WidthOf(
         string indentUnit)
         => indentUnit == "\t"
-            ? TabWidth
-            : indentUnit.Length;
+        ? TabWidth
+        : indentUnit.Length;
 
     internal readonly struct FlatHoleScope
         : IDisposable
@@ -178,9 +178,9 @@ internal static class SemanticContext
 
             IndentUnitWidthSlot.Value
                 = indentUnit is null
-                    ? null
-                    : WidthOf(
-                        indentUnit);
+                ? null
+                : WidthOf(
+                    indentUnit);
 
             _isPreviousForbidNewlines
                 = ForbidNewlinesInInterpolationsSlot.Value;

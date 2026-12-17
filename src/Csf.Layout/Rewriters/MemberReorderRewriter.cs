@@ -71,9 +71,9 @@ public sealed class MemberReorderRewriter
         ExpressionSyntax value)
         => RunsNoCode(
             value)
-            && ConvertsWithoutCode(
-                type,
-                value);
+        && ConvertsWithoutCode(
+            type,
+            value);
 
     // Making a delegate runs none of the lambda's body; a read of another type's field runs
     // that type's static initializers; `default` of a non-built-in type runs nothing itself,
@@ -305,7 +305,7 @@ public sealed class MemberReorderRewriter
                 .Where(
                     attribute => LastName(
                         attribute.Name) is "StructLayout"
-                            or "StructLayoutAttribute")
+                        or "StructLayoutAttribute")
                 .Select(
                     attribute => attribute.ArgumentList
                         ?.Arguments
@@ -557,11 +557,11 @@ public sealed class MemberReorderRewriter
     private static int ArityOf(
         MemberDeclarationSyntax member)
         => member is ConstructorDeclarationSyntax constructor
-            ? constructor
-                .ParameterList
-                .Parameters
-                .Count
-            : 0;
+        ? constructor
+            .ParameterList
+            .Parameters
+            .Count
+        : 0;
 
     private static string NameKeyOf(
         MemberDeclarationSyntax member)
@@ -638,20 +638,20 @@ public sealed class MemberReorderRewriter
             .Modifiers
             .Any(
                 SyntaxKind.AbstractKeyword)
-            && !property
-                .Modifiers
-                .Any(
-                    SyntaxKind.ExternKeyword)
-            && (property.AccessorList
-                ?.Accessors
-                .All(
-                    accessor => accessor.Body is null
-                        && accessor.ExpressionBody is null)
-                == true
-                || property
-                    .DescendantNodes()
-                    .OfType<FieldExpressionSyntax>()
-                    .Any());
+        && !property
+            .Modifiers
+            .Any(
+                SyntaxKind.ExternKeyword)
+        && (property.AccessorList
+            ?.Accessors
+            .All(
+                accessor => accessor.Body is null
+                    && accessor.ExpressionBody is null)
+            == true
+            || property
+                .DescendantNodes()
+                .OfType<FieldExpressionSyntax>()
+                .Any());
 
     // Initializers run in the order written, and one that may run code can see which of
     // the others have run, so it keeps its place among them; those between two such
@@ -777,8 +777,8 @@ public sealed class MemberReorderRewriter
         => !member
             .HasAnnotation(
                 ProvenToRunNoCode)
-            && MayRunCodeBySyntax(
-                member);
+        && MayRunCodeBySyntax(
+            member);
 
     private static MemberGroup GroupOf(
         MemberDeclarationSyntax member)

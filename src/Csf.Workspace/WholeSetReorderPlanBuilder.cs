@@ -82,9 +82,9 @@ internal static class WholeSetReorderPlanBuilder
             collectOptions,
             index => planners[index]
                 = cached[index]?.Planner
-                    ?? CollectCandidatesFor(
-                        compilations[index],
-                        isGenerated));
+                ?? CollectCandidatesFor(
+                    compilations[index],
+                    isGenerated));
 
         var anyCandidate
             = planners
@@ -99,9 +99,9 @@ internal static class WholeSetReorderPlanBuilder
 
         var namesFingerprint
             = planCache is null
-                ? null
-                : candidateNames
-                    .Fingerprint();
+            ? null
+            : candidateNames
+                .Fingerprint();
 
         // A cached plan was gated under the candidate names of its own run. Under other names
         // (a candidate declared or removed since) the gate's pre-filter and its cross-
@@ -171,10 +171,10 @@ internal static class WholeSetReorderPlanBuilder
             gateOptions,
             index => perCompilationPlans[index]
                 = cached[index]?.Plan
-                    ?? planners[index]
-                        .CompletePlan(
-                            candidateNames,
-                            anyCandidate));
+                ?? planners[index]
+                    .CompletePlan(
+                        candidateNames,
+                        anyCandidate));
 
         Parallel.For(
             0,
@@ -597,8 +597,8 @@ internal static class WholeSetReorderPlanBuilder
         {
             MaxDegreeOfParallelism
                 = sequential
-                    ? 1
-                    : -1,
+                ? 1
+                : -1,
         };
 
     private static void AddUnboundReferences(
@@ -967,7 +967,7 @@ internal static class WholeSetReorderPlanBuilder
 
         permutation
             = agreed
-                ?? [];
+            ?? [];
 
         return agreed is not null;
     }

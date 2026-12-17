@@ -113,8 +113,8 @@ public sealed class NamedPipeDaemonListener
         var securityIdentifier
             = WindowsIdentity.GetCurrent()
                 .User
-                ?? throw new InvalidOperationException(
-                    "Could not resolve the current Windows user SID for the daemon pipe ACL.");
+            ?? throw new InvalidOperationException(
+                "Could not resolve the current Windows user SID for the daemon pipe ACL.");
 
         pipeSecurity
             .AddAccessRule(

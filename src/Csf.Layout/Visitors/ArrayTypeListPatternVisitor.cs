@@ -68,7 +68,7 @@ internal static class ArrayTypeListPatternVisitor
         {
             var isLast
                 = index
-                    == listRank.Sizes.Count - 1;
+                == listRank.Sizes.Count - 1;
 
             docList
                 .Add(
@@ -99,14 +99,14 @@ internal static class ArrayTypeListPatternVisitor
     public static bool IsArrayTypeListPattern(
         TypeSyntax type)
         => type is ArrayTypeSyntax array
-            && HasElementBearingRank(
-                array);
+        && HasElementBearingRank(
+            array);
 
     private static bool HasElementBearingRank(
         ArrayTypeSyntax array)
         => array.RankSpecifiers.Count > 0
-            && HasRealSize(
-                array.RankSpecifiers[^1]);
+        && HasRealSize(
+            array.RankSpecifiers[^1]);
 
     private static bool HasRealSize(
         ArrayRankSpecifierSyntax rankSpecifier)

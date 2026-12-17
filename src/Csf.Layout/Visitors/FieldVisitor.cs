@@ -32,7 +32,7 @@ internal static class FieldVisitor
         BaseFieldDeclarationSyntax field)
     {
         if (TryBuildInitializedDoc(
-                field) is { } initializedDoc)
+            field) is { } initializedDoc)
         {
             return initializedDoc;
         }
@@ -125,9 +125,9 @@ internal static class FieldVisitor
         var prefix
             = DeclarationHeadDoc.ModifiersText(
                 field.Modifiers)
-                + (field is EventFieldDeclarationSyntax
-                    ? "event "
-                    : "");
+            + (field is EventFieldDeclarationSyntax
+                ? "event "
+                : "");
 
         var name
             = declarator

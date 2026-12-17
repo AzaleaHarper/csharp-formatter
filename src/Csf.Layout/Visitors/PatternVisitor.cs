@@ -16,22 +16,21 @@ internal static class PatternVisitor
         PatternSyntax pattern)
         => Build(
             pattern,
-            startLineIndent: 0);
+            continuationIndent: 1);
 
-    /// <param name="startLineIndent">
-    /// The indent, in levels relative to the pattern's base, of the line the pattern starts
-    /// on: 0 at its base; -1 inside an <c>if</c>/<c>while</c> condition, whose parentheses
-    /// indent everything after the keyword's line; 1 when what is tested ends on a chopped
-    /// line. An <c>and</c>/<c>or</c> continuation goes one level deeper than that line.
+    /// <param name="continuationIndent">
+    /// The indent of the pattern's <c>and</c>/<c>or</c> lines, in levels from the pattern's
+    /// base: 1 where the pattern starts a line of its own, 0 where that line is already a
+    /// continuation line whose level the combinators share (spec § 3).
     /// </param>
     public static Doc Build(
         PatternSyntax pattern,
-        int startLineIndent)
+        int continuationIndent)
         => pattern switch
         {
             BinaryPatternSyntax binary => BuildBinary(
                 binary,
-                startLineIndent),
+                continuationIndent),
             ConstantPatternSyntax constant => BuildInline(
                 constant),
             DeclarationPatternSyntax declaration => BuildInline(
@@ -43,8 +42,8 @@ internal static class PatternVisitor
             SlicePatternSyntax slice => BuildSlice(
                 slice),
             ParenthesizedPatternSyntax parenthesized => BuildParenthesized(
-                parenthesized,
-                startLineIndent),
+                continuationIndent,
+                parenthesized),
             RecursivePatternSyntax recursive => BuildRecursive(
                 recursive),
             RelationalPatternSyntax relational => BuildInline(
@@ -52,7 +51,7 @@ internal static class PatternVisitor
             TypePatternSyntax type => BuildInline(
                 type),
             UnaryPatternSyntax unary => BuildUnary(
-                startLineIndent,
+                continuationIndent,
                 unary),
             VarPatternSyntax @var => BuildInline(
                 @var),
@@ -62,13 +61,12 @@ internal static class PatternVisitor
 
     private static DocConcat BuildBinary(
         BinaryPatternSyntax binary,
-        int startLineIndent)
+        int continuationIndent)
     {
-        // The combinator line sits one level deeper than the line the pattern starts on, as
-        // a `&&`/`||` chain does; at the line's own indent it reads like a peer statement. A
-        // left operand that is itself a combinator is the same chain and shares the level; a
-        // combinator on the right binds tighter (`a or b and c`), so it is indented again
-        // from the continuation line and precedence shows.
+        // The combinator line sits at the continuation indent, as a `&&`/`||` chain's
+        // operator lines do. A left operand that is itself a combinator is the same chain
+        // and shares the level; a combinator on the right binds tighter (`a or b and c`), so
+        // it is indented again from the continuation line and precedence shows.
         DocConcat continuation
             = new(
                 [
@@ -81,28 +79,18 @@ internal static class PatternVisitor
                         binary.Right),
                 ]);
 
-        var continuationIndent
-            = startLineIndent + 1;
-
         return new DocConcat(
             [
                 binary.Left is BinaryPatternSyntax leftChain
                     ? BuildBinary(
                         leftChain,
-                        startLineIndent)
+                        continuationIndent)
                     : Build(
                         binary.Left,
-                        startLineIndent),
-                continuationIndent switch
-                {
-                    > 0 => new DocIndent(
-                        continuationIndent,
-                        continuation),
-                    < 0 => new DocOutdent(
-                        -continuationIndent,
-                        continuation),
-                    _ => continuation,
-                },
+                        continuationIndent),
+                DocIndentation.Indented(
+                    continuationIndent,
+                    continuation),
             ]);
     }
 
@@ -117,9 +105,9 @@ internal static class PatternVisitor
 
         var designationText
             = list.Designation is null
-                ? ""
-                : $" {NormalizedText.FlatText(
-                    list.Designation)}";
+            ? ""
+            : $" {NormalizedText.FlatText(
+                list.Designation)}";
 
         return new DocConcat(
             [
@@ -154,7 +142,7 @@ internal static class PatternVisitor
         {
             var isLast
                 = index
-                    == list.Patterns.Count - 1;
+                == list.Patterns.Count - 1;
 
             docList
                 .Add(
@@ -182,26 +170,26 @@ internal static class PatternVisitor
     private static Doc BuildSlice(
         SlicePatternSyntax slice)
         => slice.Pattern is null
-            ? new DocText(
-                "..")
-            : new DocConcat(
-                [
-                    new DocText(
-                        ".."),
-                    Build(
-                        slice.Pattern)
-                ]);
+        ? new DocText(
+            "..")
+        : new DocConcat(
+            [
+                new DocText(
+                    ".."),
+                Build(
+                    slice.Pattern)
+            ]);
 
     private static DocConcat BuildParenthesized(
-        ParenthesizedPatternSyntax parenthesized,
-        int startLineIndent)
+        int continuationIndent,
+        ParenthesizedPatternSyntax parenthesized)
         => new DocConcat(
             [
                 new DocText(
                     "("),
                 Build(
                     parenthesized.Pattern,
-                    startLineIndent),
+                    continuationIndent),
                 new DocText(
                     ")"),
             ]);
@@ -255,13 +243,13 @@ internal static class PatternVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim()
-                ?? "";
+            ?? "";
 
         var positionalText
             = recursive.PositionalPatternClause is { } positionalPatternClause
-                ? NormalizedText.SafeFlatText(
-                    positionalPatternClause)
-                : "";
+            ? NormalizedText.SafeFlatText(
+                positionalPatternClause)
+            : "";
 
         return $"{typeText}{positionalText}";
     }
@@ -286,7 +274,7 @@ internal static class PatternVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim()
-                ?? "";
+            ?? "";
 
         var subpatterns
             = positional.Subpatterns;
@@ -362,8 +350,8 @@ internal static class PatternVisitor
 
         var designationText
             = designation is null
-                ? ""
-                : $" {NormalizedText.FlatText(designation)}";
+            ? ""
+            : $" {NormalizedText.FlatText(designation)}";
 
         DocConcat docConcat
             = new(
@@ -388,9 +376,9 @@ internal static class PatternVisitor
 
         var doc
             = headerText.Length == 0
-                ? (Doc)DocEmpty.Instance
-                : new DocText(
-                    headerText);
+            ? (Doc)DocEmpty.Instance
+            : new DocText(
+                headerText);
 
         return new DocConcat(
             [
@@ -473,7 +461,7 @@ internal static class PatternVisitor
         {
             var isLast
                 = index
-                    == subpatternDocs.Count - 1;
+                == subpatternDocs.Count - 1;
 
             docList
                 .Add(
@@ -502,7 +490,7 @@ internal static class PatternVisitor
     }
 
     private static DocConcat BuildUnary(
-        int startLineIndent,
+        int continuationIndent,
         UnaryPatternSyntax unary)
         => new DocConcat(
             [
@@ -512,7 +500,7 @@ internal static class PatternVisitor
                         .Text} "),
                 Build(
                     unary.Pattern,
-                    startLineIndent),
+                    continuationIndent),
             ]);
 
     /// <summary>
@@ -529,10 +517,10 @@ internal static class PatternVisitor
                 Subpatterns.Count: > 0
             } propertyClause,
         }
-            && propertyClause
-                .DescendantTrivia()
-                .Any(
-                    trivia => trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia));
+        && propertyClause
+            .DescendantTrivia()
+            .Any(
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia));
 }

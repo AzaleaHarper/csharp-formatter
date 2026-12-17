@@ -35,14 +35,14 @@ public sealed class ExplicitAccessRewriter
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(
             node.Modifiers)
-            ? base
-                .VisitConstructorDeclaration(
-                    node)
-            : base
-                .VisitConstructorDeclaration(
-                    WithExplicitAccess(
-                        SyntaxKind.PrivateKeyword,
-                        node));
+        ? base
+            .VisitConstructorDeclaration(
+                node)
+        : base
+            .VisitConstructorDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     private static bool HasStaticModifier(
         SyntaxTokenList modifiers)
@@ -80,14 +80,14 @@ public sealed class ExplicitAccessRewriter
         EventDeclarationSyntax node)
         => HasExplicitInterfaceSpec(
             node)
-            ? base
-                .VisitEventDeclaration(
-                    node)
-            : base
-                .VisitEventDeclaration(
-                    WithExplicitAccess(
-                        SyntaxKind.PrivateKeyword,
-                        node));
+        ? base
+            .VisitEventDeclaration(
+                node)
+        : base
+            .VisitEventDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     public override SyntaxNode? VisitEventFieldDeclaration(
         EventFieldDeclarationSyntax node)
@@ -109,14 +109,14 @@ public sealed class ExplicitAccessRewriter
         IndexerDeclarationSyntax node)
         => HasExplicitInterfaceSpec(
             node)
-            ? base
-                .VisitIndexerDeclaration(
-                    node)
-            : base
-                .VisitIndexerDeclaration(
-                    WithExplicitAccess(
-                        SyntaxKind.PrivateKeyword,
-                        node));
+        ? base
+            .VisitIndexerDeclaration(
+                node)
+        : base
+            .VisitIndexerDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     public override SyntaxNode? VisitInterfaceDeclaration(
         InterfaceDeclarationSyntax node)
@@ -129,14 +129,14 @@ public sealed class ExplicitAccessRewriter
         MethodDeclarationSyntax node)
         => HasExplicitInterfaceSpec(
             node)
-            ? base
-                .VisitMethodDeclaration(
-                    node)
-            : base
-                .VisitMethodDeclaration(
-                    WithExplicitAccess(
-                        SyntaxKind.PrivateKeyword,
-                        node));
+        ? base
+            .VisitMethodDeclaration(
+                node)
+        : base
+            .VisitMethodDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     public override SyntaxNode? VisitOperatorDeclaration(
         OperatorDeclarationSyntax node)
@@ -148,14 +148,14 @@ public sealed class ExplicitAccessRewriter
         PropertyDeclarationSyntax node)
         => HasExplicitInterfaceSpec(
             node)
-            ? base
-                .VisitPropertyDeclaration(
-                    node)
-            : base
-                .VisitPropertyDeclaration(
-                    WithExplicitAccess(
-                        SyntaxKind.PrivateKeyword,
-                        node));
+        ? base
+            .VisitPropertyDeclaration(
+                node)
+        : base
+            .VisitPropertyDeclaration(
+                WithExplicitAccess(
+                    SyntaxKind.PrivateKeyword,
+                    node));
 
     private static bool HasExplicitInterfaceSpec(
         MemberDeclarationSyntax member)
@@ -263,10 +263,10 @@ public sealed class ExplicitAccessRewriter
     private static SyntaxToken FirstNonAttributeToken(
         MemberDeclarationSyntax node)
         => node.AttributeLists.Count == 0
-            ? node
-                .GetFirstToken()
-            : node
-                .AttributeLists[^1]
-                .GetLastToken()
-                .GetNextToken();
+        ? node
+            .GetFirstToken()
+        : node
+            .AttributeLists[^1]
+            .GetLastToken()
+            .GetNextToken();
 }

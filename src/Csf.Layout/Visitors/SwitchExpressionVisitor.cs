@@ -94,7 +94,7 @@ internal static class SwitchExpressionVisitor
         {
             var isLast
                 = index
-                    == arms.Count - 1;
+                == arms.Count - 1;
 
             docList
                 .Add(
@@ -143,14 +143,14 @@ internal static class SwitchExpressionVisitor
         var patternEndIndent
             = DocShape.LastLineIndent(
                 patternDoc)
-                ?? 0;
+            ?? 0;
 
         var placedTail
             = patternEndIndent > 0
-                ? new DocIndent(
-                    patternEndIndent,
-                    tail)
-                : tail;
+            ? new DocIndent(
+                patternEndIndent,
+                tail)
+            : tail;
 
         // A pattern that chops only when too long (a positional pattern: `(` / `    A,` /
         // `    B) =>`) ends one level in when it does, so the tail is indented one more
@@ -265,10 +265,10 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionArmSyntax arm)
         => CommentVisitor.HasLeadingCommentOrDirective(
             arm.EqualsGreaterThanToken)
-            || CommentVisitor.HasTrailingComment(
-                arm.EqualsGreaterThanToken)
-            || CommentVisitor.HasLeadingCommentOrDirective(
-                arm.Expression);
+        || CommentVisitor.HasTrailingComment(
+            arm.EqualsGreaterThanToken)
+        || CommentVisitor.HasLeadingCommentOrDirective(
+            arm.Expression);
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

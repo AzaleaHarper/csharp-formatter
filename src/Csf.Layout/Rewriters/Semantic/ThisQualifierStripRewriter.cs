@@ -66,10 +66,10 @@ public sealed class ThisQualifierStripRewriter
         => memberAccessExpression
             .IsKind(
                 SyntaxKind.SimpleMemberAccessExpression)
-            && memberAccessExpression
-                .Expression
-                .IsKind(
-                    SyntaxKind.ThisExpression);
+        && memberAccessExpression
+            .Expression
+            .IsKind(
+                SyntaxKind.ThisExpression);
 
     // LookupSymbols honours C# scoping, so a shadowing parameter or local comes back ahead
     // of the member; restricted to the member's name it yields at most the most-local binding.

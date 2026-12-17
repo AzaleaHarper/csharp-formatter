@@ -53,18 +53,18 @@ internal static class WhenClauseDoc
         WhenClauseSyntax whenClause)
         => Atoms.IsAtom(
             whenClause.Condition)
-            || IsPairOfAtoms(
-                whenClause.Condition);
+        || IsPairOfAtoms(
+            whenClause.Condition);
 
     // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
     // where the pattern leaves it no room of its own; a pair reads as one condition.
     private static bool IsPairOfAtoms(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
-            && !ExpressionWrapping.Breaks(
-                binary)
-            && Atoms.IsAtom(
-                binary.Left)
-            && Atoms.IsAtom(
-                binary.Right);
+        && !ExpressionWrapping.Breaks(
+            binary)
+        && Atoms.IsAtom(
+            binary.Left)
+        && Atoms.IsAtom(
+            binary.Right);
 }

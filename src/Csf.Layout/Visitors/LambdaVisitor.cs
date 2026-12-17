@@ -204,13 +204,13 @@ internal static class LambdaVisitor
         SyntaxNode body,
         Func<SyntaxNode, Doc> build)
         => SemanticContext.LambdaBodies is { } bodies
-            && !SemanticContext.InFlatInterpolationHole
-            ? bodies
-                .GetOrBuild(
-                    body,
-                    build)
-            : build(
-                body);
+        && !SemanticContext.InFlatInterpolationHole
+        ? bodies
+            .GetOrBuild(
+                body,
+                build)
+        : build(
+            body);
 
     // The body starts on the arrow's line and lays out as a `return` value does (spec § 3,
     // exception 1); the one body the chop-always rule leaves whole is a binary of one
@@ -218,12 +218,12 @@ internal static class LambdaVisitor
     private static Doc BuildBody(
         SyntaxNode body)
         => body is BinaryExpressionSyntax binary
-            && ExpressionWrapping.IsSmallLambdaBinary(
-                binary)
-            ? BinaryExpressionVisitor.BuildWhole(
-                binary)
-            : ExpressionVisitor.Build(
-                (ExpressionSyntax)body);
+        && ExpressionWrapping.IsSmallLambdaBinary(
+            binary)
+        ? BinaryExpressionVisitor.BuildWhole(
+            binary)
+        : ExpressionVisitor.Build(
+            (ExpressionSyntax)body);
 
     private static NotImplementedException UnsupportedBody(
         LambdaExpressionSyntax lambda)

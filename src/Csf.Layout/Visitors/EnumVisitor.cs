@@ -80,14 +80,14 @@ internal static class EnumVisitor
     {
         var modifiers
             = @enum.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    @enum
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                @enum
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         var identifier
             = @enum
@@ -96,8 +96,8 @@ internal static class EnumVisitor
 
         var baseList
             = @enum.BaseList is null
-                ? ""
-                : " " + NormalizedText.FlatText(@enum.BaseList);
+            ? ""
+            : " " + NormalizedText.FlatText(@enum.BaseList);
 
         return $"{modifiers}enum {identifier}{baseList}";
     }
@@ -204,7 +204,8 @@ internal static class EnumVisitor
                 "=",
                 equalsValueClause.EqualsToken,
                 name,
-                ExpressionVisitor.Build(
+                ExpressionVisitor.BuildValueAfter(
+                    equalsValueClause.EqualsToken,
                     equalsValueClause.Value),
                 equalsValueClause.Value);
     }

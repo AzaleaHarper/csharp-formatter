@@ -52,8 +52,8 @@ internal static class TypeArgumentListDoc
     public static bool CanChop(
         TypeArgumentListSyntax typeArguments)
         => typeArguments.Arguments.Count >= 2
-            && CanHoldChops(
-                typeArguments);
+        && CanHoldChops(
+            typeArguments);
 
     /// <summary>
     /// True when <paramref name="typeArguments"/> may be built from its arguments' own Docs:
@@ -68,8 +68,8 @@ internal static class TypeArgumentListDoc
             .Arguments
             .Any(
                 argument => argument is OmittedTypeArgumentSyntax)
-            && CanRebuild.FromParts(
-                typeArguments);
+        && CanRebuild.FromParts(
+            typeArguments);
 
     /// <summary>
     /// True when <paramref name="typeArguments"/> can chop (<see cref="CanChop"/>), or is a
@@ -81,9 +81,9 @@ internal static class TypeArgumentListDoc
         TypeArgumentListSyntax typeArguments)
         => CanChop(
             typeArguments)
-            || typeArguments.Arguments.Count == 1
-                && CanHoldChops(
-                    typeArguments)
-                && TypeReferenceVisitor.HoldsAList(
-                    typeArguments.Arguments[0]);
+        || typeArguments.Arguments.Count == 1
+            && CanHoldChops(
+                typeArguments)
+            && TypeReferenceVisitor.HoldsAList(
+                typeArguments.Arguments[0]);
 }

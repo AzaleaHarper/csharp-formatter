@@ -114,13 +114,13 @@ public sealed class SemanticCommentConservationTests
                 .LeadingTrivia
                 .Any(
                     SyntaxKind.SingleLineCommentTrivia)
-                ? token
-                    .WithLeadingTrivia(
-                        token
-                            .LeadingTrivia
-                            .AddRange(
-                                token.LeadingTrivia))
-                : token;
+            ? token
+                .WithLeadingTrivia(
+                    token
+                        .LeadingTrivia
+                        .AddRange(
+                            token.LeadingTrivia))
+            : token;
     }
 
     private sealed class CommentDroppingRewriter
@@ -131,9 +131,9 @@ public sealed class SemanticCommentConservationTests
             => trivia
                 .IsKind(
                     SyntaxKind.SingleLineCommentTrivia)
-                ? default
-                : base
-                    .VisitTrivia(
-                        trivia);
+            ? default
+            : base
+                .VisitTrivia(
+                    trivia);
     }
 }

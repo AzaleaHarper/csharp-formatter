@@ -94,48 +94,48 @@ public sealed class SemanticRewriterPipeline
         // CS8936/CS8967.
         RuleFactory[] longStringToRaw
             = rawStringLiteralsAllowed
-                ? [
-                    new RuleFactory(
-                        Create: _ => new LongStringToRawRewriter(),
-                        Id: "long_string_to_raw")
-                ]
-                : [];
+            ? [
+                new RuleFactory(
+                    Create: _ => new LongStringToRawRewriter(),
+                    Id: "long_string_to_raw")
+            ]
+            : [];
 
         // The bare `default` literal is a C# 7.1 feature (CS8107 before it); csf gates it at
         // major 8 because CSharpVersion carries only the major version (spec § 12).
         RuleFactory[] targetTypedDefault
             = targetTypedDefaultAllowed
-                ? [
-                    new RuleFactory(
-                        Create: semanticModel => new TargetTypedDefaultRewriter(
-                            semanticModel),
-                        Id: "target_typed_default")
-                ]
-                : [];
+            ? [
+                new RuleFactory(
+                    Create: semanticModel => new TargetTypedDefaultRewriter(
+                        semanticModel),
+                    Id: "target_typed_default")
+            ]
+            : [];
 
         // Switch expressions need C# 8 (spec § 12): under an older version they are
         // CS8400/CS8370.
         RuleFactory[] switchToExpression
             = switchExpressionAllowed
-                ? [
-                    new RuleFactory(
-                        Create: semanticModel => new SwitchToExpressionRewriter(
-                            semanticModel),
-                        Id: "switch_to_expression",
-                        PrefilterKind: SyntaxKind.SwitchStatement)
-                ]
-                : [];
+            ? [
+                new RuleFactory(
+                    Create: semanticModel => new SwitchToExpressionRewriter(
+                        semanticModel),
+                    Id: "switch_to_expression",
+                    PrefilterKind: SyntaxKind.SwitchStatement)
+            ]
+            : [];
 
         // Target-typed `new()` needs C# 9 (spec § 12): under an older version it is CS8400.
         RuleFactory[] targetTypedNew
             = targetTypedNewAllowed
-                ? [
-                    new RuleFactory(
-                        Create: semanticModel => new TargetTypedNewRewriter(
-                            semanticModel),
-                        Id: "target_typed_new")
-                ]
-                : [];
+            ? [
+                new RuleFactory(
+                    Create: semanticModel => new TargetTypedNewRewriter(
+                        semanticModel),
+                    Id: "target_typed_new")
+            ]
+            : [];
 
         return [
             new RuleFactory(
@@ -243,13 +243,13 @@ public sealed class SemanticRewriterPipeline
         {
             Count: > 0
         }
-            ? [
-                primaryModel
-            ]
-            : [
-                primaryModel,
-                ..extraTfmModels
-            ];
+        ? [
+            primaryModel
+        ]
+        : [
+            primaryModel,
+            ..extraTfmModels
+        ];
 
     /// <summary>
     /// Builds the pipeline of semantic rewriters for <paramref name="model"/>, minus the
@@ -454,9 +454,9 @@ public sealed class SemanticRewriterPipeline
         HashSet<SyntaxKind> kindsPresent,
         RuleFactory ruleFactory)
         => ruleFactory.PrefilterKind is { } prefilterKind
-            && !kindsPresent
-                .Contains(
-                    prefilterKind);
+        && !kindsPresent
+            .Contains(
+                prefilterKind);
 
     private void CollectWarnings(
         CSharpSyntaxRewriter rewriter)

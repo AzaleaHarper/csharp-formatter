@@ -101,14 +101,14 @@ internal static class OperatorVisitor
     private static string ModifierPrefix(
         SyntaxTokenList modifiers)
         => modifiers.Count == 0
-            ? ""
-            : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
+        ? ""
+        : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
 
     private static string CheckedPrefix(
         SyntaxToken checkedKeyword)
         => checkedKeyword
             .IsKind(
                 SyntaxKind.CheckedKeyword)
-            ? "checked "
-            : "";
+        ? "checked "
+        : "";
 }

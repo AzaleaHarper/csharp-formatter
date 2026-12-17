@@ -24,7 +24,7 @@ public class Bar
                     },
                 Mode
                     = w.Mode
-                        ?? Fallback.Mode,
+                    ?? Fallback.Mode,
             };
 
         Console.WriteLine();

@@ -44,7 +44,7 @@ public sealed class TargetTypedNewRewriter
     {
         var argumentListSyntax
             = value.ArgumentList
-                ?? ArgumentList();
+            ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
             Token(
@@ -62,18 +62,18 @@ public sealed class TargetTypedNewRewriter
         VariableDeclarationSyntax visitedDeclaration)
     {
         if (node
-                .Variables
-                .Count is not 1)
+            .Variables
+            .Count is not 1)
         {
             return visitedDeclaration;
         }
 
         if (node
-                .Variables[0]
-                .Initializer is not
-            {
-                Value: ObjectCreationExpressionSyntax objectCreation
-            })
+            .Variables[0]
+            .Initializer is not
+        {
+            Value: ObjectCreationExpressionSyntax objectCreation
+        })
         {
             return visitedDeclaration;
         }
@@ -123,8 +123,8 @@ public sealed class TargetTypedNewRewriter
         }
 
         if (Model
-                .GetDeclaredSymbol(
-                    declarator) is not ILocalSymbol local)
+            .GetDeclaredSymbol(
+                declarator) is not ILocalSymbol local)
         {
             return true;
         }
@@ -136,9 +136,9 @@ public sealed class TargetTypedNewRewriter
                     ancestor => ancestor is MemberDeclarationSyntax
                         and not GlobalStatementSyntax
                         || ancestor is CompilationUnitSyntax)
-                ?? declarator
-                    .SyntaxTree
-                    .GetRoot();
+            ?? declarator
+                .SyntaxTree
+                .GetRoot();
 
         return scope
             .DescendantNodes()
@@ -199,14 +199,14 @@ public sealed class TargetTypedNewRewriter
                 {
                     return prefix
                         .Kind() is SyntaxKind.PreIncrementExpression
-                            or SyntaxKind.PreDecrementExpression
-                            or SyntaxKind.AddressOfExpression;
+                        or SyntaxKind.PreDecrementExpression
+                        or SyntaxKind.AddressOfExpression;
                 }
                 case PostfixUnaryExpressionSyntax postfix:
                 {
                     return postfix
                         .Kind() is SyntaxKind.PostIncrementExpression
-                            or SyntaxKind.PostDecrementExpression;
+                        or SyntaxKind.PostDecrementExpression;
                 }
                 case RefExpressionSyntax:
                 {

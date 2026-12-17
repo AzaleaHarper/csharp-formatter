@@ -13,8 +13,8 @@ public class Bodies
 
     public string Label
         => ok
-            ? "yes"
-            : "no";
+        ? "yes"
+        : "no";
 
     public int Sum
     {

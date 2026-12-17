@@ -81,8 +81,8 @@ public record Coordinate(
 {
     public int Magnitude
         => X
-            + Y
-            + Z;
+        + Y
+        + Z;
 }
 #endregion
 [Obsolete]
@@ -690,8 +690,8 @@ public sealed class FullSample
     public int Ternary(
         int n)
         => n > 0
-            ? n
-            : -n;
+        ? n
+        : -n;
 
     // Tuples: 2-element vs 3-element, plus deconstruction.
     public void Tuples()

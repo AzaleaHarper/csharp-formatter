@@ -186,8 +186,8 @@ public sealed class RedundantElseRewriter
         SyntaxToken brace)
         => HasComment(
             brace.LeadingTrivia)
-            || HasComment(
-                brace.TrailingTrivia);
+        || HasComment(
+            brace.TrailingTrivia);
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -241,10 +241,10 @@ public sealed class RedundantElseRewriter
 
         var statements
             = elseClauseSyntax.Statement is BlockSyntax block
-                ? block.Statements
-                : [
-                    elseClauseSyntax.Statement
-                ];
+            ? block.Statements
+            : [
+                elseClauseSyntax.Statement
+            ];
 
         return RelocateElseKeywordComment(
             elseClauseSyntax,

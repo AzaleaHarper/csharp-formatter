@@ -491,8 +491,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
 
         var projectReferenceItem
             = danglingProjectReference
-                ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
-                : "";
+            ? """<ItemGroup><ProjectReference Include="..\Missing\Missing.csproj" /></ItemGroup>"""
+            : "";
 
         File.WriteAllText(
             projectPath,

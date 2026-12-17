@@ -16,8 +16,8 @@ public static class GlobalSocketPath
         var baseDir
             = string.IsNullOrEmpty(
                 runtimeDir)
-                ? "/tmp"
-                : runtimeDir;
+            ? "/tmp"
+            : runtimeDir;
 
         var socketDir
             = Path.Combine(

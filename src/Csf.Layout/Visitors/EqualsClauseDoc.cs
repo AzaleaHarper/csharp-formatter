@@ -72,7 +72,8 @@ internal static class EqualsClauseDoc
             operatorText,
             equalsValueClause.EqualsToken,
             target,
-            ExpressionVisitor.Build(
+            ExpressionVisitor.BuildValueAfter(
+                equalsValueClause.EqualsToken,
                 expressionSyntax),
             expressionSyntax);
     }

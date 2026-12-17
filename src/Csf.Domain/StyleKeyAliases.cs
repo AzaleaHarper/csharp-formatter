@@ -541,8 +541,8 @@ public static class StyleKeyAliases
                     .TryGetValue(
                         modifier,
                         out var listedRank)
-                    ? listedRank
-                    : int.MaxValue;
+                ? listedRank
+                : int.MaxValue;
 
             if (rank < previousRank)
             {

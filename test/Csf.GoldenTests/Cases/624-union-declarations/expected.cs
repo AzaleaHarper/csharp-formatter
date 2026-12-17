@@ -37,8 +37,8 @@ public union Result<TValue>(
     public TValue ValueOr(
         TValue fallback)
         => this is TValue value
-            ? value
-            : fallback;
+        ? value
+        : fallback;
 }
 
 public partial union Wide<TKey, TValue>(
@@ -66,10 +66,10 @@ public class Shelter
     {
         Pet pet
             = feline
-                ? new Cat(
-                    name)
-                : new Dog(
-                    name);
+            ? new Cat(
+                name)
+            : new Dog(
+                name);
 
         _pets
             .Add(

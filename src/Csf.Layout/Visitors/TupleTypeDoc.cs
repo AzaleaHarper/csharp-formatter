@@ -38,15 +38,15 @@ internal static class TupleTypeDoc
             .Identifier
             .IsKind(
                 SyntaxKind.None)
-            ? TypeReferenceVisitor.Build(
-                element.Type)
-            : new DocConcat(
-                [
-                    TypeReferenceVisitor.Build(
-                        element.Type),
-                    new DocText(
-                        $" {element.Identifier.Text}"),
-                ]);
+        ? TypeReferenceVisitor.Build(
+            element.Type)
+        : new DocConcat(
+            [
+                TypeReferenceVisitor.Build(
+                    element.Type),
+                new DocText(
+                    $" {element.Identifier.Text}"),
+            ]);
 
     /// <summary>
     /// True when <paramref name="tuple"/> may be rebuilt from its elements: nothing but

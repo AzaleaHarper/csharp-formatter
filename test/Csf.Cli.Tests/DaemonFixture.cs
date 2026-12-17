@@ -96,8 +96,8 @@ public sealed class DaemonFixture
         _daemonProcess
             = Process.Start(
                 processStartInfo)
-                ?? throw new InvalidOperationException(
-                    "Failed to start csf daemon process");
+            ?? throw new InvalidOperationException(
+                "Failed to start csf daemon process");
 
         await WaitForSocketAsync();
     }
@@ -149,9 +149,9 @@ public sealed class DaemonFixture
     public void KillDaemon()
     {
         if (_daemonProcess is not
-            {
-                HasExited: false
-            })
+        {
+            HasExited: false
+        })
         {
             return;
         }

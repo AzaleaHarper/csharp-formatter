@@ -196,7 +196,7 @@ public class SemanticModelProviderAsyncLocalTests
 
                         readByA
                             = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
-                                ?? string.Empty;
+                            ?? string.Empty;
                     });
 
         var taskB
@@ -216,7 +216,7 @@ public class SemanticModelProviderAsyncLocalTests
 
                         readByB
                             = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles?.Single()
-                                ?? string.Empty;
+                            ?? string.Empty;
                     });
 
         await Task.WhenAll(

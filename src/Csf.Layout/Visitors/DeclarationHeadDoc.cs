@@ -61,27 +61,27 @@ internal static class DeclarationHeadDoc
         string prefix,
         TypeSyntax type)
         => headerText == $"{prefix}{TypeReferenceVisitor.Render(type)} {name}"
-            ? Build(
+        ? Build(
+            afterName,
+            name,
+            prefix,
+            type)
+        : new DocConcat(
+            [
+                new DocText(
+                    headerText),
                 afterName,
-                name,
-                prefix,
-                type)
-            : new DocConcat(
-                [
-                    new DocText(
-                        headerText),
-                    afterName,
-                ]);
+            ]);
 
     /// <summary>The modifiers as the header text writes them: in author order, each followed by a space.</summary>
     public static string ModifiersText(
         Microsoft.CodeAnalysis.SyntaxTokenList modifiers)
         => modifiers.Count == 0
-            ? ""
-            : string.Join(
-                " ",
-                modifiers
-                    .Select(
-                        modifier => modifier.ValueText))
-                + " ";
+        ? ""
+        : string.Join(
+            " ",
+            modifiers
+                .Select(
+                    modifier => modifier.ValueText))
+            + " ";
 }

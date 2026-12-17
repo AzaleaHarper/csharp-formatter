@@ -264,26 +264,26 @@ internal static class TuiRenderer
 
             var selectionMarker
                 = isSelected
-                    ? TuiTheme.Themed(
-                        TuiTheme.Accent,
-                        ">")
-                    : " ";
+                ? TuiTheme.Themed(
+                    TuiTheme.Accent,
+                    ">")
+                : " ";
 
             var workspaceCell
                 = isSelected
-                    ? TuiTheme.Themed(
-                        TuiTheme.Highlight,
-                        Markup.Escape(
-                            workspaceSessionInfo.WorkspaceRoot))
-                    : Markup.Escape(
-                        workspaceSessionInfo.WorkspaceRoot);
+                ? TuiTheme.Themed(
+                    TuiTheme.Highlight,
+                    Markup.Escape(
+                        workspaceSessionInfo.WorkspaceRoot))
+                : Markup.Escape(
+                    workspaceSessionInfo.WorkspaceRoot);
 
             var markedCell
                 = workspaceSessionInfo.MarkedForEviction
-                    ? TuiTheme.Themed(
-                        TuiTheme.Marker,
-                        "marked")
-                    : "";
+                ? TuiTheme.Themed(
+                    TuiTheme.Marker,
+                    "marked")
+                : "";
 
             table
                 .AddRow(

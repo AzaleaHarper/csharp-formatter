@@ -98,11 +98,11 @@ public sealed class RunScope
     internal static bool NotYetSaid(
         string key)
         => Active is not { } runScope
-            || runScope
-                ._said
-                .TryAdd(
-                    key,
-                    0);
+        || runScope
+            ._said
+            .TryAdd(
+                key,
+                0);
 
     internal static bool SwitchIsOn(
         string name)

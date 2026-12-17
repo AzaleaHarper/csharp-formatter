@@ -104,15 +104,15 @@ internal static class Atoms
     private static bool IsHead(
         ExpressionSyntax receiver)
         => receiver is IdentifierNameSyntax
-            or ThisExpressionSyntax
-            or BaseExpressionSyntax
-            or PredefinedTypeSyntax
-            or QualifiedNameSyntax
-            or AliasQualifiedNameSyntax
-            or GenericNameSyntax
-            || receiver is MemberAccessExpressionSyntax
-                && IsTypeOrNamespace(
-                    receiver);
+        or ThisExpressionSyntax
+        or BaseExpressionSyntax
+        or PredefinedTypeSyntax
+        or QualifiedNameSyntax
+        or AliasQualifiedNameSyntax
+        or GenericNameSyntax
+        || receiver is MemberAccessExpressionSyntax
+            && IsTypeOrNamespace(
+                receiver);
 
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`) or an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes; a call, even argument-free, breaks
@@ -140,15 +140,15 @@ internal static class Atoms
         InvocationExpressionSyntax invocation)
         => InvocationVisitor.IsCompileTimeOperator(
             invocation)
-            || invocation.ArgumentList.Arguments.Count == 0
-                && invocation.Expression switch
-                {
-                    IdentifierNameSyntax
-                        or GenericNameSyntax => true,
-                    MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
-                        memberAccess.Expression),
-                    _ => false,
-                };
+        || invocation.ArgumentList.Arguments.Count == 0
+            && invocation.Expression switch
+            {
+                IdentifierNameSyntax
+                    or GenericNameSyntax => true,
+                MemberAccessExpressionSyntax memberAccess => IsTypeOrNamespace(
+                    memberAccess.Expression),
+                _ => false,
+            };
 
     private static bool IsTypeOrNamespace(
         ExpressionSyntax receiver)

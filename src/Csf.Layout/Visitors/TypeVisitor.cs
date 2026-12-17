@@ -117,8 +117,8 @@ internal static class TypeVisitor
         TypeDeclarationSyntax type)
         => CommentVisitor.HasLeadingCommentOrDirective(
             type.CloseBraceToken)
-            || CommentVisitor.HasLeadingCommentOrDirective(
-                type.OpenBraceToken);
+        || CommentVisitor.HasLeadingCommentOrDirective(
+            type.OpenBraceToken);
 
     private static DocConcat BuildEmptyTypeWithComments(
         TypeDeclarationSyntax type)
@@ -194,14 +194,14 @@ internal static class TypeVisitor
         // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = type.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    type
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                type
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         var keyword
             = KeywordText(
@@ -215,8 +215,8 @@ internal static class TypeVisitor
         // An extension block is nameless: `extension` hugs its `<T>(receiver)`.
         var head
             = type is ExtensionBlockDeclarationSyntax
-                ? $"{modifiers}{keyword}"
-                : $"{modifiers}{keyword} {name}";
+            ? $"{modifiers}{keyword}"
+            : $"{modifiers}{keyword} {name}";
 
         return new DocConcat(
             [
@@ -252,17 +252,17 @@ internal static class TypeVisitor
         TypeDeclarationSyntax type)
         // Plain `record Foo` leaves ClassOrStructKeyword a None-kind token.
         => type is RecordDeclarationSyntax record
-            && !record
-                .ClassOrStructKeyword
-                .IsKind(
-                    SyntaxKind.None);
+        && !record
+            .ClassOrStructKeyword
+            .IsKind(
+                SyntaxKind.None);
 
     private static Doc BuildPositionalParameters(
         TypeDeclarationSyntax type)
         => type.ParameterList is null
-            ? DocEmpty.Instance
-            : ParameterListVisitor.Build(
-                type.ParameterList);
+        ? DocEmpty.Instance
+        : ParameterListVisitor.Build(
+            type.ParameterList);
 
     private static DocConcat BuildMemberList(
         SyntaxList<MemberDeclarationSyntax> members)
@@ -353,8 +353,8 @@ internal static class TypeVisitor
         => semicolon
             .IsKind(
                 SyntaxKind.SemicolonToken)
-            && !semicolon.IsMissing
-            ? new DocText(
-                ";")
-            : DocEmpty.Instance;
+        && !semicolon.IsMissing
+        ? new DocText(
+            ";")
+        : DocEmpty.Instance;
 }

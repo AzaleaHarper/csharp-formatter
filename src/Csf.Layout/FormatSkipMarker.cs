@@ -25,10 +25,10 @@ public static class FormatSkipMarker
             .Contains(
                 Marker,
                 StringComparison.Ordinal)
-            && SyntaxFactory.ParseLeadingTrivia(
-                text)
-                .Any(
-                    IsMarkerComment);
+        && SyntaxFactory.ParseLeadingTrivia(
+            text)
+            .Any(
+                IsMarkerComment);
 
     /// <summary>True when the tree's leading trivia holds the marker comment.</summary>
     public static bool IsPresent(

@@ -254,8 +254,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound
-            || UnusedMemberSafety.HasErrors(
-                _model);
+        || UnusedMemberSafety.HasErrors(
+            _model);
 
     // Compilation.GetDiagnostics, not the per-tree model's: the verdict must see every tree, so
     // that a field used only by a sibling or generated partial is not flagged.
@@ -278,7 +278,7 @@ internal sealed class UnusedPrivateMemberRewriter
         Diagnostic diagnostic,
         string id)
         => diagnostic.Id == id
-            && diagnostic.Location.SourceTree == _model.SyntaxTree;
+        && diagnostic.Location.SourceTree == _model.SyntaxTree;
 
     private static bool HasPrivateMethodDeclaration(
         CompilationUnitSyntax compilationUnit)
@@ -297,8 +297,8 @@ internal sealed class UnusedPrivateMemberRewriter
             .Any(
                 modifier => modifier
                     .Kind() is SyntaxKind.PublicKeyword
-                        or SyntaxKind.InternalKeyword
-                        or SyntaxKind.ProtectedKeyword);
+                    or SyntaxKind.InternalKeyword
+                    or SyntaxKind.ProtectedKeyword);
 
     private void CollectRemovableCs0414Fields(
         CompilationUnitSyntax compilationUnit,
@@ -330,8 +330,8 @@ internal sealed class UnusedPrivateMemberRewriter
         VariableDeclaratorSyntax declarator)
     {
         if (_model
-                .GetDeclaredSymbol(
-                    declarator) is not IFieldSymbol fieldSymbol)
+            .GetDeclaredSymbol(
+                declarator) is not IFieldSymbol fieldSymbol)
         {
             return;
         }
@@ -359,7 +359,7 @@ internal sealed class UnusedPrivateMemberRewriter
         }
 
         if (RemovableAssignmentStatementSpans(
-                fieldSymbol) is not { } assignmentStatementSpans)
+            fieldSymbol) is not { } assignmentStatementSpans)
         {
             return;
         }
@@ -411,9 +411,9 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => FieldInitializer(
             fieldSymbol) is not { } initializer
-            || UnusedMemberSafety.IsSideEffectFree(
-                initializer.Value,
-                _model);
+        || UnusedMemberSafety.IsSideEffectFree(
+            initializer.Value,
+            _model);
 
     private static EqualsValueClauseSyntax? FieldInitializer(
         IFieldSymbol fieldSymbol)
@@ -449,9 +449,9 @@ internal sealed class UnusedPrivateMemberRewriter
             .GetSymbolInfo(
                 assignment.Left)
             .Symbol is IFieldSymbol boundField
-            && SymbolEqualityComparer.Default.Equals(
-                boundField.OriginalDefinition,
-                fieldSymbol.OriginalDefinition);
+        && SymbolEqualityComparer.Default.Equals(
+            boundField.OriginalDefinition,
+            fieldSymbol.OriginalDefinition);
 
     // The statement must sit directly in a block: dropping the braceless body of a control
     // statement would hand its parent a null statement slot, and dropping a switch section's
@@ -462,9 +462,9 @@ internal sealed class UnusedPrivateMemberRewriter
         {
             Parent: BlockSyntax
         }
-            && UnusedMemberSafety.IsSideEffectFree(
-                assignment.Right,
-                _model);
+        && UnusedMemberSafety.IsSideEffectFree(
+            assignment.Right,
+            _model);
 
     private void CollectDeadMethods(
         CompilationUnitSyntax compilationUnit)
@@ -487,8 +487,8 @@ internal sealed class UnusedPrivateMemberRewriter
         MethodDeclarationSyntax method)
     {
         if (_model
-                .GetDeclaredSymbol(
-                    method) is not { } methodSymbol)
+            .GetDeclaredSymbol(
+                method) is not { } methodSymbol)
         {
             return;
         }
@@ -534,17 +534,17 @@ internal sealed class UnusedPrivateMemberRewriter
             .OfType<IdentifierNameSyntax>())
         {
             if (_model
-                    .GetSymbolInfo(
-                        identifier)
-                    .Symbol is not IParameterSymbol parameter)
+                .GetSymbolInfo(
+                    identifier)
+                .Symbol is not IParameterSymbol parameter)
             {
                 continue;
             }
 
             if (parameter.ContainingSymbol is not IMethodSymbol
-                {
-                    MethodKind: MethodKind.Constructor
-                })
+            {
+                MethodKind: MethodKind.Constructor
+            })
             {
                 continue;
             }
@@ -604,8 +604,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private bool IsNothingToRemove()
         => _unusedFieldNameSpans.Count == 0
-            && _deadAssignmentStatementSpans.Count == 0
-            && _deadMethodNameSpans.Count == 0;
+        && _deadAssignmentStatementSpans.Count == 0
+        && _deadMethodNameSpans.Count == 0;
 
     // The rewritten unit goes back into a tree with the stale tree's options and path
     // (TreeOrigin) and replaces it in the same Compilation; the caller must go on with the

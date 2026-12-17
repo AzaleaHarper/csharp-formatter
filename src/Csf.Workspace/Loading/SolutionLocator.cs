@@ -58,14 +58,14 @@ public static class SolutionLocator
             = SolutionsListingAnOwner(
                 directories,
                 folders)
-                ?? NearestSolutionScope(
+            ?? NearestSolutionScope(
+                folders,
+                formattedFiles)
+            ?? new SolutionScope(
+                ReachableProjectGraph(
                     folders,
-                    formattedFiles)
-                ?? new SolutionScope(
-                    ReachableProjectGraph(
-                        folders,
-                        formattedFiles),
-                    SolutionPath: null);
+                    formattedFiles),
+                SolutionPath: null);
 
         return WithEveryProjectThatCanCallIn(
             directories,
@@ -167,15 +167,15 @@ public static class SolutionLocator
         => NearestSolution(
             folders,
             formattedFiles) is { } solutionPath
-            && SolutionFile.ProjectPaths(
-                solutionPath) is
-            {
-                Count: > 0
-            } projectPaths
-            ? new SolutionScope(
-                projectPaths,
-                solutionPath)
-            : null;
+        && SolutionFile.ProjectPaths(
+            solutionPath) is
+        {
+            Count: > 0
+        } projectPaths
+        ? new SolutionScope(
+            projectPaths,
+            solutionPath)
+        : null;
 
     private static string? NearestSolution(
         FolderLookups folders,
@@ -659,9 +659,9 @@ public static class SolutionLocator
         => FirstSolutionWithExtension(
             directory,
             ".slnx")
-            ?? FirstSolutionWithExtension(
-                directory,
-                ".sln");
+        ?? FirstSolutionWithExtension(
+            directory,
+            ".sln");
 
     private static string? FirstSolutionWithExtension(
         string directory,
@@ -713,8 +713,8 @@ public static class SolutionLocator
                 holdsGit
                     = Directory.Exists(
                         git)
-                        || File.Exists(
-                            git);
+                    || File.Exists(
+                        git);
 
                 _holdsGit[directory]
                     = holdsGit;

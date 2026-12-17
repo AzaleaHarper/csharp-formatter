@@ -1712,8 +1712,8 @@ public sealed class ProjectLoaderTests
 
         var internalsVisibleToItemGroup
             = grantInternalsVisibility
-                ? """<ItemGroup><InternalsVisibleTo Include="LibTests" /></ItemGroup>"""
-                : string.Empty;
+            ? """<ItemGroup><InternalsVisibleTo Include="LibTests" /></ItemGroup>"""
+            : string.Empty;
 
         WriteRestoredProject(
             libDirectory.FullName,
@@ -1842,10 +1842,10 @@ public sealed class ProjectLoaderTests
     private static bool IsInaccessibleSecretDiagnostic(
         Diagnostic diagnostic)
         => diagnostic.Id == "CS0122"
-            && diagnostic
-                .GetMessage(
-                    System.Globalization.CultureInfo.InvariantCulture)
-                .Contains(
-                    "'Secret'",
-                    StringComparison.Ordinal);
+        && diagnostic
+            .GetMessage(
+                System.Globalization.CultureInfo.InvariantCulture)
+            .Contains(
+                "'Secret'",
+                StringComparison.Ordinal);
 }

@@ -145,8 +145,8 @@ public sealed class AlphabetizeUsingsRewriter(
         // blocks stay purely alphabetical.
         var hoistSystem
             = sortSystemDirectivesFirst
-                && block.Key is 0
-                    or 1;
+            && block.Key is 0
+                or 1;
 
         return block
             .OrderByDescending(
@@ -164,7 +164,7 @@ public sealed class AlphabetizeUsingsRewriter(
         var name
             = usingDirective.Name
                 ?.ToString()
-                ?? string.Empty;
+            ?? string.Empty;
 
         return name == "System"
             || name
@@ -183,9 +183,9 @@ public sealed class AlphabetizeUsingsRewriter(
             = usingDirective.Alias
                 ?.Name
                 .ToString()
-                ?? usingDirective.Name
-                    ?.ToString()
-                ?? string.Empty;
+            ?? usingDirective.Name
+                ?.ToString()
+            ?? string.Empty;
 
         return string.Concat(
             name

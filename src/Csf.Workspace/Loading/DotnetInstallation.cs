@@ -26,10 +26,10 @@ internal static class DotnetInstallation
     /// </summary>
     public static string Executable
         => RunScope.Active is { } runScope
-            ? runScope
-                .DotnetExecutable
-                .Value
-            : ProcessExecutable.Value;
+        ? runScope
+            .DotnetExecutable
+            .Value
+        : ProcessExecutable.Value;
 
     /// <summary>Every dotnet root on this machine, in priority order, each one existing.</summary>
     public static IEnumerable<string> Roots()
@@ -98,19 +98,19 @@ internal static class DotnetInstallation
             Path.Combine(
                 folder,
                 "shared"))
-            || Directory.Exists(
-                Path.Combine(
-                    folder,
-                    "packs"))
-            || File.Exists(
-                Path.Combine(
-                    folder,
-                    ExecutableName));
+        || Directory.Exists(
+            Path.Combine(
+                folder,
+                "packs"))
+        || File.Exists(
+            Path.Combine(
+                folder,
+                ExecutableName));
 
     private static string ExecutableName
         => OperatingSystem.IsWindows()
-            ? "dotnet.exe"
-            : "dotnet";
+        ? "dotnet.exe"
+        : "dotnet";
 
     private static IEnumerable<string> Candidates(
         string? dotnetRoot,
@@ -131,7 +131,7 @@ internal static class DotnetInstallation
         }
 
         if (PathExecutableRoot(
-                path) is { } pathRoot)
+            path) is { } pathRoot)
         {
             yield return pathRoot;
         }
@@ -279,7 +279,7 @@ internal static class DotnetInstallation
                 "PATH");
 
         if (PathExecutableRoot(
-                path) is not null)
+            path) is not null)
         {
             return ExecutableName;
         }

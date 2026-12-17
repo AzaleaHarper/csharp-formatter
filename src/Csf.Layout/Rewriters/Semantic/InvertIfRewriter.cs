@@ -72,7 +72,7 @@ public sealed class InvertIfRewriter
         }
 
         if (TrailingIf(
-                originalBlock) is not IfStatementSyntax trailingIf)
+            originalBlock) is not IfStatementSyntax trailingIf)
         {
             return false;
         }
@@ -98,7 +98,7 @@ public sealed class InvertIfRewriter
     private static bool IsMethodOrLocalFunctionBody(
         BlockSyntax block)
         => block.Parent is MethodDeclarationSyntax
-            or LocalFunctionStatementSyntax;
+        or LocalFunctionStatementSyntax;
 
     private static IfStatementSyntax? TrailingIf(
         BlockSyntax block)
@@ -107,12 +107,12 @@ public sealed class InvertIfRewriter
     private static bool IsInvertibleIf(
         IfStatementSyntax ifStatement)
         => ifStatement.Else is null
-            && HasNonEmptyBlockBody(
-                ifStatement)
-            && !ConditionHasSideEffects(
-                ifStatement.Condition)
-            && !DiscardsCommentOrDirective(
-                ifStatement);
+        && HasNonEmptyBlockBody(
+            ifStatement)
+        && !ConditionHasSideEffects(
+            ifStatement.Condition)
+        && !DiscardsCommentOrDirective(
+            ifStatement);
 
     // An empty body has no remainder to de-nest; inverting it would leave a guard with nothing
     // after it.
@@ -133,22 +133,22 @@ public sealed class InvertIfRewriter
     private static bool IsSideEffectingNode(
         SyntaxNode node)
         => node is InvocationExpressionSyntax
-            or ObjectCreationExpressionSyntax
-            or AssignmentExpressionSyntax
-            or AwaitExpressionSyntax
-            or PostfixUnaryExpressionSyntax
-            || node is PrefixUnaryExpressionSyntax prefixUnary
-                && IsMutatingPrefix(
-                    prefixUnary);
+        or ObjectCreationExpressionSyntax
+        or AssignmentExpressionSyntax
+        or AwaitExpressionSyntax
+        or PostfixUnaryExpressionSyntax
+        || node is PrefixUnaryExpressionSyntax prefixUnary
+            && IsMutatingPrefix(
+                prefixUnary);
 
     private static bool IsMutatingPrefix(
         PrefixUnaryExpressionSyntax prefixUnary)
         => prefixUnary
             .IsKind(
                 SyntaxKind.PreIncrementExpression)
-            || prefixUnary
-                .IsKind(
-                    SyntaxKind.PreDecrementExpression);
+        || prefixUnary
+            .IsKind(
+                SyntaxKind.PreDecrementExpression);
 
     // The header is rebuilt and the body's braces dissolve, so a comment on those tokens would
     // be lost, and a lost comment makes CommentConservation refuse the whole file.
@@ -253,11 +253,11 @@ public sealed class InvertIfRewriter
         // mis-spaces relational patterns (`is >` becomes `is>`).
         var expressionSyntax
             = conditionIsBooleanNot
-                && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
-                ? WithoutNot(
-                    logicalNot)
-                : Negate(
-                    trailingIf.Condition);
+            && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
+            ? WithoutNot(
+                logicalNot)
+            : Negate(
+                trailingIf.Condition);
 
         var ifStatementSyntax
             = (IfStatementSyntax)ParseStatement(
@@ -300,9 +300,9 @@ public sealed class InvertIfRewriter
         var operand
             = NeedsParenthesesUnderNot(
                 condition)
-                ? ParenthesizedExpression(
-                    bareCondition)
-                : bareCondition;
+            ? ParenthesizedExpression(
+                bareCondition)
+            : bareCondition;
 
         return PrefixUnaryExpression(
             SyntaxKind.LogicalNotExpression,
@@ -312,25 +312,25 @@ public sealed class InvertIfRewriter
     private static bool NeedsParenthesesUnderNot(
         ExpressionSyntax condition)
         => condition is not (IdentifierNameSyntax
-            or MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or LiteralExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or ThisExpressionSyntax
-            or PrefixUnaryExpressionSyntax);
+        or MemberAccessExpressionSyntax
+        or InvocationExpressionSyntax
+        or ElementAccessExpressionSyntax
+        or LiteralExpressionSyntax
+        or ParenthesizedExpressionSyntax
+        or ThisExpressionSyntax
+        or PrefixUnaryExpressionSyntax);
 
     // Only a `bool` operand: a type with its own `!` operator may have no conversion to `bool`,
     // and `if (x)` would not compile.
     private bool IsBooleanNot(
         ExpressionSyntax condition)
         => condition is PrefixUnaryExpressionSyntax logicalNot
-            && logicalNot
-                .IsKind(
-                    SyntaxKind.LogicalNotExpression)
-            && _model
-                .GetTypeInfo(
-                    logicalNot.Operand)
-                .Type?.SpecialType
-                == SpecialType.System_Boolean;
+        && logicalNot
+            .IsKind(
+                SyntaxKind.LogicalNotExpression)
+        && _model
+            .GetTypeInfo(
+                logicalNot.Operand)
+            .Type?.SpecialType
+            == SpecialType.System_Boolean;
 }

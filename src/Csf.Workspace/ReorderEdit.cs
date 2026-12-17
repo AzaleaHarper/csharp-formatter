@@ -188,8 +188,8 @@ internal static class ReorderEdits
                 = ElementHolding(
                     holder,
                     inner)
-                    ?? throw new ReorderConflictException(
-                        $"the reordered list at {inner} in {_filePath} lies outside the elements of the list at {holder}");
+                ?? throw new ReorderConflictException(
+                    $"the reordered list at {inner} in {_filePath} lies outside the elements of the list at {holder}");
 
             TextSpan placed
                 = new(

@@ -267,8 +267,8 @@ internal static class BranchConfigurations
     {
         var largest
             = symbols.Count <= ExhaustiveLimit
-                ? symbols.Count
-                : LargeFileSetSize;
+            ? symbols.Count
+            : LargeFileSetSize;
 
         for (
             var size = 1;
@@ -469,15 +469,15 @@ internal static class BranchConfigurations
                 || Parent
                     .IsActive(
                         defined))
-                && !EarlierConditions
-                    .Any(
-                        condition => Holds(
-                            condition,
-                            defined))
-                && (Condition is null
-                    || Holds(
-                        Condition,
-                        defined));
+            && !EarlierConditions
+                .Any(
+                    condition => Holds(
+                        condition,
+                        defined))
+            && (Condition is null
+                || Holds(
+                    Condition,
+                    defined));
 
         private static bool Holds(
             ExpressionSyntax condition,

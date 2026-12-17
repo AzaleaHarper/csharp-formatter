@@ -284,10 +284,10 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 .Model!;
 
         if (warmWorkspace
-                .Analyses
-                .ReorderAnalysisOf(
-                    model,
-                    parameterReorderEnabled: true) is { } kept)
+            .Analyses
+            .ReorderAnalysisOf(
+                model,
+                parameterReorderEnabled: true) is { } kept)
         {
             return kept;
         }

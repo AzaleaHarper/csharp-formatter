@@ -34,6 +34,6 @@ public static class SourceEncodingPolicy
         => BomExtensions
             .Contains(
                 extension)
-            ? SourceEncoding.Utf8Bom
-            : SourceEncoding.Utf8NoBom;
+        ? SourceEncoding.Utf8Bom
+        : SourceEncoding.Utf8NoBom;
 }

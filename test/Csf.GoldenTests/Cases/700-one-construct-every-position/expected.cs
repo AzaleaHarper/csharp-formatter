@@ -128,9 +128,9 @@ public class Positions
 
         var fallback
             = a
-                ?? throw Make(
-                    1,
-                    2);
+            ?? throw Make(
+                1,
+                2);
 
         yield return Make(
             1,

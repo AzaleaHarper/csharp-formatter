@@ -1441,8 +1441,8 @@ internal static class PtyTuiTestHelpers
         var process
             = Process.Start(
                 processStartInfo)
-                ?? throw new InvalidOperationException(
-                    "Failed to start TUI process via script(1)");
+            ?? throw new InvalidOperationException(
+                "Failed to start TUI process via script(1)");
 
         Outputs
             .Add(
@@ -1489,7 +1489,7 @@ internal static class PtyTuiTestHelpers
     {
         var effectiveDeadlineMs
             = deadlineMs
-                ?? ReadDeadlineMs;
+            ?? ReadDeadlineMs;
 
         var deadline
             = DateTime.UtcNow.AddMilliseconds(
@@ -1514,17 +1514,17 @@ internal static class PtyTuiTestHelpers
             // on the first screen too).
             var captured
                 = stdoutBuffer.Length > fromIndex
-                    ? stdoutBuffer
-                        .ToString(
-                            fromIndex,
-                            stdoutBuffer.Length - fromIndex)
-                    : "";
+                ? stdoutBuffer
+                    .ToString(
+                        fromIndex,
+                        stdoutBuffer.Length - fromIndex)
+                : "";
 
             var haystack
                 = normalizeVisibleText
-                    ? NormalizeVisibleText(
-                        captured)
-                    : captured;
+                ? NormalizeVisibleText(
+                    captured)
+                : captured;
 
             if (haystack
                 .Contains(
@@ -1563,9 +1563,9 @@ internal static class PtyTuiTestHelpers
             .TryGetValue(
                 tuiProcess,
                 out var ptyOutput)
-            ? ptyOutput
-            : throw new InvalidOperationException(
-                "The process was not started by StartTuiInPty.");
+        ? ptyOutput
+        : throw new InvalidOperationException(
+            "The process was not started by StartTuiInPty.");
 
     /// <summary>
     /// Writes several bytes in one write, as a terminal delivers keys pressed together

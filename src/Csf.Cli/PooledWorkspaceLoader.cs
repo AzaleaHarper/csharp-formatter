@@ -37,8 +37,8 @@ internal sealed class PooledWorkspaceLoader(
         var located
             = Locate(
                 root)
-                ?? throw new InvalidOperationException(
-                    $"no project encloses the files under {root}");
+            ?? throw new InvalidOperationException(
+                $"no project encloses the files under {root}");
 
         using var lease
             = pool
@@ -105,7 +105,7 @@ internal sealed class PooledWorkspaceLoader(
         }
 
         if (WorkspaceSessionKey.Of(
-                solutionScope) is not { } key)
+            solutionScope) is not { } key)
         {
             // No project encloses the files: file-only mode, as the loader would answer.
             return new LoadedWorkspace(
@@ -230,7 +230,7 @@ internal sealed class PooledWorkspaceLoader(
         string root)
     {
         if (Locate(
-                root) is not { } located)
+            root) is not { } located)
         {
             return null;
         }

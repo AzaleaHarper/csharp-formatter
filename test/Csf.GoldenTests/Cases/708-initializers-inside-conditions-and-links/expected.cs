@@ -19,7 +19,7 @@ public class Initializers
                 Id: 1,
                 Name: "x"
             } order
-                && order.Ok)
+            && order.Ok)
         {
         }
 

@@ -84,8 +84,8 @@ public sealed class LinqQueryToMethodRewriter
 
         // `from int x in e` reads `e.Cast<int>()`; a chain built from `e` would drop the cast.
         if (queryExpression
-                .FromClause
-                .Type is not null)
+            .FromClause
+            .Type is not null)
         {
             return false;
         }
@@ -123,7 +123,7 @@ public sealed class LinqQueryToMethodRewriter
     private static bool IsTranslatableClause(
         QueryClauseSyntax clause)
         => clause is WhereClauseSyntax
-            or OrderByClauseSyntax;
+        or OrderByClauseSyntax;
 
     // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
     // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
@@ -167,11 +167,11 @@ public sealed class LinqQueryToMethodRewriter
         QueryExpressionSyntax queryExpression)
     {
         if (_model
-                .GetSymbolInfo(
-                    queryExpression
-                        .FromClause
-                        .Expression)
-                .Symbol is null)
+            .GetSymbolInfo(
+                queryExpression
+                    .FromClause
+                    .Expression)
+            .Symbol is null)
         {
             return false;
         }
@@ -268,12 +268,12 @@ public sealed class LinqQueryToMethodRewriter
     private static bool BindsTighterThanMemberAccess(
         ExpressionSyntax expression)
         => expression is IdentifierNameSyntax
-            or MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or ThisExpressionSyntax
-            or BaseExpressionSyntax;
+        or MemberAccessExpressionSyntax
+        or InvocationExpressionSyntax
+        or ElementAccessExpressionSyntax
+        or ParenthesizedExpressionSyntax
+        or ThisExpressionSyntax
+        or BaseExpressionSyntax;
 
     private static InvocationExpressionSyntax AppendWhere(
         SyntaxToken rangeVariable,
@@ -362,7 +362,7 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax projection,
         SyntaxToken rangeVariable)
         => projection is IdentifierNameSyntax identifierName
-            && identifierName.Identifier.ValueText == rangeVariable.ValueText;
+        && identifierName.Identifier.ValueText == rangeVariable.ValueText;
 
     private static InvocationExpressionSyntax FluentCall(
         ExpressionSyntax lambda,

@@ -38,12 +38,12 @@ public sealed class RedundantEmptyStatementRewriter
     private static bool IsRemovable(
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
-            && !HasComment(
-                node
-                    .GetLeadingTrivia())
-            && !HasComment(
-                node
-                    .GetTrailingTrivia());
+        && !HasComment(
+            node
+                .GetLeadingTrivia())
+        && !HasComment(
+            node
+                .GetTrailingTrivia());
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -102,10 +102,10 @@ public sealed class RedundantEmptyStatementRewriter
         => IsStrayBodySemicolon(
             node.OpenBraceToken,
             node.SemicolonToken)
-            ? (TNode)node
-                .WithSemicolonToken(
-                    default)
-            : node;
+        ? (TNode)node
+            .WithSemicolonToken(
+                default)
+        : node;
 
     // A bodyless declaration (`record R(int X);`, `class C;`) has no braces and its
     // semicolon is the terminator, so only a semicolon after a real `}` is stray.
@@ -115,17 +115,17 @@ public sealed class RedundantEmptyStatementRewriter
         => openBrace
             .IsKind(
                 SyntaxKind.OpenBraceToken)
-            && !openBrace.IsMissing
-            && semicolon
-                .IsKind(
-                    SyntaxKind.SemicolonToken)
-            && !semicolon.IsMissing
-            && !semicolon
-                .LeadingTrivia
-                .Any(
-                    CommentTrivia.IsPlainOrDirective)
-            && !semicolon
-                .TrailingTrivia
-                .Any(
-                    CommentTrivia.IsPlainOrDirective);
+        && !openBrace.IsMissing
+        && semicolon
+            .IsKind(
+                SyntaxKind.SemicolonToken)
+        && !semicolon.IsMissing
+        && !semicolon
+            .LeadingTrivia
+            .Any(
+                CommentTrivia.IsPlainOrDirective)
+        && !semicolon
+            .TrailingTrivia
+            .Any(
+                CommentTrivia.IsPlainOrDirective);
 }

@@ -155,12 +155,12 @@ internal static class DocShape
                         = text
                             .Value
                             .Length
-                            - text
-                                .Value
-                                .TrimStart(
-                                    ' ',
-                                    '\t')
-                                .Length;
+                        - text
+                            .Value
+                            .TrimStart(
+                                ' ',
+                                '\t')
+                            .Length;
 
                     LeadingTabs
                         += text
@@ -235,12 +235,12 @@ internal static class DocShape
                     // A named group is read as any group is: flat unless forced.
                     var takesFlat
                         = ifBreak.GroupId is { } groupId
-                            ? !_groupIsFlat
-                                .TryGetValue(
-                                    groupId,
-                                    out var groupFlat)
-                                || groupFlat
-                            : assumeFlat;
+                        ? !_groupIsFlat
+                            .TryGetValue(
+                                groupId,
+                                out var groupFlat)
+                            || groupFlat
+                        : assumeFlat;
 
                     Visit(
                         assumeFlat,

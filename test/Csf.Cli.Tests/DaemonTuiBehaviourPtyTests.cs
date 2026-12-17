@@ -263,8 +263,8 @@ public sealed class DaemonTuiBehaviourPtyTests
                     RedirectStandardError = true,
                     UseShellExecute = false,
                 })
-                ?? throw new InvalidOperationException(
-                    "python3 did not start");
+            ?? throw new InvalidOperationException(
+                "python3 did not start");
 
         var stderr
             = python
