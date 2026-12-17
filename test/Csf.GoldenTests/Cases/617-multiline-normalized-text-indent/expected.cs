@@ -14,7 +14,8 @@ public class Builders
                     Label = @"first
 second",
                     Value = value,
-                }.Value);
+                }
+                    .Value);
     }
 
     public object[] Wrap(

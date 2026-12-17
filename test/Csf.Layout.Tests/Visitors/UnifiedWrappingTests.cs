@@ -79,15 +79,15 @@ public sealed class UnifiedWrappingTests
     [Fact]
     public void Lambda_With_A_Call_Body_Starts_It_On_The_Arrow_Line()
     {
-        // The body follows the arrow and lays out as it would anywhere: a one-link call on a
-        // value receiver chops (spec § 4).
+        // The body follows the arrow and lays out as it would anywhere: a one-link call with
+        // an argument chops (spec § 4).
         const string source
             = """
             class C
             {
                 void M()
                 {
-                    list.Select(item => item.ToString());
+                    list.Select(item => item.ToString("x"));
                 }
             }
             """;
@@ -101,7 +101,7 @@ public sealed class UnifiedWrappingTests
             formatted);
 
         Assert.Contains(
-            ".ToString())",
+            ".ToString(\n                        \"x\"))",
             formatted);
     }
 

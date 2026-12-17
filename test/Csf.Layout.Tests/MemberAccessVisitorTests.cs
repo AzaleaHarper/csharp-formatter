@@ -191,4 +191,37 @@ public class MemberAccessVisitorTests
                     MemberAccessVisitor.Build(
                         memberAccessExpressionSyntax)));
     }
+
+    [Theory]
+    [InlineData(
+        "Make(1).Id",
+        "Make(\n    1)\n    .Id")]
+    [InlineData(
+        "new Order(1).Id",
+        "new Order(\n    1)\n    .Id")]
+    [InlineData(
+        "(a + b + c).Id",
+        "(a\n    + b\n    + c)\n    .Id")]
+    [InlineData(
+        "Make().Id",
+        "Make().Id")]
+    [InlineData(
+        "(a + b).Id",
+        "(a + b).Id")]
+    [InlineData(
+        "\"text\".Length",
+        "\"text\".Length")]
+    public void A_Single_Member_Link_Leaves_Its_Receiver_Only_When_The_Receiver_Breaks(
+        string expression,
+        string expected)
+    {
+        // A one-line receiver gives the link no line of its own to start (spec § 3, § 4).
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                            expression))));
+    }
 }

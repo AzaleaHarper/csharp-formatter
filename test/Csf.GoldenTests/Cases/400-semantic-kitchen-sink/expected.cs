@@ -25,8 +25,7 @@ public class SemanticKitchenSink
             .Append(
                 "a");
 
-        return x
-            .ToString();
+        return x.ToString();
     }
 
     public int Count()

@@ -18,8 +18,7 @@ internal static class Interop
 
         ticks++;
 
-        return doubled
-            .ToString()
+        return doubled.ToString()
             + GetPid()
             + strlen(
                 "x")

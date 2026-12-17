@@ -24,9 +24,7 @@ public unsafe class Resources
         {
         }
 
-        using (var r
-            = s
-                .Open())
+        using (var r = s.Open())
         {
         }
 

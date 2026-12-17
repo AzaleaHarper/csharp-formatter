@@ -611,8 +611,7 @@ public sealed class FullSample
 
         // explicit parameter types
         Func<int, int> typed
-            = (
-                int x) => x * 2;
+            = (int x) => x * 2;
 
         // block-bodied lambda
         Func<int, int> block

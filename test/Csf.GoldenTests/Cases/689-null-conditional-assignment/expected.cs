@@ -29,8 +29,7 @@ public static class Labeller
         parcel
             ?.Next
             ?.Label
-            = label
-                .ToUpperInvariant();
+            = label.ToUpperInvariant();
 
         parcel
             ?.Weights
@@ -54,7 +53,6 @@ public static class Labeller
             = string.Concat(
                 label,
                 " (forwarded twice through the depot network before delivery)",
-                index
-                    .ToString());
+                index.ToString());
     }
 }

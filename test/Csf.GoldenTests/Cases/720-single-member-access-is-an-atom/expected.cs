@@ -88,19 +88,17 @@ public class Gate
 
         var made
             = Make(
-                1).Id;
+                1)
+                .Id;
 
         var cleared
-            = o
-                .Reset();
+            = o.Reset();
 
         Outer outer
             = new()
             {
                 Name = o.Name,
-                Stamp
-                    = o
-                        .Reset(),
+                Stamp = o.Reset(),
             };
     }
 

@@ -23,12 +23,10 @@ public class Lists
                 int b) => a + b;
 
         var one
-            = (
-                x) => x;
+            = x => x;
 
         var typed
-            = (
-                int x) => x;
+            = (int x) => x;
 
         var none
             = () => 1;

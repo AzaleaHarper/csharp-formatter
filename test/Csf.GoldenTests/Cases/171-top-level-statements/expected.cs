@@ -1,13 +1,11 @@
 Greeter greeter
     = new();
 
-greeter
-    .Greet();
+greeter.Greet();
 
 foreach (var name in args)
 {
-    greeter
-        .Greet();
+    greeter.Greet();
 }
 
 return 0;
