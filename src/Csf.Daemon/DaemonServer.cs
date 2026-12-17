@@ -53,6 +53,12 @@ public sealed class DaemonServer
             _connections
                 = new();
 
+    // A connection's task has nobody awaiting it, so a handler that faulted would end
+    // unseen; these counts let a test hold the handler to ending quietly.
+    private int _connectionsEnded;
+
+    private int _connectionsFaulted;
+
     // The build identity echoed on op:ping, an opaque token the host computed: a client
     // compares it to its own to catch a daemon left running after a csf rebuild.
     private readonly string _identity;
@@ -207,6 +213,14 @@ public sealed class DaemonServer
             = string.Empty;
     }
 
+    internal int ConnectionsEnded
+        => Volatile.Read(
+            ref _connectionsEnded);
+
+    internal int ConnectionsFaulted
+        => Volatile.Read(
+            ref _connectionsFaulted);
+
     /// <summary>The endpoint this server binds: a socket path on Unix, a pipe name on Windows.</summary>
     public string SocketPath
         => _socketPath;
@@ -288,10 +302,7 @@ public sealed class DaemonServer
                 _
                     = connection
                         .ContinueWith(
-                            served => _connections
-                                .TryRemove(
-                                    served,
-                                    out _),
+                            ConnectionEnded,
                             CancellationToken.None,
                             TaskContinuationOptions.ExecuteSynchronously,
                             TaskScheduler.Default);
@@ -393,15 +404,40 @@ public sealed class DaemonServer
                 stream,
                 leaveOpen: true);
 
-        await using StreamWriter streamWriter
-            = new(
-                stream,
-                leaveOpen: true)
-            {
-                AutoFlush = true,
-                NewLine = "\n",
-            };
+        try
+        {
+            await using StreamWriter streamWriter
+                = new(
+                    stream,
+                    leaveOpen: true)
+                {
+                    AutoFlush = true,
+                    NewLine = "\n",
+                };
 
+            await ServeAsync(
+                streamReader,
+                streamWriter,
+                cancellationToken);
+        }
+        catch (Exception exception)
+        when (exception is IOException
+            or ObjectDisposedException)
+        {
+            // ServeAsync answers for its own failures; what reaches here is the writer's
+            // closing flush, which throws a client's broken pipe a second time. The reply
+            // it carried was already dropped, so the connection ends as quietly as the
+            // write did, instead of faulting a task nobody awaits.
+        }
+    }
+
+    // Reads the one request and answers it; a failure is answered errored, to a client
+    // still there to read it.
+    private async Task ServeAsync(
+        StreamReader streamReader,
+        StreamWriter streamWriter,
+        CancellationToken cancellationToken)
+    {
         try
         {
             var line
@@ -923,4 +959,23 @@ public sealed class DaemonServer
         string status)
         => DaemonResponse.OfStatus(
             status);
+
+    // The fault is counted before the end, so a reader that saw the connection end sees it.
+    private void ConnectionEnded(
+        Task served)
+    {
+        _connections
+            .TryRemove(
+                served,
+                out _);
+
+        if (served.IsFaulted)
+        {
+            Interlocked.Increment(
+                ref _connectionsFaulted);
+        }
+
+        Interlocked.Increment(
+            ref _connectionsEnded);
+    }
 }
