@@ -33,6 +33,42 @@ public class ArrayCreationVisitorTests
     }
 
     [Fact]
+    public void Stackalloc_With_Initializer_Takes_The_Initializer_Block()
+    {
+        Assert.Equal(
+            "stackalloc byte[]\n{\n    1,\n    2\n}",
+            _renderer
+                .Render(
+                    ArrayCreationVisitor.Build(
+                        SyntaxFactory.ParseExpression(
+                            """stackalloc byte[] { 1, 2 }"""))));
+    }
+
+    [Fact]
+    public void Implicit_Stackalloc_Takes_The_Initializer_Block()
+    {
+        Assert.Equal(
+            "stackalloc[]\n{\n    1,\n    2\n}",
+            _renderer
+                .Render(
+                    ArrayCreationVisitor.Build(
+                        SyntaxFactory.ParseExpression(
+                            """stackalloc[] { 1, 2 }"""))));
+    }
+
+    [Fact]
+    public void Stackalloc_Without_Initializer_Renders_Header_Only()
+    {
+        Assert.Equal(
+            "stackalloc int[count]",
+            _renderer
+                .Render(
+                    ArrayCreationVisitor.Build(
+                        SyntaxFactory.ParseExpression(
+                            """stackalloc int[count]"""))));
+    }
+
+    [Fact]
     public void Explicit_Array_Creation_Without_Initializer_Renders_Header_Only()
     {
         var arrayCreationExpressionSyntax
