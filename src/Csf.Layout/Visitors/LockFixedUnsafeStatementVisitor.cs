@@ -87,9 +87,8 @@ internal static class LockFixedUnsafeStatementVisitor
             ]);
 
     /// <summary>
-    /// True for the three statement kinds this visitor handles. Used by
-    /// <see cref="BlockVisitor"/>'s dispatch and <c>IsBlockStatement</c> predicate
-    /// (spec § 8 blank-line-before-block).
+    /// True for the statements this visitor builds; <see cref="BlockVisitor"/> also counts
+    /// them as block statements, which take a blank line before them (spec § 8).
     /// </summary>
     public static bool IsLockFixedUnsafe(
         StatementSyntax statement)

@@ -12,9 +12,6 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class EqualsClauseDoc
 {
-    /// <summary>
-    /// Builds the <c>= value</c> clause of an initialized declaration or an assignment.
-    /// </summary>
     public static Doc BuildClause(
         EqualsValueClauseSyntax equalsValueClause,
         string operatorText,

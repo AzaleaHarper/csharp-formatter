@@ -397,7 +397,8 @@ public sealed class MemberReorderRewriter
                     StringComparer.Ordinal)
                 .ToList();
 
-        // A sequential type's instance fields are its memory layout, in the order written.
+        // A sequential type's instance storage is its memory layout: a sort that would move
+        // any of it leaves the type as written.
         if (keepsLayout
             && !members
                 .Where(

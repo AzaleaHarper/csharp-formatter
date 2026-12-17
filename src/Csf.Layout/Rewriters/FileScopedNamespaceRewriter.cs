@@ -6,8 +6,8 @@ namespace Csf.Layout.Rewriters;
 
 /// <summary>
 /// Rewrites <c>namespace X { ... }</c> to <c>namespace X;</c> when the file has exactly one
-/// namespace, nothing outside it and nothing nested in it, the only shapes the grammar
-/// allows the file-scoped form (spec § 6).
+/// namespace, no type outside it and no namespace nested in it, and no comment or directive
+/// sits on its braces (spec § 6).
 /// </summary>
 public sealed class FileScopedNamespaceRewriter
     : CSharpSyntaxRewriter

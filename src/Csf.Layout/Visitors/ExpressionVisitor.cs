@@ -154,10 +154,10 @@ internal static class ExpressionVisitor
                 expression),
         };
 
-    // The kinds left to the fallback (a type name, `default`, `typeof`, `sizeof`, `field`,
-    // an implicit element access) are one line each; a kind whose normalized text carries
-    // the normalizer's line break would land its later lines at the renderer's current
-    // indent, so such a kind needs a visitor of its own.
+    // The kinds left to the fallback (a type name, `default`, `typeof`, `sizeof`, `field`)
+    // are one line each; a kind whose normalized text carries the normalizer's line break
+    // would land its later lines at the renderer's current indent, so such a kind needs a
+    // visitor of its own.
     private static DocText FlatText(
         ExpressionSyntax expression)
     {
