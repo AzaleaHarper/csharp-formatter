@@ -95,21 +95,13 @@ public sealed class CleanFileMemo
                                 text.AsSpan())))}";
 
     /// <summary>
-    /// Whether a file whose format read <paramref name="text"/> may be recorded: not when it
+    /// Whether a formatted file may be recorded: not when it
     /// holds a removal candidate (<paramref name="hasDeadMemberCandidates"/>: the rule then
-    /// reads the string literals of every compilation of the run), and not when it holds a TODO
-    /// marker (the author tag reads <c>git blame</c>).
+    /// reads the string literals of every compilation of the run).
     /// </summary>
     public static bool Covers(
-        bool hasDeadMemberCandidates,
-        string text)
-        => !hasDeadMemberCandidates
-            && !Csf
-                .Layout
-                .Rewriters
-                .TodoAuthorRewriter
-                .ContainsMarker(
-                    text);
+        bool hasDeadMemberCandidates)
+        => !hasDeadMemberCandidates;
 
     /// <summary>
     /// Whether <paramref name="path"/> was recorded clean under exactly <paramref name="key"/>;
