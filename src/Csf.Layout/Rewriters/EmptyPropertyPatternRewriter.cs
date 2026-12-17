@@ -53,6 +53,17 @@ public sealed class EmptyPropertyPatternRewriter
         var trailingTrivia
             = node.GetTrailingTrivia();
 
+        // Without a type, `(1)` reads back as a parenthesized constant pattern, not a
+        // one-element positional pattern, so the braces are what keep its meaning.
+        if (node.Type is null
+            && node.PositionalPatternClause is
+            {
+                Subpatterns.Count: 1,
+            })
+        {
+            return node;
+        }
+
         if (node.PositionalPatternClause is not null)
         {
             var positional

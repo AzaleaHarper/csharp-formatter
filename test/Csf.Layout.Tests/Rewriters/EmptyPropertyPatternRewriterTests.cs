@@ -61,7 +61,9 @@ public sealed class EmptyPropertyPatternRewriterTests
     [InlineData("var b = x is Point { /* why */ };")]
     [InlineData("var b = x is Point { } /* why */;")]
     [InlineData("var b = x is Point { X: 1 };")]
-    public void Keeps_The_Not_Null_Test_And_Braces_Holding_A_Comment(
+    [InlineData("var b = x is (1) { };")]
+    [InlineData("var b = x is (1) { } y;")]
+    public void Keeps_The_Not_Null_Test_A_One_Element_Positional_And_Braces_Holding_A_Comment(
         string input)
         => Assert.Equal(
             input,
