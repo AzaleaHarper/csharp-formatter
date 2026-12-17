@@ -181,34 +181,139 @@ internal static class ParameterReorderPrePass
             loadedWorkspace.Analyses);
     }
 
-    private static LoadedWorkspace Load(
-        IWorkspaceLoader loader,
-        IReadOnlyList<string> scope)
+    // #308: the calls in inactive #if code that a reorder made cannot rewrite.
+    private static void SayInactiveCodeWarnings(
+        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
     {
-        var loadStopwatch
-            = PhaseTimingsRequested()
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
-                : null;
-
-        var loadedWorkspace
-            = loader
-                .Load(
-                    scope);
-
-        if (loadStopwatch is not null)
+        foreach (var warning in inactiveCodeWarnings
+                ?? [])
         {
             Console
                 .Error
                 .WriteLine(
-                    $"[phase]   project loader: {loadStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
+                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
+        }
+    }
+
+    private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
+        IReadOnlyList<string> scope)
+    {
+        Dictionary<string, string> originalText
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (string file in scope)
+        {
+            try
+            {
+                var sourceFile
+                    = await SourceFileReader
+                        .ReadAsync(
+                            file);
+
+                originalText[file]
+                    = sourceFile
+                        .Text;
+            }
+            catch (SourceEncodingException)
+            {
+                // Left out: FormatRunner reports the file and leaves it as it is, so no
+                // reorder may change it either.
+            }
         }
 
-        return loadedWorkspace;
+        return originalText;
+    }
+
+    // Every parameter-reorder rewrite whose file is NOT in the formatting scope —
+    // a caller the reorder had to touch to keep the code compiling.
+    private static Dictionary<string, string> OutOfScopeRewrites(
+        IReadOnlyDictionary<string, string> paramRewrites,
+        IReadOnlyList<string> scope)
+    {
+        HashSet<string> scopeSet
+            = new(
+                scope,
+                StringComparer.Ordinal);
+
+        Dictionary<string, string> outOfScope
+            = new(
+                StringComparer.Ordinal);
+
+        foreach (var (path, text) in paramRewrites)
+        {
+            if (!scopeSet
+                .Contains(
+                    path))
+            {
+                outOfScope[path]
+                    = text;
+            }
+        }
+
+        return outOfScope;
+    }
+
+    /// <summary>
+    /// The pre-pass for a run over standard input: <paramref name="text"/> stands for
+    /// <paramref name="path"/>, whose workspace is loaded as for a run over the file, the
+    /// session's kept analysis reused. The member reorder runs over the text; the parameter
+    /// reorder does not run, as it rewrites the callers in other files, and a run over one
+    /// buffer writes no file. The text's unused-member candidates are not known from the disk
+    /// compilation, so the result carries no candidate set and the rule takes its full
+    /// per-file path.
+    /// </summary>
+    public static PrePassResult RunForText(
+        bool memberReorderEnabled,
+        string path,
+        string text,
+        IWorkspaceLoader? workspaceLoader = null)
+    {
+        var loader
+            = workspaceLoader
+                ?? ProjectWorkspaceLoader.Instance;
+
+        var fullPath
+            = Path
+                .GetFullPath(
+                    path);
+
+        List<string> scope =
+        [
+            fullPath
+        ];
+
+        var (
+            reorderDisabledReason,
+            _,
+            workspaceModel,
+            _)
+            = ReorderAnalysis(
+                Load(
+                    loader,
+                    scope),
+                parameterReorderEnabled: false);
+
+        Dictionary<string, string> originalText
+            = new(
+                StringComparer.Ordinal)
+            {
+                [fullPath] = text,
+            };
+
+        var inScope
+            = MemberReorderInScope(
+                memberReorderEnabled,
+                originalText,
+                EmptyRewrites,
+                scope,
+                workspaceModel);
+
+        return new PrePassResult(
+            inScope,
+            EmptyRewrites,
+            reorderDisabledReason,
+            workspaceModel);
     }
 
     // The workspace-wide half of the pre-pass over the loaded model: the session's kept
@@ -415,15 +520,6 @@ internal static class ParameterReorderPrePass
         }
     }
 
-    private static bool PhaseTimingsRequested()
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_PHASE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
-
     // Why the reorder is skipped when a file it would rewrite does not decode (the first
     // such file in ordinal order), or null when every one decodes.
     private static string? UndecodableRewrite(
@@ -495,49 +591,44 @@ internal static class ParameterReorderPrePass
             .Count} project(s) degraded/failed; {consequences}: {names}";
     }
 
-    // #308: the calls in inactive #if code that a reorder made cannot rewrite.
-    private static void SayInactiveCodeWarnings(
-        IReadOnlyList<InactiveCodeWarning>? inactiveCodeWarnings)
+    private static LoadedWorkspace Load(
+        IWorkspaceLoader loader,
+        IReadOnlyList<string> scope)
     {
-        foreach (var warning in inactiveCodeWarnings
-                ?? [])
+        var loadStopwatch
+            = PhaseTimingsRequested()
+                ? System
+                    .Diagnostics
+                    .Stopwatch
+                    .StartNew()
+                : null;
+
+        var loadedWorkspace
+            = loader
+                .Load(
+                    scope);
+
+        if (loadStopwatch is not null)
         {
             Console
                 .Error
                 .WriteLine(
-                    $"warning: {warning.Path}:{warning.Line}: {warning.Message}");
-        }
-    }
-
-    private static async Task<Dictionary<string, string>> ReadOriginalsAsync(
-        IReadOnlyList<string> scope)
-    {
-        Dictionary<string, string> originalText
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (string file in scope)
-        {
-            try
-            {
-                var sourceFile
-                    = await SourceFileReader
-                        .ReadAsync(
-                            file);
-
-                originalText[file]
-                    = sourceFile
-                        .Text;
-            }
-            catch (SourceEncodingException)
-            {
-                // Left out: FormatRunner reports the file and leaves it as it is, so no
-                // reorder may change it either.
-            }
+                    $"[phase]   project loader: {loadStopwatch
+                        .Elapsed
+                        .TotalSeconds:F2}s ({loadedWorkspace.LoadResult.Model?.Compilations.Count ?? 0} (project, TFM) compilations)");
         }
 
-        return originalText;
+        return loadedWorkspace;
     }
+
+    private static bool PhaseTimingsRequested()
+        => string
+            .Equals(
+                Environment
+                    .GetEnvironmentVariable(
+                        "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
     // Runs the member reorder over the formatting scope, on top of any parameter
     // rewrite, and returns the scope files whose final text differs from disk. When
@@ -606,35 +697,6 @@ internal static class ParameterReorderPrePass
                 out string? rewritten)
             ? rewritten
             : originalText[file];
-
-    // Every parameter-reorder rewrite whose file is NOT in the formatting scope —
-    // a caller the reorder had to touch to keep the code compiling.
-    private static Dictionary<string, string> OutOfScopeRewrites(
-        IReadOnlyDictionary<string, string> paramRewrites,
-        IReadOnlyList<string> scope)
-    {
-        HashSet<string> scopeSet
-            = new(
-                scope,
-                StringComparer.Ordinal);
-
-        Dictionary<string, string> outOfScope
-            = new(
-                StringComparer.Ordinal);
-
-        foreach (var (path, text) in paramRewrites)
-        {
-            if (!scopeSet
-                .Contains(
-                    path))
-            {
-                outOfScope[path]
-                    = text;
-            }
-        }
-
-        return outOfScope;
-    }
 
     /// <summary>The split outcome of the whole-set pre-passes.</summary>
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>

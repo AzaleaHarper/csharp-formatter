@@ -74,8 +74,9 @@ public static class DaemonStatus
 /// <see cref="Op"/> is one of the <see cref="DaemonOp"/> constants. <see cref="Workspace"/>
 /// is the absolute root of the workspace an admin op acts on (null for the daemon itself).
 /// An <c>op:"run"</c> request carries the run in <see cref="Arguments"/>, <see cref="Files"/>,
-/// <see cref="WorkingDirectory"/> and <see cref="EnvironmentVariables"/>, and leaves the
-/// other fields at their defaults.
+/// <see cref="WorkingDirectory"/> and <see cref="EnvironmentVariables"/>, and the input text
+/// in <see cref="Source"/> when it is a run over standard input; it leaves the other fields
+/// at their defaults.
 /// </summary>
 public sealed record DaemonRequest(
     [property: JsonPropertyName("op")] string Op,
@@ -100,6 +101,14 @@ public sealed record DaemonRequest(
     /// </summary>
     [JsonPropertyName("files")]
     public IReadOnlyList<string>? Files { get; init; }
+
+    /// <summary>
+    /// The text of the one file in <see cref="Files"/>, for a run over the client's standard
+    /// input (<c>--stdin</c>): the run formats it in place of the file's content and writes
+    /// the result to the client's standard output. Null for a run over files.
+    /// </summary>
+    [JsonPropertyName("source")]
+    public string? Source { get; init; }
 
     /// <summary>
     /// The client's working directory, which the run uses as its own.

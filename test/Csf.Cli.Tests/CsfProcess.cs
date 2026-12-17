@@ -9,27 +9,48 @@ namespace Csf.Cli.Tests;
 internal static class CsfProcess
 {
     /// <summary>
-    /// Runs csf in <paramref name="folder"/>. A run that outlives the timeout is killed and
-    /// throws, rather than hanging the test. The folder is replaced by <c>&lt;copy&gt;</c> in
-    /// the output, so a path printed in full compares across copies.
+    /// Runs csf in <paramref name="folder"/>, with <paramref name="standardInput"/> on its
+    /// stdin when given. A run that outlives the timeout is killed and throws, rather than
+    /// hanging the test. The folder is replaced by <c>&lt;copy&gt;</c> in the output, so a
+    /// path printed in full compares across copies.
     /// </summary>
     public static async Task<CsfRun> RunAsync(
         string folder,
         IReadOnlyList<string> arguments,
         string runtimeDirectory,
         IReadOnlyDictionary<string, string>? environment = null,
-        IReadOnlyList<string>? command = null)
+        IReadOnlyList<string>? command = null,
+        string? standardInput = null)
     {
+        var startInfo
+            = StartInfo(
+                folder,
+                arguments,
+                runtimeDirectory,
+                environment,
+                command);
+
+        startInfo
+            .RedirectStandardInput
+            = standardInput is not null;
+
         using var process
             = Process
                 .Start(
-                    StartInfo(
-                        folder,
-                        arguments,
-                        runtimeDirectory,
-                        environment,
-                        command))
+                    startInfo)
                 ?? throw new InvalidOperationException("csf did not start");
+
+        if (standardInput is not null)
+        {
+            await process
+                .StandardInput
+                .WriteAsync(
+                    standardInput);
+
+            process
+                .StandardInput
+                .Close();
+        }
 
         var standardOutput
             = process

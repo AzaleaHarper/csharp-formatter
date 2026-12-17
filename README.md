@@ -60,6 +60,9 @@ There are three things you type:
 ```text
 csf [OPTIONS] <PATH>...     Format the given files/directories in place
 csf --check <PATH>...       Report what would change; write no source file
+csf --staged [PATH]         Format the .cs files staged in git under PATH
+csf --since <REV> [PATH]    Format the tracked .cs files changed since REV
+csf --stdin <PATH>          Format standard input as PATH; result on stdout
 csf tui                     Open the interactive dashboard
 ```
 
@@ -81,10 +84,72 @@ runs it in csf's own process.
 | Flag | Description |
 |------|-------------|
 | `-c`, `--check` | Write no source file; exit 1 if any file would be reformatted. CI-friendly. Loading a project still restores it when its assets are missing or stale, which writes `obj/`. |
+| `--staged` | Format only the `.cs` files staged in the git repository that holds `PATH` (the current folder when none is given), as the pre-commit hooks do. See [Changed files](#changed-files). |
+| `--since <REV>` | Format only the tracked `.cs` files changed since `REV`, in commits or in the working tree. Untracked files are not included. See [Changed files](#changed-files). |
+| `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
 | `--no-workspace` | Format without loading projects. The file binds against the BCL alone, at the newest C# (an older project's file may get syntax it cannot compile); there is no reorder across files and no unused-member removal. Nothing is reported about what was left out. |
 | `-V`, `--version` | Print the version and the build's commit (`csf 0.0.1+<git describe>`; `0.0.1` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
+
+### Changed files
+
+`csf --staged` and `csf --since <rev>` ask git which files changed and format
+those, so a run over a large repository costs what the change costs:
+
+```bash
+csf --staged                 # the .cs files staged for the next commit
+csf --check --since main     # the tracked .cs files this branch changed
+csf --since HEAD~3 src/      # only those under src/
+```
+
+`--staged` lists the index (`git diff --cached --diff-filter=ACMR`); `--since`
+lists what differs from the revision, committed or in the working tree
+(`git diff <rev>`), which leaves untracked files out. Both take at most one
+path, a folder or a file, and keep to the changes under it; the current folder
+when none is given. A changed file without a `.cs` extension is dropped, and so
+is one git lists that is no longer in the working tree (staged, then deleted).
+The workspace is the one a run over the same files would load, so the
+cross-file rewrites still apply: a parameter reorder rewrites its callers
+outside the changed set as it would for any run. Everything else is as for a
+run over paths: `--check`, the exit codes, the background server and
+`--no-daemon`. With no changed file to format csf says nothing and exits 0, so
+a hook stays silent on a commit without C#. A path outside a git repository, or
+a revision git does not know, is an error (exit 3); git must be on the `PATH`.
+In a git hook csf reads the index the commit is made from (`GIT_INDEX_FILE`),
+so `git commit -a` and `git commit <path>` format what they commit.
+
+### Editor integration
+
+`csf --stdin <path>` formats one buffer. The editor pipes the buffer's text to
+csf's standard input and names the file it holds; csf writes the formatted text
+to standard output, and nothing else there:
+
+```bash
+csf --stdin src/Thing.cs < buffer.cs > formatted.cs
+```
+
+The contract:
+
+- `<path>` chooses the project, the language version and the `.editorconfig`;
+  the file need not exist on disk, and if it does, its content is not read: the
+  input stands for it. A path no project compiles formats against the BCL
+  alone, as `--no-workspace` would.
+- The input is UTF-8 (a byte order mark is dropped); the output is text, so the
+  file's `charset` applies when the file is written, not here. Line endings
+  follow the input, as they do for a file.
+- Exit 0: stdout holds the formatted text, the input unchanged when it was
+  already formatted. Exit 2: the input could not be formatted (a syntax error,
+  a failed safety check); stdout is empty and stderr says why, so the editor
+  keeps the buffer. Warnings go to stderr with exit 0.
+- With `--check`, csf writes nothing and exits 1 when it would change the text,
+  0 when the text is already formatted.
+- The run goes through the background server like any other, so a keystroke's
+  format-on-save is served from a warm workspace; `--no-daemon` formats in
+  process. The whole-set parameter reorder does not run from standard input: it
+  rewrites the callers in other files, and a run over one buffer writes no
+  file. The next `csf` over the file, or the pre-commit hook, makes that
+  reorder; the member reorder within the file does run.
 
 ### `csf tui` — interactive dashboard
 
@@ -361,28 +426,35 @@ itself.
 
 A pre-commit hook formats the `.cs` files a commit changes, plus the callers of
 a method whose parameters it reorders, so later diffs hold your changes and
-little else. There are two hooks, which behave the same:
+little else. Both hooks run `csf --staged` (see [Changed files](#changed-files)):
+csf picks the staged files itself, from the index the commit is made from, and
+the hook stages what csf changed. There are two hooks, which behave the same:
 
 - `.githooks/pre-commit` formats this repository. Activate it once per clone
   with `git config core.hooksPath .githooks`. It builds csf from the clone
   first, so each commit is formatted by the rules it carries, and runs with
-  `--no-daemon`. It skips test fixtures (`test/Csf.GoldenTests/Cases/`),
-  benchmark inputs, build output and generated code.
+  `--no-daemon`. The golden test cases under `test/Csf.GoldenTests/Cases/` are
+  marked `generated_code = true` in the repository's `.editorconfig`, so csf
+  leaves them alone wherever it is run from; benchmark inputs are `.txt` files,
+  and generated code is never formatted.
 - `scripts/csf-pre-commit.sh` is for a repository that uses csf, and is not
   committed to it. Copy it to that repository's `.git/hooks/pre-commit`, and
   again after it changes. It needs `csf` on the PATH (see
   [Quickstart](#quickstart)), refusing the commit without it. It runs through
-  the background server and skips generated code.
+  the background server, whose warm workspace formats a few staged files in
+  well under a second once loaded.
 
 What the hook commits:
 
 - csf formats whole files, so a staged file that also has unstaged changes
-  aborts the commit: staging csf's result would commit those changes too.
+  aborts the commit: staging csf's result would commit those changes too. This
+  is the one question the hook still asks git about the staged files.
 - A parameter reorder rewrites the method's callers, which may lie outside the
   staged set. A caller with no changes of yours is committed with the change; a
   caller with changes of yours aborts the commit.
 - Nothing is staged until every check has passed, so an aborted commit leaves
-  the index as it was.
+  the index as it was. What is staged is everything csf changed, the staged
+  files it formatted and the callers it rewrote.
 
 When the hook stands aside:
 

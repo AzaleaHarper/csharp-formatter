@@ -8,6 +8,55 @@ namespace Csf.Daemon.Tests;
 /// </summary>
 public class DaemonProtocolTests
 {
+    [Fact]
+    public void DaemonRequest_Run_Over_Standard_Input_Carries_The_Source()
+    {
+        DaemonRequest original
+            = new(
+                Op: DaemonOp.Run,
+                Workspace: null)
+            {
+                Arguments =
+                [
+                    "--stdin",
+                    "a.cs"
+                ],
+                Files =
+                [
+                    "/w/a.cs"
+                ],
+                Source = "class A\n{\n}\n",
+                WorkingDirectory = "/w",
+            };
+
+        var roundTripped
+            = DaemonSerializer
+                .DeserializeRequest(
+                    DaemonSerializer
+                        .SerializeRequest(
+                            original));
+
+        Assert
+            .NotNull(
+                roundTripped);
+
+        Assert
+            .Equal(
+                original.Source,
+                roundTripped.Source);
+
+        Assert
+            .Null(
+                DaemonSerializer
+                    .DeserializeRequest(
+                        DaemonSerializer
+                            .SerializeRequest(
+                                DaemonRequest
+                                    .Control(
+                                        DaemonOp.Ping)))
+                    ?.Source);
+    }
+
     // --- Response serialization ---
     [Fact]
     public void DaemonResponse_ListSessions_RoundTrip()

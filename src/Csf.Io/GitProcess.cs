@@ -44,6 +44,26 @@ public static class GitProcess
         TimeSpan timeout,
         string? workingDirectory,
         params string[] arguments)
+        => Run(
+            inheritRepository: false,
+            standardInput,
+            timeout,
+            workingDirectory,
+            arguments);
+
+    /// <summary>
+    /// As <see cref="Run(string?, TimeSpan, string?, string[])"/>; with
+    /// <paramref name="inheritRepository"/>, git keeps the variables that name a repository,
+    /// so that a csf a hook runs asks the hook's git about the index the commit is made from
+    /// (<c>git commit -a</c> and <c>git commit &lt;path&gt;</c> stage into a temporary index,
+    /// named by <c>GIT_INDEX_FILE</c>).
+    /// </summary>
+    public static GitResult? Run(
+        bool inheritRepository,
+        string? standardInput,
+        TimeSpan timeout,
+        string? workingDirectory,
+        params string[] arguments)
     {
         ProcessStartInfo processStartInfo
             = new(
@@ -67,12 +87,15 @@ public static class GitProcess
                     argument);
         }
 
-        foreach (var variable in RepositoryVariables)
+        if (!inheritRepository)
         {
-            processStartInfo
-                .Environment
-                .Remove(
-                    variable);
+            foreach (var variable in RepositoryVariables)
+            {
+                processStartInfo
+                    .Environment
+                    .Remove(
+                        variable);
+            }
         }
 
         Process? process;

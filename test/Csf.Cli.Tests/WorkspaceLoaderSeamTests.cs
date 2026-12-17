@@ -48,7 +48,7 @@ public sealed class WorkspaceLoaderSeamTests
                         [
                             file
                         ],
-                        recordingLoader);
+                        workspaceLoader: recordingLoader);
 
             Assert
                 .Equal(
@@ -105,7 +105,7 @@ public sealed class WorkspaceLoaderSeamTests
                     [
                         file
                     ],
-                    recordingLoader);
+                    workspaceLoader: recordingLoader);
 
             Assert
                 .Empty(

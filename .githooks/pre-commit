@@ -3,20 +3,27 @@
 #
 # Activate once per clone:  git config core.hooksPath .githooks
 #
-# Behaviour: collects staged .cs files (added, copied, modified, renamed), drops
-# the paths that the repo never self-formats (test fixtures, benchmark inputs,
-# build output, generated code), formats them, and stages the result. Fast and
-# silent on success; only speaks up on failure.
+# Behaviour: builds csf, runs `csf --staged` over the clone, and stages the
+# result. csf itself picks the staged .cs files (added, copied, modified,
+# renamed), read from the index the commit is made from; the paths the repo
+# never self-formats are kept out by the repo's own rules, not by this hook:
+# golden test cases are marked generated_code in .editorconfig, benchmark
+# inputs are .txt files, build output is never tracked, and generated code is
+# never formatted. Fast and silent on success; only speaks up on failure.
 #
 # What it stages, and when it refuses:
 # - csf formats whole files, so a staged file that also has unstaged changes
 #   aborts the commit: staging csf's result would commit those changes too.
+#   This is the one place the hook asks git which .cs files are staged.
 # - A parameter reorder rewrites the method's callers, which may lie outside
 #   the staged set. A caller that had no changes of yours is staged with the
 #   commit, so the commit stays consistent. A caller that has changes of yours
 #   aborts the commit: those changes are yours to stage or keep.
 # - Nothing is staged until every check has passed, so an aborted commit leaves
-#   the index as it was.
+#   the index as it was. What is staged afterwards is everything csf changed:
+#   after the run, the staged files it formatted and the callers it rewrote are
+#   the working tree's changes, and no other file is (a staged file with changes
+#   of yours was refused above).
 #
 # When it stands aside:
 # - A commit that concludes a merge, cherry-pick or revert, or that is made while
@@ -40,20 +47,8 @@ if [[ "$mode" != format && "$mode" != check ]]; then
   exit 1
 fi
 
-# Staged C# files, excluding the paths Part 1 of the self-format never touches.
-# NUL-separated, so a path with spaces or non-ASCII characters arrives intact;
-# a rename lists its new path.
-staged=()
-while IFS= read -r -d '' path; do
-  case "$path" in
-    bin/* | */bin/* | obj/* | */obj/*) continue ;;
-    test/Csf.GoldenTests/Cases/* | benchmarks/Csf.Benchmarks/Inputs/*) continue ;;
-    *.g.cs | *.designer.cs | *.AssemblyInfo.cs) continue ;;
-  esac
-  staged+=("$path")
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
-
-if [[ ${#staged[@]} -eq 0 ]]; then
+# Nothing staged that csf formats: most commits. Out before the build.
+if git diff --cached --quiet --diff-filter=ACMR -- '*.cs'; then
   exit 0
 fi
 
@@ -90,7 +85,7 @@ build_csf() {
 if [[ "$mode" == check ]]; then
   build_csf
   rc=0
-  dotnet "$csf_dll" --no-daemon --check "${staged[@]}" || rc=$?
+  dotnet "$csf_dll" --no-daemon --check --staged || rc=$?
   case $rc in
     0) ;;
     1) echo "pre-commit: CSF_HOOK=check: csf would format the files listed above; committed as staged." >&2 ;;
@@ -99,10 +94,12 @@ if [[ "$mode" == check ]]; then
   exit 0
 fi
 
+# A staged .cs file that also has unstaged changes. NUL-separated, so a path
+# with spaces or non-ASCII characters arrives intact; a rename lists its new path.
 declare -A is_staged=()
-for path in "${staged[@]}"; do
+while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
 
 # Files with unstaged changes before csf runs.
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)
@@ -127,18 +124,16 @@ build_csf
 # Format in whole-set (workspace) mode so cross-file parameter-reorder call
 # sites stay consistent across the staged set. --no-daemon keeps the hook a
 # deterministic one-shot: no auto-spawned daemon lingering after a commit.
-if ! dotnet "$csf_dll" --no-daemon "${staged[@]}" >/dev/null; then
+if ! dotnet "$csf_dll" --no-daemon --staged >/dev/null; then
   echo "pre-commit: csf formatter reported an error — commit aborted" >&2
   exit 1
 fi
 
-# Everything csf changed: the staged files, plus callers it rewrote elsewhere.
-to_stage=("${staged[@]}")
+# Everything csf changed: the staged files it formatted, plus callers it
+# rewrote elsewhere.
+to_stage=()
 mapfile -d '' -t dirty_after < <(git diff --name-only -z)
 for path in "${dirty_after[@]}"; do
-  if [[ -n "${is_staged[$path]:-}" ]]; then
-    continue
-  fi
   if [[ -n "${dirty_hash[$path]:-}" ]]; then
     if [[ "$(git hash-object -- "$path")" != "${dirty_hash[$path]}" ]]; then
       echo "pre-commit: csf also rewrote '$path' (it calls a method whose parameters it reordered), and that file has unstaged changes of yours. Stage it as well, or commit it first, then commit again. Nothing was staged; commit aborted." >&2
@@ -151,5 +146,7 @@ for path in "${dirty_after[@]}"; do
   fi
 done
 
-git add -- "${to_stage[@]}"
+if [[ ${#to_stage[@]} -gt 0 ]]; then
+  git add -- "${to_stage[@]}"
+fi
 exit 0

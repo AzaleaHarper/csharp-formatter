@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Text;
 using Csf.Daemon;
 using Csf.Daemon.Transport;
 using Csf.Workspace;
@@ -154,20 +155,20 @@ internal static class Program
                 commandLineOptions);
         }
 
+        if (commandLineOptions.Stdin)
+        {
+            return await RunStandardInputAsync(
+                args,
+                commandLineOptions);
+        }
+
         List<string> files;
 
         try
         {
             files
-                = FileDiscovery
-                    .Discover(
-                        commandLineOptions.Paths,
-                        warning =>
-                            Console
-                                .Error
-                                .WriteLine(
-                                    warning))
-                    .ToList();
+                = DiscoverFiles(
+                    commandLineOptions);
         }
         catch (Exception ex)
         {
@@ -181,10 +182,16 @@ internal static class Program
 
         if (files.Count == 0)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    "no files found");
+            // Most commits change no C# file: a run over git's changes that finds none has
+            // nothing to say, so that a hook stays silent on success.
+            if (!commandLineOptions
+                .ChangedFilesMode)
+            {
+                await Console
+                    .Error
+                    .WriteLineAsync(
+                        "no files found");
+            }
 
             return 0;
         }
@@ -424,6 +431,7 @@ internal static class Program
             [
                 ..daemonRequest.Files ?? []
             ],
+            daemonRequest.Source,
             workspaceLoader);
     }
 
@@ -444,6 +452,56 @@ internal static class Program
             WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
 
     /// <summary>
+    /// <c>csf --stdin &lt;path&gt;</c>: formats standard input as the content of the path and
+    /// writes the result to standard output, and nothing else there; what the run says goes to
+    /// stderr. Through the daemon like a run over files, the text travelling in the request;
+    /// the daemon has no stdin of the client's to read.
+    /// </summary>
+    private static async Task<int> RunStandardInputAsync(
+        string[] args,
+        CommandLineOptions commandLineOptions)
+    {
+        string source;
+
+        try
+        {
+            source
+                = await StandardInputSource.ReadAsync();
+        }
+        catch (DecoderFallbackException)
+        {
+            await Console
+                .Error
+                .WriteLineAsync(
+                    "error: standard input is not valid UTF-8");
+
+            return 2;
+        }
+
+        List<string> files =
+        [
+            Path
+                .GetFullPath(
+                    commandLineOptions
+                        .Paths[0])
+        ];
+
+        if (ShouldUseDaemon(commandLineOptions))
+        {
+            return await RunDaemonClientAsync(
+                args,
+                commandLineOptions,
+                files,
+                source);
+        }
+
+        return await RunInProcessAsync(
+            commandLineOptions,
+            files,
+            source);
+    }
+
+    /// <summary>
     /// Runs csf through the daemon, the default for <c>csf &lt;path&gt;</c> (the in-process run
     /// is the <c>--no-daemon</c> opt-out). Starts the daemon when none is running, then hands
     /// it the whole run: the arguments, the files found, the working directory and the
@@ -460,7 +518,8 @@ internal static class Program
     private static async Task<int> RunDaemonClientAsync(
         string[] args,
         CommandLineOptions commandLineOptions,
-        List<string> files)
+        List<string> files,
+        string? source = null)
     {
         var environment
             = ClientProcessState.Current();
@@ -469,7 +528,8 @@ internal static class Program
         {
             return await RunInProcessAsync(
                 commandLineOptions,
-                files);
+                files,
+                source);
         }
 
         DaemonClient daemonClient;
@@ -486,7 +546,8 @@ internal static class Program
             return await RunInProcessInsteadAsync(
                 commandLineOptions,
                 files,
-                invalidOperationException.Message);
+                invalidOperationException.Message,
+                source);
         }
 
         var daemonRunResult
@@ -499,6 +560,7 @@ internal static class Program
                         Arguments = args,
                         EnvironmentVariables = environment,
                         Files = files,
+                        Source = source,
                         WorkingDirectory = Directory.GetCurrentDirectory(),
                     },
                     Console.Error,
@@ -517,7 +579,8 @@ internal static class Program
 
                 return await RunInProcessAsync(
                     commandLineOptions,
-                    files);
+                    files,
+                    source);
             }
             case DaemonRunOutcome.Completed:
             {
@@ -539,7 +602,8 @@ internal static class Program
                 return await RunInProcessInsteadAsync(
                     commandLineOptions,
                     files,
-                    daemonRunResult.Error);
+                    daemonRunResult.Error,
+                    source);
             }
         }
     }
@@ -547,7 +611,8 @@ internal static class Program
     private static async Task<int> RunInProcessInsteadAsync(
         CommandLineOptions commandLineOptions,
         List<string> files,
-        string? reason)
+        string? reason,
+        string? source)
     {
         await Console
             .Error
@@ -556,7 +621,34 @@ internal static class Program
 
         return await RunInProcessAsync(
             commandLineOptions,
-            files);
+            files,
+            source);
+    }
+
+    private static List<string> DiscoverFiles(
+        CommandLineOptions commandLineOptions)
+    {
+        if (commandLineOptions.ChangedFilesMode)
+        {
+            return ChangedFiles
+                .Discover(
+                    commandLineOptions.Paths.Count > 0
+                        ? commandLineOptions
+                            .Paths[0]
+                        : null,
+                    commandLineOptions.Since)
+                .ToList();
+        }
+
+        return FileDiscovery
+            .Discover(
+                commandLineOptions.Paths,
+                warning =>
+                    Console
+                        .Error
+                        .WriteLine(
+                            warning))
+            .ToList();
     }
 
     // The composition root for workspace idle eviction (slice 4 lifecycle): the parsed
@@ -583,10 +675,13 @@ internal static class Program
     /// pre-pass over the workspace <paramref name="workspaceLoader"/> gives (a load of its own
     /// when none is given), then every file. The daemon runs it for its clients with the
     /// pool's loader; the output is the same wherever the workspace came from.
+    /// <paramref name="source"/> is the text of the one file in <paramref name="files"/> for a
+    /// run over standard input: formatted in the file's place, written to standard output.
     /// </summary>
     internal static async Task<int> RunInProcessAsync(
         CommandLineOptions commandLineOptions,
         List<string> files,
+        string? source = null,
         IWorkspaceLoader? workspaceLoader = null)
     {
         // What the run reads from disk is kept for the run alone: a daemon serves the next run
@@ -670,15 +765,13 @@ internal static class Program
                 : null;
 
         var prePassResult
-            = commandLineOptions
-                .UseWorkspace
-                ? await ParameterReorderPrePass
-                    .RunAsync(
-                        files,
-                        memberReorderEnabled,
-                        parameterReorderEnabled,
-                        workspaceLoader)
-                : EmptyPrePassResult;
+            = await PrePassAsync(
+                commandLineOptions.UseWorkspace,
+                files,
+                memberReorderEnabled,
+                parameterReorderEnabled,
+                source,
+                workspaceLoader);
 
         // Publish the workspace AFTER the await — under the AsyncLocal refactor (#207 M1),
         // writes inside an awaited callee don't flow back to the awaiter, so the caller
@@ -750,13 +843,19 @@ internal static class Program
                                 out string? reorderedSource);
 
                         var formatResult
+                            // A run over standard input formats bytes that are not the file's,
+                            // so the clean-file memo must neither answer for it nor learn from
+                            // it: it goes past the gate.
                             = cleanFileGate is null
+                                || source is not null
                                 ? await formatRunner
                                     .FormatAsync(
                                         cancellationToken: ct,
+                                        captureText: source is not null,
                                         checkOnly: commandLineOptions.CheckOnly,
                                         path: file,
                                         presuppliedSource: reorderedSource,
+                                        sourceText: source,
                                         useWorkspace: commandLineOptions.UseWorkspace)
                                 : await cleanFileGate
                                     .FormatAsync(
@@ -780,7 +879,8 @@ internal static class Program
 
                                 await ReportChangedAsync(
                                     commandLineOptions.CheckOnly,
-                                    formatResult);
+                                    formatResult,
+                                    source);
 
                                 break;
                             }
@@ -798,6 +898,11 @@ internal static class Program
                             case FormatStatus.NoChange:
                             {
                                 // Silent in non-verbose mode.
+                                await ReportUnchangedAsync(
+                                    commandLineOptions.CheckOnly,
+                                    formatResult,
+                                    source);
+
                                 break;
                             }
                         }
@@ -855,18 +960,61 @@ internal static class Program
         return 0;
     }
 
-    // 1b: extracted console-write bodies per rule 3.
-    private static Task ReportChangedAsync(
-        bool checkOnly,
-        FormatResult result)
+    private static async Task<ParameterReorderPrePass.PrePassResult> PrePassAsync(
+        bool useWorkspace,
+        List<string> files,
+        bool memberReorderEnabled,
+        bool parameterReorderEnabled,
+        string? source,
+        IWorkspaceLoader? workspaceLoader)
     {
+        if (!useWorkspace)
+        {
+            return EmptyPrePassResult;
+        }
+
+        if (source is not null)
+        {
+            return ParameterReorderPrePass
+                .RunForText(
+                    memberReorderEnabled,
+                    files[0],
+                    source,
+                    workspaceLoader);
+        }
+
+        return await ParameterReorderPrePass
+            .RunAsync(
+                files,
+                memberReorderEnabled,
+                parameterReorderEnabled,
+                workspaceLoader);
+    }
+
+    // 1b: extracted console-write bodies per rule 3.
+    private static async Task ReportChangedAsync(
+        bool checkOnly,
+        FormatResult result,
+        string? source)
+    {
+        if (source is not null)
+        {
+            if (!checkOnly)
+            {
+                await Console
+                    .Out
+                    .WriteAsync(
+                        result.FormattedText);
+            }
+
+            return;
+        }
+
         Console
             .WriteLine(
                 $"{FormatActionVerb(
                     checkOnly)}: {result
                     .Path}");
-
-        return Task.CompletedTask;
     }
 
     // 1a: extracted from inline ternary per rule 2.
@@ -884,6 +1032,26 @@ internal static class Program
                 $"error: {result
                     .Path}: {result
                     .ErrorMessage}");
+
+    // An editor takes stdout as the buffer whatever csf found, so an unchanged input goes
+    // back too; a file left alone (a skip marker, generated code) has no formatted text, and
+    // the input stands for it.
+    private static async Task ReportUnchangedAsync(
+        bool checkOnly,
+        FormatResult result,
+        string? source)
+    {
+        if (source is null
+            || checkOnly)
+        {
+            return;
+        }
+
+        await Console
+            .Out
+            .WriteAsync(
+                result.FormattedText ?? source);
+    }
 
     // 1d: non-fatal naming advisories (spec § 12) go to stderr, like errors,
     // so they never pollute the formatter's stdout output.
