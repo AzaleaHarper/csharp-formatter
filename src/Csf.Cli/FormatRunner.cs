@@ -571,12 +571,10 @@ public sealed class FormatRunner
     private static List<Diagnostic> ParseErrors(
         SyntaxTree syntaxTree,
         CancellationToken cancellationToken)
-        => syntaxTree
-            .GetDiagnostics(
-                cancellationToken)
-            .Where(
-                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToList();
+        => MalformedTreeDiagnostics
+            .In(
+                syntaxTree,
+                cancellationToken);
 
     /// <summary>
     /// Builds the result for a file whose default-configuration parse failed. csf parses a
@@ -688,12 +686,12 @@ public sealed class FormatRunner
                 .WithPreprocessorSymbols(
                     symbol);
 
-        return !CSharpSyntaxTree
-            .ParseText(
-                sourceText,
-                cSharpParseOptions)
-            .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        return !MalformedTreeDiagnostics
+            .AnyIn(
+                CSharpSyntaxTree
+                    .ParseText(
+                        sourceText,
+                        cSharpParseOptions));
     }
 
     /// <summary>
@@ -950,21 +948,14 @@ public sealed class FormatRunner
                             ", ",
                             symbols);
 
-                if (CSharpSyntaxTree
-                    .ParseText(
-                        current,
-                        cancellationToken: inputs.CancellationToken,
-                        options: parseOptions)
-                    .GetDiagnostics(
-                        inputs.CancellationToken)
-                    .Any(
-                        diagnostic =>
-                            diagnostic
-                                .Severity
-                                == Microsoft
-                                    .CodeAnalysis
-                                    .DiagnosticSeverity
-                                    .Error))
+                if (MalformedTreeDiagnostics
+                    .AnyIn(
+                        CSharpSyntaxTree
+                            .ParseText(
+                                current,
+                                cancellationToken: inputs.CancellationToken,
+                                options: parseOptions),
+                        inputs.CancellationToken))
                 {
                     skipped
                         .Add(
