@@ -22,14 +22,23 @@ internal static class TupleExpressionVisitor
                 tuple);
         }
 
-        return BuildChopped(
-            tuple.OpenParenToken,
-            tuple
-                .Arguments
-                .Select(
-                    BuildArgument)
-                .ToList(),
-            SeparatorComments(
+        // A tuple chops as an argument list does, through the same builder, so an element's
+        // comments land where an argument's do: a block comment before its comma, a `//`
+        // comment after it, and `)` on a line of its own after a last element's `//`. One
+        // difference: a comment right after `(` stays on that line, as after any other
+        // opener, rather than becoming the first element's label.
+        return ArgumentListVisitor.BuildChopped(
+            argumentDocs: ArgumentListVisitor.RenderArguments(
+                tuple.Arguments,
+                openParenToken: default,
+                ArgumentListVisitor.RenderArgument),
+            brackets: ArgumentListVisitor.RoundBrackets,
+            closeLeading: ArgumentListVisitor.CloseLeading(
+                tuple.CloseParenToken),
+            linePrefix: "",
+            openParenTrailing: CommentVisitor.BuildTrailing(
+                tuple.OpenParenToken),
+            separatorComments: ArgumentListVisitor.SeparatorComments(
                 tuple.Arguments));
     }
 
@@ -38,114 +47,4 @@ internal static class TupleExpressionVisitor
         => new DocText(
             NormalizedText.SafeFlatText(
                 tuple));
-
-    private static Doc BuildChopped(
-        SyntaxToken openParen,
-        List<Doc> argumentDocs,
-        IReadOnlyList<Doc> separatorComments)
-        => CommentVisitor.TokenThen(
-            "(",
-            openParen,
-            new DocIndent(
-                1,
-                BuildChoppedItems(
-                    argumentDocs,
-                    separatorComments)),
-            restOpensItsOwnLine: true);
-
-    private static DocConcat BuildChoppedItems(
-        List<Doc> argumentDocs,
-        IReadOnlyList<Doc> separatorComments)
-    {
-        List<Doc> docList
-            = new(
-                argumentDocs.Count * 4
-                    + 1);
-
-        for (
-            var index = 0;
-            index < argumentDocs.Count;
-            index++)
-        {
-            var isLast
-                = index
-                == argumentDocs.Count - 1;
-
-            docList
-                .Add(
-                    DocLine.Hard);
-
-            docList
-                .Add(
-                    argumentDocs[index]);
-
-            docList
-                .Add(
-                    new DocText(
-                        isLast
-                            ? ")"
-                            : ","));
-
-            docList
-                .Add(
-                    separatorComments[index]);
-        }
-
-        return new DocConcat(
-            docList);
-    }
-
-    private static Doc BuildArgument(
-        ArgumentSyntax argument)
-    {
-        // Only `name:` can prefix a tuple element; ref kinds are not legal there.
-        var prefix
-            = argument.NameColon is null
-            ? ""
-            : $"{argument
-                .NameColon
-                .Name
-                .Identifier
-                .IdentifierText()}: ";
-
-        var doc
-            = ExpressionVisitor.Build(
-                argument.Expression);
-
-        if (prefix.Length == 0)
-        {
-            return doc;
-        }
-
-        return new DocConcat(
-            [
-                new DocText(
-                    prefix),
-                doc,
-            ]);
-    }
-
-    private static Doc[] SeparatorComments(
-        SeparatedSyntaxList<ArgumentSyntax> arguments)
-    {
-        // A `// note` after an element's comma sits on the separator's trailing trivia.
-        var comments
-            = new Doc[arguments.Count];
-
-        for (
-            var index = 0;
-            index < arguments.Count;
-            index++)
-        {
-            comments[index]
-                = index < arguments.SeparatorCount
-                ? CommentVisitor.BuildTrailing(
-                    arguments
-                        .GetSeparator(
-                            index))
-                : DocEmpty.Instance;
-        }
-
-        return comments;
-    }
 }
