@@ -25,10 +25,12 @@ public static class Directives
 #if !DEBUG
             string releaseRegion,
 #endif
-            bool ready) =>
-                shipments
-                    .Where(s => s.IsReady == ready)
-                    .Select(s => s.Carrier)
-                    .First();
+            bool ready) => shipments
+                .Where(
+                    s => s.IsReady == ready)
+                .Select(
+                    s => s
+                        .Carrier)
+                .First();
     }
 }

@@ -244,24 +244,24 @@ internal static class ParameterListVisitor
                 prefix);
         }
 
-        // Read flat, the tail is the text it was, so the type and name break where they did.
+        // An atom default stays beside the name as a header declaration's value does; any
+        // other splits at `=` as a declaration does (spec § 3).
         return WithAttributesAbove(
             head: modifiers =>
                 DeclarationHeadDoc
                     .Build(
-                        afterName: FlatWhileItFits
-                            .Build(
-                                code: equalsValueClause,
-                                flat: new DocText(
-                                    tail[parameter.Identifier.IdentifierText().Length..]),
-                                wrapped: () =>
-                                    EqualsClauseDoc
-                                        .BuildWrapped(
-                                            "=",
-                                            DocEmpty.Instance,
-                                            ExpressionVisitor
-                                                .BuildBodyLevelInline(
-                                                    equalsValueClause.Value))),
+                        afterName: Atoms
+                            .IsAtom(
+                                equalsValueClause.Value)
+                            ? new DocText(
+                                tail[parameter.Identifier.IdentifierText().Length..])
+                            : EqualsClauseDoc
+                                .BuildWrapped(
+                                    "=",
+                                    DocEmpty.Instance,
+                                    ExpressionVisitor
+                                        .Build(
+                                            equalsValueClause.Value)),
                         name: parameter
                             .Identifier
                             .IdentifierText(),

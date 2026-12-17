@@ -61,7 +61,8 @@ internal static class Pick
         int[] values)
     {
         ref int largest
-            = ref Largest(values);
+            = ref Largest(
+                values);
 
         largest
             = 0;

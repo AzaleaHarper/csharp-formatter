@@ -111,79 +111,37 @@ internal static class PropertyVisitor
             ]);
     }
 
+    // The `=` starts its own continuation line whatever the value, and the value lays out
+    // as a declaration's does (spec § 3).
     private static Doc BuildInitializerSuffix(
         PropertyDeclarationSyntax property)
     {
-        if (!HasInitializer(
-            property))
+        if (property
+                .Initializer is not { } initializer)
         {
             return DocEmpty.Instance;
         }
 
-        // A wrapping value goes through the expression visitors so it chops; the flat-text
-        // path would render it to any width.
-        if (ExpressionWrapping.Wraps(property.Initializer!.Value))
-        {
-            return new DocIndent(
-                1,
-                new DocConcat(
-                    [
-                        DocLine.Hard,
-                        new DocText(
-                            "= "),
-                        ExpressionVisitor
-                            .BuildBodyLevelInline(
-                                property
-                                    .Initializer
-                                    .Value),
-                        new DocText(
-                            ";"),
-                    ]));
-        }
-
-        var initializerText
-            = NormalizedText
-                .SafeFlatText(
-                    property.Initializer);
-
-        // The `=` starts its own continuation line whatever the width (spec § 3).
         return new DocIndent(
             1,
             new DocConcat(
                 [
                     DocLine.Hard,
-                    FlatWhileItFits
-                        .Build(
-                            property.Initializer,
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        initializerText),
-                                    CommentVisitor
-                                        .OwnedTrailingComment(
-                                            property
-                                                .Initializer
-                                                .Value),
-                                ]),
-                            () =>
-                                new DocConcat(
-                                    [
-                                        new DocText(
-                                            "= "),
-                                        ExpressionVisitor
-                                            .BuildBodyLevelInline(
-                                                property
-                                                    .Initializer
-                                                    .Value)
-                                    ])),
+                    CommentVisitor
+                        .BuildLeading(
+                            initializer.EqualsToken),
+                    CommentVisitor
+                        .OperatorThen(
+                            "=",
+                            initializer.EqualsToken,
+                            initializer.Value,
+                            ExpressionVisitor
+                                .Build(
+                                    initializer.Value)),
                     new DocText(
                         ";"),
                 ]));
     }
-
-    private static bool HasInitializer(
-        PropertyDeclarationSyntax property)
-        => property.Initializer is not null;
 
     private static Doc HeadDoc(
         Doc afterName,

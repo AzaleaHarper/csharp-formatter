@@ -5,10 +5,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a lambda (spec § 10): <c>=&gt;</c> ends its line; an expression body
-/// stays on that line while it fits and otherwise goes on the next line one level in, as a
-/// block body always does; a parameter list too long for its line chops as a method's does,
-/// <c>) =&gt;</c> ending the last.
+/// Builds Doc IR for a lambda (spec § 10): <c>=&gt;</c> and the start of the body stay on
+/// the parameter line and the body lays out as a <c>return</c> value does (spec § 3,
+/// exception 1); a block body goes on the next line one level in; a parameter list too long
+/// for its line chops as a method's does, <c>) =&gt;</c> ending the last.
 /// </summary>
 internal static class LambdaVisitor
 {
@@ -19,129 +19,76 @@ internal static class LambdaVisitor
             = Header(
                 lambda);
 
-        return BuildForBody(
-            header,
-            HeaderDoc(
-                header),
-            lambda);
-    }
+        var headerDoc
+            = HeaderDoc(
+                header);
 
-    private static Doc BuildForBody(
-        LambdaHeader header,
-        Doc headerDoc,
-        LambdaExpressionSyntax lambda)
-    {
-        var cSharpSyntaxNode
-            = lambda
-                .Body;
-
-        if (cSharpSyntaxNode is BlockSyntax block)
-        {
-            return BuildBlockBodied(
-                block,
-                headerDoc);
-        }
-
-        if (cSharpSyntaxNode is not ExpressionSyntax expression)
-        {
-            throw UnsupportedBody(
-                lambda);
-        }
-
-        if (ExpressionWrapping.WrapsAsLambdaBody(expression))
-        {
-            return BuildExpressionBodied(
-                expression,
-                headerDoc);
-        }
-
-        // A comment or directive in the parameter list alone is placed by the list's own
-        // layout (HeaderDoc). Any other comment inside keeps the inline form, which the
-        // wrapped form could not place, and so does an inline form that already spans lines
-        // (a verbatim string's break): the fit test cannot pass over it, so a group would
-        // always break.
-        var inline
-            = BuildInline(
-                lambda);
-
-        if (SemanticContext.InFlatInterpolationHole)
-        {
-            return inline;
-        }
-
-        var listBreaks
-            = false;
-
-        if (!CommentVisitor
-            .HasNothingButWhitespaceInside(
-                lambda))
-        {
-            if (header.LaidOutList is null
-                || !CommentVisitor
-                    .HasNothingButWhitespaceInside(
-                        except: header.LaidOutList,
-                        node: lambda))
-            {
-                return inline;
-            }
-
-            listBreaks
-                = header
-                    .ListBreaks;
-        }
-
-        if (!listBreaks
-            && inline
-                .Value
-                .Contains(
-                    '\n'))
-        {
-            return inline;
-        }
-
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: BuildExpressionBodied(
-                    expression,
-                    headerDoc),
-                WhenFlat: inline),
-            ShouldBreak: listBreaks);
-    }
-
-    private static DocText BuildInline(
-        LambdaExpressionSyntax lambda)
-        => new DocText(
-            NormalizedText
-                .SafeFlatText(
-                    lambda));
-
-    /// <summary>
-    /// The wrapped form regardless of the inline rule: the fallback an inline-eligible lambda
-    /// in argument position needs when its flat form overflows, which the caller puts behind
-    /// a <see cref="DocIfBreak"/>.
-    /// </summary>
-    public static Doc BuildWrapped(
-        LambdaExpressionSyntax lambda)
-        => BuildForBodyWrapped(
-            HeaderDoc(
-                Header(
-                    lambda)),
-            lambda);
-
-    private static DocConcat BuildForBodyWrapped(
-        Doc header,
-        LambdaExpressionSyntax lambda)
-        => lambda
+        return lambda
             .Body switch
         {
             BlockSyntax block => BuildBlockBodied(
                 block,
-                header),
+                headerDoc),
             ExpressionSyntax expression => BuildExpressionBodied(
                 expression,
-                header),
+                header,
+                headerDoc,
+                lambda),
             _ => throw UnsupportedBody(lambda),
         };
+    }
+
+    private static Doc BuildExpressionBodied(
+        ExpressionSyntax expression,
+        LambdaHeader header,
+        Doc headerDoc,
+        LambdaExpressionSyntax lambda)
+    {
+        // A comment or directive in the parameter list is placed by the list's own layout
+        // (HeaderDoc) and one inside the body by the body's; a comment anywhere else
+        // (`x /* note */ => body`, `=> // note`) has no place in the laid-out form, so the
+        // lambda keeps its one-line text (spec § 3, exception 8). So does a lambda in an
+        // interpolation hole kept on one line (exception 9).
+        if (SemanticContext.InFlatInterpolationHole
+            || !CommentVisitor
+                .HasNothingButWhitespaceInside(
+                    lambda,
+                    header.LaidOutList is { } list
+                        ? [list, expression]
+                        : [expression]))
+        {
+            return new DocText(
+                NormalizedText
+                    .SafeFlatText(
+                        lambda));
+        }
+
+        return new DocConcat(
+            [
+                headerDoc,
+                new DocText(
+                    " => "),
+                BodyDoc(
+                    expression,
+                    BuildBody),
+            ]);
+    }
+
+    // The body starts on the arrow's line and lays out as a `return` value does (spec § 3,
+    // exception 1); the one body the chop-always rule leaves whole is a binary of one
+    // operator with shallow operands (spec § 3).
+    private static Doc BuildBody(
+        SyntaxNode body)
+        => body is BinaryExpressionSyntax binary
+            && ExpressionWrapping
+                .IsSmallLambdaBinary(
+                    binary)
+            ? BinaryExpressionVisitor
+                .BuildWhole(
+                    binary)
+            : ExpressionVisitor
+                .Build(
+                    (ExpressionSyntax)body);
 
     private static DocConcat BuildBlockBodied(
         BlockSyntax block,
@@ -150,71 +97,14 @@ internal static class LambdaVisitor
         // list never opens `{` to the left of its own line.
         => new DocConcat(
             [
-                HeaderAndArrow(
-                    header),
+                header,
+                new DocText(
+                    " =>"),
                 new DocIndent(
                     1,
                     BodyDoc(
                         block,
                         static node => BlockVisitor.Build((BlockSyntax)node))),
-            ]);
-
-    private static DocConcat BuildExpressionBodied(
-        ExpressionSyntax expression,
-        Doc header)
-    {
-        // A wrapping binary body brings its own leading hard line and +1 indent
-        // (BinaryExpressionVisitor.Build), so it glues onto the header; adding the usual hard
-        // line as well would leave a blank line after `=>`. A chain with a leading comment the
-        // wrapped form cannot place keeps the flat body path, where NormalizeWhitespace
-        // preserves the comment.
-        if (expression is BinaryExpressionSyntax binary
-            && ExpressionWrapping
-                .Wraps(
-                    binary)
-            && !BinaryExpressionVisitor
-                .HasCommentTheWrappedFormCannotPlace(
-                    binary))
-        {
-            return new DocConcat(
-                [
-                    HeaderAndArrow(
-                        header),
-                    BodyDoc(
-                        binary,
-                        static node =>
-                            BinaryExpressionVisitor
-                                .Build(
-                                    (BinaryExpressionSyntax)node)),
-                ]);
-        }
-
-        return new DocConcat(
-            [
-                HeaderAndArrow(
-                    header),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            BodyDoc(
-                                expression,
-                                static node =>
-                                    ExpressionVisitor
-                                        .Build(
-                                            (ExpressionSyntax)node)),
-                        ])),
-            ]);
-    }
-
-    private static DocConcat HeaderAndArrow(
-        Doc header)
-        => new(
-            [
-                header,
-                new DocText(
-                    " =>"),
             ]);
 
     // Shared with the lambda's other forms through LambdaBodyDocs; inside a flat interpolation
@@ -335,18 +225,6 @@ internal static class LambdaVisitor
         => NormalizedText
             .FlatText(
                 parameterList);
-
-    /// <summary>
-    /// True when <paramref name="lambda"/> renders fully on a single line — its body does
-    /// not wrap under the unified rule (<see cref="ExpressionWrapping.Wraps"/>) and is not
-    /// a block. An argument list whose only argument is such a
-    /// lambda stays inline rather than chopping.
-    /// </summary>
-    public static bool IsInlineLambda(
-        LambdaExpressionSyntax lambda)
-        => !ExpressionWrapping
-            .Wraps(
-                lambda);
 
     /// <summary>
     /// A lambda's header, everything before its arrow, and the parameter list it lays out

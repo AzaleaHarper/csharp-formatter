@@ -22,13 +22,13 @@ public class SwitchStatementVisitorTests
         = new();
 
     [Fact]
-    public void A_Case_Label_That_Fits_Stays_On_One_Line_Even_With_A_Compound_Condition()
+    public void A_Logical_Condition_Starts_Below_Its_Case_Label()
     {
         Assert
             .Equal(
                 "public class C\n{\n    public void M()\n    {\n"
                     + "        switch (x)\n        {\n"
-                    + "            case 1 when b && c:\n"
+                    + "            case 1\n                when b\n                    && c:\n"
                     + "            {\n                D();\n\n"
                     + "                break;\n            }\n        }\n"
                     + "    }\n}\n",
@@ -38,12 +38,12 @@ public class SwitchStatementVisitorTests
 
     // Her ruling 2026-12-13: a case label too long for its line breaks before `when`.
     [Fact]
-    public void A_Case_Label_Too_Long_For_Its_Line_Puts_When_On_The_Next_Line()
+    public void A_Case_Label_With_A_Deeper_Condition_Puts_When_On_The_Next_Line()
     {
         Assert
             .Equal(
                 "public class C\n{\n    public void M()\n    {\n"
-                    + "        switch (shipment.State)\n        {\n"
+                    + "        switch (state)\n        {\n"
                     + "            case ShipmentState.Delayed\n"
                     + "                when "
                     + "shipment.EstimatedArrivalAtTheDepot "
@@ -53,7 +53,7 @@ public class SwitchStatementVisitorTests
                     + "    }\n}\n",
                 Render(
                     "public class C { public void M() { switch "
-                        + "(shipment.State) { case ShipmentState.Delayed "
+                        + "(state) { case ShipmentState.Delayed "
                         + "when shipment.EstimatedArrivalAtTheDepot "
                         + "< today.AddDays(-3): { D(); break; } } } }"));
     }
@@ -64,7 +64,7 @@ public class SwitchStatementVisitorTests
         Assert
             .Equal(
                 "public class C\n{\n    public void M()\n    {\n"
-                    + "        switch (shipment.State)\n        {\n"
+                    + "        switch (state)\n        {\n"
                     + "            case ShipmentState.Delayed\n"
                     + "                when "
                     + "shipment.EstimatedArrivalAtTheDepot "
@@ -75,7 +75,7 @@ public class SwitchStatementVisitorTests
                     + "    }\n}\n",
                 Render(
                     "public class C { public void M() { switch "
-                        + "(shipment.State) { case ShipmentState.Delayed when "
+                        + "(state) { case ShipmentState.Delayed when "
                         + "shipment.EstimatedArrivalAtTheDepot "
                         + "< today.AddDays(-3) && shipment.Priority "
                         + "> 2: { D(); break; } } } }"));

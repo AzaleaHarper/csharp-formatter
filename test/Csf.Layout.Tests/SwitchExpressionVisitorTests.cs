@@ -7,11 +7,12 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="SwitchExpressionVisitor"/>. Spec § 3 — every arm on its own
-/// line. Plan 4 / Task 24h: the arm's <c>=&gt;</c> wraps the result onto a new line at
-/// +1 indent iff the result wraps under the unified rule; a non-chaining result renders
-/// inline (<c>0 =&gt; 100</c>). Trailing comma after the last arm follows the author's
-/// choice (Plan 3's "Add trailing comma" rewriter normalizes the input shape).
+/// Tests for <see cref="SwitchExpressionVisitor"/>. Spec § 3 — every arm on its own line,
+/// the result after <c>=&gt; </c> on the arm's line laid out as a <c>return</c> value is; a
+/// <c>when</c> condition that is an atom or a pair stays on the pattern's line, any other
+/// starts the next line one level in with <c>=&gt;</c> on a line of its own. The trailing
+/// comma after the last arm follows the author's choice (the "Add trailing comma" rewriter
+/// normalizes the input shape).
 /// </summary>
 public class SwitchExpressionVisitorTests
 {
@@ -19,14 +20,15 @@ public class SwitchExpressionVisitorTests
         = new();
 
     [Fact]
-    public void A_Compound_Condition_Whose_First_Operand_Does_Not_Fit_Moves_With_Its_Operators()
+    public void A_Logical_Condition_Starts_Below_The_Pattern_With_Its_Operators_One_Level_Deeper()
     {
         Assert
             .Equal(
                 "x switch\n{\n    ShipmentState.Delayed\n"
                     + "        when shipment.EstimatedArrivalAtTheDepot "
                     + "< today.AddDays(-3)\n"
-                    + "            && shipment.Priority > 2 => 1,\n    _ => 0\n"
+                    + "            && shipment.Priority > 2\n"
+                    + "        => 1,\n    _ => 0\n"
                     + "}",
                 Render(
                     "x switch { ShipmentState.Delayed when "
@@ -36,13 +38,13 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Condition_Holding_A_Comment_Keeps_The_Chop_That_Carries_The_Comment()
+    public void A_Call_Condition_Holding_A_Comment_Chops_Below_The_Pattern()
     {
-        // The flat text cannot carry a comment-labelled argument, so the condition chops as the
-        // visitors chop it, short as it is.
+        // A call is no atom: `when` starts the next line and the call chops from there, its
+        // comment-labelled argument on a line of its own.
         Assert
             .Equal(
-                "x switch\n{\n    1 when Check(\n        /* strict: */ true) => 1,\n    _ => 0\n}",
+                "x switch\n{\n    1\n        when Check(\n            /* strict: */ true)\n        => 1,\n    _ => 0\n}",
                 Render(
                     "x switch { 1 when Check(/* strict: */ true) => 1, _ => 0 }"));
     }
@@ -50,12 +52,12 @@ public class SwitchExpressionVisitorTests
     [Fact]
     public void A_Condition_Holding_A_Comment_Too_Long_For_Any_Line_Stays_One_Text()
     {
-        // The condition does not wrap, so nothing chops it by its shape, and a comment inside it
-        // keeps it one text even where no placement fits: the result alone goes below.
+        // A pair stays on the pattern's line, and a comment inside it keeps it one text even
+        // where no line fits: the broken form has no place for the comment.
         Assert
             .Equal(
                 "x switch\n{\n    Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
-                    + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand =>\n        7,\n"
+                    + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand => 7,\n"
                     + "    _ => 0\n}",
                 Render(
                     "x switch { Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
@@ -63,50 +65,33 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Condition_Too_Long_Even_For_A_Line_Of_Its_Own_Breaks_On_The_Pattern_Line()
+    public void A_Call_Condition_Starts_Below_The_Pattern_And_Breaks_From_There()
     {
-        // Moving `when` would gain nothing: the condition breaks either way.
         Assert
             .Equal(
-                "x switch\n{\n    ShipmentState.Held when shipment\n"
-                    + "        .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
-                    + "            today,\n            shipment.Depot) => 4,\n"
+                "x switch\n{\n    ShipmentState.Held\n        when shipment\n"
+                    + "            .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(\n"
+                    + "                today,\n                depot)\n"
+                    + "        => 4,\n"
                     + "    _ => 0\n}",
                 Render(
                     "x switch { ShipmentState.Held when shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot("
-                        + "today, shipment.Depot) => 4, _ => 0 }"));
+                        + "today, depot) => 4, _ => 0 }"));
     }
 
     [Fact]
-    public void A_Long_Result_After_A_Clause_That_Fits_Goes_Below_With_When_On_The_Pattern_Line()
+    public void An_Atom_Result_Follows_The_Arrow_However_Long()
     {
-        // The result fits after neither line, so `when` keeps the pattern's line, the shorter
-        // layout, and only the result moves.
+        // An atom has no part to break at, so the result stays on the arrow's line whatever
+        // the width (spec § 3).
         Assert
             .Equal(
                 "x switch\n{\n"
-                    + "    ShipmentState.Lost when "
-                    + "shipment.IsOverdue(today) =>\n"
-                    + "        Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n    _ => 0\n}",
+                    + "    ShipmentState.Lost\n        when shipment\n            .IsOverdue(\n                today)\n"
+                    + "        => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n    _ => 0\n}",
                 Render(
                     "x switch { ShipmentState.Lost when "
                         + "shipment.IsOverdue(today) => "
-                        + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow, _ => 0 }"));
-    }
-
-    [Fact]
-    public void A_Long_Result_After_A_Clause_Too_Long_For_The_Pattern_Line_Goes_Below_The_Moved_When()
-    {
-        Assert
-            .Equal(
-                "x switch\n{\n    ShipmentState.Delayed\n"
-                    + "        when shipment.EstimatedArrivalAtTheDepot "
-                    + "< today.AddDays(-3) =>\n"
-                    + "            Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,\n    _ => 0\n}",
-                Render(
-                    "x switch { ShipmentState.Delayed when "
-                        + "shipment.EstimatedArrivalAtTheDepot < "
-                        + "today.AddDays(-3) => "
                         + "Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow, _ => 0 }"));
     }
 
@@ -121,22 +106,6 @@ public class SwitchExpressionVisitorTests
                 Render(
                     """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
                         + " => Result.Declined }"));
-    }
-
-    [Fact]
-    public void A_Result_After_A_Chopped_Positional_Pattern_Goes_Below_Its_Last_Line()
-    {
-        // The result does not fit after `Flag.SomeOtherFlag) =>` either: it goes one level below
-        // that line, not level with the subpatterns.
-        Assert
-            .Equal(
-                "x switch\n{\n    (\n        Kind.StandardValidationKind,\n"
-                    + "        Reason.DeclinedForSomeReason,\n"
-                    + "        Flag.SomeOtherFlag) =>\n"
-                    + "            Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow\n}",
-                Render(
-                    """x switch { (Kind.StandardValidationKind, Reason.DeclinedForSomeReason, Flag.SomeOtherFlag)"""
-                        + " => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow }"));
     }
 
     [Fact]
@@ -155,14 +124,14 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Result_Too_Long_For_The_Arm_Line_Goes_Below_The_Arrow()
+    public void A_Binary_Result_Breaks_From_The_Arrow_Line()
     {
-        // Flat, the arm line is 4 + 18 + 70 = 92 columns; below the arrow, one level in,
-        // the result fits.
+        // The result starts after the arrow as a `return` value does; a binary too long for
+        // the line breaks with its operator first, one level in from the arm's line.
         Assert
             .Equal(
-                "x switch\n{\n    SomeLongPatternValue =>\n        "
-                    + "AnotherQuiteLongResultValue + \" "
+                "x switch\n{\n    SomeLongPatternValue => AnotherQuiteLongResultValue\n        "
+                    + "+ \" "
                     + "with text that runs the line long\"\n}",
                 Render(
                     "x switch { SomeLongPatternValue => "
@@ -171,11 +140,11 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
-    public void A_Short_Compound_Condition_Stays_Chopped_On_The_Pattern_Line()
+    public void A_Short_Logical_Condition_Starts_Below_The_Pattern()
     {
         Assert
             .Equal(
-                "x switch\n{\n    1 when b\n        && c => 10,\n    _ => 0\n}",
+                "x switch\n{\n    1\n        when b\n            && c\n        => 10,\n    _ => 0\n}",
                 Render(
                     "x switch { 1 when b && c => 10, _ => 0 }"));
     }
@@ -188,7 +157,8 @@ public class SwitchExpressionVisitorTests
                 "x switch\n{\n    ShipmentState.Delayed\n"
                     + "        or ShipmentState.Lost\n"
                     + "        or ShipmentState.ReturnedToSender\n"
-                    + "            when shipment.IsOverdueSince(today) => 3,\n"
+                    + "            when shipment\n                .IsOverdueSince(\n                    today)\n"
+                    + "            => 3,\n"
                     + "    _ => 0\n}",
                 Render(
                     "x switch { ShipmentState.Delayed or ShipmentState.Lost or "
@@ -196,26 +166,36 @@ public class SwitchExpressionVisitorTests
                         + "shipment.IsOverdueSince(today) => 3, _ => 0 }"));
     }
 
-    // Her ruling 2026-12-13: an arm too long for its line breaks before `when`; the condition
-    // lays out as an if condition's does, on one line while it fits.
     [Fact]
-    public void A_When_Condition_That_Fits_Stays_On_One_Line()
+    public void A_Chain_Condition_Starts_Below_The_Pattern()
     {
         Assert
             .Equal(
-                "x switch\n{\n    Kind.Ready when item.Owner.Name.StartsWith(\"x\") => 1,\n    _ => 0\n}",
+                "x switch\n{\n    Kind.Ready\n        when item\n            .Owner\n            .Name\n            .StartsWith(\n                \"x\")\n        => 1,\n    _ => 0\n}",
                 Render(
                     """x switch { Kind.Ready when item.Owner.Name.StartsWith("x") => 1, _ => 0 }"""));
     }
 
     [Fact]
-    public void An_Arm_Too_Long_For_Its_Line_Puts_When_On_The_Next_Line_With_Its_Result()
+    public void An_Atom_Or_Pair_Condition_Stays_On_The_Pattern_Line()
     {
+        Assert
+            .Equal(
+                "x switch\n{\n    Kind.Ready when ready => 1,\n    int v when v > 0 => 2,\n    _ => 0\n}",
+                Render(
+                    "x switch { Kind.Ready when ready => 1, int v when v > 0 => 2, _ => 0 }"));
+    }
+
+    [Fact]
+    public void A_Deeper_Comparison_Starts_Below_The_Pattern_Whole()
+    {
+        // One operand is a call, so the condition is no pair: `when` starts the next line,
+        // where the single-operator comparison stays whole.
         Assert
             .Equal(
                 "x switch\n{\n    ShipmentState.Delayed\n"
                     + "        when shipment.EstimatedArrival "
-                    + "< today.AddDays(-3) => 1,\n    _ => 0\n}",
+                    + "< today.AddDays(-3)\n        => 1,\n    _ => 0\n}",
                 Render(
                     "x switch { ShipmentState.Delayed when shipment.EstimatedArrival < today.AddDays(-3) => 1, _ => 0 }"));
     }
@@ -345,17 +325,16 @@ public class SwitchExpressionVisitorTests
     [Theory]
     [InlineData(
         "x switch { 1 => a && b && c, _ => false }",
-        "x switch\n{\n    1 =>\n        a\n        && b\n        && c,\n    _ => false\n}")]
+        "x switch\n{\n    1 => a\n        && b\n        && c,\n    _ => false\n}")]
     [InlineData(
         "x switch { 1 => a || b, _ => false }",
-        "x switch\n{\n    1 =>\n        a\n        || b,\n    _ => false\n}")]
-    public void Wrapping_Binary_Result_Starts_On_The_Next_Line_Without_A_Blank_Line(
+        "x switch\n{\n    1 => a\n        || b,\n    _ => false\n}")]
+    public void A_Logical_Result_Breaks_From_The_Arrow_Line(
         string source,
         string expected)
     {
-        // Like a lambda's binary body (#297): the chain brings its own +1 indent and
-        // leading hard line. Before 2026-12-12 the arm added another of each, so a blank
-        // line followed `=>` and the chain sat two levels in.
+        // The first operand stays after the arrow and the chain's operator lines go one
+        // level in from the arm's line, as a `return` value's do.
         var switchExpressionSyntax
             = (SwitchExpressionSyntax)SyntaxFactory
                 .ParseExpression(

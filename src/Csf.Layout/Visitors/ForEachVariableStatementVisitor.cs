@@ -29,39 +29,17 @@ internal static class ForEachVariableStatementVisitor
                 .NormalizeSpacing()
                 .ToFullString();
 
-        var collection
-            = NormalizedText
-                .SafeNormalizedText(
-                    statement.Expression);
-
+        // The deconstruction stays inline (spec § 3, exception 4); the source after `in` lays
+        // out as any header expression does.
         return new DocConcat(
             [
-                FlatWhileItFits
-                    .Build(
-                        statement.Expression,
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    $"{await}foreach ({variable} in {collection}"),
-                                CommentVisitor
-                                    .OwnedTrailingComment(
-                                        statement.Expression),
-                                new DocText(
-                                    ")"),
-                            ]),
-                        () =>
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        $"{await}foreach ({variable} in "),
-                                    new DocIndent(
-                                        1,
-                                        ExpressionVisitor
-                                            .BuildBodyLevelInline(
-                                                statement.Expression)),
-                                    new DocText(
-                                        ")")
-                                ])),
+                new DocText(
+                    $"{await}foreach ({variable} in "),
+                ConditionDoc
+                    .Content(
+                        statement.Expression),
+                new DocText(
+                    ")"),
                 LoopStatementVisitor
                     .BuildBracedBody(
                         statement.Statement),

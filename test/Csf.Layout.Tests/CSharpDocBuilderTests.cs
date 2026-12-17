@@ -321,11 +321,10 @@ public class CSharpDocBuilderTests
     }
 
     [Fact]
-    public void Wrapped_Chain_Argument_Indents_Its_Continuation_Past_The_Receiver()
+    public void A_Single_Access_Argument_Chops_As_A_Value_Chain_Does()
     {
-        // #305 ruling 2026-08-28: a SINGLE accessor in argument position
-        // (`holder.Id`) stays inline — parameter.value doesn't wrap;
-        // parameter.value1.value2 still chops per link.
+        // An argument lays out as the same expression does anywhere (spec § 3): a link on a
+        // value receiver chops (spec § 4).
         var source
             = """public class C { int M(System.Collections.Generic.Dictionary<int, int> map, Holder holder) { return map.TryGetValue(holder.Id, out var v) ? v : 0; } }""";
 
@@ -346,7 +345,7 @@ public class CSharpDocBuilderTests
 
         Assert
             .Contains(
-                "holder.Id,",
+                "                holder\n                    .Id,",
                 output);
     }
 }

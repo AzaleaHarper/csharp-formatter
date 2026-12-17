@@ -28,7 +28,7 @@ internal static class UsingStatementVisitor
                     @using.Statement)
             ]);
 
-    private static Doc BuildHeader(
+    private static DocConcat BuildHeader(
         UsingStatementSyntax @using)
     {
         // Built from parts: rendering the statement with an empty body and cutting at the
@@ -110,27 +110,22 @@ internal static class UsingStatementVisitor
                     (ExpressionSyntax?)null),
             };
 
+        // The resource's value lays out as any header expression does (spec § 3); a
+        // declaration of several variables has no layout of its own and stays one text.
         return resource is null
             || head is null
             || value is null
             ? flat
-            : FlatWhileItFits
-                .Build(
-                    resource,
-                    flat,
-                    () =>
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    head),
-                                new DocIndent(
-                                    1,
-                                    ExpressionVisitor
-                                        .BuildBodyLevelInline(
-                                            value)),
-                                new DocText(
-                                    ")")
-                            ]));
+            : new DocConcat(
+                [
+                    new DocText(
+                        head),
+                    ConditionDoc
+                        .Content(
+                            value),
+                    new DocText(
+                        ")")
+                ]);
     }
 
     private static Doc BuildBracedBody(

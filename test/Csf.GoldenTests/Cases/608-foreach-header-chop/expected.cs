@@ -6,19 +6,23 @@ public class Bar
         Bar data)
     {
         foreach (var id in data
-                .Scopes
-                .Select(x => x.Id)
-                .Union(
-                    data
-                        .Resources
-                        .Select(x => x.Id)))
+            .Scopes
+            .Select(
+                x => x
+                    .Id)
+            .Union(
+                data
+                    .Resources
+                    .Select(
+                        x => x
+                            .Id)))
         {
             N(
                 id);
         }
 
         foreach (var scope in data
-                .Scopes)
+            .Scopes)
         {
             N(
                 scope);

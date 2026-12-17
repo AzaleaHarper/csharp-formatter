@@ -17,7 +17,8 @@ public sealed class Positions
             epsilon);
 
     public int ShortBody
-        => Compute(alphaValue);
+        => Compute(
+            alphaValue);
 
     public static int Total { get; }
         = ComputeEverything(
@@ -28,11 +29,16 @@ public sealed class Positions
             epsilonValue);
 
     public static int ShortTotal { get; }
-        = Compute(alphaValue);
+        = Compute(
+            alphaValue);
 
     public int Lambda()
         => Run(
-            () => ComputeEverything(alphaValue, betaValue, gammaValue, delta));
+            () => ComputeEverything(
+                alphaValue,
+                betaValue,
+                gammaValue,
+                delta));
 
     public async Task<int> Statements(
         int count,
@@ -48,7 +54,9 @@ public sealed class Positions
             return 1;
         }
 
-        if (Compute(alphaValue, betaValue))
+        if (Compute(
+            alphaValue,
+            betaValue))
         {
             return 2;
         }
@@ -74,58 +82,63 @@ public sealed class Positions
             return 3;
         }
 
-        if (ComputeEverything(alphaValue, /* why */ betaValue, gammaValue, deltaValue, epsilonValue))
+        if (ComputeEverything(
+            alphaValue,
+            /* why */ betaValue,
+            gammaValue,
+            deltaValue,
+            epsilonValue))
         {
             return 4;
         }
 
         foreach (var item in ComputeEverything(
-                alphaValue,
-                betaValue,
-                gammaValue,
-                deltaValue,
-                e))
+            alphaValue,
+            betaValue,
+            gammaValue,
+            deltaValue,
+            e))
         {
             count++;
         }
 
         foreach (var (key, value) in ComputeEverything(
-                alphaValue,
-                betaValue,
-                gammaValue,
-                delta))
+            alphaValue,
+            betaValue,
+            gammaValue,
+            delta))
         {
             count++;
         }
 
         using (var scope = CreateScope(
-                alphaValue,
-                betaValue,
-                gammaValue,
-                deltaValue,
-                epsilonValue))
+            alphaValue,
+            betaValue,
+            gammaValue,
+            deltaValue,
+            epsilonValue))
         {
             count++;
         }
 
         using (BeginScope(
-                alphaValue,
-                betaValue,
-                gammaValue,
-                deltaValue,
-                epsilonValue,
-                zetaValue))
+            alphaValue,
+            betaValue,
+            gammaValue,
+            deltaValue,
+            epsilonValue,
+            zetaValue))
         {
             count++;
         }
 
         lock (ComputeEverything(
-                alphaValue,
-                betaValue,
-                gammaValue,
-                deltaValue,
-                epsilonValue,
-                zeta))
+            alphaValue,
+            betaValue,
+            gammaValue,
+            deltaValue,
+            epsilonValue,
+            zeta))
         {
             count++;
         }
@@ -148,16 +161,19 @@ public sealed class Positions
 
         switch (node)
         {
-            case Leaf leaf when MatchesEverything(
-                leaf,
-                alphaValue,
-                betaValue,
-                gammaValue,
-                deltaValue):
+            case Leaf leaf
+                when MatchesEverything(
+                    leaf,
+                    alphaValue,
+                    betaValue,
+                    gammaValue,
+                    deltaValue):
             {
                 return 5;
             }
-            case Branch branch when Matches(branch):
+            case Branch branch
+                when Matches(
+                    branch):
             {
                 return 6;
             }
@@ -166,24 +182,26 @@ public sealed class Positions
         var kind
             = node switch
             {
-                Leaf leaf when MatchesEverything(
-                    leaf,
-                    alphaValue,
-                    betaValue,
-                    gammaValue,
-                    deltaValue) => 1,
+                Leaf leaf
+                    when MatchesEverything(
+                        leaf,
+                        alphaValue,
+                        betaValue,
+                        gammaValue,
+                        deltaValue)
+                    => 1,
                 Leaf => 2,
-                Branch branch when MatchesEverything(
-                    branch,
-                    alphaValue,
-                    betaValue,
-                    gammaValue) =>
-                    Combine(
+                Branch branch
+                    when MatchesEverything(
+                        branch,
+                        alphaValue,
+                        betaValue,
+                        gammaValue)
+                    => Combine(
                         branch,
                         alphaValue),
-                _ =>
-                    throw new InvalidOperationException(
-                        $"Unexpected node {node.Kind} in {node.Parent}"),
+                _ => throw new InvalidOperationException(
+                    $"Unexpected node {node.Kind} in {node.Parent}"),
             };
 
         var name
@@ -211,6 +229,8 @@ public sealed class Positions
             deltaValue,
             epsilonValue);
 
-        yield return Compute(alphaValue, betaValue);
+        yield return Compute(
+            alphaValue,
+            betaValue);
     }
 }

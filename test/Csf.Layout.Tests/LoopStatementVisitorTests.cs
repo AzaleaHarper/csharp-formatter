@@ -76,7 +76,7 @@ public class LoopStatementVisitorTests
 
         Assert
             .Equal(
-                "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find($\"*{ext}\", opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
+                "public class C\n{\n    public void M()\n    {\n        foreach (var f in Find(\n            $\"*{ext}\",\n            opt))\n        {\n            A(\n                f);\n        }\n    }\n}\n",
                 Render(
                     source));
     }

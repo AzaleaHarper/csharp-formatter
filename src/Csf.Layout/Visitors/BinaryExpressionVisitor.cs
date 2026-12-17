@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds the Doc IR for a binary expression: a wrapped chain puts the operator at the
+/// Builds the Doc IR for a binary expression: a broken chain puts the operator at the
 /// start of each continuation line, one level in (spec § 9); a <c>&amp;&amp;</c>,
-/// <c>||</c> or <c>??</c> chain in statement position wraps at any width (spec § 3).
+/// <c>||</c> or <c>??</c> chain breaks at any width, in every position (spec § 3).
 /// </summary>
 /// <remarks>
 /// A run of the same operator flattens to one operand list so every operator of the run
@@ -17,62 +17,23 @@ namespace Csf.Layout.Visitors;
 internal static class BinaryExpressionVisitor
 {
     /// <summary>
-    /// Wrapping form: every operand on its own line, the first included, so a caller can
-    /// put its keyword on the line above and let the chain supply the break.
+    /// The chain as it is laid out in every position (spec § 3): broken, one operand per
+    /// line with the operator first, when <see cref="ExpressionWrapping.Breaks"/> says so;
+    /// otherwise whole, one line while it fits (spec § 9).
     /// </summary>
     public static Doc Build(
         BinaryExpressionSyntax binary)
-    {
-        var operands
-            = WrappedOperands(
+        => ExpressionWrapping
+            .Breaks(
+                binary)
+            ? BuildBroken(
+                binary)
+            : BuildWhole(
                 binary);
 
-        return new DocIndent(
-            1,
-            new DocConcat(
-                BuildWrappedDocs(
-                    operands)));
-    }
-
-    private static List<Doc> BuildWrappedDocs(
-        List<Operand> operands)
-    {
-        List<Doc> docList
-            = new(
-                operands.Count * 4)
-            {
-                DocLine.Hard,
-                operands[0]
-                    .Doc,
-                operands[0]
-                    .TrailingComment,
-            };
-
-        for (
-            var index = 1;
-            index < operands.Count;
-            index++)
-        {
-            docList
-                .Add(
-                    BuildOperatorLine(
-                        operands[index]));
-        }
-
-        if (LastOperandEndsItsLine(operands))
-        {
-            AppendTerminatorBreak(
-                docList);
-        }
-
-        return docList;
-    }
-
-    /// <summary>
-    /// Body-level form: the first operand shares the caller's <c>return</c>, <c>=&gt;</c>
-    /// or <c>=</c> line and only the later operators wrap below it.
-    /// </summary>
-    public static Doc BuildBodyLevelInline(
+    // The first operand stays on the line the chain starts on; every later operator starts a
+    // line one level in.
+    private static DocConcat BuildBroken(
         BinaryExpressionSyntax binary)
     {
         var operands
@@ -163,11 +124,13 @@ internal static class BinaryExpressionVisitor
                 DocLine.Hard);
 
     /// <summary>
-    /// Flat form, used where wrapping is suppressed (an inline lambda body). A typed list
-    /// pattern is the exception: Roslyn parses <c>value is int[] [1, 2, ..]</c> as an
-    /// <c>is</c> with an array-type right operand, and its elements chop.
+    /// Whole form: one line while it fits, else broken at its operators (spec § 9). The one
+    /// lambda body the chop-always rule leaves whole takes it directly
+    /// (<see cref="ExpressionWrapping.IsSmallLambdaBinary"/>). A typed list pattern is the
+    /// exception: Roslyn parses <c>value is int[] [1, 2, ..]</c> as an <c>is</c> with an
+    /// array-type right operand, and its elements chop.
     /// </summary>
-    public static Doc BuildInline(
+    public static Doc BuildWhole(
         BinaryExpressionSyntax binary)
     {
         if (binary is
@@ -302,17 +265,34 @@ internal static class BinaryExpressionVisitor
     {
         if (HoldsALineCommentTheWrappedFormPlaces(binary))
         {
-            return BuildBodyLevelInline(
+            return BuildBroken(
                 binary);
         }
 
         if (!CanRebuild
-                .FromParts(
-                    binary)
-            || flat
-                .Value
-                .Contains(
-                    '\n'))
+            .FromParts(
+                binary))
+        {
+            return flat;
+        }
+
+        // The normalizer's own line breaks are `\r\n`, a token's (a verbatim string's) `\n`:
+        // the former mean an operand opens a block (`o == new Order { ... }`), which has no
+        // one-line form, so the chain breaks and the block lays out from its operator line.
+        if (flat
+            .Value
+            .Contains(
+                "\r\n",
+                StringComparison.Ordinal))
+        {
+            return BuildBroken(
+                binary);
+        }
+
+        if (flat
+            .Value
+            .Contains(
+                '\n'))
         {
             return flat;
         }
@@ -324,24 +304,22 @@ internal static class BinaryExpressionVisitor
                 .IsKind(
                     SyntaxKind.AsExpression))
         {
-            return FlatWhileItFits
-                .Build(
-                    binary,
-                    flat,
-                    () =>
-                        new DocConcat(
-                            [
-                                ExpressionVisitor
-                                    .Build(
-                                        binary.Left),
-                                new DocText(
-                                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
-                            ]));
+            return new DocGroup(
+                new DocIfBreak(
+                    WhenBroken: new DocConcat(
+                        [
+                            ExpressionVisitor
+                                .Build(
+                                    binary.Left),
+                            new DocText(
+                                $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
+                        ]),
+                    WhenFlat: flat));
         }
 
         return new DocGroup(
             new DocIfBreak(
-                WhenBroken: BuildBodyLevelInline(
+                WhenBroken: BuildBroken(
                     binary),
                 WhenFlat: flat));
     }

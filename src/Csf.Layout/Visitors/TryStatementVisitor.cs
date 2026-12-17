@@ -127,23 +127,15 @@ internal static class TryStatementVisitor
 
         docList
             .Add(
-                FlatWhileItFits
-                    .Build(
-                        filter,
+                new DocConcat(
+                    [
                         new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    filter)),
-                        () =>
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        "when "),
-                                    ConditionDoc
-                                        .Build(
-                                            filter.OpenParenToken,
-                                            filter.FilterExpression)
-                                ])));
+                            "when "),
+                        ConditionDoc
+                            .Build(
+                                filter.OpenParenToken,
+                                filter.FilterExpression)
+                    ]));
     }
 
     private static void AppendFinally(

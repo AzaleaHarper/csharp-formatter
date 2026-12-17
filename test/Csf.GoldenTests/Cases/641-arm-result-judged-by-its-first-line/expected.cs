@@ -13,20 +13,17 @@ public sealed class Planner
         return node switch
         {
             Statement statement => new Edit(
-                documentEditor =>
-                    RewriteSequentially(
-                        documentEditor,
-                        sequentialWork,
-                        statement),
+                documentEditor => RewriteSequentially(
+                    documentEditor,
+                    sequentialWork,
+                    statement),
                 statement),
-            AwaitExpression awaitExpressionWithElement =>
-                new SequentialEditWithLongerName(
-                    documentEditor =>
-                        RewriteSequentially(
-                            documentEditor,
-                            sequentialWork,
-                            awaitExpressionWithElement),
+            AwaitExpression awaitExpressionWithElement => new SequentialEditWithLongerName(
+                documentEditor => RewriteSequentially(
+                    documentEditor,
+                    sequentialWork,
                     awaitExpressionWithElement),
+                awaitExpressionWithElement),
             _ => null,
         };
     }

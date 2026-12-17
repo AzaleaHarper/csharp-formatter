@@ -7,6 +7,7 @@ public class C
     public int Sum(
         List<int> xs)
         => xs
-            .Where(x => x > 0)
+            .Where(
+                x => x > 0)
             .Sum();
 }

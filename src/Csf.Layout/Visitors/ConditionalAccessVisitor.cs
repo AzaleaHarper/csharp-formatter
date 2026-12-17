@@ -88,7 +88,7 @@ internal static class ConditionalAccessVisitor
                                         .OperatorToken
                                         .Text} "),
                                 ExpressionVisitor
-                                    .BuildBodyLevelInline(
+                                    .Build(
                                         tailAssignment.Right),
                             ])));
         }

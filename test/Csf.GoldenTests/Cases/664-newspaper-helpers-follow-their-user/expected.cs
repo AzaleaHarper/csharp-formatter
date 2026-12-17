@@ -35,13 +35,16 @@ public sealed class Inventory
 
     public void Handle(
         Contoso.Orders.Order order)
-        => Log(order.Id);
+        => Log(
+            order
+                .Id);
 
     private void Log(
         string id)
         => _counts
             .Add(
-                id.Length);
+                id
+                    .Length);
 
     public string Name()
         => nameof(Unused);
@@ -53,10 +56,14 @@ public sealed class Inventory
         => $"{Header()}, {Footer()}";
 
     private string Header()
-        => Plural(_counts.Count);
+        => Plural(
+            _counts
+                .Count);
 
     private string Footer()
-        => Plural(_counts.Sum());
+        => Plural(
+            _counts
+                .Sum());
 
     private static string Plural(
         int count)
@@ -78,7 +85,11 @@ public sealed class Inventory
                 Defaults());
 
     private static int[] Defaults()
-        => [1, 2, 3];
+        => [
+            1,
+            2,
+            3
+        ];
 
     private void Unused()
         => _counts
