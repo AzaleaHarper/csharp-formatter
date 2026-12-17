@@ -327,62 +327,17 @@ public sealed class FormatRunner
                     ]);
             }
 
-            // Multi-TFM removal safety (spec § 6): the file's model in the project's OTHER TFM
-            // compilations, so a removal rule can intersect its decision across every TFM (e.g.
-            // RedundantNullForgiving strips a `!` only when redundant under ALL of them — the
-            // MoreLINQ fix). AllModelsForTree element 0 is exactly the primary model; the rule
-            // pipeline re-prepends the per-pass-rebound primary, so we thread only the EXTRAS
-            // here. Empty for a single-TFM project or single-file mode (no workspace) →
-            // byte-identical there. Read in Csf.Cli — Csf.Layout cannot see SemanticModelProvider
-            // — and threaded down, the same way the language-version gates and
-            // workspaceIsFullySound are. Keyed on the file's PATH within the workspace (not the
-            // iterated text), so it is computed once before the loop; the rules rebind each extra
-            // model onto the current pass's node tree per query (SemanticModelRebind.OntoNodeTree).
-            var extraTfmModels
-                = ExtraTfmModelsFor(
-                    semanticModelNeeded,
-                    syntaxTree,
-                    useWorkspace);
-
-            // Multi-TFM removal-safety FLOOR (spec § 6): true when the file's project has any TFM
-            // csf compiled against APPROXIMATE host-fallback references (net11's annotated TPA
-            // standing in for a netstandard*/net4x facade). The per-TFM models then carry net11's
-            // nullable annotations — a lie — so the nullable-sensitive removal rules cannot prove a
-            // `!` redundant under the unmodelable TFM and must KEEP it (the MoreLINQ fix). Read here
-            // in Csf.Cli (Csf.Layout cannot see SemanticModelProvider) and threaded down as a single
-            // bool, the same way the version gates / workspaceIsFullySound are. False in single-file
-            // mode (no workspace) and for an all-net{N} project → those paths stay byte-identical.
-            // Keyed on the project, not the text → computed once before the loop.
-            var projectHasApproximateTfmReferences
-                = ProjectHasApproximateTfmReferencesFor(
-                    semanticModelNeeded,
-                    syntaxTree,
-                    useWorkspace);
-
-            // Which version-gated syntax upgrades the file's project allows (LanguageGatesFor).
-            // Per-project → computed once before the loop.
-            var languageGates
-                = LanguageGatesFor(
+            var inputs
+                = ResolvePassInputs(
+                    branchConfigurations,
+                    csfOptions,
+                    defaultParseOptions,
                     path,
-                    useWorkspace);
-
-            // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
-            // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
-            // whole-compilation reachability/diagnostic work — the two signals were computed ONCE in
-            // the pre-pass (ProjectDeadCandidateAnalysis) over the stable project compilations rather
-            // than re-derived from a fresh per-file compilation, which is what made the rule O(files²).
-            // A NULL set means the optimization is OFF (single-file mode, a non-sound workspace, or no
-            // pre-pass) → true, so the rule keeps its full per-file path, byte-identical to before.
-            // Path-keyed the SAME way the workspace binding is (raw FilePath, Ordinal), so a file that
-            // gets workspace binding is matched consistently; a path that misses the set also misses
-            // workspace binding, where the rule's soundness floor no-ops it anyway. Keyed on the file's
-            // path, not the iterated text → computed once before the loop. Read here in Csf.Cli
-            // (Csf.Layout cannot see SemanticModelProvider) and threaded down like workspaceIsFullySound.
-            var fileHasDeadMemberCandidates
-                = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
-                    || deadCandidateFiles
-                        .Contains(
-                            path);
+                    presuppliedSource,
+                    semanticModelNeeded,
+                    syntaxTree,
+                    useWorkspace,
+                    cancellationToken);
 
             // Bounded fixpoint loop (#251). csf's per-file transform was not idempotent in
             // one pass: a SYNTACTIC rewrite (e.g. CaseBodyBraceRewriter braces a case body)
@@ -448,357 +403,6 @@ public sealed class FormatRunner
             var formatted
                 = text;
 
-            // The whole per-file transform for ONE pass: parse the current text →
-            // author-tag TODOs (first pass only) → bind a primary SemanticModel to THIS
-            // tree → Rewrite → Build → Render → normalize newlines. Closes over the
-            // per-project flags computed above; returns the rendered (LF) text, the
-            // rewritten tree the round-trip check runs against, and that pass's warnings.
-            // The fixpoint loop below calls it until the output is byte-stable (#251).
-            (string Formatted, CompilationUnitSyntax RewrittenRoot, IReadOnlyList<string> Warnings) FormatOnce(
-                bool branchPass,
-                ConcatMergeLedger concatMergeLedger,
-                CSharpParseOptions? parseOptions,
-                bool runTodoAuthor,
-                string text)
-            {
-                var tsParse
-                    = PerfTimers.Now();
-
-                var passTree
-                    = CSharpSyntaxTree
-                        .ParseText(
-                            text,
-                            cancellationToken: cancellationToken,
-                            options: parseOptions,
-                            path: path);
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.Parse,
-                        tsParse);
-
-                var passRoot
-                    = (CompilationUnitSyntax)passTree
-                        .GetRoot(
-                            cancellationToken);
-
-                // Author-tag TODO-family markers (spec § 4.12) — only on the FIRST pass,
-                // on the freshly parsed original tree, so each comment's line number still
-                // matches the file git blame indexed. Re-tagging on a later pass would key
-                // off the reformatted (line-shifted) text, so it is skipped: an already-
-                // tagged marker is a no-op anyway, and a marker with no known handle stays
-                // untagged either way. Skipped when the input did not come straight from
-                // disk (presupplied line numbers may not match the blamed file) or when
-                // there is no marker (the blame gate).
-                if (runTodoAuthor
-                    && presuppliedSource is null
-                    && TodoAuthorRewriter
-                        .ContainsMarker(
-                            text))
-                {
-                    var blame
-                        = GitBlameProvider
-                            .Blame(
-                                path);
-
-                    if (blame is not null)
-                    {
-                        // Back into a tree with the pass tree's options and path: the root the
-                        // rewriter returns has a tree of its own with neither, and the workspace
-                        // finds the file's compilation by path.
-                        passRoot
-                            = TreeOrigin
-                                .Restore(
-                                    passTree,
-                                    (CompilationUnitSyntax)new TodoAuthorRewriter(
-                                        blame)
-                                        .Visit(
-                                            passRoot));
-
-                        passTree
-                            = passRoot
-                                .SyntaxTree;
-                    }
-                }
-
-                // Fresh primary model bound to THIS pass's tree (#251 correctness #1): the
-                // model MUST match the tree being rewritten, so it is re-bound every pass —
-                // a stale model from an earlier pass throws / silently degrades.
-                var tsBindPrimary
-                    = PerfTimers.Now();
-
-                // A branch pass binds nothing: the semantic rules follow the default
-                // configuration alone (spec § 4.14).
-                var passModel
-                    = semanticModelNeeded
-                        && !branchPass
-                        ? SemanticModelProvider
-                            .ForSingleTree(
-                                passTree)
-                        : null;
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.BindPrimary,
-                        tsBindPrimary);
-
-                var tsRewrite
-                    = PerfTimers.Now();
-
-                var passRewrittenRoot
-                    = CSharpDocBuilder
-                        .Rewrite(
-                            codeMovesAllowed: !branchPass,
-                            compilationUnit: passRoot,
-                            concatMergeLedger: concatMergeLedger,
-                            disabledRuleIds: csfOptions.DisabledRuleIds,
-                            extraTfmModels: extraTfmModels,
-                            fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
-                            fileScopedNamespacesAllowed: languageGates.FileScopedNamespaces,
-                            finalModel: out var passRewriteFinalModel,
-                            memberReorderAllowed: _isMemberReorderEnabled,
-                            model: passModel,
-                            notPatternAllowed: languageGates.NotPattern,
-                            projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
-                            rawStringLiteralsAllowed: languageGates.RawStringLiterals,
-                            sortSystemDirectivesFirst: csfOptions.SortSystemDirectivesFirst,
-                            // The string values of every compilation of the run: unused_private_member
-                            // keeps a private member another project names by reflection. Asked for
-                            // only when that rule weighs a removal; memoized per workspace model.
-                            stringValuesOfTheRun: () =>
-                                SemanticModelProvider.CurrentWorkspaceStringValues,
-                            switchExpressionAllowed: languageGates.SwitchExpression,
-                            targetTypedDefaultAllowed: languageGates.TargetTypedDefault,
-                            targetTypedNewAllowed: languageGates.TargetTypedNew,
-                            warnings: out var passWarnings,
-                            // The unused_private_member rule removes code on PROVEN non-usage, so it
-                            // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
-                            // single-file mode, where this reads false) skips removal. Read here in
-                            // Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded
-                            // down, the same way the language-version gate flags are.
-                            workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
-
-                // The chain-chop layer (spec § 4.4) classifies each member-access link's
-                // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
-                // produce a fresh tree, so the rewrite-time model no longer maps to the
-                // rewritten nodes — we need a model bound to the REWRITTEN tree for the render.
-                //
-                // Fast-path: reuse the model returned by Rewrite when its SyntaxTree
-                // reference-equals passRewrittenRoot.SyntaxTree. This happens whenever the
-                // syntactic pipeline (last step of Rewrite) was a no-op — the rewritten
-                // tree is unchanged, so the final semantic model is still valid for the
-                // render phase. The reference check is the sound guard: GetSymbolInfo
-                // rejects nodes from a different tree (silently degrading chain-chop), so
-                // reuse is only safe when the trees are identical.
-                PerfTimers
-                    .Add(
-                        PerfPhase.Rewrite,
-                        tsRewrite);
-
-                var tsBindRender
-                    = PerfTimers.Now();
-
-                var passRenderModel
-                    = RenderModelFor(
-                        rewriteFinalModel: passRewriteFinalModel,
-                        rewrittenRoot: passRewrittenRoot);
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.BindRender,
-                        tsBindRender);
-
-                var tsBuild
-                    = PerfTimers.Now();
-
-                var passDoc
-                    = CSharpDocBuilder
-                        .Build(
-                            passRewrittenRoot,
-                            passRenderModel,
-                            languageGates.NewlinesInInterpolations,
-                            separateImportDirectiveGroups: csfOptions.SeparateImportDirectiveGroups,
-                            indentUnit: IndentUnitOf(
-                                csfOptions));
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.Build,
-                        tsBuild);
-
-                // Per-file renderer carrying this file's resolved indent. Default whitespace
-                // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
-                // old shared `new DocRenderer()` — so the unconfigured path stays byte-identical.
-                DocRenderer passDocRenderer
-                    = new(
-                        indentStyle: csfOptions
-                            .Whitespace
-                            .IndentStyle,
-                        indentWidth: csfOptions
-                            .Whitespace
-                            .IndentSize);
-
-                // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
-                // a node's header/expression — defaults to \r\n regardless of OS, while the
-                // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
-                // --check comparison (byte-exact) sees a difference the writer would erase
-                // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
-                // Normalize here so the comparison matches what gets written.
-                var tsRender
-                    = PerfTimers.Now();
-
-                var passFormatted
-                    = NormalizeNewlines(
-                        passDocRenderer
-                            .Render(
-                                passDoc));
-
-                PerfTimers
-                    .Add(
-                        PerfPhase.Render,
-                        tsRender);
-
-                return (
-                    passFormatted,
-                    passRewrittenRoot,
-                    passWarnings);
-            }
-
-            // Formats `startText` in ONE preprocessor configuration until the output is
-            // byte-stable (#251). Each pass is gated against ITS OWN rewritten tree before its
-            // output is adopted: the first failure stops the loop and hands the failing pass's
-            // output/tree back (iterating further is what would launder the failure). The
-            // default configuration (`parseOptions` null: no symbols defined) runs every rule;
-            // a branch pass (spec § 4.14) lays out and applies the in-place rules only.
-            FixedPoint RunToFixedPoint(
-                bool branchPass,
-                CSharpParseOptions? parseOptions,
-                bool runTodoAuthor,
-                string startText)
-            {
-                var passText
-                    = startText;
-
-                FixedPoint lastPass
-                    = new(
-                        Formatted: startText,
-                        ReachedFixedPoint: false,
-                        Reason: null,
-                        RewrittenRoot: null!,
-                        RoundTripFailed: false,
-                        Warnings: []);
-
-                for (
-                    var pass = 1;
-                    pass <= MaxFixpointPasses;
-                    pass++)
-                {
-                    // Which concatenations the pass merged, and those it must not: exclusions
-                    // last one pass, so a pass is a function of its input text alone and a
-                    // re-format of csf's own output settles on the first pass.
-                    ConcatMergeLedger concatMergeLedger
-                        = new();
-
-                    // A merged string must fit on its line (spec § 4.12): a merge that came out
-                    // past the limit is excluded and the pass formatted again, so that
-                    // concatenation stays and breaks before its `+`. Each round excludes at
-                    // least one more of the input's finitely many chains, so this ends.
-                    string passFormatted;
-
-                    CompilationUnitSyntax passRewrittenRoot;
-
-                    IReadOnlyList<string> passWarnings;
-
-                    do
-                    {
-                        (
-                            passFormatted,
-                            passRewrittenRoot,
-                            passWarnings)
-                            = FormatOnce(
-                                branchPass: branchPass,
-                                concatMergeLedger: concatMergeLedger,
-                                parseOptions: parseOptions,
-                                runTodoAuthor: runTodoAuthor && pass == 1,
-                                text: passText);
-                    }
-                    while (concatMergeLedger
-                        .ExcludeMergesPastTheLimit(
-                            passFormatted,
-                            SpecConstants.MaxLineLength));
-
-                    var tsRoundTrip
-                        = PerfTimers.Now();
-
-                    var roundTripSafe
-                        = RoundTripCheck
-                            .IsSafe(
-                                out var passReason,
-                                passFormatted,
-                                passRewrittenRoot.SyntaxTree,
-                                parseOptions);
-
-                    PerfTimers
-                        .Add(
-                            PerfPhase.RoundTrip,
-                            tsRoundTrip);
-
-                    if (!roundTripSafe)
-                    {
-                        return new FixedPoint(
-                            Formatted: passFormatted,
-                            ReachedFixedPoint: false,
-                            Reason: passReason,
-                            RewrittenRoot: passRewrittenRoot,
-                            RoundTripFailed: true,
-                            Warnings: passWarnings);
-                    }
-
-                    // Convergence is newline-INSENSITIVE: `passFormatted` is always LF (the
-                    // renderer's output, normalized in FormatOnce) while `passText` may still
-                    // be the raw CRLF seed on pass 1. An already-conformant CRLF file thus
-                    // reaches its fixed point in ONE pass — the early-exit / --check hot path
-                    // is unchanged — without the seed having to be pre-normalized (which would
-                    // disarm the round-trip net above). From pass 2 on, `passText` is itself
-                    // LF, so this is a plain equality.
-                    // A string already in `+` pieces whose piece runs past the limit at the
-                    // indent csf gave it is re-cut to fit (spec § 4.12). It runs on the checked
-                    // render, as only rendered text tells a piece's column; the next pass lays
-                    // the new pieces out and checks them, and the run's value is kept.
-                    if (csfOptions.RuleEnabled(StringPieceRecut.RuleId))
-                    {
-                        passFormatted
-                            = StringPieceRecut
-                                .Apply(
-                                    SpecConstants.MaxLineLength,
-                                    parseOptions,
-                                    passFormatted);
-                    }
-
-                    var reached
-                        = passFormatted == NormalizeNewlines(passText);
-
-                    lastPass
-                        = new FixedPoint(
-                            Formatted: passFormatted,
-                            ReachedFixedPoint: reached,
-                            Reason: null,
-                            RewrittenRoot: passRewrittenRoot,
-                            RoundTripFailed: false,
-                            Warnings: passWarnings);
-
-                    if (reached)
-                    {
-                        break;
-                    }
-
-                    passText
-                        = passFormatted;
-                }
-
-                return lastPass;
-            }
-
             if (entirelyInactive)
             {
                 reachedFixedPoint
@@ -809,6 +413,7 @@ public sealed class FormatRunner
                 var defaultConfiguration
                     = RunToFixedPoint(
                         branchPass: false,
+                        inputs: inputs,
                         parseOptions: defaultParseOptions,
                         runTodoAuthor: true,
                         startText: text);
@@ -838,151 +443,6 @@ public sealed class FormatRunner
                         .Reason;
             }
 
-            // Spec § 4.14: every `#if` / `#elif` / `#else` branch is formatted. After the default
-            // configuration csf formats the text once per symbol set that turns on a branch still
-            // off (BranchConfigurations), then the default configuration again, and repeats until
-            // a whole round changes nothing: the output is then a fixed point of every
-            // configuration, so a second run leaves it alone. A set under which the text does not
-            // parse, or whose pass fails the round-trip check, leaves its branches as written,
-            // with a warning; a file whose rounds never settle keeps the default configuration's
-            // output.
-            (string Formatted, IReadOnlyList<string> Warnings) WithEveryBranchFormatted(
-                bool checkDefault,
-                string defaultFormatted,
-                IReadOnlyList<string> defaultWarnings)
-            {
-                if (branchConfigurations.Count == 0)
-                {
-                    return (
-                        defaultFormatted,
-                        defaultWarnings);
-                }
-
-                var current
-                    = defaultFormatted;
-
-                List<string> skipped
-                    = new();
-
-                for (
-                    var round = 1;
-                    round <= MaxBranchRounds;
-                    round++)
-                {
-                    var roundStart
-                        = NormalizeNewlines(
-                            current);
-
-                    skipped
-                        .Clear();
-
-                    foreach (var symbols in branchConfigurations)
-                    {
-                        // At Roslyn's newest version: a branch pass binds nothing, and a branch
-                        // can hold code only a newer target compiles.
-                        var parseOptions
-                            = CSharpParseOptions
-                                .Default
-                                .WithPreprocessorSymbols(
-                                    symbols);
-
-                        var shown
-                            = string
-                                .Join(
-                                    ", ",
-                                    symbols);
-
-                        if (CSharpSyntaxTree
-                            .ParseText(
-                                current,
-                                cancellationToken: cancellationToken,
-                                options: parseOptions)
-                            .GetDiagnostics(
-                                cancellationToken)
-                            .Any(
-                                diagnostic =>
-                                    diagnostic
-                                        .Severity
-                                        == Microsoft
-                                            .CodeAnalysis
-                                            .DiagnosticSeverity
-                                            .Error))
-                        {
-                            skipped
-                                .Add(
-                                    $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
-
-                            continue;
-                        }
-
-                        var branchPass
-                            = RunToFixedPoint(
-                                branchPass: true,
-                                parseOptions: parseOptions,
-                                runTodoAuthor: false,
-                                startText: current);
-
-                        if (branchPass
-                                .RoundTripFailed
-                            || !branchPass
-                                .ReachedFixedPoint)
-                        {
-                            skipped
-                                .Add(
-                                    branchPass
-                                        .RoundTripFailed
-                                        ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
-                                        : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
-
-                            continue;
-                        }
-
-                        current
-                            = branchPass
-                                .Formatted;
-                    }
-
-                    if (checkDefault)
-                    {
-                        var check
-                            = RunToFixedPoint(
-                                branchPass: false,
-                                parseOptions: defaultParseOptions,
-                                runTodoAuthor: false,
-                                startText: current);
-
-                        if (check
-                                .RoundTripFailed
-                            || !check
-                                .ReachedFixedPoint)
-                        {
-                            break;
-                        }
-
-                        current
-                            = check
-                                .Formatted;
-                    }
-
-                    if (NormalizeNewlines(current) == roundStart)
-                    {
-                        return (
-                            current,
-                            [
-                                ..defaultWarnings,
-                                ..skipped
-                            ]);
-                    }
-                }
-
-                return (
-                    defaultFormatted,
-                    [
-                        ..defaultWarnings,
-                        """left the #if branches that are off with no symbols defined as written: formatting them did not settle"""
-                    ]);
-            }
-
             if (!roundTripFailed
                 && reachedFixedPoint)
             {
@@ -992,7 +452,8 @@ public sealed class FormatRunner
                     = WithEveryBranchFormatted(
                         checkDefault: !entirelyInactive,
                         defaultFormatted: formatted,
-                        defaultWarnings: warnings);
+                        defaultWarnings: warnings,
+                        inputs: inputs);
             }
 
             // Round-trip failed on some pass: fall back to the reorder-only path
@@ -1251,6 +712,96 @@ public sealed class FormatRunner
                 .Any(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia));
 
     /// <summary>
+    /// Resolves what every pass of the per-file transform reads besides its text (see
+    /// <see cref="PassInputs"/>). All of it is per-project or per-file — keyed on the file's
+    /// path within the workspace and on <paramref name="useWorkspace"/>, not on the iterated
+    /// text — so it is computed once, before the fixpoint loop, and stays constant across
+    /// passes and preprocessor configurations.
+    /// </summary>
+    private PassInputs ResolvePassInputs(
+        IReadOnlyList<IReadOnlyList<string>> branchConfigurations,
+        CsfOptions csfOptions,
+        CSharpParseOptions? defaultParseOptions,
+        string path,
+        string? presuppliedSource,
+        bool semanticModelNeeded,
+        SyntaxTree syntaxTree,
+        bool useWorkspace,
+        CancellationToken cancellationToken)
+    {
+        // Multi-TFM removal safety (spec § 6): the file's model in the project's OTHER TFM
+        // compilations, so a removal rule can intersect its decision across every TFM (e.g.
+        // RedundantNullForgiving strips a `!` only when redundant under ALL of them — the
+        // MoreLINQ fix). AllModelsForTree element 0 is exactly the primary model; the rule
+        // pipeline re-prepends the per-pass-rebound primary, so we thread only the EXTRAS
+        // here. Empty for a single-TFM project or single-file mode (no workspace) →
+        // byte-identical there. Read in Csf.Cli — Csf.Layout cannot see SemanticModelProvider
+        // — and threaded down, the same way the language-version gates and
+        // workspaceIsFullySound are. Keyed on the file's PATH within the workspace (not the
+        // iterated text), so it is computed once before the loop; the rules rebind each extra
+        // model onto the current pass's node tree per query (SemanticModelRebind.OntoNodeTree).
+        var extraTfmModels
+            = ExtraTfmModelsFor(
+                semanticModelNeeded,
+                syntaxTree,
+                useWorkspace);
+
+        // Multi-TFM removal-safety FLOOR (spec § 6): true when the file's project has any TFM
+        // csf compiled against APPROXIMATE host-fallback references (net11's annotated TPA
+        // standing in for a netstandard*/net4x facade). The per-TFM models then carry net11's
+        // nullable annotations — a lie — so the nullable-sensitive removal rules cannot prove a
+        // `!` redundant under the unmodelable TFM and must KEEP it (the MoreLINQ fix). Read here
+        // in Csf.Cli (Csf.Layout cannot see SemanticModelProvider) and threaded down as a single
+        // bool, the same way the version gates / workspaceIsFullySound are. False in single-file
+        // mode (no workspace) and for an all-net{N} project → those paths stay byte-identical.
+        // Keyed on the project, not the text → computed once before the loop.
+        var projectHasApproximateTfmReferences
+            = ProjectHasApproximateTfmReferencesFor(
+                semanticModelNeeded,
+                syntaxTree,
+                useWorkspace);
+
+        // Which version-gated syntax upgrades the file's project allows (LanguageGatesFor).
+        // Per-project → computed once before the loop.
+        var languageGates
+            = LanguageGatesFor(
+                path,
+                useWorkspace);
+
+        // unused_private_member short-circuit (perf): a file ABSENT from the workspace's
+        // precomputed dead-candidate set holds no removal candidate, so the rule can skip its
+        // whole-compilation reachability/diagnostic work — the two signals were computed ONCE in
+        // the pre-pass (ProjectDeadCandidateAnalysis) over the stable project compilations rather
+        // than re-derived from a fresh per-file compilation, which is what made the rule O(files²).
+        // A NULL set means the optimization is OFF (single-file mode, a non-sound workspace, or no
+        // pre-pass) → true, so the rule keeps its full per-file path, byte-identical to before.
+        // Path-keyed the SAME way the workspace binding is (raw FilePath, Ordinal), so a file that
+        // gets workspace binding is matched consistently; a path that misses the set also misses
+        // workspace binding, where the rule's soundness floor no-ops it anyway. Keyed on the file's
+        // path, not the iterated text → computed once before the loop. Read here in Csf.Cli
+        // (Csf.Layout cannot see SemanticModelProvider) and threaded down like workspaceIsFullySound.
+        var fileHasDeadMemberCandidates
+            = SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles is not { } deadCandidateFiles
+                || deadCandidateFiles
+                    .Contains(
+                        path);
+
+        return new PassInputs(
+            BranchConfigurations: branchConfigurations,
+            CancellationToken: cancellationToken,
+            CsfOptions: csfOptions,
+            DefaultParseOptions: defaultParseOptions,
+            ExtraTfmModels: extraTfmModels,
+            FileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
+            LanguageGates: languageGates,
+            MemberReorderAllowed: _isMemberReorderEnabled,
+            Path: path,
+            PresuppliedSource: presuppliedSource,
+            ProjectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+            SemanticModelNeeded: semanticModelNeeded);
+    }
+
+    /// <summary>
     /// The file's models in the project's OTHER TFM compilations (spec § 6 multi-TFM removal
     /// safety) — <see cref="SemanticModelProvider.AllModelsForTree"/> element 0 is the primary
     /// model the rule pipeline re-binds per pass, so only the extras (elements 1..N) are threaded.
@@ -1334,6 +885,538 @@ public sealed class FormatRunner
                 LanguageFeature.TargetTypedDefault),
             TargetTypedNew: Allows(
                 LanguageFeature.TargetTypedNew));
+    }
+
+    /// <summary>
+    /// Spec § 4.14: every <c>#if</c> / <c>#elif</c> / <c>#else</c> branch is formatted. After
+    /// the default configuration csf formats the text once per symbol set that turns on a
+    /// branch still off (<see cref="PassInputs.BranchConfigurations"/>), then the default
+    /// configuration again, and repeats until a whole round changes nothing: the output is
+    /// then a fixed point of every configuration, so a second run leaves it alone. A set
+    /// under which the text does not parse, or whose pass fails the round-trip check, leaves
+    /// its branches as written, with a warning; a file whose rounds never settle keeps the
+    /// default configuration's output.
+    /// </summary>
+    private static (string Formatted, IReadOnlyList<string> Warnings) WithEveryBranchFormatted(
+        bool checkDefault,
+        string defaultFormatted,
+        IReadOnlyList<string> defaultWarnings,
+        in PassInputs inputs)
+    {
+        if (inputs.BranchConfigurations.Count == 0)
+        {
+            return (
+                defaultFormatted,
+                defaultWarnings);
+        }
+
+        var current
+            = defaultFormatted;
+
+        List<string> skipped
+            = new();
+
+        for (
+            var round = 1;
+            round <= MaxBranchRounds;
+            round++)
+        {
+            var roundStart
+                = NormalizeNewlines(
+                    current);
+
+            skipped
+                .Clear();
+
+            foreach (var symbols in inputs
+                    .BranchConfigurations)
+            {
+                // At Roslyn's newest version: a branch pass binds nothing, and a branch
+                // can hold code only a newer target compiles.
+                var parseOptions
+                    = CSharpParseOptions
+                        .Default
+                        .WithPreprocessorSymbols(
+                            symbols);
+
+                var shown
+                    = string
+                        .Join(
+                            ", ",
+                            symbols);
+
+                if (CSharpSyntaxTree
+                    .ParseText(
+                        current,
+                        cancellationToken: inputs.CancellationToken,
+                        options: parseOptions)
+                    .GetDiagnostics(
+                        inputs.CancellationToken)
+                    .Any(
+                        diagnostic =>
+                            diagnostic
+                                .Severity
+                                == Microsoft
+                                    .CodeAnalysis
+                                    .DiagnosticSeverity
+                                    .Error))
+                {
+                    skipped
+                        .Add(
+                            $"left the #if branches on under {shown} as written: the file does not parse with those symbols defined");
+
+                    continue;
+                }
+
+                var branchPass
+                    = RunToFixedPoint(
+                        branchPass: true,
+                        inputs: inputs,
+                        parseOptions: parseOptions,
+                        runTodoAuthor: false,
+                        startText: current);
+
+                if (branchPass
+                        .RoundTripFailed
+                    || !branchPass
+                        .ReachedFixedPoint)
+                {
+                    skipped
+                        .Add(
+                            branchPass
+                                .RoundTripFailed
+                                ? $"left the #if branches on under {shown} as written: round-trip check failed ({branchPass.Reason})"
+                                : $"left the #if branches on under {shown} as written: formatting them did not reach a fixed point");
+
+                    continue;
+                }
+
+                current
+                    = branchPass
+                        .Formatted;
+            }
+
+            if (checkDefault)
+            {
+                var check
+                    = RunToFixedPoint(
+                        branchPass: false,
+                        inputs: inputs,
+                        parseOptions: inputs.DefaultParseOptions,
+                        runTodoAuthor: false,
+                        startText: current);
+
+                if (check
+                        .RoundTripFailed
+                    || !check
+                        .ReachedFixedPoint)
+                {
+                    break;
+                }
+
+                current
+                    = check
+                        .Formatted;
+            }
+
+            if (NormalizeNewlines(current) == roundStart)
+            {
+                return (
+                    current,
+                    [
+                        ..defaultWarnings,
+                        ..skipped
+                    ]);
+            }
+        }
+
+        return (
+            defaultFormatted,
+            [
+                ..defaultWarnings,
+                """left the #if branches that are off with no symbols defined as written: formatting them did not settle"""
+            ]);
+    }
+
+    /// <summary>
+    /// Formats <paramref name="startText"/> in ONE preprocessor configuration until the
+    /// output is byte-stable (#251). Each pass is gated against ITS OWN rewritten tree before
+    /// its output is adopted: the first failure stops the loop and hands the failing pass's
+    /// output/tree back (iterating further is what would launder the failure). The default
+    /// configuration (<paramref name="parseOptions"/> null: no symbols defined) runs every
+    /// rule; a branch pass (spec § 4.14) lays out and applies the in-place rules only.
+    /// </summary>
+    private static FixedPoint RunToFixedPoint(
+        bool branchPass,
+        in PassInputs inputs,
+        CSharpParseOptions? parseOptions,
+        bool runTodoAuthor,
+        string startText)
+    {
+        var passText
+            = startText;
+
+        FixedPoint lastPass
+            = new(
+                Formatted: startText,
+                ReachedFixedPoint: false,
+                Reason: null,
+                RewrittenRoot: null!,
+                RoundTripFailed: false,
+                Warnings: []);
+
+        for (
+            var pass = 1;
+            pass <= MaxFixpointPasses;
+            pass++)
+        {
+            // Which concatenations the pass merged, and those it must not: exclusions
+            // last one pass, so a pass is a function of its input text alone and a
+            // re-format of csf's own output settles on the first pass.
+            ConcatMergeLedger concatMergeLedger
+                = new();
+
+            // A merged string must fit on its line (spec § 4.12): a merge that came out
+            // past the limit is excluded and the pass formatted again, so that
+            // concatenation stays and breaks before its `+`. Each round excludes at
+            // least one more of the input's finitely many chains, so this ends.
+            string passFormatted;
+
+            CompilationUnitSyntax passRewrittenRoot;
+
+            IReadOnlyList<string> passWarnings;
+
+            do
+            {
+                (
+                    passFormatted,
+                    passRewrittenRoot,
+                    passWarnings)
+                    = FormatOnce(
+                        branchPass: branchPass,
+                        concatMergeLedger: concatMergeLedger,
+                        inputs: inputs,
+                        parseOptions: parseOptions,
+                        runTodoAuthor: runTodoAuthor && pass == 1,
+                        text: passText);
+            }
+            while (concatMergeLedger
+                .ExcludeMergesPastTheLimit(
+                    passFormatted,
+                    SpecConstants.MaxLineLength));
+
+            var tsRoundTrip
+                = PerfTimers.Now();
+
+            var roundTripSafe
+                = RoundTripCheck
+                    .IsSafe(
+                        out var passReason,
+                        passFormatted,
+                        passRewrittenRoot.SyntaxTree,
+                        parseOptions);
+
+            PerfTimers
+                .Add(
+                    PerfPhase.RoundTrip,
+                    tsRoundTrip);
+
+            if (!roundTripSafe)
+            {
+                return new FixedPoint(
+                    Formatted: passFormatted,
+                    ReachedFixedPoint: false,
+                    Reason: passReason,
+                    RewrittenRoot: passRewrittenRoot,
+                    RoundTripFailed: true,
+                    Warnings: passWarnings);
+            }
+
+            // Convergence is newline-INSENSITIVE: `passFormatted` is always LF (the
+            // renderer's output, normalized in FormatOnce) while `passText` may still
+            // be the raw CRLF seed on pass 1. An already-conformant CRLF file thus
+            // reaches its fixed point in ONE pass — the early-exit / --check hot path
+            // is unchanged — without the seed having to be pre-normalized (which would
+            // disarm the round-trip net above). From pass 2 on, `passText` is itself
+            // LF, so this is a plain equality.
+            // A string already in `+` pieces whose piece runs past the limit at the
+            // indent csf gave it is re-cut to fit (spec § 4.12). It runs on the checked
+            // render, as only rendered text tells a piece's column; the next pass lays
+            // the new pieces out and checks them, and the run's value is kept.
+            if (inputs.CsfOptions.RuleEnabled(StringPieceRecut.RuleId))
+            {
+                passFormatted
+                    = StringPieceRecut
+                        .Apply(
+                            SpecConstants.MaxLineLength,
+                            parseOptions,
+                            passFormatted);
+            }
+
+            var reached
+                = passFormatted == NormalizeNewlines(passText);
+
+            lastPass
+                = new FixedPoint(
+                    Formatted: passFormatted,
+                    ReachedFixedPoint: reached,
+                    Reason: null,
+                    RewrittenRoot: passRewrittenRoot,
+                    RoundTripFailed: false,
+                    Warnings: passWarnings);
+
+            if (reached)
+            {
+                break;
+            }
+
+            passText
+                = passFormatted;
+        }
+
+        return lastPass;
+    }
+
+    /// <summary>
+    /// The whole per-file transform for ONE pass: parse the current text → author-tag TODOs
+    /// (first pass only) → bind a primary SemanticModel to THIS tree → Rewrite → Build →
+    /// Render → normalize newlines. Reads the per-project inputs resolved before the loop
+    /// from <paramref name="inputs"/>; returns the rendered (LF) text, the rewritten tree the
+    /// round-trip check runs against, and that pass's warnings. The fixpoint loop
+    /// (<see cref="RunToFixedPoint"/>) calls it until the output is byte-stable (#251).
+    /// </summary>
+    private static (string Formatted, CompilationUnitSyntax RewrittenRoot, IReadOnlyList<string> Warnings) FormatOnce(
+        bool branchPass,
+        ConcatMergeLedger concatMergeLedger,
+        in PassInputs inputs,
+        CSharpParseOptions? parseOptions,
+        bool runTodoAuthor,
+        string text)
+    {
+        var tsParse
+            = PerfTimers.Now();
+
+        var passTree
+            = CSharpSyntaxTree
+                .ParseText(
+                    text,
+                    cancellationToken: inputs.CancellationToken,
+                    options: parseOptions,
+                    path: inputs.Path);
+
+        PerfTimers
+            .Add(
+                PerfPhase.Parse,
+                tsParse);
+
+        var passRoot
+            = (CompilationUnitSyntax)passTree
+                .GetRoot(
+                    inputs.CancellationToken);
+
+        // Author-tag TODO-family markers (spec § 4.12) — only on the FIRST pass,
+        // on the freshly parsed original tree, so each comment's line number still
+        // matches the file git blame indexed. Re-tagging on a later pass would key
+        // off the reformatted (line-shifted) text, so it is skipped: an already-
+        // tagged marker is a no-op anyway, and a marker with no known handle stays
+        // untagged either way. Skipped when the input did not come straight from
+        // disk (presupplied line numbers may not match the blamed file) or when
+        // there is no marker (the blame gate).
+        if (runTodoAuthor
+            && inputs.PresuppliedSource is null
+            && TodoAuthorRewriter
+                .ContainsMarker(
+                    text))
+        {
+            var blame
+                = GitBlameProvider
+                    .Blame(
+                        inputs.Path);
+
+            if (blame is not null)
+            {
+                // Back into a tree with the pass tree's options and path: the root the
+                // rewriter returns has a tree of its own with neither, and the workspace
+                // finds the file's compilation by path.
+                passRoot
+                    = TreeOrigin
+                        .Restore(
+                            passTree,
+                            (CompilationUnitSyntax)new TodoAuthorRewriter(
+                                blame)
+                                .Visit(
+                                    passRoot));
+
+                passTree
+                    = passRoot
+                        .SyntaxTree;
+            }
+        }
+
+        // Fresh primary model bound to THIS pass's tree (#251 correctness #1): the
+        // model MUST match the tree being rewritten, so it is re-bound every pass —
+        // a stale model from an earlier pass throws / silently degrades.
+        var tsBindPrimary
+            = PerfTimers.Now();
+
+        // A branch pass binds nothing: the semantic rules follow the default
+        // configuration alone (spec § 4.14).
+        var passModel
+            = inputs
+                .SemanticModelNeeded
+                && !branchPass
+                ? SemanticModelProvider
+                    .ForSingleTree(
+                        passTree)
+                : null;
+
+        PerfTimers
+            .Add(
+                PerfPhase.BindPrimary,
+                tsBindPrimary);
+
+        var tsRewrite
+            = PerfTimers.Now();
+
+        var passRewrittenRoot
+            = CSharpDocBuilder
+                .Rewrite(
+                    codeMovesAllowed: !branchPass,
+                    compilationUnit: passRoot,
+                    concatMergeLedger: concatMergeLedger,
+                    disabledRuleIds: inputs
+                        .CsfOptions
+                        .DisabledRuleIds,
+                    extraTfmModels: inputs.ExtraTfmModels,
+                    fileHasDeadMemberCandidates: inputs.FileHasDeadMemberCandidates,
+                    fileScopedNamespacesAllowed: inputs
+                        .LanguageGates
+                        .FileScopedNamespaces,
+                    finalModel: out var passRewriteFinalModel,
+                    memberReorderAllowed: inputs.MemberReorderAllowed,
+                    model: passModel,
+                    notPatternAllowed: inputs
+                        .LanguageGates
+                        .NotPattern,
+                    projectHasApproximateTfmReferences: inputs.ProjectHasApproximateTfmReferences,
+                    rawStringLiteralsAllowed: inputs
+                        .LanguageGates
+                        .RawStringLiterals,
+                    sortSystemDirectivesFirst: inputs
+                        .CsfOptions
+                        .SortSystemDirectivesFirst,
+                    // The string values of every compilation of the run: unused_private_member
+                    // keeps a private member another project names by reflection. Asked for
+                    // only when that rule weighs a removal; memoized per workspace model.
+                    stringValuesOfTheRun: () =>
+                        SemanticModelProvider.CurrentWorkspaceStringValues,
+                    switchExpressionAllowed: inputs
+                        .LanguageGates
+                        .SwitchExpression,
+                    targetTypedDefaultAllowed: inputs
+                        .LanguageGates
+                        .TargetTypedDefault,
+                    targetTypedNewAllowed: inputs
+                        .LanguageGates
+                        .TargetTypedNew,
+                    warnings: out var passWarnings,
+                    // The unused_private_member rule removes code on PROVEN non-usage, so it
+                    // fires only on a fully-sound workspace; a Degraded/Failed workspace (or
+                    // single-file mode, where this reads false) skips removal. Read here in
+                    // Csf.Cli — Csf.Layout cannot see SemanticModelProvider — and threaded
+                    // down, the same way the language-version gate flags are.
+                    workspaceIsFullySound: SemanticModelProvider.CurrentWorkspaceIsFullySound);
+
+        // The chain-chop layer (spec § 4.4) classifies each member-access link's
+        // receiver as a type vs a value via a SemanticModel. The pre-format rewrites
+        // produce a fresh tree, so the rewrite-time model no longer maps to the
+        // rewritten nodes — we need a model bound to the REWRITTEN tree for the render.
+        //
+        // Fast-path: reuse the model returned by Rewrite when its SyntaxTree
+        // reference-equals passRewrittenRoot.SyntaxTree. This happens whenever the
+        // syntactic pipeline (last step of Rewrite) was a no-op — the rewritten
+        // tree is unchanged, so the final semantic model is still valid for the
+        // render phase. The reference check is the sound guard: GetSymbolInfo
+        // rejects nodes from a different tree (silently degrading chain-chop), so
+        // reuse is only safe when the trees are identical.
+        PerfTimers
+            .Add(
+                PerfPhase.Rewrite,
+                tsRewrite);
+
+        var tsBindRender
+            = PerfTimers.Now();
+
+        var passRenderModel
+            = RenderModelFor(
+                rewriteFinalModel: passRewriteFinalModel,
+                rewrittenRoot: passRewrittenRoot);
+
+        PerfTimers
+            .Add(
+                PerfPhase.BindRender,
+                tsBindRender);
+
+        var tsBuild
+            = PerfTimers.Now();
+
+        var passDoc
+            = CSharpDocBuilder
+                .Build(
+                    passRewrittenRoot,
+                    passRenderModel,
+                    inputs
+                        .LanguageGates
+                        .NewlinesInInterpolations,
+                    separateImportDirectiveGroups: inputs
+                        .CsfOptions
+                        .SeparateImportDirectiveGroups,
+                    indentUnit: IndentUnitOf(
+                        inputs.CsfOptions));
+
+        PerfTimers
+            .Add(
+                PerfPhase.Build,
+                tsBuild);
+
+        // Per-file renderer carrying this file's resolved indent. Default whitespace
+        // (Space/4) yields `new DocRenderer(IndentStyle.Space, 4)` — identical to the
+        // old shared `new DocRenderer()` — so the unconfigured path stays byte-identical.
+        DocRenderer passDocRenderer
+            = new(
+                indentStyle: inputs
+                    .CsfOptions
+                    .Whitespace
+                    .IndentStyle,
+                indentWidth: inputs
+                    .CsfOptions
+                    .Whitespace
+                    .IndentSize);
+
+        // Roslyn's NormalizeWhitespace() — spliced in by several visitors to render
+        // a node's header/expression — defaults to \r\n regardless of OS, while the
+        // Doc renderer emits \n. That mix leaks CRLF into otherwise-LF output, so the
+        // --check comparison (byte-exact) sees a difference the writer would erase
+        // (SourceFileWriter normalizes newlines on write) — a phantom non-idempotency.
+        // Normalize here so the comparison matches what gets written.
+        var tsRender
+            = PerfTimers.Now();
+
+        var passFormatted
+            = NormalizeNewlines(
+                passDocRenderer
+                    .Render(
+                        passDoc));
+
+        PerfTimers
+            .Add(
+                PerfPhase.Render,
+                tsRender);
+
+        return (
+            passFormatted,
+            passRewrittenRoot,
+            passWarnings);
     }
 
     /// <summary>
@@ -1625,4 +1708,23 @@ public sealed class FormatRunner
         bool SwitchExpression,
         bool TargetTypedDefault,
         bool TargetTypedNew);
+
+    /// <summary>
+    /// What every pass of the per-file transform reads besides its text: the per-project and
+    /// per-file inputs <see cref="ResolvePassInputs"/> computes once before the fixpoint loop.
+    /// Passed by <c>in</c> to the pass methods in place of the locals they used to close over.
+    /// </summary>
+    private readonly record struct PassInputs(
+        IReadOnlyList<IReadOnlyList<string>> BranchConfigurations,
+        CsfOptions CsfOptions,
+        CSharpParseOptions? DefaultParseOptions,
+        List<SemanticModel> ExtraTfmModels,
+        bool FileHasDeadMemberCandidates,
+        LanguageGates LanguageGates,
+        bool MemberReorderAllowed,
+        string Path,
+        string? PresuppliedSource,
+        bool ProjectHasApproximateTfmReferences,
+        bool SemanticModelNeeded,
+        CancellationToken CancellationToken);
 }
