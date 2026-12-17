@@ -69,8 +69,7 @@ public sealed class DaemonBusyProcessTests
                 {
                     started();
 
-                    entered
-                        .TrySetResult();
+                    entered.TrySetResult();
 
                     await release.Task;
 
@@ -117,14 +116,12 @@ public sealed class DaemonBusyProcessTests
                 ],
                 RuntimeDirectory);
 
-        release
-            .SetResult();
+        release.SetResult();
 
         var heldRun
             = await held;
 
-        stop
-            .Cancel();
+        stop.Cancel();
 
         try
         {
@@ -138,14 +135,12 @@ public sealed class DaemonBusyProcessTests
         // The held run's exit code is the handler's: it went through the daemon.
         Assert.True(
             heldRun.ExitCode == 0,
-            heldRun
-                .ToString());
+            heldRun.ToString());
 
         // The turned-away run formatted in its own process: the unformatted file would change.
         Assert.True(
             turnedAway.ExitCode == 1,
-            turnedAway
-                .ToString());
+            turnedAway.ToString());
 
         Assert.Contains(
             Program.BusyFallbackMessage,

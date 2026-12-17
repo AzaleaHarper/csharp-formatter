@@ -59,8 +59,7 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            return _addModalInput
-                .ToString();
+            return _addModalInput.ToString();
         }
     }
 
@@ -68,8 +67,7 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            _addModalInput
-                .Clear();
+            _addModalInput.Clear();
 
             _isAddModalVisible
                 = true;
@@ -131,8 +129,7 @@ internal sealed class TuiState
     {
         lock (_stateLock)
         {
-            _addModalInput
-                .Clear();
+            _addModalInput.Clear();
 
             _addModalInput
                 .Append(
@@ -155,12 +152,10 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             return new TuiSnapshot(
-                AddModalInput: _addModalInput
-                    .ToString(),
+                AddModalInput: _addModalInput.ToString(),
                 AddModalVisible: _isAddModalVisible,
                 Disconnected: _isDisconnected,
-                EventLog: _eventLog
-                    .Snapshot(),
+                EventLog: _eventLog.Snapshot(),
                 Evictions: _evictions,
                 HelpVisible: _isHelpVisible,
                 MaxSessions: _maxSessions,

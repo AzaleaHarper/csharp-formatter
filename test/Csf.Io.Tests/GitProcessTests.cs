@@ -22,7 +22,8 @@ public sealed class GitProcessTests
                     30),
                 _repository,
                 "init",
-                "--quiet")?.Succeeded);
+                "--quiet")
+                ?.Succeeded);
     }
 
     [Fact]

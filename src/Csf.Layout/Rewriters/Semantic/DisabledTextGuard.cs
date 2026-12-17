@@ -89,8 +89,7 @@ internal sealed class DisabledTextGuard
         foreach (var syntaxTree in syntaxTrees)
         {
             var root
-                = syntaxTree
-                    .GetRoot();
+                = syntaxTree.GetRoot();
 
             if (root.ContainsDirectives)
             {
@@ -109,8 +108,7 @@ internal sealed class DisabledTextGuard
         SyntaxNode root,
         StringBuilder? stringBuilder)
     {
-        foreach (SyntaxTrivia trivia in root
-            .DescendantTrivia())
+        foreach (SyntaxTrivia trivia in root.DescendantTrivia())
         {
             if (!trivia
                 .IsKind(
@@ -124,8 +122,7 @@ internal sealed class DisabledTextGuard
 
             stringBuilder
                 .Append(
-                    trivia
-                        .ToString())
+                    trivia.ToString())
                 .Append(
                     '\n');
         }
@@ -138,8 +135,7 @@ internal sealed class DisabledTextGuard
         => stringBuilder is null
         ? None
         : new DisabledTextGuard(
-            stringBuilder
-                .ToString());
+            stringBuilder.ToString());
 
     /// <summary>
     /// Returns true when <paramref name="name"/> appears as a whole-word identifier in any

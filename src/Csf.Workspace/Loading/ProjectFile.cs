@@ -373,12 +373,10 @@ public sealed partial record ProjectFile(
         }
 
         if (LanguageVersionFacts.TryParse(
-            langVersion
-                .Trim(),
+            langVersion.Trim(),
             out var specified))
         {
-            return specified
-                .MapSpecifiedToEffectiveVersion();
+            return specified.MapSpecifiedToEffectiveVersion();
         }
 
         // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it
@@ -770,7 +768,8 @@ public sealed partial record ProjectFile(
         var remove
             = compileElement
                 .Attribute(
-                    "Remove")?.Value;
+                    "Remove")
+                ?.Value;
 
         if (!string.IsNullOrEmpty(
             remove))
@@ -868,8 +867,7 @@ public sealed partial record ProjectFile(
                 stringBuilder
                     .Append(
                         Regex.Escape(
-                            character
-                                .ToString()));
+                            character.ToString()));
             }
         }
 
@@ -878,8 +876,7 @@ public sealed partial record ProjectFile(
                 '$');
 
         return new Regex(
-            stringBuilder
-                .ToString());
+            stringBuilder.ToString());
     }
 
     private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
@@ -1058,8 +1055,7 @@ public sealed partial record ProjectFile(
         string? value)
     {
         var normalized
-            = value
-                ?.ToLowerInvariant();
+            = value?.ToLowerInvariant();
 
         return normalized switch
         {
@@ -1124,7 +1120,8 @@ public sealed partial record ProjectFile(
         XElement item)
         => item
             .Attribute(
-                "Include")?.Value;
+                "Include")
+            ?.Value;
 
     private static string ResolveRelative(
         string projectDirectory,
@@ -1171,7 +1168,8 @@ public sealed partial record ProjectFile(
             .FirstOrDefault()
         ?? item
             .Attribute(
-                name)?.Value;
+                name)
+            ?.Value;
 
     private static IEnumerable<XElement> ElementsNamed(
         string localName,

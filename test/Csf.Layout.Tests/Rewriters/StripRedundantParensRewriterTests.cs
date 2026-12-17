@@ -365,8 +365,7 @@ public sealed class StripRedundantParensRewriterTests
         return new StripRedundantParensRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

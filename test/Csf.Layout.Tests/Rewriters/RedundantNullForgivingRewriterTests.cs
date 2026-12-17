@@ -333,8 +333,7 @@ public sealed class RedundantNullForgivingRewriterTests
                     semanticModel,
                 })
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -370,8 +369,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -434,8 +432,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 .GetSemanticModel(
                     syntaxTree))
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -495,8 +492,7 @@ public sealed class RedundantNullForgivingRewriterTests
         return new RedundantNullForgivingRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -559,8 +555,7 @@ public sealed class RedundantNullForgivingRewriterTests
             },
             referencesAreApproximate)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 
@@ -612,8 +607,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: false)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(
@@ -650,8 +644,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 },
                 referencesAreApproximate: true)
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         Assert.Contains(

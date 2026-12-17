@@ -240,19 +240,6 @@ public class LambdaVisitorTests
                 "x => x.ToList()"));
     }
 
-    [Theory]
-    [InlineData("(int x) => x")]
-    [InlineData("(ref int x) => x")]
-    [InlineData("(int x = 1) => x")]
-    [InlineData("([A] int x) => x")]
-    [InlineData("async (Task x) => await x")]
-    public void A_Single_Typed_Parameter_Is_One_Part_And_Stays_On_The_Line(
-        string lambda)
-        => Assert.Equal(
-            lambda,
-            Render(
-                lambda));
-
     [Fact]
     public void A_Parameter_List_Chops_However_Short()
     {
@@ -269,6 +256,19 @@ public class LambdaVisitorTests
             "(\n    int a, // first\n    int b) =>\n{\n    return a + b;\n}",
             Render(
                 "(int a, // first\n int b) => { return a + b; }"));
+
+    [Theory]
+    [InlineData("(int x) => x")]
+    [InlineData("(ref int x) => x")]
+    [InlineData("(int x = 1) => x")]
+    [InlineData("([A] int x) => x")]
+    [InlineData("async (Task x) => await x")]
+    public void A_Single_Typed_Parameter_Is_One_Part_And_Stays_On_The_Line(
+        string lambda)
+        => Assert.Equal(
+            lambda,
+            Render(
+                lambda));
 
     // In a flat interpolation hole an inline lambda keeps its one-line text, however long: a
     // break there would split the string the hole sits in.

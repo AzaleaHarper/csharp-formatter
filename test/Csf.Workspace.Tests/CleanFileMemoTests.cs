@@ -275,8 +275,7 @@ public sealed class CleanFileMemoTests
             ? compilation
             : compilation
                 .AddReferences(
-                    reference
-                        .ToMetadataReference());
+                    reference.ToMetadataReference());
     }
 
     private static string IdentityOf(
@@ -448,8 +447,7 @@ public sealed class CleanFileMemoTests
             2,
             memo.LastSkippedCount);
 
-        memo
-            .Clear();
+        memo.Clear();
 
         Assert.Equal(
             0,

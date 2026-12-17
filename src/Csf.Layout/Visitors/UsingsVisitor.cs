@@ -96,8 +96,7 @@ internal static class UsingsVisitor
         return (nameSyntax as IdentifierNameSyntax)
             ?.Identifier
             .ValueText
-            ?? nameSyntax
-                ?.ToString()
+            ?? nameSyntax?.ToString()
             ?? string.Empty;
     }
 

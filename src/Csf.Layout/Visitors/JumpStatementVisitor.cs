@@ -90,8 +90,7 @@ internal static class JumpStatementVisitor
         return new DocConcat(
             [
                 CommentVisitor.OperatorThen(
-                    ReturnKeyword
-                        .TrimEnd(),
+                    ReturnKeyword.TrimEnd(),
                     @return.ReturnKeyword,
                     expressionSyntax,
                     ExpressionVisitor.Build(
@@ -110,8 +109,7 @@ internal static class JumpStatementVisitor
         return new DocConcat(
             [
                 CommentVisitor.OperatorThen(
-                    ThrowKeyword
-                        .TrimEnd(),
+                    ThrowKeyword.TrimEnd(),
                     @throw.ThrowKeyword,
                     expressionSyntax,
                     ExpressionVisitor.Build(

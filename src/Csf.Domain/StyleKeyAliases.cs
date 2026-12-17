@@ -274,8 +274,7 @@ public static class StyleKeyAliases
     {
         if (RuleIdByDiagnosticId
             .TryGetValue(
-                suppressedDiagnosticId
-                    .ToLowerInvariant(),
+                suppressedDiagnosticId.ToLowerInvariant(),
                 out var ruleId))
         {
             disabledRuleIds
@@ -371,8 +370,7 @@ public static class StyleKeyAliases
         if (colonIndex < 0)
         {
             return (
-                rawValue
-                    .Trim(),
+                rawValue.Trim(),
                 null);
         }
 
@@ -585,8 +583,7 @@ public static class StyleKeyAliases
         }
 
         return SeverityDisables(
-            severity
-                .Trim());
+            severity.Trim());
     }
 
     // One csf rule and the standard keys that feed it. TransformValue is the boolean value at

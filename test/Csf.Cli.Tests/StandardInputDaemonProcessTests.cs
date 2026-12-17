@@ -92,8 +92,7 @@ public sealed class StandardInputDaemonProcessTests
 
         Assert.True(
             inProcess.ExitCode == 0,
-            inProcess
-                .ToString());
+            inProcess.ToString());
 
         foreach (var run in new[]
             {
@@ -103,8 +102,7 @@ public sealed class StandardInputDaemonProcessTests
         {
             Assert.True(
                 run.ExitCode == 0,
-                run
-                    .ToString());
+                run.ToString());
 
             Assert.Equal(
                 inProcess.StandardOutput,
@@ -118,8 +116,7 @@ public sealed class StandardInputDaemonProcessTests
 
         Assert.True(
             check.ExitCode == 1,
-            check
-                .ToString());
+            check.ToString());
 
         Assert.Equal(
             "",

@@ -970,8 +970,7 @@ public sealed class NewspaperOrderRewriterTests
         return new NewspaperOrderRewriter(
             semanticModel)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

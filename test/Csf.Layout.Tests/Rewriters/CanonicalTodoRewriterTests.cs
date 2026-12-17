@@ -51,16 +51,14 @@ public sealed class CanonicalTodoRewriterTests
 
         Assert.Contains(
             expected,
-            compilationUnitSyntax
-                .ToFullString());
+            compilationUnitSyntax.ToFullString());
 
         Assert.DoesNotContain(
             input
                 .Replace(
                     expected,
                     "DROP"),
-            compilationUnitSyntax
-                .ToFullString());
+            compilationUnitSyntax.ToFullString());
     }
 
     [Theory]
@@ -89,8 +87,7 @@ public sealed class CanonicalTodoRewriterTests
 
         Assert.Contains(
             expected,
-            compilationUnitSyntax
-                .ToFullString());
+            compilationUnitSyntax.ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(

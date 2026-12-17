@@ -107,7 +107,8 @@ public sealed class TypeOfReorderTests
                     {
                         public string Use() => Filters.Format(1, "x");
                     }
-                    """).IsEmpty,
+                    """)
+                .IsEmpty,
             "Filters.Format must be reordered");
     }
 
@@ -121,7 +122,8 @@ public sealed class TypeOfReorderTests
                     {
                         public System.Type[] Registered() => [typeof(Filters)];
                     }
-                    """).IsEmpty,
+                    """)
+                .IsEmpty,
             "Filters.Format must keep its order");
     }
 
@@ -160,8 +162,7 @@ public sealed class TypeOfReorderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 

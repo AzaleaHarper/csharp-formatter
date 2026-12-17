@@ -97,8 +97,7 @@ public sealed class DaemonAdminProcessTests
                     .Contains(
                         "daemon unavailable",
                         StringComparison.Ordinal),
-            started
-                .ToString());
+            started.ToString());
 
         var added
             = await CsfProcess.RunAsync(
@@ -112,8 +111,7 @@ public sealed class DaemonAdminProcessTests
 
         Assert.True(
             added.ExitCode == 0,
-            added
-                .ToString());
+            added.ToString());
 
         // The session is the one a run over the folder uses: keyed by its project, as the
         // folder holds no solution.
@@ -141,8 +139,7 @@ public sealed class DaemonAdminProcessTests
 
         Assert.True(
             status.ExitCode == 0,
-            status
-                .ToString());
+            status.ToString());
 
         using var document
             = JsonDocument.Parse(

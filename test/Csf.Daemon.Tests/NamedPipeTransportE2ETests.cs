@@ -93,8 +93,7 @@ public sealed class NamedPipeTransportE2ETests
         GC.SuppressFinalize(
             this);
 
-        await _cts
-            .CancelAsync();
+        await _cts.CancelAsync();
 
         try
         {
@@ -112,8 +111,7 @@ public sealed class NamedPipeTransportE2ETests
             // Best-effort cleanup.
         }
 
-        _cts
-            .Dispose();
+        _cts.Dispose();
 
         if (Directory.Exists(
             _tempDir))

@@ -260,8 +260,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                     [])
                     .References
                     .Append(
-                        utilCompilation
-                            .ToMetadataReference()),
+                        utilCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 

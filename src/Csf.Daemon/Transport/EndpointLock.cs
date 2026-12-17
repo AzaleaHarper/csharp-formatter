@@ -75,8 +75,7 @@ public sealed class EndpointLock
 
     /// <inheritdoc/>
     public void Dispose()
-        => _file
-            .Dispose();
+        => _file.Dispose();
 
     /// <summary>The spawn lock's path for <paramref name="endpoint"/>.</summary>
     public static string SpawnLockPath(

@@ -193,8 +193,7 @@ internal static class ReorderEditExtractor
 
         return string.Equals(
             rewritten,
-            sourceText
-                .ToString(),
+            sourceText.ToString(),
             StringComparison.Ordinal)
             ? null
             : rewritten;
@@ -245,8 +244,7 @@ internal static class ReorderEditExtractor
                 wholeSetReorderPlan);
 
         var root
-            = syntaxTree
-                .GetRoot();
+            = syntaxTree.GetRoot();
 
         var rewrittenRoot
             = callSiteAndDeclarationRewriter
@@ -257,8 +255,7 @@ internal static class ReorderEditExtractor
             = callSiteAndDeclarationRewriter.Edits;
 
         var sourceText
-            = syntaxTree
-                .GetText();
+            = syntaxTree.GetText();
 
         var whole
             = ReferenceEquals(
@@ -275,8 +272,7 @@ internal static class ReorderEditExtractor
                                 edits,
                             ]))
                     .ToString(),
-                rewrittenRoot
-                    .ToFullString(),
+                rewrittenRoot.ToFullString(),
                 StringComparison.Ordinal);
 
         if (!whole)

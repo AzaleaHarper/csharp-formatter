@@ -44,8 +44,7 @@ public sealed class NamedPipeDaemonListener
         }
         catch
         {
-            await namedPipeServerStream
-                .DisposeAsync();
+            await namedPipeServerStream.DisposeAsync();
 
             _pendingInstance
                 = null;
@@ -73,8 +72,7 @@ public sealed class NamedPipeDaemonListener
 
     /// <inheritdoc/>
     public void Dispose()
-        => _pendingInstance
-            ?.Dispose();
+        => _pendingInstance?.Dispose();
 
     /// <inheritdoc/>
     /// <remarks>
@@ -175,8 +173,7 @@ public sealed class NamedPipeDaemonConnector
         }
         catch
         {
-            await namedPipeClientStream
-                .DisposeAsync();
+            await namedPipeClientStream.DisposeAsync();
 
             throw;
         }

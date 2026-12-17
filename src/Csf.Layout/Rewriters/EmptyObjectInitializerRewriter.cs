@@ -37,8 +37,7 @@ public sealed class EmptyObjectInitializerRewriter
                 node
                     .ArgumentList
                     .WithTrailingTrivia(
-                        node
-                            .GetTrailingTrivia()));
+                        node.GetTrailingTrivia()));
     }
 
     public override SyntaxNode? VisitObjectCreationExpression(
@@ -63,8 +62,7 @@ public sealed class EmptyObjectInitializerRewriter
                 node
                     .ArgumentList!
                     .WithTrailingTrivia(
-                        node
-                            .GetTrailingTrivia()));
+                        node.GetTrailingTrivia()));
     }
 
     private static bool HasRedundantEmptyInitializer(

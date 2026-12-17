@@ -48,8 +48,7 @@ public class WorkspaceSessionPoolTests
 
         // Order should be: secondRoot (head) → firstRoot (tail)
         var orderAfterTwoNewAcquires
-            = workspaceSessionPool
-                .Internal_LruOrderForTesting();
+            = workspaceSessionPool.Internal_LruOrderForTesting();
 
         Assert.Equal(
             new[]
@@ -66,8 +65,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var orderAfterReTouch
-            = workspaceSessionPool
-                .Internal_LruOrderForTesting();
+            = workspaceSessionPool.Internal_LruOrderForTesting();
 
         Assert.Equal(
             new[]
@@ -161,8 +159,7 @@ public class WorkspaceSessionPoolTests
 
         foreach (var lease in leases)
         {
-            lease
-                .Dispose();
+            lease.Dispose();
         }
 
         Assert.Equal(
@@ -210,12 +207,10 @@ public class WorkspaceSessionPoolTests
                 .Evictions);
 
         // Release A's lease → deferred Dispose fires
-        workspaceSessionLease
-            .Dispose();
+        workspaceSessionLease.Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             1,
@@ -260,17 +255,14 @@ public class WorkspaceSessionPoolTests
 
         // Snapshot() to force a load — the test needs the session to be in a loaded
         // state before pool dispose, so disposal actually has something to tear down.
-        workspaceSession
-            .Snapshot();
+        workspaceSession.Snapshot();
 
-        workspaceSessionPool
-            .Dispose();
+        workspaceSessionPool.Dispose();
 
         // After pool dispose, calling Snapshot on a session that was in the pool
         // must throw ObjectDisposedException — the session was disposed by the pool.
         Assert.Throws<ObjectDisposedException>(
-            () => workspaceSession
-                .Snapshot());
+            () => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -299,8 +291,7 @@ public class WorkspaceSessionPoolTests
                         "ws-c"));
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             3,
@@ -310,14 +301,11 @@ public class WorkspaceSessionPoolTests
             0L,
             poolSnapshot.Evictions);
 
-        firstLease
-            .Dispose();
+        firstLease.Dispose();
 
-        secondLease
-            .Dispose();
+        secondLease.Dispose();
 
-        thirdLease
-            .Dispose();
+        thirdLease.Dispose();
     }
 
     [Fact]
@@ -362,8 +350,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             2,
@@ -376,8 +363,7 @@ public class WorkspaceSessionPoolTests
         // The evicted session should now throw on use — Snapshot is the post-Phase-4
         // public mutator that throws ObjectDisposedException after Dispose.
         Assert.Throws<ObjectDisposedException>(
-            () => workspaceSession
-                .Snapshot());
+            () => workspaceSession.Snapshot());
     }
 
     [Fact]
@@ -425,8 +411,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         // SessionCount: A (still pinned, marked), C (newly added). B was disposed.
         Assert.Equal(
@@ -446,8 +431,7 @@ public class WorkspaceSessionPoolTests
             IsSessionDisposed(
                 workspaceSession));
 
-        workspaceSessionLease
-            .Dispose();
+        workspaceSessionLease.Dispose();
     }
 
     [Fact]
@@ -481,11 +465,9 @@ public class WorkspaceSessionPoolTests
 
         // Snapshot() to force a load on each session — the test needs both in a loaded
         // state so InvalidateAll() has something to clear.
-        firstSession
-            .Snapshot();
+        firstSession.Snapshot();
 
-        secondSession
-            .Snapshot();
+        secondSession.Snapshot();
 
         Assert.NotNull(
             firstSession.LastLoadedAtOrNull);
@@ -493,8 +475,7 @@ public class WorkspaceSessionPoolTests
         Assert.NotNull(
             secondSession.LastLoadedAtOrNull);
 
-        workspaceSessionPool
-            .InvalidateAll();
+        workspaceSessionPool.InvalidateAll();
 
         // Peek post-invalidate via LastLoadedAtOrNull so the assertion observes the
         // cleared state instead of forcing an immediate re-load.
@@ -530,8 +511,7 @@ public class WorkspaceSessionPoolTests
             secondLease.Session);
 
         // First dispose: refcount 2 → 1; session stays alive
-        firstLease
-            .Dispose();
+        firstLease.Dispose();
 
         // Session still alive — Snapshot does not throw (it's the post-Phase-4 public
         // mutator that throws ObjectDisposedException if the session was disposed).
@@ -545,8 +525,7 @@ public class WorkspaceSessionPoolTests
             exception);
 
         // Second dispose: refcount 1 → 0; session still alive (no eviction without cap)
-        secondLease
-            .Dispose();
+        secondLease.Dispose();
 
         Assert.Equal(
             1,
@@ -575,8 +554,7 @@ public class WorkspaceSessionPoolTests
         }
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             100,
@@ -760,11 +738,9 @@ public class WorkspaceSessionPoolTests
                     firstRoot);
 
         // Release both A leases
-        firstLease
-            .Dispose();
+        firstLease.Dispose();
 
-        firstLeaseSecond
-            .Dispose();
+        firstLeaseSecond.Dispose();
 
         // A should NOT be disposed — re-use cleared the mark
         Assert.False(
@@ -785,8 +761,7 @@ public class WorkspaceSessionPoolTests
         // on a disposed session — use it as the "is this session disposed?" probe.
         try
         {
-            session
-                .Snapshot();
+            session.Snapshot();
 
             return false;
         }
@@ -832,8 +807,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             2,
@@ -880,8 +854,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             1,
@@ -1007,8 +980,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var poolSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             2,
@@ -1037,8 +1009,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var workspaceSessionSnapshot
-            = workspaceSessionPool
-                .SnapshotSessions()[0];
+            = workspaceSessionPool.SnapshotSessions()[0];
 
         Assert.True(
             workspaceSessionSnapshot.LastAcquiredAt >= dateTimeOffset);
@@ -1062,8 +1033,7 @@ public class WorkspaceSessionPoolTests
                     workspaceRoot))
         {
             var snapshot
-                = workspaceSessionPool
-                    .SnapshotSessions()[0];
+                = workspaceSessionPool.SnapshotSessions()[0];
 
             Assert.Equal(
                 1,
@@ -1071,8 +1041,7 @@ public class WorkspaceSessionPoolTests
         }
 
         var afterReleaseSnapshot
-            = workspaceSessionPool
-                .SnapshotSessions()[0];
+            = workspaceSessionPool.SnapshotSessions()[0];
 
         Assert.Equal(
             0,
@@ -1103,8 +1072,7 @@ public class WorkspaceSessionPoolTests
         // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
         // wire record (not the deleted WorkspaceSession getters), so they remain readable.
         var workspaceSessionSnapshot
-            = workspaceSessionPool
-                .SnapshotSessions()[0];
+            = workspaceSessionPool.SnapshotSessions()[0];
 
         Assert.NotNull(
             workspaceSessionSnapshot.LoadedAt);
@@ -1140,8 +1108,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var snapshots
-            = workspaceSessionPool
-                .SnapshotSessions();
+            = workspaceSessionPool.SnapshotSessions();
 
         var workspaceSessionSnapshot
             = snapshots
@@ -1158,8 +1125,7 @@ public class WorkspaceSessionPoolTests
         using WorkspaceSessionPool workspaceSessionPool = new();
 
         var sessions
-            = workspaceSessionPool
-                .SnapshotSessions();
+            = workspaceSessionPool.SnapshotSessions();
 
         Assert.Empty(
             sessions);
@@ -1198,8 +1164,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var snapshots
-            = workspaceSessionPool
-                .SnapshotSessions();
+            = workspaceSessionPool.SnapshotSessions();
 
         Assert.Equal(
             new[]
@@ -1219,8 +1184,7 @@ public class WorkspaceSessionPoolTests
             .Dispose();
 
         var afterTouch
-            = workspaceSessionPool
-                .SnapshotSessions();
+            = workspaceSessionPool.SnapshotSessions();
 
         Assert.Equal(
             new[]
@@ -1255,8 +1219,7 @@ public class WorkspaceSessionPoolTests
         using WorkspaceSessionPool workspaceSessionPool = new();
 
         var emptySnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             0,
@@ -1303,16 +1266,13 @@ public class WorkspaceSessionPoolTests
         // into a local so we read TrackedFileCount from one coherent view (avoids torn
         // reads if the FSW or a sibling test fires an invalidation between assertions).
         var firstSnapshot
-            = firstSession
-                .Snapshot();
+            = firstSession.Snapshot();
 
         var secondSnapshot
-            = secondSession
-                .Snapshot();
+            = secondSession.Snapshot();
 
         var populatedSnapshot
-            = workspaceSessionPool
-                .Snapshot();
+            = workspaceSessionPool.Snapshot();
 
         Assert.Equal(
             2,
@@ -1362,8 +1322,7 @@ public class WorkspaceSessionPoolTests
             workspaceSession
                 = lease.Session;
 
-            workspaceSession
-                .Snapshot();
+            workspaceSession.Snapshot();
         }
 
         Assert.NotNull(

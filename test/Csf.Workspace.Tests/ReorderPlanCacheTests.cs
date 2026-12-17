@@ -356,17 +356,14 @@ public sealed class ReorderPlanCacheTests
                 workspaceModel.Compilations[2]);
 
         Assert.Equal(
-            utilNames
-                .Fingerprint(),
+            utilNames.Fingerprint(),
             NamesOf(
                 workspaceModel.Compilations[1])
                 .Fingerprint());
 
         Assert.NotEqual(
-            utilNames
-                .Fingerprint(),
-            otherNames
-                .Fingerprint());
+            utilNames.Fingerprint(),
+            otherNames.Fingerprint());
     }
 
     // App (the caller) references Lib (Util); Other stands alone with a candidate of its own.
@@ -436,8 +433,7 @@ public sealed class ReorderPlanCacheTests
                 .Concat(
                     referenced
                         .Select(
-                            compilation => compilation
-                                .ToMetadataReference())),
+                            compilation => compilation.ToMetadataReference())),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary));
 
@@ -448,8 +444,7 @@ public sealed class ReorderPlanCacheTests
             = new(
                 projectCompilation.Compilation);
 
-        planner
-            .CollectCandidates();
+        planner.CollectCandidates();
 
         ReorderCandidateNames names
             = new();

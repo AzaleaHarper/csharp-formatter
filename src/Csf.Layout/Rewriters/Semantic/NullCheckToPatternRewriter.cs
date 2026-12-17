@@ -296,8 +296,7 @@ public sealed class NullCheckToPatternRewriter
         && type
             .DeclaringSyntaxReferences
             .Any(
-                reference => reference
-                    .GetSyntax() is TypeDeclarationSyntax declaration
+                reference => reference.GetSyntax() is TypeDeclarationSyntax declaration
                     && declaration
                         .Modifiers
                         .Any(
@@ -327,16 +326,13 @@ public sealed class NullCheckToPatternRewriter
                     Space);
 
         return IsPatternExpression(
-            expressionSyntax
-                .WithoutTrivia(),
+            expressionSyntax.WithoutTrivia(),
             syntaxToken,
             patternSyntax)
             .WithLeadingTrivia(
-                binaryExpression
-                    .GetLeadingTrivia())
+                binaryExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                binaryExpression
-                    .GetTrailingTrivia());
+                binaryExpression.GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(

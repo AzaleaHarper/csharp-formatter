@@ -387,8 +387,7 @@ public sealed class LanguageVersionMatrixTests
             .Where(
                 diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(
-                diagnostic => diagnostic
-                    .ToString())
+                diagnostic => diagnostic.ToString())
             .ToList();
 
     // The CLI's own sequence: the pre-pass loads the workspace, the caller publishes it, and

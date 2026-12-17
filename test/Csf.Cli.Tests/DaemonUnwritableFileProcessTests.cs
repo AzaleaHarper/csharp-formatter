@@ -89,8 +89,7 @@ public sealed class DaemonUnwritableFileProcessTests
 
         Assert.True(
             first.ExitCode == 2,
-            first
-                .ToString());
+            first.ToString());
 
         Assert.Contains(
             "error: <copy>/Ro.cs: ",
@@ -135,8 +134,7 @@ public sealed class DaemonUnwritableFileProcessTests
 
         Assert.True(
             second.ExitCode == 1,
-            second
-                .ToString());
+            second.ToString());
 
         Assert.DoesNotContain(
             "daemon unavailable",

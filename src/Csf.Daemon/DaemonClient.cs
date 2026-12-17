@@ -201,7 +201,8 @@ public sealed class DaemonClient
         CancellationToken cancellationToken = default)
         => (await ContactAsync(
             daemonRequest,
-            cancellationToken)).Response;
+            cancellationToken))
+            .Response;
 
     /// <summary>
     /// <see cref="SendAsync"/>, telling apart a daemon that did not answer in time

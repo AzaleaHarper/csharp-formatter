@@ -137,8 +137,7 @@ internal static class EnumVisitor
             docList
                 .Add(
                     CommentVisitor.SameLineTrailingComments(
-                        members[index]
-                            .GetLastToken()));
+                        members[index].GetLastToken()));
 
             docList
                 .Add(

@@ -147,8 +147,7 @@ public sealed record CommandLineOptions(
             = new();
 
         var argList
-            = args
-                .ToList();
+            = args.ToList();
 
         // The daemon is spawned to serve plain `csf <path>`, so the subcommand is kept out of
         // --help.

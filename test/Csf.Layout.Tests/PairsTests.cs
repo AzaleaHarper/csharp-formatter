@@ -14,6 +14,24 @@ namespace Csf.Layout.Tests;
 public class PairsTests
 {
     [Theory]
+    [InlineData("o == new Order { Id = 1 }")]
+    [InlineData("a + new Order { Id = 1 }")]
+    [InlineData("o == new() { Id = 1 }")]
+    [InlineData("o.Tags == [1, 2]")]
+    [InlineData("o == new { Id = 1 }")]
+    [InlineData("a == new[] { 1, 2 }")]
+    [InlineData("a ?? b switch { 1 => 2, _ => 3 }")]
+    [InlineData("o == template with { Id = 1 }")]
+    public void An_Operand_That_Opens_A_Block_Counts_As_An_Atom(
+        string expression)
+    {
+        Assert.True(
+            Pairs.IsPair(
+                Parse(
+                    expression)));
+    }
+
+    [Theory]
     [InlineData("a + b > 0")]
     [InlineData("a + b * c")]
     [InlineData("(a * b) * (c * d)")]
@@ -137,7 +155,8 @@ public class PairsTests
     {
         var parsed
             = (BinaryPatternSyntax)((IsPatternExpressionSyntax)SyntaxFactory.ParseExpression(
-                $"o is {pattern}")).Pattern;
+                $"o is {pattern}"))
+                .Pattern;
 
         Assert.Equal(
             expected,
@@ -159,24 +178,6 @@ public class PairsTests
     [InlineData("field == default")]
     [InlineData("_arr[0] + o.Items[i]")]
     public void Two_Atoms_Joined_By_One_Operator_Are_A_Pair(
-        string expression)
-    {
-        Assert.True(
-            Pairs.IsPair(
-                Parse(
-                    expression)));
-    }
-
-    [Theory]
-    [InlineData("o == new Order { Id = 1 }")]
-    [InlineData("a + new Order { Id = 1 }")]
-    [InlineData("o == new() { Id = 1 }")]
-    [InlineData("o.Tags == [1, 2]")]
-    [InlineData("o == new { Id = 1 }")]
-    [InlineData("a == new[] { 1, 2 }")]
-    [InlineData("a ?? b switch { 1 => 2, _ => 3 }")]
-    [InlineData("o == template with { Id = 1 }")]
-    public void An_Operand_That_Opens_A_Block_Counts_As_An_Atom(
         string expression)
     {
         Assert.True(

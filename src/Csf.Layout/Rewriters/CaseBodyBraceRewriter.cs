@@ -357,8 +357,7 @@ public sealed class CaseBodyBraceRewriter
                     .SelectMany(
                         section => section.Labels))
             .SelectMany(
-                node => node
-                    .DescendantTokens())
+                node => node.DescendantTokens())
             .Any(
                 token => token
                     .IsKind(

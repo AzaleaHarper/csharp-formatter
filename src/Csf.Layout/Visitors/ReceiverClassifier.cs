@@ -225,8 +225,7 @@ internal static class ReceiverClassifier
     private static bool StandsWhereNoInstanceIsReachable(
         ExpressionSyntax receiver)
     {
-        foreach (var ancestor in receiver
-            .Ancestors())
+        foreach (var ancestor in receiver.Ancestors())
         {
             switch (ancestor)
             {
@@ -279,8 +278,7 @@ internal static class ReceiverClassifier
                 reference => reference.SyntaxTree == receiver.SyntaxTree)
             .SelectMany(
                 reference => ItsInitializerAndGetter(
-                    reference
-                        .GetSyntax()))
+                    reference.GetSyntax()))
             .Any(
                 place => place is not null
                     && place

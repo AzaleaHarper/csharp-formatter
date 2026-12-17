@@ -26,8 +26,7 @@ public sealed class SemanticCommentConservationTests
 
         Assert.DoesNotContain(
             "keep me",
-            rewritten
-                .ToFullString());
+            rewritten.ToFullString());
     }
 
     [Fact]
@@ -100,8 +99,7 @@ public sealed class SemanticCommentConservationTests
 
         return pipeline
             .Run(
-                (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(),
+                (CompilationUnitSyntax)syntaxTree.GetRoot(),
                 out _);
     }
 

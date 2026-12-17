@@ -56,8 +56,7 @@ public static class DaemonTuiCommand
                 args.Cancel
                     = true;
 
-                cancellationTokenSource
-                    .Cancel();
+                cancellationTokenSource.Cancel();
             };
 
         TuiState tuiState
@@ -167,8 +166,7 @@ public static class DaemonTuiCommand
                             = RestartForResize;
                     }
 
-                    pollCancellation
-                        .Cancel();
+                    pollCancellation.Cancel();
 
                     try
                     {
@@ -213,8 +211,7 @@ public static class DaemonTuiCommand
                     .Height
                     != height)
             {
-                resizeCancellation
-                    .Cancel();
+                resizeCancellation.Cancel();
 
                 return;
             }
@@ -365,8 +362,7 @@ public static class DaemonTuiCommand
     private static Spectre.Console.Layout BuildLayout(
         TuiState tuiState)
         => TuiRenderer.BuildLayout(
-            tuiState
-                .Snapshot(),
+            tuiState.Snapshot(),
             AnsiConsole.Profile
                 .Height);
 }

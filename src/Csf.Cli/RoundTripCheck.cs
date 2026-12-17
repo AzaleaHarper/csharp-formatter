@@ -140,14 +140,11 @@ public static partial class RoundTripCheck
 
             if (!formattedToken
                 .IsKind(
-                    originalToken
-                        .Kind())
+                    originalToken.Kind())
                 || originalToken.Text != formattedToken.Text)
             {
                 failureReason
-                    = $"token #{index} changed: {originalToken
-                        .Kind()}/'{originalToken.Text}' → {formattedToken
-                        .Kind()}/'{formattedToken.Text}'";
+                    = $"token #{index} changed: {originalToken.Kind()}/'{originalToken.Text}' → {formattedToken.Kind()}/'{formattedToken.Text}'";
 
                 return false;
             }
@@ -228,18 +225,15 @@ public static partial class RoundTripCheck
                 static trivia => trivia
                     .IsKind(
                         SyntaxKind.DisabledTextTrivia)
-                    ? trivia
-                        .ToFullString()
+                    ? trivia.ToFullString()
                     : CollapseWhitespace(
-                        trivia
-                            .ToFullString()))
+                        trivia.ToFullString()))
             .ToList();
 
     // What csf must preserve: everything but the whitespace and line breaks it lays out.
     private static bool IsSignificant(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is not (SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia);
+        => trivia.Kind() is not (SyntaxKind.WhitespaceTrivia or SyntaxKind.EndOfLineTrivia);
 
     // So a re-indented continuation line or a stripped trailing space (spec § 1) passes.
     private static string CollapseWhitespace(

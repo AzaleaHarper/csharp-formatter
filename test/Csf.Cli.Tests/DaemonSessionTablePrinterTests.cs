@@ -118,8 +118,7 @@ public sealed class DaemonSessionTablePrinterTests
 
         Assert.Equal(
             $"(no warm sessions){Environment.NewLine}",
-            writer
-                .ToString());
+            writer.ToString());
     }
 
     [Fact]

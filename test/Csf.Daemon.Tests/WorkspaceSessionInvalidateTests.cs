@@ -35,8 +35,7 @@ public class WorkspaceSessionInvalidateTests
         GC.SuppressFinalize(
             this);
 
-        _session
-            .Dispose();
+        _session.Dispose();
 
         if (Directory.Exists(
             _tempDir))
@@ -53,8 +52,7 @@ public class WorkspaceSessionInvalidateTests
         // The session's other public mutators (Snapshot) throw ObjectDisposedException
         // after Dispose. Invalidate must match that contract — a daemon that has begun
         // shutting down must not silently absorb a stray op:reload.
-        _session
-            .Dispose();
+        _session.Dispose();
 
         Assert.Throws<ObjectDisposedException>(
             _session.Invalidate);
@@ -68,14 +66,12 @@ public class WorkspaceSessionInvalidateTests
         // observable consequence the daemon's op:reload promises. Peek post-invalidate
         // via LastLoadedAtOrNull so the assertion sees the cleared state instead of
         // forcing an immediate re-load.
-        _session
-            .Snapshot();
+        _session.Snapshot();
 
         Assert.NotNull(
             _session.LastLoadedAtOrNull);
 
-        _session
-            .Invalidate();
+        _session.Invalidate();
 
         Assert.Null(
             _session.LastLoadedAtOrNull);
@@ -88,8 +84,7 @@ public class WorkspaceSessionInvalidateTests
         // op:reload from a brand-new daemon client should not crash. Peek via
         // LastLoadedAtOrNull so the assertion does NOT force a load — that
         // would defeat the test's "never loaded" premise.
-        _session
-            .Invalidate();
+        _session.Invalidate();
 
         Assert.Null(
             _session.LastLoadedAtOrNull);

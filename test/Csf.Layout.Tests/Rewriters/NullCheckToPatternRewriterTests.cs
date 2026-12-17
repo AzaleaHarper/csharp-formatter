@@ -196,8 +196,7 @@ public sealed class NullCheckToPatternRewriterTests
             semanticModel,
             notPatternAllowed)
             .Visit(
-                syntaxTree
-                    .GetRoot())
+                syntaxTree.GetRoot())
             .ToFullString();
     }
 }

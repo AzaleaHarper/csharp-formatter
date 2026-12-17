@@ -168,8 +168,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -248,8 +247,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -504,8 +502,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -871,8 +868,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 
@@ -1116,7 +1112,6 @@ public sealed class WholeSetReorderPlanBuilderTests
                     "; ",
                     errors
                         .Select(
-                            diagnostic => diagnostic
-                                .ToString())));
+                            diagnostic => diagnostic.ToString())));
     }
 }

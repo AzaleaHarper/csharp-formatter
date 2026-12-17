@@ -96,8 +96,7 @@ public class DaemonTuiUnitTests
                     CancellationToken.None);
 
         var snapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.True(
             shouldContinue);
@@ -163,8 +162,7 @@ public class DaemonTuiUnitTests
                     CancellationToken.None);
 
         var snapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.False(
             shouldContinue);
@@ -257,8 +255,7 @@ public class DaemonTuiUnitTests
 
         Assert.Equal(
             "/ws",
-            tuiState
-                .GetAddModalInput());
+            tuiState.GetAddModalInput());
     }
 
     // A printable keystroke as the *nix PTY path delivers it: Key unmapped
@@ -368,8 +365,7 @@ public class DaemonTuiUnitTests
             .ColorSystem
             = ColorSystem.TrueColor;
 
-        testConsole
-            .EmitAnsiSequences();
+        testConsole.EmitAnsiSequences();
 
         TuiSnapshot tuiSnapshot
             = new(
@@ -460,8 +456,7 @@ public class DaemonTuiUnitTests
             .ColorSystem
             = ColorSystem.TrueColor;
 
-        testConsole
-            .EmitAnsiSequences();
+        testConsole.EmitAnsiSequences();
 
         DateTimeOffset dateTimeOffset
             = new(
@@ -654,8 +649,7 @@ public class DaemonTuiUnitTests
         testConsole
             .Write(
                 TuiRenderer.BuildLayout(
-                    tuiState
-                        .Snapshot(),
+                    tuiState.Snapshot(),
                     height: 40));
 
         // All 12 rows fit a 12-row log (10 lines inside the panel's frame at least).
@@ -681,12 +675,10 @@ public class DaemonTuiUnitTests
             .SetAddModalInput(
                 "stale");
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.True(
             tuiSnapshot.AddModalVisible);
@@ -713,8 +705,7 @@ public class DaemonTuiUnitTests
                         "c"),
                 ]);
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             2,
@@ -754,11 +745,9 @@ public class DaemonTuiUnitTests
                         "c"),
                 ]);
 
-        tuiState
-            .SelectDown();
+        tuiState.SelectDown();
 
-        tuiState
-            .SelectDown();
+        tuiState.SelectDown();
 
         Assert.Equal(
             2,
@@ -766,8 +755,7 @@ public class DaemonTuiUnitTests
                 .Snapshot()
                 .SelectionIndex);
 
-        tuiState
-            .SelectDown();
+        tuiState.SelectDown();
 
         // Clamped at sessions.Count - 1.
         Assert.Equal(
@@ -776,8 +764,7 @@ public class DaemonTuiUnitTests
                 .Snapshot()
                 .SelectionIndex);
 
-        tuiState
-            .SelectUp();
+        tuiState.SelectUp();
 
         Assert.Equal(
             1,
@@ -802,16 +789,14 @@ public class DaemonTuiUnitTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         tuiState
             .SetAddModalInput(
                 "/tmp/ws");
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.Equal(
             "/tmp/ws",
@@ -846,8 +831,7 @@ public class DaemonTuiUnitTests
                 daemonResponse);
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.Equal(
             42,
@@ -876,7 +860,6 @@ public class DaemonTuiUnitTests
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
             => Task.FromResult(
-                _keys
-                    .Dequeue());
+                _keys.Dequeue());
     }
 }

@@ -109,8 +109,7 @@ internal sealed class TempGitRepository
                 .StandardError
                 .ReadToEnd();
 
-        process
-            .WaitForExit();
+        process.WaitForExit();
 
         if (process.ExitCode != 0)
         {

@@ -701,12 +701,10 @@ public sealed class DaemonParityTests
                 .Kill(
                     entireProcessTree: true);
 
-            await _daemon
-                .WaitForExitAsync();
+            await _daemon.WaitForExitAsync();
         }
 
-        _daemon
-            ?.Dispose();
+        _daemon?.Dispose();
 
         Directory.Delete(
             _root,
@@ -769,11 +767,9 @@ public sealed class DaemonParityTests
                 line) => Append(
                 line.Data);
 
-        _daemon
-            .BeginOutputReadLine();
+        _daemon.BeginOutputReadLine();
 
-        _daemon
-            .BeginErrorReadLine();
+        _daemon.BeginErrorReadLine();
 
         var socketPath
             = Path.Combine(
@@ -1106,8 +1102,7 @@ public sealed class DaemonParityTests
     {
         lock (_daemonOutput)
         {
-            return _daemonOutput
-                .ToString();
+            return _daemonOutput.ToString();
         }
     }
 }

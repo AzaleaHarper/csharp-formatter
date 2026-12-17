@@ -162,8 +162,7 @@ public sealed class DaemonAutoSpawnRecoveryTests(
                         .WaitForExit(
                             5000))
                     {
-                        daemonProcess
-                            .Kill();
+                        daemonProcess.Kill();
                     }
                 }
                 catch (ArgumentException)
@@ -239,11 +238,9 @@ public sealed class DaemonAutoSpawnRecoveryTests(
         }
 
         // SIGKILL: no cleanup runs, the socket file stays.
-        daemonProcess
-            .Kill();
+        daemonProcess.Kill();
 
-        daemonProcess
-            .WaitForExit();
+        daemonProcess.WaitForExit();
 
         Assert.True(
             File.Exists(

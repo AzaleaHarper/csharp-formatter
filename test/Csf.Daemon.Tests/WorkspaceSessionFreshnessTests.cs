@@ -305,8 +305,7 @@ public sealed class WorkspaceSessionFreshnessTests
 
     public void Dispose()
     {
-        _session
-            .Dispose();
+        _session.Dispose();
 
         Directory.Delete(
             _root,

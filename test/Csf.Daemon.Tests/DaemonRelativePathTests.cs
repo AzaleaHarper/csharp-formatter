@@ -149,8 +149,7 @@ public sealed class DaemonRelativePathTests
 
     public async ValueTask DisposeAsync()
     {
-        await _stop
-            .CancelAsync();
+        await _stop.CancelAsync();
 
         if (_serving is not null)
         {
@@ -167,11 +166,9 @@ public sealed class DaemonRelativePathTests
             }
         }
 
-        _server
-            ?.Dispose();
+        _server?.Dispose();
 
-        _stop
-            .Dispose();
+        _stop.Dispose();
 
         Directory.Delete(
             _folder,

@@ -67,8 +67,7 @@ public sealed class DaemonRunTests
                     _,
                     _) =>
                 {
-                    entered
-                        .TrySetResult();
+                    entered.TrySetResult();
 
                     await release.Task;
 
@@ -102,8 +101,7 @@ public sealed class DaemonRunTests
                 .IsCompleted,
             "the daemon stopped with a run in progress");
 
-        release
-            .SetResult();
+        release.SetResult();
 
         Assert.Equal(
             5,
@@ -136,8 +134,7 @@ public sealed class DaemonRunTests
                     _,
                     _) =>
                 {
-                    entered
-                        .TrySetResult();
+                    entered.TrySetResult();
 
                     await release.Task;
 
@@ -165,10 +162,10 @@ public sealed class DaemonRunTests
                 .RunAsync(
                     RunRequest(),
                     TextWriter.Null,
-                    TextWriter.Null)).Outcome);
+                    TextWriter.Null))
+                .Outcome);
 
-        release
-            .SetResult();
+        release.SetResult();
 
         Assert.Equal(
             DaemonRunOutcome.Completed,
@@ -185,7 +182,8 @@ public sealed class DaemonRunTests
                 .RunAsync(
                     RunRequest(),
                     TextWriter.Null,
-                    TextWriter.Null)).Outcome);
+                    TextWriter.Null))
+                .Outcome);
     }
 
     [Fact]
@@ -216,7 +214,8 @@ public sealed class DaemonRunTests
                 .RunAsync(
                     RunRequest(),
                     TextWriter.Null,
-                    TextWriter.Null)).Outcome);
+                    TextWriter.Null))
+                .Outcome);
 
         Assert.False(
             daemon
@@ -360,7 +359,8 @@ public sealed class DaemonRunTests
                 .RunAsync(
                     RunRequest(),
                     TextWriter.Null,
-                    TextWriter.Null)).Outcome);
+                    TextWriter.Null))
+                .Outcome);
     }
 
     [Fact]
@@ -433,8 +433,7 @@ public sealed class DaemonRunTests
 
         Assert.Equal(
             "written",
-            output
-                .ToString());
+            output.ToString());
     }
 
     [Fact]
@@ -499,8 +498,7 @@ public sealed class DaemonRunTests
             CancellationToken cancellationToken = default)
         {
             Write(
-                buffer
-                    .ToString());
+                buffer.ToString());
 
             return Task.CompletedTask;
         }
@@ -545,8 +543,7 @@ public sealed class DaemonRunTests
 
         public async ValueTask DisposeAsync()
         {
-            await Stop
-                .CancelAsync();
+            await Stop.CancelAsync();
 
             try
             {
@@ -560,11 +557,9 @@ public sealed class DaemonRunTests
                 // Stopped.
             }
 
-            _server
-                .Dispose();
+            _server.Dispose();
 
-            Stop
-                .Dispose();
+            Stop.Dispose();
 
             Directory.Delete(
                 _folder,

@@ -107,8 +107,7 @@ public sealed class DaemonTuiAgainstServerTests
         }
 
         var snapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.Equal(
             2,
@@ -230,13 +229,11 @@ public sealed class DaemonTuiAgainstServerTests
 
     // xunit calls DisposeAsync (the server's stop) first, then Dispose.
     public void Dispose()
-        => _cancellationTokenSource
-            .Dispose();
+        => _cancellationTokenSource.Dispose();
 
     public async Task DisposeAsync()
     {
-        await _cancellationTokenSource
-            .CancelAsync();
+        await _cancellationTokenSource.CancelAsync();
 
         if (_serverTask is not null)
         {
@@ -298,7 +295,6 @@ public sealed class DaemonTuiAgainstServerTests
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
             => Task.FromResult(
-                _keys
-                    .Dequeue());
+                _keys.Dequeue());
     }
 }

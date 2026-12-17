@@ -187,22 +187,19 @@ internal static class BinaryExpressionVisitor
                 expression,
                 continuationIndent),
             EndsLine: CommentVisitor.HasSameLineTrailingLineComment(
-                expression
-                    .GetLastToken()),
+                expression.GetLastToken()),
             LeadingComment: operatorToken is { } token
                 ? new DocConcat(
                     [
                         CommentVisitor.BuildLeading(
                             token),
                         CommentVisitor.BuildLeading(
-                            expression
-                                .GetFirstToken()),
+                            expression.GetFirstToken()),
                     ])
                 : DocEmpty.Instance,
             OperatorText: operatorToken?.Text ?? "",
             TrailingComment: CommentVisitor.BuildSameLineTrailing(
-                expression
-                    .GetLastToken()));
+                expression.GetLastToken()));
 
     private static DocConcat BuildOperatorLine(
         Operand operand)
@@ -335,8 +332,7 @@ internal static class BinaryExpressionVisitor
 
             placed
                 .Add(
-                    operand
-                        .GetFirstToken());
+                    operand.GetFirstToken());
         }
 
         return binary
@@ -357,8 +353,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var syntaxKind
-            = binary
-                .Kind();
+            = binary.Kind();
 
         List<(SyntaxToken? Operator, ExpressionSyntax Operand)> joints
             = new();
@@ -423,8 +418,7 @@ internal static class BinaryExpressionVisitor
                     null,
                     expressionSyntax));
 
-        joints
-            .Reverse();
+        joints.Reverse();
 
         return joints;
     }
@@ -496,8 +490,7 @@ internal static class BinaryExpressionVisitor
         BinaryExpressionSyntax binary)
     {
         var syntaxKind
-            = binary
-                .Kind();
+            = binary.Kind();
 
         ExpressionSyntax expression
             = binary;
@@ -520,8 +513,7 @@ internal static class BinaryExpressionVisitor
         }
 
         return CommentVisitor.HasSameLineTrailingComment(
-            expression
-                .GetLastToken());
+            expression.GetLastToken());
     }
 
     private readonly record struct Operand(

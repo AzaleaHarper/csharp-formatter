@@ -438,13 +438,11 @@ public sealed class SemanticRewriterPipeline
         HashSet<SyntaxKind> kindsPresent
             = new();
 
-        foreach (var node in root
-            .DescendantNodesAndSelf())
+        foreach (var node in root.DescendantNodesAndSelf())
         {
             kindsPresent
                 .Add(
-                    node
-                        .Kind());
+                    node.Kind());
         }
 
         return kindsPresent;

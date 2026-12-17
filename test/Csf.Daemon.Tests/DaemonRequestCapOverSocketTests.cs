@@ -101,8 +101,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
         // Read as the request is written: the answer comes before the request is whole.
         var firstLine
-            = reader
-                .ReadLineAsync();
+            = reader.ReadLineAsync();
 
         // One file name of twice the cap: the daemon gives up at the cap, and whatever is
         // left is more than the sockets' buffers hold.
@@ -250,8 +249,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
     public async ValueTask DisposeAsync()
     {
-        await _stop
-            .CancelAsync();
+        await _stop.CancelAsync();
 
         try
         {
@@ -265,11 +263,9 @@ public sealed class DaemonRequestCapOverSocketTests
             // Stopped.
         }
 
-        _server
-            .Dispose();
+        _server.Dispose();
 
-        _stop
-            .Dispose();
+        _stop.Dispose();
 
         Directory.Delete(
             _tempDir,

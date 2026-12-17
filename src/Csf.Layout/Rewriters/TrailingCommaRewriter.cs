@@ -141,15 +141,13 @@ public sealed class TrailingCommaRewriter
             = SyntaxFactory.Token(
                 SyntaxKind.CommaToken)
                 .WithTrailingTrivia(
-                    lastElement
-                        .GetTrailingTrivia());
+                    lastElement.GetTrailingTrivia());
 
         var syntaxNodeOrTokenList
             = list
                 .Replace(
                     lastElement,
-                    lastElement
-                        .WithTrailingTrivia())
+                    lastElement.WithTrailingTrivia())
                 .GetWithSeparators()
                 .Add(
                     syntaxToken);

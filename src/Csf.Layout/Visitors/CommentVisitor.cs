@@ -25,8 +25,7 @@ internal static class CommentVisitor
         SyntaxNode node)
     {
         var syntaxTriviaList
-            = node
-                .GetLeadingTrivia();
+            = node.GetLeadingTrivia();
 
         if (!HasInlineLeadingBlockComment(
             syntaxTriviaList))
@@ -182,8 +181,7 @@ internal static class CommentVisitor
     public static Doc BuildLeading(
         SyntaxNode node)
         => BuildFromTriviaList(
-            node
-                .GetLeadingTrivia());
+            node.GetLeadingTrivia());
 
     /// <summary>
     /// As <see cref="BuildLeading(SyntaxNode)"/>, for a token's leading trivia.
@@ -295,8 +293,7 @@ internal static class CommentVisitor
                 trivia);
 
         var commentText
-            = trivia
-                .ToFullString();
+            = trivia.ToFullString();
 
         var lines
             = commentText
@@ -325,8 +322,7 @@ internal static class CommentVisitor
                 items
                     .Add(
                         new DocText(
-                            line
-                                .TrimStart()));
+                            line.TrimStart()));
 
                 continue;
             }
@@ -352,8 +348,7 @@ internal static class CommentVisitor
             items
                 .Add(
                     new DocText(
-                        line
-                            .TrimStart()));
+                        line.TrimStart()));
         }
 
         items
@@ -503,8 +498,7 @@ internal static class CommentVisitor
     public static Doc BuildTrailing(
         SyntaxNode node)
         => BuildTrailingFromTriviaList(
-            node
-                .GetTrailingTrivia());
+            node.GetTrailingTrivia());
 
     /// <summary>
     /// As <see cref="BuildTrailing(SyntaxNode)"/>, for a token's trailing trivia (a list
@@ -629,8 +623,7 @@ internal static class CommentVisitor
     public static bool HasInlineLeadingBlockComment(
         SyntaxNode node)
         => HasInlineLeadingBlockComment(
-            node
-                .GetLeadingTrivia());
+            node.GetLeadingTrivia());
 
     private static bool HasInlineLeadingBlockComment(
         SyntaxTriviaList leadingTrivia)
@@ -773,15 +766,12 @@ internal static class CommentVisitor
         ReadOnlySpan<SyntaxNode> placedByTheirOwnLayout)
     {
         var first
-            = node
-                .GetFirstToken();
+            = node.GetFirstToken();
 
         var last
-            = node
-                .GetLastToken();
+            = node.GetLastToken();
 
-        foreach (var token in node
-            .DescendantTokens())
+        foreach (var token in node.DescendantTokens())
         {
             var owner
                 = OwnerOf(
@@ -790,9 +780,7 @@ internal static class CommentVisitor
 
             if (token != first
                 && !(owner is not null
-                    && token
-                        != owner
-                            .GetFirstToken())
+                    && token != owner.GetFirstToken())
                 && !OnlyWhitespace(
                     token.LeadingTrivia))
             {
@@ -801,9 +789,7 @@ internal static class CommentVisitor
 
             if (token != last
                 && !(owner is not null
-                    && token
-                        != owner
-                            .GetLastToken())
+                    && token != owner.GetLastToken())
                 && !OnlyWhitespace(
                     token.TrailingTrivia))
             {
@@ -904,9 +890,7 @@ internal static class CommentVisitor
                 .Where(
                     CommentTrivia.IsBlock)
                 .Select(
-                    static trivia => trivia
-                        .ToFullString()
-                        + " "));
+                    static trivia => trivia.ToFullString() + " "));
 
     /// <summary>
     /// Renders <paramref name="operatorText"/>, the comments between the operator and its
@@ -975,8 +959,7 @@ internal static class CommentVisitor
             parts
                 .Add(
                     BuildLeadingAsPreceding(
-                        value
-                            .GetFirstToken()));
+                        value.GetFirstToken()));
 
             parts
                 .Add(
@@ -1018,8 +1001,7 @@ internal static class CommentVisitor
         }
 
         return TrailingCommentsBeforeCloser(
-            expression
-                .GetLastToken());
+            expression.GetLastToken());
     }
 
     /// <summary>
@@ -1052,8 +1034,7 @@ internal static class CommentVisitor
         ExpressionSyntax expression)
     {
         var lastToken
-            = expression
-                .GetLastToken();
+            = expression.GetLastToken();
 
         if (expression is AssignmentExpressionSyntax
             || !HasSameLineTrailingComment(
@@ -1074,9 +1055,7 @@ internal static class CommentVisitor
                 return false;
             }
 
-            if (parent
-                .GetLastToken()
-                != lastToken)
+            if (parent.GetLastToken() != lastToken)
             {
                 return true;
             }

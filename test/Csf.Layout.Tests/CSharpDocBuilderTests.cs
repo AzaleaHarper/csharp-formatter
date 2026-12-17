@@ -218,8 +218,7 @@ public class CSharpDocBuilderTests
 
         var rewritten
             = CSharpDocBuilder.Rewrite(
-                (CompilationUnitSyntax)syntaxTree
-                    .GetRoot(),
+                (CompilationUnitSyntax)syntaxTree.GetRoot(),
                 model: SemanticModelProvider.ForSingleTree(
                     syntaxTree));
 
@@ -232,8 +231,7 @@ public class CSharpDocBuilderTests
                 .DescendantNodes()
                 .OfType<SwitchExpressionArmSyntax>()
                 .Select(
-                    arm => arm
-                        .ToString()));
+                    arm => arm.ToString()));
 
         Assert.Empty(
             SemanticModelProvider.ForSingleTree(

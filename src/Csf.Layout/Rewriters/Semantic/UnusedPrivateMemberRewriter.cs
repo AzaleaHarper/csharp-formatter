@@ -298,8 +298,7 @@ internal sealed class UnusedPrivateMemberRewriter
         => !method
             .Modifiers
             .Any(
-                modifier => modifier
-                    .Kind() is SyntaxKind.PublicKeyword
+                modifier => modifier.Kind() is SyntaxKind.PublicKeyword
                     or SyntaxKind.InternalKeyword
                     or SyntaxKind.ProtectedKeyword);
 
@@ -423,8 +422,7 @@ internal sealed class UnusedPrivateMemberRewriter
         => fieldSymbol
             .DeclaringSyntaxReferences
             .Select(
-                syntaxReference => syntaxReference
-                    .GetSyntax())
+                syntaxReference => syntaxReference.GetSyntax())
             .OfType<VariableDeclaratorSyntax>()
             .Select(
                 variableDeclarator => variableDeclarator.Initializer)
@@ -764,8 +762,7 @@ internal sealed class UnusedPrivateMemberRewriter
     private CompilationUsageIndex UsageIndex()
         => CompilationUsageIndex.ForCompilation(
             _model.Compilation,
-            _stringValuesOfTheRun
-                ?.Invoke());
+            _stringValuesOfTheRun?.Invoke());
 
     // For a node returned without token descent, which VisitToken would otherwise miss.
     private TNode WithPendingRelocatedDirectives<TNode>(
@@ -782,11 +779,9 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            node
-                                .GetLeadingTrivia()));
+                            node.GetLeadingTrivia()));
 
-        _pendingRelocatedDirectives
-            .Clear();
+        _pendingRelocatedDirectives.Clear();
 
         return relocated;
     }
@@ -848,16 +843,14 @@ internal sealed class UnusedPrivateMemberRewriter
         var openConditionals
             = 0;
 
-        foreach (var trivia in node
-            .DescendantTrivia())
+        foreach (var trivia in node.DescendantTrivia())
         {
             if (!trivia.IsDirective)
             {
                 continue;
             }
 
-            switch (trivia
-                .Kind())
+            switch (trivia.Kind())
             {
                 case SyntaxKind.RegionDirectiveTrivia:
                 {
@@ -951,8 +944,7 @@ internal sealed class UnusedPrivateMemberRewriter
                         .Concat(
                             visited.LeadingTrivia));
 
-        _pendingRelocatedDirectives
-            .Clear();
+        _pendingRelocatedDirectives.Clear();
 
         return relocated;
     }

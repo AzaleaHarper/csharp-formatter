@@ -39,8 +39,7 @@ internal sealed class RunConsole(
         : daemonConsole;
 
     public override void Flush()
-        => Target
-            .Flush();
+        => Target.Flush();
 
     /// <summary>
     /// Puts the routing writers in place of the process's console streams.
@@ -136,8 +135,7 @@ internal sealed class RunConsole(
                 value);
 
     public override void WriteLine()
-        => Target
-            .WriteLine();
+        => Target.WriteLine();
 
     public override void WriteLine(
         ReadOnlySpan<char> buffer)
@@ -188,8 +186,7 @@ internal sealed class RunConsole(
             {
                 lock (_text)
                 {
-                    return _text
-                        .ToString();
+                    return _text.ToString();
                 }
             }
         }
@@ -221,8 +218,7 @@ internal sealed class RunConsole(
             => target.Encoding;
 
         public override void Flush()
-            => target
-                .Flush();
+            => target.Flush();
 
         public override void Write(
             char value)
@@ -267,8 +263,7 @@ internal sealed class RunConsole(
         public override void Write(
             string? value)
             => Write(
-                value
-                    .AsSpan());
+                value.AsSpan());
 
         public override void WriteLine()
             => Write(
@@ -286,7 +281,6 @@ internal sealed class RunConsole(
         public override void WriteLine(
             string? value)
             => WriteLine(
-                value
-                    .AsSpan());
+                value.AsSpan());
     }
 }

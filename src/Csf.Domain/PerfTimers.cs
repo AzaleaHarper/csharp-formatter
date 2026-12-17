@@ -119,8 +119,7 @@ public static class PerfTimers
                 0L);
         }
 
-        RuleTicks
-            .Clear();
+        RuleTicks.Clear();
     }
 
     /// <summary>
