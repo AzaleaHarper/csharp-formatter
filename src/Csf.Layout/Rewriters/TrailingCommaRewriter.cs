@@ -5,10 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Adds a trailing comma to every multi-element separated list that allows one.
-/// Spec § 6 (Trailing comma) + § 12 (Add trailing comma). The grammar permits
-/// trailing comma only in initializers, enums, anonymous objects, and switch
-/// expression arms; argument/parameter/tuple/type-arg lists are left alone.
+/// Adds a trailing comma to every multi-element list the grammar allows one in: initializers,
+/// enum members, anonymous objects and switch-expression arms (spec § 6).
 /// </summary>
 public sealed class TrailingCommaRewriter
     : CSharpSyntaxRewriter
@@ -35,10 +33,9 @@ public sealed class TrailingCommaRewriter
                 .VisitEnumDeclaration(
                     node)!;
 
-        // An enum chops one member per line with a comma after each, the last
-        // included (spec § 6), however many members it has, and EnumVisitor writes
-        // that comma; so a one-member enum needs the token too, or the output has one
-        // more token than the tree and the round-trip check refuses the whole file.
+        // EnumVisitor writes a comma after every member, however few (spec § 6), so a
+        // one-member enum needs the token too or the round-trip check sees one token more
+        // in the output than in the tree.
         return node
             .WithMembers(
                 EnsureTrailingComma(
@@ -54,10 +51,8 @@ public sealed class TrailingCommaRewriter
                 .VisitInitializerExpression(
                     node)!;
 
-        // A ComplexElementInitializerExpression is the `{ key, value }` pair form of a
-        // dictionary initializer. C# forbids a trailing comma between its expressions
-        // (CS1525) — skip it. All other initializer kinds (object / collection / array)
-        // permit and require the trailing comma per spec § 6.
+        // The `{ key, value }` element of a dictionary initializer forbids a trailing comma
+        // (CS1525).
         if (node.IsKind(SyntaxKind.ComplexElementInitializerExpression))
         {
             return node;
@@ -95,12 +90,10 @@ public sealed class TrailingCommaRewriter
 
         if (list.SeparatorCount >= list.Count)
         {
-            return list; // already has trailing comma
+            return list;
         }
 
-        // The comma must sit directly against the last element, before that
-        // element's trailing trivia — otherwise "C }" becomes "C ,}". Move the
-        // element's trailing trivia onto the new comma instead.
+        // The element's trailing trivia moves onto the comma, or `C }` becomes `C ,}`.
         var lastElement
             = list[^1];
 

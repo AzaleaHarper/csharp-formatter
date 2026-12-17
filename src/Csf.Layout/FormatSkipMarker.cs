@@ -4,17 +4,14 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout;
 
 /// <summary>
-/// csf's own off-switch (spec § 15): a <c>// @csformat-skip</c> comment before a file's
-/// first token leaves the whole file untouched. csf does not format it, and the
-/// parameter reorder neither changes a signature declared in it nor any call it makes,
-/// so no other file has to change for its sake. Every other file is formatted, every
-/// <c>#if</c> branch included (spec § 14).
+/// Detects csf's off-switch (spec § 15): a <c>// @csformat-skip</c> comment before a file's
+/// first token leaves the whole file untouched, and the parameter reorder changes nothing
+/// the file declares or reaches.
 /// </summary>
 /// <remarks>
-/// The comment may carry a note after the marker (<c>// @csformat-skip: generated</c>,
-/// <c>// @csformat-skip (vendored)</c>); <c>// @csformat-skip-rule(…)</c> is another
-/// marker and does not switch the file off. A marker inside a branch that is off, or
-/// below the first token, does not count.
+/// A note may follow the marker (<c>// @csformat-skip: generated</c>), but
+/// <c>// @csformat-skip-rule(…)</c> is a different marker and must not match; hence the
+/// check on the character after the marker.
 /// </remarks>
 public static class FormatSkipMarker
 {

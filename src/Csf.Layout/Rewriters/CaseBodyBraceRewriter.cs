@@ -5,67 +5,45 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Wraps the statement list of every <see cref="SwitchSectionSyntax"/> in a
-/// <see cref="BlockSyntax"/> so each case body is brace-delimited. Spec § 3
-/// ("always wrap case body in { }"). A section that is already exactly one block
-/// is left untouched.
-/// <para>
-/// CORRECTNESS GUARD: the sections of a switch statement share ONE scope, the
-/// switch block. A name that a section's statements declare into it is visible
-/// to every other section and to every case label, <c>when</c> clauses included:
-/// a local (<c>const</c> included), a local function, a label, and an expression
-/// variable (a pattern or <c>out var</c> designation) at the top level of an
-/// expression statement, a local's initializer, an <c>if</c> condition, a
-/// <c>return</c>, <c>throw</c>, <c>yield return</c> or <c>lock</c> expression or a
-/// nested switch's own expression. Bracing the section would make such a name
-/// section-private: the code stops compiling (CS0103, CS0159), or, worse, the
-/// other use now binds to a field or method of the same name and the program
-/// silently does something else. A name declared in a nested block, a loop, a
-/// <c>using</c>, <c>fixed</c> or <c>catch</c> header, an embedded statement, a
-/// lambda or a switch-expression arm has a scope of its own, which the braces do
-/// not touch. Each rule was measured against the compiler; the tests hold one
-/// case per rule.
-/// </para>
-/// <para>
-/// HYBRID HOISTING: when a switch DOES need its shared scope, the rewriter lifts
-/// the shared locals above the switch so every section can still be braced, but
-/// only where syntax alone proves the split sound: each shared name is declared
-/// by one single-variable local declaration directly in a section, whose explicit
-/// type cannot be a ref struct (a predefined, array, pointer, function-pointer,
-/// nullable or tuple type, or a named type that binding cleared: see
-/// <see cref="NotRefStructAnnotationKind"/>; a ref struct such as
-/// <c>Span&lt;int&gt;</c> changes its escape scope when split), with no modifier (<c>const</c>,
-/// <c>scoped</c>), no array initializer and no <c>stackalloc</c>; the switch sits in
-/// a block; and the name appears nowhere else in that block nor in the switch's
-/// own expression and labels, so the wider scope captures nothing. The local then
-/// becomes a bare <c>Type name;</c> immediately before the switch and its origin a
-/// plain assignment (or nothing, when it had no initializer). Moving only the
-/// declaration keeps side-effect order and definite assignment. Otherwise the
-/// whole switch is left untouched (bare case bodies);
-/// <see cref="Visitors.SwitchStatementVisitor"/> renders the rare bare body
-/// directly, a documented, correctness-driven exception to spec § 3.
-/// </para>
+/// Wraps the statements of every switch section in a <see cref="BlockSyntax"/>, hoisting a
+/// local the sections share above the switch where that provably changes nothing, and
+/// otherwise leaving the switch bare (spec § 5).
 /// </summary>
+/// <remarks>
+/// <para>
+/// The sections of a switch share one scope, so a local, <c>const</c>, local function,
+/// label or expression variable declared at the top level of one section is visible to
+/// every other section and to every case label. Braces would make it section-private: the
+/// code stops compiling (CS0103, CS0159) or, worse, the other use binds to a field or method
+/// of the same name and the program silently changes. A name declared in a nested block,
+/// loop, <c>using</c>, <c>fixed</c> or <c>catch</c> header, lambda or switch-expression arm
+/// has a scope of its own, which the braces do not touch.
+/// </para>
+/// <para>
+/// A shared local is hoisted only where syntax (or the binding recorded by
+/// <see cref="NotRefStructAnnotationKind"/>) proves the split sound: a ref struct changes its
+/// escape scope when declared apart from its value, an array initializer and a
+/// <c>stackalloc</c> are legal only in a declaration, and a name used elsewhere in the block
+/// would be captured by the wider scope. Moving only the declaration keeps side-effect order
+/// and definite assignment. <see cref="Visitors.SwitchStatementVisitor"/> renders the rare
+/// bare body directly.
+/// </para>
+/// </remarks>
 public sealed class CaseBodyBraceRewriter
     : CSharpSyntaxRewriter
 {
     /// <summary>
-    /// The annotation the semantic pipeline puts on a local declared directly in a
-    /// switch section when binding proves that its named type is not a ref struct.
-    /// Such a declaration splits into <c>Type name;</c> plus an assignment without
-    /// changing what compiles, so the hoist may take it. Without the annotation (no
-    /// semantic model, an unresolved type, a type parameter, a ref struct) a named
-    /// type never splits: a ref struct's split declaration takes a wider escape scope,
-    /// and a narrower value then no longer fits (CS8352).
+    /// The annotation the semantic pipeline puts on a local declared directly in a switch
+    /// section when binding proves its named type is not a ref struct. Without it a named
+    /// type never splits: a ref struct declared apart from its value takes a wider escape
+    /// scope, and a narrower value then no longer fits (CS8352).
     /// </summary>
     public const string NotRefStructAnnotationKind
         = "csf:not-ref-struct";
 
     /// <summary>
-    /// True when <paramref name="root"/> holds a local declared directly in a switch
-    /// section whose named type only binding can clear for a split — the cheap,
-    /// syntactic test that decides whether <see cref="MarkLocalsSafeToSplit"/> is worth
-    /// a semantic model.
+    /// True when the tree holds a local only binding can clear for a split: the cheap test
+    /// that decides whether <see cref="MarkLocalsSafeToSplit"/> is worth a semantic model.
     /// </summary>
     public static bool HasLocalsToProve(
         SyntaxNode root)
@@ -74,10 +52,9 @@ public sealed class CaseBodyBraceRewriter
             .Any();
 
     /// <summary>
-    /// Marks every local from <see cref="HasLocalsToProve"/> whose type
-    /// <paramref name="model"/> binds to something that is not a ref struct with
-    /// <see cref="NotRefStructAnnotationKind"/>. <paramref name="model"/> must be bound
-    /// to <paramref name="root"/>'s tree.
+    /// Annotates with <see cref="NotRefStructAnnotationKind"/> every section-level local whose
+    /// type <paramref name="model"/>, bound to <paramref name="root"/>'s tree, proves is not a
+    /// ref struct.
     /// </summary>
     public static SyntaxNode MarkLocalsSafeToSplit(
         SemanticModel model,
@@ -154,8 +131,8 @@ public sealed class CaseBodyBraceRewriter
                 .VisitSwitchSection(
                     node)!;
 
-        // A local hoisted into a section would join the OUTER switch's shared scope,
-        // which reaches sections this rewriter cannot see from here: never hoist into one.
+        // A local hoisted into a section would join the outer switch's shared scope,
+        // which reaches sections this call cannot see.
         return node
             .WithStatements(
                 RewriteStatementList(
@@ -163,13 +140,8 @@ public sealed class CaseBodyBraceRewriter
                     node.Statements));
     }
 
-    /// <summary>
-    /// Rebuilds a statement list, replacing any child <see cref="SwitchStatementSyntax"/>
-    /// with its braced form — splicing in hoisted declarations as preceding siblings
-    /// when hybrid hoisting applies. Statement lists are the only place a switch can
-    /// legally sit alongside the siblings hoisting needs, so all switch handling
-    /// happens here rather than in <c>VisitSwitchStatement</c>.
-    /// </summary>
+    // A statement list is the only place a switch sits beside the siblings hoisting
+    // needs, so every switch is handled here rather than in VisitSwitchStatement.
     private static SyntaxList<StatementSyntax> RewriteStatementList(
         bool hoistingAllowed,
         SyntaxList<StatementSyntax> statements)
@@ -208,13 +180,7 @@ public sealed class CaseBodyBraceRewriter
                 rebuilt);
     }
 
-    /// <summary>
-    /// Produces the statements that replace <paramref name="switch"/>: either the
-    /// switch alone (braced, or left bare when hoisting can't save it), or a run of
-    /// hoisted declarations followed by the fully-braced switch.
-    /// <paramref name="siblings"/> is the rest of the enclosing block, or
-    /// <c>null</c> where hoisting is not allowed.
-    /// </summary>
+    // A null siblings list means hoisting is not allowed here.
     private static IEnumerable<StatementSyntax> BraceSwitch(
         SyntaxList<StatementSyntax>? siblings,
         SwitchStatementSyntax @switch)
@@ -241,7 +207,6 @@ public sealed class CaseBodyBraceRewriter
 
         if (hoistable is null)
         {
-            // A shared name cannot move — leave the switch bare.
             return [
                 @switch
             ];
@@ -252,13 +217,8 @@ public sealed class CaseBodyBraceRewriter
             @switch);
     }
 
-    /// <summary>
-    /// The names that a section's statements declare into the switch block and that
-    /// something outside those statements uses: another section, or any case label
-    /// (the declaring section's own labels included). Braces would hide them.
-    /// Purely syntactic: a use is any simple name with the same text, so a member
-    /// access of that name counts as well, which only ever errs towards caution.
-    /// </summary>
+    // Purely syntactic: any simple name with the same text counts as a use, a member
+    // access included, which only ever errs towards caution.
     private static List<string> SharedNames(
         SwitchStatementSyntax @switch)
     {
@@ -302,10 +262,6 @@ public sealed class CaseBodyBraceRewriter
         return shared;
     }
 
-    /// <summary>
-    /// The names a section's statements declare into the switch block, in source
-    /// order. See the class summary for the forms; nothing nested deeper counts.
-    /// </summary>
     private static List<string> SwitchScopeNames(
         SwitchSectionSyntax section)
     {
@@ -333,11 +289,7 @@ public sealed class CaseBodyBraceRewriter
                 simpleName =>
                     simpleName.Identifier.ValueText == name);
 
-    /// <summary>
-    /// The local declarations to hoist for <paramref name="sharedNames"/> when every
-    /// one of them can move; <c>null</c> when any cannot (so the caller leaves the
-    /// switch bare).
-    /// </summary>
+    // Null when any shared name cannot move, so the switch stays bare.
     private static List<LocalDeclarationStatementSyntax>? HoistableDeclarations(
         List<string> sharedNames,
         SyntaxList<StatementSyntax> siblings,
@@ -372,11 +324,8 @@ public sealed class CaseBodyBraceRewriter
         return declarations;
     }
 
-    /// <summary>
-    /// True when <paramref name="name"/> occurs, as any identifier (a use or a
-    /// declaration), where a hoisted local of that name would newly be in scope: the
-    /// rest of the enclosing block, the switch's own expression or a case label.
-    /// </summary>
+    // The rest of the block, the switch expression and the case labels are where a
+    // hoisted local would newly be in scope.
     private static bool AppearsOutsideSwitchBlock(
         string name,
         SyntaxList<StatementSyntax> siblings,
@@ -397,12 +346,8 @@ public sealed class CaseBodyBraceRewriter
                             SyntaxKind.IdentifierToken)
                     && token.ValueText == name);
 
-    /// <summary>
-    /// The one local declaration statement, directly in a section, that declares
-    /// <paramref name="name"/>; <c>null</c> when the name comes from anything else in
-    /// the switch block (a local function, a label, an expression variable) or from
-    /// more than one place.
-    /// </summary>
+    // Null when the name comes from anything but a local declaration, or from more than
+    // one place.
     private static LocalDeclarationStatementSyntax? SoleDeclarationOf(
         string name,
         SwitchStatementSyntax @switch)
@@ -559,12 +504,9 @@ public sealed class CaseBodyBraceRewriter
         }
     }
 
-    /// <summary>
-    /// The pattern and <c>out var</c> designations of an expression, skipping
-    /// lambdas, anonymous methods and switch-expression arms, whose own scopes keep
-    /// them. Every other designation counts, which errs towards caution: a
-    /// designation is never hoisted, so a name too many only leaves a switch bare.
-    /// </summary>
+    // Lambdas, anonymous methods and switch-expression arms keep their designations in
+    // scopes of their own. Every other designation counts, which errs towards caution: a
+    // designation is never hoisted, so a name too many only leaves a switch bare.
     private static void AddExpressionVariables(
         ExpressionSyntax? expression,
         List<string> names)
@@ -589,14 +531,6 @@ public sealed class CaseBodyBraceRewriter
                                 .ValueText));
     }
 
-    /// <summary>
-    /// True when a local declaration can become <c>Type name;</c> plus an assignment
-    /// without changing what compiles: one variable, no modifier (<c>const</c>,
-    /// <c>scoped</c>), no <c>using</c>, a type that cannot be a ref struct (by its
-    /// syntax, or by binding: <see cref="NotRefStructAnnotationKind"/>), and an
-    /// initializer that is neither an array initializer (not an expression) nor holds
-    /// a <c>stackalloc</c> (allowed only in a declaration).
-    /// </summary>
     private static bool CanSplit(
         LocalDeclarationStatementSyntax declaration)
         => declaration.Modifiers.Count == 0
@@ -614,8 +548,6 @@ public sealed class CaseBodyBraceRewriter
             && HasSplittableInitializer(
                 variable);
 
-    // The declared type is not a ref struct: by its syntax, or by binding
-    // (NotRefStructAnnotationKind).
     private static bool IsProvenNotRefStruct(
         LocalDeclarationStatementSyntax declaration)
         => CannotBeRefStruct(
@@ -626,12 +558,7 @@ public sealed class CaseBodyBraceRewriter
                 .HasAnnotations(
                     NotRefStructAnnotationKind);
 
-    /// <summary>
-    /// True for type syntax that cannot name a ref struct: the predefined types and
-    /// the array, pointer, function-pointer, nullable and tuple forms. A plain name
-    /// may be one (<c>Span&lt;int&gt;</c>), and <c>var</c> and <c>ref</c> types never
-    /// split.
-    /// </summary>
+    // A plain name may be a ref struct (`Span<int>`), and `var` and `ref` types never split.
     private static bool CannotBeRefStruct(
         TypeSyntax type)
         => type is PredefinedTypeSyntax
@@ -641,8 +568,8 @@ public sealed class CaseBodyBraceRewriter
             or NullableTypeSyntax
             or TupleTypeSyntax;
 
-    // The initializer can move to an assignment: neither an array initializer (not an
-    // expression) nor holding a `stackalloc` (allowed only in a declaration).
+    // An array initializer is not an expression and a `stackalloc` is legal only in a
+    // declaration, so neither can move to an assignment.
     private static bool HasSplittableInitializer(
         VariableDeclaratorSyntax variable)
         => variable
@@ -655,12 +582,6 @@ public sealed class CaseBodyBraceRewriter
                         node is StackAllocArrayCreationExpressionSyntax
                             or ImplicitStackAllocArrayCreationExpressionSyntax);
 
-    /// <summary>
-    /// Lifts each hoistable shared declaration to a bare <c>Type name;</c> statement
-    /// before the switch, rewrites each origin declaration to an assignment (or drops
-    /// it when initializer-less), then braces every section of the now
-    /// cross-section-free switch.
-    /// </summary>
     private static IEnumerable<StatementSyntax> Hoist(
         List<LocalDeclarationStatementSyntax> hoistable,
         SwitchStatementSyntax @switch)
@@ -679,11 +600,8 @@ public sealed class CaseBodyBraceRewriter
         yield return WrapAllSections(switchStatementSyntax);
     }
 
-    /// <summary>
-    /// The replacement for an origin declaration once its type has moved above the
-    /// switch: an assignment statement when it had an initializer, or an empty
-    /// statement (effectively deleted) when it was declaration-only.
-    /// </summary>
+    // An empty statement stands in for a declaration-only origin;
+    // RedundantEmptyStatementRewriter removes it later in the pipeline.
     private static StatementSyntax DemoteOrigin(
         SyntaxNode origin)
     {
@@ -721,10 +639,6 @@ public sealed class CaseBodyBraceRewriter
                 localDeclarationStatementSyntax);
     }
 
-    /// <summary>
-    /// The bare declaration that goes above the switch: <c>Type name;</c> with the
-    /// initializer stripped.
-    /// </summary>
     private static LocalDeclarationStatementSyntax HoistedDeclaration(
         LocalDeclarationStatementSyntax declaration)
     {

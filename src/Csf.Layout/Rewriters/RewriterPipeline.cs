@@ -5,10 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Composes the project's <see cref="CSharpSyntaxRewriter"/> passes in a fixed
-/// deterministic order. Order matters where one rewriter consumes another's output
-/// (e.g. <c>ExplicitAccessRewriter</c> must precede <c>ModifierOrderRewriter</c> so
-/// the sort sees the canonical access keyword).
+/// Runs the syntactic <see cref="CSharpSyntaxRewriter"/> passes in a fixed order. Order
+/// matters where one pass consumes another's output: <c>ExplicitAccessRewriter</c> precedes
+/// <c>ModifierOrderRewriter</c> so the sort sees the added access keyword.
 /// </summary>
 public sealed class RewriterPipeline
 {
@@ -22,15 +21,9 @@ public sealed class RewriterPipeline
     }
 
     /// <summary>
-    /// The ids of the syntactic rules that are toggleable via
-    /// <c>csf_rule_&lt;id&gt; = false</c>. Parallels
-    /// <see cref="Semantic.SemanticRewriterPipeline.RuleIds"/> for the syntactic side.
+    /// Every syntactic rule id that <c>csf_rule_&lt;id&gt; = false</c> can switch off, whether
+    /// or not it is currently enabled.
     /// </summary>
-    /// <remarks>
-    /// Unlike <see cref="Semantic.SemanticRewriterPipeline.RuleIds(System.Collections.Generic.IReadOnlySet{string})"/>,
-    /// which returns only the ids ACTIVE for a given disabled set, this is the static
-    /// catalog of all syntactic rule ids — regardless of which are currently enabled.
-    /// </remarks>
     public static IReadOnlyList<string> SyntacticRuleIds { get; }
         = ["explicit_access", "modifier_order", ];
 
@@ -40,39 +33,23 @@ public sealed class RewriterPipeline
     internal IReadOnlyList<CSharpSyntaxRewriter> Rewriters
         => _rewriters;
 
-    // LocalFunctionPlacementRewriter runs AFTER the two brace rewriters: it only
-    // reorders statements inside a BlockSyntax, so a brace-less switch case or
-    // embedded statement must be wrapped into a block first — otherwise the
-    // local function is placed only on the next pass and formatting is not
-    // idempotent.
+    // LocalFunctionPlacementRewriter reorders only inside a block, so it must follow the
+    // two brace rewriters or a local function in a bare body moves only on the next run.
     public static RewriterPipeline Default { get; }
         = Build(fileScopedNamespacesAllowed: true);
 
-    // Same pipeline minus FileScopedNamespaceRewriter — for a file whose project
-    // targets a C# language version below 10, where `namespace X;` would not
-    // compile (CS8370). Selected via For(...).
+    // Below C# 10 `namespace X;` does not compile (CS8370).
     private static readonly RewriterPipeline WithoutFileScopedNamespaces
         = Build(
             fileScopedNamespacesAllowed: false);
 
     /// <summary>
-    /// The pipeline to run for a file, applying the block→file-scoped namespace
-    /// upgrade only when <paramref name="fileScopedNamespacesAllowed"/> is true
-    /// (the file's project is C# 10+), including the syntactic member reorder
-    /// only when <paramref name="memberReorderAllowed"/> is true (the file's
-    /// <c>.editorconfig</c> did not set <c>csf_reorder_members = false</c>),
-    /// hoisting System.* usings first only when
-    /// <paramref name="sortSystemDirectivesFirst"/> is true, and skipping any
-    /// syntactic rule whose id appears in <paramref name="disabledRuleIds"/>
-    /// (<c>explicit_access</c>, <c>modifier_order</c>). With
-    /// <paramref name="codeMovesAllowed"/> false (the passes that format an <c>#if</c>
-    /// branch the default configuration leaves off) no rewriter that moves code runs: the
-    /// namespace upgrade, the using, named-argument and switch-case sorts, the member
-    /// reorder and the local-function placement; where code goes is the default
-    /// configuration's to decide, and the in-place rules still apply. The cached singletons
-    /// assume all defaults (no rules disabled); any non-default build goes through the
-    /// fresh path.
+    /// The pipeline for a file, given its project's language version and its run-level
+    /// options.
     /// </summary>
+    /// <param name="codeMovesAllowed">False for the passes that format an <c>#if</c> branch the
+    /// default configuration leaves off (spec § 14): where code goes is the default
+    /// configuration's to decide, so no rewriter that moves code runs.</param>
     public static RewriterPipeline For(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
@@ -80,8 +57,7 @@ public sealed class RewriterPipeline
         bool memberReorderAllowed = true,
         bool sortSystemDirectivesFirst = true)
     {
-        // The cached singletons assume the default (sort System first, all rules
-        // enabled, code moves allowed); any non-default build goes through the fresh path.
+        // The cached singletons assume every default.
         if (!codeMovesAllowed
             || !memberReorderAllowed
             || !sortSystemDirectivesFirst
@@ -107,12 +83,6 @@ public sealed class RewriterPipeline
                 .Any(
                     disabledRuleIds.Contains);
 
-    // The pipeline is a single ordered list. `FileScopedNamespaceRewriter` (file-scoped
-    // namespaces need C# 10), `MemberReorderRewriter` (gated off by
-    // `csf_reorder_members = false`), `ExplicitAccessRewriter` (gated off by
-    // `csf_rule_explicit_access = false`), and `ModifierOrderRewriter` (gated off by
-    // `csf_rule_modifier_order = false`) are the conditional stages, each inserted at
-    // its fixed slot when allowed.
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,
         bool codeMovesAllowed = true,
@@ -202,9 +172,8 @@ public sealed class RewriterPipeline
     }
 
     /// <summary>
-    /// Runs every rewriter in order, then checks that the comments came through: none
-    /// dropped, none duplicated (<see cref="CommentConservation"/>). The round-trip check
-    /// compares the output with the rewritten tree, so it cannot see a rewriter's loss.
+    /// Runs every rewriter in order, then checks that no comment was dropped or duplicated:
+    /// the round-trip check compares against the rewritten tree and cannot see such a loss.
     /// </summary>
     public CompilationUnitSyntax Run(
         CompilationUnitSyntax compilationUnit)
