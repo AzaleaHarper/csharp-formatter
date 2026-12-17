@@ -5,8 +5,8 @@ namespace Csf.Daemon.Tests;
 /// <summary>
 /// Unit tests for <see cref="WorkspaceSession.Invalidate"/>: the escape hatch wired
 /// to the daemon's <c>op:reload</c> handler. Tested in isolation (no server harness)
-/// because the contract is purely about local state — the integration wiring through
-/// <see cref="DaemonServer.HandleReload"/> is exercised by the broader daemon suite.
+/// because the contract is purely about local state — the wiring through the server's
+/// <c>op:reload</c> handler is exercised by the broader daemon suite.
 /// </summary>
 public class WorkspaceSessionInvalidateTests
     : IDisposable

@@ -4,7 +4,7 @@ using Xunit;
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pins the auto-spawn contract on <see cref="DaemonAutoSpawn"/> (slice of #154):
+/// Pins the auto-spawn contract on <see cref="DaemonAutoSpawn"/>:
 /// when an existing daemon is reachable the client connects without spawning, and
 /// when the spawn target never produces a socket the helper surfaces a clear
 /// <see cref="InvalidOperationException"/> within the configured wait budget.
@@ -21,8 +21,7 @@ namespace Csf.Daemon.Tests;
 /// <item>Socket-never-appears path: spawn target is <c>/bin/true</c> — exits
 /// immediately, never creates a socket, exercises the timeout branch.</item>
 /// </list>
-/// TODO: this file pins a Csf.Cli surface (DaemonAutoSpawn) and should live in
-/// Csf.Cli.Tests; deferred — see PR review (Minor #5).
+/// TODO: DaemonAutoSpawn is a Csf.Cli surface; these tests belong in Csf.Cli.Tests.
 /// </remarks>
 public sealed class DaemonAutoSpawnTests
     : IDisposable
@@ -72,8 +71,8 @@ public sealed class DaemonAutoSpawnTests
     [Fact]
     public async Task TryConnectOrSpawnAsync_Returns_Existing_Daemon_Without_Spawning()
     {
-        // Under #207 M1, DaemonAutoSpawn targets GlobalSocketPath.Resolve() by
-        // default, but accepts an injected socket path for testability. Bind the
+        // DaemonAutoSpawn targets GlobalSocketPath.Resolve() by default, but accepts an
+        // injected socket path for testability. Bind the
         // in-test daemon to a unique per-test path under _tempDir, then point the
         // helper at the same path — verifies the "existing daemon found" branch
         // is taken without requiring the global socket (which would collide with

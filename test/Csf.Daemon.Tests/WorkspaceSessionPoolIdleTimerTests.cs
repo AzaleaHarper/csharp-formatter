@@ -3,10 +3,10 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// The pool sweeps idle sessions on a timer of its own. Before, the sweep ran only inside
-/// Acquire, so the last sessions of a quiet daemon stayed, with their memory, until somebody
-/// asked for another one. The clock and the timer are the test's, so the sweep is driven by
-/// hand.
+/// The pool sweeps idle sessions on a timer of its own, so the last sessions of a quiet
+/// daemon do not keep their memory until somebody asks for another one, as they would with
+/// a sweep inside Acquire alone. The clock and the timer are the test's, so the sweep is
+/// driven by hand.
 /// </summary>
 public sealed class WorkspaceSessionPoolIdleTimerTests
     : IDisposable

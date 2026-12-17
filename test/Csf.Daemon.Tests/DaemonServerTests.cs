@@ -277,7 +277,6 @@ public class DaemonServerTests
                 NewLine = "\n",
             };
 
-        // Send a non-JSON payload.
         await streamWriter
             .WriteLineAsync(
                 "THIS IS NOT JSON {{{");

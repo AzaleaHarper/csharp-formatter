@@ -95,9 +95,8 @@ public sealed class NamedPipeTransportUnitTests
     /// A client that connects while the previous connection is still being handled is
     /// served once that connection closes, even though the accept loop had not asked for
     /// the next client yet: the listener creates the next pipe instance as soon as a
-    /// client connects. Before, on Unix the listening socket all instances share closed
-    /// with the last one and reset the waiting client (an errored ping right after a
-    /// reload in CI, 2026-12-12).
+    /// client connects. Otherwise, on Unix, the listening socket all instances share would
+    /// close with the last one and reset the waiting client.
     /// </summary>
     [Fact]
     public async Task Listener_Serves_A_Client_That_Connected_While_The_Previous_Was_Handled()

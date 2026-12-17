@@ -3,10 +3,9 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pure-function tests for <see cref="WorkspaceResolver.WalkUp"/>. The walk-up
-/// is the multi-workspace daemon's per-request workspace inference when no
-/// explicit workspace hint is supplied (#207 M1). <c>WalkUp</c> is total
-/// (daemon-default spec §4): every path resolves to a workspace root — a
+/// Pure-function tests for <see cref="WorkspaceResolver.WalkUp"/>, the daemon's
+/// per-request workspace inference when no explicit workspace hint is supplied.
+/// <c>WalkUp</c> is total: every path resolves to a workspace root — a
 /// <c>.sln</c>/<c>.slnx</c> ancestor, else a <c>.csproj</c> ancestor, else the
 /// file's own directory — never null.
 /// </summary>
