@@ -110,10 +110,10 @@ public static class Dispatch
             ShipmentState.Returned
                 or ShipmentState.Refused
                 or ShipmentState.ReturnedToSender
-                    when shipment
-                        .IsOverdueSince(
-                            today)
-                    => 6,
+                when shipment
+                    .IsOverdueSince(
+                        today)
+                => 6,
             ShipmentState.Held
                 when shipment
                     .IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot(

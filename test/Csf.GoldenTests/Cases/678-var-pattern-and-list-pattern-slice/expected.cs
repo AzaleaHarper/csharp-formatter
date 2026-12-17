@@ -11,7 +11,9 @@
             [
                 var first,
                 ..var rest,
-            ] when rest.Length > 3 => $"{first} then {rest.Length} more",
+            ]
+                when rest.Length > 3
+                => $"{first} then {rest.Length} more",
             [
                 _,
                 ..var middle,

@@ -6,12 +6,41 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Lays out the declaration inside a <c>for</c>, <c>using (...)</c> or <c>fixed (...)</c>
-/// header (spec § 3, exception 5): the type and the first declarator on the keyword's line,
-/// every later declarator on a line of its own one level in, and each <c>= value</c> as
-/// <see cref="ValueAfterName"/> lays it out.
+/// header (spec § 3, exception 5): the type and the first declarator on the clause's line,
+/// every later declarator on a line of its own at that same level, and each <c>= value</c>
+/// as <see cref="ValueAfterName"/> lays it out.
 /// </summary>
 internal static class HeaderDeclarationDoc
 {
+    /// <summary>
+    /// The declaration after a <c>using (</c> or <c>fixed (</c>: one declarator stays on the
+    /// keyword's line; several chop after the parenthesis as a <c>for</c> clause does, each
+    /// on a line of its own one level in, the caller's <c>)</c> hugging the last (spec § 3).
+    /// </summary>
+    public static Doc AfterOpenParenthesis(
+        VariableDeclarationSyntax declaration)
+    {
+        if (declaration
+            .Variables
+            .Count
+            == 1
+            || !CanRebuildFromParts(
+                declaration))
+        {
+            return Build(
+                declaration);
+        }
+
+        return new DocIndent(
+            1,
+            new DocConcat(
+                [
+                    DocLine.Hard,
+                    Build(
+                        declaration),
+                ]));
+    }
+
     /// <summary>
     /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
     /// stays beside the operator as a declaration's does; any other splits after it.
@@ -139,10 +168,8 @@ internal static class HeaderDeclarationDoc
                         variables[index]));
         }
 
-        return new DocIndent(
-            1,
-            new DocConcat(
-                docs));
+        return new DocConcat(
+            docs);
     }
 
     private static Doc Declarator(

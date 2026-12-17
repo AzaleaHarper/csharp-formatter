@@ -67,8 +67,16 @@ public sealed class FileSetCompilationTests
             = SemanticModelProvider.ForSingleTree(
                 secondTree);
 
-        // The second model sees Beta but not Alpha.
-        Assert.Single(
+        // The second model sees Beta but not Alpha; the only other tree is the implicit
+        // usings.
+        Assert.Contains(
+            secondTree,
+            secondModel
+                .Compilation
+                .SyntaxTrees);
+
+        Assert.DoesNotContain(
+            firstTree,
             secondModel
                 .Compilation
                 .SyntaxTrees);
@@ -100,6 +108,65 @@ public sealed class FileSetCompilationTests
                 .GetDeclaredSymbol(
                     classDeclarationSyntax)!
                 .Name);
+    }
+
+    [Fact]
+    public void ForSingleTree_Binds_The_Implicit_Usings_A_File_Does_Not_Import()
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { Console.Out.WriteLine(Path.GetFileName(\"a\")); } }");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        var console
+            = syntaxTree
+                .GetRoot()
+                .DescendantNodes()
+                .OfType<IdentifierNameSyntax>()
+                .First(
+                    name => name
+                        .Identifier
+                        .Text
+                        == "Console");
+
+        Assert.Equal(
+            "System.Console",
+            semanticModel
+                .GetSymbolInfo(
+                    console)
+                .Symbol
+                ?.ToDisplayString());
+
+        Assert.Empty(
+            semanticModel
+                .GetDiagnostics()
+                .Where(
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
+    public void ForSingleTree_Leaves_A_Files_Own_Using_Directive_Alone()
+    {
+        // A global using for a namespace the file imports itself would make the file's
+        // directive redundant (CS8019, CS0105), and the unused-using rule would remove it.
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "using System;\n\nclass C { void M() { Console.WriteLine(); } }");
+
+        var semanticModel
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
+
+        Assert.Empty(
+            semanticModel
+                .GetDiagnostics()
+                .Where(
+                    diagnostic => diagnostic.Id is "CS8019"
+                        or "CS0105"
+                        or "CS8933"));
     }
 
     [Fact]
@@ -171,6 +238,54 @@ public sealed class FileSetCompilationTests
         Assert.Equal(
             "Widget",
             iNamedTypeSymbol.Name);
+    }
+
+    [Fact]
+    public void ImplicitUsings_Adds_No_Tree_When_The_Files_Import_Every_Namespace()
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                string.Concat(
+                    ImplicitUsings.Namespaces
+                        .Select(
+                            ns => $"using {ns};\n")));
+
+        Assert.Null(
+            ImplicitUsings.TreeFor(
+                [
+                    syntaxTree,
+                ]));
+    }
+
+    [Fact]
+    public void ImplicitUsings_Supplies_Only_The_Namespaces_The_Files_Lack()
+    {
+        var syntaxTree
+            = CSharpSyntaxTree.ParseText(
+                "using System;\nnamespace N { using System.Linq; class C { } }");
+
+        var text
+            = ImplicitUsings.TreeFor(
+                [
+                    syntaxTree,
+                ])!
+                .ToString();
+
+        Assert.DoesNotContain(
+            "global using System;",
+            text);
+
+        Assert.DoesNotContain(
+            "global using System.Linq;",
+            text);
+
+        Assert.Contains(
+            "global using System.IO;",
+            text);
+
+        Assert.Contains(
+            "global using System.Threading.Tasks;",
+            text);
     }
 
     [Fact]

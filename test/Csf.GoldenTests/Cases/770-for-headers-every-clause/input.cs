@@ -1,8 +1,9 @@
-// A `for` header puts every clause on a line of its own (spec § 3). A declaration whose value
+﻿// A `for` header puts every clause on a line of its own (spec § 3). A declaration whose value
 // is written whole (an atom or a pair) keeps it beside `=` (exception 5); any other value
 // splits at `=` as a declaration's does. A clause of several declarators, initializers or
 // incrementors puts the first on the clause's line and every later one on a line of its own
-// one level in; a comment between them keeps the clause's text.
+// at that same level; an empty clause is a bare `;` line and `)` hugs the last clause; a
+// comment between the items keeps the clause's text.
 public class Loops
 {
     public void Run(List<int> list, int n, int[] grid)

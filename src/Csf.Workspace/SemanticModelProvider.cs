@@ -173,7 +173,8 @@ public static class SemanticModelProvider
 
     /// <summary>
     /// The model for one tree: bound in the active workspace's compilation of the file, with
-    /// the project's references, when there is one, else in the BCL-only fallback. The pre-pass
+    /// the project's references, when there is one, else in the BCL fallback with the SDK's
+    /// implicit usings (<see cref="FileSetCompilation"/>). The pre-pass
     /// may have rewritten the tree since the compilation was built, so the compilation's own
     /// tree is swapped out for the caller's and the model binds the exact tree the rewriters
     /// get.
@@ -191,11 +192,11 @@ public static class SemanticModelProvider
         }
 
         var cSharpCompilation
-            = SharedCompilation
-                .Value
-                .RemoveAllSyntaxTrees()
-                .AddSyntaxTrees(
-                    tree);
+            = FileSetCompilation.WithTrees(
+                SharedCompilation.Value,
+                [
+                    tree,
+                ]);
 
         return cSharpCompilation
             .GetSemanticModel(

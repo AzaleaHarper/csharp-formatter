@@ -88,7 +88,7 @@ runs it in csf's own process.
 | `--since <REV>` | Format only the tracked `.cs` files changed since `REV`, in commits or in the working tree. Untracked files are not included. See [Changed files](#changed-files). |
 | `--stdin` | Read the source from standard input and format it as the content of `PATH`, writing the result to standard output. The editor integration primitive; see [Editor integration](#editor-integration). |
 | `--no-daemon` | Run in csf's own process instead of through the background server. Also settable via the `CSF_NO_DAEMON` env var. Use it in CI and sandboxes. |
-| `--no-workspace` | Format without loading projects. The file binds against the BCL alone, at the newest C# (an older project's file may get syntax it cannot compile); there is no reorder across files and no unused-member removal, and a private method whose uses the BCL alone cannot bind keeps its place (spec § 7). Nothing is reported about what was left out. |
+| `--no-workspace` | Format without loading projects. The file binds against the BCL with the SDK's implicit usings (`System`, `System.Collections.Generic`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`, `System.Threading.Tasks`) as global usings, at the newest C# (an older project's file may get syntax it cannot compile); a type of the project's own or of a package binds to nothing, and the chain layout reads such a name by its casing (spec § 4). There is no reorder across files and no unused-member removal, and a private method whose uses the BCL alone cannot bind keeps its place (spec § 7). Nothing is reported about what was left out. |
 | `-V`, `--version` | Print the version and the build's commit (`csf 0.0.1+<git describe>`; `0.0.1` alone when the build ran outside a clone) and exit. |
 | `-h`, `--help`, `-?` | Show the built-in help text and exit. |
 
@@ -133,8 +133,8 @@ The contract:
 
 - `<path>` chooses the project, the language version and the `.editorconfig`;
   the file need not exist on disk, and if it does, its content is not read: the
-  input stands for it. A path no project compiles formats against the BCL
-  alone, as `--no-workspace` would.
+  input stands for it. A path no project compiles formats against the BCL and
+  the SDK's implicit usings, as `--no-workspace` would.
 - The input is UTF-8 (a byte order mark is dropped); the output is text, so the
   file's `charset` applies when the file is written, not here. Line endings
   follow the input, as they do for a file.

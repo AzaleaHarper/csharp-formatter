@@ -2,7 +2,8 @@
 // is written whole (an atom or a pair) keeps it beside `=` (exception 5); any other value
 // splits at `=` as a declaration's does. A clause of several declarators, initializers or
 // incrementors puts the first on the clause's line and every later one on a line of its own
-// one level in; a comment between them keeps the clause's text.
+// at that same level; an empty clause is a bare `;` line and `)` hugs the last clause; a
+// comment between the items keeps the clause's text.
 public class Loops
 {
     public void Run(
@@ -59,18 +60,18 @@ public class Loops
 
         for (
             int i = 0,
-                j = n;
+            j = n;
             i < j;
             i++,
-                j--)
+            j--)
         {
         }
 
         for (
             i = 0,
-                j
-                    = Compute(
-                        n);
+            j
+                = Compute(
+                    n);
             i < j;
             i++)
         {
@@ -87,8 +88,7 @@ public class Loops
 
         for (
             ;
-            i < n;
-            )
+            i < n;)
         {
         }
 

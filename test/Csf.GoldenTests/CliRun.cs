@@ -13,7 +13,8 @@ namespace Csf.GoldenTests;
 /// A case folder holding a <c>Case.csproj</c> is formatted inside that project, as a file of
 /// a project is: the whole-set parameter and member reorders run, and so do the rules a
 /// sound workspace gates, unused-member removal among them. A case without one is formatted
-/// as the CLI formats a file in no project: bound against the BCL alone, with no reorder.
+/// as the CLI formats a file in no project: bound against the BCL and the SDK's implicit
+/// usings, with no reorder.
 /// The spec's examples (<see cref="SpecExamplesTests"/>) go through the same two paths, via
 /// <see cref="FormatTextAsync"/>.
 /// </remarks>
