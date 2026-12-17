@@ -3,11 +3,10 @@
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// A reference that binds to nothing (a call into a package that is not restored, a type
-/// that does not resolve) blocks by name every family it could reach (#307). Before
-/// 2026-12-14 that block reached only families another project owns: a declaration in the
-/// same project as the unbound call was reordered, and the call, still passing the old order,
-/// bound to the reordered parameters once it compiled.
+/// A reference that binds to nothing (a call into a package that is not restored, a type that does
+/// not resolve) blocks by name every family it could reach, including one declared in its own
+/// project: reordered, that declaration would leave the call, once it compiles, passing the old
+/// order to the new parameters.
 /// </summary>
 public sealed class UnboundReferenceReorderTests
 {

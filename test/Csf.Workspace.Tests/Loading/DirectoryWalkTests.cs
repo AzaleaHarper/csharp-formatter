@@ -19,12 +19,10 @@ public sealed class DirectoryWalkTests
                 startDirectory)
                 .ToList();
 
-        // The first entry is the start directory itself.
         Assert.Equal(
             startDirectory,
             ancestors[0]);
 
-        // Each subsequent entry is the parent of the previous one.
         for (
             var i = 1;
             i < ancestors.Count;
@@ -37,7 +35,6 @@ public sealed class DirectoryWalkTests
                 ancestors[i]);
         }
 
-        // The walk must terminate at the root (no null in the list).
         Assert.All(
             ancestors,
             directory => Assert.NotNull(

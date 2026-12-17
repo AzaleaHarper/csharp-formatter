@@ -5,11 +5,9 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// Test-only factory for <see cref="ProjectCompilation"/>. Production code
-/// always constructs <see cref="ProjectCompilation"/> through
-/// <see cref="ProjectLoader"/>, which carries the full <see cref="ProjectFile"/>
-/// parsed from disk; tests rarely need any project-file content, so this helper
-/// fills the irrelevant fields with empty values.
+/// Test-only factory for <see cref="ProjectCompilation"/>: <see cref="ProjectLoader"/> carries the
+/// full <see cref="ProjectFile"/> parsed from disk, which tests rarely need, so this fills those
+/// fields with empty values.
 /// </summary>
 internal static class ProjectCompilationFactory
 {

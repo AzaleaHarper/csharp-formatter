@@ -3,11 +3,11 @@
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// The compiler calls some methods from syntax that names no method, passing the arguments
-/// in the order the language fixes: there is no call site for the reorder to rewrite, so it
-/// must leave these methods alone. Before 2026-12-14 each one below was reordered and the
-/// program still compiled, but computed something else: `buf[1..4]` printed `40` instead of
-/// `20,30,40`, the handler got its two counts swapped, the join paired different items.
+/// The compiler calls some methods from syntax that names no method, passing the arguments in the
+/// order the language fixes: there is no call site to rewrite, so the reorder leaves these methods
+/// alone. Reordered, each one below would still compile but compute something else: `buf[1..4]`
+/// would print `40` instead of `20,30,40`, the handler would get its two counts swapped, the join
+/// would pair different items.
 /// </summary>
 public sealed class LanguagePatternReorderTests
 {

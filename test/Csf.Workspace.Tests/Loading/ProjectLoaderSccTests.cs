@@ -3,18 +3,16 @@ using Xunit;
 
 namespace Csf.Workspace.Tests.Loading;
 
-// Unit tests for ProjectLoader.StronglyConnectedComponents — the Tarjan SCC computation
-// that drives cycle-aware build ordering. Tested directly (via InternalsVisibleTo) on
-// abstract string-node graphs, isolated from the full project-load pipeline, so the
-// algorithm's correctness is pinned independently of fixture/restore concerns.
+// ProjectLoader.StronglyConnectedComponents (Tarjan), which drives cycle-aware build ordering,
+// tested on abstract string-node graphs so the algorithm is pinned apart from fixture and restore
+// concerns.
 public sealed class ProjectLoaderSccTests
 {
     [Fact]
     public void A_Pure_Dag_Has_No_Cycle_Every_Node_Is_Its_Own_Component()
     {
-        // A -> B -> C, plus an independent D -> C. No cycle anywhere, so every node is a
-        // singleton component (four components, none with more than one member). This is
-        // the regression guard that the SCC code never falsely groups acyclic projects.
+        // A -> B -> C, plus an independent D -> C: no cycle, so every node is a singleton component
+        // and the SCC code never groups acyclic projects.
         Dictionary<string, List<string>> outEdges
             = new(
                 System.StringComparer.Ordinal)
@@ -166,8 +164,7 @@ public sealed class ProjectLoaderSccTests
                 "C"));
     }
 
-    // The component that contains <paramref name="node"/> (exactly one does — components
-    // partition the node set).
+    // The component containing <paramref name="node"/> (components partition the node set).
     private static List<string> ComponentContaining(
         List<List<string>> components,
         string node)

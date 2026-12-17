@@ -7,9 +7,8 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// Tests for the whole-set parameter-reorder pre-pass: it reorders parameter
-/// declarations AND every call site in the file set, and skips any method whose
-/// references it cannot confidently rewrite (the safety gate).
+/// Tests for the whole-set parameter-reorder pre-pass: it reorders parameter declarations and every
+/// call site in the file set, and skips any method whose references it cannot confidently rewrite.
 /// </summary>
 public sealed class WholeSetParameterReorderTests
 {
@@ -34,10 +33,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Generic_Method_Group_Blocks_Reorder()
     {
-        // #275 shape 1: the gate's bare-name case matched IdentifierNameSyntax
-        // only, so a GENERIC method group (`H.Run<string>` as a delegate) fell
-        // through — the declaration reordered and the group's delegate type no
-        // longer matched (CS0123). Same family as the bare `H.Run` block below.
+        // A generic method group (`H.Run<string>` as a delegate) is not a bare
+        // IdentifierNameSyntax, so a gate that matched only that would let the declaration reorder
+        // and the group's delegate type stop matching (CS0123).
         const string source
             = """
             using System;
@@ -104,13 +102,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Method_Implementing_Two_Interface_Members_Blocks_Every_Linked_Family()
     {
-        // The private-codebase CustomerEmailSender shape (#272): ONE class method
-        // implicitly implements a same-signature member of TWO interfaces. The
-        // interfaces name their parameters differently, so their alphabetical
-        // permutations disagree (ICustomerEmailSender swaps, INotificationSender is
-        // already canonical). The three members are fused into one reorder group
-        // through the shared implementation; the per-family plan cannot reorder
-        // them as one unit, so every linked family must be blocked — nothing moves.
+        // One class method implicitly implements a same-signature member of two interfaces whose
+        // parameter names sort differently (ICustomerEmailSender swaps, INotificationSender is
+        // already canonical). The shared implementation fuses the three members into one group that
+        // the per-family plan cannot reorder as a unit, so every linked family is blocked.
         const string notificationInterface
             = """
             public class Identity { }
@@ -171,11 +166,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Mocked_Indexer_Setup_Blocks_The_Indexer_Familys_Reorder()
     {
-        // Escape 1 (#285 round 2): a MULTI-PARAMETER indexer is referenced by ELEMENT
-        // ACCESS (`mock[a, b]`), not by an invocation. An NSubstitute-style
-        // `mock[a, b].Returns(x => x.ArgAt<T>(0))` setup reads the mocked call's slots
-        // BY POSITIONAL INDEX, so reordering the indexer's parameters (and thus the
-        // element-access arguments) would misalign them. Nothing may move.
+        // A multi-parameter indexer is referenced by element access (`mock[a, b]`), not an
+        // invocation. An NSubstitute-style `mock[a, b].Returns(x => x.ArgAt<T>(0))` setup reads the
+        // mocked call's slots by positional index, so reordering the indexer's parameters would
+        // misalign them.
         const string declaring
             = """
             public interface IGrid
@@ -235,10 +229,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Named_Method_Forwarder_Blocks_The_Familys_Reorder()
     {
-        // Escape 2 (#285 round 2): the forwarding callback is a NAMED METHOD passed as
-        // `Returns(Forward)`, so the CallInfo (`call`) is an ordinary method parameter,
-        // not a lambda parameter. The candidate call inside the forwarder still reads
-        // the mocked slots by positional index, so the family must be vetoed.
+        // The forwarding callback is a named method passed as `Returns(Forward)`, so the CallInfo
+        // is an ordinary method parameter, not a lambda parameter; the candidate call inside it
+        // still reads the mocked slots by positional index, so the family must be vetoed.
         const string declaring
             = """
             public interface IShareService
@@ -303,11 +296,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_New_Hiding_Method_With_Different_Parameter_Names_Blocks_The_Hidden_Family()
     {
-        // The corpus TryParse shape: D.M `new`-hides B.M (same parameter types). Their
-        // names differ, so B.M's alphabetical permutation swaps while D.M's is the
-        // identity. Reordering B.M alone silently changes what the hider hides
-        // (CS0109 — warning-level only, so AssertCompiles cannot catch it): the
-        // hider and the hidden member are one linked group and must be vetoed.
+        // D.M `new`-hides B.M (same parameter types) with different names, so B.M's alphabetical
+        // permutation swaps while D.M's is the identity. Reordering B.M alone silently changes what
+        // the hider hides (CS0109 is only a warning, so AssertCompiles cannot catch it): the two
+        // are one linked group and must be vetoed.
         const string source
             = """
             public class B
@@ -339,9 +331,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Partial_Indexer_Reorders_Both_Halves_Consistently_And_Idempotently()
     {
-        // Shape 6 from the reorder audit: C# 13 partial indexers have the same
-        // two-distinct-symbols problem as partial methods. Without part
-        // unification the halves oscillate between passes exactly like shape 5b.
+        // C# 13 partial indexers have the same two-distinct-symbols problem as partial methods:
+        // without part unification the halves oscillate between passes.
         const string definitionHalf
             = """public partial class C { public partial int this[string b, int a] { get; } }""";
 
@@ -386,12 +377,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Partial_Method_Implementing_An_Interface_Reorders_Both_Halves_With_The_Interface()
     {
-        // Shape 5a from the reorder audit: a partial method's two halves are
-        // DISTINCT Roslyn symbols. The definition half roots at the interface
-        // member; without part unification the implementation half roots at
-        // ITSELF, gets an independent permutation, and the halves' parameter
-        // types diverge (CS8795) while the interface goes unimplemented (CS0535).
-        // Both halves must follow the interface root's ordering positionally.
+        // A partial method's two halves are distinct Roslyn symbols. The definition half roots at
+        // the interface member; without part unification the implementation half roots at itself,
+        // gets its own permutation, and the halves' parameter types diverge (CS8795) while the
+        // interface goes unimplemented (CS0535).
         const string interfaceSource
             = """public interface ISender { void Send(int identity, string email); }""";
 
@@ -446,9 +435,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Plain_Lambda_Argument_Without_A_Positional_Accessor_Still_Reorders()
     {
-        // The negative guard for the #285 veto: an ordinary lambda argument carries
-        // no positional accessor, so the family must still reorder — the veto is
-        // scoped to positional-accessor shapes, not to lambdas in general.
+        // An ordinary lambda argument has no positional accessor, so the family must still reorder:
+        // the positional-accessor veto is not a veto on lambdas in general.
         const string source
             = """
             using System;
@@ -478,12 +466,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Plain_Partial_Method_Reorders_Both_Halves_Consistently_And_Idempotently()
     {
-        // Shape 5b from the reorder audit: the halves share one family KEY (same
-        // doc-comment ID) but are distinct symbols with different parameter
-        // names. Without part unification the not-yet-alphabetical half wins the
-        // key each pass and swaps BOTH halves back and forth forever. With
-        // unification the definition half is the root: one permutation, applied
-        // to both halves once, then a fixpoint.
+        // The halves share one family key (same doc-comment ID) but are distinct symbols with
+        // different parameter names. Without part unification the not-yet-alphabetical half wins
+        // the key each pass and swaps both halves back and forth forever; with it, the definition
+        // half is the root and one permutation reaches a fixpoint.
         const string definitionHalf
             = """public partial class C { public partial void M(string b, int a); }""";
 
@@ -528,10 +514,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Positional_Data_Attribute_On_Either_Partial_Half_Excludes_The_Family()
     {
-        // Shape 5c from the reorder audit: partial-half attributes are MERGED in
-        // metadata, so a [Theory]/[InlineData] on the IMPLEMENTATION half is just
-        // as positional a contract as one on the definition half. Neither half
-        // may reorder when either half carries a data attribute.
+        // Partial-half attributes are merged in metadata, so a [Theory]/[InlineData] on the
+        // implementation half is as positional a contract as one on the definition half.
         const string source
             = """
             public partial class C
@@ -558,9 +542,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Required_CancellationToken_Closes_The_Required_Group_Before_Optionals()
     {
-        // Required group alphabetised (a, z), then the required CancellationToken closing
-        // the required group, then the optional group alphabetised (p, q). The token must
-        // NOT trail the optionals — that leaves an optional ahead of a required param (CS1737).
+        // The token must not trail the optionals: that would put an optional ahead of a required
+        // parameter (CS1737).
         const string source
             = """
             using System.Threading;
@@ -582,9 +565,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void A_Required_CancellationToken_Sorts_Before_The_Optional_Group()
     {
-        // A CancellationToken with no default is a REQUIRED parameter: it sorts last
-        // WITHIN the required group, before the optional group. Sorting it to the
-        // absolute end would leave an optional parameter ahead of a required one (CS1737).
+        // A CancellationToken with no default is required, so it sorts last within the required
+        // group; at the absolute end it would put an optional ahead of a required parameter
+        // (CS1737).
         var output
             = RunSingle(
                 """
@@ -603,8 +586,6 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Alphabetizes_The_Optional_Group_As_Its_Own_Block()
     {
-        // The required group (z, a) and the optional group (q, p) are each sorted
-        // alphabetically; the optional group stays after the required group.
         var output
             = RunSingle(
                 """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
@@ -617,12 +598,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_ArgAt_Forwarding_Lambda_Blocks_The_Familys_Reorder()
     {
-        // The private-codebase MakeSlices shape (#285): an NSubstitute-style
-        // `.Returns(x => real.MakeSlices(x.ArgAt<int>(0), …))` forwarding lambda
-        // reads the MOCKED call's arguments BY POSITIONAL INDEX. Permuting the
-        // argument expressions re-pairs each index with the wrong slot type —
-        // a clean build that throws InvalidCastException at runtime. The gate
-        // must veto the whole family; nothing may move in either file.
+        // An NSubstitute-style `.Returns(x => real.MakeSlices(x.ArgAt<int>(0), …))` forwarding
+        // lambda reads the mocked call's arguments by positional index. Permuting the arguments
+        // re-pairs each index with the wrong slot type: a clean build that throws
+        // InvalidCastException at runtime. Nothing may move in either file.
         const string declaring
             = """
             public interface IShareService
@@ -682,10 +661,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_ArgAt_In_A_Block_Lambda_Statement_Blocks_The_Familys_Reorder()
     {
-        // Same hazard as the expression-lambda shape, but the positional reads
-        // live in SEPARATE statements of a block-bodied lambda: the forwarding
-        // call's own argument list contains no ArgAt, so the veto must scan the
-        // enclosing lambda's whole body, not just the call's arguments.
+        // The positional reads live in separate statements of a block-bodied lambda and the
+        // forwarding call's own arguments hold no ArgAt, so the veto must scan the enclosing
+        // lambda's whole body.
         const string declaring
             = """
             public interface IShareService
@@ -751,11 +729,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_ArgAt_Near_A_Setup_Call_Blocks_Even_When_The_Forwarding_Target_Is_Not_A_Candidate()
     {
-        // Here only the SETUP call names the candidate — the forwarding lambda
-        // calls a non-candidate helper. Reordering the setup's matcher arguments
-        // alone still shifts the mocked call's slot order out from under the
-        // lambda's ArgAt indices, so the veto must fire from the enclosing
-        // statement, not just from the candidate call's own argument list.
+        // Only the setup call names the candidate; the forwarding lambda calls a non-candidate
+        // helper. Reordering the setup's matcher arguments still shifts the mocked call's slot
+        // order under the lambda's ArgAt indices, so the veto must fire from the enclosing
+        // statement.
         const string declaring
             = """
             public interface IShareService
@@ -812,11 +789,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_Explicit_Reimplementation_In_A_Derived_Interface_Follows_The_Root_Interface()
     {
-        // Shape 2b from the reorder audit: a default-interface-member explicit
-        // REimplementation (`interface I2 : I1 { void I1.M(...) { } }`) lives in
-        // an interface, which the family-root walk used to early-return — the
-        // reimplementation self-rooted and reordered independently of I1.M
-        // (CS0539). It must follow I1.M's ordering positionally.
+        // A default-interface-member explicit reimplementation (`interface I2 : I1 { void I1.M(...)
+        // { } }`) lives in an interface; if the family-root walk stopped there it would self-root
+        // and reorder independently of I1.M (CS0539).
         const string source
             = """
             public interface I1 { void M(int b, string a); }
@@ -842,10 +817,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_Indexer_Implementing_Two_Interface_Indexers_Blocks_Every_Linked_Family()
     {
-        // The indexer variant of the #272 fusion shape: one class indexer
-        // implicitly implements same-signature indexers of TWO interfaces whose
-        // parameter names sort differently (IRow swaps, ICell is already
-        // canonical). The fused families must all be blocked — nothing moves.
+        // One class indexer implicitly implements same-signature indexers of two interfaces whose
+        // parameter names sort differently (IRow swaps, ICell is already canonical), so the fused
+        // families must all be blocked.
         const string source
             = """
             interface IRow { string this[int row, string col] { get; } }
@@ -879,12 +853,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_Interface_Indexer_With_An_Excluded_Implementer_Is_Blocked()
     {
-        // Half-included INDEXER family: the interface indexer is a candidate, but
-        // its implementer sits on a type with an unresolved base class and is
-        // excluded per-member. The half-included pass compares family roots in
-        // INDEXER-property space — an accessor-method root that is not mapped to
-        // its owning indexer misses the match and the interface reorders alone
-        // (CS0535).
+        // The interface indexer is a candidate but its implementer, on a type with an unresolved
+        // base class, is excluded. The half-included check compares family roots as indexer
+        // properties: an accessor-method root not mapped to its indexer would miss the match and
+        // the interface would reorder alone (CS0535).
         const string source
             = """
             interface IGrid { string this[int row, string col] { get; } }
@@ -910,11 +882,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_Object_Creation_That_Does_Not_Resolve_Keeps_Declaration_And_Call_Consistent()
     {
-        // The argument `e` has a type from an unreferenced assembly, so the `new C`
-        // call may not resolve to a constructor. The constructor declaration and
-        // this call site must stay consistent — both reordered or neither —
-        // otherwise the declaration moves, the call does not, and the result will
-        // not compile.
+        // `e`'s type is from an unreferenced assembly, so the `new C` call may not resolve to a
+        // constructor. The declaration and this call must stay consistent, both reordered or
+        // neither, or the result does not compile.
         const string source
             = """
             using System;
@@ -949,11 +919,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void An_Override_That_Also_Implements_An_Interface_Member_Blocks_Both_Families()
     {
-        // D.M overrides B.M AND implements IThing.M — one method fusing TWO family
-        // roots (the virtual base root and the interface member). B's parameter
-        // names are already canonical (identity permutation) while IThing's swap,
-        // so the fused group cannot reorder consistently; both families must be
-        // blocked and nothing moves.
+        // D.M overrides B.M and implements IThing.M, fusing two family roots. B's names are already
+        // canonical while IThing's swap, so the fused group cannot reorder consistently and nothing
+        // moves.
         const string source
             = """
             public interface IThing { void M(string zebra, int apple); }
@@ -1024,10 +992,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Generic_Base_And_Concrete_Substituted_Override_Stay_Consistent()
     {
-        // Serilog JsonValueFormatter: the override substitutes the base's type
-        // parameters with concrete types (Visitor<TextWriter, bool>). Its parameters
-        // must reorder together with the abstract base, or the override's signature
-        // desyncs from the reordered base (CS0115 / CS0534).
+        // Shaped like Serilog's JsonValueFormatter: the override substitutes the base's type
+        // parameters with concrete types, and must reorder with the abstract base or its signature
+        // desyncs (CS0115 / CS0534).
         const string baseSource
             = """
             public abstract class Visitor<TState, TResult>
@@ -1060,10 +1027,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Generic_Base_With_Two_Overrides_One_Substituted_Stay_Consistent()
     {
-        // Exact Serilog shape: one abstract base, an override that fully substitutes
-        // the type parameters (JsonValueFormatter : Visitor<TextWriter, bool>) and a
-        // second override that keeps one type parameter open (Rewriter<TState>). All
-        // three must reorder together (CS0115 / CS0534 otherwise).
+        // One abstract base, an override that substitutes every type parameter (JsonValueFormatter
+        // : Visitor<TextWriter, bool>) and one that keeps a type parameter open (Rewriter<TState>):
+        // all three reorder together (CS0115 / CS0534 otherwise).
         const string baseSource
             = """
             public class DictionaryValue { }
@@ -1114,11 +1080,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Implicit_Implementation_With_Different_Parameter_Names_Reorders_With_The_Interface()
     {
-        // The simplified #272 repro shape: an implicit implementation names its
-        // second parameter differently from the interface. Both members must follow
-        // the ONE ordering computed from the family root (the interface member),
-        // applied positionally — an independent per-member alphabetization would
-        // diverge and break the implementation (CS0535).
+        // The implementation names its second parameter differently from the interface. Both must
+        // follow the one ordering computed from the interface member, applied positionally:
+        // alphabetizing each member on its own would diverge (CS0535).
         const string interfaceSource
             = """
             public class Identity { }
@@ -1280,10 +1244,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Names_The_Arguments_Of_A_Reduced_Extension_Call_Only_Ahead_Of_Its_Params_Tail()
     {
-        // A binding's parameter index counts the receiver of a reduced call. Until 2026-12-14
-        // the params tail was found with the receiver taken off a second time, so the first
-        // params argument was named and a positional one followed it:
-        // `line.Plot(a: 2, b: 1, rest: 3, 4)`, CS1501.
+        // A binding's parameter index counts the receiver of a reduced call. Taking the receiver
+        // off a second time when finding the params tail would name the first params argument with
+        // a positional one after it: `line.Plot(a: 2, b: 1, rest: 3, 4)`, CS1501.
         const string declaring
             = """
             public sealed class Line { }
@@ -1347,11 +1310,10 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Reorder_Is_Idempotent_When_One_Family_Member_Is_Blocked()
     {
-        // `nameof(IFoo.Bar)` blocks the interface member's candidate, but the
-        // implementer C.Bar has no unrewritable reference. A signature family
-        // must reorder atomically — all members or none — otherwise the family
-        // goes inconsistent and a second pass oscillates the parameter order
-        // forever (format(format(x)) != format(x)).
+        // `nameof(IFoo.Bar)` blocks the interface member, but the implementer C.Bar has no
+        // unrewritable reference. A family must reorder all members or none, or it goes
+        // inconsistent and a second pass oscillates the parameter order (format(format(x)) !=
+        // format(x)).
         const string interfaceSource
             = "public interface IFoo { void Bar(int zebra, int apple); }";
 
@@ -1398,7 +1360,6 @@ public sealed class WholeSetParameterReorderTests
             passTwo[1].Source);
     }
 
-    // --- declaration reordering --------------------------------------------------------
     [Fact]
     public void Reorders_A_Standalone_Methods_Required_Parameters()
     {
@@ -1446,7 +1407,6 @@ public sealed class WholeSetParameterReorderTests
             "void Inner(int a, int z)",
             output);
 
-        // The local-function call site is reordered to match.
         Assert.Contains(
             "Inner(2, 1)",
             output);
@@ -1509,9 +1469,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Call_That_Omits_Optionals_Via_Naming()
     {
-        // The optional group (q, p) is alphabetised to (p, q). The call supplies `q`
-        // but omits `p`, so a positional re-emit of `q`'s argument would bind to `p`
-        // — the argument is converted to named form so it still binds `q`.
+        // The call supplies `q` but omits `p`; after (q, p) becomes (p, q) a positional `q`
+        // argument would bind `p`, so it becomes named.
         const string source
             = """
             class C
@@ -1540,10 +1499,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Conditional_Element_Access()
     {
-        // #275 shape 2: `g?[1, 2]` references the indexer through an
-        // ElementBindingExpression — a distinct node the rewriter previously had
-        // no visitor for, so the declaration reordered while the `?[…]` site
-        // kept its old argument order.
+        // `g?[1, 2]` reaches the indexer through an ElementBindingExpression, a node of its own:
+        // without a visitor for it the declaration would reorder while the `?[…]` site kept the old
+        // argument order.
         const string source
             = """
             class G
@@ -1606,8 +1564,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Public_Constructor_And_Its_This_Initializer()
     {
-        // Public members are in scope: a public constructor is reordered and its
-        // chained `: this(...)` initializer is rewritten to bind identically.
+        // Public members are in scope: the chained `: this(...)` initializer must bind identically
+        // after the reorder.
         const string source
             = """
             public class C
@@ -1662,9 +1620,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Single_Argument_Attribute_Whose_Parameter_Moved()
     {
-        // The optional constructor group (q, p) alphabetises to (p, q). The lone
-        // attribute argument `5` binds `q`; a positional re-emit would rebind it to
-        // `p`, so the argument must become named.
+        // (q, p) becomes (p, q); the lone attribute argument `5` binds `q`, and positionally it
+        // would rebind to `p`, so it must become named.
         const string source
             = """
             using System;
@@ -1692,9 +1649,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_A_Single_Argument_Call_Whose_Parameter_Moved()
     {
-        // The optional group (q, p) is alphabetised to (p, q). The lone call `G(5)`
-        // binds `q`; after the reorder `q`'s new index is 1, so a positional re-emit
-        // would silently rebind `5` to `p`. The argument must become named.
+        // (q, p) becomes (p, q); `G(5)` binds `q`, whose new index is 1, so a positional `5` would
+        // silently rebind to `p`. It must become named.
         const string source
             = """
             class C
@@ -1902,11 +1858,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Interface_Indexer_And_Its_Implementation_Together()
     {
-        // An interface indexer and its implementation share one signature family;
-        // reordering one without the other is CS0535. The family-root walk must lift the
-        // implementing indexer to the interface's family key so both reorder together.
-        // The implementation's parameter names differ from the interface's, so an
-        // independent alphabetical sort would diverge — proving the family root is used.
+        // Reordering an interface indexer without its implementation is CS0535. The
+        // implementation's parameter names differ from the interface's, so an independent
+        // alphabetical sort would diverge: this proves the family root is used.
         const string source
             = """
             interface IFoo
@@ -1935,7 +1889,6 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
-    // --- call-site rewriting -----------------------------------------------------------
     [Fact]
     public void Rewrites_An_Invocation_Call_Site()
     {
@@ -1992,8 +1945,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_An_Object_Initializer_Indexer_Assignment()
     {
-        // #275 shape 3: `new C { [1, 2] = 5 }` references the indexer through an
-        // ImplicitElementAccess — same rewriter gap as the conditional access.
+        // `new C { [1, 2] = 5 }` reaches the indexer through an ImplicitElementAccess, which the
+        // rewriter must visit like the conditional access.
         const string source
             = """
             class C
@@ -2198,10 +2151,8 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Rewrites_Interface_Call_With_Out_Argument_And_This_Receiver()
     {
-        // CsvHelper TypeConverterCache: a call through an interface variable
-        // `factory.Create(type, this, out typeConverter)` whose declaration is reordered
-        // must have its arguments rewritten too, or the positional `type`/`this` bind to
-        // the swapped parameters (CS1503).
+        // Shaped like CsvHelper's TypeConverterCache: a call through an interface variable must be
+        // rewritten too, or the positional `type`/`this` bind to the swapped parameters (CS1503).
         const string source
             = """
             using System;
@@ -2222,7 +2173,6 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
-    // --- workspace overload ------------------------------------------------------------
     [Fact]
     public void Run_Over_A_Workspace_Reorders_A_Declaration_And_Its_Cross_File_Caller()
     {
@@ -2335,10 +2285,9 @@ public sealed class WholeSetParameterReorderTests
     [Fact]
     public void Skips_A_Method_On_A_Type_With_An_Unresolved_Base()
     {
-        // The base type is from an assembly the file-set compilation does not
-        // reference, so it arrives unresolved. csf cannot see whether M overrides
-        // an external member — reordering it could desync an invisible family —
-        // so it must leave M untouched.
+        // The base type is from an assembly the compilation does not reference. csf cannot see
+        // whether M overrides an external member, and reordering it could desync an invisible
+        // family.
         const string source
             = """
             class C : Some.External.Unreferenced.Base
@@ -2395,7 +2344,6 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
-    // --- the safety gate ---------------------------------------------------------------
     [Fact]
     public void Skips_A_Method_Used_As_A_Method_Group_Delegate()
     {
@@ -2551,7 +2499,6 @@ public sealed class WholeSetParameterReorderTests
             output);
     }
 
-    // --- harness -----------------------------------------------------------------------
     private static string RunSingle(
         string source)
     {
@@ -2606,7 +2553,6 @@ public sealed class WholeSetParameterReorderTests
             rewrittenB);
     }
 
-    // --- signature-family consistency --------------------------------------------------
     [Fact]
     public void Virtual_And_Override_Get_The_Same_Permutation_Across_Files()
     {

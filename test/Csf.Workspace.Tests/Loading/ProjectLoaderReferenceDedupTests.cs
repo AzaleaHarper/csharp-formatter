@@ -27,9 +27,9 @@ public sealed class ProjectLoaderReferenceDedupTests
     [Fact]
     public void ReferencesFor_Keeps_The_Ref_Pack_Copy_When_A_Package_Ships_A_Same_Named_Facade()
     {
-        // Simulate the netstandard-facade-vs-ref-pack collision: two DLLs share
-        // the simple assembly name "System.Runtime" but live in different
-        // directories. The ref-pack copy must win because it was added first.
+        // The netstandard-facade-vs-ref-pack collision: two DLLs share the simple name
+        // "System.Runtime" from different directories, and the ref-pack copy, added first, must
+        // win.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -71,8 +71,6 @@ public sealed class ProjectLoaderReferenceDedupTests
                 facadeDll,
                 []);
 
-            // The dedup helper takes the ordered candidate list and returns
-            // the deduped list. Ref-pack (first) wins.
             var deduped
                 = ProjectLoader.DeduplicateBySimpleAssemblyName(
                     [

@@ -3,10 +3,9 @@ using Xunit;
 
 namespace Csf.Workspace.Tests;
 
-// #276: the overload-collision gate checked DECLARED members only. A reorder
-// that gives a derived method the exact signature of an INHERITED one compiles
-// with at most a CS0108 warning — and every call site that bound the base
-// method silently rebinds to the derived one.
+// A reorder that gives a derived method the exact signature of an inherited one compiles with at
+// most a CS0108 warning, and every call that bound the base method silently rebinds to the derived
+// one, so the collision gate must check inherited members, not only declared ones.
 public sealed class ReorderPlannerInheritedCollisionTests
 {
     [Fact]
@@ -57,9 +56,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
     [Fact]
     public void BuildPlan_Blocks_A_Reorder_Colliding_With_An_Inherited_Signature()
     {
-        // The issue's shape: D.M's alphabetical reorder produces (int a, string z)
-        // — exactly B.M's signature. d.M(1, "s") calls that bound B.M would
-        // silently start calling D.M.
+        // D.M's alphabetical reorder produces (int a, string z), exactly B.M's signature: d.M(1,
+        // "s") calls that bound B.M would silently start calling D.M.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 """

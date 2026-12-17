@@ -60,9 +60,9 @@ public sealed class FrameworkReferencesTests
         Assert.NotEmpty(
             refAssemblies);
 
-        // The fallback is the host's reference pack, the same list the NativeAOT binary reads;
-        // the runtime's loaded assemblies were the fallback before and are empty under NativeAOT
-        // (audit AOT2: a project whose own ref pack is absent bound nothing there).
+        // The fallback is the host's reference pack, the same list the NativeAOT binary reads; the
+        // runtime's loaded assemblies are empty under NativeAOT, so a project whose own ref pack is
+        // absent would bind nothing there.
         Assert.Equal(
             FrameworkReferences.HostBclRefAssemblies(
                 out _),
@@ -72,8 +72,8 @@ public sealed class FrameworkReferencesTests
     [Fact]
     public void RefAssemblies_Falls_Back_When_The_NetStandard20_Package_Folder_Is_Null()
     {
-        // netstandard2.0 with no package folder handed in has no on-disk ref facade to
-        // probe, so resolution falls through to the host TPA — approximate, as before #250.
+        // netstandard2.0 with no package folder handed in has no on-disk ref facade to probe, so
+        // resolution falls through to the host TPA: approximate.
         FrameworkReferences.RefAssemblies(
             out var referencesAreApproximate,
             new TargetFramework(
@@ -88,7 +88,7 @@ public sealed class FrameworkReferencesTests
     public void RefAssemblies_Reports_Accurate_For_The_Running_Net_Ref_Pack()
     {
         // The running TFM resolves a real annotated ref pack on disk, so the references are
-        // ACCURATE and the floor must NOT fire — RedundantNullForgiving keeps its full fold.
+        // accurate and the floor must not fire: RedundantNullForgiving keeps its full fold.
         FrameworkReferences.RefAssemblies(
             out var referencesAreApproximate,
             new TargetFramework(
@@ -101,10 +101,9 @@ public sealed class FrameworkReferencesTests
     [Fact]
     public void RefAssemblies_Reports_Approximate_For_A_NetN_Whose_Ref_Pack_Is_Absent()
     {
-        // net99.9 parses as net{N}.{M} yet no major-99 ref pack is installed, so resolution
-        // STILL falls back to the host TPA. Reading the ACTUAL fallback (not re-deriving from the
-        // moniker) is what makes the signal correct here — a moniker-only check would wrongly call
-        // this accurate.
+        // net99.9 parses as net{N}.{M} yet no major-99 ref pack is installed, so resolution still
+        // falls back to the host TPA. Reading the actual fallback, not re-deriving it from the
+        // moniker, is what makes the signal right here.
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
@@ -121,10 +120,9 @@ public sealed class FrameworkReferencesTests
     [Fact]
     public void RefAssemblies_Reports_Approximate_For_A_Non_NetN_Moniker()
     {
-        // netstandard2.0's true reference facade is SDK-injected and absent from disk, so csf
-        // falls back to the host runtime's TPA (net11's annotated BCL) — an APPROXIMATE stand-in.
-        // The signal must report that fallback so the nullable-sensitive removal rules gate
-        // conservatively (the host-fallback floor).
+        // netstandard2.0's true reference facade is SDK-injected and absent from disk, so csf falls
+        // back to the host runtime's TPA (net11's annotated BCL), an approximate stand-in. The
+        // signal must say so, so that the nullable-sensitive removal rules gate conservatively.
         var refAssemblies
             = FrameworkReferences.RefAssemblies(
                 out var referencesAreApproximate,
@@ -141,11 +139,9 @@ public sealed class FrameworkReferencesTests
     [Fact]
     public void RefAssemblies_Resolves_NetStandard20_From_The_Package_Folder()
     {
-        // The real (unannotated) netstandard2.0 facade lives in the NETStandard.Library
-        // nuget package; the loader hands its folder in. Resolved → not approximate. The
-        // package is a transitive dep of every netstandard2.0 project, so it is in the
-        // nuget cache on any machine that has restored one (it is here — see the loader
-        // wire-through in slice 2).
+        // The real (unannotated) netstandard2.0 facade lives in the NETStandard.Library package,
+        // whose folder the loader hands in. The package is a transitive dependency of every
+        // netstandard2.0 project, so it is in the NuGet cache of any machine that has restored one.
         var netStandardPackageFolder
             = NetStandardLibraryPackageFolder();
 
