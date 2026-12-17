@@ -9,11 +9,7 @@ namespace Csf.Render;
 /// </summary>
 public sealed class DocRenderer
 {
-    /// <summary>
-    /// Initial size of the per-instance indent-string cache. 16 covers typical C#
-    /// nesting depth (production code rarely exceeds 8); deeper levels trigger
-    /// <see cref="GrowIndentCache"/> on first hit, doubling the array.
-    /// </summary>
+    // Covers typical nesting depth; deeper levels grow the cache on first use.
     private const int InitialIndentCacheCount
         = 16;
 
@@ -23,10 +19,8 @@ public sealed class DocRenderer
     private const char VerbatimNewlineMask
         = '\uE000';
 
-    // Indent strings for this renderer's resolved (style, width), cached so each hard
-    // line break costs an array index instead of a fresh `new string` allocation. Sized
-    // to InitialIndentCacheCount at construction; grows on first request beyond bounds.
-    // Mutable (Array.Resize) but only mutated by Render-time code, never concurrently.
+    // Indent strings by level, so a hard line break costs an array index rather than a
+    // string allocation. Grown by Array.Resize during Render; never used concurrently.
     private string[] _indentCache;
 
     private readonly IndentStyle _indentStyle;
@@ -54,17 +48,9 @@ public sealed class DocRenderer
     }
 
     /// <summary>
-    /// Returns the indent prefix for <paramref name="level"/> at this renderer's
-    /// resolved <see cref="IndentStyle"/> + <c>indentWidth</c>. Cached: repeated calls
-    /// at the same level return the same string instance, replacing the per-line
-    /// <c>new string</c> allocation of the prior static <c>RenderState.IndentString</c>
-    /// with an O(1) array index. Negative levels clamp to 0.
+    /// The indent prefix for <paramref name="level"/> (a negative level counts as 0), the
+    /// same instance on every call. Internal for the tests.
     /// </summary>
-    /// <remarks>
-    /// Internal for the unit-test seam. The cache grows on first access beyond its
-    /// current size; pre-existing entries keep their identity across growth (verified
-    /// by <c>DocRendererIndentCacheTests.IndentStringFor_Cache_Growth_Preserves_Identity</c>).
-    /// </remarks>
     internal string IndentStringFor(
         int level)
     {
@@ -330,10 +316,8 @@ public sealed class DocRenderer
     private static void EmitNewlineAtColumnZero(
         RenderState renderState)
     {
-        // Emit one newline and drop the cursor to column 0 WITHOUT writing indent —
-        // shared by DocBlankLine and DocColumnZeroLine. After a blank line the next
-        // DocLine re-applies the indent; after a column-zero line the directive or
-        // disabled text that follows is written flush at column 0 (spec § 14).
+        // No indent: a directive or disabled text after a column-zero line sits flush at
+        // column 0 (spec § 14); after a blank line the next DocLine indents.
         renderState
             .Output
             .Append(
@@ -345,16 +329,13 @@ public sealed class DocRenderer
     }
 
     /// <summary>
-    /// Writes a text. Many visitors splice in Roslyn-normalized text, whose own line breaks
-    /// are <c>\r\n</c>, while the source text the pipeline formats has <c>\n</c> line
-    /// endings by then (a CRLF file is turned to LF first; a mixed file is not formatted).
-    /// So a <c>\r\n</c> inside a text is a layout line break: the next piece continues on a
-    /// new line at the current indent, keeping the normalizer's relative indentation. A bare
-    /// <c>\n</c> belongs to a token (a verbatim or raw string's own line) or to disabled
-    /// text, and is written as it is; the final text passes leave it alone too. Until
-    /// 2026-12-12 every <c>\r\n</c> break was written verbatim, so an initializer in a
-    /// lambda argument (<c>x => new[] { x, }</c>) or a line comment inside a normalized
-    /// node left the lines after it at column 0. Two breaks in a row leave a blank line,
+    /// Writes a text. Visitors splice in Roslyn-normalized text, whose line breaks are
+    /// <c>\r\n</c>, while the source being formatted is LF by then (a CRLF file is turned to
+    /// LF first; a mixed file is not formatted). So a <c>\r\n</c> inside a text is a layout
+    /// line break: the next piece continues on a new line at the current indent, keeping the
+    /// normalizer's relative indentation; written verbatim it would leave the lines after it
+    /// at column 0. A bare <c>\n</c> belongs to a token (a verbatim or raw string's own line)
+    /// or to disabled text and is written as it is. Two breaks in a row leave a blank line,
     /// whose indent <see cref="StripTrailingSpacesPerLine"/> removes.
     /// </summary>
     private void EmitText(
@@ -502,9 +483,8 @@ public sealed class DocRenderer
     /// True when <paramref name="doc"/> rendered flat, and what follows it on the same
     /// line, fit in the width from the current column. What follows is measured from
     /// <see cref="RenderState.Rest"/> up to the next line break, as a Wadler printer's
-    /// fit test does: until 2026-12-12 only the group itself was measured, so a group
-    /// that fit with nothing after it stayed flat even when the <c>)</c>, <c>;</c> or
-    /// <c> is X</c> written after it ran the line past the width.
+    /// fit test does; measuring the group alone would keep it flat while the <c>)</c>,
+    /// <c>;</c> or <c> is X</c> written after it ran the line past the width.
     /// </summary>
     private bool FitsFlat(
         Doc doc,
@@ -548,12 +528,10 @@ public sealed class DocRenderer
             }
             case DocBlankLine:
             {
-                // A blank line forces a break — never fits flat.
                 return false;
             }
             case DocColumnZeroLine:
             {
-                // A column-zero line forces a break — never fits flat.
                 return false;
             }
             case DocText docText:
@@ -1080,11 +1058,7 @@ public sealed class DocRenderer
         }
     }
 
-    /// <summary>
-    /// The length of <paramref name="text"/>'s first line: all of it when it holds no newline
-    /// (<paramref name="newline"/> is negative), else up to the newline, a carriage return
-    /// before it not counted.
-    /// </summary>
+    // newline: the index of the text's first '\n', negative when it has none.
     private static int FirstLineLength(
         string text,
         int newline)
@@ -1101,10 +1075,6 @@ public sealed class DocRenderer
             : newline;
     }
 
-    /// <summary>
-    /// The branch of <paramref name="docIfBreak"/> that renders: the flat one when its group
-    /// is flat, the broken one otherwise.
-    /// </summary>
     private static Doc ChosenBranch(
         DocIfBreak docIfBreak,
         IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
@@ -1202,8 +1172,6 @@ public sealed class DocRenderer
         bool isFlat,
         RenderState renderState)
     {
-        // The head first, its groups seeing the line end after it: the break before the
-        // tail is what follows it.
         var headStart
             = renderState
                 .Output
@@ -1238,7 +1206,6 @@ public sealed class DocRenderer
             renderState);
     }
 
-    /// <summary>True when the output from <paramref name="start"/> on holds a line break.</summary>
     private static bool HasLineBreakFrom(
         RenderState renderState,
         int start)
@@ -1258,15 +1225,13 @@ public sealed class DocRenderer
     }
 
     /// <summary>
-    /// The text passes work line by line and know nothing of literals. Inside a verbatim, raw
-    /// or multi-line interpolated string they stripped trailing spaces, collapsed blank lines,
-    /// and took a line starting with <c>#</c> (a markdown heading in a raw string) for a
-    /// directive and dropped the blank lines around it. Each changed the string, and the
-    /// round-trip check refused the file (2026-12-12). Disabled text met the same passes,
-    /// silently. A text's own newlines (a literal's, disabled text's) are masked while the
-    /// passes run, so its content is one unbroken run of text to them. Everything else is
-    /// processed exactly as before. A source that already holds the mask character keeps
-    /// the old path; the round-trip check still guards it.
+    /// The text passes work line by line and know nothing of literals: inside a verbatim,
+    /// raw or multi-line interpolated string, or disabled text, they would strip trailing
+    /// spaces, collapse blank lines and take a line starting with <c>#</c> (a markdown
+    /// heading in a raw string) for a directive, changing the text. So a text's own
+    /// newlines are masked while the passes run, making its content one unbroken run of
+    /// text to them. A source that already holds the mask character is passed unmasked;
+    /// the round-trip check still guards it.
     /// </summary>
     private static string PostProcess(
         string source,
@@ -1311,20 +1276,10 @@ public sealed class DocRenderer
     {
         // A directive renders at column 0 via DocColumnZeroLine, whose leading newline
         // stacks on the previous line's own break; once trailing whitespace is stripped
-        // that is a stray blank line the input never had, which the structural round-trip
-        // check rejects. This is a FINAL-PASS fixup, not interim: the stray blank emerges
-        // from how a column-zero line renders next to a preceding break, which the Doc IR
-        // cannot see before rendering. Collapse `\n\n#` → `\n#` and `#...\n\n` → `#...\n`.
-        //
-        // Implementation: two-pass Span scan over the source. Pass 1 records each line's
-        // (start, length, isDirective); pass 2 emits with the suppression rule. Replaces
-        // the prior Split('\n')/Join pair, which allocated one `string` per source line
-        // (700–1400 per typical file, ~200–400 KB of GC pressure per file).
-        //
-        // A file that starts with a directive (`#nullable enable`, `#pragma …`, `#if …`)
-        // has no previous line: the column-zero line's newline is the whole first line,
-        // so the output started with an empty line. Line 0 counts as a stray blank when
-        // a directive follows it.
+        // that is a stray blank line the input never had, which the round-trip check
+        // rejects. The Doc IR cannot see it before rendering, so it is removed here. A file
+        // that starts with a directive has no previous line: the column-zero line's newline
+        // is then the whole first line, so an empty line 0 before a directive is stray too.
         if (!source
                 .Contains(
                     "\n\n")
@@ -1456,12 +1411,10 @@ public sealed class DocRenderer
     private static string CollapseExcessBlankLines(
         string source)
     {
-        // Spec § 8: at most one consecutive blank line in the FINAL output — collapse any
-        // run of 3+ '\n' to 2. This is a permanent final-text invariant, NOT interim: the
-        // IR-level BlankLineNormalizer collapses adjacent DocBlankLines, but it cannot see
-        // blanks that only emerge at render time — a DocBlankLine abutting a hard line across
-        // a group/structure boundary whose break decision the IR does not know — so the last
-        // word on "max one blank" is enforced here, on the rendered text.
+        // Spec § 8: no two consecutive blank lines. The IR-level BlankLineNormalizer collapses
+        // adjacent DocBlankLines, but cannot see a blank that emerges only at render time (a
+        // DocBlankLine abutting a hard line across a group whose break it does not know), so
+        // the rendered text is checked too.
         if (!source
             .Contains(
                 "\n\n\n"))
@@ -1507,15 +1460,8 @@ public sealed class DocRenderer
     private static string StripTrailingSpacesPerLine(
         string source)
     {
-        // Spec § 6: every emitted line has no trailing spaces.
-        // The renderer's hard-line emit path indents the NEXT line, which can leave
-        // dangling spaces on a blank line; this pass trims them in a single sweep.
-        //
-        // Implementation: single forward Span scan. Each newline-terminated (or
-        // end-of-source-terminated) segment is appended up to its last non-space
-        // character. Replaces the prior Split('\n')+TrimEnd+Join, which allocated one
-        // `string` per source line — the dominant allocation of PostProcess for any
-        // indented file.
+        // Spec § 1: no trailing whitespace. EmitLine indents the next line as soon as it
+        // breaks, which leaves indent on a line that turns out blank.
         if (source.IndexOf(' ') < 0)
         {
             return source;
