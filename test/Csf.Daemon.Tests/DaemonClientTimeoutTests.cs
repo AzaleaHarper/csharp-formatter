@@ -121,7 +121,9 @@ public sealed class DaemonClientTimeoutTests
                     Ping);
 
         Assert.True(
-            stopwatch.Elapsed < TimeSpan.FromSeconds(5),
+            stopwatch.Elapsed
+                < TimeSpan.FromSeconds(
+                    5),
             $"the request took {stopwatch.Elapsed}");
 
         Assert.True(

@@ -205,8 +205,7 @@ public sealed class FormatSkipMarkerTests
                 skipped: false);
 
         var reordered
-            = prePassResult.InScope[paths.Decl]
-            + prePassResult.InScope[paths.SkippedDecl];
+            = prePassResult.InScope[paths.Decl] + prePassResult.InScope[paths.SkippedDecl];
 
         var notReordered
             = Enumerable.Range(

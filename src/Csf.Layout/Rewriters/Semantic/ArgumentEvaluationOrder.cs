@@ -134,8 +134,7 @@ internal static class ArgumentEvaluationOrder
         SyntaxNode node)
         => node switch
         {
-            RecursivePatternSyntax
-                or ListPatternSyntax => true,
+            RecursivePatternSyntax or ListPatternSyntax => true,
             BinaryExpressionSyntax binary
                 when binary
                     .IsKind(
@@ -166,8 +165,7 @@ internal static class ArgumentEvaluationOrder
                         expression)
                     .Symbol is IMethodSymbol
                 {
-                    MethodKind: MethodKind.UserDefinedOperator
-                        or MethodKind.Conversion,
+                    MethodKind: MethodKind.UserDefinedOperator or MethodKind.Conversion,
                 },
             _ => false,
         };

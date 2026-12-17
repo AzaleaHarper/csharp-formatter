@@ -91,7 +91,10 @@ internal static class SwitchStatementVisitor
     {
         List<Doc> docList
             = new(
-                section.Labels.Count + 1);
+                section
+                    .Labels
+                    .Count
+                    + 1);
 
         foreach (var label in section.Labels)
         {
@@ -197,6 +200,9 @@ internal static class SwitchStatementVisitor
 
     private static bool IsBracedBody(
         SwitchSectionSyntax section)
-        => section.Statements.Count == 1
+        => section
+            .Statements
+            .Count
+        == 1
         && section.Statements[0] is BlockSyntax;
 }

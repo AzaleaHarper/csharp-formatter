@@ -26,8 +26,7 @@ internal static class DeadCandidateFiles
     public static IReadOnlySet<string>? For(
         WorkspaceModel? workspaceModel)
     {
-        if (workspaceModel is null
-            || !workspaceModel.IsFullySound)
+        if (workspaceModel is null || !workspaceModel.IsFullySound)
         {
             return null;
         }

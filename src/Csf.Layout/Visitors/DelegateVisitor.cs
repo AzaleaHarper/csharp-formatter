@@ -49,7 +49,10 @@ internal static class DelegateVisitor
         DelegateDeclarationSyntax @delegate)
     {
         var modifiers
-            = @delegate.Modifiers.Count == 0
+            = @delegate
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

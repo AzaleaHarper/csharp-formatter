@@ -320,8 +320,7 @@ public sealed partial record AssetsFile(
             }
         }
 
-        return firstCandidate
-            ?? string.Empty;
+        return firstCandidate ?? string.Empty;
     }
 
     private static bool IsPlaceholder(
@@ -513,7 +512,9 @@ public sealed partial record AssetsFile(
                     "level",
                     out var level)
                 || level.ValueKind != JsonValueKind.String
-                || level.GetString() != "Error")
+                || level
+                    .GetString()
+                    != "Error")
             {
                 continue;
             }

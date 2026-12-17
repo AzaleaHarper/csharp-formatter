@@ -37,8 +37,7 @@ public sealed record WorkspaceModel(
                 outcome => outcome.Soundness == ProjectSoundness.Sound);
 
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
-        => LoadOutcomes
-        ?? Array.Empty<ProjectLoadOutcome>();
+        => LoadOutcomes ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
     /// Whether every project that compiles <paramref name="filePath"/> has a C# version
@@ -106,8 +105,7 @@ public sealed record WorkspaceModel(
                                 .ProjectFilePath,
                             owner.ProjectFilePath,
                             StringComparison.Ordinal)
-                            && projectCompilation.TargetFramework
-                                == targetFramework))
+                            && projectCompilation.TargetFramework == targetFramework))
                 {
                     return null;
                 }

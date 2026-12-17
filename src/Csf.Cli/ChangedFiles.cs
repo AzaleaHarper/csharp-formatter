@@ -33,8 +33,7 @@ internal static class ChangedFiles
     {
         var scope
             = Path.GetFullPath(
-                path
-                    ?? ".");
+                path ?? ".");
 
         var scopeIsFile
             = File.Exists(
@@ -58,8 +57,7 @@ internal static class ChangedFiles
         var root
             = RepositoryRoot(
                 folder,
-                path
-                    ?? ".");
+                path ?? ".");
 
         List<string> files
             = new();

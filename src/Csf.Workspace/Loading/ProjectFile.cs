@@ -386,7 +386,10 @@ public sealed partial record ProjectFile(
         var newest
             = LanguageVersion.Latest.MapSpecifiedToEffectiveVersion();
 
-        return LangVersionMajor(langVersion) > MajorOf(newest)
+        return LangVersionMajor(
+            langVersion)
+            > MajorOf(
+                newest)
             ? newest
             : SdkDefaultLanguageVersion(
                 targetFramework);
@@ -836,7 +839,8 @@ public sealed partial record ProjectFile(
             {
                 if (index + 1
                     < rootedPattern.Length
-                    && rootedPattern[index + 1] == '*')
+                    && rootedPattern[index + 1]
+                        == '*')
                 {
                     stringBuilder
                         .Append(
@@ -976,8 +980,7 @@ public sealed partial record ProjectFile(
         return value
             .Split(
                 ';',
-                StringSplitOptions.RemoveEmptyEntries
-                    | StringSplitOptions.TrimEntries);
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     // A `$(Name)` reference where a literal was expected: not a value to read.
@@ -1175,7 +1178,10 @@ public sealed partial record ProjectFile(
         return parent
             .Descendants()
             .Where(
-                element => element.Name.LocalName == localName);
+                element => element
+                    .Name
+                    .LocalName
+                    == localName);
     }
 
     // A literal `<AssemblyName>` (the last wins, as in MSBuild); one built from a property
@@ -1223,7 +1229,10 @@ public sealed partial record ProjectFile(
         return xDocument
             .Descendants()
             .Where(
-                element => element.Name.LocalName == localName);
+                element => element
+                    .Name
+                    .LocalName
+                    == localName);
     }
 
     private int CSharpMajorFor(

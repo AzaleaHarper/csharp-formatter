@@ -23,7 +23,10 @@ internal static class ArrayTypeListPatternVisitor
                 array.ElementType);
 
         var inlineRankCount
-            = array.RankSpecifiers.Count - 1;
+            = array
+                .RankSpecifiers
+                .Count
+            - 1;
 
         for (
             var index = 0;
@@ -59,16 +62,25 @@ internal static class ArrayTypeListPatternVisitor
     {
         List<Doc> docList
             = new(
-                listRank.Sizes.Count * 3);
+                listRank
+                    .Sizes
+                    .Count
+                    * 3);
 
         for (
             var index = 0;
-            index < listRank.Sizes.Count;
+            index
+                < listRank
+                    .Sizes
+                    .Count;
             index++)
         {
             var isLast
                 = index
-                == listRank.Sizes.Count - 1;
+                == listRank
+                    .Sizes
+                    .Count
+                    - 1;
 
             docList
                 .Add(
@@ -104,7 +116,10 @@ internal static class ArrayTypeListPatternVisitor
 
     private static bool HasElementBearingRank(
         ArrayTypeSyntax array)
-        => array.RankSpecifiers.Count > 0
+        => array
+            .RankSpecifiers
+            .Count
+        > 0
         && HasRealSize(
             array.RankSpecifiers[^1]);
 

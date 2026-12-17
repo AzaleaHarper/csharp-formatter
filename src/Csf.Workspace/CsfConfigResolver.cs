@@ -94,8 +94,7 @@ public sealed class CsfConfigResolver
                     analyzerConfigOptionsResult.TreeOptions);
         }
         catch (Exception exception)
-        when (exception is ArgumentException
-            or InvalidOperationException)
+        when (exception is ArgumentException or InvalidOperationException)
         {
             // A malformed path degrades this file to the defaults rather than ending the run.
             return CsfOptions.Default;
@@ -151,8 +150,7 @@ public sealed class CsfConfigResolver
     // none/silent do for the named style keys.
     private static bool SeveritySuppresses(
         ReportDiagnostic reportDiagnostic)
-        => reportDiagnostic is ReportDiagnostic.Suppress
-        or ReportDiagnostic.Hidden;
+        => reportDiagnostic is ReportDiagnostic.Suppress or ReportDiagnostic.Hidden;
 
     // The standard style keys and the severity suppressions disable; csf_rule_<id> then
     // overrides either way, so an explicit `csf_rule_x = true` re-enables a rule whatever
@@ -556,8 +554,7 @@ public sealed class CsfConfigResolver
                     .Trim();
 
             if (line.Length == 0
-                || line[0] is '#'
-                    or ';')
+                || line[0] is '#' or ';')
             {
                 continue;
             }

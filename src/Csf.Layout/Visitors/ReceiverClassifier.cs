@@ -111,8 +111,7 @@ internal static class ReceiverClassifier
                 iSymbol);
         }
 
-        return iSymbol is ITypeSymbol
-            or INamespaceSymbol;
+        return iSymbol is ITypeSymbol or INamespaceSymbol;
     }
 
     /// <summary>
@@ -132,7 +131,10 @@ internal static class ReceiverClassifier
         {
             TypeKind: TypeKind.Error,
         } type
-        && type.Name == identifierName.Identifier.ValueText;
+        && type.Name
+            == identifierName
+                .Identifier
+                .ValueText;
 
     private static ITypeSymbol? TypeOf(
         ISymbol symbol)
@@ -171,8 +173,7 @@ internal static class ReceiverClassifier
         SyntaxNode expression
             = receiver;
 
-        while (expression.Parent is ExpressionSyntax
-            or ExpressionElementSyntax)
+        while (expression.Parent is ExpressionSyntax or ExpressionElementSyntax)
         {
             expression
                 = expression.Parent;
@@ -182,8 +183,7 @@ internal static class ReceiverClassifier
         {
             EqualsValueClauseSyntax
             {
-                Parent: ParameterSyntax
-                    or EnumMemberDeclarationSyntax,
+                Parent: ParameterSyntax or EnumMemberDeclarationSyntax,
             } => true,
             EqualsValueClauseSyntax
             {
@@ -213,8 +213,7 @@ internal static class ReceiverClassifier
     private static bool IsAnInstanceVariableOutOfReach(
         ExpressionSyntax receiver,
         ISymbol variable)
-        => variable is (IPropertySymbol
-        or IFieldSymbol)
+        => variable is (IPropertySymbol or IFieldSymbol)
         and
         {
             IsStatic: false,
@@ -263,7 +262,9 @@ internal static class ReceiverClassifier
     private static bool InitializesAFieldOrProperty(
         EqualsValueClauseSyntax initializer)
         => initializer.Parent is PropertyDeclarationSyntax
-        || initializer.Parent?.Parent?.Parent is BaseFieldDeclarationSyntax;
+        || initializer.Parent
+            ?.Parent
+            ?.Parent is BaseFieldDeclarationSyntax;
 
     /// <summary>
     /// The setter is not counted: a setter can read the getter.

@@ -63,13 +63,11 @@ internal static class WholeSetReorderPlanBuilder
 
         var collectOptions
             = PhaseOptions(
-                sequentialMode is not ("0"
-                    or "gate"));
+                sequentialMode is not ("0" or "gate"));
 
         var gateOptions
             = PhaseOptions(
-                sequentialMode is "1"
-                    or "gate");
+                sequentialMode is "1" or "gate");
 
         var cached
             = CachedEntries(
@@ -140,8 +138,7 @@ internal static class WholeSetReorderPlanBuilder
         // candidate anywhere its candidates are never asked for.
         var variantPlanners
             = VariantPlanners(
-                inactiveCode?.Variants
-                    ?? [],
+                inactiveCode?.Variants ?? [],
                 isGenerated,
                 anyCandidate,
                 collectOptions);
@@ -211,8 +208,7 @@ internal static class WholeSetReorderPlanBuilder
 
         AddUnreachedReferences(
             unboundReferences,
-            inactiveCode?.Unreached
-                ?? [],
+            inactiveCode?.Unreached ?? [],
             everyPlan,
             compilations
                 .SelectMany(
@@ -356,8 +352,7 @@ internal static class WholeSetReorderPlanBuilder
         ReorderPlanCache? planCache,
         ReorderPlanner[] planners)
     {
-        if (planCache is null
-            || namesFingerprint is null)
+        if (planCache is null || namesFingerprint is null)
         {
             return;
         }
@@ -517,8 +512,7 @@ internal static class WholeSetReorderPlanBuilder
 
         var variantPlanners
             = VariantPlanners(
-                inactiveCode?.Variants
-                    ?? [],
+                inactiveCode?.Variants ?? [],
                 isGenerated,
                 planner.HasCandidates,
                 PhaseOptions(
@@ -550,8 +544,7 @@ internal static class WholeSetReorderPlanBuilder
 
         AddUnreachedReferences(
             unboundReferences,
-            inactiveCode?.Unreached
-                ?? [],
+            inactiveCode?.Unreached ?? [],
             perCompilationPlans,
             compilation.SyntaxTrees);
 
@@ -966,8 +959,7 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         permutation
-            = agreed
-            ?? [];
+            = agreed ?? [];
 
         return agreed is not null;
     }

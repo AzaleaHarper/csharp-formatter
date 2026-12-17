@@ -138,8 +138,7 @@ internal static class ConditionalAccessVisitor
                 }
                 default:
                 {
-                    return expression is MemberBindingExpressionSyntax
-                        or ElementBindingExpressionSyntax;
+                    return expression is MemberBindingExpressionSyntax or ElementBindingExpressionSyntax;
                 }
             }
         }
@@ -486,7 +485,9 @@ internal static class ConditionalAccessVisitor
                         SimpleNameRendering.TextWithoutTrivia(
                             name))),
                 // The comment after the expression's last token belongs to the caller.
-                name.GetLastToken() == lastToken
+                name
+                    .GetLastToken()
+                    == lastToken
                     ? DocEmpty.Instance
                     : CommentVisitor.TrailingCommentsBeforeCloser(
                         name

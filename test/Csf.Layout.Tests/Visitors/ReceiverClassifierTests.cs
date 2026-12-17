@@ -56,12 +56,10 @@ public sealed class ReceiverClassifierTests
         $"{Roles}public bool M() => ^CrewPositions.HasFlag(default);")]
     [InlineData(
         "a lambda in an instance method",
-        Roles
-            + "public void M() { System.Func<bool> f = () => ^CrewPositions.HasFlag(default); }")]
+        Roles + "public void M() { System.Func<bool> f = () => ^CrewPositions.HasFlag(default); }")]
     [InlineData(
         "a local function in an instance method",
-        Roles
-            + "public void M() { bool F() => ^CrewPositions.HasFlag(default); }")]
+        Roles + "public void M() { bool F() => ^CrewPositions.HasFlag(default); }")]
     [InlineData(
         "its own setter, which can read its getter",
         "public CrewPositions CrewPositions { get => default; set => _ = ^CrewPositions.HasFlag(value); }")]
@@ -73,8 +71,7 @@ public sealed class ReceiverClassifierTests
         "public static CrewPositions CrewPositions { get; } public static bool Copy = ^CrewPositions.HasFlag(default);")]
     [InlineData(
         "another local's initializer",
-        Roles
-            + "public void M() { var copy = ^CrewPositions.HasFlag(default); }")]
+        Roles + "public void M() { var copy = ^CrewPositions.HasFlag(default); }")]
     [InlineData(
         "a local in its method",
         "public bool M() { CrewPositions CrewPositions = default; return ^CrewPositions.HasFlag(default); }")]
@@ -109,12 +106,10 @@ public sealed class ReceiverClassifierTests
     [Theory]
     [InlineData(
         "a parameter's default value",
-        Roles
-            + "public bool Has(CrewPositions roles = ^CrewPositions.Pilot) => true;")]
+        Roles + "public bool Has(CrewPositions roles = ^CrewPositions.Pilot) => true;")]
     [InlineData(
         "a parameter's default value, deep in it",
-        Roles
-            + "public bool Has(CrewPositions roles = CrewPositions.Pilot | (^CrewPositions.Steward)) => true;")]
+        Roles + "public bool Has(CrewPositions roles = CrewPositions.Pilot | (^CrewPositions.Steward)) => true;")]
     [InlineData(
         "an attribute's argument",
         Roles + "[Roles(^CrewPositions.Pilot)] public void M() { }")]
@@ -129,19 +124,16 @@ public sealed class ReceiverClassifierTests
         "public static CrewPositions CrewPositions { get; } public const CrewPositions All = ^CrewPositions.Pilot;")]
     [InlineData(
         "a case label",
-        Roles
-            + "public int M() { switch (CrewPositions) { case ^CrewPositions.Pilot: return 1; } return 0; }")]
+        Roles + "public int M() { switch (CrewPositions) { case ^CrewPositions.Pilot: return 1; } return 0; }")]
     [InlineData(
         "a switch arm's constant",
-        Roles
-            + "public int M() => CrewPositions switch { ^CrewPositions.Pilot => 1, _ => 0 };")]
+        Roles + "public int M() => CrewPositions switch { ^CrewPositions.Pilot => 1, _ => 0 };")]
     [InlineData(
         "a relational pattern",
         $"{Roles}public bool M() => CrewPositions is > ^CrewPositions.Pilot;")]
     [InlineData(
         "a local constant",
-        Roles
-            + "public void M() { const CrewPositions all = ^CrewPositions.Pilot; }")]
+        Roles + "public void M() { const CrewPositions all = ^CrewPositions.Pilot; }")]
     [InlineData(
         "an enum member's value",
         Roles + "enum Copy { A = ^CrewPositions.Pilot, }")]
@@ -153,31 +145,25 @@ public sealed class ReceiverClassifierTests
         $"{Roles}public static CrewPositions All() => ^CrewPositions.Pilot;")]
     [InlineData(
         "a static property",
-        Roles
-            + "public static CrewPositions All { get { return ^CrewPositions.Pilot; } }")]
+        Roles + "public static CrewPositions All { get { return ^CrewPositions.Pilot; } }")]
     [InlineData(
         "an operator",
-        Roles
-            + "public static implicit operator CrewPositions(R r) => ^CrewPositions.Pilot;")]
+        Roles + "public static implicit operator CrewPositions(R r) => ^CrewPositions.Pilot;")]
     [InlineData(
         "a static lambda",
-        Roles
-            + "public void M() { System.Func<CrewPositions> f = static () => ^CrewPositions.Pilot; }")]
+        Roles + "public void M() { System.Func<CrewPositions> f = static () => ^CrewPositions.Pilot; }")]
     [InlineData(
         "a static local function",
-        Roles
-            + "public void M() { static CrewPositions F() => ^CrewPositions.Pilot; }")]
+        Roles + "public void M() { static CrewPositions F() => ^CrewPositions.Pilot; }")]
     [InlineData(
         "a field's initializer",
         $"{Roles}public CrewPositions Default = ^CrewPositions.Pilot;")]
     [InlineData(
         "a property's initializer",
-        Roles
-            + "public CrewPositions Default { get; } = ^CrewPositions.Pilot;")]
+        Roles + "public CrewPositions Default { get; } = ^CrewPositions.Pilot;")]
     [InlineData(
         "a constructor initializer",
-        Roles
-            + "public R() : this(^CrewPositions.Pilot) { } public R(CrewPositions roles) { }")]
+        Roles + "public R() : this(^CrewPositions.Pilot) { } public R(CrewPositions roles) { }")]
     [InlineData(
         "its own getter",
         "public CrewPositions CrewPositions => ^CrewPositions.Pilot;")]
@@ -220,7 +206,11 @@ public sealed class ReceiverClassifierTests
                         1));
 
         var receiver
-            = syntaxTree.GetRoot().FindToken(at).Parent as IdentifierNameSyntax;
+            = syntaxTree
+                .GetRoot()
+                .FindToken(
+                    at)
+                .Parent as IdentifierNameSyntax;
 
         Assert.True(
             receiver is

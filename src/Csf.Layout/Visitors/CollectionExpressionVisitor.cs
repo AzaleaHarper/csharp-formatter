@@ -17,7 +17,10 @@ internal static class CollectionExpressionVisitor
     public static Doc Build(
         CollectionExpressionSyntax collection)
     {
-        if (collection.Elements.Count == 0)
+        if (collection
+            .Elements
+            .Count
+            == 0)
         {
             return BuildEmpty(
                 collection);
@@ -88,7 +91,10 @@ internal static class CollectionExpressionVisitor
     public static Doc BuildBlock(
         CollectionExpressionSyntax collection)
     {
-        if (collection.Elements.Count == 0)
+        if (collection
+            .Elements
+            .Count
+            == 0)
         {
             return CommentVisitor.TokenThen(
                 "[",
@@ -152,8 +158,7 @@ internal static class CollectionExpressionVisitor
                     BuildElement(
                         elements[index]));
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(

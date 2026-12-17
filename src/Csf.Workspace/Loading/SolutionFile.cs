@@ -52,7 +52,10 @@ public static partial class SolutionFile
         foreach (var projectElement in document
             .Descendants()
             .Where(
-                element => element.Name.LocalName == "Project"))
+                element => element
+                    .Name
+                    .LocalName
+                    == "Project"))
         {
             if (projectElement
                 .Attribute(

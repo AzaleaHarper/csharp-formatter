@@ -202,8 +202,7 @@ public sealed class GeneratedSourceTreesTests
             Assert.DoesNotContain(
                 cSharpCompilation
                     .GetDiagnostics(),
-                diagnostic => diagnostic.Id is "CS0101"
-                    or "CS0111");
+                diagnostic => diagnostic.Id is "CS0101" or "CS0111");
         }
         finally
         {

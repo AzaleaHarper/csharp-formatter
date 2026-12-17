@@ -77,7 +77,10 @@ public sealed class VarVsExplicitRewriter
             return false;
         }
 
-        if (variableDeclaration.Variables.Count != 1)
+        if (variableDeclaration
+            .Variables
+            .Count
+            != 1)
         {
             return false;
         }

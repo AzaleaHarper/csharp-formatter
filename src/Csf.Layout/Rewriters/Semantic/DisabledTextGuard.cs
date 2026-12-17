@@ -209,8 +209,7 @@ internal sealed class DisabledTextGuard
             || !IsIdentifierChar(
                 _disabledText[endIndex]);
 
-        return leftIsBoundary
-            && rightIsBoundary;
+        return leftIsBoundary && rightIsBoundary;
     }
 
     private static bool IsIdentifierChar(

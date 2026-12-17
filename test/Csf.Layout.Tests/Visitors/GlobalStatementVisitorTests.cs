@@ -89,7 +89,11 @@ public sealed class GlobalStatementVisitorTests
                         source));
 
         var commentCount
-            = formatted.Split("// greet the world").Length - 1;
+            = formatted
+                .Split(
+                    "// greet the world")
+                .Length
+            - 1;
 
         Assert.Equal(
             1,

@@ -41,7 +41,10 @@ internal static class ArgumentListVisitor
         ArgumentListSyntax argumentList,
         string linePrefix)
     {
-        if (argumentList.Arguments.Count == 0)
+        if (argumentList
+            .Arguments
+            .Count
+            == 0)
         {
             return new DocText(
                 "()");
@@ -115,7 +118,10 @@ internal static class ArgumentListVisitor
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)
     {
-        if (argumentList.Arguments.Count == 0)
+        if (argumentList
+            .Arguments
+            .Count
+            == 0)
         {
             return new DocText(
                 "()");
@@ -123,7 +129,10 @@ internal static class ArgumentListVisitor
 
         // A single atom argument stays inline (spec § 3, exception 2); one with parts (an
         // initializer, a collection) breaks as a call's would.
-        if (argumentList.Arguments.Count == 1
+        if (argumentList
+            .Arguments
+            .Count
+            == 1
             && Atoms.IsAtom(
                 argumentList
                     .Arguments[0]

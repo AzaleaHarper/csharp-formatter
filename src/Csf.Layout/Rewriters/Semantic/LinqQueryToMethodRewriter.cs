@@ -92,7 +92,10 @@ public sealed class LinqQueryToMethodRewriter
 
         // `from x in e select x` is `e.Select(x => x)`, a new sequence and never `e` itself:
         // the compiler elides an identity select only after another clause.
-        if (queryBodySyntax.Clauses.Count == 0
+        if (queryBodySyntax
+            .Clauses
+            .Count
+            == 0
             && IsIdentityProjection(
                 selectClause.Expression,
                 queryExpression
@@ -122,8 +125,7 @@ public sealed class LinqQueryToMethodRewriter
 
     private static bool IsTranslatableClause(
         QueryClauseSyntax clause)
-        => clause is WhereClauseSyntax
-        or OrderByClauseSyntax;
+        => clause is WhereClauseSyntax or OrderByClauseSyntax;
 
     // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
     // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
@@ -370,7 +372,10 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax projection,
         SyntaxToken rangeVariable)
         => projection is IdentifierNameSyntax identifierName
-        && identifierName.Identifier.ValueText == rangeVariable.ValueText;
+        && identifierName
+            .Identifier
+            .ValueText
+            == rangeVariable.ValueText;
 
     private static InvocationExpressionSyntax FluentCall(
         ExpressionSyntax lambda,

@@ -53,7 +53,10 @@ internal static class ParameterListVisitor
                 parameterList);
         }
 
-        if (parameterList.Parameters.Count == 0)
+        if (parameterList
+            .Parameters
+            .Count
+            == 0)
         {
             return new DocText(
                 $"{brackets.Open}{brackets.Close}");
@@ -204,7 +207,10 @@ internal static class ParameterListVisitor
                 typeAndTail,
                 StringComparison.Ordinal)
             || text.Length > typeAndTail.Length
-                && text[text.Length - typeAndTail.Length - 1] != ' ')
+                && text[text.Length
+                    - typeAndTail.Length
+                    - 1]
+                    != ' ')
         {
             return doc;
         }
@@ -268,7 +274,10 @@ internal static class ParameterListVisitor
                 parameter.Modifiers);
 
         var listDocs
-            = parameter.AttributeLists.Count > 0
+            = parameter
+                .AttributeLists
+                .Count
+            > 0
             && prefix
                 .EndsWith(
                     modifiers,
@@ -342,7 +351,8 @@ internal static class ParameterListVisitor
                         listText));
         }
 
-        return attributesText[position..] == " "
+        return attributesText[position..]
+            == " "
             ? docs
             : null;
     }

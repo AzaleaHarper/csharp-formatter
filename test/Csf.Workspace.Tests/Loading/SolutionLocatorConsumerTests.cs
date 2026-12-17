@@ -91,8 +91,7 @@ public sealed class SolutionLocatorConsumerTests
     [Fact]
     public void A_Linked_Folder_Does_Not_List_A_Consumer_Twice()
     {
-        if (!OperatingSystem.IsLinux()
-            && !OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
             return;
         }

@@ -20,22 +20,6 @@ public class SwitchExpressionVisitorTests
         = new();
 
     [Fact]
-    public void A_Pair_Result_Stays_Whole_However_Long()
-    {
-        // The result starts after the arrow as a `return` value does; a pair is whole at
-        // any width (spec § 3).
-        Assert.Equal(
-            "x switch\n{\n"
-                + "    SomeLongPatternValue => "
-                + "AnotherQuiteLongResultValue"
-                + " + \" with text that runs the line long\"\n}",
-            Render(
-                "x switch { SomeLongPatternValue => "
-                    + "AnotherQuiteLongResultValue + \" "
-                    + "with text that runs the line long\" }"));
-    }
-
-    [Fact]
     public void A_Call_Condition_Holding_A_Comment_Chops_Below_The_Pattern()
     {
         // A call is no atom: `when` starts the next line and the call chops from there, its
@@ -56,7 +40,8 @@ public class SwitchExpressionVisitorTests
                 + "        => 4,\n"
                 + "    _ => 0\n}",
             Render(
-                "x switch { ShipmentState.Held when shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot("
+                "x switch { ShipmentState.Held when "
+                    + "shipment.IsOverdueSinceTheLastCarrierScanWasRecordedAtTheDepot("
                     + "today, depot) => 4, _ => 0 }"));
     }
 
@@ -82,8 +67,11 @@ public class SwitchExpressionVisitorTests
                 + "AnotherVeryLongIdentifierNameForTheSecondOperand => 7,\n"
                 + "    _ => 0\n}",
             Render(
-                "x switch { Kind.Held when AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
-                    + " == /* the depot's */ AnotherVeryLongIdentifierNameForTheSecondOperand => 7, _ => 0 }"));
+                "x switch { Kind.Held when "
+                    + "AVeryLongIdentifierNameForTheFirstOperandOfThisComparison"
+                    + " == /* the depot's */ "
+                    + "AnotherVeryLongIdentifierNameForTheSecondOperand "
+                    + "=> 7, _ => 0 }"));
     }
 
     [Fact]
@@ -123,6 +111,15 @@ public class SwitchExpressionVisitorTests
                     + "shipment.Priority > 2 => 1, _ => 0 }"));
     }
 
+    [Fact]
+    public void A_Logical_Pair_Condition_Stays_On_The_Pattern_Line()
+    {
+        Assert.Equal(
+            "x switch\n{\n    1 when b && c => 10,\n    _ => 0\n}",
+            Render(
+                "x switch { 1 when b && c => 10, _ => 0 }"));
+    }
+
     [Theory]
     [InlineData(
         "x switch { 1 => a && b && c, _ => false }",
@@ -152,6 +149,22 @@ public class SwitchExpressionVisitorTests
     }
 
     [Fact]
+    public void A_Pair_Result_Stays_Whole_However_Long()
+    {
+        // The result starts after the arrow as a `return` value does; a pair is whole at
+        // any width (spec § 3).
+        Assert.Equal(
+            "x switch\n{\n"
+                + "    SomeLongPatternValue => "
+                + "AnotherQuiteLongResultValue"
+                + " + \" with text that runs the line long\"\n}",
+            Render(
+                "x switch { SomeLongPatternValue => "
+                    + "AnotherQuiteLongResultValue + \" "
+                    + "with text that runs the line long\" }"));
+    }
+
+    [Fact]
     public void A_Positional_Pattern_Chops_And_Keeps_The_Result_On_Its_Last_Line()
     {
         // Two or more items chop however short the line (spec § 3); a result that breaks
@@ -176,15 +189,6 @@ public class SwitchExpressionVisitorTests
                 "x switch { 1 => 2, // a note that runs "
                     + "this line well past the width of eighty\n"
                     + "_ => 0 }"));
-    }
-
-    [Fact]
-    public void A_Logical_Pair_Condition_Stays_On_The_Pattern_Line()
-    {
-        Assert.Equal(
-            "x switch\n{\n    1 when b && c => 10,\n    _ => 0\n}",
-            Render(
-                "x switch { 1 when b && c => 10, _ => 0 }"));
     }
 
     [Fact]

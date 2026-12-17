@@ -59,7 +59,11 @@ public sealed class StringPieceRecutRuleTests
                 .Split(
                     '\n'),
             line => Assert.True(
-                line.TrimEnd('\r').Length <= 80,
+                line
+                    .TrimEnd(
+                        '\r')
+                    .Length
+                    <= 80,
                 line));
 
         Assert.Contains(

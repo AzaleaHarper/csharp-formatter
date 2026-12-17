@@ -13,8 +13,7 @@ internal static class PosixSession
 {
     public static void Detach()
     {
-        if (!OperatingSystem.IsLinux()
-            && !OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
             return;
         }

@@ -65,8 +65,7 @@ internal static class SemanticContext
     /// <c>indent_size</c>: a tab, or that many spaces; four spaces when no scope set it.
     /// </summary>
     public static string IndentUnit
-        => IndentUnitSlot.Value
-        ?? DefaultIndentUnit;
+        => IndentUnitSlot.Value ?? DefaultIndentUnit;
 
     /// <summary>
     /// Gets the number of space columns one <see cref="IndentUnit"/> covers:
@@ -75,8 +74,7 @@ internal static class SemanticContext
     /// (<see cref="DocShape.LastLineIndent"/>) does no string compare.
     /// </summary>
     public static int IndentUnitWidth
-        => IndentUnitWidthSlot.Value
-        ?? DefaultIndentUnit.Length;
+        => IndentUnitWidthSlot.Value ?? DefaultIndentUnit.Length;
 
     /// <summary>
     /// Gets the lambda-body layouts of the current <see cref="Scope"/>; null outside a scope,

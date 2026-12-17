@@ -202,7 +202,10 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 ProjectFilePath: Path.Combine(
                     Path.GetDirectoryName(
                         file)!,
-                    Path.GetFileName(Path.GetDirectoryName(file)) + ".csproj"),
+                    Path.GetFileName(
+                        Path.GetDirectoryName(
+                            file))
+                        + ".csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(

@@ -97,8 +97,7 @@ public sealed class DaemonIdleTimeoutProcessTests
 
             Assert.True(
                 ping.Status == DaemonStatus.Ok,
-                ping.Error
-                    ?? ping.Status);
+                ping.Error ?? ping.Status);
 
             // Nobody connects again: the daemon leaves by itself, and cleanly.
             await WaitForExitAsync(
@@ -163,7 +162,9 @@ public sealed class DaemonIdleTimeoutProcessTests
         Task<string> standardError)
     {
         var deadline
-            = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+            = DateTime.UtcNow
+            + TimeSpan.FromSeconds(
+                30);
 
         while (!File.Exists(
             SocketPath))

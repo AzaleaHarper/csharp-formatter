@@ -432,8 +432,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 source)
                 .Compilation
                 .GetDiagnostics(),
-            diagnostic => diagnostic.Id is "CS0414"
-                or "CS0169");
+            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
 
         Assert.Contains(
             "_x",
@@ -479,8 +478,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 source)
                 .Compilation
                 .GetDiagnostics(),
-            diagnostic => diagnostic.Id is "CS0414"
-                or "CS0169");
+            diagnostic => diagnostic.Id is "CS0414" or "CS0169");
 
         Assert.Contains(
             "_x",
@@ -1062,8 +1060,7 @@ public sealed class UnusedPrivateMemberRewriterTests
                 .Compilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity
-                        == DiagnosticSeverity.Error));
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
 
         Assert.Equal(
             source,

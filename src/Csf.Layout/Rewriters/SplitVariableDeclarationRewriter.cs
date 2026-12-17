@@ -237,7 +237,10 @@ public sealed class SplitVariableDeclarationRewriter
 
     private static bool IsMultiVariable(
         VariableDeclarationSyntax declaration)
-        => declaration.Variables.Count > 1;
+        => declaration
+            .Variables
+            .Count
+        > 1;
 
     // Each comment survives once and in order, placed as SplitTrivia describes; the last
     // piece keeps the original `;` and the comment after it.
@@ -269,7 +272,10 @@ public sealed class SplitVariableDeclarationRewriter
                     owner
                         .DescendantTokens()
                         .Where(
-                            token => token.Span.End <= prefixEnd),
+                            token => token
+                                .Span
+                                .End
+                                <= prefixEnd),
                     static (_, token) => SplitTrivia.WithoutComments(
                         token));
 

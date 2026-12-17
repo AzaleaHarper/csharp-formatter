@@ -39,7 +39,6 @@ public static class UnixSocketPathLimit
         }
 
         throw new InvalidOperationException(
-            $"The daemon socket path is {byteCount} bytes, more than a Unix socket address holds ({MaxBytes}): "
-                + $"'{socketPath}'. Set XDG_RUNTIME_DIR to a shorter folder.");
+            $"The daemon socket path is {byteCount} bytes, more than a Unix socket address holds ({MaxBytes}): " + $"'{socketPath}'. Set XDG_RUNTIME_DIR to a shorter folder.");
     }
 }

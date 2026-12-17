@@ -17,6 +17,59 @@ public class BinaryExpressionVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Fact]
+    public void A_Chain_Whose_Operand_Holds_A_Line_Comment_Its_Own_Layout_Places_Breaks()
+    {
+        // The comment sits inside the operand, after an argument's comma: the operand's own
+        // layout (the argument list) keeps it, and the chain breaks at its operator.
+        Assert.Equal(
+            "Count(\n    x, // why\n    y)\n    > 1",
+            Render(
+                "Count(x, // why\n y) > 1"));
+    }
+
+    [Theory]
+    [InlineData(
+        "a // first\n && b",
+        "a // first\n    && b")]
+    [InlineData(
+        "a\n // before\n && b",
+        "a\n    // before\n    && b")]
+    [InlineData(
+        "a &&\n // after\n b",
+        "a\n    // after\n    && b")]
+    [InlineData(
+        "firstQuantity /* why */ * secondQuantity",
+        "firstQuantity /* why */\n    * secondQuantity")]
+    public void A_Pair_Holding_A_Comment_Only_The_Broken_Form_Places_Breaks(
+        string expression,
+        string expected)
+    {
+        // Audit RF3c (2026-12-16): the flat text of such a binary carries the comment's line
+        // break and whatever indentation the source had after it; the broken form puts the
+        // comment where it belongs and the operator one level in.
+        Assert.Equal(
+            expected,
+            Render(
+                expression));
+    }
+
+    [Fact]
+    public void A_Pair_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
+    {
+        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
+        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
+        // A pair holding one is built operand by operand so the string stays exact.
+        // expression == x" + @$"""{key}"":{val},"  (escaped-quote literals around it).
+        var expression
+            = "\"x\" + @$\"\"\"{key}\"\":{val},\"";
+
+        Assert.Equal(
+            expression,
+            Render(
+                expression));
+    }
+
     [Theory]
     [InlineData("a == b")]
     [InlineData("1 + 2")]
@@ -30,6 +83,28 @@ public class BinaryExpressionVisitorTests
         string expression)
     {
         // Two atoms joined by one operator are a pair (spec § 3); the width plays no part.
+        Assert.Equal(
+            expression,
+            Render(
+                expression));
+    }
+
+    [Fact]
+    public void A_Type_Test_Follows_Its_Operand_On_Its_Last_Line()
+    {
+        // The operand breaks as it would anywhere; ` as T` is a postfix on its last line.
+        Assert.Equal(
+            "Weigh(\n    2,\n    1) as object",
+            Render(
+                "Weigh(2, 1) as object"));
+    }
+
+    [Theory]
+    [InlineData("someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData("someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
+    public void A_Type_Test_On_An_Atom_Stays_Whole(
+        string expression)
+    {
         Assert.Equal(
             expression,
             Render(
@@ -65,83 +140,6 @@ public class BinaryExpressionVisitorTests
             expected,
             Render(
                 expression));
-    }
-
-    [Theory]
-    [InlineData(
-        "someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
-    [InlineData(
-        "someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
-    public void A_Type_Test_On_An_Atom_Stays_Whole(
-        string expression)
-    {
-        Assert.Equal(
-            expression,
-            Render(
-                expression));
-    }
-
-    [Fact]
-    public void A_Type_Test_Follows_Its_Operand_On_Its_Last_Line()
-    {
-        // The operand breaks as it would anywhere; ` as T` is a postfix on its last line.
-        Assert.Equal(
-            "Weigh(\n    2,\n    1) as object",
-            Render(
-                "Weigh(2, 1) as object"));
-    }
-
-    [Fact]
-    public void A_Pair_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
-    {
-        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
-        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
-        // A pair holding one is built operand by operand so the string stays exact.
-        // expression == x" + @$"""{key}"":{val},"  (escaped-quote literals around it).
-        var expression
-            = "\"x\" + @$\"\"\"{key}\"\":{val},\"";
-
-        Assert.Equal(
-            expression,
-            Render(
-                expression));
-    }
-
-    [Theory]
-    [InlineData(
-        "a // first\n && b",
-        "a // first\n    && b")]
-    [InlineData(
-        "a\n // before\n && b",
-        "a\n    // before\n    && b")]
-    [InlineData(
-        "a &&\n // after\n b",
-        "a\n    // after\n    && b")]
-    [InlineData(
-        "firstQuantity /* why */ * secondQuantity",
-        "firstQuantity /* why */\n    * secondQuantity")]
-    public void A_Pair_Holding_A_Comment_Only_The_Broken_Form_Places_Breaks(
-        string expression,
-        string expected)
-    {
-        // Audit RF3c (2026-12-16): the flat text of such a binary carries the comment's line
-        // break and whatever indentation the source had after it; the broken form puts the
-        // comment where it belongs and the operator one level in.
-        Assert.Equal(
-            expected,
-            Render(
-                expression));
-    }
-
-    [Fact]
-    public void A_Chain_Whose_Operand_Holds_A_Line_Comment_Its_Own_Layout_Places_Breaks()
-    {
-        // The comment sits inside the operand, after an argument's comma: the operand's own
-        // layout (the argument list) keeps it, and the chain breaks at its operator.
-        Assert.Equal(
-            "Count(\n    x, // why\n    y)\n    > 1",
-            Render(
-                "Count(x, // why\n y) > 1"));
     }
 
     private string Render(
@@ -278,7 +276,9 @@ public class BinaryExpressionVisitorTests
         {
             Assert.Equal(
                 0,
-                LeadingSpaces(line) % 4);
+                LeadingSpaces(
+                    line)
+                    % 4);
         }
     }
 

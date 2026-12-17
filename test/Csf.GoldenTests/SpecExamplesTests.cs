@@ -51,7 +51,9 @@ public sealed class SpecExamplesTests
             return;
         }
 
-        if (Environment.GetEnvironmentVariable(UpdateVariable) != "1")
+        if (Environment.GetEnvironmentVariable(
+            UpdateVariable)
+            != "1")
         {
             Assert.Equal(
                 expected,

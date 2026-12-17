@@ -25,12 +25,14 @@ internal static class InitializerVisitor
         var isAnElement
             = initializer.Parent is InitializerExpressionSyntax;
 
-        if (initializer.Expressions.Count == 0)
+        if (initializer
+            .Expressions
+            .Count
+            == 0)
         {
             return BuildEmpty(
                 initializer,
-                followsAHeader: !isAnElement
-                    && initializer.Parent is not EqualsValueClauseSyntax);
+                followsAHeader: !isAnElement && initializer.Parent is not EqualsValueClauseSyntax);
         }
 
         var block
@@ -150,8 +152,7 @@ internal static class InitializerVisitor
                     ExpressionVisitor.Build(
                         expressions[index]));
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(

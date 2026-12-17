@@ -50,7 +50,10 @@ public sealed class NamespaceUsingsScopeTests
             formatted);
 
         Assert.True(
-            OpenBraceIndex(formatted) < UsingIndex(formatted),
+            OpenBraceIndex(
+                formatted)
+                < UsingIndex(
+                    formatted),
             $"body using escaped the block:\n{formatted}");
     }
 
@@ -133,7 +136,10 @@ public sealed class NamespaceUsingsScopeTests
         // ...and rendered BELOW the namespace declaration, so it still resolves
         // relative to Acme.Inner rather than being hoisted to global scope.
         Assert.True(
-            NamespaceIndex(formatted) < UsingIndex(formatted),
+            NamespaceIndex(
+                formatted)
+                < UsingIndex(
+                    formatted),
             $"body using was hoisted above the namespace:\n{formatted}");
     }
 

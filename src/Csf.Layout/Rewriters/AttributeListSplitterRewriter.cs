@@ -64,7 +64,10 @@ public sealed class AttributeListSplitterRewriter
         SyntaxList<AttributeListSyntax> lists)
         => lists
             .Any(
-                static l => l.Attributes.Count > 1);
+                static l => l
+                    .Attributes
+                    .Count
+                    > 1);
 
     private static MemberDeclarationSyntax SplitMember(
         MemberDeclarationSyntax member)
@@ -99,7 +102,10 @@ public sealed class AttributeListSplitterRewriter
         AttributeListSyntax attributeList,
         List<AttributeListSyntax> attributeListSyntaxList)
     {
-        if (attributeList.Attributes.Count <= 1)
+        if (attributeList
+            .Attributes
+            .Count
+            <= 1)
         {
             attributeListSyntaxList
                 .Add(

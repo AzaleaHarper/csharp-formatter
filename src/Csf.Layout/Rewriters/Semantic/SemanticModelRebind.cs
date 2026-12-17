@@ -59,8 +59,7 @@ internal static class SemanticModelRebind
                 .Compilation
                 .Options;
 
-        if (cSharpCompilationOptions.NullableContextOptions
-            == NullableContextOptions.Disable)
+        if (cSharpCompilationOptions.NullableContextOptions == NullableContextOptions.Disable)
         {
             return OntoTree(
                 model,

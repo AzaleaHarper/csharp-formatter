@@ -60,8 +60,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Contains(
             "missing workspace",
-            daemonResponse.Error
-                ?? "");
+            daemonResponse.Error ?? "");
     }
 
     [Fact]
@@ -137,8 +136,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Contains(
             "not supported",
-            daemonResponse.Error
-                ?? "");
+            daemonResponse.Error ?? "");
     }
 
     public async ValueTask DisposeAsync()
@@ -427,8 +425,7 @@ public class DaemonAddRemoveOpsTests
 
         Assert.Contains(
             "missing workspace",
-            daemonResponse.Error
-                ?? "");
+            daemonResponse.Error ?? "");
     }
 
     [Fact]
@@ -608,8 +605,7 @@ public class DaemonAddRemoveOpsTests
         var workspaceSessionPool
             = _workspaceSessionPool;
 
-        foreach (var root in preWarmedWorkspaces
-            ?? Array.Empty<string>())
+        foreach (var root in preWarmedWorkspaces ?? Array.Empty<string>())
         {
             workspaceSessionPool
                 .Acquire(

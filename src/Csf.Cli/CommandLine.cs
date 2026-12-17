@@ -74,8 +74,7 @@ public sealed record CommandLineOptions(
     /// <c>--since</c>) rather than the paths named.
     /// </summary>
     public bool ChangedFilesMode
-        => Staged
-        || Since is not null;
+        => Staged || Since is not null;
 
     public static CommandLineOptions Parse(
         string[] args)

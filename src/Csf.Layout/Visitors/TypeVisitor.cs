@@ -36,7 +36,10 @@ internal static class TypeVisitor
                 type);
         }
 
-        if (type.Members.Count == 0)
+        if (type
+            .Members
+            .Count
+            == 0)
         {
             return BuildEmptyType(
                 type);
@@ -193,7 +196,10 @@ internal static class TypeVisitor
     {
         // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
-            = type.Modifiers.Count == 0
+            = type
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

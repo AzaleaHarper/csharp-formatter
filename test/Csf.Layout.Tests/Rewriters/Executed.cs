@@ -87,8 +87,7 @@ internal static class Executed
             = emitResult
                 .Diagnostics
                 .Where(
-                    diagnostic => diagnostic.Severity
-                        == DiagnosticSeverity.Error);
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
         Assert.Fail(
             $"The probe does not compile:\n{string.Join(

@@ -35,7 +35,10 @@ internal static class DestructorVisitor
         DestructorDeclarationSyntax destructor)
     {
         var modifiers
-            = destructor.Modifiers.Count == 0
+            = destructor
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

@@ -61,7 +61,11 @@ internal static class LocalDeclarationVisitor
     private static DocConcat? TryBuildSingleInitializerDoc(
         LocalDeclarationStatementSyntax local)
     {
-        if (local.Declaration.Variables.Count != 1)
+        if (local
+            .Declaration
+            .Variables
+            .Count
+            != 1)
         {
             return null;
         }
@@ -71,8 +75,7 @@ internal static class LocalDeclarationVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax.Initializer is null
-            || variableDeclaratorSyntax.ArgumentList is not null)
+        if (variableDeclaratorSyntax.Initializer is null || variableDeclaratorSyntax.ArgumentList is not null)
         {
             return null;
         }

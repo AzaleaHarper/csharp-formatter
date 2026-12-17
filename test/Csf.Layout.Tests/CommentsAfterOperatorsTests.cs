@@ -117,7 +117,11 @@ public class CommentsAfterOperatorsTests
 
         Assert.Equal(
             1,
-            output.Split(comment).Length - 1);
+            output
+                .Split(
+                    comment)
+                .Length
+                - 1);
     }
 
     [Theory]

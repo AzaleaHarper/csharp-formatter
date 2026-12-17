@@ -408,8 +408,7 @@ public class DaemonServerTests
 
         Assert.Contains(
             "unknown op",
-            daemonResponse.Error
-                ?? "");
+            daemonResponse.Error ?? "");
     }
 
     // The server starts its accept loop asynchronously; poll until the socket
