@@ -239,7 +239,7 @@ internal static class ParameterListVisitor
                     : EqualsClauseDoc.BuildWrapped(
                         "=",
                         DocEmpty.Instance,
-                        ExpressionVisitor.Build(
+                        ExpressionVisitor.BuildOnContinuationLine(
                             equalsValueClause.Value)),
                 name: parameter
                     .Identifier

@@ -4,21 +4,35 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a conditional expression: the condition on its line, then <c>?</c> and
-/// <c>:</c> each starting a line one level in.
+/// Builds Doc IR for a conditional expression, broken in every position: the condition on
+/// its line, its own operator lines at the statement's continuation level, then <c>?</c>
+/// and <c>:</c> each starting a line at that same level; a branch steps its own
+/// continuation from its <c>?</c> or <c>:</c> line (spec § 3).
 /// </summary>
 internal static class TernaryVisitor
 {
     public static Doc Build(
         ConditionalExpressionSyntax ternary)
+        => Build(
+            ternary,
+            continuationIndent: 1);
+
+    /// <param name="continuationIndent">
+    /// The indent of the <c>?</c> and <c>:</c> lines, in levels from the line the ternary
+    /// starts on (<see cref="ExpressionVisitor.Build(ExpressionSyntax, int)"/>).
+    /// </param>
+    public static Doc Build(
+        ConditionalExpressionSyntax ternary,
+        int continuationIndent)
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
-                    ternary.Condition),
+                    ternary.Condition,
+                    continuationIndent),
                 ConditionComment(
                     ternary.Condition),
-                new DocIndent(
-                    1,
+                DocIndentation.Indented(
+                    continuationIndent,
                     new DocConcat(
                         [
                             DocLine.Hard,

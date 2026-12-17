@@ -71,9 +71,9 @@ public class C
         object value)
     {
         if (value is (
-                Kind.StandardValidationKind,
-                Reason.DeclinedForSomeReason,
-                false))
+            Kind.StandardValidationKind,
+            Reason.DeclinedForSomeReason,
+            false))
         {
             return true;
         }

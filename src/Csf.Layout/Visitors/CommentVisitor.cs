@@ -918,9 +918,6 @@ internal static class CommentVisitor
                 operatorText),
         ];
 
-        var breaksAfter
-            = false;
-
         foreach (var trivia in operatorToken.TrailingTrivia)
         {
             if (!CommentTrivia.IsAny(
@@ -933,23 +930,11 @@ internal static class CommentVisitor
                 .Add(
                     new DocText(
                         " " + CommentText(trivia)));
-
-            breaksAfter
-                = CommentTrivia.EndsTheLine(
-                    trivia);
         }
 
-        var ownLine
-            = value
-                .GetLeadingTrivia()
-                .Any(
-                    CommentTrivia.IsAny)
-                ? BuildLeading(
-                    value)
-                : DocEmpty.Instance;
-
-        if (!breaksAfter
-            && ownLine is DocEmpty)
+        if (!ValueStartsItsOwnLine(
+            operatorToken,
+            value))
         {
             parts
                 .Add(
@@ -962,6 +947,15 @@ internal static class CommentVisitor
             return new DocConcat(
                 parts);
         }
+
+        var ownLine
+            = value
+                .GetLeadingTrivia()
+                .Any(
+                    CommentTrivia.IsAny)
+                ? BuildLeading(
+                    value)
+                : DocEmpty.Instance;
 
         if (valueOpensItsOwnLine)
         {
@@ -992,6 +986,41 @@ internal static class CommentVisitor
 
         return new DocConcat(
             parts);
+    }
+
+    /// <summary>
+    /// True when <see cref="OperatorThen"/> puts <paramref name="value"/> on a line of its own
+    /// below <paramref name="operatorToken"/>: a <c>//</c> comment after the operator ends its
+    /// line, or a comment stands before the value and keeps its own line.
+    /// </summary>
+    public static bool ValueStartsItsOwnLine(
+        SyntaxToken operatorToken,
+        SyntaxNode value)
+        => LastTrailingCommentEndsTheLine(
+            operatorToken)
+            || value
+                .GetLeadingTrivia()
+                .Any(
+                    CommentTrivia.IsAny);
+
+    private static bool LastTrailingCommentEndsTheLine(
+        SyntaxToken token)
+    {
+        var endsTheLine
+            = false;
+
+        foreach (var trivia in token.TrailingTrivia)
+        {
+            if (CommentTrivia.IsAny(
+                trivia))
+            {
+                endsTheLine
+                    = CommentTrivia.EndsTheLine(
+                        trivia);
+            }
+        }
+
+        return endsTheLine;
     }
 
     /// <summary>

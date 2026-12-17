@@ -246,11 +246,11 @@ public sealed class UnifiedWrappingTests
             formatted);
 
         Assert.Contains(
-            "                + y\n",
+            "            + y\n",
             formatted);
 
         Assert.Contains(
-            "                + z;",
+            "            + z;",
             formatted);
     }
 

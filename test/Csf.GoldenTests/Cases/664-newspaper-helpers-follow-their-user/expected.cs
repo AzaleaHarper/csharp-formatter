@@ -65,8 +65,8 @@ public sealed class Inventory
     private static string Plural(
         int count)
         => count == 1
-            ? "1 item"
-            : $"{count} items";
+        ? "1 item"
+        : $"{count} items";
 
     public void Watch()
         => Emptied += OnEmptied;

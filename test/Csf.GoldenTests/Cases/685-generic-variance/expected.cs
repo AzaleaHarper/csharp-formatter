@@ -52,8 +52,8 @@ internal class Upper
 
     public string Produce()
         => seen.Count == 0
-            ? ""
-            : seen[^1];
+        ? ""
+        : seen[^1];
 
     public IEnumerable<string> ProduceMany()
         => seen;

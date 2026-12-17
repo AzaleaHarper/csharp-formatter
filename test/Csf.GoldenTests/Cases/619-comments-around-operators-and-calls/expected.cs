@@ -94,7 +94,7 @@ public class Limits
         var total
             = Check.Count(
                 item) // every unit, sold or not
-                + item;
+            + item;
 
         return total;
     }

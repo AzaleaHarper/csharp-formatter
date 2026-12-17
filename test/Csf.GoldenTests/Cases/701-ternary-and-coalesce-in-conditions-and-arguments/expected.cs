@@ -27,12 +27,12 @@ public class Choices
 
         var x
             = name
-                ?? "none";
+            ?? "none";
 
         var y
             = name
-                ?? Fallback(
-                    1);
+            ?? Fallback(
+                1);
 
         Use(
             ok
@@ -61,9 +61,9 @@ public class Choices
 
         var size
             = count == 0
-                ? "none"
-                : count < 10
-                    ? "small"
-                    : "large";
+            ? "none"
+            : count < 10
+                ? "small"
+                : "large";
     }
 }

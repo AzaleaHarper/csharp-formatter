@@ -71,7 +71,7 @@ public class MethodVisitorTests
             = "public class C { public int M(int n) => n > 0 ? n : -n; }";
 
         Assert.Equal(
-            "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n            ? n\n            : -n;\n}\n",
+            "public class C\n{\n    public int M(\n        int n)\n        => n > 0\n        ? n\n        : -n;\n}\n",
             _renderer
                 .Render(
                     CSharpDocBuilder.BuildFromSource(
