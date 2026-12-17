@@ -208,8 +208,7 @@ public sealed class ChangedFilesTests
     }
 
     public void Dispose()
-        => _repository
-            .Dispose();
+        => _repository.Dispose();
 
     [Fact]
     public void Since_Lists_Committed_And_Working_Tree_Changes_But_No_Untracked_File()

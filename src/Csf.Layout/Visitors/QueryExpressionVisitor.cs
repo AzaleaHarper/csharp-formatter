@@ -284,11 +284,9 @@ internal static class QueryExpressionVisitor
         TypeSyntax? type,
         SyntaxToken identifier)
         => type is null
-        ? identifier
-            .IdentifierText()
+        ? identifier.IdentifierText()
         : $"{NormalizedText.FlatText(
-            type)} {identifier
-            .IdentifierText()}";
+            type)} {identifier.IdentifierText()}";
 
     // The first key on the clause's line, every later one on a line of its own one level
     // in: the clause is a construct of several parts (spec § 3).

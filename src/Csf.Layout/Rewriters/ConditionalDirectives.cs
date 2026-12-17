@@ -12,8 +12,7 @@ internal static class ConditionalDirectives
 {
     public static bool IsConditionalDirective(
         SyntaxTrivia trivia)
-        => trivia
-            .Kind() is SyntaxKind.IfDirectiveTrivia
+        => trivia.Kind() is SyntaxKind.IfDirectiveTrivia
         or SyntaxKind.ElifDirectiveTrivia
         or SyntaxKind.ElseDirectiveTrivia
         or SyntaxKind.EndIfDirectiveTrivia;

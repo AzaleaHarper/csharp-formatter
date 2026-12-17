@@ -48,11 +48,9 @@ public sealed class DaemonAutoSpawnTests
         GC.SuppressFinalize(
             this);
 
-        _cts
-            .Cancel();
+        _cts.Cancel();
 
-        _cts
-            .Dispose();
+        _cts.Dispose();
 
         if (Directory.Exists(
             _tempDir))
@@ -134,8 +132,7 @@ public sealed class DaemonAutoSpawnTests
         }
         finally
         {
-            await _cts
-                .CancelAsync();
+            await _cts.CancelAsync();
 
             try
             {
@@ -210,8 +207,7 @@ public sealed class DaemonAutoSpawnTests
         }
         finally
         {
-            await cancellationTokenSource
-                .CancelAsync();
+            await cancellationTokenSource.CancelAsync();
 
             try
             {

@@ -29,8 +29,7 @@ public sealed class TrailingCommaComplexInitializerTests
                 input);
 
         var output
-            = compilationUnitSyntax
-                .ToFullString();
+            = compilationUnitSyntax.ToFullString();
 
         // The OUTER dictionary initializer still gets its trailing comma...
         Assert.Contains(
@@ -77,8 +76,7 @@ public sealed class TrailingCommaComplexInitializerTests
 
         Assert.Contains(
             "3,",
-            compilationUnitSyntax
-                .ToFullString());
+            compilationUnitSyntax.ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(

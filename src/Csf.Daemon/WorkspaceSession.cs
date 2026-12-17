@@ -173,8 +173,7 @@ public sealed class WorkspaceSession
                 return null;
             }
 
-            _stateLock
-                .EnterReadLock();
+            _stateLock.EnterReadLock();
 
             try
             {
@@ -182,8 +181,7 @@ public sealed class WorkspaceSession
             }
             finally
             {
-                _stateLock
-                    .ExitReadLock();
+                _stateLock.ExitReadLock();
             }
         }
     }
@@ -202,8 +200,7 @@ public sealed class WorkspaceSession
                 return null;
             }
 
-            _stateLock
-                .EnterReadLock();
+            _stateLock.EnterReadLock();
 
             try
             {
@@ -213,8 +210,7 @@ public sealed class WorkspaceSession
             }
             finally
             {
-                _stateLock
-                    .ExitReadLock();
+                _stateLock.ExitReadLock();
             }
         }
     }
@@ -246,11 +242,9 @@ public sealed class WorkspaceSession
         // It owns no handle worth freeing early.
         DisposeWatchers();
 
-        _stateLock
-            .EnterWriteLock();
+        _stateLock.EnterWriteLock();
 
-        _stateLock
-            .ExitWriteLock();
+        _stateLock.ExitWriteLock();
 
         DisposeWatchers();
     }
@@ -259,12 +253,10 @@ public sealed class WorkspaceSession
     {
         foreach (var watcher in _watchers)
         {
-            watcher
-                .Dispose();
+            watcher.Dispose();
         }
 
-        _watchers
-            .Clear();
+        _watchers.Clear();
     }
 
     /// <summary>
@@ -277,8 +269,7 @@ public sealed class WorkspaceSession
             _isDisposed,
             this);
 
-        _stateLock
-            .EnterWriteLock();
+        _stateLock.EnterWriteLock();
 
         try
         {
@@ -290,8 +281,7 @@ public sealed class WorkspaceSession
         }
         finally
         {
-            _stateLock
-                .ExitWriteLock();
+            _stateLock.ExitWriteLock();
         }
     }
 
@@ -379,7 +369,8 @@ public sealed class WorkspaceSession
             _seedScope,
             ProjectLoader.Load,
             SolutionLocator.Locate(
-                _seedScope)).Snapshot;
+                _seedScope))
+            .Snapshot;
     }
 
     /// <summary>
@@ -397,13 +388,11 @@ public sealed class WorkspaceSession
             _isDisposed,
             this);
 
-        _stateLock
-            .EnterReadLock();
+        _stateLock.EnterReadLock();
 
         try
         {
-            OnAfterReadLockEnteredForTesting
-                ?.Invoke();
+            OnAfterReadLockEnteredForTesting?.Invoke();
 
             if (_state is { } state
                 && Staleness.Of(
@@ -419,12 +408,10 @@ public sealed class WorkspaceSession
         }
         finally
         {
-            _stateLock
-                .ExitReadLock();
+            _stateLock.ExitReadLock();
         }
 
-        _stateLock
-            .EnterWriteLock();
+        _stateLock.EnterWriteLock();
 
         try
         {
@@ -471,8 +458,7 @@ public sealed class WorkspaceSession
         }
         finally
         {
-            _stateLock
-                .ExitWriteLock();
+            _stateLock.ExitWriteLock();
         }
     }
 
@@ -586,8 +572,7 @@ public sealed class WorkspaceSession
         Func<IReadOnlyList<string>, LoadResult> load,
         SolutionScope solutionScope)
     {
-        OnBeforeLoadForTesting
-            ?.Invoke();
+        OnBeforeLoadForTesting?.Invoke();
 
         var environment
             = CurrentEnvironment();
@@ -757,8 +742,7 @@ public sealed class WorkspaceSession
         while (pending.Count > 0)
         {
             var folder
-                = pending
-                    .Pop();
+                = pending.Pop();
 
             try
             {
@@ -1127,8 +1111,7 @@ public sealed class WorkspaceSession
             return;
         }
 
-        _stateLock
-            .EnterWriteLock();
+        _stateLock.EnterWriteLock();
 
         try
         {
@@ -1145,8 +1128,7 @@ public sealed class WorkspaceSession
         }
         finally
         {
-            _stateLock
-                .ExitWriteLock();
+            _stateLock.ExitWriteLock();
         }
     }
 

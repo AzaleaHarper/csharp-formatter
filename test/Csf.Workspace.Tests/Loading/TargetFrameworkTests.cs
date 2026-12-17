@@ -37,7 +37,8 @@ public sealed class TargetFrameworkTests
         string moniker)
         => Assert.Null(
             new TargetFramework(
-                moniker).NetStandardVersion);
+                moniker)
+                .NetStandardVersion);
 
     [Theory]
     [InlineData(

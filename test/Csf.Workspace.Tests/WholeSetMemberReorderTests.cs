@@ -304,7 +304,6 @@ public sealed class WholeSetMemberReorderTests
                     "; ",
                     errors
                         .Select(
-                            diagnostic => diagnostic
-                                .ToString())));
+                            diagnostic => diagnostic.ToString())));
     }
 }

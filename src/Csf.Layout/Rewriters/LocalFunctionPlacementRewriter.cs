@@ -31,8 +31,7 @@ public sealed class LocalFunctionPlacementRewriter
     {
         List<LocalFunctionStatementSyntax> localFunctions =
         [
-            ..statements
-                .OfType<LocalFunctionStatementSyntax>(),
+            ..statements.OfType<LocalFunctionStatementSyntax>(),
         ];
 
         if (localFunctions.Count == 0)

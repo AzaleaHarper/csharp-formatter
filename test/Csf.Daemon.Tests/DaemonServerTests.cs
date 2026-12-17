@@ -89,8 +89,7 @@ public class DaemonServerTests
         GC.SuppressFinalize(
             this);
 
-        await _cts
-            .CancelAsync();
+        await _cts.CancelAsync();
 
         try
         {
@@ -108,8 +107,7 @@ public class DaemonServerTests
             // Best-effort cleanup.
         }
 
-        _cts
-            .Dispose();
+        _cts.Dispose();
 
         if (Directory.Exists(
             _tempDir))
@@ -183,8 +181,7 @@ public class DaemonServerTests
                 "build-identity-xyz",
                 daemonResponse.Identity);
 
-            await cts
-                .CancelAsync();
+            await cts.CancelAsync();
 
             try
             {
@@ -286,8 +283,7 @@ public class DaemonServerTests
                 "THIS IS NOT JSON {{{");
 
         var responseLine
-            = await streamReader
-                .ReadLineAsync();
+            = await streamReader.ReadLineAsync();
 
         var daemonResponse
             = DaemonSerializer.DeserializeResponse(
@@ -335,8 +331,7 @@ public class DaemonServerTests
             DaemonPidFile.Read(
                 _socketPath));
 
-        await _cts
-            .CancelAsync();
+        await _cts.CancelAsync();
 
         await _serverTask
             .WaitAsync(

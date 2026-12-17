@@ -123,8 +123,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
 
     public void Dispose()
     {
-        _session
-            .Dispose();
+        _session.Dispose();
 
         Directory.Delete(
             _root,

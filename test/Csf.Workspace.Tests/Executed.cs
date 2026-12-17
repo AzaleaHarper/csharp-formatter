@@ -73,8 +73,7 @@ internal static class Executed
         }
         finally
         {
-            assemblyLoadContext
-                .Unload();
+            assemblyLoadContext.Unload();
         }
     }
 

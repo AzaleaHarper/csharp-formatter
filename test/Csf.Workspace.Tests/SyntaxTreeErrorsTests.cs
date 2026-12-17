@@ -26,8 +26,7 @@ public sealed class SyntaxTreeErrorsTests
                 "#warning still compiles\nclass C { }");
 
         Assert.NotEmpty(
-            syntaxTree
-                .GetDiagnostics());
+            syntaxTree.GetDiagnostics());
 
         Assert.False(
             SyntaxTreeErrors.HasError(

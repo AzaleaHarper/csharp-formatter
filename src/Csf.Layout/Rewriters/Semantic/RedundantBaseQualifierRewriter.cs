@@ -54,11 +54,9 @@ public sealed class RedundantBaseQualifierRewriter
         return BareNameOf(
             memberAccessExpressionSyntax)
             .WithLeadingTrivia(
-                memberAccessExpressionSyntax
-                    .GetLeadingTrivia())
+                memberAccessExpressionSyntax.GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpressionSyntax
-                    .GetTrailingTrivia());
+                memberAccessExpressionSyntax.GetTrailingTrivia());
     }
 
     private bool UnqualifiedFormBindsToSameMember(

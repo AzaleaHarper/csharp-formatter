@@ -71,8 +71,7 @@ public static partial class RestoreInvoker
             .Split(
                 '\n')
             .Select(
-                line => line
-                    .Trim())
+                line => line.Trim())
             .Where(
                 line => line.Length > 0);
 
@@ -239,8 +238,7 @@ public static partial class RestoreInvoker
                     .StandardOutput
                     .ReadToEndAsync();
 
-            process
-                .WaitForExit();
+            process.WaitForExit();
 
             var standardError
                 = standardErrorTask.Result;

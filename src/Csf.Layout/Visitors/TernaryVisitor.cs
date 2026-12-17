@@ -69,6 +69,5 @@ internal static class TernaryVisitor
             binary)
         ? DocEmpty.Instance
         : CommentVisitor.BuildSameLineTrailing(
-            condition
-                .GetLastToken());
+            condition.GetLastToken());
 }

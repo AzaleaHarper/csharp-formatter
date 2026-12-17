@@ -103,38 +103,6 @@ internal static class Atoms
             _ => false,
         };
 
-    // The receiver of a single link: a name, `this`, `base`, `field`, a type or an
-    // argument-free call on a bare name (`Make()`), an index on one of those included
-    // (`grid[row].Length`: the index is glued to its receiver, spec § 3 exception 3); not a
-    // link itself, so `o.Id` and `o.Reset()` are atoms and `o.Owner.Id` and
-    // `this.Items.Clear()` chains of two. A dotted name that resolves to a type or a
-    // namespace (`System.Console`) is one name (spec § 4).
-    private static bool IsHead(
-        ExpressionSyntax receiver)
-        => receiver switch
-        {
-            IdentifierNameSyntax
-                or ThisExpressionSyntax
-                or BaseExpressionSyntax
-                or FieldExpressionSyntax
-                or PredefinedTypeSyntax
-                or QualifiedNameSyntax
-                or AliasQualifiedNameSyntax
-                or GenericNameSyntax => true,
-            MemberAccessExpressionSyntax => IsTypeOrNamespace(
-                receiver),
-            ElementAccessExpressionSyntax elementAccess => IsHead(
-                elementAccess.Expression)
-                && EveryIndexIsAnAtom(
-                    elementAccess.ArgumentList),
-            InvocationExpressionSyntax
-            {
-                Expression: IdentifierNameSyntax or GenericNameSyntax,
-                ArgumentList.Arguments.Count: 0,
-            } => true,
-            _ => false,
-        };
-
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`), an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes, or a call with an empty argument
     // list (`o?.Reset()`), as after `.`.
@@ -179,6 +147,38 @@ internal static class Atoms
                     memberAccess.Expression),
                 _ => false,
             };
+
+    // The receiver of a single link: a name, `this`, `base`, `field`, a type or an
+    // argument-free call on a bare name (`Make()`), an index on one of those included
+    // (`grid[row].Length`: the index is glued to its receiver, spec § 3 exception 3); not a
+    // link itself, so `o.Id` and `o.Reset()` are atoms and `o.Owner.Id` and
+    // `this.Items.Clear()` chains of two. A dotted name that resolves to a type or a
+    // namespace (`System.Console`) is one name (spec § 4).
+    private static bool IsHead(
+        ExpressionSyntax receiver)
+        => receiver switch
+        {
+            IdentifierNameSyntax
+                or ThisExpressionSyntax
+                or BaseExpressionSyntax
+                or FieldExpressionSyntax
+                or PredefinedTypeSyntax
+                or QualifiedNameSyntax
+                or AliasQualifiedNameSyntax
+                or GenericNameSyntax => true,
+            MemberAccessExpressionSyntax => IsTypeOrNamespace(
+                receiver),
+            ElementAccessExpressionSyntax elementAccess => IsHead(
+                elementAccess.Expression)
+                && EveryIndexIsAnAtom(
+                    elementAccess.ArgumentList),
+            InvocationExpressionSyntax
+            {
+                Expression: IdentifierNameSyntax or GenericNameSyntax,
+                ArgumentList.Arguments.Count: 0,
+            } => true,
+            _ => false,
+        };
 
     private static bool IsTypeOrNamespace(
         ExpressionSyntax receiver)

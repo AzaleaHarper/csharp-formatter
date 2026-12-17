@@ -120,8 +120,7 @@ public static class WholeSetMemberReorder
         }
 
         var root
-            = originalTree
-                .GetRoot();
+            = originalTree.GetRoot();
 
         var kindGrouped
             = new MemberReorderRewriter()
@@ -182,8 +181,7 @@ public static class WholeSetMemberReorder
                             candidates,
                             root))
                     .ToFullString(),
-                kindGrouped
-                    .ToFullString(),
+                kindGrouped.ToFullString(),
                 StringComparison.Ordinal))
         {
             return [];
@@ -236,12 +234,10 @@ public static class WholeSetMemberReorder
             = new NewspaperOrderRewriter(
                 semanticModel)
                 .Visit(
-                    kindGroupedTree
-                        .GetRoot());
+                    kindGroupedTree.GetRoot());
 
         var rewrittenText
-            = syntaxNode
-                .ToFullString();
+            = syntaxNode.ToFullString();
 
         if (rewrittenText == original.Source)
         {

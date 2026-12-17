@@ -114,8 +114,7 @@ internal static class NormalizedText
             docList
                 .Add(
                     new DocText(
-                        lines[index]
-                            .Trim()));
+                        lines[index].Trim()));
         }
 
         return new DocConcat(
@@ -135,8 +134,7 @@ internal static class NormalizedText
             .DescendantTrivia(
                 descendIntoTrivia: true)
             .Any(
-                static trivia => trivia
-                    .Kind() is not (SyntaxKind.SingleLineCommentTrivia
+                static trivia => trivia.Kind() is not (SyntaxKind.SingleLineCommentTrivia
                     or SyntaxKind.EndOfLineTrivia
                     or SyntaxKind.WhitespaceTrivia)
                     && trivia
@@ -227,8 +225,7 @@ internal static class NormalizedText
         SyntaxNode node)
     {
         var sourceText
-            = node
-                .ToFullString();
+            = node.ToFullString();
 
         var placeholderBase
             = "__CsfInterpolationPlaceholder__";

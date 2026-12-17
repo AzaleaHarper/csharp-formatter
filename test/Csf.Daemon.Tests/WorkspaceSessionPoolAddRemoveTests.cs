@@ -42,8 +42,7 @@ public class WorkspaceSessionPoolAddRemoveTests
                 .SessionCount);
 
         Assert.Empty(
-            workspaceSessionPool
-                .SnapshotSessions());
+            workspaceSessionPool.SnapshotSessions());
     }
 
     [Fact]
@@ -227,8 +226,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             evictionEvents);
 
         // Single event when the lease finally releases.
-        workspaceSessionLease
-            .Dispose();
+        workspaceSessionLease.Dispose();
 
         Assert.Single(
             evictionEvents);
@@ -365,8 +363,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             removeOutcome.Affected && removeOutcome.Deferred);
 
         // Release the lease — eviction completes with the promoted "manual" reason.
-        workspaceSessionLease
-            .Dispose();
+        workspaceSessionLease.Dispose();
 
         Assert.Single(
             evictionEvents);
@@ -427,8 +424,7 @@ public class WorkspaceSessionPoolAddRemoveTests
             evictionEvents);
 
         // Release the lease — eviction completes.
-        workspaceSessionLease
-            .Dispose();
+        workspaceSessionLease.Dispose();
 
         Assert.Equal(
             0,

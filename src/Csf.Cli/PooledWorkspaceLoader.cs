@@ -269,7 +269,8 @@ internal sealed class PooledWorkspaceLoader(
         }
 
         return Locate(
-            keyOrRoot)?.Key
+            keyOrRoot)
+            ?.Key
             ?? keyOrRoot;
     }
 

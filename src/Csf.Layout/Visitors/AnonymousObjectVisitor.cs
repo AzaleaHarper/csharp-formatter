@@ -49,8 +49,7 @@ internal static class AnonymousObjectVisitor
             = anonymousObject.Initializers;
 
         var hasTrailingComma
-            = members
-                .HasTrailingComma();
+            = members.HasTrailingComma();
 
         List<Doc> docList
             = new(

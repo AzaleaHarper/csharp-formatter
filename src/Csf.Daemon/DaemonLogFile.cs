@@ -91,8 +91,7 @@ public static class DaemonLogFile
         {
             if (disposing)
             {
-                inner
-                    .Dispose();
+                inner.Dispose();
             }
 
             base
@@ -101,8 +100,7 @@ public static class DaemonLogFile
         }
 
         public override void Flush()
-            => inner
-                .Flush();
+            => inner.Flush();
 
         public override void Write(
             char value)
@@ -177,7 +175,6 @@ public static class DaemonLogFile
         public override void Write(
             string? value)
             => Write(
-                value
-                    .AsSpan());
+                value.AsSpan());
     }
 }

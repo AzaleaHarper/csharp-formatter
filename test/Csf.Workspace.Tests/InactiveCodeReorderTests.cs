@@ -1273,8 +1273,7 @@ public sealed class InactiveCodeReorderTests
                 ],
                 [
                     ..references,
-                    libCompilation
-                        .ToMetadataReference(),
+                    libCompilation.ToMetadataReference(),
                 ],
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary)));

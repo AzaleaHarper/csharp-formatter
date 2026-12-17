@@ -86,8 +86,7 @@ public sealed class PerfTimersTests
         PerfTimers.Report(
             stringWriter);
 
-        return stringWriter
-            .ToString();
+        return stringWriter.ToString();
     }
 
     [Fact]
@@ -120,7 +119,6 @@ public sealed class PerfTimersTests
 
         Assert.Equal(
             "",
-            stringWriter
-                .ToString());
+            stringWriter.ToString());
     }
 }

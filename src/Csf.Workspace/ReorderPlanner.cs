@@ -266,8 +266,7 @@ internal sealed class ReorderPlanner
                 .TryPop(
                     out var container))
             {
-                foreach (var member in container
-                    .GetMembers())
+                foreach (var member in container.GetMembers())
                 {
                     if (member is not INamespaceOrTypeSymbol nested)
                     {
@@ -616,7 +615,8 @@ internal sealed class ReorderPlanner
             .Contains(
                 method
                     .ExplicitInterfaceImplementations
-                    .FirstOrDefault()?.Name
+                    .FirstOrDefault()
+                    ?.Name
                     ?? method.Name)
         || method.ContainingType is { } containingType
             && containingType
@@ -640,8 +640,7 @@ internal sealed class ReorderPlanner
         return otherHalf
             .DeclaringSyntaxReferences
             .Select(
-                syntaxReference => syntaxReference
-                    .GetSyntax())
+                syntaxReference => syntaxReference.GetSyntax())
             .Any(
                 HasPositionalDataAttribute);
     }
@@ -1634,8 +1633,7 @@ internal sealed class ReorderPlanner
     private static IEnumerable<INamedTypeSymbol> InSourceNamedTypesUnder(
         INamespaceOrTypeSymbol container)
     {
-        foreach (var namedTypeSymbol in container
-            .GetTypeMembers())
+        foreach (var namedTypeSymbol in container.GetTypeMembers())
         {
             if (ParameterReorder.IsInSource(
                 namedTypeSymbol))
@@ -1652,8 +1650,7 @@ internal sealed class ReorderPlanner
 
         if (container is INamespaceSymbol namespaceSymbol)
         {
-            foreach (var nestedNamespace in namespaceSymbol
-                .GetNamespaceMembers())
+            foreach (var nestedNamespace in namespaceSymbol.GetNamespaceMembers())
             {
                 foreach (var nestedType in InSourceNamedTypesUnder(
                     nestedNamespace))
@@ -1758,8 +1755,7 @@ internal sealed class ReorderPlanner
         }
 
         var text
-            = sourceText
-                .ToString();
+            = sourceText.ToString();
 
         foreach (var name in prefilterNames)
         {
@@ -2408,8 +2404,7 @@ internal sealed class ReorderPlanner
     private static int DynamicallyAccessedMemberKinds(
         ITypeParameterSymbol typeParameter)
     {
-        foreach (var attribute in typeParameter
-            .GetAttributes())
+        foreach (var attribute in typeParameter.GetAttributes())
         {
             if (attribute.AttributeClass is
                 {
@@ -2458,8 +2453,7 @@ internal sealed class ReorderPlanner
             current
                 = current.BaseType?.OriginalDefinition)
         {
-            foreach (var member in current
-                .GetMembers())
+            foreach (var member in current.GetMembers())
             {
                 if (member switch
                     {
@@ -2493,7 +2487,8 @@ internal sealed class ReorderPlanner
         => type is IdentifierNameSyntax identifier
         && model
             .GetAliasInfo(
-                identifier)?.Target is { } aliasTarget
+                identifier)
+            ?.Target is { } aliasTarget
         ? aliasTarget.Name
         : TypeSimpleName(
             type);
@@ -2727,8 +2722,7 @@ internal sealed class ReorderPlanner
                     reference.SpanStart,
                     kind,
                     name,
-                    familyKeys
-                        .ToList()));
+                    familyKeys.ToList()));
     }
 
     private bool IsOnlyHere(
@@ -2773,20 +2767,17 @@ internal sealed class ReorderPlanner
             = OutermostCallbackOrigin(
                 callSite);
 
-        if (origin
-            .FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
+        if (origin.FirstAncestorOrSelf<StatementSyntax>() is { } enclosingStatement)
         {
             return enclosingStatement;
         }
 
-        if (origin
-            .FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
+        if (origin.FirstAncestorOrSelf<ArrowExpressionClauseSyntax>() is { } arrowExpressionClause)
         {
             return arrowExpressionClause;
         }
 
-        if (origin
-            .FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
+        if (origin.FirstAncestorOrSelf<EqualsValueClauseSyntax>() is { } equalsValueClause)
         {
             return equalsValueClause;
         }
@@ -3087,11 +3078,9 @@ internal sealed class ReorderPlanner
         SyntaxTree tree)
     {
         var root
-            = tree
-                .GetRoot();
+            = tree.GetRoot();
 
-        foreach (SyntaxNode node in root
-            .DescendantNodes())
+        foreach (SyntaxNode node in root.DescendantNodes())
         {
             switch (node)
             {

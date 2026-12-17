@@ -279,8 +279,7 @@ internal static class ReorderEdits
                             $"the reordered lists at {holder} and {span} in {_filePath} overlap");
                     }
 
-                    holders
-                        .Pop();
+                    holders.Pop();
                 }
 
                 _inner[span]

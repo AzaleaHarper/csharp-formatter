@@ -273,7 +273,8 @@ public sealed class ReflectedTypeArgumentReorderTests
                         {
                             public static void Build() => Pipeline.Use<Gate>();
                         }
-                        """).IsEmpty,
+                        """)
+                .IsEmpty,
             "Gate.InvokeAsync must keep its order");
     }
 
@@ -292,7 +293,8 @@ public sealed class ReflectedTypeArgumentReorderTests
                     {
                         public static void Build() => Pipeline.Use<Gate>();
                     }
-                    """).IsEmpty,
+                    """)
+                .IsEmpty,
             "Gate.InvokeAsync must be reordered");
     }
 
@@ -327,8 +329,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     [])
                     .References
                     .Append(
-                        libCompilation
-                            .ToMetadataReference()),
+                        libCompilation.ToMetadataReference()),
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));
 

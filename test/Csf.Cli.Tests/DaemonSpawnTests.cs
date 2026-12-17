@@ -106,7 +106,8 @@ public sealed class DaemonSpawnTests
                 [
                     "A.cs",
                 ],
-                RuntimeDirectory)).ExitCode);
+                RuntimeDirectory))
+                .ExitCode);
 
         // A new daemon would make a new socket.
         var socketMadeAt

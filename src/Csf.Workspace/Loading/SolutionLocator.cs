@@ -296,8 +296,7 @@ public static class SolutionLocator
         while (pending.Count > 0)
         {
             var projectPath
-                = pending
-                    .Dequeue();
+                = pending.Dequeue();
 
             if (!File.Exists(
                 projectPath)
@@ -500,8 +499,7 @@ public static class SolutionLocator
         while (pending.Count > 0)
         {
             var directory
-                = pending
-                    .Pop();
+                = pending.Pop();
 
             IEnumerable<string> projects;
 
@@ -545,7 +543,8 @@ public static class SolutionLocator
                         .Contains(
                             name)
                     || new DirectoryInfo(
-                        subdirectory).LinkTarget is not null)
+                        subdirectory)
+                        .LinkTarget is not null)
                 {
                     continue;
                 }
@@ -602,8 +601,7 @@ public static class SolutionLocator
         while (pending.Count > 0)
         {
             var project
-                = pending
-                    .Dequeue();
+                = pending.Dequeue();
 
             if (!connected
                 .Add(

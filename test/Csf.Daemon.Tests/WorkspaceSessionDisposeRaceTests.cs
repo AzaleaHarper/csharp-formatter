@@ -47,15 +47,13 @@ public class WorkspaceSessionDisposeRaceTests
                     = new Thread(
                         () =>
                         {
-                            everyoneRunning
-                                .SignalAndWait();
+                            everyoneRunning.SignalAndWait();
 
                             while (!session.IsDisposedForTesting)
                             {
                                 try
                                 {
-                                    session
-                                        .Invalidate();
+                                    session.Invalidate();
 
                                     _
                                         = session.LastSnapshotOrNull;
@@ -68,12 +66,10 @@ public class WorkspaceSessionDisposeRaceTests
                             }
                         });
 
-                readers[i]
-                    .Start();
+                readers[i].Start();
             }
 
-            everyoneRunning
-                .SignalAndWait();
+            everyoneRunning.SignalAndWait();
 
             Thread.SpinWait(
                 round * 50);
@@ -84,8 +80,7 @@ public class WorkspaceSessionDisposeRaceTests
 
             foreach (var reader in readers)
             {
-                reader
-                    .Join();
+                reader.Join();
             }
 
             Assert.Null(

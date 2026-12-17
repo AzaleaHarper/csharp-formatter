@@ -274,8 +274,7 @@ public sealed class RedundantElseRewriter
                         .ElseKeyword
                         .LeadingTrivia
                         .AddRange(
-                            first
-                                .GetLeadingTrivia()));
+                            first.GetLeadingTrivia()));
 
         return statements
             .Replace(

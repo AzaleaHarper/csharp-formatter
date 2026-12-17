@@ -29,22 +29,18 @@ public class TuiStateBoundsTests
                         "b"),
                 ]);
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         tuiState
             .SetAddModalInput(
                 "/tmp/ws");
 
-        tuiState
-            .CloseAddModal();
+        tuiState.CloseAddModal();
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.False(
             tuiSnapshot.AddModalVisible);
@@ -55,8 +51,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "b",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -65,12 +60,10 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .CloseAddModal();
+        tuiState.CloseAddModal();
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.False(
             tuiSnapshot.AddModalVisible);
@@ -86,22 +79,18 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         tuiState
             .SetAddModalInput(
                 "/tmp/ws");
 
-        tuiState
-            .CloseAddModal();
+        tuiState.CloseAddModal();
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.True(
             tuiSnapshot.AddModalVisible);
@@ -122,11 +111,9 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     5));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
-        tuiState
-            .SelectFirst();
+        tuiState.SelectFirst();
 
         Assert.Equal(
             0,
@@ -136,8 +123,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "/ws/0",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -146,8 +132,7 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .SelectFirst();
+        tuiState.SelectFirst();
 
         Assert.Equal(
             0,
@@ -156,8 +141,7 @@ public class TuiStateBoundsTests
                 .SelectionIndex);
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -173,8 +157,7 @@ public class TuiStateBoundsTests
                         "only"),
                 ]);
 
-        tuiState
-            .SelectFirst();
+        tuiState.SelectFirst();
 
         Assert.Equal(
             0,
@@ -184,8 +167,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "only",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -199,8 +181,7 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     2));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
@@ -214,8 +195,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         // ...but SelectLast reads the current length.
         Assert.Equal(
@@ -226,8 +206,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "/ws/3",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -236,8 +215,7 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             0,
@@ -246,8 +224,7 @@ public class TuiStateBoundsTests
                 .SelectionIndex);
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -261,8 +238,7 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     7));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             6,
@@ -272,8 +248,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "/ws/6",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -289,8 +264,7 @@ public class TuiStateBoundsTests
                         "only"),
                 ]);
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             0,
@@ -300,8 +274,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "only",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -315,8 +288,7 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     3));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
@@ -329,12 +301,10 @@ public class TuiStateBoundsTests
                 .SelectionIndex);
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
 
         // SelectLast on the now-empty list must not go negative.
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             0,
@@ -354,8 +324,7 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     5));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
@@ -371,8 +340,7 @@ public class TuiStateBoundsTests
         // The selection must index into the new list, not the old one.
         Assert.Equal(
             "/ws/1",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -381,8 +349,7 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .SelectDown();
+        tuiState.SelectDown();
 
         Assert.Equal(
             0,
@@ -390,8 +357,7 @@ public class TuiStateBoundsTests
                 .Snapshot()
                 .SelectionIndex);
 
-        tuiState
-            .SelectUp();
+        tuiState.SelectUp();
 
         Assert.Equal(
             0,
@@ -400,8 +366,7 @@ public class TuiStateBoundsTests
                 .SelectionIndex);
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -445,16 +410,14 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     3));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .SetDisconnected(
                 true);
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.Equal(
             2,
@@ -468,8 +431,7 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "/ws/2",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -484,21 +446,17 @@ public class TuiStateBoundsTests
                     3));
 
         var before
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
-        tuiState
-            .ToggleHelp();
+        tuiState.ToggleHelp();
 
         tuiState
             .SetDisconnected(
                 true);
 
-        tuiState
-            .OpenAddModal();
+        tuiState.OpenAddModal();
 
         tuiState
             .SetAddModalInput(
@@ -571,19 +529,16 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     2));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .SetDisconnected(
                 true);
 
-        tuiState
-            .ToggleHelp();
+        tuiState.ToggleHelp();
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.True(
             tuiSnapshot.HelpVisible);
@@ -602,24 +557,21 @@ public class TuiStateBoundsTests
         TuiState tuiState
             = new();
 
-        tuiState
-            .ToggleHelp();
+        tuiState.ToggleHelp();
 
         Assert.True(
             tuiState
                 .Snapshot()
                 .HelpVisible);
 
-        tuiState
-            .ToggleHelp();
+        tuiState.ToggleHelp();
 
         Assert.False(
             tuiState
                 .Snapshot()
                 .HelpVisible);
 
-        tuiState
-            .ToggleHelp();
+        tuiState.ToggleHelp();
 
         Assert.True(
             tuiState
@@ -646,32 +598,25 @@ public class TuiStateBoundsTests
 
         Assert.Equal(
             "a",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
 
-        tuiState
-            .SelectDown();
+        tuiState.SelectDown();
 
         Assert.Equal(
             "b",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         Assert.Equal(
             "c",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
 
-        tuiState
-            .SelectUp();
+        tuiState.SelectUp();
 
         Assert.Equal(
             "b",
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -681,8 +626,7 @@ public class TuiStateBoundsTests
             = new();
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     [Fact]
@@ -696,16 +640,14 @@ public class TuiStateBoundsTests
                 ManyInfos(
                     3));
 
-        tuiState
-            .SelectLast();
+        tuiState.SelectLast();
 
         tuiState
             .UpdateFromList(
                 null);
 
         var tuiSnapshot
-            = tuiState
-                .Snapshot();
+            = tuiState.Snapshot();
 
         Assert.Empty(
             tuiSnapshot.Sessions);
@@ -715,8 +657,7 @@ public class TuiStateBoundsTests
             tuiSnapshot.SelectionIndex);
 
         Assert.Null(
-            tuiState
-                .TryGetSelectedWorkspaceRoot());
+            tuiState.TryGetSelectedWorkspaceRoot());
     }
 
     private static WorkspaceSessionInfo[] ManyInfos(

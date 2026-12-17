@@ -601,8 +601,7 @@ public sealed class ProjectLoaderDegradationTests
                 = Process.Start(
                     processStartInfo)!;
 
-            process
-                .WaitForExit();
+            process.WaitForExit();
         }
 
         // Lays out a workspace where one project is fully loadable (Sound) and a peer

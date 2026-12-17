@@ -35,13 +35,12 @@ public sealed class RedundantLambdaParenthesesRewriter
             = node.ParameterList;
 
         var parameter
-            = parameterList.Parameters[0]
+            = parameterList
+                .Parameters[0]
                 .WithLeadingTrivia(
-                    parameterList
-                        .GetLeadingTrivia())
+                    parameterList.GetLeadingTrivia())
                 .WithTrailingTrivia(
-                    parameterList
-                        .GetTrailingTrivia());
+                    parameterList.GetTrailingTrivia());
 
         return SyntaxFactory.SimpleLambdaExpression(
             node.AttributeLists,
@@ -60,8 +59,8 @@ public sealed class RedundantLambdaParenthesesRewriter
             ReturnType: null,
             ParameterList:
             {
-                Parameters:
-                [
+                Parameters: [
+
                     {
                         AttributeLists.Count: 0,
                         Modifiers.Count: 0,

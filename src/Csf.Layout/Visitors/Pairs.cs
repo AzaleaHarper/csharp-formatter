@@ -27,6 +27,26 @@ internal static class Pairs
         || OpensABlock(
             operand);
 
+    public static bool IsPair(
+        BinaryPatternSyntax pattern)
+        => Atoms.IsAtomPattern(
+            pattern.Left)
+        && Atoms.IsAtomPattern(
+            pattern.Right);
+
+    /// <summary>
+    /// True when <paramref name="expression"/> is written whole on one line wherever it
+    /// stands: an atom, or a pair whose comments its one-line form carries
+    /// (<see cref="BinaryExpressionVisitor.StaysWhole"/>).
+    /// </summary>
+    public static bool IsWrittenWhole(
+        ExpressionSyntax expression)
+        => Atoms.IsAtom(
+            expression)
+        || expression is BinaryExpressionSyntax binary
+            && BinaryExpressionVisitor.StaysWhole(
+                binary);
+
     /// <summary>
     /// True when <paramref name="operand"/> is laid out as a header on its line and an
     /// Allman block below it, nothing of it breaking before the block: an object creation
@@ -52,8 +72,7 @@ internal static class Pairs
             {
                 Elements.Count: > 0,
             } => true,
-            AnonymousObjectCreationExpressionSyntax
-                or SwitchExpressionSyntax => true,
+            AnonymousObjectCreationExpressionSyntax or SwitchExpressionSyntax => true,
             ArrayCreationExpressionSyntax
             {
                 Initializer.Expressions.Count: > 0,
@@ -66,24 +85,4 @@ internal static class Pairs
                 with.Expression),
             _ => false,
         };
-
-    public static bool IsPair(
-        BinaryPatternSyntax pattern)
-        => Atoms.IsAtomPattern(
-            pattern.Left)
-        && Atoms.IsAtomPattern(
-            pattern.Right);
-
-    /// <summary>
-    /// True when <paramref name="expression"/> is written whole on one line wherever it
-    /// stands: an atom, or a pair whose comments its one-line form carries
-    /// (<see cref="BinaryExpressionVisitor.StaysWhole"/>).
-    /// </summary>
-    public static bool IsWrittenWhole(
-        ExpressionSyntax expression)
-        => Atoms.IsAtom(
-            expression)
-        || expression is BinaryExpressionSyntax binary
-            && BinaryExpressionVisitor.StaysWhole(
-                binary);
 }

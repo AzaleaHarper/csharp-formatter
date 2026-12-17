@@ -223,8 +223,7 @@ public sealed class ExplicitAccessRewriter
             = node
                 .ReplaceToken(
                     anchorToken,
-                    anchorToken
-                        .WithLeadingTrivia());
+                    anchorToken.WithLeadingTrivia());
 
         return (T)node
             .WithModifiers(
@@ -241,8 +240,7 @@ public sealed class ExplicitAccessRewriter
             .Any(
                 t => AccessKinds
                     .Contains(
-                        t
-                            .Kind()));
+                        t.Kind()));
 
     // A `file` type cannot carry an access modifier (CS9052), and a `partial` type may
     // declare its access on a sibling in another file, which a file-by-file pass cannot
@@ -266,8 +264,7 @@ public sealed class ExplicitAccessRewriter
             .AttributeLists
             .Count
         == 0
-        ? node
-            .GetFirstToken()
+        ? node.GetFirstToken()
         : node
             .AttributeLists[^1]
             .GetLastToken()

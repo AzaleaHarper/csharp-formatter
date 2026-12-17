@@ -57,8 +57,7 @@ public sealed class UnixSocketDaemonListener
     /// <inheritdoc/>
     public void Dispose()
     {
-        _socket
-            ?.Dispose();
+        _socket?.Dispose();
 
         _socket
             = null;
@@ -129,13 +128,11 @@ public sealed class UnixSocketDaemonListener
                     new UnixDomainSocketEndPoint(
                         _socketPath));
 
-            socket
-                .Listen();
+            socket.Listen();
         }
         catch (SocketException socketException)
         {
-            socket
-                .Dispose();
+            socket.Dispose();
 
             if (socketException.SocketErrorCode == SocketError.AddressAlreadyInUse)
             {
@@ -202,8 +199,7 @@ public sealed class UnixSocketDaemonConnector
         }
         catch
         {
-            socket
-                .Dispose();
+            socket.Dispose();
 
             throw;
         }

@@ -195,8 +195,7 @@ public sealed class LongStringToRawRewriterTests
                 source);
 
         Assert.Empty(
-            rewrittenTree
-                .GetDiagnostics());
+            rewrittenTree.GetDiagnostics());
 
         Assert.Equal(
             LiteralValue(

@@ -117,6 +117,111 @@ internal static class ConditionalAccessVisitor
             docList);
     }
 
+    private static DocConcat BuildInline(
+        ConditionalAccessExpressionSyntax conditionalAccess)
+        => new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    conditionalAccess.Expression),
+                CommentVisitor.TokenThen(
+                    conditionalAccess
+                        .OperatorToken
+                        .Text,
+                    conditionalAccess.OperatorToken,
+                    TailInline(
+                        conditionalAccess.WhenNotNull,
+                        conditionalAccess.GetLastToken())),
+            ]);
+
+    // A tail holding a comment cannot be text (the text would drop a comment after a dot),
+    // so it is laid out token by token.
+    private static Doc TailInline(
+        ExpressionSyntax tail,
+        SyntaxToken lastToken)
+        => CommentVisitor.HasNothingButWhitespaceInside(
+            tail)
+        ? new DocText(
+            NormalizedText.SafeFlatText(
+                tail))
+        : TailWithComments(
+            tail,
+            lastToken);
+
+    private static Doc TailWithComments(
+        ExpressionSyntax tail,
+        SyntaxToken lastToken)
+        => tail switch
+        {
+            MemberBindingExpressionSyntax memberBinding => DotThenName(
+                memberBinding.OperatorToken,
+                memberBinding.Name,
+                lastToken),
+            MemberAccessExpressionSyntax memberAccess => new DocConcat(
+                [
+                    TailWithComments(
+                        memberAccess.Expression,
+                        lastToken),
+                    DotThenName(
+                        memberAccess.OperatorToken,
+                        memberAccess.Name,
+                        lastToken),
+                ]),
+            InvocationExpressionSyntax invocation => new DocConcat(
+                [
+                    TailWithComments(
+                        invocation.Expression,
+                        lastToken),
+                    new DocText(
+                        NormalizedText.SafeFlatText(
+                            invocation.ArgumentList)),
+                ]),
+            ConditionalAccessExpressionSyntax nested => new DocConcat(
+                [
+                    TailWithComments(
+                        nested.Expression,
+                        lastToken),
+                    CommentVisitor.TokenThen(
+                        nested
+                            .OperatorToken
+                            .Text,
+                        nested.OperatorToken,
+                        TailWithComments(
+                            nested.WhenNotNull,
+                            lastToken)),
+                ]),
+            _ => new DocText(
+                NormalizedText.SafeFlatText(
+                    tail)),
+        };
+
+    private static DocConcat DotThenName(
+        SyntaxToken dot,
+        SimpleNameSyntax name,
+        SyntaxToken lastToken)
+        => new DocConcat(
+            [
+                CommentVisitor.HasLeadingCommentOrDirective(
+                    dot)
+                    ? new DocConcat(
+                        [
+                            DocLine.Hard,
+                            CommentVisitor.BuildLeading(
+                                dot),
+                        ])
+                    : DocEmpty.Instance,
+                CommentVisitor.TokenThen(
+                    dot.Text,
+                    dot,
+                    new DocText(
+                        SimpleNameRendering.TextWithoutTrivia(
+                            name))),
+                // The comment after the expression's last token belongs to the caller.
+                name.GetLastToken() == lastToken
+                    ? DocEmpty.Instance
+                    : CommentVisitor.TrailingCommentsBeforeCloser(
+                        name.GetLastToken()),
+            ]);
+
     // One `?.` member or element access, an index or `!` after it included, or one `?.`
     // call with an empty argument list: an atom with its receiver (spec § 3). An
     // assignment's target is judged the same way, since `o?.Id = v` keeps `o?.Id` whole as
@@ -179,9 +284,7 @@ internal static class ConditionalAccessVisitor
         FlattenState state
             = new()
             {
-                LastToken
-                    = conditionalAccess
-                        .GetLastToken(),
+                LastToken = conditionalAccess.GetLastToken(),
                 LinksChop = linksChop,
             };
 
@@ -405,115 +508,6 @@ internal static class ConditionalAccessVisitor
 
         return true;
     }
-
-    private static DocConcat BuildInline(
-        ConditionalAccessExpressionSyntax conditionalAccess)
-        => new DocConcat(
-            [
-                ExpressionVisitor.Build(
-                    conditionalAccess.Expression),
-                CommentVisitor.TokenThen(
-                    conditionalAccess
-                        .OperatorToken
-                        .Text,
-                    conditionalAccess.OperatorToken,
-                    TailInline(
-                        conditionalAccess.WhenNotNull,
-                        conditionalAccess
-                            .GetLastToken())),
-            ]);
-
-    // A tail holding a comment cannot be text (the text would drop a comment after a dot),
-    // so it is laid out token by token.
-    private static Doc TailInline(
-        ExpressionSyntax tail,
-        SyntaxToken lastToken)
-        => CommentVisitor.HasNothingButWhitespaceInside(
-            tail)
-        ? new DocText(
-            NormalizedText.SafeFlatText(
-                tail))
-        : TailWithComments(
-            tail,
-            lastToken);
-
-    private static Doc TailWithComments(
-        ExpressionSyntax tail,
-        SyntaxToken lastToken)
-        => tail switch
-        {
-            MemberBindingExpressionSyntax memberBinding => DotThenName(
-                memberBinding.OperatorToken,
-                memberBinding.Name,
-                lastToken),
-            MemberAccessExpressionSyntax memberAccess => new DocConcat(
-                [
-                    TailWithComments(
-                        memberAccess.Expression,
-                        lastToken),
-                    DotThenName(
-                        memberAccess.OperatorToken,
-                        memberAccess.Name,
-                        lastToken),
-                ]),
-            InvocationExpressionSyntax invocation => new DocConcat(
-                [
-                    TailWithComments(
-                        invocation.Expression,
-                        lastToken),
-                    new DocText(
-                        NormalizedText.SafeFlatText(
-                            invocation.ArgumentList)),
-                ]),
-            ConditionalAccessExpressionSyntax nested => new DocConcat(
-                [
-                    TailWithComments(
-                        nested.Expression,
-                        lastToken),
-                    CommentVisitor.TokenThen(
-                        nested
-                            .OperatorToken
-                            .Text,
-                        nested.OperatorToken,
-                        TailWithComments(
-                            nested.WhenNotNull,
-                            lastToken)),
-                ]),
-            _ => new DocText(
-                NormalizedText.SafeFlatText(
-                    tail)),
-        };
-
-    private static DocConcat DotThenName(
-        SyntaxToken dot,
-        SimpleNameSyntax name,
-        SyntaxToken lastToken)
-        => new DocConcat(
-            [
-                CommentVisitor.HasLeadingCommentOrDirective(
-                    dot)
-                    ? new DocConcat(
-                        [
-                            DocLine.Hard,
-                            CommentVisitor.BuildLeading(
-                                dot),
-                        ])
-                    : DocEmpty.Instance,
-                CommentVisitor.TokenThen(
-                    dot.Text,
-                    dot,
-                    new DocText(
-                        SimpleNameRendering.TextWithoutTrivia(
-                            name))),
-                // The comment after the expression's last token belongs to the caller.
-                name
-                    .GetLastToken()
-                    == lastToken
-                    ? DocEmpty.Instance
-                    : CommentVisitor.TrailingCommentsBeforeCloser(
-                        name
-                            .GetLastToken()),
-            ]);
 
     // Carries what the link walk cannot see from one node: the chain's last token, whether
     // its links take lines of their own, and the assignment of a `receiver?.chain = rhs`

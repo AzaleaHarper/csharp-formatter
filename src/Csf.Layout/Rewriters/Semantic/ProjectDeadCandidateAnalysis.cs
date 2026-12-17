@@ -56,8 +56,7 @@ public static class ProjectDeadCandidateAnalysis
         Compilation compilation,
         HashSet<string> filesWithDeadCandidates)
     {
-        foreach (var diagnostic in compilation
-            .GetDiagnostics())
+        foreach (var diagnostic in compilation.GetDiagnostics())
         {
             if (!IsUnusedFieldDiagnostic(
                 diagnostic))

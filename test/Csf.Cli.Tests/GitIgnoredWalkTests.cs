@@ -569,8 +569,7 @@ public sealed class GitIgnoredWalkTests
             .StandardOutput
             .ReadToEnd();
 
-        process
-            .WaitForExit();
+        process.WaitForExit();
 
         Assert.True(
             process.ExitCode == 0,

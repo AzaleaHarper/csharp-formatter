@@ -60,7 +60,6 @@ internal static class BenchmarkInputs
             = new(
                 stream);
 
-        return streamReader
-            .ReadToEnd();
+        return streamReader.ReadToEnd();
     }
 }

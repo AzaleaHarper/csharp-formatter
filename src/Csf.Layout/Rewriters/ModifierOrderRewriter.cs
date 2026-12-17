@@ -199,8 +199,7 @@ public sealed class ModifierOrderRewriter
         SyntaxToken modifier)
         => Rank
             .TryGetValue(
-                modifier
-                    .Kind(),
+                modifier.Kind(),
                 out int rank)
         ? rank
         : int.MaxValue;

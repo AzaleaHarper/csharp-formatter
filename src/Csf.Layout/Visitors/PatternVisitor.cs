@@ -108,8 +108,7 @@ internal static class PatternVisitor
                 binary.Left is BinaryPatternSyntax leftChain
                     && leftChain
                         .IsKind(
-                            binary
-                                .Kind())
+                            binary.Kind())
                     ? BuildBrokenBinary(
                         leftChain,
                         continuationIndent)

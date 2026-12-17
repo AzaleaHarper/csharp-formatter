@@ -103,8 +103,7 @@ public sealed class RunScopeEnvironmentTests
         WorkspacePhaseTimers.Report(
             stringWriter);
 
-        return stringWriter
-            .ToString();
+        return stringWriter.ToString();
     }
 
     [Fact]

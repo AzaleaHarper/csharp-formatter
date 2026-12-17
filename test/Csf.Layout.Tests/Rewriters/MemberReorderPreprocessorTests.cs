@@ -30,8 +30,7 @@ public sealed class MemberReorderPreprocessorTests
         var rewritten
             = new MemberReorderRewriter()
                 .Visit(
-                    syntaxTree
-                        .GetRoot())
+                    syntaxTree.GetRoot())
                 .ToFullString();
 
         // Source order is preserved: Z still appears before A.

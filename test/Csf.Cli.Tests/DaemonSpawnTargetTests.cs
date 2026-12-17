@@ -21,8 +21,7 @@ public sealed class DaemonSpawnTargetTests
 
         Assert.Equal(
             "/opt/csf/csf",
-            target
-                .ToString());
+            target.ToString());
     }
 
     [Fact]
@@ -45,8 +44,7 @@ public sealed class DaemonSpawnTargetTests
 
         Assert.Equal(
             "/usr/share/dotnet/dotnet /opt/csf/csf.dll",
-            target
-                .ToString());
+            target.ToString());
     }
 
     [Fact]

@@ -110,8 +110,7 @@ internal static class ChainChop
             return null;
         }
 
-        segments
-            .Reverse();
+        segments.Reverse();
 
         return new ChainLayout(
             receiver,
@@ -243,8 +242,7 @@ internal static class ChainChop
                 core,
                 expression),
             TrailingComment: CommentVisitor.BuildTrailing(
-                expression
-                    .GetLastToken()));
+                expression.GetLastToken()));
     }
 
     // A segment is text, so the block comments after its dot (`./* why */ Name`) must be
@@ -300,8 +298,7 @@ internal static class ChainChop
             }
         }
 
-        docList
-            .Reverse();
+        docList.Reverse();
 
         return new DocConcat(
             docList);

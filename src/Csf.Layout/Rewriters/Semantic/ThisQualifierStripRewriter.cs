@@ -115,9 +115,7 @@ public sealed class ThisQualifierStripRewriter
         => memberAccessExpression
             .Name
             .WithLeadingTrivia(
-                memberAccessExpression
-                    .GetLeadingTrivia())
+                memberAccessExpression.GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpression
-                    .GetTrailingTrivia());
+                memberAccessExpression.GetTrailingTrivia());
 }

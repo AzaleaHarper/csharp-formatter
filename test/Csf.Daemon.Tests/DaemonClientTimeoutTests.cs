@@ -34,8 +34,7 @@ public sealed class DaemonClientTimeoutTests
                 new UnixDomainSocketEndPoint(
                     SocketPath));
 
-        _silent
-            .Listen();
+        _silent.Listen();
     }
 
     private static DaemonRequest Ping
@@ -145,8 +144,7 @@ public sealed class DaemonClientTimeoutTests
 
     public void Dispose()
     {
-        _silent
-            .Dispose();
+        _silent.Dispose();
 
         Directory.Delete(
             _tempDir,

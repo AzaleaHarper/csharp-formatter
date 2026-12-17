@@ -117,8 +117,7 @@ internal static class SplitTrivia
         where T : SyntaxNode
         => node
             ?.ReplaceTokens(
-                node
-                    .DescendantTokens(),
+                node.DescendantTokens(),
                 static (
                     _,
                     token) => WithoutComments(

@@ -102,8 +102,7 @@ public sealed class DaemonRequestLineTests
                 TimeSpan.FromSeconds(
                     60));
 
-        stop
-            .Cancel();
+        stop.Cancel();
 
         try
         {
@@ -232,14 +231,12 @@ public sealed class DaemonRequestLineTests
         public string Written
             => Encoding.UTF8
                 .GetString(
-                    _written
-                        .ToArray());
+                    _written.ToArray());
 
         protected override void Dispose(
             bool disposing)
         {
-            _closed
-                .TrySetResult();
+            _closed.TrySetResult();
 
             base
                 .Dispose(
