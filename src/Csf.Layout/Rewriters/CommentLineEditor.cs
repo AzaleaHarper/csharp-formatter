@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Shared scaffolding for the comment-trivia rewriters (<see cref="CanonicalTodoRewriter"/>,
-/// <see cref="TodoAuthorRewriter"/>): walks a comment trivia's physical lines,
-/// applies a per-line transform, and reconstructs the trivia. All four comment
-/// kinds are handled — <c>//</c>, <c>///</c>, <c>/* */</c>, <c>/** */</c>.
+/// Shared scaffolding for the comment-trivia rewriters (<see cref="CanonicalTodoRewriter"/>):
+/// walks a comment trivia's physical lines, applies a per-line transform, and
+/// reconstructs the trivia. All four comment kinds are handled — <c>//</c>,
+/// <c>///</c>, <c>/* */</c>, <c>/** */</c>.
 /// </summary>
 /// <remarks>
 /// The reconstructed text is re-parsed with
@@ -19,14 +19,13 @@ internal static class CommentLineEditor
 {
     /// <summary>
     /// Returns <paramref name="trivia"/> with <paramref name="tryRewriteLine"/>
-    /// applied to each physical line. The callback receives the line's 1-based
-    /// file line number and the line text, and returns the replacement line or
-    /// <c>null</c> to leave the line unchanged. When no line changes, the
-    /// original trivia is returned unchanged.
+    /// applied to each physical line. The callback receives the line text and
+    /// returns the replacement line or <c>null</c> to leave the line unchanged.
+    /// When no line changes, the original trivia is returned unchanged.
     /// </summary>
     public static SyntaxTrivia Edit(
         SyntaxTrivia trivia,
-        Func<int, string, string?> tryRewriteLine)
+        Func<string, string?> tryRewriteLine)
     {
         if (!CommentTrivia
             .IsAny(
@@ -34,13 +33,6 @@ internal static class CommentLineEditor
         {
             return trivia;
         }
-
-        var triviaStartLine
-            = trivia
-                .GetLocation()
-                .GetLineSpan()
-                .StartLinePosition
-                .Line;
 
         var lines
             = trivia
@@ -58,7 +50,6 @@ internal static class CommentLineEditor
         {
             var rewritten
                 = tryRewriteLine(
-                    triviaStartLine + index + 1,
                     lines[index]);
 
             if (rewritten is null)

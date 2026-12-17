@@ -47,7 +47,6 @@ public sealed class LanguageVersionFormatTests
         // newest version, and the block is formatted like the rest of the file.
         var formatResult
             = await FormatResultInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n        public static int Thrice(this int i) => i * 3;\n#if NET10_0_OR_GREATER\n        extension(int i) { public int Twice => i * 2; }\n#endif\n    }\n}\n",
                 targets: [
@@ -76,7 +75,6 @@ public sealed class LanguageVersionFormatTests
         // leave it alone.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
                 targets: [
@@ -96,7 +94,6 @@ public sealed class LanguageVersionFormatTests
         // the rewritten tree, not the one csf parsed.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: """namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; public string Greet(string name) => "Hello " + name; }""",
                 targets: [
@@ -123,38 +120,12 @@ public sealed class LanguageVersionFormatTests
         // build casts the class's long field and fails with CS0266 without it.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public class Holder\n    {\n        private long field = 7;\n        public int Narrow { get => (int)field; }\n        public long Raw() => field;\n    }\n\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
                 targets: [
                     "net9.0"
                 ]);
-
-        Assert
-            .Contains(
-                "(int)field",
-                formatted);
-    }
-
-    [Fact]
-    public async Task A_Cast_Is_Kept_When_A_Todo_Marker_Is_Tagged()
-    {
-        // Tagging the marker rewrites the file before the semantic rules bind it, and the tagged
-        // file must still bind in its project, at its version.
-        var formatted
-            = await FormatInProjectAsync(
-                commit: true,
-                projectXml: Net9Project,
-                source: "namespace N;\npublic class Holder\n{\n    // TODO: tidy\n    private long field = 7;\n    public int Narrow { get => (int)field; }\n    public long Raw() => field;\n}\n",
-                targets: [
-                    "net9.0"
-                ]);
-
-        Assert
-            .Contains(
-                "TODO(@",
-                formatted);
 
         Assert
             .Contains(
@@ -170,7 +141,6 @@ public sealed class LanguageVersionFormatTests
         // is redundant. Without it the net9.0 build fails with CS0266.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
@@ -192,7 +162,6 @@ public sealed class LanguageVersionFormatTests
         // version, finds the cast redundant.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private int count = 7; public int Twice() => (int)count * 2; }",
@@ -214,7 +183,6 @@ public sealed class LanguageVersionFormatTests
         // field, and the cast looked redundant. Without it the C# 13 build fails with CS0266.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
                 targets: [
@@ -234,7 +202,6 @@ public sealed class LanguageVersionFormatTests
         // it the C# 13 build fails with CS0103.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } }",
                 targets: [
@@ -254,7 +221,6 @@ public sealed class LanguageVersionFormatTests
         // members that only Unused used; that second look must read the file at C# 13 too.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } private void Unused() { } }",
                 targets: [
@@ -281,7 +247,6 @@ public sealed class LanguageVersionFormatTests
         // and the `!` looked redundant.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
@@ -302,7 +267,6 @@ public sealed class LanguageVersionFormatTests
         // `text` is a string parameter that is never null, at C# 13 and at C# 15.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "namespace N; public class Holder { public int Length(string text) => text!.Length; }",
@@ -326,7 +290,6 @@ public sealed class LanguageVersionFormatTests
         // redundant.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
                 targets: [
@@ -346,7 +309,6 @@ public sealed class LanguageVersionFormatTests
         // build with CS8370, whatever net11.0 allows.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
@@ -378,7 +340,6 @@ public sealed class LanguageVersionFormatTests
     {
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: OtherFile,
                 projectXml: Net9AndNet11Project,
                 source: "using System.Text;\n\nnamespace N;\n\npublic class Holder\n{\n    public int Size() => 1;\n}\n",
@@ -401,7 +362,6 @@ public sealed class LanguageVersionFormatTests
         // applies. Without the using the net9.0 build fails with CS1929.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 otherSource: "using System;\nusing System.Collections.Generic;\nnamespace N.Legacy\n{\n    public static class EnumerableHas\n    {\n        public static bool Has(this IEnumerable<int> items, int value) => true;\n    }\n}\nnamespace N\n{\n    public static class SpanHas\n    {\n        public static bool Has(this ReadOnlySpan<int> items, int value) => false;\n    }\n}\n",
                 projectXml: Net9AndNet11Project,
                 source: "using N.Legacy;\n\nnamespace N;\n\npublic static class Holder\n{\n    public static bool Run(int[] values) => values.Has(1);\n}\n",
@@ -423,7 +383,6 @@ public sealed class LanguageVersionFormatTests
         // getter cannot return (CS0266).
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 9; public int Value { get { int copy = (int)field; return copy; } } public long Raw() => field; }",
                 targets: [
@@ -445,7 +404,6 @@ public sealed class LanguageVersionFormatTests
         // with CS1929.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     ""),
@@ -466,7 +424,6 @@ public sealed class LanguageVersionFormatTests
         // binds the rewritten file, which must still read at C# 13.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     "    public static string Greet(string name) => \"Hello \" + name;\n"),
@@ -492,7 +449,6 @@ public sealed class LanguageVersionFormatTests
         // must read it at C# 13 too.
         var formatted
             = await FormatInProjectAsync(
-                commit: false,
                 projectXml: Net9Project,
                 source: SpanOverloads(
                     "    private static void Unused() { }\n"),
@@ -511,35 +467,8 @@ public sealed class LanguageVersionFormatTests
                 formatted);
     }
 
-    [Fact]
-    public async Task An_Overload_Only_The_Projects_Version_Calls_Is_Kept_When_A_Todo_Marker_Is_Tagged()
-    {
-        // Tagging the marker rewrites the file before the first pass binds it; the tagged file
-        // must still bind in its project, at C# 13.
-        var formatted
-            = await FormatInProjectAsync(
-                commit: true,
-                projectXml: Net9Project,
-                source: SpanOverloads(
-                    "    // TODO: tidy\n    public static int Size() => 1;\n"),
-                targets: [
-                    "net9.0"
-                ]);
-
-        Assert
-            .Contains(
-                "TODO(@",
-                formatted);
-
-        Assert
-            .Contains(
-                "this IEnumerable<int> items",
-                formatted);
-    }
-
     // The formatted text of FormatResultInProjectAsync's file, which csf must not have refused.
     private static async Task<string> FormatInProjectAsync(
-        bool commit,
         string projectXml,
         string source,
         IReadOnlyList<string> targets,
@@ -547,7 +476,6 @@ public sealed class LanguageVersionFormatTests
     {
         var formatResult
             = await FormatResultInProjectAsync(
-                commit,
                 projectXml,
                 source,
                 targets,
@@ -570,7 +498,6 @@ public sealed class LanguageVersionFormatTests
     // framework), loads it as the CLI does, publishes the workspace and formats Holder.cs, the
     // file of source; otherSource, when given, is a second file of the project, Other.cs.
     private static async Task<FormatResult> FormatResultInProjectAsync(
-        bool commit,
         string projectXml,
         string source,
         IReadOnlyList<string> targets,
@@ -646,35 +573,6 @@ public sealed class LanguageVersionFormatTests
                                 directoryInfo.FullName,
                                 "Other.cs"),
                         otherSource);
-            }
-
-            if (commit)
-            {
-                GitIgnoredWalkTests
-                    .Git(
-                        directoryInfo.FullName,
-                        "init",
-                        "-q");
-
-                GitIgnoredWalkTests
-                    .Git(
-                        directoryInfo.FullName,
-                        "add",
-                        "Holder.cs");
-
-                GitIgnoredWalkTests
-                    .Git(
-                        directoryInfo.FullName,
-                        "-c",
-                        "user.name=Test",
-                        "-c",
-                        "user.email=jane.doe@example.com",
-                        "-c",
-                        "commit.gpgsign=false",
-                        "commit",
-                        "-q",
-                        "-m",
-                        "init");
             }
 
             var prePassResult
