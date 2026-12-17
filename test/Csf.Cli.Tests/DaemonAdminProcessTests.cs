@@ -41,7 +41,8 @@ public sealed class DaemonAdminProcessTests
         Assert
             .Equal(
                 1,
-                added.ExitCode);
+                added
+                    .ExitCode);
 
         Assert
             .Empty(
@@ -113,7 +114,8 @@ public sealed class DaemonAdminProcessTests
                         .Contains(
                             "daemon unavailable",
                             StringComparison.Ordinal),
-                started.ToString());
+                started
+                    .ToString());
 
         var added
             = await CsfProcess
@@ -129,7 +131,8 @@ public sealed class DaemonAdminProcessTests
         Assert
             .True(
                 added.ExitCode == 0,
-                added.ToString());
+                added
+                    .ToString());
 
         // The session is the one a run over the folder uses: keyed by its project, as the
         // folder holds no solution.
@@ -161,7 +164,8 @@ public sealed class DaemonAdminProcessTests
         Assert
             .True(
                 status.ExitCode == 0,
-                status.ToString());
+                status
+                    .ToString());
 
         using var document
             = JsonDocument
@@ -183,11 +187,10 @@ public sealed class DaemonAdminProcessTests
                 ..sessions
                     .EnumerateArray()
                     .Select(
-                        session =>
-                            session
-                                .GetProperty(
-                                    "workspaceRoot")
-                                .GetString()!)
+                        session => session
+                            .GetProperty(
+                                "workspaceRoot")
+                            .GetString()!)
             ]
             : [];
     }
@@ -254,16 +257,19 @@ public sealed class DaemonAdminProcessTests
         Assert
             .Equal(
                 1,
-                removed.ExitCode);
+                removed
+                    .ExitCode);
 
         Assert
             .Contains(
                 "no warm session for workspace <copy>/never-added",
-                removed.StandardError);
+                removed
+                    .StandardError);
 
         Assert
             .DoesNotContain(
                 "removed",
-                removed.StandardOutput);
+                removed
+                    .StandardOutput);
     }
 }

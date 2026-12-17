@@ -118,11 +118,15 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         // flag over, or the host-fallback floor would silently disengage post-reorder.
         Assert
             .False(
-                workspaceModel.Compilations[0].ReferencesAreApproximate);
+                workspaceModel
+                    .Compilations[0]
+                    .ReferencesAreApproximate);
 
         Assert
             .True(
-                workspaceModel.Compilations[1].ReferencesAreApproximate);
+                workspaceModel
+                    .Compilations[1]
+                    .ReferencesAreApproximate);
 
         Assert
             .Equal(
@@ -145,7 +149,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                     });
 
         foreach (var projectCompilation in workspaceModel
-                .Compilations)
+            .Compilations)
         {
             Assert
                 .Equal(
@@ -236,8 +240,9 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                     .Compilation
                     .GetDiagnostics()
                     .Where(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error));
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error));
     }
 
     // Three (project, TFM) compilations wired the way ProjectLoader wires an in-set project
@@ -277,7 +282,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                             [])
                         .References
                         .Append(
-                            utilCompilation.ToMetadataReference()),
+                            utilCompilation
+                                .ToMetadataReference()),
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
 
@@ -356,12 +362,14 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
         Assert
             .Equal(
                 CalleePath,
-                rewrittenTree.FilePath);
+                rewrittenTree
+                    .FilePath);
 
         Assert
             .Equal(
                 originalOptions,
-                rewrittenTree.Options);
+                rewrittenTree
+                    .Options);
     }
 
     [Fact]
@@ -385,8 +393,9 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                     .Compilation
                     .GetDiagnostics()
                     .Where(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error));
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error));
     }
 
     // Two (project, TFM) compilations both parsing Caller.cs + Callee.cs; the second TFM is the

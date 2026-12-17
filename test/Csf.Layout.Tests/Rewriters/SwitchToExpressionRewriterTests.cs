@@ -410,7 +410,8 @@ public sealed class SwitchToExpressionRewriterTests
         return new SwitchToExpressionRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -498,7 +499,8 @@ public sealed class SwitchToExpressionRewriterTests
         var semanticModel
             = SemanticModelProvider
                 .ForSingleTree(
-                    compilationUnitSyntax.SyntaxTree);
+                    compilationUnitSyntax
+                        .SyntaxTree);
 
         return CSharpDocBuilder
             .Rewrite(

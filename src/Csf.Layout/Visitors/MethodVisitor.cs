@@ -21,16 +21,19 @@ internal static class MethodVisitor
                         method),
                 AttributeVisitor
                     .Build(
-                        method.AttributeLists),
+                        method
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         method)),
                 ParameterListVisitor
                     .Build(
-                        method.ParameterList),
+                        method
+                            .ParameterList),
                 ConstraintClauseVisitor
                     .Build(
-                        method.ConstraintClauses),
+                        method
+                            .ConstraintClauses),
                 MethodBodyDoc
                     .Build(
                         method),
@@ -52,7 +55,9 @@ internal static class MethodVisitor
                         " ",
                         method
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         // The central renderers keep canonicalisation (`int[,]`, not `int[, ]`) consistent
@@ -60,17 +65,20 @@ internal static class MethodVisitor
         var returnType
             = TypeReferenceVisitor
                 .Render(
-                    method.ReturnType);
+                    method
+                        .ReturnType);
 
         var typeParameters
             = TypeParameterVisitor
                 .Render(
-                    method.TypeParameterList);
+                    method
+                        .TypeParameterList);
 
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    method.ExplicitInterfaceSpecifier);
+                    method
+                        .ExplicitInterfaceSpecifier);
 
         var identifier
             = method

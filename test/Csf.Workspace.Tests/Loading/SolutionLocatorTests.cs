@@ -16,7 +16,8 @@ public sealed class SolutionLocatorTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Lib.csproj");
 
             File
@@ -27,7 +28,8 @@ public sealed class SolutionLocatorTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Thing.cs");
 
             File
@@ -44,7 +46,8 @@ public sealed class SolutionLocatorTests
 
             Assert
                 .Null(
-                    solutionScope.SolutionPath);
+                    solutionScope
+                        .SolutionPath);
 
             Assert
                 .Equal(
@@ -53,7 +56,8 @@ public sealed class SolutionLocatorTests
                             .GetFullPath(
                                 projectPath)
                     ],
-                    solutionScope.ProjectPaths);
+                    solutionScope
+                        .ProjectPaths);
         }
         finally
         {
@@ -77,14 +81,16 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Empty.slnx"),
                     "<Solution>\n</Solution>\n");
 
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Lib.csproj");
 
             File
@@ -95,7 +101,8 @@ public sealed class SolutionLocatorTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Thing.cs");
 
             File
@@ -112,7 +119,8 @@ public sealed class SolutionLocatorTests
 
             Assert
                 .Null(
-                    solutionScope.SolutionPath);
+                    solutionScope
+                        .SolutionPath);
 
             Assert
                 .Equal(
@@ -121,7 +129,8 @@ public sealed class SolutionLocatorTests
                             .GetFullPath(
                                 projectPath)
                     ],
-                    solutionScope.ProjectPaths);
+                    solutionScope
+                        .ProjectPaths);
         }
         finally
         {
@@ -143,14 +152,16 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "App.csproj"),
                     "<Project />");
 
             var slnxPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Demo.slnx");
 
             File
@@ -168,14 +179,16 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Demo.sln"),
                     "Microsoft Visual Studio Solution File, Format Version 12.00");
 
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Thing.cs");
 
             File
@@ -195,17 +208,20 @@ public sealed class SolutionLocatorTests
                     Path
                         .GetFullPath(
                             slnxPath),
-                    solutionScope.SolutionPath);
+                    solutionScope
+                        .SolutionPath);
 
             Assert
                 .Equal(
                     [
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "App.csproj")
                     ],
-                    solutionScope.ProjectPaths);
+                    solutionScope
+                        .ProjectPaths);
         }
         finally
         {
@@ -228,13 +244,15 @@ public sealed class SolutionLocatorTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "App"));
 
             var projectPath
                 = Path
                     .Combine(
-                        projectDirectory.FullName,
+                        projectDirectory
+                            .FullName,
                         "App.csproj");
 
             File
@@ -245,7 +263,8 @@ public sealed class SolutionLocatorTests
             var sourcePath
                 = Path
                     .Combine(
-                        projectDirectory.FullName,
+                        projectDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -257,7 +276,8 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Demo.sln"),
                     """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
@@ -274,7 +294,8 @@ public sealed class SolutionLocatorTests
             Assert
                 .EndsWith(
                     "Demo.sln",
-                    solutionScope.SolutionPath);
+                    solutionScope
+                        .SolutionPath);
 
             Assert
                 .Equal(
@@ -283,7 +304,8 @@ public sealed class SolutionLocatorTests
                             .GetFullPath(
                                 projectPath)
                     ],
-                    solutionScope.ProjectPaths);
+                    solutionScope
+                        .ProjectPaths);
         }
         finally
         {
@@ -311,13 +333,15 @@ public sealed class SolutionLocatorTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                root.FullName,
+                                root
+                                    .FullName,
                                 "App"));
 
             var appProject
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "App.csproj");
 
             File
@@ -328,7 +352,8 @@ public sealed class SolutionLocatorTests
             var appSource
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -341,14 +366,16 @@ public sealed class SolutionLocatorTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                root.FullName,
+                                root
+                                    .FullName,
                                 "test",
                                 "Tests"));
 
             var testProject
                 = Path
                     .Combine(
-                        testDirectory.FullName,
+                        testDirectory
+                            .FullName,
                         "Tests.csproj");
 
             File
@@ -359,7 +386,8 @@ public sealed class SolutionLocatorTests
             var testSource
                 = Path
                     .Combine(
-                        testDirectory.FullName,
+                        testDirectory
+                            .FullName,
                         "Test.cs");
 
             File
@@ -371,7 +399,8 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            root.FullName,
+                            root
+                                .FullName,
                             "Root.sln"),
                     """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App", "App\App.csproj", "{11111111-1111-1111-1111-111111111111}"
@@ -384,7 +413,8 @@ public sealed class SolutionLocatorTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            testDirectory.FullName,
+                            testDirectory
+                                .FullName,
                             "Tests.sln"),
                     """
                 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests.csproj", "{22222222-2222-2222-2222-222222222222}"
@@ -404,14 +434,16 @@ public sealed class SolutionLocatorTests
             Assert
                 .EndsWith(
                     "Root.sln",
-                    solutionScope.SolutionPath);
+                    solutionScope
+                        .SolutionPath);
 
             Assert
                 .Contains(
                     Path
                         .GetFullPath(
                             appProject),
-                    solutionScope.ProjectPaths);
+                    solutionScope
+                        .ProjectPaths);
         }
         finally
         {

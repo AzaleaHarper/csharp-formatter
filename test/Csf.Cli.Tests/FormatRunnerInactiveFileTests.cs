@@ -33,20 +33,22 @@ public sealed class FormatRunnerInactiveFileTests
         Assert
             .Contains(
                 "    this is not C# {{{",
-                result.FormattedText);
+                result
+                    .FormattedText);
 
         Assert
             .Contains(
                 "    public int Value\n        = 1;",
-                result.FormattedText);
+                result
+                    .FormattedText);
 
         Assert
             .Contains(
-                result.Warnings,
-                warning =>
-                    warning
-                        .Contains(
-                            "left the #if branches on under NEVER as written"));
+                result
+                    .Warnings,
+                warning => warning
+                    .Contains(
+                        "left the #if branches on under NEVER as written"));
     }
 
     [Fact]
@@ -70,16 +72,19 @@ public sealed class FormatRunnerInactiveFileTests
         Assert
             .Contains(
                 "    public int Hidden\n        = 1;",
-                result.FormattedText);
+                result
+                    .FormattedText);
 
         Assert
             .Contains(
                 "    public int Old()\n    {\n        return 1;\n    }",
-                result.FormattedText);
+                result
+                    .FormattedText);
 
         Assert
             .Empty(
-                result.Warnings);
+                result
+                    .Warnings);
 
         var second
             = await FormatAsync(
@@ -89,7 +94,8 @@ public sealed class FormatRunnerInactiveFileTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                second.Status);
+                second
+                    .Status);
     }
 
     [Fact]
@@ -110,12 +116,16 @@ public sealed class FormatRunnerInactiveFileTests
         Assert
             .Contains(
                 "    public int Value\n        = 1;",
-                result.FormattedText);
+                result
+                    .FormattedText);
 
         Assert
             .DoesNotContain(
-                result.Warnings,
-                warning => warning.Contains("entire body is inactive"));
+                result
+                    .Warnings,
+                warning => warning
+                    .Contains(
+                        "entire body is inactive"));
     }
 
     [Fact]
@@ -133,12 +143,16 @@ public sealed class FormatRunnerInactiveFileTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                result.Status);
+                result
+                    .Status);
 
         Assert
             .Contains(
-                result.Warnings,
-                warning => warning.Contains("entire body is inactive"));
+                result
+                    .Warnings,
+                warning => warning
+                    .Contains(
+                        "entire body is inactive"));
     }
 
     private static async Task<FormatResult> FormatAsync(

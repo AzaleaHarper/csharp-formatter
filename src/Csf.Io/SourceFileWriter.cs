@@ -62,15 +62,18 @@ public static class SourceFileWriter
                 0,
                 result,
                 0,
-                prefix.Length);
+                prefix
+                    .Length);
 
         Buffer
             .BlockCopy(
                 body,
                 0,
                 result,
-                prefix.Length,
-                body.Length);
+                prefix
+                    .Length,
+                body
+                    .Length);
 
         return result;
     }
@@ -144,43 +147,38 @@ public static class SourceFileWriter
         string text)
         => sourceEncoding switch
         {
-            SourceEncoding.Utf16Be =>
-                PrependBytes(
-                    Encoding
-                        .BigEndianUnicode
-                        .GetBytes(
-                            text),
-                    Encoding
-                        .BigEndianUnicode
-                        .GetPreamble()),
-            SourceEncoding.Utf16Le =>
-                PrependBytes(
-                    Encoding
-                        .Unicode
-                        .GetBytes(
-                            text),
-                    Encoding
-                        .Unicode
-                        .GetPreamble()),
-            SourceEncoding.Utf8Bom =>
-                PrependBytes(
-                    Encoding
-                        .UTF8
-                        .GetBytes(
-                            text),
-                    new byte[]
-                    {
-                        0xEF,
-                        0xBB,
-                        0xBF,
-                    }),
-            SourceEncoding.Utf8NoBom =>
+            SourceEncoding.Utf16Be => PrependBytes(
+                Encoding
+                    .BigEndianUnicode
+                    .GetBytes(
+                        text),
+                Encoding
+                    .BigEndianUnicode
+                    .GetPreamble()),
+            SourceEncoding.Utf16Le => PrependBytes(
+                Encoding
+                    .Unicode
+                    .GetBytes(
+                        text),
+                Encoding
+                    .Unicode
+                    .GetPreamble()),
+            SourceEncoding.Utf8Bom => PrependBytes(
                 Encoding
                     .UTF8
                     .GetBytes(
                         text),
-            _ =>
-                throw new InvalidOperationException(
-                    $"Unsupported encoding: {sourceEncoding}"),
+                new byte[]
+                {
+                    0xEF,
+                    0xBB,
+                    0xBF,
+                }),
+            SourceEncoding.Utf8NoBom => Encoding
+                .UTF8
+                .GetBytes(
+                    text),
+            _ => throw new InvalidOperationException(
+                $"Unsupported encoding: {sourceEncoding}"),
         };
 }

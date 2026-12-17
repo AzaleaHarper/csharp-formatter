@@ -43,7 +43,8 @@ public class DocTests
 
         Assert
             .False(
-                docGroup.ShouldBreak);
+                docGroup
+                    .ShouldBreak);
     }
 
     [Fact]
@@ -58,7 +59,8 @@ public class DocTests
         Assert
             .Equal(
                 2,
-                docIndent.Levels);
+                docIndent
+                    .Levels);
     }
 
     [Fact]
@@ -71,7 +73,8 @@ public class DocTests
         Assert
             .Equal(
                 LineMode.Soft,
-                docLine.Mode);
+                docLine
+                    .Mode);
     }
 
     [Fact]
@@ -84,7 +87,8 @@ public class DocTests
         Assert
             .Equal(
                 "hello",
-                docText.Value);
+                docText
+                    .Value);
     }
 
     [Fact]

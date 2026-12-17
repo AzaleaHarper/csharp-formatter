@@ -117,11 +117,13 @@ public sealed class FormatSkipMarkerTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                result.Status);
+                result
+                    .Status);
 
         Assert
             .Empty(
-                result.Warnings);
+                result
+                    .Warnings);
 
         Assert
             .Equal(
@@ -176,9 +178,11 @@ public sealed class FormatSkipMarkerTests
 
         Assert
             .Empty(
-                prePassResult.OutOfScope);
+                prePassResult
+                    .OutOfScope);
 
-        foreach (var (path, text) in prePassResult.InScope)
+        foreach (var (path, text) in prePassResult
+            .InScope)
         {
             for (
                 var k = 1;
@@ -207,7 +211,8 @@ public sealed class FormatSkipMarkerTests
                 prePassResult
                     .InScope
                     .ContainsKey(
-                        paths.UseOfSkippedDecl));
+                        paths
+                            .UseOfSkippedDecl));
     }
 
     [Fact]
@@ -233,11 +238,10 @@ public sealed class FormatSkipMarkerTests
                     1,
                     14)
                 .Where(
-                    k =>
-                        !reordered
-                            .Contains(
-                                $"int n{k}, string value{k}",
-                                StringComparison.Ordinal))
+                    k => !reordered
+                        .Contains(
+                            $"int n{k}, string value{k}",
+                            StringComparison.Ordinal))
                 .ToList();
 
         Assert
@@ -260,7 +264,8 @@ public sealed class FormatSkipMarkerTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Tiny.csproj"),
                     """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -285,7 +290,8 @@ public sealed class FormatSkipMarkerTests
                 var path
                     = Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             name);
 
                 File

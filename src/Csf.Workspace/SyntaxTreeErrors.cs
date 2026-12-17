@@ -13,5 +13,6 @@ internal static class SyntaxTreeErrors
         SyntaxTree syntaxTree)
         => syntaxTree
             .GetDiagnostics()
-            .Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+            .Any(
+                diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 }

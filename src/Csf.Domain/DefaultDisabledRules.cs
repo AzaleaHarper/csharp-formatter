@@ -24,5 +24,6 @@ public static class DefaultDisabledRules
 {
     /// <summary>The rule ids disabled by default. Ordinal, case-sensitive (rule ids are snake_case). Empty — every registered rule ships ON.</summary>
     public static IReadOnlySet<string> Ids { get; }
-        = new HashSet<string>(StringComparer.Ordinal);
+        = new HashSet<string>(
+            StringComparer.Ordinal);
 }

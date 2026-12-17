@@ -23,7 +23,9 @@ internal static class DocShape
     /// </remarks>
     public static bool IsMultiLine(
         Doc doc)
-        => IsMultiLine(assumeFlat: false, doc: doc);
+        => IsMultiLine(
+            assumeFlat: false,
+            doc: doc);
 
     private static bool IsMultiLine(
         bool assumeFlat,
@@ -33,43 +35,51 @@ internal static class DocShape
             DocBlankLine
                 or DocColumnZeroLine => true,
             DocLine line => line.Mode == LineMode.Hard,
-            DocBreakBeforeTail breakBeforeTail =>
-                IsMultiLine(
-                    assumeFlat,
-                    breakBeforeTail.Head)
+            DocBreakBeforeTail breakBeforeTail => IsMultiLine(
+                assumeFlat,
+                breakBeforeTail
+                    .Head)
                 || IsMultiLine(
                     assumeFlat,
-                    breakBeforeTail.Tail),
-            DocConcat concat =>
-                concat
-                    .Items
-                    .Any(item => IsMultiLine(assumeFlat, item)),
-            DocGroup group =>
-                group
-                    .ShouldBreak
-                    ? IsMultiLine(
+                    breakBeforeTail
+                        .Tail),
+            DocConcat concat => concat
+                .Items
+                .Any(
+                    item => IsMultiLine(
+                        assumeFlat,
+                        item)),
+            DocGroup group => group
+                .ShouldBreak
+                ? IsMultiLine(
+                    assumeFlat: false,
+                    doc: group
+                        .Inner)
+                : IsMultiLine(
+                    assumeFlat: true,
+                    doc: group
+                        .Inner),
+            DocIfBreak ifBreak => assumeFlat
+                ? IsMultiLine(
+                    assumeFlat: true,
+                    doc: ifBreak
+                        .WhenFlat)
+                : IsMultiLine(
+                    assumeFlat: false,
+                    doc: ifBreak
+                        .WhenBroken)
+                    || IsMultiLine(
                         assumeFlat: false,
-                        doc: group.Inner)
-                    : IsMultiLine(
-                        assumeFlat: true,
-                        doc: group.Inner),
-            DocIfBreak ifBreak =>
-                assumeFlat
-                    ? IsMultiLine(
-                        assumeFlat: true,
-                        doc: ifBreak.WhenFlat)
-                    : IsMultiLine(
-                        assumeFlat: false,
-                        doc: ifBreak.WhenBroken)
-                        || IsMultiLine(
-                            assumeFlat: false,
-                            doc: ifBreak.WhenFlat),
+                        doc: ifBreak
+                            .WhenFlat),
             DocIndent indent => IsMultiLine(
                 assumeFlat,
-                indent.Inner),
+                indent
+                    .Inner),
             DocOutdent outdent => IsMultiLine(
                 assumeFlat,
-                outdent.Inner),
+                outdent
+                    .Inner),
             _ => false,
         };
 
@@ -128,7 +138,12 @@ internal static class DocShape
         {
             switch (doc)
             {
-                case DocBlankLine or DocColumnZeroLine or DocLine { Mode: LineMode.Hard, }:
+                case DocBlankLine
+                    or DocColumnZeroLine
+                    or DocLine
+                    {
+                        Mode: LineMode.Hard,
+                    }:
                 {
                     LineIndent
                         = indent;
@@ -164,14 +179,16 @@ internal static class DocShape
                             .Value
                             .Take(
                                 blank)
-                            .Count(character => character == '\t');
+                            .Count(
+                                character => character == '\t');
 
                     LeadingSpaces
                         += text
                             .Value
                             .Take(
                                 blank)
-                            .Count(character => character == ' ');
+                            .Count(
+                                character => character == ' ');
 
                     _atLineStart
                         = blank == text.Value.Length;
@@ -181,7 +198,7 @@ internal static class DocShape
                 case DocConcat concat:
                 {
                     foreach (var item in concat
-                            .Items)
+                        .Items)
                     {
                         Visit(
                             assumeFlat,
@@ -204,7 +221,8 @@ internal static class DocShape
                     Visit(
                         assumeFlat: !group
                             .ShouldBreak,
-                        doc: group.Inner,
+                        doc: group
+                            .Inner,
                         indent: indent);
 
                     return;
@@ -214,7 +232,8 @@ internal static class DocShape
                     // Read as its one-line form, the layout it prefers.
                     Visit(
                         assumeFlat,
-                        breakBeforeTail.Head,
+                        breakBeforeTail
+                            .Head,
                         indent);
 
                     Visit(
@@ -224,7 +243,8 @@ internal static class DocShape
 
                     Visit(
                         assumeFlat,
-                        breakBeforeTail.Tail,
+                        breakBeforeTail
+                            .Tail,
                         indent);
 
                     return;
@@ -257,7 +277,8 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docIndent.Inner,
+                        docIndent
+                            .Inner,
                         indent + docIndent.Levels);
 
                     return;
@@ -266,7 +287,8 @@ internal static class DocShape
                 {
                     Visit(
                         assumeFlat,
-                        docOutdent.Inner,
+                        docOutdent
+                            .Inner,
                         indent - docOutdent.Levels);
 
                     return;

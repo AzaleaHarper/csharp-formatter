@@ -13,6 +13,31 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class ExpressionWrappingTests
 {
     [Fact]
+    public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
+    {
+        // A call with one argument chops whatever the argument is (spec § 3).
+        const string source
+            = """
+            class C
+            {
+                void M(System.Collections.Generic.List<int> items)
+                {
+                    var r = items.Where(item => item > 0).ToList();
+                }
+            }
+            """;
+
+        var formatted
+            = Format(
+                source);
+
+        Assert
+            .Contains(
+                ".Where(\n                    item => item > 0)",
+                formatted);
+    }
+
+    [Fact]
     public void Assignment_Of_Single_Operator_Binary_With_Block_Comment_Wraps()
     {
         // The block-comment flavour of #280: `x /* mid */ + y` keeps the
@@ -344,31 +369,6 @@ public sealed class ExpressionWrappingTests
         Assert
             .Contains(
                 "+ y",
-                formatted);
-    }
-
-    [Fact]
-    public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
-    {
-        // A call with one argument chops whatever the argument is (spec § 3).
-        const string source
-            = """
-            class C
-            {
-                void M(System.Collections.Generic.List<int> items)
-                {
-                    var r = items.Where(item => item > 0).ToList();
-                }
-            }
-            """;
-
-        var formatted
-            = Format(
-                source);
-
-        Assert
-            .Contains(
-                ".Where(\n                    item => item > 0)",
                 formatted);
     }
 

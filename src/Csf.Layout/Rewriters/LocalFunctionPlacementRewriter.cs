@@ -23,7 +23,8 @@ public sealed class LocalFunctionPlacementRewriter
         return node
             .WithStatements(
                 PlaceLocalFunctions(
-                    node.Statements));
+                    node
+                        .Statements));
     }
 
     private static SyntaxList<StatementSyntax> PlaceLocalFunctions(
@@ -51,19 +52,17 @@ public sealed class LocalFunctionPlacementRewriter
         [
             ..localFunctions
                 .Select(
-                    localFunction =>
-                        localFunction
-                            .Identifier
-                            .ValueText)
+                    localFunction => localFunction
+                        .Identifier
+                        .ValueText)
         ];
 
         var byName
             = localFunctions
                 .ToDictionary(
-                    localFunction =>
-                        localFunction
-                            .Identifier
-                            .ValueText,
+                    localFunction => localFunction
+                        .Identifier
+                        .ValueText,
                     StringComparer.Ordinal);
 
         var slot
@@ -74,7 +73,8 @@ public sealed class LocalFunctionPlacementRewriter
 
         List<StatementSyntax> result
             = new(
-                statements.Count);
+                statements
+                    .Count);
 
         for (
             int index = 0;
@@ -86,7 +86,11 @@ public sealed class LocalFunctionPlacementRewriter
                     ? index
                     : int.MaxValue;
 
-            foreach (string name in GroupAt(anchorSlot, byName, names, slot))
+            foreach (string name in GroupAt(
+                anchorSlot,
+                byName,
+                names,
+                slot))
             {
                 result
                     .Add(
@@ -114,16 +118,14 @@ public sealed class LocalFunctionPlacementRewriter
         var slot
             = localFunctions
                 .ToDictionary(
-                    localFunction =>
+                    localFunction => localFunction
+                        .Identifier
+                        .ValueText,
+                    localFunction => FirstUseSlot(
                         localFunction
                             .Identifier
                             .ValueText,
-                    localFunction =>
-                        FirstUseSlot(
-                            localFunction
-                                .Identifier
-                                .ValueText,
-                            otherStatements),
+                        otherStatements),
                     StringComparer.Ordinal);
 
         // A callee must appear no later than its caller's first use, so the caller's
@@ -141,7 +143,9 @@ public sealed class LocalFunctionPlacementRewriter
                 var callerSlot
                     = slot[caller.Identifier.ValueText];
 
-                foreach (string callee in CalleesOf(caller, localFunctionNames))
+                foreach (string callee in CalleesOf(
+                    caller,
+                    localFunctionNames))
                 {
                     if (slot[callee] <= callerSlot)
                     {
@@ -169,7 +173,9 @@ public sealed class LocalFunctionPlacementRewriter
             index < otherStatements.Count;
             index++)
         {
-            if (References(name, otherStatements[index]))
+            if (References(
+                name,
+                otherStatements[index]))
             {
                 return index;
             }
@@ -185,8 +191,7 @@ public sealed class LocalFunctionPlacementRewriter
             .DescendantNodesAndSelf()
             .OfType<IdentifierNameSyntax>()
             .Any(
-                identifier =>
-                    identifier.Identifier.ValueText == name);
+                identifier => identifier.Identifier.ValueText == name);
 
     private static List<string> GroupAt(
         int anchorSlot,
@@ -197,8 +202,11 @@ public sealed class LocalFunctionPlacementRewriter
         List<string> group =
         [
             ..slot
-                .Where(entry => entry.Value == anchorSlot)
-                .Select(entry => entry.Key)
+                .Where(
+                    entry => entry.Value == anchorSlot)
+                .Select(
+                    entry => entry
+                        .Key)
                 .OrderBy(
                     name => name,
                     StringComparer.Ordinal),
@@ -207,7 +215,8 @@ public sealed class LocalFunctionPlacementRewriter
         // Emit a callee before its caller; alphabetical otherwise and for cycles.
         List<string> ordered
             = new(
-                group.Count);
+                group
+                    .Count);
 
         HashSet<string> remaining
             = new(
@@ -219,22 +228,21 @@ public sealed class LocalFunctionPlacementRewriter
             var next
                 = group
                     .FirstOrDefault(
-                        name =>
-                            remaining
-                                .Contains(
-                                    name)
+                        name => remaining
+                            .Contains(
+                                name)
                             && !CalleesOf(
                                 byName[name],
                                 localFunctionNames)
                                 .Any(
-                                    callee =>
-                                        callee != name
+                                    callee => callee != name
                                         && remaining
                                             .Contains(
                                                 callee)))
                     ?? group
                         .First(
-                            remaining.Contains);
+                            remaining
+                                .Contains);
 
             ordered
                 .Add(
@@ -255,8 +263,7 @@ public sealed class LocalFunctionPlacementRewriter
             localFunctionNames,
             localFunction)
             .Where(
-                name =>
-                    name != localFunction.Identifier.ValueText);
+                name => name != localFunction.Identifier.ValueText);
 
     private static IEnumerable<string> ReferencedNames(
         HashSet<string> candidates,
@@ -265,11 +272,11 @@ public sealed class LocalFunctionPlacementRewriter
             .DescendantNodes()
             .OfType<IdentifierNameSyntax>()
             .Select(
-                identifier =>
-                    identifier
-                        .Identifier
-                        .ValueText)
+                identifier => identifier
+                    .Identifier
+                    .ValueText)
             .Where(
-                candidates.Contains)
+                candidates
+                    .Contains)
             .Distinct();
 }

@@ -40,7 +40,8 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                formatResult.Status);
+                formatResult
+                    .Status);
     }
 
     [Fact]
@@ -64,7 +65,8 @@ public class FormatRunnerTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         var afterFormat
             = (await File
@@ -103,11 +105,13 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .NotEmpty(
-                formatResult.Warnings);
+                formatResult
+                    .Warnings);
 
         Assert
             .Equal(
@@ -137,7 +141,8 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Equal(
@@ -149,7 +154,9 @@ public class FormatRunnerTests
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -181,7 +188,8 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         var formatted
             = await File
@@ -230,7 +238,8 @@ public class FormatRunnerTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                firstResult.Status);
+                firstResult
+                    .Status);
 
         var afterFirstFormat
             = await File
@@ -258,7 +267,8 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                secondResult.Status);
+                secondResult
+                    .Status);
 
         // And the fixed point is the FLATTENED form: the redundant `else` is gone.
         Assert
@@ -294,11 +304,13 @@ public class FormatRunnerTests
         Assert
             .NotEqual(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Null(
-                formatResult.ErrorMessage);
+                formatResult
+                    .ErrorMessage);
 
         var afterFormat
             = (await File
@@ -339,7 +351,8 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         var afterFormat
             = await File
@@ -375,12 +388,14 @@ public class FormatRunnerTests
         Assert
             .Equal(
                 FormatStatus.Errored,
-                formatResult.Status);
+                formatResult
+                    .Status);
 
         Assert
             .Contains(
                 "parse error",
-                formatResult.ErrorMessage);
+                formatResult
+                    .ErrorMessage);
     }
 
     private string Write(

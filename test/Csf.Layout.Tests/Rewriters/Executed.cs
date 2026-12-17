@@ -81,7 +81,8 @@ internal static class Executed
                 .Emit(
                     image);
 
-        if (emitResult.Success)
+        if (emitResult
+            .Success)
         {
             return;
         }
@@ -90,8 +91,9 @@ internal static class Executed
             = emitResult
                 .Diagnostics
                 .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error);
+                    diagnostic => diagnostic
+                        .Severity
+                        == DiagnosticSeverity.Error);
 
         Assert
             .Fail(
@@ -113,7 +115,8 @@ internal static class Executed
                 ?? "null";
         }
         catch (TargetInvocationException exception)
-        when (exception.InnerException is { } thrown)
+        when (exception
+                .InnerException is { } thrown)
         {
             return $"threw {thrown
                 .GetType()
@@ -135,7 +138,8 @@ internal static class Executed
         var probe
             = assembly
                 .GetTypes()
-                .SingleOrDefault(type => type.Name == "Probe");
+                .SingleOrDefault(
+                    type => type.Name == "Probe");
 
         Assert
             .NotNull(
@@ -155,7 +159,8 @@ internal static class Executed
         Assert
             .Equal(
                 typeof(string),
-                run.ReturnType);
+                run
+                    .ReturnType);
 
         return run;
     }

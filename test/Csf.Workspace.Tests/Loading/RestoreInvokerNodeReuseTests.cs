@@ -55,11 +55,10 @@ public sealed class RestoreInvokerNodeReuseTests
             var restore
                 = Task
                     .Run(
-                        () =>
-                            RestoreInvoker
-                                .Restore(
-                                    solution)
-                                .Succeeded);
+                        () => RestoreInvoker
+                            .Restore(
+                                solution)
+                            .Succeeded);
 
             bool restored;
 

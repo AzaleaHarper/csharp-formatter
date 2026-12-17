@@ -28,7 +28,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         using WorkspaceSessionPool pool
             = new(
-                onEvict: evictions.Add,
+                onEvict: evictions
+                    .Add,
                 sessionIdle: TimeSpan
                     .FromMinutes(
                         5),
@@ -65,7 +66,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         using WorkspaceSessionPool pool
             = new(
-                onEvict: evictions.Add,
+                onEvict: evictions
+                    .Add,
                 sessionIdle: TimeSpan
                     .FromMinutes(
                         5),
@@ -101,16 +103,19 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
         Assert
             .Equal(
                 "idle",
-                eviction.Reason);
+                eviction
+                    .Reason);
 
         Assert
             .Equal(
                 root,
-                eviction.WorkspaceRoot);
+                eviction
+                    .WorkspaceRoot);
 
         Assert
             .Empty(
-                pool.Internal_LruOrderForTesting());
+                pool
+                    .Internal_LruOrderForTesting());
     }
 
     private string MakeDir(
@@ -155,7 +160,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         Assert
             .True(
-                clock.TimerDisposed);
+                clock
+                    .TimerDisposed);
     }
 
     [Fact]
@@ -171,7 +177,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
 
         Assert
             .Null(
-                clock.TimerPeriod);
+                clock
+                    .TimerPeriod);
     }
 
     [Fact]
@@ -221,7 +228,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 TimeSpan
                     .FromMinutes(
                         1),
-                clock.TimerPeriod);
+                clock
+                    .TimerPeriod);
     }
 
     // A clock the test moves by hand, whose one timer the test fires by hand.
@@ -282,7 +290,8 @@ public sealed class WorkspaceSessionPoolIdleTimerTests
                 => true;
 
             public void Dispose()
-                => owner.TimerDisposed = true;
+                => owner
+                    .TimerDisposed = true;
 
             public ValueTask DisposeAsync()
             {

@@ -16,7 +16,8 @@ public sealed class AssetsFileTests
             var assetsPath
                 = Path
                     .Combine(
-                        directory.FullName,
+                        directory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -50,7 +51,8 @@ public sealed class AssetsFileTests
             var assetsPath
                 = Path
                     .Combine(
-                        directory.FullName,
+                        directory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -80,7 +82,8 @@ public sealed class AssetsFileTests
                         "NU1101: Unable to find package No.Such.Package. No packages exist with this id in source(s): local",
                         "a message without a code",
                     ],
-                    assetsFile.RestoreErrors);
+                    assetsFile
+                        .RestoreErrors);
         }
         finally
         {
@@ -103,7 +106,8 @@ public sealed class AssetsFileTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directory.FullName,
+                                directory
+                                    .FullName,
                                 "first"))
                     .FullName;
 
@@ -112,7 +116,8 @@ public sealed class AssetsFileTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directory.FullName,
+                                directory
+                                    .FullName,
                                 "second"))
                     .FullName;
 
@@ -131,7 +136,8 @@ public sealed class AssetsFileTests
             var dllPath
                 = Path
                     .Combine(
-                        libraryDir.FullName,
+                        libraryDir
+                            .FullName,
                         "Pkg.dll");
 
             File
@@ -142,7 +148,8 @@ public sealed class AssetsFileTests
             var assetsPath
                 = Path
                     .Combine(
-                        directory.FullName,
+                        directory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -203,13 +210,15 @@ public sealed class AssetsFileTests
             var packagesFolder
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "packages");
 
             var assetsPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -243,12 +252,13 @@ public sealed class AssetsFileTests
                 = assetsFile
                     .References
                     .Where(
-                        reference =>
-                            reference
-                                .TargetFramework
-                                == new TargetFramework(
-                                    "net9.0"))
-                    .Select(reference => reference.DllPath)
+                        reference => reference
+                            .TargetFramework
+                            == new TargetFramework(
+                                "net9.0"))
+                    .Select(
+                        reference => reference
+                            .DllPath)
                     .ToList();
 
             var expectedSerilog
@@ -291,7 +301,8 @@ public sealed class AssetsFileTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "packages"))
                     .FullName;
 
@@ -309,7 +320,8 @@ public sealed class AssetsFileTests
             var assetsPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "project.assets.json");
 
             // The library id casing in the assets (NETStandard.Library) differs from the
@@ -378,14 +390,16 @@ public sealed class AssetsFileTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "packages"))
                     .FullName;
 
             var assetsPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "project.assets.json");
 
             File

@@ -80,22 +80,26 @@ public sealed class ReorderRoundTripFailureProcessTests
         Assert
             .Equal(
                 2,
-                run.ExitCode);
+                run
+                    .ExitCode);
 
         Assert
             .Contains(
                 $"error: {path}: round-trip check failed: {ForcedReason}; wrote the reorder output only, the file could not be formatted\n",
-                run.Error);
+                run
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "warning:",
-                run.Error);
+                run
+                    .Error);
 
         Assert
             .DoesNotContain(
                 "formatted:",
-                run.Output);
+                run
+                    .Output);
 
         // The reorder landed (constructor above the property) and the layout did not (the
         // one-line members are as written).
@@ -116,12 +120,17 @@ public sealed class ReorderRoundTripFailureProcessTests
         Assert
             .Equal(
                 0,
-                (await RunAsync(path)).ExitCode);
+                (await RunAsync(
+                    path))
+                    .ExitCode);
 
         Assert
             .Equal(
                 0,
-                (await RunAsync(path, "--check")).ExitCode);
+                (await RunAsync(
+                    path,
+                    "--check"))
+                    .ExitCode);
     }
 
     private static async Task<CliRun> RunAsync(
@@ -136,7 +145,10 @@ public sealed class ReorderRoundTripFailureProcessTests
 
         int exitCode;
 
-        using (RunConsole.Use(error, output))
+        using (RunConsole
+            .Use(
+                error,
+                output))
         {
             exitCode
                 = await Program
@@ -154,9 +166,11 @@ public sealed class ReorderRoundTripFailureProcessTests
         }
 
         return new CliRun(
-            error.ToString(),
+            error
+                .ToString(),
             exitCode,
-            output.ToString());
+            output
+                .ToString());
     }
 
     public void Dispose()

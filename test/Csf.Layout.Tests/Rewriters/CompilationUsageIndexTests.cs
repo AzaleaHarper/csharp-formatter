@@ -576,8 +576,12 @@ public sealed class CompilationUsageIndexTests
                 name)
             .OfType<IMethodSymbol>()
             .Single(
-                method =>
-                    method.Parameters.Single().Type.Name == parameterTypeName);
+                method => method
+                    .Parameters
+                    .Single()
+                    .Type
+                    .Name
+                    == parameterTypeName);
 
     [Fact]
     public void The_Disabled_Text_Of_Another_Tree_Names_A_Method()
@@ -648,14 +652,14 @@ public sealed class CompilationUsageIndexTests
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Select(
-                declaration =>
-                    compilation
-                        .GetSemanticModel(
-                            syntaxTree)
-                        .GetDeclaredSymbol(
-                            declaration))
+                declaration => compilation
+                    .GetSemanticModel(
+                        syntaxTree)
+                    .GetDeclaredSymbol(
+                        declaration))
             .OfType<INamedTypeSymbol>()
-            .First(symbol => symbol.Name == typeName);
+            .First(
+                symbol => symbol.Name == typeName);
 
     private static IMethodSymbol MethodNamed(
         string name,

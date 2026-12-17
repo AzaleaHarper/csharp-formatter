@@ -75,12 +75,16 @@ public sealed class ChangedFilesTests
             var exception
                 = Assert
                     .Throws<InvalidOperationException>(
-                        () => ChangedFiles.Discover(outside, since: null));
+                        () => ChangedFiles
+                            .Discover(
+                                outside,
+                                since: null));
 
             Assert
                 .Contains(
                     "not in a git repository",
-                    exception.Message,
+                    exception
+                        .Message,
                     StringComparison.Ordinal);
         }
         finally
@@ -96,13 +100,12 @@ public sealed class ChangedFilesTests
     public void A_Path_That_Is_Not_There_Is_An_Error()
         => Assert
             .Throws<FileNotFoundException>(
-                () =>
-                    ChangedFiles
-                        .Discover(
-                            _repository
-                                .Path(
-                                    "Missing"),
-                            since: null));
+                () => ChangedFiles
+                    .Discover(
+                        _repository
+                            .Path(
+                                "Missing"),
+                        since: null));
 
     [Fact]
     public void A_Revision_Git_Does_Not_Know_Is_An_Error()
@@ -110,16 +113,17 @@ public sealed class ChangedFilesTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        ChangedFiles
-                            .Discover(
-                                _repository.Root,
-                                "no-such-revision"));
+                    () => ChangedFiles
+                        .Discover(
+                            _repository
+                                .Root,
+                            "no-such-revision"));
 
         Assert
             .Contains(
                 "could not list the changes",
-                exception.Message,
+                exception
+                    .Message,
                 StringComparison.Ordinal);
     }
 
@@ -129,16 +133,17 @@ public sealed class ChangedFilesTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        ChangedFiles
-                            .Discover(
-                                _repository.Root,
-                                "--output=written-by-git"));
+                    () => ChangedFiles
+                        .Discover(
+                            _repository
+                                .Root,
+                            "--output=written-by-git"));
 
         Assert
             .Contains(
                 "could not list the changes",
-                exception.Message,
+                exception
+                    .Message,
                 StringComparison.Ordinal);
 
         Assert
@@ -273,7 +278,8 @@ public sealed class ChangedFilesTests
                 ],
                 ChangedFiles
                     .Discover(
-                        _repository.Root,
+                        _repository
+                            .Root,
                         baseRevision));
     }
 
@@ -344,6 +350,7 @@ public sealed class ChangedFilesTests
     private IReadOnlyList<string> Staged()
         => ChangedFiles
             .Discover(
-                _repository.Root,
+                _repository
+                    .Root,
                 since: null);
 }

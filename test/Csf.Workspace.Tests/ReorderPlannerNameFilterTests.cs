@@ -27,11 +27,13 @@ public sealed class ReorderPlannerNameFilterTests
 
         Assert
             .Single(
-                reorderPlan.ConsideredFamilyKeys);
+                reorderPlan
+                    .ConsideredFamilyKeys);
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -46,11 +48,13 @@ public sealed class ReorderPlannerNameFilterTests
 
         Assert
             .Single(
-                reorderPlan.ConsideredFamilyKeys);
+                reorderPlan
+                    .ConsideredFamilyKeys);
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     [Fact]
@@ -78,11 +82,13 @@ public sealed class ReorderPlannerNameFilterTests
 
         Assert
             .Single(
-                reorderPlan.ConsideredFamilyKeys);
+                reorderPlan
+                    .ConsideredFamilyKeys);
 
         Assert
             .Empty(
-                reorderPlan.Permutations);
+                reorderPlan
+                    .Permutations);
     }
 
     private static ReorderPlan PlanFor(

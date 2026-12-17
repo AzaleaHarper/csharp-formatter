@@ -53,8 +53,8 @@ public sealed class DaemonUnwritableFileProcessTests
                         RuntimeDirectory));
 
         foreach (var file in Directory
-                .EnumerateFiles(
-                    Work))
+            .EnumerateFiles(
+                Work))
         {
             File
                 .SetUnixFileMode(
@@ -102,18 +102,21 @@ public sealed class DaemonUnwritableFileProcessTests
         Assert
             .True(
                 first.ExitCode == 2,
-                first.ToString());
+                first
+                    .ToString());
 
         Assert
             .Contains(
                 "error: <copy>/Ro.cs: ",
-                first.StandardError,
+                first
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                first.StandardError,
+                first
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
@@ -157,12 +160,14 @@ public sealed class DaemonUnwritableFileProcessTests
         Assert
             .True(
                 second.ExitCode == 1,
-                second.ToString());
+                second
+                    .ToString());
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                second.StandardError,
+                second
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
@@ -203,10 +208,17 @@ public sealed class DaemonUnwritableFileProcessTests
         }
 
         var setpriv
-            = (Environment.GetEnvironmentVariable("PATH") ?? "")
+            = (Environment
+                .GetEnvironmentVariable(
+                    "PATH")
+                ?? "")
                 .Split(
                     Path.PathSeparator)
-                .Select(folder => Path.Combine(folder, "setpriv"))
+                .Select(
+                    folder => Path
+                        .Combine(
+                            folder,
+                            "setpriv"))
                 .FirstOrDefault(
                     File.Exists)
                 ?? throw new InvalidOperationException(

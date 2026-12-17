@@ -65,7 +65,8 @@ internal static class SemanticModelRebind
         {
             return OntoTree(
                 model,
-                node.SyntaxTree);
+                node
+                    .SyntaxTree);
         }
 
         // One derivative per base compilation: a fresh WithOptions clone per call would discard
@@ -74,20 +75,22 @@ internal static class SemanticModelRebind
         var cSharpCompilation
             = NullableDisabledDerivatives
                 .GetValue(
-                    model.Compilation,
-                    static compilation =>
-                        ((CSharpCompilation)compilation)
-                            .WithOptions(
-                                ((CSharpCompilationOptions)compilation
-                                    .Options)
-                                    .WithNullableContextOptions(
-                                        NullableContextOptions.Disable)));
+                    model
+                        .Compilation,
+                    static compilation => ((CSharpCompilation)compilation)
+                        .WithOptions(
+                            ((CSharpCompilationOptions)compilation
+                                .Options)
+                                .WithNullableContextOptions(
+                                    NullableContextOptions.Disable)));
 
         return CompilationVersion
             .ModelFor(
                 cSharpCompilation,
-                model.SyntaxTree,
-                node.SyntaxTree);
+                model
+                    .SyntaxTree,
+                node
+                    .SyntaxTree);
     }
 
     /// <summary>
@@ -106,13 +109,15 @@ internal static class SemanticModelRebind
         boundModel
             = OntoTree(
                 model,
-                node.SyntaxTree);
+                node
+                    .SyntaxTree);
 
         boundNode
             = CompilationVersion
                 .NodeIn(
                     node,
-                    boundModel.SyntaxTree);
+                    boundModel
+                        .SyntaxTree);
 
         return boundNode is not null;
     }
@@ -124,17 +129,21 @@ internal static class SemanticModelRebind
         var syntaxTree
             = CompilationVersion
                 .TreeFor(
-                    model.Compilation,
+                    model
+                        .Compilation,
                     tree);
 
         return ReferenceEquals(
-            model.SyntaxTree,
+            model
+                .SyntaxTree,
             syntaxTree)
             ? model
             : CompilationVersion
                 .ModelFor(
-                    model.Compilation,
-                    model.SyntaxTree,
+                    model
+                        .Compilation,
+                    model
+                        .SyntaxTree,
                     syntaxTree);
     }
 }

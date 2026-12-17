@@ -15,9 +15,11 @@ internal static class TernaryVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        ternary.Condition),
+                        ternary
+                            .Condition),
                 ConditionComment(
-                    ternary.Condition),
+                    ternary
+                        .Condition),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -25,14 +27,17 @@ internal static class TernaryVisitor
                             DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
-                                    ternary.QuestionToken),
+                                    ternary
+                                        .QuestionToken),
                             CommentVisitor
                                 .TokenThen(
                                     "? ",
-                                    ternary.QuestionToken,
+                                    ternary
+                                        .QuestionToken,
                                     ExpressionVisitor
                                         .Build(
-                                            ternary.WhenTrue)),
+                                            ternary
+                                                .WhenTrue)),
                             // The false branch's same-line comment is the caller's, as for
                             // any expression's last token.
                             CommentVisitor
@@ -43,14 +48,17 @@ internal static class TernaryVisitor
                             DocLine.Hard,
                             CommentVisitor
                                 .BuildLeading(
-                                    ternary.ColonToken),
+                                    ternary
+                                        .ColonToken),
                             CommentVisitor
                                 .TokenThen(
                                     ": ",
-                                    ternary.ColonToken,
+                                    ternary
+                                        .ColonToken,
                                     ExpressionVisitor
                                         .Build(
-                                            ternary.WhenFalse)),
+                                            ternary
+                                                .WhenFalse)),
                         ])),
             ]);
 
@@ -65,5 +73,6 @@ internal static class TernaryVisitor
             ? DocEmpty.Instance
             : CommentVisitor
                 .BuildSameLineTrailing(
-                    condition.GetLastToken());
+                    condition
+                        .GetLastToken());
 }

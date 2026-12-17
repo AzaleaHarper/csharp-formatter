@@ -16,11 +16,13 @@ internal static class WithExpressionVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        with.Expression),
+                        with
+                            .Expression),
                 new DocText(
                     " with"),
                 InitializerVisitor
                     .Build(
-                        with.Initializer),
+                        with
+                            .Initializer),
             ]);
 }

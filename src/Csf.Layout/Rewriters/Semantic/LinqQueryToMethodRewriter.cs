@@ -60,9 +60,11 @@ public sealed class LinqQueryToMethodRewriter
         return BuildMethodChain(
             queryExpressionSyntax)
             .WithLeadingTrivia(
-                queryExpressionSyntax.GetLeadingTrivia())
+                queryExpressionSyntax
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
-                queryExpressionSyntax.GetTrailingTrivia());
+                queryExpressionSyntax
+                    .GetTrailingTrivia());
     }
 
     private bool IsMechanicallyTranslatable(
@@ -96,7 +98,8 @@ public sealed class LinqQueryToMethodRewriter
         // the compiler elides an identity select only after another clause.
         if (queryBodySyntax.Clauses.Count == 0
             && IsIdentityProjection(
-                selectClause.Expression,
+                selectClause
+                    .Expression,
                 queryExpression
                     .FromClause
                     .Identifier))
@@ -112,7 +115,8 @@ public sealed class LinqQueryToMethodRewriter
             return false;
         }
 
-        if (CarriesUnconstrainedGenericDefault(queryExpression))
+        if (CarriesUnconstrainedGenericDefault(
+            queryExpression))
         {
             return false;
         }
@@ -123,7 +127,8 @@ public sealed class LinqQueryToMethodRewriter
 
     private static bool IsTranslatableClause(
         QueryClauseSyntax clause)
-        => clause is WhereClauseSyntax or OrderByClauseSyntax;
+        => clause is WhereClauseSyntax
+            or OrderByClauseSyntax;
 
     // A `default(T)` (or bare `default`) for an unconstrained type parameter binds
     // T in its maybe-null state. Query syntax and the equivalent `.Select(...)`
@@ -187,11 +192,10 @@ public sealed class LinqQueryToMethodRewriter
         QueryClauseSyntax clause)
         => clause switch
         {
-            OrderByClauseSyntax orderByClause =>
-                orderByClause
-                    .Orderings
-                    .All(
-                        OrderingBindsToOperator),
+            OrderByClauseSyntax orderByClause => orderByClause
+                .Orderings
+                .All(
+                    OrderingBindsToOperator),
             _ => _model
                 .GetQueryClauseInfo(
                     clause)
@@ -201,7 +205,10 @@ public sealed class LinqQueryToMethodRewriter
 
     private bool OrderingBindsToOperator(
         OrderingSyntax ordering)
-        => _model.GetSymbolInfo(ordering).Symbol is not null;
+        => _model
+            .GetSymbolInfo(
+                ordering)
+            .Symbol is not null;
 
     private static ExpressionSyntax BuildMethodChain(
         QueryExpressionSyntax queryExpression)
@@ -218,8 +225,8 @@ public sealed class LinqQueryToMethodRewriter
                     .Expression);
 
         foreach (QueryClauseSyntax clause in queryExpression
-                .Body
-                .Clauses)
+            .Body
+            .Clauses)
         {
             expressionSyntax
                 = clause switch
@@ -279,7 +286,8 @@ public sealed class LinqQueryToMethodRewriter
         WhereClauseSyntax whereClause)
         => FluentCall(
             Lambda(
-                whereClause.Condition,
+                whereClause
+                    .Condition,
                 rangeVariable),
             "Where",
             receiver);
@@ -296,12 +304,13 @@ public sealed class LinqQueryToMethodRewriter
             = true;
 
         foreach (OrderingSyntax ordering in orderByClause
-                .Orderings)
+            .Orderings)
         {
             expressionSyntax
                 = FluentCall(
                     Lambda(
-                        ordering.Expression,
+                        ordering
+                            .Expression,
                         rangeVariable),
                     OrderingMethodName(
                         isFirstKey,
@@ -342,14 +351,18 @@ public sealed class LinqQueryToMethodRewriter
         ExpressionSyntax receiver,
         SelectClauseSyntax selectClause)
     {
-        if (IsIdentityProjection(selectClause.Expression, rangeVariable))
+        if (IsIdentityProjection(
+            selectClause
+                .Expression,
+            rangeVariable))
         {
             return receiver;
         }
 
         return FluentCall(
             Lambda(
-                selectClause.Expression,
+                selectClause
+                    .Expression,
                 rangeVariable),
             """Select""",
             receiver);
@@ -381,6 +394,8 @@ public sealed class LinqQueryToMethodRewriter
         SyntaxToken rangeVariable)
         => SimpleLambdaExpression(
             Parameter(
-                rangeVariable.WithoutTrivia()),
-            body.WithoutTrivia());
+                rangeVariable
+                    .WithoutTrivia()),
+            body
+                .WithoutTrivia());
 }

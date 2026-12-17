@@ -42,7 +42,12 @@ internal sealed class TempGitRepository
 
     public void Commit(
         string message)
-        => Git("commit", "-q", "--allow-empty", "-m", message);
+        => Git(
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            message);
 
     public void Dispose()
         => Directory
@@ -53,7 +58,9 @@ internal sealed class TempGitRepository
     /// <summary>Runs git in the repository and returns its stdout; a failure throws.</summary>
     public string Git(
         params string[] arguments)
-        => Git(environment: null, arguments);
+        => Git(
+            environment: null,
+            arguments);
 
     /// <summary>
     /// As <see cref="Git(string[])"/>, with <paramref name="environment"/> added to git's.
@@ -73,7 +80,7 @@ internal sealed class TempGitRepository
             };
 
         foreach (var (name, value) in environment
-                ?? new Dictionary<string, string>())
+            ?? new Dictionary<string, string>())
         {
             startInfo
                 .Environment[name]
@@ -81,8 +88,8 @@ internal sealed class TempGitRepository
         }
 
         foreach (var argument in Configuration
-                .Concat(
-                    arguments))
+            .Concat(
+                arguments))
         {
             startInfo
                 .ArgumentList
@@ -94,7 +101,8 @@ internal sealed class TempGitRepository
             = Process
                 .Start(
                     startInfo)
-                ?? throw new InvalidOperationException("git did not start");
+                ?? throw new InvalidOperationException(
+                    "git did not start");
 
         var standardOutput
             = process
@@ -129,7 +137,10 @@ internal sealed class TempGitRepository
 
     public void Stage(
         string relative)
-        => Git("add", "--", relative);
+        => Git(
+            "add",
+            "--",
+            relative);
 
     /// <summary>Writes <paramref name="relative"/> with <paramref name="text"/>, folders made.</summary>
     public string Write(

@@ -50,18 +50,21 @@ public sealed class DaemonSpawnTests
         Assert
             .Equal(
                 0,
-                run.ExitCode);
+                run
+                    .ExitCode);
 
         Assert
             .Equal(
                 $"formatted: <copy>/A.cs{Environment.NewLine}",
-                run.StandardOutput);
+                run
+                    .StandardOutput);
 
         // The daemon served the run: csf did not fall back to formatting in its own process.
         Assert
             .DoesNotContain(
                 "in-process",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
@@ -114,7 +117,14 @@ public sealed class DaemonSpawnTests
         Assert
             .Equal(
                 0,
-                (await CsfProcess.RunAsync(project, ["A.cs"], RuntimeDirectory)).ExitCode);
+                (await CsfProcess
+                    .RunAsync(
+                        project,
+                        [
+                            "A.cs"
+                        ],
+                        RuntimeDirectory))
+                    .ExitCode);
 
         // A new daemon would make a new socket.
         var socketMadeAt
@@ -138,8 +148,7 @@ public sealed class DaemonSpawnTests
                             "--check",
                             "A.cs"
                         ],
-                        EnvironmentVariables
-                            = new Dictionary<string, string>(),
+                        EnvironmentVariables = new Dictionary<string, string>(),
                         Files =
                         [
                             Path
@@ -159,12 +168,14 @@ public sealed class DaemonSpawnTests
         Assert
             .Equal(
                 DaemonRunOutcome.NotStarted,
-                failed.Outcome);
+                failed
+                    .Outcome);
 
         Assert
             .StartsWith(
                 "the run failed: ",
-                failed.Error,
+                failed
+                    .Error,
                 StringComparison.Ordinal);
 
         var next
@@ -180,12 +191,14 @@ public sealed class DaemonSpawnTests
         Assert
             .Equal(
                 0,
-                next.ExitCode);
+                next
+                    .ExitCode);
 
         Assert
             .DoesNotContain(
                 "in-process",
-                next.StandardError,
+                next
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert

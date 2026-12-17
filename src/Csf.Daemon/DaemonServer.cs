@@ -241,7 +241,8 @@ public sealed class DaemonServer
             = CancellationTokenSource
                 .CreateLinkedTokenSource(
                     cancellationToken,
-                    _shutdownSource.Token);
+                    _shutdownSource
+                        .Token);
 
         var linkedToken
             = cancellationTokenSource
@@ -297,7 +298,10 @@ public sealed class DaemonServer
                 _
                     = connection
                         .ContinueWith(
-                            served => _connections.TryRemove(served, out _),
+                            served => _connections
+                                .TryRemove(
+                                    served,
+                                    out _),
                             CancellationToken.None,
                             TaskContinuationOptions.ExecuteSynchronously,
                             TaskScheduler.Default);
@@ -323,7 +327,8 @@ public sealed class DaemonServer
             // last responses reach the client. No connection is accepted after the loop.
             await Task
                 .WhenAll(
-                    _connections.Keys);
+                    _connections
+                        .Keys);
 
             DaemonPidFile
                 .Delete(
@@ -347,7 +352,9 @@ public sealed class DaemonServer
             = new(
                 checkInterval);
 
-        while (await periodicTimer.WaitForNextTickAsync(token))
+        while (await periodicTimer
+            .WaitForNextTickAsync(
+                token))
         {
             var lastActivityTicks
                 = System
@@ -458,7 +465,8 @@ public sealed class DaemonServer
             {
                 var errorResponse
                     = ErrorResponse(
-                        ex.Message);
+                        ex
+                            .Message);
 
                 await streamWriter
                     .WriteLineAsync(
@@ -518,7 +526,8 @@ public sealed class DaemonServer
                     ? chunk
                     : chunk[..newline];
 
-            if (line.Length + taken.Length > MaxRequestLineLength)
+            if (line.Length + taken.Length
+                > MaxRequestLineLength)
             {
                 throw new InvalidOperationException(
                     $"request longer than {MaxRequestLineLength / (1024 * 1024)} MiB: the daemon takes one request line of at most that");
@@ -588,11 +597,13 @@ public sealed class DaemonServer
 
         DaemonRunStart start
             = new(
-                channel.Writer);
+                channel
+                    .Writer);
 
         var delivery
             = DeliverAsync(
-                channel.Reader,
+                channel
+                    .Reader,
                 streamWriter);
 
         DaemonResponse closing;
@@ -605,7 +616,8 @@ public sealed class DaemonServer
                 = TextWriter
                     .Synchronized(
                         new DaemonRunStreamWriter(
-                            channel.Writer,
+                            channel
+                                .Writer,
                             start,
                             DaemonStreamName.Error));
 
@@ -613,7 +625,8 @@ public sealed class DaemonServer
                 = TextWriter
                     .Synchronized(
                         new DaemonRunStreamWriter(
-                            channel.Writer,
+                            channel
+                                .Writer,
                             start,
                             DaemonStreamName.Output));
 
@@ -622,7 +635,8 @@ public sealed class DaemonServer
                     error,
                     output,
                     daemonRequest,
-                    start.Signal,
+                    start
+                        .Signal,
                     cancellationToken);
 
             start
@@ -640,7 +654,8 @@ public sealed class DaemonServer
             await Console
                 .Error
                 .WriteLineAsync(
-                    $"csf daemon: a run failed: {exception}".AsMemory(),
+                    $"csf daemon: a run failed: {exception}"
+                        .AsMemory(),
                     CancellationToken.None);
 
             closing
@@ -677,7 +692,7 @@ public sealed class DaemonServer
             = true;
 
         await foreach (var response in responses
-                .ReadAllAsync())
+            .ReadAllAsync())
         {
             if (!connected)
             {
@@ -691,7 +706,8 @@ public sealed class DaemonServer
                     streamWriter);
             }
             catch (Exception exception)
-            when (exception is IOException or ObjectDisposedException)
+            when (exception is IOException
+                or ObjectDisposedException)
             {
                 connected
                     = false;
@@ -748,14 +764,18 @@ public sealed class DaemonServer
     private DaemonResponse HandleAddWorkspace(
         DaemonRequest daemonRequest)
     {
-        if (string.IsNullOrEmpty(daemonRequest.Workspace))
+        if (string
+            .IsNullOrEmpty(
+                daemonRequest
+                    .Workspace))
         {
             return ErrorResponse(
                 "add-workspace request missing workspace");
         }
 
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+                daemonRequest
+                    .Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -770,7 +790,8 @@ public sealed class DaemonServer
         {
             var workspaceSessionInfo
                 = _sessionAddEager(
-                    daemonRequest.Workspace);
+                    daemonRequest
+                        .Workspace);
 
             return DaemonResponse
                 .OfStatus(
@@ -785,7 +806,8 @@ public sealed class DaemonServer
         catch (Exception exception)
         {
             return ErrorResponse(
-                exception.Message);
+                exception
+                    .Message);
         }
     }
 
@@ -800,8 +822,7 @@ public sealed class DaemonServer
             .OfStatus(
                 DaemonStatus.Ok) with
         {
-            MemoryBytes
-                = ManagedMemoryBytes(),
+            MemoryBytes = ManagedMemoryBytes(),
             Sessions = sessions.ToArray(),
         };
     }
@@ -834,8 +855,7 @@ public sealed class DaemonServer
             Text: null,
             Workspace: _workspaceRoot)
         {
-            MemoryBytes
-                = ManagedMemoryBytes(),
+            MemoryBytes = ManagedMemoryBytes(),
         };
     }
 
@@ -850,7 +870,8 @@ public sealed class DaemonServer
         DaemonRequest daemonRequest)
     {
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+                daemonRequest
+                    .Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -875,14 +896,18 @@ public sealed class DaemonServer
     private DaemonResponse HandleRemoveWorkspace(
         DaemonRequest daemonRequest)
     {
-        if (string.IsNullOrEmpty(daemonRequest.Workspace))
+        if (string
+            .IsNullOrEmpty(
+                daemonRequest
+                    .Workspace))
         {
             return ErrorResponse(
                 "remove-workspace request missing workspace");
         }
 
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+                daemonRequest
+                    .Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -895,7 +920,8 @@ public sealed class DaemonServer
 
         var removeOutcome
             = _sessionRemove(
-                daemonRequest.Workspace);
+                daemonRequest
+                    .Workspace);
 
         // Nothing was loaded for the path: the request removed nothing, and the client says so.
         if (!removeOutcome
@@ -915,7 +941,8 @@ public sealed class DaemonServer
                 ];
 
         return new DaemonResponse(
-            Deferred: removeOutcome.Deferred,
+            Deferred: removeOutcome
+                .Deferred,
             Error: null,
             Evictions: null,
             Files: null,

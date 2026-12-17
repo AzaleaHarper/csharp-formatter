@@ -21,13 +21,15 @@ internal static class IndexerVisitor
                         indexer),
                 AttributeVisitor
                     .Build(
-                        indexer.AttributeLists),
+                        indexer
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         indexer)),
                 ParameterListVisitor
                     .Build(
-                        indexer.ParameterList),
+                        indexer
+                            .ParameterList),
                 BuildBody(
                     indexer),
                 CommentVisitor
@@ -47,18 +49,22 @@ internal static class IndexerVisitor
                         " ",
                         indexer
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         var type
             = TypeReferenceVisitor
                 .Render(
-                    indexer.Type);
+                    indexer
+                        .Type);
 
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    indexer.ExplicitInterfaceSpecifier);
+                    indexer
+                        .ExplicitInterfaceSpecifier);
 
         return $"{modifiers}{type} {explicitInterface}this";
     }
@@ -66,7 +72,8 @@ internal static class IndexerVisitor
     private static Doc BuildBody(
         IndexerDeclarationSyntax indexer)
     {
-        if (HasExpressionBody(indexer))
+        if (HasExpressionBody(
+            indexer))
         {
             return ExpressionBodyDoc
                 .IndentedArrowLine(
@@ -83,10 +90,12 @@ internal static class IndexerVisitor
 
         return AccessorListVisitor
             .Build(
-                indexer.AccessorList);
+                indexer
+                    .AccessorList);
     }
 
     private static bool HasExpressionBody(
         IndexerDeclarationSyntax indexer)
-        => indexer.ExpressionBody is not null;
+        => indexer
+            .ExpressionBody is not null;
 }

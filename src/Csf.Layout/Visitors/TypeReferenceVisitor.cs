@@ -31,68 +31,75 @@ internal static class TypeReferenceVisitor
         => type switch
         {
             GenericNameSyntax generic
-                when TypeArgumentListDoc.HoldsAChop(generic.TypeArgumentList) =>
-                    new DocConcat(
-                        [
-                            new DocText(
+                when TypeArgumentListDoc
+                    .HoldsAChop(
+                        generic
+                            .TypeArgumentList)
+                => new DocConcat(
+                    [
+                        new DocText(
+                            generic
+                                .Identifier
+                                .Text),
+                        TypeArgumentListDoc
+                            .Build(
                                 generic
-                                    .Identifier
-                                    .Text),
-                            TypeArgumentListDoc
-                                .Build(
-                                    generic.TypeArgumentList),
-                        ]),
-            QualifiedNameSyntax qualified =>
-                new DocConcat(
-                    [
-                        Build(
-                            qualified.Left),
-                        new DocText(
-                            "."),
-                        Build(
-                            qualified.Right),
+                                    .TypeArgumentList),
                     ]),
-            AliasQualifiedNameSyntax aliasQualified =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            $"{aliasQualified.Alias.Identifier.Text}::"),
-                        Build(
-                            aliasQualified.Name),
-                    ]),
-            NullableTypeSyntax nullable =>
-                new DocConcat(
-                    [
-                        Build(
-                            nullable.ElementType),
-                        new DocText(
-                            "?"),
-                    ]),
-            ArrayTypeSyntax array =>
-                new DocConcat(
-                    [
-                        Build(
-                            array.ElementType),
-                        new DocText(
-                            RankText(
-                                array)),
-                    ]),
-            TupleTypeSyntax tuple when TupleTypeDoc.CanChop(tuple) =>
-                TupleTypeDoc
+            QualifiedNameSyntax qualified => new DocConcat(
+                [
+                    Build(
+                        qualified
+                            .Left),
+                    new DocText(
+                        "."),
+                    Build(
+                        qualified
+                            .Right),
+                ]),
+            AliasQualifiedNameSyntax aliasQualified => new DocConcat(
+                [
+                    new DocText(
+                        $"{aliasQualified.Alias.Identifier.Text}::"),
+                    Build(
+                        aliasQualified
+                            .Name),
+                ]),
+            NullableTypeSyntax nullable => new DocConcat(
+                [
+                    Build(
+                        nullable
+                            .ElementType),
+                    new DocText(
+                        "?"),
+                ]),
+            ArrayTypeSyntax array => new DocConcat(
+                [
+                    Build(
+                        array
+                            .ElementType),
+                    new DocText(
+                        RankText(
+                            array)),
+                ]),
+            TupleTypeSyntax tuple
+                when TupleTypeDoc
+                    .CanChop(
+                        tuple)
+                => TupleTypeDoc
                     .Build(
                         tuple),
-            PointerTypeSyntax pointer =>
-                new DocConcat(
-                    [
-                        Build(
-                            pointer.ElementType),
-                        new DocText(
-                            "*"),
-                    ]),
-            _ =>
-                new DocText(
-                    Render(
-                        type)),
+            PointerTypeSyntax pointer => new DocConcat(
+                [
+                    Build(
+                        pointer
+                            .ElementType),
+                    new DocText(
+                        "*"),
+                ]),
+            _ => new DocText(
+                Render(
+                    type)),
         };
 
     /// <summary>
@@ -105,11 +112,10 @@ internal static class TypeReferenceVisitor
         => type
             .DescendantNodesAndSelf()
             .Any(
-                node =>
-                    node is TypeArgumentListSyntax typeArguments
-                        && TypeArgumentListDoc
-                            .CanChop(
-                                typeArguments)
+                node => node is TypeArgumentListSyntax typeArguments
+                    && TypeArgumentListDoc
+                        .CanChop(
+                            typeArguments)
                     || node is TupleTypeSyntax tuple
                         && TupleTypeDoc
                             .CanChop(
@@ -122,10 +128,9 @@ internal static class TypeReferenceVisitor
             // NormalizeWhitespace writes `int[, ]`; spec § 9 wants no space inside `[]`.
             ArrayTypeSyntax array => RenderArray(
                 array),
-            _ =>
-                NormalizedText
-                    .FlatText(
-                        type),
+            _ => NormalizedText
+                .FlatText(
+                    type),
         };
 
     private static string RenderArray(
@@ -139,7 +144,7 @@ internal static class TypeReferenceVisitor
             = new();
 
         foreach (var rankSpecifier in array
-                .RankSpecifiers)
+            .RankSpecifiers)
         {
             stringBuilder
                 .Append(

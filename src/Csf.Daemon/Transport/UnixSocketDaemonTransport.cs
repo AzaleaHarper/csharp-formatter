@@ -32,7 +32,10 @@ public sealed class UnixSocketDaemonListener
     /// </summary>
     public UnixSocketDaemonListener(
         string socketPath)
-        => _socketPath = UnixSocketPathLimit.Check(socketPath);
+        => _socketPath
+            = UnixSocketPathLimit
+                .Check(
+                    socketPath);
 
     /// <inheritdoc/>
     public async Task<Stream> AcceptAsync(
@@ -105,9 +108,12 @@ public sealed class UnixSocketDaemonListener
                             _socketPath),
                     BindLockWait);
 
-        if (File.Exists(_socketPath))
+        if (File
+            .Exists(
+                _socketPath))
         {
-            if (SomeoneAnswers(_socketPath))
+            if (SomeoneAnswers(
+                _socketPath))
             {
                 throw new DaemonEndpointInUseException(
                     _socketPath);
@@ -158,7 +164,9 @@ public sealed class UnixSocketDaemonListener
 
     private void DeleteSocketFile()
     {
-        if (File.Exists(_socketPath))
+        if (File
+            .Exists(
+                _socketPath))
         {
             File
                 .Delete(

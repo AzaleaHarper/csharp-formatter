@@ -26,15 +26,20 @@ internal static class ExpressionBodyDoc
                         LineMode.Hard),
                     CommentVisitor
                         .BuildGapBefore(
-                            expressionBody.ArrowToken),
+                            expressionBody
+                                .ArrowToken),
                     CommentVisitor
                         .OperatorThen(
-                            ArrowText.TrimEnd(),
-                            expressionBody.ArrowToken,
-                            expressionBody.Expression,
+                            ArrowText
+                                .TrimEnd(),
+                            expressionBody
+                                .ArrowToken,
+                            expressionBody
+                                .Expression,
                             ExpressionVisitor
                                 .Build(
-                                    expressionBody.Expression)),
+                                    expressionBody
+                                        .Expression)),
                     new DocText(
                         ";"),
                 ]));

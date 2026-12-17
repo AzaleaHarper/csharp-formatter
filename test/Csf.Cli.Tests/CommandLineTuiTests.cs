@@ -18,13 +18,12 @@ public class CommandLineTuiTests
         // like any unknown flag.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--tui"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--tui"
+                        ]));
     }
 
     [Fact]
@@ -55,7 +54,8 @@ public class CommandLineTuiTests
 
         Assert
             .False(
-                commandLineOptions.DaemonServer);
+                commandLineOptions
+                    .DaemonServer);
     }
 
     [Fact]
@@ -70,6 +70,7 @@ public class CommandLineTuiTests
 
         Assert
             .True(
-                commandLineOptions.ShowTui);
+                commandLineOptions
+                    .ShowTui);
     }
 }

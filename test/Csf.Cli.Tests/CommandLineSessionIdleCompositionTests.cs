@@ -93,12 +93,14 @@ public sealed class CommandLineSessionIdleCompositionTests
         Assert
             .Equal(
                 1,
-                poolSnapshot.SessionCount);
+                poolSnapshot
+                    .SessionCount);
 
         Assert
             .Equal(
                 1L,
-                poolSnapshot.Evictions);
+                poolSnapshot
+                    .Evictions);
     }
 
     private string MakeDir(
@@ -123,7 +125,9 @@ public sealed class CommandLineSessionIdleCompositionTests
             .SuppressFinalize(
                 this);
 
-        if (Directory.Exists(_tempRoot))
+        if (Directory
+            .Exists(
+                _tempRoot))
         {
             Directory
                 .Delete(
@@ -169,7 +173,8 @@ public sealed class CommandLineSessionIdleCompositionTests
         var poolSessionIdle
             = Program
                 .ResolvePoolSessionIdle(
-                    commandLineOptions.SessionIdle);
+                    commandLineOptions
+                        .SessionIdle);
 
         Assert
             .Equal(
@@ -197,7 +202,8 @@ public sealed class CommandLineSessionIdleCompositionTests
         var poolSessionIdle
             = Program
                 .ResolvePoolSessionIdle(
-                    commandLineOptions.SessionIdle);
+                    commandLineOptions
+                        .SessionIdle);
 
         Assert
             .Null(

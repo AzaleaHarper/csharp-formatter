@@ -54,11 +54,13 @@ public sealed class GitProcessTests
 
         Assert
             .True(
-                result.TimedOut);
+                result
+                    .TimedOut);
 
         Assert
             .False(
-                result.Succeeded);
+                result
+                    .Succeeded);
 
         Assert
             .True(
@@ -87,16 +89,19 @@ public sealed class GitProcessTests
         Assert
             .NotEqual(
                 0,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .False(
-                result.TimedOut);
+                result
+                    .TimedOut);
 
         Assert
             .Contains(
                 "no-such-branch",
-                result.StandardError);
+                result
+                    .StandardError);
     }
 
     // Twenty thousand paths ask more, and are answered with more, than a pipe holds: a git
@@ -117,7 +122,8 @@ public sealed class GitProcessTests
                 .Range(
                     0,
                     20_000)
-                .Select(index => $"orchard/rows/harvest-{index:D5}.cs")
+                .Select(
+                    index => $"orchard/rows/harvest-{index:D5}.cs")
                 .ToList();
 
         var result
@@ -126,7 +132,8 @@ public sealed class GitProcessTests
                     string
                         .Concat(
                             paths
-                                .Select(path => $"{path}\0")),
+                                .Select(
+                                    path => $"{path}\0")),
                     TimeSpan
                         .FromMinutes(
                             1),
@@ -142,7 +149,8 @@ public sealed class GitProcessTests
         Assert
             .Equal(
                 0,
-                result.ExitCode);
+                result
+                    .ExitCode);
 
         Assert
             .Equal(
@@ -157,10 +165,10 @@ public sealed class GitProcessTests
     public void Dispose()
     {
         foreach (var file in Directory
-                .EnumerateFiles(
-                    _repository,
-                    "*",
-                    SearchOption.AllDirectories))
+            .EnumerateFiles(
+                _repository,
+                "*",
+                SearchOption.AllDirectories))
         {
             File
                 .SetAttributes(

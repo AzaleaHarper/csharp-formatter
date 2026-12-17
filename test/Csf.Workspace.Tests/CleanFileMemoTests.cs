@@ -68,7 +68,8 @@ public sealed class CleanFileMemoTests
         Assert
             .Equal(
                 1,
-                memo.Count);
+                memo
+                    .Count);
 
         // Another path under the same key is another file.
         Assert
@@ -164,8 +165,7 @@ public sealed class CleanFileMemoTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [CallerPath]
-                            = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
+                        [CallerPath] = "public class Caller { void Use() { Util.M(1, 2); Util.M(3, 4); } }",
                     });
 
         Assert
@@ -200,8 +200,7 @@ public sealed class CleanFileMemoTests
                 .WithRewrittenFiles(
                     new Dictionary<string, string>
                     {
-                        [UtilPath]
-                            = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
+                        [UtilPath] = "public static class Util { public static void M(int zed, int alpha) { } public static void N() { } }",
                     });
 
         Assert
@@ -298,7 +297,8 @@ public sealed class CleanFileMemoTests
             ? compilation
             : compilation
                 .AddReferences(
-                    reference.ToMetadataReference());
+                    reference
+                        .ToMetadataReference());
     }
 
     private static string IdentityOf(
@@ -484,12 +484,14 @@ public sealed class CleanFileMemoTests
         Assert
             .Equal(
                 1,
-                memo.LastRecordedCount);
+                memo
+                    .LastRecordedCount);
 
         Assert
             .Equal(
                 2,
-                memo.LastSkippedCount);
+                memo
+                    .LastSkippedCount);
 
         memo
             .Clear();
@@ -497,7 +499,8 @@ public sealed class CleanFileMemoTests
         Assert
             .Equal(
                 0,
-                memo.Count);
+                memo
+                    .Count);
 
         Assert
             .False(

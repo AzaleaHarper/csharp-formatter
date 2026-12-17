@@ -320,7 +320,8 @@ public sealed class RedundantBaseQualifierRewriterTests
         return new RedundantBaseQualifierRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

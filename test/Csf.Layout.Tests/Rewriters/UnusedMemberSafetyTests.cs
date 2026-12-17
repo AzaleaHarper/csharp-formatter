@@ -115,9 +115,12 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .Select(
-                    declarator => semanticModel.GetDeclaredSymbol(declarator))
+                    declarator => semanticModel
+                        .GetDeclaredSymbol(
+                            declarator))
                 .OfType<IFieldSymbol>()
-                .Single(symbol => symbol.Name == "_x");
+                .Single(
+                    symbol => symbol.Name == "_x");
 
         Assert
             .Equal(
@@ -143,9 +146,8 @@ public sealed class UnusedMemberSafetyTests
             = type
                 .Constructors
                 .Single(
-                    method =>
-                        !method
-                            .IsImplicitlyDeclared);
+                    method => !method
+                        .IsImplicitlyDeclared);
 
         Assert
             .False(
@@ -174,10 +176,9 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method =>
-                        method
-                            .MethodKind
-                            == MethodKind.ExplicitInterfaceImplementation);
+                    method => method
+                        .MethodKind
+                        == MethodKind.ExplicitInterfaceImplementation);
 
         Assert
             .False(
@@ -404,8 +405,7 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .First(
-                    declarator =>
-                        declarator.Identifier.ValueText == "_rhs")
+                    declarator => declarator.Identifier.ValueText == "_rhs")
                 .Initializer!
                 .Value;
 
@@ -507,8 +507,9 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method =>
-                        method.MethodKind == MethodKind.UserDefinedOperator);
+                    method => method
+                        .MethodKind
+                        == MethodKind.UserDefinedOperator);
 
         Assert
             .False(
@@ -533,7 +534,9 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers(
                     "P")
                 .OfType<IMethodSymbol>()
-                .Single(method => method.IsPartialDefinition);
+                .Single(
+                    method => method
+                        .IsPartialDefinition);
 
         Assert
             .False(
@@ -561,7 +564,8 @@ public sealed class UnusedMemberSafetyTests
         var iMethodSymbol
             = DeclaredMethodSymbol(
                 model,
-                method => method.Body is not null);
+                method => method
+                    .Body is not null);
 
         Assert
             .False(
@@ -584,7 +588,10 @@ public sealed class UnusedMemberSafetyTests
             .OfType<MethodDeclarationSyntax>()
             .Where(
                 predicate)
-            .Select(declaration => model.GetDeclaredSymbol(declaration))
+            .Select(
+                declaration => model
+                    .GetDeclaredSymbol(
+                        declaration))
             .OfType<IMethodSymbol>()
             .First();
 
@@ -706,9 +713,12 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<TypeDeclarationSyntax>()
                 .Select(
-                    declaration => semanticModel.GetDeclaredSymbol(declaration))
+                    declaration => semanticModel
+                        .GetDeclaredSymbol(
+                            declaration))
                 .OfType<INamedTypeSymbol>()
-                .First(symbol => symbol.Name == typeName);
+                .First(
+                    symbol => symbol.Name == typeName);
 
         return (
             semanticModel,

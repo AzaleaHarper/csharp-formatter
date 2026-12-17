@@ -31,7 +31,8 @@ public sealed class ProjectLoaderAssemblyNameTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -50,7 +51,8 @@ public sealed class ProjectLoaderAssemblyNameTests
                             .CreateDirectory(
                                 Path
                                     .Combine(
-                                        directoryInfo.FullName,
+                                        directoryInfo
+                                            .FullName,
                                         "obj"))
                             .FullName,
                         "project.assets.json");
@@ -73,7 +75,8 @@ public sealed class ProjectLoaderAssemblyNameTests
             var sourcePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Program.cs");
 
             File
@@ -90,7 +93,8 @@ public sealed class ProjectLoaderAssemblyNameTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             Assert
                 .Equal(
@@ -143,7 +147,8 @@ public sealed class ProjectFileAssemblyNameTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File

@@ -161,22 +161,22 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFE,
-                                    0xFF,
-                                    0x00,
-                                    0x61,
-                                    0xD8,
-                                    0x00
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFE,
+                                0xFF,
+                                0x00,
+                                0x61,
+                                0xD8,
+                                0x00
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (D800 at offset 4)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -185,24 +185,24 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFF,
-                                    0xFE,
-                                    0x61,
-                                    0x00,
-                                    0x00,
-                                    0xDC,
-                                    0x62,
-                                    0x00
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFF,
+                                0xFE,
+                                0x61,
+                                0x00,
+                                0x00,
+                                0xDC,
+                                0x62,
+                                0x00
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (00DC at offset 4)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -211,26 +211,26 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFF,
-                                    0xFE,
-                                    0x3D,
-                                    0xD8,
-                                    0x00,
-                                    0xDE,
-                                    0x00,
-                                    0xD8,
-                                    0x61,
-                                    0x00
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFF,
+                                0xFE,
+                                0x3D,
+                                0xD8,
+                                0x00,
+                                0xDE,
+                                0x00,
+                                0xD8,
+                                0x61,
+                                0x00
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (00D8 at offset 6)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -239,24 +239,24 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFE,
-                                    0xFF,
-                                    0x00,
-                                    0x61,
-                                    0xD8,
-                                    0x00,
-                                    0x00,
-                                    0x62
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFE,
+                                0xFF,
+                                0x00,
+                                0x61,
+                                0xD8,
+                                0x00,
+                                0x00,
+                                0x62
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (D800 at offset 4)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -265,24 +265,24 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFF,
-                                    0xFE,
-                                    0x61,
-                                    0x00,
-                                    0x00,
-                                    0xD8,
-                                    0x62,
-                                    0x00
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFF,
+                                0xFE,
+                                0x61,
+                                0x00,
+                                0x00,
+                                0xD8,
+                                0x62,
+                                0x00
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (00D8 at offset 4)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -291,22 +291,22 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0x63,
-                                    0x61,
-                                    0x66,
-                                    0xE2,
-                                    0x82,
-                                    0x78
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0x63,
+                                0x61,
+                                0x66,
+                                0xE2,
+                                0x82,
+                                0x78
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-8 (E282 at offset 3)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -315,21 +315,21 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xFF,
-                                    0xFE,
-                                    0x61,
-                                    0x00,
-                                    0x62
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xFF,
+                                0xFE,
+                                0x61,
+                                0x00,
+                                0x62
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-16 (62 at offset 4)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -338,23 +338,23 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0xEF,
-                                    0xBB,
-                                    0xBF,
-                                    0x63,
-                                    0x61,
-                                    0x66,
-                                    0xE9
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0xEF,
+                                0xBB,
+                                0xBF,
+                                0x63,
+                                0x61,
+                                0x66,
+                                0xE9
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-8 (E9 at offset 6)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]
@@ -363,21 +363,21 @@ public class SourceFileReaderTests
         var sourceEncodingException
             = Assert
                 .Throws<SourceEncodingException>(
-                    () =>
-                        SourceFileReader
-                            .Decode(
-                                [
-                                    0x63,
-                                    0x61,
-                                    0x66,
-                                    0xE9,
-                                    0x0A
-                                ]));
+                    () => SourceFileReader
+                        .Decode(
+                            [
+                                0x63,
+                                0x61,
+                                0x66,
+                                0xE9,
+                                0x0A
+                            ]));
 
         Assert
             .Equal(
                 "not valid UTF-8 (E9 at offset 3)",
-                sourceEncodingException.Message);
+                sourceEncodingException
+                    .Message);
     }
 
     [Fact]

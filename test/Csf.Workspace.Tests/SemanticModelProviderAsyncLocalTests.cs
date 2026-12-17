@@ -23,8 +23,7 @@ public class SemanticModelProviderAsyncLocalTests
         var observedByChild
             = await Task
                 .Run(
-                    () =>
-                        SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles);
+                    () => SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles);
 
         Assert
             .Equal(
@@ -58,22 +57,19 @@ public class SemanticModelProviderAsyncLocalTests
                             0,
                             32)
                         .Select(
-                            _ =>
-                                Task
-                                    .Run(
-                                        () =>
-                                            SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles)));
+                            _ => Task
+                                .Run(
+                                    () => SemanticModelProvider.CurrentWorkspaceDeadCandidateFiles)));
 
         Assert
             .All(
                 observed,
-                value =>
-                    Assert
-                        .Equal(
-                            "ONE_SHOT",
-                            Assert
-                                .Single(
-                                    value!)));
+                value => Assert
+                    .Equal(
+                        "ONE_SHOT",
+                        Assert
+                            .Single(
+                                value!)));
 
         SemanticModelProvider
             .SetActiveWorkspace(
@@ -282,10 +278,9 @@ public class SemanticModelProviderAsyncLocalTests
 
         await Task
             .Run(
-                () =>
-                    SemanticModelProvider
-                        .SetActiveWorkspace(
-                            workspace: null));
+                () => SemanticModelProvider
+                    .SetActiveWorkspace(
+                        workspace: null));
 
         // The parent context's value is unchanged by the child's clear — AsyncLocal
         // flow is one-way (parent → child) so child writes don't propagate back.

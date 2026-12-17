@@ -26,7 +26,9 @@ internal static class CommentConservation
         CompilationUnitSyntax output,
         IReadOnlyList<CSharpSyntaxRewriter> rewriters)
     {
-        if (ReferenceEquals(input, output))
+        if (ReferenceEquals(
+            input,
+            output))
         {
             return;
         }
@@ -35,7 +37,10 @@ internal static class CommentConservation
             = Comments(
                 input);
 
-        if (Same(before, Comments(output)))
+        if (Same(
+            before,
+            Comments(
+                output)))
         {
             return;
         }
@@ -110,7 +115,11 @@ internal static class CommentConservation
             = Comments(
                 input);
 
-        if (Same(before, Comments(steps[^1].Output)))
+        if (Same(
+            before,
+            Comments(
+                steps[^1]
+                    .Output)))
         {
             return;
         }
@@ -122,7 +131,8 @@ internal static class CommentConservation
         {
             var next
                 = Comments(
-                    step.Output);
+                    step
+                        .Output);
 
             var kept
                 = step
@@ -140,7 +150,8 @@ internal static class CommentConservation
                     Message(
                         next,
                         current,
-                        step.Name));
+                        step
+                            .Name));
             }
 
             current
@@ -156,8 +167,8 @@ internal static class CommentConservation
                 StringComparer.Ordinal);
 
         foreach (var trivia in root
-                .DescendantTrivia(
-                    descendIntoTrivia: true))
+            .DescendantTrivia(
+                descendIntoTrivia: true))
         {
             if (!CommentTrivia
                 .IsAny(
@@ -197,7 +208,8 @@ internal static class CommentConservation
     {
         StringBuilder key
             = new(
-                text.Length);
+                text
+                    .Length);
 
         foreach (var character in text)
         {
@@ -223,11 +235,11 @@ internal static class CommentConservation
         => left.Count == right.Count
             && left
                 .All(
-                    pair =>
-                        right
-                            .TryGetValue(
-                                pair.Key,
-                                out var other)
+                    pair => right
+                        .TryGetValue(
+                            pair
+                                .Key,
+                            out var other)
                         && other.Count == pair.Value.Count);
 
     private static bool NoneAdded(
@@ -235,11 +247,11 @@ internal static class CommentConservation
         Dictionary<string, (int Count, string Text)> before)
         => after
             .All(
-                pair =>
-                    before
-                        .TryGetValue(
-                            pair.Key,
-                            out var other)
+                pair => before
+                    .TryGetValue(
+                        pair
+                            .Key,
+                        out var other)
                     && pair.Value.Count <= other.Count);
 
     private static string Message(
@@ -290,22 +302,21 @@ internal static class CommentConservation
         Dictionary<string, (int Count, string Text)> to)
         => from
             .Where(
-                pair =>
-                    pair
-                        .Value
-                        .Count
-                        > (to
-                            .TryGetValue(
-                                pair.Key,
-                                out var other)
-                            ? other
-                                .Count
-                            : 0))
+                pair => pair
+                    .Value
+                    .Count
+                    > (to
+                        .TryGetValue(
+                            pair
+                                .Key,
+                            out var other)
+                        ? other
+                            .Count
+                        : 0))
             .Select(
-                static pair =>
-                    pair
-                        .Value
-                        .Text)
+                static pair => pair
+                    .Value
+                    .Text)
             .ToList();
 
     private static string Sample(

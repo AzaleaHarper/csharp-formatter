@@ -407,12 +407,11 @@ public sealed class UncompiledCodeTests
         IReadOnlyList<TextSpan> spans)
         => spans
             .Select(
-                span =>
-                    syntaxTree
-                        .GetText()
-                        .ToString(
-                            span)
-                        .Trim())
+                span => syntaxTree
+                    .GetText()
+                    .ToString(
+                        span)
+                    .Trim())
             .ToList();
 
     [Fact]

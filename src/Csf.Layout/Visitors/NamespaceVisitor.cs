@@ -20,9 +20,8 @@ internal static class NamespaceVisitor
                 fileScoped),
             NamespaceDeclarationSyntax blockScoped => BuildBlockScoped(
                 blockScoped),
-            _ =>
-                throw new NotImplementedException(
-                    $"Namespace kind {ns.GetType().Name} is unrecognized."),
+            _ => throw new NotImplementedException(
+                $"Namespace kind {ns.GetType().Name} is unrecognized."),
         };
 
     private static DocConcat BuildFileScoped(
@@ -52,7 +51,8 @@ internal static class NamespaceVisitor
                 .Add(
                     UsingsVisitor
                         .Build(
-                            fileScoped.Usings));
+                            fileScoped
+                                .Usings));
         }
 
         if (fileScoped.Members.Count > 0)
@@ -91,21 +91,17 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate =>
-                DelegateVisitor
-                    .Build(
-                        @delegate),
-            EnumDeclarationSyntax @enum =>
-                EnumVisitor
-                    .Build(
-                        @enum),
-            TypeDeclarationSyntax type =>
-                TypeVisitor
-                    .Build(
-                        type),
-            _ =>
-                throw new NotImplementedException(
-                    $"Member kind {member.GetType().Name} is not supported."),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor
+                .Build(
+                    @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor
+                .Build(
+                    @enum),
+            TypeDeclarationSyntax type => TypeVisitor
+                .Build(
+                    type),
+            _ => throw new NotImplementedException(
+                $"Member kind {member.GetType().Name} is not supported."),
         };
 
     private static DocConcat BuildBlockScoped(
@@ -147,12 +143,14 @@ internal static class NamespaceVisitor
                 // trivia; dropping it would leave an unmatched `#region` (CS1038).
                 CommentVisitor
                     .BuildLeading(
-                        ns.CloseBraceToken),
+                        ns
+                            .CloseBraceToken),
                 new DocText(
                     "}"),
                 TypeVisitor
                     .StraySemicolon(
-                        ns.SemicolonToken),
+                        ns
+                            .SemicolonToken),
             };
 
         return new DocConcat(
@@ -167,7 +165,8 @@ internal static class NamespaceVisitor
         BaseNamespaceDeclarationSyntax ns)
         => NormalizedText
             .FlatText(
-                ns.Name);
+                ns
+                    .Name);
 
     private static DocConcat BuildIndentedMembers(
         NamespaceDeclarationSyntax ns)
@@ -188,7 +187,8 @@ internal static class NamespaceVisitor
                 .Add(
                     UsingsVisitor
                         .Build(
-                            ns.Usings));
+                            ns
+                                .Usings));
         }
 
         for (
@@ -222,22 +222,18 @@ internal static class NamespaceVisitor
         MemberDeclarationSyntax member)
         => member switch
         {
-            DelegateDeclarationSyntax @delegate =>
-                DelegateVisitor
-                    .BuildAsMember(
-                        @delegate),
-            EnumDeclarationSyntax @enum =>
-                EnumVisitor
-                    .BuildAsMember(
-                        @enum),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor
+                .BuildAsMember(
+                    @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor
+                .BuildAsMember(
+                    @enum),
             NamespaceDeclarationSyntax nested => BuildBlockScopedAsMember(
                 nested),
-            TypeDeclarationSyntax type =>
-                TypeVisitor
-                    .BuildAsMember(
-                        type),
-            _ =>
-                throw new NotImplementedException(
-                    $"Member kind {member.GetType().Name} is not supported."),
+            TypeDeclarationSyntax type => TypeVisitor
+                .BuildAsMember(
+                    type),
+            _ => throw new NotImplementedException(
+                $"Member kind {member.GetType().Name} is not supported."),
         };
 }

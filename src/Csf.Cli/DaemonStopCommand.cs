@@ -39,7 +39,9 @@ public static class DaemonStopCommand
         // A listening endpoint is how a live daemon advertises itself (the socket file on
         // Unix, an accepting pipe on Windows). Nothing listening means nothing to stop —
         // exit 0 with a note rather than try (and fail) to connect.
-        if (await NoDaemonListeningAsync(effectiveEndpoint, cancellationToken))
+        if (await NoDaemonListeningAsync(
+            effectiveEndpoint,
+            cancellationToken))
         {
             await WriteNoDaemonRunningAsync();
 
@@ -53,7 +55,8 @@ public static class DaemonStopCommand
 
         // A daemon that took the connection and never answered will not stop on request;
         // say so, with the process to end, rather than wait for an endpoint that stays.
-        if (shutdown.TimedOut)
+        if (shutdown
+            .TimedOut)
         {
             await Console
                 .Error

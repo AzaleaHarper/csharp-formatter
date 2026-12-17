@@ -11,15 +11,15 @@ public sealed class ExecutedTests
         var failException
             = Assert
                 .Throws<FailException>(
-                    () =>
-                        Executed
-                            .Run(
-                                "static class Probe { public static string Run() => missing; }"));
+                    () => Executed
+                        .Run(
+                            "static class Probe { public static string Run() => missing; }"));
 
         Assert
             .Contains(
                 "CS0103",
-                failException.Message);
+                failException
+                    .Message);
     }
 
     [Fact]

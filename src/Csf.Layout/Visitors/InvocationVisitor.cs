@@ -17,7 +17,11 @@ internal static class InvocationVisitor
                 NormalizedText
                     .SafeFlatText(
                         invocation))
-            : ChainChop.TryBuild(invocation) ?? BuildSimple(invocation);
+            : ChainChop
+                .TryBuild(
+                    invocation)
+                ?? BuildSimple(
+                    invocation);
 
     private static DocConcat BuildSimple(
         InvocationExpressionSyntax invocation)
@@ -25,10 +29,12 @@ internal static class InvocationVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        invocation.Expression),
+                        invocation
+                            .Expression),
                 ArgumentListVisitor
                     .Build(
-                        invocation.ArgumentList),
+                        invocation
+                            .ArgumentList),
             ]);
 
     /// <summary>

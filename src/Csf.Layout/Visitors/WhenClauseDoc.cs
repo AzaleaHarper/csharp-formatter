@@ -12,47 +12,6 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class WhenClauseDoc
 {
-    public static bool StaysOnThePatternLine(
-        WhenClauseSyntax whenClause)
-        => Atoms
-            .IsAtom(
-                whenClause.Condition)
-            || IsPairOfAtoms(
-                whenClause.Condition);
-
-    // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
-    // where the pattern leaves it no room of its own; a pair reads as one condition.
-    private static bool IsPairOfAtoms(
-        ExpressionSyntax condition)
-        => condition is BinaryExpressionSyntax binary
-            && !ExpressionWrapping
-                .Breaks(
-                    binary)
-            && Atoms
-                .IsAtom(
-                    binary.Left)
-            && Atoms
-                .IsAtom(
-                    binary.Right);
-
-    /// <summary>The clause after the pattern, on the pattern's line.</summary>
-    public static Doc OnThePatternLine(
-        WhenClauseSyntax whenClause)
-        => new DocConcat(
-            [
-                new DocText(
-                    " when "),
-                Atoms
-                    .IsAtom(
-                        whenClause.Condition)
-                    ? Atoms
-                        .Text(
-                            whenClause.Condition)
-                    : ExpressionVisitor
-                        .Build(
-                            whenClause.Condition),
-            ]);
-
     /// <summary>
     /// The clause on a line of its own one level in, then <paramref name="tail"/>, which
     /// starts its own line when it is a result's <c>=&gt;</c> and follows the condition when
@@ -68,12 +27,62 @@ internal static class WhenClauseDoc
                     DocLine.Hard,
                     CommentVisitor
                         .BuildLeading(
-                            whenClause.WhenKeyword),
+                            whenClause
+                                .WhenKeyword),
                     new DocText(
                         "when "),
                     ExpressionVisitor
                         .Build(
-                            whenClause.Condition),
+                            whenClause
+                                .Condition),
                     tail,
                 ]));
+
+    /// <summary>The clause after the pattern, on the pattern's line.</summary>
+    public static Doc OnThePatternLine(
+        WhenClauseSyntax whenClause)
+        => new DocConcat(
+            [
+                new DocText(
+                    " when "),
+                Atoms
+                    .IsAtom(
+                        whenClause
+                            .Condition)
+                    ? Atoms
+                        .Text(
+                            whenClause
+                                .Condition)
+                    : ExpressionVisitor
+                        .Build(
+                            whenClause
+                                .Condition),
+            ]);
+
+    public static bool StaysOnThePatternLine(
+        WhenClauseSyntax whenClause)
+        => Atoms
+            .IsAtom(
+                whenClause
+                    .Condition)
+            || IsPairOfAtoms(
+                whenClause
+                    .Condition);
+
+    // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
+    // where the pattern leaves it no room of its own; a pair reads as one condition.
+    private static bool IsPairOfAtoms(
+        ExpressionSyntax condition)
+        => condition is BinaryExpressionSyntax binary
+            && !ExpressionWrapping
+                .Breaks(
+                    binary)
+            && Atoms
+                .IsAtom(
+                    binary
+                        .Left)
+            && Atoms
+                .IsAtom(
+                    binary
+                        .Right);
 }

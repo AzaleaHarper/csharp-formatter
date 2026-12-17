@@ -21,15 +21,18 @@ public static class BlankLineNormalizer
                 docConcat),
             DocGroup docGroup => WithInner(
                 docGroup,
-                docGroup.Inner),
+                docGroup
+                    .Inner),
             DocIfBreak docIfBreak => NormalizeIfBreak(
                 docIfBreak),
             DocIndent docIndent => WithInner(
                 docIndent,
-                docIndent.Inner),
+                docIndent
+                    .Inner),
             DocOutdent docOutdent => WithInner(
                 docOutdent,
-                docOutdent.Inner),
+                docOutdent
+                    .Inner),
             _ => doc,
         };
 
@@ -60,7 +63,8 @@ public static class BlankLineNormalizer
                     doc)
                     && previousWasBlank;
 
-            if (IsBlank(doc))
+            if (IsBlank(
+                doc))
             {
                 previousWasBlank
                     = true;
@@ -75,7 +79,10 @@ public static class BlankLineNormalizer
             // The list is created only once a child changes, so an untouched concat
             // costs no copy.
             if (items is null
-                && (dropped || !ReferenceEquals(doc, original)))
+                && (dropped
+                    || !ReferenceEquals(
+                        doc,
+                        original)))
             {
                 items
                     = new List<Doc>(
@@ -149,14 +156,22 @@ public static class BlankLineNormalizer
     {
         var whenBroken
             = Normalize(
-                docIfBreak.WhenBroken);
+                docIfBreak
+                    .WhenBroken);
 
         var whenFlat
             = Normalize(
-                docIfBreak.WhenFlat);
+                docIfBreak
+                    .WhenFlat);
 
-        if (ReferenceEquals(whenBroken, docIfBreak.WhenBroken)
-            && ReferenceEquals(whenFlat, docIfBreak.WhenFlat))
+        if (ReferenceEquals(
+            whenBroken,
+            docIfBreak
+                .WhenBroken)
+            && ReferenceEquals(
+                whenFlat,
+                docIfBreak
+                    .WhenFlat))
         {
             return docIfBreak;
         }

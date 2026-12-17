@@ -63,7 +63,8 @@ internal sealed class ReorderCandidateNames
             ? EmptyKeys
             : _familyKeysByConstructedTypeName
                 .Values
-                .SelectMany(keys => keys)
+                .SelectMany(
+                    keys => keys)
                 .ToArray();
 
     /// <summary>
@@ -109,15 +110,17 @@ internal sealed class ReorderCandidateNames
         // A member of a type is reachable through `typeof` of that type; a local function is
         // no member of its type.
         if (candidate is not IMethodSymbol
-            {
-                MethodKind: MethodKind.LocalFunction
-            }
-            && candidate.ContainingType is { } declaringType)
+        {
+            MethodKind: MethodKind.LocalFunction
+        }
+            && candidate
+                .ContainingType is { } declaringType)
         {
             RecordFamilyKey(
                 candidate,
                 _familyKeysByDeclaringTypeName,
-                declaringType.Name);
+                declaringType
+                    .Name);
         }
 
         if (candidate is not IMethodSymbol method)
@@ -144,7 +147,8 @@ internal sealed class ReorderCandidateNames
 
         _methodNames
             .Add(
-                method.Name);
+                method
+                    .Name);
 
         HasCollectionBuilderShapedCandidate
             |= IsCollectionBuilderShaped(
@@ -153,7 +157,8 @@ internal sealed class ReorderCandidateNames
         RecordFamilyKey(
             method,
             _familyKeysByMethodName,
-            method.Name);
+            method
+                .Name);
 
         HasAddCandidate
             |= method.Name == CollectionAddMethodName;
@@ -170,12 +175,14 @@ internal sealed class ReorderCandidateNames
 
         _constructedTypeNames
             .Add(
-                containingType.Name);
+                containingType
+                    .Name);
 
         RecordFamilyKey(
             constructor,
             _familyKeysByConstructedTypeName,
-            containingType.Name);
+            containingType
+                .Name);
     }
 
     private static void RecordFamilyKey(
@@ -299,9 +306,9 @@ internal sealed class ReorderCandidateNames
         System.Text.StringBuilder text)
     {
         foreach (var name in familyKeysByName
-                .Keys
-                .Order(
-                    StringComparer.Ordinal))
+            .Keys
+            .Order(
+                StringComparer.Ordinal))
         {
             AppendSorted(
                 text,
@@ -322,8 +329,8 @@ internal sealed class ReorderCandidateNames
                 '=');
 
         foreach (var name in names
-                .Order(
-                    StringComparer.Ordinal))
+            .Order(
+                StringComparer.Ordinal))
         {
             text
                 .Append(

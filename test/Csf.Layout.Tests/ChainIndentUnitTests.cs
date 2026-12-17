@@ -121,12 +121,11 @@ public class ChainIndentUnitTests
         Assert
             .All(
                 lines,
-                line =>
-                    Assert
-                        .DoesNotContain(
-                            " ",
-                            LeadingWhitespace(
-                                line)));
+                line => Assert
+                    .DoesNotContain(
+                        " ",
+                        LeadingWhitespace(
+                            line)));
 
         Assert
             .Contains(

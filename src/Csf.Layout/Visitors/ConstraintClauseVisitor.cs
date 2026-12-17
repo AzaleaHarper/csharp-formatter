@@ -106,7 +106,8 @@ internal static class ConstraintClauseVisitor
                         .Constraints[index] is TypeConstraintSyntax typeConstraint
                         ? TypeReferenceVisitor
                             .Build(
-                                typeConstraint.Type)
+                                typeConstraint
+                                    .Type)
                         : NormalizedText
                             .SafeNormalizedDoc(
                                 clause

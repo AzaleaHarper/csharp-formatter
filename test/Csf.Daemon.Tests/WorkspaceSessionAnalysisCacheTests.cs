@@ -84,7 +84,8 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         Assert
             .Equal(
                 WorkspaceUse.Refreshed,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         AnalysisThrough(
             warmWorkspace);
@@ -123,7 +124,8 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         Assert
             .Equal(
                 WorkspaceUse.Loaded,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         AnalysisThrough(
             warmWorkspace);
@@ -197,12 +199,15 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         Assert
             .Equal(
                 WorkspaceUse.Reused,
-                second.Use);
+                second
+                    .Use);
 
         Assert
             .Same(
-                first.Analyses,
-                second.Analyses);
+                first
+                    .Analyses,
+                second
+                    .Analyses);
 
         Assert
             .Same(
@@ -270,13 +275,12 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                     "App",
                     files
                         .Select(
-                            file =>
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        File
-                                            .ReadAllText(
-                                                file),
-                                        path: file)));
+                            file => CSharpSyntaxTree
+                                .ParseText(
+                                    File
+                                        .ReadAllText(
+                                            file),
+                                    path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

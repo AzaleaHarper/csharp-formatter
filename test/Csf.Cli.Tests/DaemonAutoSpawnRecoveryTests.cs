@@ -76,7 +76,8 @@ public sealed class DaemonAutoSpawnRecoveryTests
             Assert
                 .NotEqual(
                     DaemonStatus.Errored,
-                    pingResponse.Status);
+                    pingResponse
+                        .Status);
 
             // A file-existence poll once took the stale file for a listening daemon at once
             // and the follow-up ping then failed; the wait is for an answer now.
@@ -203,7 +204,7 @@ public sealed class DaemonAutoSpawnRecoveryTests
                 socketPath))
         {
             if (daemonProcess
-                    .HasExited
+                .HasExited
                 || stopwatch.Elapsed > TimeSpan.FromSeconds(10))
             {
                 throw new InvalidOperationException(
@@ -241,15 +242,15 @@ public sealed class DaemonAutoSpawnRecoveryTests
             = $"XDG_RUNTIME_DIR={xdgRuntimeDir}";
 
         foreach (var procDir in Directory
-                .EnumerateDirectories(
-                    "/proc"))
+            .EnumerateDirectories(
+                "/proc"))
         {
             if (!int
-                    .TryParse(
-                        Path
-                            .GetFileName(
-                                procDir),
-                        out var pid)
+                .TryParse(
+                    Path
+                        .GetFileName(
+                            procDir),
+                    out var pid)
                 || pid == Environment.ProcessId)
             {
                 continue;
@@ -336,11 +337,10 @@ public sealed class DaemonAutoSpawnRecoveryTests
         var exception
             = await Assert
                 .ThrowsAsync<InvalidOperationException>(
-                    () =>
-                        DaemonAutoSpawn
-                            .TryConnectOrSpawnAsync(
-                                csfExecutablePath: CsfBinaryPath.Resolve(),
-                                socketPath: socketPath));
+                    () => DaemonAutoSpawn
+                        .TryConnectOrSpawnAsync(
+                            csfExecutablePath: CsfBinaryPath.Resolve(),
+                            socketPath: socketPath));
 
         Assert
             .True(
@@ -350,12 +350,14 @@ public sealed class DaemonAutoSpawnRecoveryTests
         Assert
             .Contains(
                 "more than a Unix socket address holds (107)",
-                exception.Message);
+                exception
+                    .Message);
 
         Assert
             .Contains(
                 "XDG_RUNTIME_DIR",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     [Fact]
@@ -373,6 +375,8 @@ public sealed class DaemonAutoSpawnRecoveryTests
 
         Assert
             .Throws<InvalidOperationException>(
-                () => UnixSocketPathLimit.Check($"{atTheLimit}b"));
+                () => UnixSocketPathLimit
+                    .Check(
+                        $"{atTheLimit}b"));
     }
 }

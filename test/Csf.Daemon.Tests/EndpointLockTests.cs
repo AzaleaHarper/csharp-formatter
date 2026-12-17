@@ -21,7 +21,9 @@ public sealed class EndpointLockTests
                     _tempDir,
                     "global.sock.spawn.lock");
 
-        using (var first = EndpointLock.TryAcquire(lockPath))
+        using (var first = EndpointLock
+            .TryAcquire(
+                lockPath))
         {
             Assert
                 .NotNull(
@@ -35,13 +37,12 @@ public sealed class EndpointLockTests
 
             Assert
                 .Throws<TimeoutException>(
-                    () =>
-                        EndpointLock
-                            .Acquire(
-                                lockPath,
-                                TimeSpan
-                                    .FromMilliseconds(
-                                        60)));
+                    () => EndpointLock
+                        .Acquire(
+                            lockPath,
+                            TimeSpan
+                                .FromMilliseconds(
+                                    60)));
         }
 
         using var second

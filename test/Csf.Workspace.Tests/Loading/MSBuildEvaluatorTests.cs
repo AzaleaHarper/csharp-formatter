@@ -103,7 +103,8 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Equal(
                 1,
-                batchEvaluation.ProcessesStarted);
+                batchEvaluation
+                    .ProcessesStarted);
 
         Assert
             .Equal(
@@ -121,8 +122,10 @@ public sealed class MSBuildEvaluatorTests
 
             Assert
                 .True(
-                    single.IsSuccess,
-                    single.FailureReason);
+                    single
+                        .IsSuccess,
+                    single
+                        .FailureReason);
 
             AssertSameEvaluation(
                 single
@@ -141,12 +144,15 @@ public sealed class MSBuildEvaluatorTests
                     "net9.0",
                     "netstandard2.0"
                 ],
-                multi.TargetFrameworks);
+                multi
+                    .TargetFrameworks);
 
         Assert
             .Contains(
                 oddName,
-                multi.TfmEvaluations["netstandard2.0"].Compile);
+                multi
+                    .TfmEvaluations["netstandard2.0"]
+                    .Compile);
 
         Assert
             .Contains(
@@ -212,7 +218,8 @@ public sealed class MSBuildEvaluatorTests
                 batchEvaluation
                     .Evaluations
                     .ContainsKey(
-                        projectFixture.ProjectPath));
+                        projectFixture
+                            .ProjectPath));
 
         Assert
             .False(
@@ -264,13 +271,15 @@ public sealed class MSBuildEvaluatorTests
 
         Assert
             .Empty(
-                batchEvaluation.Evaluations);
+                batchEvaluation
+                    .Evaluations);
 
         Assert
             .True(
                 MSBuildEvaluator
                     .Evaluate(
-                        projectFixture.ProjectPath)
+                        projectFixture
+                            .ProjectPath)
                     .IsSuccess);
     }
 
@@ -311,19 +320,23 @@ public sealed class MSBuildEvaluatorTests
 
         Assert
             .Empty(
-                batchEvaluation.Evaluations);
+                batchEvaluation
+                    .Evaluations);
 
         var single
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .Equal(
                 [
                     "net9.0"
                 ],
-                single.Evaluation!.TargetFrameworks);
+                single
+                    .Evaluation!
+                    .TargetFrameworks);
     }
 
     [Fact]
@@ -384,7 +397,8 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Equal(
                 2,
-                batchEvaluation.ProcessesStarted);
+                batchEvaluation
+                    .ProcessesStarted);
 
         Assert
             .Equal(
@@ -396,7 +410,10 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Equal(
                 "Pinned.Root",
-                batchEvaluation.Evaluations[pinnedPath].TfmEvaluations["net9.0"].RootNamespace);
+                batchEvaluation
+                    .Evaluations[pinnedPath]
+                    .TfmEvaluations["net9.0"]
+                    .RootNamespace);
 
         AssertSameEvaluation(
             MSBuildEvaluator
@@ -414,13 +431,17 @@ public sealed class MSBuildEvaluatorTests
     {
         Assert
             .Equal(
-                expected.ProjectFilePath,
-                actual.ProjectFilePath);
+                expected
+                    .ProjectFilePath,
+                actual
+                    .ProjectFilePath);
 
         Assert
             .Equal(
-                expected.TargetFrameworks,
-                actual.TargetFrameworks);
+                expected
+                    .TargetFrameworks,
+                actual
+                    .TargetFrameworks);
 
         Assert
             .Equal(
@@ -433,7 +454,8 @@ public sealed class MSBuildEvaluatorTests
                     .Keys
                     .Order());
 
-        foreach (var (targetFramework, expectedTfm) in expected.TfmEvaluations)
+        foreach (var (targetFramework, expectedTfm) in expected
+            .TfmEvaluations)
         {
             var actualTfm
                 = actual
@@ -441,8 +463,10 @@ public sealed class MSBuildEvaluatorTests
 
             Assert
                 .Equal(
-                    expectedTfm.AssemblyName,
-                    actualTfm.AssemblyName);
+                    expectedTfm
+                        .AssemblyName,
+                    actualTfm
+                        .AssemblyName);
 
             Assert
                 .Equal(
@@ -455,38 +479,52 @@ public sealed class MSBuildEvaluatorTests
 
             Assert
                 .Equal(
-                    expectedTfm.DefineConstants,
-                    actualTfm.DefineConstants);
+                    expectedTfm
+                        .DefineConstants,
+                    actualTfm
+                        .DefineConstants);
 
             Assert
                 .Equal(
-                    expectedTfm.ImplicitUsings,
-                    actualTfm.ImplicitUsings);
+                    expectedTfm
+                        .ImplicitUsings,
+                    actualTfm
+                        .ImplicitUsings);
 
             Assert
                 .Equal(
-                    expectedTfm.LangVersion,
-                    actualTfm.LangVersion);
+                    expectedTfm
+                        .LangVersion,
+                    actualTfm
+                        .LangVersion);
 
             Assert
                 .Equal(
-                    expectedTfm.Nullable,
-                    actualTfm.Nullable);
+                    expectedTfm
+                        .Nullable,
+                    actualTfm
+                        .Nullable);
 
             Assert
                 .Equal(
-                    expectedTfm.OutputType,
-                    actualTfm.OutputType);
+                    expectedTfm
+                        .OutputType,
+                    actualTfm
+                        .OutputType);
 
             Assert
                 .Equal(
-                    expectedTfm.ProjectReferences,
-                    actualTfm.ProjectReferences);
+                    expectedTfm
+                        .ProjectReferences,
+                    actualTfm
+                        .ProjectReferences);
 
             Assert
                 .Equal(
-                    expectedTfm.RootNamespace,
-                    actualTfm.RootNamespace);
+                    expectedTfm
+                        .RootNamespace,
+                    actualTfm
+                        .RootNamespace);
         }
     }
 
@@ -522,19 +560,23 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .False(
-                evaluationResult.IsSuccess);
+                evaluationResult
+                    .IsSuccess);
 
         Assert
             .Null(
-                evaluationResult.Evaluation);
+                evaluationResult
+                    .Evaluation);
 
         Assert
             .NotNull(
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .FailureReason);
     }
 
     [Fact]
@@ -567,12 +609,15 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .True(
-                evaluationResult.IsSuccess,
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .IsSuccess,
+                evaluationResult
+                    .FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -649,17 +694,21 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .True(
-                evaluationResult.IsSuccess,
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .IsSuccess,
+                evaluationResult
+                    .FailureReason);
 
         Assert
             .Equal(
                 3,
-                evaluationResult.ProcessesStarted);
+                evaluationResult
+                    .ProcessesStarted);
 
         var tfmEvaluations
             = evaluationResult
@@ -669,12 +718,14 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Contains(
                 "FIXTURE_STANDARD",
-                tfmEvaluations["netstandard2.0"].DefineConstants);
+                tfmEvaluations["netstandard2.0"]
+                    .DefineConstants);
 
         Assert
             .DoesNotContain(
                 "FIXTURE_STANDARD",
-                tfmEvaluations["net9.0"].DefineConstants);
+                tfmEvaluations["net9.0"]
+                    .DefineConstants);
     }
 
     [Fact]
@@ -706,12 +757,15 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .True(
-                evaluationResult.IsSuccess,
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .IsSuccess,
+                evaluationResult
+                    .FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -733,8 +787,11 @@ public sealed class MSBuildEvaluatorTests
 
         Assert
             .DoesNotContain(
-                projectEvaluation.TargetFrameworks,
-                targetFramework => targetFramework.Contains('$'));
+                projectEvaluation
+                    .TargetFrameworks,
+                targetFramework => targetFramework
+                    .Contains(
+                        '$'));
     }
 
     [Fact]
@@ -765,12 +822,15 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .True(
-                evaluationResult.IsSuccess,
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .IsSuccess,
+                evaluationResult
+                    .FailureReason);
 
         var projectEvaluation
             = evaluationResult
@@ -781,7 +841,8 @@ public sealed class MSBuildEvaluatorTests
                 [
                     "net9.0"
                 ],
-                projectEvaluation.TargetFrameworks);
+                projectEvaluation
+                    .TargetFrameworks);
 
         var tfmEvaluation
             = projectEvaluation
@@ -790,27 +851,32 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Equal(
                 "FixtureAssembly",
-                tfmEvaluation.AssemblyName);
+                tfmEvaluation
+                    .AssemblyName);
 
         Assert
             .True(
-                tfmEvaluation.ImplicitUsings);
+                tfmEvaluation
+                    .ImplicitUsings);
 
         Assert
             .Equal(
                 "enable",
-                tfmEvaluation.Nullable);
+                tfmEvaluation
+                    .Nullable);
 
         Assert
             .NotEqual(
                 string.Empty,
-                tfmEvaluation.DefineConstants);
+                tfmEvaluation
+                    .DefineConstants);
 
         // The Compile set holds absolute paths; the fixture source must be one of them.
         Assert
             .Contains(
                 sourcePath,
-                tfmEvaluation.Compile);
+                tfmEvaluation
+                    .Compile);
     }
 
     // One `dotnet msbuild` process per single-TFM project: the first call carries the
@@ -843,17 +909,21 @@ public sealed class MSBuildEvaluatorTests
         var evaluationResult
             = MSBuildEvaluator
                 .Evaluate(
-                    projectFixture.ProjectPath);
+                    projectFixture
+                        .ProjectPath);
 
         Assert
             .True(
-                evaluationResult.IsSuccess,
-                evaluationResult.FailureReason);
+                evaluationResult
+                    .IsSuccess,
+                evaluationResult
+                    .FailureReason);
 
         Assert
             .Equal(
                 1,
-                evaluationResult.ProcessesStarted);
+                evaluationResult
+                    .ProcessesStarted);
 
         var tfmEvaluation
             = evaluationResult
@@ -863,17 +933,20 @@ public sealed class MSBuildEvaluatorTests
         Assert
             .Equal(
                 "12",
-                tfmEvaluation.LangVersion);
+                tfmEvaluation
+                    .LangVersion);
 
         Assert
             .Contains(
                 sourcePath,
-                tfmEvaluation.Compile);
+                tfmEvaluation
+                    .Compile);
 
         Assert
             .Contains(
                 "FIXTURE_SINGLE",
-                tfmEvaluation.DefineConstants);
+                tfmEvaluation
+                    .DefineConstants);
     }
 
     private sealed class ProjectFixture
@@ -887,7 +960,8 @@ public sealed class MSBuildEvaluatorTests
         public string ProjectPath
             => Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "Fixture.csproj");
 
         public void Dispose()
@@ -902,7 +976,8 @@ public sealed class MSBuildEvaluatorTests
             var path
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         fileName);
 
             Directory

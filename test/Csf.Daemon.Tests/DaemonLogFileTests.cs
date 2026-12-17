@@ -36,7 +36,9 @@ public sealed partial class DaemonLogFileTests
                 path,
                 "from the daemon before this one\n");
 
-        using (var log = DaemonLogFile.Open(path))
+        using (var log = DaemonLogFile
+            .Open(
+                path))
         {
             log
                 .WriteLine(
@@ -59,12 +61,16 @@ public sealed partial class DaemonLogFileTests
         Assert
             .Equal(
                 3,
-                lines.Length);
+                lines
+                    .Length);
 
         Assert
             .All(
                 lines,
-                line => Assert.Matches(StampedLine(), line));
+                line => Assert
+                    .Matches(
+                        StampedLine(),
+                        line));
 
         Assert
             .EndsWith(

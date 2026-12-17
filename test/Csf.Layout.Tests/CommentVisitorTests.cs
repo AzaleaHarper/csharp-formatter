@@ -120,7 +120,8 @@ public class CommentVisitorTests
                 expected,
                 CommentVisitor
                     .HasNothingButWhitespaceInside(
-                        except: parsed.ParameterList,
+                        except: parsed
+                            .ParameterList,
                         node: parsed));
     }
 

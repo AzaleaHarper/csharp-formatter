@@ -39,7 +39,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsNotType<BlockSyntax>(
-                ifStatementSyntax.Statement);
+                ifStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -52,11 +53,14 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                ifStatementSyntax.Statement);
+                ifStatementSyntax
+                    .Statement);
 
         Assert
             .Single(
-                ((BlockSyntax)ifStatementSyntax.Statement).Statements);
+                ((BlockSyntax)ifStatementSyntax
+                    .Statement)
+                    .Statements);
     }
 
     [Fact]
@@ -90,7 +94,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<UsingStatementSyntax>(
-                usingStatementSyntax.Statement);
+                usingStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -111,7 +116,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<IfStatementSyntax>(
-                elseClauseSyntax.Statement);
+                elseClauseSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -145,7 +151,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                usingStatementSyntax.Statement);
+                usingStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -158,7 +165,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                doStatementSyntax.Statement);
+                doStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -171,7 +179,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .NotNull(
-                ifStatementSyntax.Else);
+                ifStatementSyntax
+                    .Else);
 
         Assert
             .IsType<BlockSyntax>(
@@ -201,7 +210,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                fixedStatementSyntax.Statement);
+                fixedStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -214,7 +224,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                forEachStatementSyntax.Statement);
+                forEachStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -227,7 +238,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                forStatementSyntax.Statement);
+                forStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -240,7 +252,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                ifStatementSyntax.Statement);
+                ifStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -253,7 +266,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                lockStatementSyntax.Statement);
+                lockStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -277,7 +291,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                usingStatementSyntax.Statement);
+                usingStatementSyntax
+                    .Statement);
     }
 
     [Fact]
@@ -290,7 +305,8 @@ public sealed class BareEmbeddedStatementBraceRewriterTests
 
         Assert
             .IsType<BlockSyntax>(
-                whileStatementSyntax.Statement);
+                whileStatementSyntax
+                    .Statement);
     }
 
     private static T RewriteAndGet<T>(

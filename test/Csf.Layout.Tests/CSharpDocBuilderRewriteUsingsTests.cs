@@ -25,7 +25,10 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
         var names
             = rewritten
                 .Usings
-                .Select(u => u.Name!.ToString())
+                .Select(
+                    u => u
+                        .Name!
+                        .ToString())
                 .ToArray();
 
         Assert

@@ -24,7 +24,10 @@ public static class CSharpDocBuilder
     public static Doc Build(
         CompilationUnitSyntax compilationUnit,
         SemanticModel? model)
-        => Build(compilationUnit, model, newlinesInInterpolationsAllowed: true);
+        => Build(
+            compilationUnit,
+            model,
+            newlinesInInterpolationsAllowed: true);
 
     /// <summary>
     /// As <see cref="Build(CompilationUnitSyntax, SemanticModel?)"/>, with the per-file
@@ -63,7 +66,8 @@ public static class CSharpDocBuilder
         var doc
             = UsingsVisitor
                 .Build(
-                    compilationUnit.Usings);
+                    compilationUnit
+                        .Usings);
 
         if (doc is not DocEmpty)
         {
@@ -86,7 +90,8 @@ public static class CSharpDocBuilder
                 .Add(
                     AttributeVisitor
                         .Build(
-                            compilationUnit.AttributeLists,
+                            compilationUnit
+                                .AttributeLists,
                             includeFirstListLeadingComment: true));
 
             if (compilationUnit.Members.Count > 0)
@@ -101,7 +106,7 @@ public static class CSharpDocBuilder
             = null;
 
         foreach (var member in compilationUnit
-                .Members)
+            .Members)
         {
             if (TopLevelBoundaryRequiresBlankLine(
                 member,
@@ -127,7 +132,8 @@ public static class CSharpDocBuilder
             .Add(
                 CommentVisitor
                     .BuildLeading(
-                        compilationUnit.EndOfFileToken));
+                        compilationUnit
+                            .EndOfFileToken));
 
         return BlankLineNormalizer
             .Normalize(
@@ -156,8 +162,10 @@ public static class CSharpDocBuilder
         {
             return BlockVisitor
                 .TopLevelBoundaryRequiresBlankLine(
-                    currentGlobalStatement.Statement,
-                    previousGlobalStatement.Statement);
+                    currentGlobalStatement
+                        .Statement,
+                    previousGlobalStatement
+                        .Statement);
         }
 
         return true;
@@ -167,29 +175,23 @@ public static class CSharpDocBuilder
         MemberDeclarationSyntax member)
         => member switch
         {
-            BaseNamespaceDeclarationSyntax ns =>
-                NamespaceVisitor
-                    .Build(
-                        ns),
-            DelegateDeclarationSyntax @delegate =>
-                DelegateVisitor
-                    .Build(
-                        @delegate),
-            EnumDeclarationSyntax @enum =>
-                EnumVisitor
-                    .Build(
-                        @enum),
-            GlobalStatementSyntax globalStatement =>
-                GlobalStatementVisitor
-                    .Build(
-                        globalStatement),
-            TypeDeclarationSyntax type =>
-                TypeVisitor
-                    .Build(
-                        type),
-            _ =>
-                throw new NotImplementedException(
-                    $"Top-level member kind {member.GetType().Name} is not supported."),
+            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor
+                .Build(
+                    ns),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor
+                .Build(
+                    @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor
+                .Build(
+                    @enum),
+            GlobalStatementSyntax globalStatement => GlobalStatementVisitor
+                .Build(
+                    globalStatement),
+            TypeDeclarationSyntax type => TypeVisitor
+                .Build(
+                    type),
+            _ => throw new NotImplementedException(
+                $"Top-level member kind {member.GetType().Name} is not supported."),
         };
 
     /// <summary>Parses C# source and builds its <see cref="Doc"/>, rewrites included.</summary>

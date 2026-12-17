@@ -20,7 +20,8 @@ internal static class PropertyVisitor
                         property),
                 AttributeVisitor
                     .Build(
-                        property.AttributeLists),
+                        property
+                            .AttributeLists),
                 HeadAndBody(
                     property),
                 CommentVisitor
@@ -63,7 +64,8 @@ internal static class PropertyVisitor
     private static DocConcat BuildBody(
         PropertyDeclarationSyntax property)
     {
-        if (HasExpressionBody(property))
+        if (HasExpressionBody(
+            property))
         {
             return BuildExpressionBody(
                 property);
@@ -75,7 +77,8 @@ internal static class PropertyVisitor
 
     private static bool HasExpressionBody(
         PropertyDeclarationSyntax property)
-        => property.ExpressionBody is not null;
+        => property
+            .ExpressionBody is not null;
 
     private static DocConcat BuildExpressionBody(
         PropertyDeclarationSyntax property)
@@ -129,15 +132,19 @@ internal static class PropertyVisitor
                     DocLine.Hard,
                     CommentVisitor
                         .BuildLeading(
-                            initializer.EqualsToken),
+                            initializer
+                                .EqualsToken),
                     CommentVisitor
                         .OperatorThen(
                             "=",
-                            initializer.EqualsToken,
-                            initializer.Value,
+                            initializer
+                                .EqualsToken,
+                            initializer
+                                .Value,
                             ExpressionVisitor
                                 .Build(
-                                    initializer.Value)),
+                                    initializer
+                                        .Value)),
                     new DocText(
                         ";"),
                 ]));
@@ -150,7 +157,8 @@ internal static class PropertyVisitor
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    property.ExplicitInterfaceSpecifier);
+                    property
+                        .ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -164,7 +172,9 @@ internal static class PropertyVisitor
                 name: $"{explicitInterface}{identifier}",
                 prefix: DeclarationHeadDoc
                     .ModifiersText(
-                        property.Modifiers),
-                type: property.Type);
+                        property
+                            .Modifiers),
+                type: property
+                    .Type);
     }
 }

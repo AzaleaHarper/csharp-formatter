@@ -20,13 +20,15 @@ internal static class DestructorVisitor
                         destructor),
                 AttributeVisitor
                     .Build(
-                        destructor.AttributeLists),
+                        destructor
+                            .AttributeLists),
                 new DocText(
                     HeaderText(
                         destructor)),
                 ParameterListVisitor
                     .Build(
-                        destructor.ParameterList),
+                        destructor
+                            .ParameterList),
                 MethodBodyDoc
                     .Build(
                         destructor),
@@ -47,7 +49,9 @@ internal static class DestructorVisitor
                         " ",
                         destructor
                             .Modifiers
-                            .Select(m => m.ValueText))
+                            .Select(
+                                m => m
+                                    .ValueText))
                     + """ """;
 
         var identifier

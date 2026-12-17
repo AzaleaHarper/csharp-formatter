@@ -34,12 +34,11 @@ public sealed class CommandLineChangedFilesTests
     public void Since_Needs_A_Revision()
         => Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--since"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--since"
+                        ]));
 
     [Fact]
     public void Since_Takes_The_Revision_And_An_Optional_Path()
@@ -57,18 +56,21 @@ public sealed class CommandLineChangedFilesTests
         Assert
             .Equal(
                 "main",
-                options.Since);
+                options
+                    .Since);
 
         Assert
             .True(
-                options.ChangedFilesMode);
+                options
+                    .ChangedFilesMode);
 
         Assert
             .Equal(
                 [
                     "src"
                 ],
-                options.Paths);
+                options
+                    .Paths);
     }
 
     [Fact]
@@ -85,14 +87,13 @@ public sealed class CommandLineChangedFilesTests
 
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--staged",
-                                "a",
-                                "b"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--staged",
+                            "a",
+                            "b"
+                        ]));
     }
 
     [Fact]
@@ -108,31 +109,31 @@ public sealed class CommandLineChangedFilesTests
 
         Assert
             .True(
-                options.Stdin);
+                options
+                    .Stdin);
 
         Assert
             .False(
-                options.ChangedFilesMode);
+                options
+                    .ChangedFilesMode);
 
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--stdin"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--stdin"
+                        ]));
 
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--stdin",
-                                "a.cs",
-                                "b.cs"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--stdin",
+                            "a.cs",
+                            "b.cs"
+                        ]));
     }
 
     [Theory]
@@ -153,5 +154,7 @@ public sealed class CommandLineChangedFilesTests
         params string[] arguments)
         => Assert
             .Throws<ArgumentException>(
-                () => CommandLineOptions.Parse(arguments));
+                () => CommandLineOptions
+                    .Parse(
+                        arguments));
 }

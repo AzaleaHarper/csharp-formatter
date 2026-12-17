@@ -31,7 +31,9 @@ public static class FileSetCompilation
 
     public static CSharpCompilation Create(
         IEnumerable<SyntaxTree> syntaxTrees)
-        => Create(NullableContextOptions.Disable, syntaxTrees);
+        => Create(
+            NullableContextOptions.Disable,
+            syntaxTrees);
 
     /// <summary>
     /// Builds a compilation of the given trees under <paramref name="nullableContextOptions"/>.
@@ -47,7 +49,8 @@ public static class FileSetCompilation
                 options: new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary,
                     nullableContextOptions: nullableContextOptions),
-                references: PlatformReferences.Value,
+                references: PlatformReferences
+                    .Value,
                 syntaxTrees: syntaxTrees);
 
     /// <summary>

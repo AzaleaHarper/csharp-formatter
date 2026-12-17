@@ -28,19 +28,23 @@ internal static class MemberAccessVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        memberAccess.Expression),
+                        memberAccess
+                            .Expression),
                 DotComment(
-                    memberAccess.OperatorToken),
+                    memberAccess
+                        .OperatorToken),
                 CommentVisitor
                     .TokenThen(
                         memberAccess
                             .OperatorToken
                             .Text,
-                        memberAccess.OperatorToken,
+                        memberAccess
+                            .OperatorToken,
                         new DocText(
                             SimpleNameRendering
                                 .TextWithoutTrivia(
-                                    memberAccess.Name))),
+                                    memberAccess
+                                        .Name))),
             ]);
 
     /// <summary>

@@ -60,12 +60,15 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Contains(
                 "missing workspace",
-                daemonResponse.Error ?? "");
+                daemonResponse
+                    .Error
+                    ?? "");
     }
 
     [Fact]
@@ -88,15 +91,18 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .NotNull(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         Assert
             .Single(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         var workspaceSessionInfo
             = daemonResponse
@@ -107,11 +113,13 @@ public class DaemonAddRemoveOpsTests
                 Path
                     .GetFullPath(
                         workspaceRoot),
-                workspaceSessionInfo.WorkspaceRoot);
+                workspaceSessionInfo
+                    .WorkspaceRoot);
 
         Assert
             .NotNull(
-                workspaceSessionInfo.LoadedAt);
+                workspaceSessionInfo
+                    .LoadedAt);
     }
 
     [Fact]
@@ -127,7 +135,8 @@ public class DaemonAddRemoveOpsTests
         _serverTask
             = _daemonServer
                 .RunAsync(
-                    _cancellationTokenSource.Token);
+                    _cancellationTokenSource
+                        .Token);
 
         await WaitForSocketAsync();
 
@@ -146,12 +155,15 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Contains(
                 "not supported",
-                daemonResponse.Error ?? "");
+                daemonResponse
+                    .Error
+                    ?? "");
     }
 
     public async ValueTask DisposeAsync()
@@ -211,11 +223,13 @@ public class DaemonAddRemoveOpsTests
 
         Assert
             .NotNull(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         Assert
             .Empty(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
     }
 
     [Fact]
@@ -242,7 +256,8 @@ public class DaemonAddRemoveOpsTests
 
         Assert
             .NotNull(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         Assert
             .Equal(
@@ -256,17 +271,25 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 secondRoot,
-                daemonResponse.Sessions[0].WorkspaceRoot);
+                daemonResponse
+                    .Sessions[0]
+                    .WorkspaceRoot);
 
         Assert
             .Equal(
                 firstRoot,
-                daemonResponse.Sessions[1].WorkspaceRoot);
+                daemonResponse
+                    .Sessions[1]
+                    .WorkspaceRoot);
     }
 
     private static async Task<DaemonResponse> SendListSessionsAsync(
         DaemonClient client)
-        => await client.SendAsync(DaemonRequest.Control(DaemonOp.ListSessions));
+        => await client
+            .SendAsync(
+                DaemonRequest
+                    .Control(
+                        DaemonOp.ListSessions));
 
     [Fact]
     public async Task Op_Ping_Returns_Aggregate_Across_Pool()
@@ -296,7 +319,8 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         // files = sum across the pool (both temp workspaces have 0 tracked
         // files since they have no .editorconfig / no .csproj — sum is 0).
@@ -304,7 +328,8 @@ public class DaemonAddRemoveOpsTests
         // the pool returns.
         Assert
             .NotNull(
-                daemonResponse.Files);
+                daemonResponse
+                    .Files);
     }
 
     [Fact]
@@ -337,7 +362,8 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         // The session stays in the pool, with its loaded state dropped until its next use.
         Assert
@@ -372,21 +398,23 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 0L,
-                initialPing.Evictions);
+                initialPing
+                    .Evictions);
 
         Assert
             .Equal(
                 2,
-                initialPing.MaxSessions);
+                initialPing
+                    .MaxSessions);
 
         // Warm three distinct workspaces — with maxSessions=2 the third evicts the
         // oldest, bumping lifetime Evictions to 1.
         foreach (var name in new[]
-        {
-            "ws-a",
-            "ws-b",
-            "ws-c",
-        })
+            {
+                "ws-a",
+                "ws-b",
+                "ws-c",
+            })
         {
             _workspaceSessionPool!
                 .Acquire(
@@ -405,12 +433,14 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 1L,
-                afterEvictionPing.Evictions);
+                afterEvictionPing
+                    .Evictions);
 
         Assert
             .Equal(
                 2,
-                afterEvictionPing.MaxSessions);
+                afterEvictionPing
+                    .MaxSessions);
     }
 
     [Fact]
@@ -455,12 +485,15 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Contains(
                 "missing workspace",
-                daemonResponse.Error ?? "");
+                daemonResponse
+                    .Error
+                    ?? "");
     }
 
     [Fact]
@@ -479,12 +512,14 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Equal(
                 "no warm session for workspace /nonexistent",
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
     }
 
     [Fact]
@@ -513,26 +548,32 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .False(
-                daemonResponse.Deferred);
+                daemonResponse
+                    .Deferred);
 
         Assert
             .NotNull(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         Assert
             .Single(
-                daemonResponse.Sessions);
+                daemonResponse
+                    .Sessions);
 
         Assert
             .Equal(
                 Path
                     .GetFullPath(
                         workspaceRoot),
-                daemonResponse.Sessions[0].WorkspaceRoot);
+                daemonResponse
+                    .Sessions[0]
+                    .WorkspaceRoot);
     }
 
     [Fact]
@@ -549,7 +590,8 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
     }
 
     [Fact]
@@ -604,7 +646,8 @@ public class DaemonAddRemoveOpsTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         // workspaceA was invalidated → LastLoadedAtOrNull drops to null until its next use.
         Assert
@@ -661,7 +704,7 @@ public class DaemonAddRemoveOpsTests
             = _workspaceSessionPool;
 
         foreach (var root in preWarmedWorkspaces
-                ?? Array.Empty<string>())
+            ?? Array.Empty<string>())
         {
             workspaceSessionPool
                 .Acquire(
@@ -687,26 +730,31 @@ public class DaemonAddRemoveOpsTests
                                 .ToString(
                                     "o"),
                             MarkedForEviction: false,
-                            TrackedFileCount: workspaceSnapshot.TrackedFileCount,
+                            TrackedFileCount: workspaceSnapshot
+                                .TrackedFileCount,
                             WorkspaceRoot: Path
                                 .GetFullPath(
                                     workspaceRoot));
                     },
-                sessionInfo: () => workspaceSessionPool.Snapshot(),
-                sessionInvalidate: workspaceSessionPool.InvalidateAll,
-                sessionInvalidateOne: workspaceSessionPool.Invalidate,
-                sessionList: () =>
-                    workspaceSessionPool
-                        .SnapshotSessions()
-                        .Select(
-                            SnapshotToInfo)
-                        .ToList(),
-                sessionRemove: workspaceSessionPool.Remove);
+                sessionInfo: () => workspaceSessionPool
+                    .Snapshot(),
+                sessionInvalidate: workspaceSessionPool
+                    .InvalidateAll,
+                sessionInvalidateOne: workspaceSessionPool
+                    .Invalidate,
+                sessionList: () => workspaceSessionPool
+                    .SnapshotSessions()
+                    .Select(
+                        SnapshotToInfo)
+                    .ToList(),
+                sessionRemove: workspaceSessionPool
+                    .Remove);
 
         _serverTask
             = _daemonServer
                 .RunAsync(
-                    _cancellationTokenSource.Token);
+                    _cancellationTokenSource
+                        .Token);
 
         await WaitForSocketAsync();
 
@@ -722,11 +770,16 @@ public class DaemonAddRemoveOpsTests
                 .LastAcquiredAt
                 .ToString(
                     "o"),
-            LeaseCount: workspaceSessionSnapshot.LeaseCount,
-            LoadedAt: workspaceSessionSnapshot.LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
+            LeaseCount: workspaceSessionSnapshot
+                .LeaseCount,
+            LoadedAt: workspaceSessionSnapshot
+                .LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot
+                .MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot
+                .TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot
+                .WorkspaceRoot);
 
     private async Task WaitForSocketAsync()
     {
@@ -738,7 +791,9 @@ public class DaemonAddRemoveOpsTests
             i < 500;
             i++)
         {
-            if (File.Exists(_socketPath))
+            if (File
+                .Exists(
+                    _socketPath))
             {
                 return;
             }

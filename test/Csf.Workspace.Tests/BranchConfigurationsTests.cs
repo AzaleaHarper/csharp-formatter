@@ -79,10 +79,9 @@ public sealed class BranchConfigurationsTests
                     .GetRoot(),
                 compiledUnder
                     .Select(
-                        symbols =>
-                            (IReadOnlySet<string>)new HashSet<string>(
-                                symbols,
-                                StringComparer.Ordinal))
+                        symbols => (IReadOnlySet<string>)new HashSet<string>(
+                            symbols,
+                            StringComparer.Ordinal))
                     .ToList());
 
     [Theory]
@@ -141,6 +140,10 @@ public sealed class BranchConfigurationsTests
                     .Join(
                         " | ",
                         sets
-                            .Select(set => string.Join(",", set))));
+                            .Select(
+                                set => string
+                                    .Join(
+                                        ",",
+                                        set))));
     }
 }

@@ -72,7 +72,8 @@ public sealed class DaemonRequestCapOverSocketTests
         _serving
             = _server
                 .RunAsync(
-                    _stop.Token);
+                    _stop
+                        .Token);
     }
 
     [Fact]
@@ -125,7 +126,8 @@ public sealed class DaemonRequestCapOverSocketTests
         var response
             = DaemonSerializer
                 .DeserializeResponse(
-                    line ?? string.Empty);
+                    line
+                        ?? string.Empty);
 
         Assert
             .NotNull(
@@ -134,12 +136,14 @@ public sealed class DaemonRequestCapOverSocketTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                response.Status);
+                response
+                    .Status);
 
         Assert
             .Contains(
                 "request longer than 64 MiB",
-                response.Error,
+                response
+                    .Error,
                 StringComparison.Ordinal);
 
         // The connection is closed on the daemon's side, and the request was not read whole.
@@ -151,7 +155,12 @@ public sealed class DaemonRequestCapOverSocketTests
 
         Assert
             .True(
-                sent < RequestHead.Length + fileNameLength + RequestTail.Length,
+                sent
+                    < RequestHead
+                        .Length
+                        + fileNameLength
+                        + RequestTail
+                            .Length,
                 $"the daemon took the whole request: {sent} bytes");
 
         Assert
@@ -174,7 +183,8 @@ public sealed class DaemonRequestCapOverSocketTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                ping.Status);
+                ping
+                    .Status);
     }
 
     // Writes the request head, a file name of fileNameLength bytes in chunks, and the tail,
@@ -209,7 +219,8 @@ public sealed class DaemonRequestCapOverSocketTests
                 var length
                     = (int)Math
                         .Min(
-                            chunk.Length,
+                            chunk
+                                .Length,
                             remaining);
 
                 sent

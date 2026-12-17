@@ -20,10 +20,10 @@ internal static class PreprocessorTrivia
         => member
             .GetLeadingTrivia()
             .Concat(
-                member.GetTrailingTrivia())
+                member
+                    .GetTrailingTrivia())
             .Any(
-                trivia =>
-                    trivia
-                        .HasStructure
+                trivia => trivia
+                    .HasStructure
                     && trivia.GetStructure() is DirectiveTriviaSyntax);
 }

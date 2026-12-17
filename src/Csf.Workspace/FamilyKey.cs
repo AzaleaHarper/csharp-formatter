@@ -37,7 +37,9 @@ internal static class FamilyKey
         var location
             = iSymbol
                 .Locations
-                .FirstOrDefault(location => location.IsInSource);
+                .FirstOrDefault(
+                    location => location
+                        .IsInSource);
 
         return location is not null
             ? $"{location

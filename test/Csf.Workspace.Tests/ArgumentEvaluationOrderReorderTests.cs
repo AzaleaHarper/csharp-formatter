@@ -132,7 +132,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
                             [])
                         .References
                         .Append(
-                            libCompilation.ToMetadataReference()),
+                            libCompilation
+                                .ToMetadataReference()),
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
 
@@ -627,6 +628,8 @@ public sealed class ArgumentEvaluationOrderReorderTests
                         "second.cs",
                         second),
                 ])
-            .Select(file => file.Source)
+            .Select(
+                file => file
+                    .Source)
             .ToArray();
 }

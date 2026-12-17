@@ -268,12 +268,11 @@ public sealed class DotnetInstallationTests
         Assert
             .Contains(
                 DotnetInstallation.Roots(),
-                root =>
-                    Directory
-                        .Exists(
-                            Path
-                                .Combine(
-                                    root,
-                                    "shared")));
+                root => Directory
+                    .Exists(
+                        Path
+                            .Combine(
+                                root,
+                                "shared")));
     }
 }

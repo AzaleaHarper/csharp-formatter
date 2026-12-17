@@ -26,10 +26,9 @@ public sealed class WholeSetMemberReorderTests
                 .Split(
                     Path.PathSeparator)
                 .Select(
-                    path =>
-                        (MetadataReference)MetadataReference
-                            .CreateFromFile(
-                                path))
+                    path => (MetadataReference)MetadataReference
+                        .CreateFromFile(
+                            path))
                 .ToList();
         }
     }
@@ -229,10 +228,9 @@ public sealed class WholeSetMemberReorderTests
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Select(
-                method =>
-                    method
-                        .Identifier
-                        .ValueText)
+                method => method
+                    .Identifier
+                    .ValueText)
             .ToArray();
 
     [Fact]
@@ -301,7 +299,10 @@ public sealed class WholeSetMemberReorderTests
                 .Create(
                     "WholeSetMemberReorderTests",
                     sources
-                        .Select(source => CSharpSyntaxTree.ParseText(source)),
+                        .Select(
+                            source => CSharpSyntaxTree
+                                .ParseText(
+                                    source)),
                     PlatformReferences,
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
@@ -310,8 +311,9 @@ public sealed class WholeSetMemberReorderTests
             = cSharpCompilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error)
+                    diagnostic => diagnostic
+                        .Severity
+                        == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert
@@ -322,6 +324,8 @@ public sealed class WholeSetMemberReorderTests
                         .Join(
                             "; ",
                             errors
-                                .Select(diagnostic => diagnostic.ToString())));
+                                .Select(
+                                    diagnostic => diagnostic
+                                        .ToString())));
     }
 }

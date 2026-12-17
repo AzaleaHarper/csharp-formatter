@@ -213,22 +213,22 @@ public class FileDiscoveryTests
         var exception
             = Assert
                 .Throws<FileNotFoundException>(
-                    () =>
-                        FileDiscovery
-                            .Discover(
-                                [
-                                    Path
-                                        .Combine(
-                                            _tempDir,
-                                            "src",
-                                            "*.vb")
-                                ])
-                            .ToList());
+                    () => FileDiscovery
+                        .Discover(
+                            [
+                                Path
+                                    .Combine(
+                                        _tempDir,
+                                        "src",
+                                        "*.vb")
+                            ])
+                        .ToList());
 
         Assert
             .StartsWith(
                 "No files match: ",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     [Fact]
@@ -616,7 +616,8 @@ public class FileDiscoveryTests
             Assert
                 .Equal(
                     2,
-                    result.Count);
+                    result
+                        .Count);
 
             Assert
                 .Contains(
@@ -688,7 +689,8 @@ public class FileDiscoveryTests
         Assert
             .Equal(
                 2,
-                result.Count);
+                result
+                    .Count);
 
         Assert
             .Contains(
@@ -819,7 +821,8 @@ public class FileDiscoveryTests
         Assert
             .Equal(
                 2,
-                result.Count);
+                result
+                    .Count);
 
         Assert
             .Contains(
@@ -838,7 +841,9 @@ public class FileDiscoveryTests
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -872,7 +877,12 @@ public class FileDiscoveryTests
             = WriteSource(
                 "harvest.cs");
 
-        if (File.Exists(Path.Combine(_tempDir, "HARVEST.cs")))
+        if (File
+            .Exists(
+                Path
+                    .Combine(
+                        _tempDir,
+                        "HARVEST.cs")))
         {
             // A file system that ignores case: these are one file.
             return;
@@ -893,7 +903,8 @@ public class FileDiscoveryTests
         Assert
             .Equal(
                 2,
-                result.Count);
+                result
+                    .Count);
 
         Assert
             .Contains(
@@ -911,13 +922,12 @@ public class FileDiscoveryTests
     {
         Assert
             .Throws<FileNotFoundException>(
-                () =>
-                    FileDiscovery
-                        .Discover(
-                            [
-                                "/nonexistent/path"
-                            ])
-                        .ToList());
+                () => FileDiscovery
+                    .Discover(
+                        [
+                            "/nonexistent/path"
+                        ])
+                    .ToList());
     }
 
     [Fact]
@@ -977,7 +987,8 @@ public class FileDiscoveryTests
         Assert
             .Equal(
                 2,
-                result.Count);
+                result
+                    .Count);
 
         Assert
             .Contains(

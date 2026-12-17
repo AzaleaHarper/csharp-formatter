@@ -64,18 +64,17 @@ public sealed class CaseBodyBraceRewriter
             = LocalsToProve(
                 root)
                 .Where(
-                    local =>
-                        model
-                            .GetTypeInfo(
-                                local
-                                    .Declaration
-                                    .Type)
-                            .Type is
-                        {
-                            IsRefLikeType: false,
-                            TypeKind: not (TypeKind.Error
-                                or TypeKind.TypeParameter)
-                        })
+                    local => model
+                        .GetTypeInfo(
+                            local
+                                .Declaration
+                                .Type)
+                        .Type is
+                    {
+                        IsRefLikeType: false,
+                        TypeKind: not (TypeKind.Error
+                            or TypeKind.TypeParameter)
+                    })
                 .ToList();
 
         return provablyNotRefStruct.Count == 0
@@ -83,11 +82,10 @@ public sealed class CaseBodyBraceRewriter
             : root
                 .ReplaceNodes(
                     provablyNotRefStruct,
-                    (_, rewritten) =>
-                        rewritten
-                            .WithAdditionalAnnotations(
-                                new SyntaxAnnotation(
-                                    NotRefStructAnnotationKind)));
+                    (_, rewritten) => rewritten
+                        .WithAdditionalAnnotations(
+                            new SyntaxAnnotation(
+                                NotRefStructAnnotationKind)));
     }
 
     private static IEnumerable<LocalDeclarationStatementSyntax> LocalsToProve(
@@ -95,14 +93,15 @@ public sealed class CaseBodyBraceRewriter
         => root
             .DescendantNodes()
             .OfType<SwitchSectionSyntax>()
-            .SelectMany(section => section.Statements)
+            .SelectMany(
+                section => section
+                    .Statements)
             .OfType<LocalDeclarationStatementSyntax>()
             .Where(
-                local =>
-                    !local
-                        .Declaration
-                        .Type
-                        .IsVar
+                local => !local
+                    .Declaration
+                    .Type
+                    .IsVar
                     && !CannotBeRefStruct(
                         local
                             .Declaration
@@ -120,7 +119,8 @@ public sealed class CaseBodyBraceRewriter
             .WithStatements(
                 RewriteStatementList(
                     true,
-                    node.Statements));
+                    node
+                        .Statements));
     }
 
     public override SyntaxNode? VisitSwitchSection(
@@ -137,7 +137,8 @@ public sealed class CaseBodyBraceRewriter
             .WithStatements(
                 RewriteStatementList(
                     false,
-                    node.Statements));
+                    node
+                        .Statements));
     }
 
     // A statement list is the only place a switch sits beside the siblings hoisting
@@ -148,7 +149,8 @@ public sealed class CaseBodyBraceRewriter
     {
         List<StatementSyntax> rebuilt
             = new(
-                statements.Count);
+                statements
+                    .Count);
 
         for (
             var index = 0;
@@ -234,9 +236,12 @@ public sealed class CaseBodyBraceRewriter
                 = @switch
                     .Sections[declaringIndex];
 
-            foreach (var name in SwitchScopeNames(declaringSection))
+            foreach (var name in SwitchScopeNames(
+                declaringSection))
             {
-                if (shared.Contains(name))
+                if (shared
+                    .Contains(
+                        name))
                 {
                     continue;
                 }
@@ -244,11 +249,18 @@ public sealed class CaseBodyBraceRewriter
                 var usedOutside
                     = declaringSection
                         .Labels
-                        .Any(label => Mentions(name, label))
+                        .Any(
+                            label => Mentions(
+                                name,
+                                label))
                         || @switch
                             .Sections
-                            .Where((_, index) => index != declaringIndex)
-                            .Any(section => Mentions(name, section));
+                            .Where(
+                                (_, index) => index != declaringIndex)
+                            .Any(
+                                section => Mentions(
+                                    name,
+                                    section));
 
                 if (usedOutside)
                 {
@@ -269,7 +281,7 @@ public sealed class CaseBodyBraceRewriter
             = [];
 
         foreach (var statement in section
-                .Statements)
+            .Statements)
         {
             AddSwitchScopeNames(
                 names,
@@ -286,8 +298,7 @@ public sealed class CaseBodyBraceRewriter
             .DescendantNodesAndSelf()
             .OfType<SimpleNameSyntax>()
             .Any(
-                simpleName =>
-                    simpleName.Identifier.ValueText == name);
+                simpleName => simpleName.Identifier.ValueText == name);
 
     // Null when any shared name cannot move, so the switch stays bare.
     private static List<LocalDeclarationStatementSyntax>? HoistableDeclarations(
@@ -300,7 +311,10 @@ public sealed class CaseBodyBraceRewriter
 
         foreach (var name in sharedNames)
         {
-            if (AppearsOutsideSwitchBlock(name, siblings, @switch))
+            if (AppearsOutsideSwitchBlock(
+                name,
+                siblings,
+                @switch))
             {
                 return null; // the wider scope would capture what that name means there
             }
@@ -311,7 +325,8 @@ public sealed class CaseBodyBraceRewriter
                     @switch);
 
             if (declaration is null
-                || !CanSplit(declaration))
+                || !CanSplit(
+                    declaration))
             {
                 return null;
             }
@@ -333,17 +348,21 @@ public sealed class CaseBodyBraceRewriter
         => siblings
             .Cast<SyntaxNode>()
             .Append(
-                @switch.Expression)
+                @switch
+                    .Expression)
             .Concat(
                 @switch
                     .Sections
-                    .SelectMany(section => section.Labels))
-            .SelectMany(node => node.DescendantTokens())
+                    .SelectMany(
+                        section => section
+                            .Labels))
+            .SelectMany(
+                node => node
+                    .DescendantTokens())
             .Any(
-                token =>
-                    token
-                        .IsKind(
-                            SyntaxKind.IdentifierToken)
+                token => token
+                    .IsKind(
+                        SyntaxKind.IdentifierToken)
                     && token.ValueText == name);
 
     // Null when the name comes from anything but a local declaration, or from more than
@@ -356,16 +375,17 @@ public sealed class CaseBodyBraceRewriter
             = null;
 
         foreach (var statement in @switch
-                .Sections
-                .SelectMany(section => section.Statements))
+            .Sections
+            .SelectMany(
+                section => section
+                    .Statements))
         {
             if (statement is LocalDeclarationStatementSyntax local
                 && local
                     .Declaration
                     .Variables
                     .Any(
-                        variable =>
-                            variable.Identifier.ValueText == name))
+                        variable => variable.Identifier.ValueText == name))
             {
                 if (found is not null)
                 {
@@ -385,7 +405,9 @@ public sealed class CaseBodyBraceRewriter
                 declared,
                 statement);
 
-            if (declared.Contains(name))
+            if (declared
+                .Contains(
+                    name))
             {
                 return null;
             }
@@ -410,15 +432,16 @@ public sealed class CaseBodyBraceRewriter
 
                 AddSwitchScopeNames(
                     names,
-                    labeled.Statement);
+                    labeled
+                        .Statement);
 
                 break;
             }
             case LocalDeclarationStatementSyntax local:
             {
                 foreach (var variable in local
-                        .Declaration
-                        .Variables)
+                    .Declaration
+                    .Variables)
                 {
                     names
                         .Add(
@@ -448,7 +471,8 @@ public sealed class CaseBodyBraceRewriter
             case ExpressionStatementSyntax expressionStatement:
             {
                 AddExpressionVariables(
-                    expressionStatement.Expression,
+                    expressionStatement
+                        .Expression,
                     names);
 
                 break;
@@ -456,7 +480,8 @@ public sealed class CaseBodyBraceRewriter
             case ReturnStatementSyntax returnStatement:
             {
                 AddExpressionVariables(
-                    returnStatement.Expression,
+                    returnStatement
+                        .Expression,
                     names);
 
                 break;
@@ -464,7 +489,8 @@ public sealed class CaseBodyBraceRewriter
             case ThrowStatementSyntax throwStatement:
             {
                 AddExpressionVariables(
-                    throwStatement.Expression,
+                    throwStatement
+                        .Expression,
                     names);
 
                 break;
@@ -472,7 +498,8 @@ public sealed class CaseBodyBraceRewriter
             case YieldStatementSyntax yieldStatement:
             {
                 AddExpressionVariables(
-                    yieldStatement.Expression,
+                    yieldStatement
+                        .Expression,
                     names);
 
                 break;
@@ -480,7 +507,8 @@ public sealed class CaseBodyBraceRewriter
             case IfStatementSyntax ifStatement:
             {
                 AddExpressionVariables(
-                    ifStatement.Condition,
+                    ifStatement
+                        .Condition,
                     names);
 
                 break;
@@ -488,7 +516,8 @@ public sealed class CaseBodyBraceRewriter
             case LockStatementSyntax lockStatement:
             {
                 AddExpressionVariables(
-                    lockStatement.Expression,
+                    lockStatement
+                        .Expression,
                     names);
 
                 break;
@@ -496,7 +525,8 @@ public sealed class CaseBodyBraceRewriter
             case SwitchStatementSyntax switchStatement:
             {
                 AddExpressionVariables(
-                    switchStatement.Expression,
+                    switchStatement
+                        .Expression,
                     names);
 
                 break;
@@ -520,15 +550,13 @@ public sealed class CaseBodyBraceRewriter
             .AddRange(
                 expression
                     .DescendantNodesAndSelf(
-                        node =>
-                            node is not (AnonymousFunctionExpressionSyntax
-                                or SwitchExpressionArmSyntax))
+                        node => node is not (AnonymousFunctionExpressionSyntax
+                            or SwitchExpressionArmSyntax))
                     .OfType<SingleVariableDesignationSyntax>()
                     .Select(
-                        designation =>
-                            designation
-                                .Identifier
-                                .ValueText));
+                        designation => designation
+                            .Identifier
+                            .ValueText));
     }
 
     private static bool CanSplit(
@@ -578,9 +606,8 @@ public sealed class CaseBodyBraceRewriter
             && !variable
                 .DescendantNodes()
                 .Any(
-                    node =>
-                        node is StackAllocArrayCreationExpressionSyntax
-                            or ImplicitStackAllocArrayCreationExpressionSyntax);
+                    node => node is StackAllocArrayCreationExpressionSyntax
+                        or ImplicitStackAllocArrayCreationExpressionSyntax);
 
     private static IEnumerable<StatementSyntax> Hoist(
         List<LocalDeclarationStatementSyntax> hoistable,
@@ -590,14 +617,17 @@ public sealed class CaseBodyBraceRewriter
             = @switch
                 .ReplaceNodes(
                     hoistable,
-                    (original, _) => DemoteOrigin(original));
+                    (original, _) => DemoteOrigin(
+                        original));
 
         foreach (LocalDeclarationStatementSyntax declaration in hoistable)
         {
-            yield return HoistedDeclaration(declaration);
+            yield return HoistedDeclaration(
+                declaration);
         }
 
-        yield return WrapAllSections(switchStatementSyntax);
+        yield return WrapAllSections(
+            switchStatementSyntax);
     }
 
     // An empty statement stands in for a declaration-only origin;
@@ -678,7 +708,8 @@ public sealed class CaseBodyBraceRewriter
     private static SwitchSectionSyntax WrapSection(
         SwitchSectionSyntax section)
     {
-        if (IsAlreadySingleBlock(section))
+        if (IsAlreadySingleBlock(
+            section))
         {
             return section;
         }
@@ -687,7 +718,8 @@ public sealed class CaseBodyBraceRewriter
         [
             ..section
                 .Statements
-                .Where(statement => statement is not EmptyStatementSyntax)
+                .Where(
+                    statement => statement is not EmptyStatementSyntax)
         ];
 
         if (statements.Count == 0)
@@ -706,5 +738,8 @@ public sealed class CaseBodyBraceRewriter
 
     private static bool IsAlreadySingleBlock(
         SwitchSectionSyntax section)
-        => section.Statements is [BlockSyntax];
+        => section
+            .Statements is [
+            BlockSyntax
+        ];
 }

@@ -22,7 +22,8 @@ internal static class EventVisitor
                         eventDecl),
                 AttributeVisitor
                     .Build(
-                        eventDecl.AttributeLists),
+                        eventDecl
+                            .AttributeLists),
                 HeadDoc(
                     eventDecl),
                 AccessorListVisitor
@@ -41,7 +42,8 @@ internal static class EventVisitor
         var explicitInterface
             = ExplicitInterfaceVisitor
                 .Render(
-                    eventDecl.ExplicitInterfaceSpecifier);
+                    eventDecl
+                        .ExplicitInterfaceSpecifier);
 
         var identifier
             = eventDecl
@@ -54,7 +56,9 @@ internal static class EventVisitor
                 name: $"{explicitInterface}{identifier}",
                 prefix: $"{DeclarationHeadDoc
                     .ModifiersText(
-                        eventDecl.Modifiers)}event ",
-                type: eventDecl.Type);
+                        eventDecl
+                            .Modifiers)}event ",
+                type: eventDecl
+                    .Type);
     }
 }

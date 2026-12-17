@@ -36,7 +36,8 @@ public class CommandLineSessionIdleTests
                 TimeSpan
                     .FromHours(
                         1),
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -56,7 +57,8 @@ public class CommandLineSessionIdleTests
                 TimeSpan
                     .FromMinutes(
                         30),
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -64,14 +66,13 @@ public class CommandLineSessionIdleTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--session-idle",
-                                "abc"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--session-idle",
+                            "abc"
+                        ]));
     }
 
     [Fact]
@@ -82,14 +83,13 @@ public class CommandLineSessionIdleTests
         // parse time so the user sees an error instead of a silent no-op.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "foo.cs",
-                                "--session-idle",
-                                "30m"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "foo.cs",
+                            "--session-idle",
+                            "30m"
+                        ]));
     }
 
     [Fact]
@@ -110,7 +110,8 @@ public class CommandLineSessionIdleTests
         Assert
             .Equal(
                 TimeSpan.Zero,
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -130,6 +131,7 @@ public class CommandLineSessionIdleTests
         Assert
             .Equal(
                 TimeSpan.Zero,
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 }

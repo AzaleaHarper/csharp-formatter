@@ -23,7 +23,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithStatements(
                 SplitStatements(
-                    node.Statements));
+                    node
+                        .Statements));
     }
 
     public override SyntaxNode? VisitClassDeclaration(
@@ -37,7 +38,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node.Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitInterfaceDeclaration(
@@ -51,7 +53,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node.Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitRecordDeclaration(
@@ -65,7 +68,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node.Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitStructDeclaration(
@@ -79,7 +83,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node.Members));
+                    node
+                        .Members));
     }
 
     public override SyntaxNode? VisitSwitchSection(
@@ -93,7 +98,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithStatements(
                 SplitStatements(
-                    node.Statements));
+                    node
+                        .Statements));
     }
 
     private static SyntaxList<StatementSyntax> SplitStatements(
@@ -108,7 +114,8 @@ public sealed class SplitVariableDeclarationRewriter
 
         List<StatementSyntax> result
             = new(
-                statements.Count);
+                statements
+                    .Count);
 
         foreach (StatementSyntax statement in statements)
         {
@@ -127,13 +134,16 @@ public sealed class SplitVariableDeclarationRewriter
         StatementSyntax statement)
         => statement is LocalDeclarationStatementSyntax local
             && IsMultiVariable(
-                local.Declaration);
+                local
+                    .Declaration);
 
     private static IEnumerable<StatementSyntax> SplitStatement(
         StatementSyntax statement)
     {
         if (statement is not LocalDeclarationStatementSyntax local
-            || !IsMultiVariable(local.Declaration))
+            || !IsMultiVariable(
+                local
+                    .Declaration))
         {
             return [
                 statement
@@ -141,15 +151,16 @@ public sealed class SplitVariableDeclarationRewriter
         }
 
         return SplitKeepingComments(
-            static local => local.Declaration,
+            static local => local
+                .Declaration,
             local,
-            static (local, declaration, semicolon) =>
-                local
-                    .WithDeclaration(
-                        declaration)
-                    .WithSemicolonToken(
-                        semicolon),
-            static local => local.SemicolonToken);
+            static (local, declaration, semicolon) => local
+                .WithDeclaration(
+                    declaration)
+                .WithSemicolonToken(
+                    semicolon),
+            static local => local
+                .SemicolonToken);
     }
 
     public override SyntaxNode? VisitUnionDeclaration(
@@ -163,7 +174,8 @@ public sealed class SplitVariableDeclarationRewriter
         return node
             .WithMembers(
                 SplitMembers(
-                    node.Members));
+                    node
+                        .Members));
     }
 
     private static SyntaxList<MemberDeclarationSyntax> SplitMembers(
@@ -178,7 +190,8 @@ public sealed class SplitVariableDeclarationRewriter
 
         List<MemberDeclarationSyntax> result
             = new(
-                members.Count);
+                members
+                    .Count);
 
         foreach (MemberDeclarationSyntax member in members)
         {
@@ -198,9 +211,11 @@ public sealed class SplitVariableDeclarationRewriter
         => member switch
         {
             FieldDeclarationSyntax field => IsMultiVariable(
-                field.Declaration),
+                field
+                    .Declaration),
             EventFieldDeclarationSyntax eventField => IsMultiVariable(
-                eventField.Declaration),
+                eventField
+                    .Declaration),
             _ => false,
         };
 
@@ -209,28 +224,35 @@ public sealed class SplitVariableDeclarationRewriter
         => member switch
         {
             FieldDeclarationSyntax field
-                when IsMultiVariable(field.Declaration) => SplitKeepingComments(
-                    static field => field.Declaration,
+                when IsMultiVariable(
+                    field
+                        .Declaration)
+                => SplitKeepingComments(
+                    static field => field
+                        .Declaration,
                     field,
-                    static (field, declaration, semicolon) =>
-                        field
-                            .WithDeclaration(
-                                declaration)
-                            .WithSemicolonToken(
-                                semicolon),
-                    static field => field.SemicolonToken),
+                    static (field, declaration, semicolon) => field
+                        .WithDeclaration(
+                            declaration)
+                        .WithSemicolonToken(
+                            semicolon),
+                    static field => field
+                        .SemicolonToken),
             EventFieldDeclarationSyntax eventField
-                when IsMultiVariable(eventField.Declaration) =>
-                    SplitKeepingComments(
-                        static eventField => eventField.Declaration,
-                        eventField,
-                        static (eventField, declaration, semicolon) =>
-                            eventField
-                                .WithDeclaration(
-                                    declaration)
-                                .WithSemicolonToken(
-                                    semicolon),
-                        static eventField => eventField.SemicolonToken),
+                when IsMultiVariable(
+                    eventField
+                        .Declaration)
+                => SplitKeepingComments(
+                    static eventField => eventField
+                        .Declaration,
+                    eventField,
+                    static (eventField, declaration, semicolon) => eventField
+                        .WithDeclaration(
+                            declaration)
+                        .WithSemicolonToken(
+                            semicolon),
+                    static eventField => eventField
+                        .SemicolonToken),
             _ => [
                 member
             ],
@@ -272,9 +294,10 @@ public sealed class SplitVariableDeclarationRewriter
                     owner
                         .DescendantTokens()
                         .Where(
-                            token =>
-                                token.Span.End <= prefixEnd),
-                    static (_, token) => SplitTrivia.WithoutComments(token));
+                            token => token.Span.End <= prefixEnd),
+                    static (_, token) => SplitTrivia
+                        .WithoutComments(
+                            token));
 
         for (
             var index = 0;
@@ -304,7 +327,10 @@ public sealed class SplitVariableDeclarationRewriter
                                 .SingletonSeparatedList(
                                     variables[0]));
 
-                yield return rebuild(owner, first, semicolon);
+                yield return rebuild(
+                    owner,
+                    first,
+                    semicolon);
 
                 continue;
             }

@@ -57,11 +57,10 @@ public static class GeneratedCode
         string text)
         => HeaderMarkers
             .Any(
-                marker =>
-                    text
-                        .Contains(
-                            marker,
-                            StringComparison.OrdinalIgnoreCase))
+                marker => text
+                    .Contains(
+                        marker,
+                        StringComparison.OrdinalIgnoreCase))
             && SyntaxFactory
                 .ParseLeadingTrivia(
                     text)
@@ -72,7 +71,9 @@ public static class GeneratedCode
     public static bool HasGeneratedName(
         string? path)
     {
-        if (string.IsNullOrEmpty(path))
+        if (string
+            .IsNullOrEmpty(
+                path))
         {
             return false;
         }
@@ -104,11 +105,10 @@ public static class GeneratedCode
 
         return GeneratedNameEndings
             .Any(
-                ending =>
-                    stem
-                        .EndsWith(
-                            ending,
-                            StringComparison.OrdinalIgnoreCase));
+                ending => stem
+                    .EndsWith(
+                        ending,
+                        StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -122,7 +122,10 @@ public static class GeneratedCode
         string text)
         => FromEditorConfig(
             editorConfig)
-            ?? HasGeneratedName(path) || HasGeneratedHeader(text);
+            ?? HasGeneratedName(
+                path)
+                || HasGeneratedHeader(
+                    text);
 
     /// <summary>
     /// True when the file <paramref name="tree"/> was parsed from is generated, by the
@@ -134,7 +137,8 @@ public static class GeneratedCode
         => FromEditorConfig(
             editorConfig)
             ?? HasGeneratedName(
-                tree.FilePath)
+                tree
+                    .FilePath)
                 || tree
                     .GetRoot()
                     .GetFirstToken(
@@ -150,10 +154,9 @@ public static class GeneratedCode
                 trivia)
             && HeaderMarkers
                 .Any(
-                    marker =>
-                        trivia
-                            .ToString()
-                            .Contains(
-                                marker,
-                                StringComparison.OrdinalIgnoreCase));
+                    marker => trivia
+                        .ToString()
+                        .Contains(
+                            marker,
+                            StringComparison.OrdinalIgnoreCase));
 }

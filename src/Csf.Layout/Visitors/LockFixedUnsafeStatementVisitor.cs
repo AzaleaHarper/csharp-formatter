@@ -20,17 +20,18 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed => BuildHeaderedBody(
-                @fixed.Statement,
+                @fixed
+                    .Statement,
                 @fixed),
             LockStatementSyntax @lock => BuildHeaderedBody(
-                @lock.Statement,
+                @lock
+                    .Statement,
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
-            _ =>
-                throw new ArgumentException(
-                    $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
-                    nameof(statement)),
+            _ => throw new ArgumentException(
+                $"LockFixedUnsafeStatementVisitor does not handle {statement.GetType().Name}",
+                nameof(statement)),
         };
 
     private static DocConcat BuildHeaderedBody(
@@ -48,16 +49,17 @@ internal static class LockFixedUnsafeStatementVisitor
         StatementSyntax statement)
         => statement switch
         {
-            LockStatementSyntax @lock =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            "lock "),
-                        ConditionDoc
-                            .Build(
-                                @lock.OpenParenToken,
-                                @lock.Expression),
-                    ]),
+            LockStatementSyntax @lock => new DocConcat(
+                [
+                    new DocText(
+                        "lock "),
+                    ConditionDoc
+                        .Build(
+                            @lock
+                                .OpenParenToken,
+                            @lock
+                                .Expression),
+                ]),
             FixedStatementSyntax
             {
                 Declaration.Variables: [
@@ -67,21 +69,19 @@ internal static class LockFixedUnsafeStatementVisitor
                         Initializer.Value: var lastValue
                     }
                 ]
-            } @fixed =>
-                new DocConcat(
-                    [
-                        new DocText(
-                            $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)}"),
-                        CommentVisitor
-                            .OwnedTrailingComment(
-                                lastValue),
-                        new DocText(
-                            ")"),
-                    ]),
-            _ =>
-                throw new ArgumentException(
-                    $"HeaderDoc does not handle {statement.GetType().Name}",
-                    nameof(statement)),
+            } @fixed => new DocConcat(
+                [
+                    new DocText(
+                        $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)}"),
+                    CommentVisitor
+                        .OwnedTrailingComment(
+                            lastValue),
+                    new DocText(
+                        ")"),
+                ]),
+            _ => throw new ArgumentException(
+                $"HeaderDoc does not handle {statement.GetType().Name}",
+                nameof(statement)),
         };
 
     private static Doc BuildBracedBody(
@@ -100,7 +100,8 @@ internal static class LockFixedUnsafeStatementVisitor
                     "unsafe"),
                 BlockVisitor
                     .Build(
-                        @unsafe.Block)
+                        @unsafe
+                            .Block)
             ]);
 
     /// <summary>

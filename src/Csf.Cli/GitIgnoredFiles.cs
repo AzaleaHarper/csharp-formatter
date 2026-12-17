@@ -91,7 +91,10 @@ internal static class GitIgnoredFiles
                 root)
                 .AddRange(
                     rootFiles
-                        .Select(file => Relative(file, root)));
+                        .Select(
+                            file => Relative(
+                                file,
+                                root)));
         }
 
         Dictionary<string, string?> parentRoots
@@ -100,14 +103,19 @@ internal static class GitIgnoredFiles
 
         Queue<string> nested
             = new(
-                filesByRoot.Keys);
+                filesByRoot
+                    .Keys);
 
-        while (nested.TryDequeue(out var root))
+        while (nested
+            .TryDequeue(
+                out var root))
         {
             if (parentRoots
-                    .ContainsKey(
-                        root)
-                || !IsBelow(startDirectory, root))
+                .ContainsKey(
+                    root)
+                || !IsBelow(
+                    startDirectory,
+                    root))
             {
                 continue;
             }
@@ -202,7 +210,12 @@ internal static class GitIgnoredFiles
             foreach (var file in rootFiles)
             {
                 if (skippedWhole
-                    || rootAnswers is not null && rootAnswers.Contains(Relative(file, root)))
+                    || rootAnswers is not null
+                        && rootAnswers
+                            .Contains(
+                                Relative(
+                                    file,
+                                    root)))
                 {
                     ignored
                         .Add(
@@ -268,7 +281,8 @@ internal static class GitIgnoredFiles
                     string
                         .Concat(
                             paths
-                                .Select(path => $"{path}\0")),
+                                .Select(
+                                    path => $"{path}\0")),
                     Timeout,
                     root,
                     "check-ignore",
@@ -282,16 +296,15 @@ internal static class GitIgnoredFiles
 
                 {
                     TimedOut: true
-                } =>
-                    $"git gave no answer within {Timeout.TotalMinutes:0} minutes",
+                } => $"git gave no answer within {Timeout.TotalMinutes:0} minutes",
 
                 {
                     ExitCode: 0
                         or 1
                 } => null,
-                _ =>
-                    FirstLine(
-                        result.StandardError)
+                _ => FirstLine(
+                    result
+                        .StandardError)
                     ?? $"git exited with code {result.ExitCode}",
             };
 
@@ -330,9 +343,9 @@ internal static class GitIgnoredFiles
         string root)
     {
         while (parentRoots
-                .TryGetValue(
-                    root,
-                    out var parentRoot)
+            .TryGetValue(
+                root,
+                out var parentRoot)
             && parentRoot is not null)
         {
             if (answers[parentRoot] is { } parentAnswers
@@ -398,7 +411,10 @@ internal static class GitIgnoredFiles
                         .GetDirectoryName(
                             current))
             {
-                if (_roots.TryGetValue(current, out var known))
+                if (_roots
+                    .TryGetValue(
+                        current,
+                        out var known))
                 {
                     root
                         = known;
@@ -417,8 +433,8 @@ internal static class GitIgnoredFiles
                             ".git");
 
                 if (Directory
-                        .Exists(
-                            git)
+                    .Exists(
+                        git)
                     || File
                         .Exists(
                             git))

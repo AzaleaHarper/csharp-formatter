@@ -90,7 +90,8 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         Assert
             .Equal(
                 WorkspaceUse.Refreshed,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         Assert
             .Equal(
@@ -129,7 +130,8 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         Assert
             .Equal(
                 WorkspaceUse.Loaded,
-                warmWorkspace.Use);
+                warmWorkspace
+                    .Use);
 
         Assert
             .Equal(
@@ -166,7 +168,8 @@ public sealed class WorkspaceSessionCleanFileMemoTests
         Assert
             .Equal(
                 WorkspaceUse.Reused,
-                second.Use);
+                second
+                    .Use);
 
         Assert
             .Same(
@@ -245,13 +248,12 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                     "App",
                     files
                         .Select(
-                            file =>
-                                CSharpSyntaxTree
-                                    .ParseText(
-                                        File
-                                            .ReadAllText(
-                                                file),
-                                        path: file)));
+                            file => CSharpSyntaxTree
+                                .ParseText(
+                                    File
+                                        .ReadAllText(
+                                            file),
+                                    path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

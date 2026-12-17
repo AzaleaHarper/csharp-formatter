@@ -51,7 +51,8 @@ public sealed class TargetTypedNewRewriter
             Token(
                 SyntaxKind.NewKeyword),
             argumentListSyntax,
-            value.Initializer)
+            value
+                .Initializer)
             .WithTriviaFrom(
                 value);
     }
@@ -79,7 +80,10 @@ public sealed class TargetTypedNewRewriter
             return visitedDeclaration;
         }
 
-        if (IsNullableLocalWrittenLater(node.Variables[0], objectCreation))
+        if (IsNullableLocalWrittenLater(
+            node
+                .Variables[0],
+            objectCreation))
         {
             return visitedDeclaration;
         }
@@ -93,7 +97,8 @@ public sealed class TargetTypedNewRewriter
                 objectCreation
                     .Type
                     .WithTriviaFrom(
-                        node.Type))
+                        node
+                            .Type))
             .WithVariables(
                 SingletonSeparatedList(
                     variableDeclaratorSyntax
@@ -133,9 +138,8 @@ public sealed class TargetTypedNewRewriter
             = declarator
                 .Ancestors()
                 .FirstOrDefault(
-                    ancestor =>
-                        ancestor is MemberDeclarationSyntax
-                            and not GlobalStatementSyntax
+                    ancestor => ancestor is MemberDeclarationSyntax
+                        and not GlobalStatementSyntax
                         || ancestor is CompilationUnitSyntax)
                 ?? declarator
                     .SyntaxTree
@@ -145,8 +149,7 @@ public sealed class TargetTypedNewRewriter
             .DescendantNodes()
             .OfType<IdentifierNameSyntax>()
             .Any(
-                identifier =>
-                    identifier.Identifier.ValueText == local.Name
+                identifier => identifier.Identifier.ValueText == local.Name
                     && IsWrittenTo(
                         identifier)
                     && SymbolEqualityComparer
@@ -168,7 +171,8 @@ public sealed class TargetTypedNewRewriter
 
         while (true)
         {
-            switch (current.Parent)
+            switch (current
+                .Parent)
             {
                 case ParenthesizedExpressionSyntax parenthesized:
                 {
@@ -177,7 +181,10 @@ public sealed class TargetTypedNewRewriter
 
                     continue;
                 }
-                case ArgumentSyntax { Parent: TupleExpressionSyntax tuple }:
+                case ArgumentSyntax
+                    {
+                        Parent: TupleExpressionSyntax tuple
+                    }:
                 {
                     current
                         = tuple;

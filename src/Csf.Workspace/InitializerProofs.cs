@@ -82,17 +82,17 @@ internal sealed class FileInitializerProof(
         MemberDeclarationSyntax member)
         => bindings
             .All(
-                binding =>
-                    BindsTheSameMember(
-                        binding,
-                        out var bound,
-                        member)
+                binding => BindsTheSameMember(
+                    binding,
+                    out var bound,
+                    member)
                     && InitializerProof
                         .RunsNoCode(
                             binding
                                 .Compilation
                                 .GetSemanticModel(
-                                    binding.Tree),
+                                    binding
+                                        .Tree),
                             bound));
 
     // `member` is from a tree parsed from the same text, so the member the compilation
@@ -108,7 +108,8 @@ internal sealed class FileInitializerProof(
                 .Tree
                 .GetRoot()
                 .FindNode(
-                    member.Span) as MemberDeclarationSyntax;
+                    member
+                        .Span) as MemberDeclarationSyntax;
 
         return bound is not null
             && bound.RawKind == member.RawKind

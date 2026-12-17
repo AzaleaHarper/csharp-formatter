@@ -36,7 +36,8 @@ internal static class DeadCandidateFiles
         return Cache
             .GetValue(
                 workspaceModel,
-                model => Compute(model));
+                model => Compute(
+                    model));
     }
 
     private static HashSet<string> Compute(
@@ -57,11 +58,12 @@ internal static class DeadCandidateFiles
                 workspaceModel
                     .Compilations
                     .Count,
-                index =>
-                    perCompilation[index]
-                        = ProjectDeadCandidateAnalysis
-                            .FilesWithDeadCandidates(
-                                workspaceModel.Compilations[index].Compilation));
+                index => perCompilation[index]
+                    = ProjectDeadCandidateAnalysis
+                        .FilesWithDeadCandidates(
+                            workspaceModel
+                                .Compilations[index]
+                                .Compilation));
 
         HashSet<string> deadCandidateFiles
             = new(

@@ -50,12 +50,14 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 run.ExitCode == 3,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Contains(
                 "not in a git repository",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
     }
 
@@ -72,12 +74,14 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 run.ExitCode == 3,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .NotEqual(
                 "",
-                run.StandardError);
+                run
+                    .StandardError);
 
         Assert
             .False(
@@ -109,12 +113,14 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 run.ExitCode == 1,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
                 "would format: <copy>/B.cs\n",
-                run.StandardOutput);
+                run
+                    .StandardOutput);
     }
 
     public void Dispose()
@@ -139,7 +145,8 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
@@ -164,7 +171,8 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .NotEqual(
@@ -214,7 +222,8 @@ public sealed class ChangedFilesProcessTests
         var inHook
             = await CsfProcess
                 .RunAsync(
-                    _repository.Root,
+                    _repository
+                        .Root,
                     [
                         "--no-daemon",
                         "--check",
@@ -226,7 +235,8 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 inHook.ExitCode == 1,
-                inHook.ToString());
+                inHook
+                    .ToString());
 
         var outside
             = await RunAsync(
@@ -237,14 +247,16 @@ public sealed class ChangedFilesProcessTests
         Assert
             .True(
                 outside.ExitCode == 0,
-                outside.ToString());
+                outside
+                    .ToString());
     }
 
     private Task<CsfRun> RunAsync(
         params string[] arguments)
         => CsfProcess
             .RunAsync(
-                _repository.Root,
+                _repository
+                    .Root,
                 arguments,
                 _runtimeDirectory);
 }

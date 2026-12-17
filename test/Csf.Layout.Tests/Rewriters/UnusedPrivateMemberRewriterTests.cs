@@ -363,7 +363,8 @@ public sealed class UnusedPrivateMemberRewriterTests
             },
             workspaceFullySound: true)
             .Visit(
-                syntaxTree.GetRoot())!
+                syntaxTree
+                    .GetRoot())!
             .ToFullString();
     }
 
@@ -455,7 +456,9 @@ public sealed class UnusedPrivateMemberRewriterTests
                     source)
                     .Compilation
                     .GetDiagnostics(),
-                diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+                diagnostic => diagnostic
+                    .Id is "CS0414"
+                        or "CS0169");
 
         Assert
             .Contains(
@@ -505,7 +508,9 @@ public sealed class UnusedPrivateMemberRewriterTests
                     source)
                     .Compilation
                     .GetDiagnostics(),
-                diagnostic => diagnostic.Id is "CS0414" or "CS0169");
+                diagnostic => diagnostic
+                    .Id is "CS0414"
+                        or "CS0169");
 
         Assert
             .Contains(
@@ -821,12 +826,11 @@ public sealed class UnusedPrivateMemberRewriterTests
         var kept
             = RewriteWithTheRunsStrings(
                 semanticModel,
-                () =>
-                    new HashSet<string>(
-                        StringComparer.Ordinal)
-                    {
-                        "Secret",
-                    });
+                () => new HashSet<string>(
+                    StringComparer.Ordinal)
+                {
+                    "Secret",
+                });
 
         Assert
             .Contains(
@@ -1126,8 +1130,9 @@ public sealed class UnusedPrivateMemberRewriterTests
                     .Compilation
                     .GetDiagnostics()
                     .Where(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error));
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error));
 
         Assert
             .Equal(
@@ -1155,7 +1160,9 @@ public sealed class UnusedPrivateMemberRewriterTests
 
     private static string RewriteInUnsoundWorkspace(
         string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: false);
+        => RewriteWithSoundness(
+            source: source,
+            workspaceIsFullySound: false);
 
     [Fact]
     public void Keeps_The_Field_When_The_File_Has_An_Unrelated_Error()
@@ -1721,7 +1728,8 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                declaringTree.GetRoot())!
+                declaringTree
+                    .GetRoot())!
             .ToFullString();
     }
 
@@ -1965,7 +1973,8 @@ public sealed class UnusedPrivateMemberRewriterTests
             semanticModel,
             workspaceFullySound: true)
             .Visit(
-                syntaxTree.GetRoot())!
+                syntaxTree
+                    .GetRoot())!
             .ToFullString();
     }
 
@@ -2032,7 +2041,8 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree.GetRoot())!
+                    syntaxTree
+                        .GetRoot())!
                 .ToFullString();
 
         Assert
@@ -2083,7 +2093,8 @@ public sealed class UnusedPrivateMemberRewriterTests
                 },
                 workspaceFullySound: true)
                 .Visit(
-                    syntaxTree.GetRoot())!
+                    syntaxTree
+                        .GetRoot())!
                 .ToFullString();
 
         Assert
@@ -2119,7 +2130,9 @@ public sealed class UnusedPrivateMemberRewriterTests
 
     private static string RewriteInSoundWorkspace(
         string source)
-        => RewriteWithSoundness(source: source, workspaceIsFullySound: true);
+        => RewriteWithSoundness(
+            source: source,
+            workspaceIsFullySound: true);
 
     private static string RewriteWithSoundness(
         string source,

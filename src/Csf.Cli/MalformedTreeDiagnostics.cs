@@ -56,5 +56,6 @@ internal static class MalformedTreeDiagnostics
         => diagnostic.Severity == DiagnosticSeverity.Error
             && !DirectiveMessageErrorIds
                 .Contains(
-                    diagnostic.Id);
+                    diagnostic
+                        .Id);
 }

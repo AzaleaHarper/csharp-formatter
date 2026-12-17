@@ -16,12 +16,12 @@ internal static class DotnetHost
             {
                 Length: > 0
             } root
-            && File
-                .Exists(
-                    Path
-                        .Combine(
-                            root,
-                            name)))
+                && File
+                    .Exists(
+                        Path
+                            .Combine(
+                                root,
+                                name)))
         {
             return Path
                 .Combine(
@@ -30,11 +30,11 @@ internal static class DotnetHost
         }
 
         foreach (var folder in (Environment
-                .GetEnvironmentVariable(
-                    "PATH")
-                ?? "")
-                .Split(
-                    Path.PathSeparator))
+            .GetEnvironmentVariable(
+                "PATH")
+            ?? "")
+            .Split(
+                Path.PathSeparator))
         {
             if (folder.Length > 0
                 && File

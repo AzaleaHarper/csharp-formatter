@@ -26,10 +26,9 @@ public sealed class WholeSetParameterReorderTests
                 .Split(
                     Path.PathSeparator)
                 .Select(
-                    path =>
-                        (MetadataReference)MetadataReference
-                            .CreateFromFile(
-                                path))
+                    path => (MetadataReference)MetadataReference
+                        .CreateFromFile(
+                            path))
                 .ToList();
         }
     }
@@ -160,22 +159,28 @@ public sealed class WholeSetParameterReorderTests
         Assert
             .Contains(
                 "SendNotification(Identity identity, string replacedEmail)",
-                output[0].Source);
+                output[0]
+                    .Source);
 
         Assert
             .Contains(
                 "SendNotification(Identity identity, string email)",
-                output[1].Source);
+                output[1]
+                    .Source);
 
         Assert
             .Contains(
                 "SendNotification(Identity identity, string replacedEmail)",
-                output[2].Source);
+                output[2]
+                    .Source);
 
         AssertCompiles(
-            output[0].Source,
-            output[1].Source,
-            output[2].Source);
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
     }
 
     [Fact]
@@ -382,25 +387,33 @@ public sealed class WholeSetParameterReorderTests
                     [
                         new WholeSetParameterReorder.FileText(
                             "definition.cs",
-                            passOne[0].Source),
+                            passOne[0]
+                                .Source),
                         new WholeSetParameterReorder.FileText(
                             "implementation.cs",
-                            passOne[1].Source)
+                            passOne[1]
+                                .Source)
                     ]);
 
         Assert
             .Equal(
-                passOne[0].Source,
-                passTwo[0].Source);
+                passOne[0]
+                    .Source,
+                passTwo[0]
+                    .Source);
 
         Assert
             .Equal(
-                passOne[1].Source,
-                passTwo[1].Source);
+                passOne[1]
+                    .Source,
+                passTwo[1]
+                    .Source);
 
         AssertCompiles(
-            passOne[0].Source,
-            passOne[1].Source);
+            passOne[0]
+                .Source,
+            passOne[1]
+                .Source);
     }
 
     [Fact]
@@ -449,22 +462,28 @@ public sealed class WholeSetParameterReorderTests
         Assert
             .Contains(
                 "Send(string email, int identity)",
-                output[0].Source);
+                output[0]
+                    .Source);
 
         Assert
             .Contains(
                 "Send(string replacedEmail, int identity)",
-                output[1].Source);
+                output[1]
+                    .Source);
 
         Assert
             .Contains(
                 "Send(string replacedEmail, int identity)",
-                output[2].Source);
+                output[2]
+                    .Source);
 
         AssertCompiles(
-            output[0].Source,
-            output[1].Source,
-            output[2].Source);
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
     }
 
     [Fact]
@@ -534,25 +553,33 @@ public sealed class WholeSetParameterReorderTests
                     [
                         new WholeSetParameterReorder.FileText(
                             "definition.cs",
-                            passOne[0].Source),
+                            passOne[0]
+                                .Source),
                         new WholeSetParameterReorder.FileText(
                             "implementation.cs",
-                            passOne[1].Source)
+                            passOne[1]
+                                .Source)
                     ]);
 
         Assert
             .Equal(
-                passOne[0].Source,
-                passTwo[0].Source);
+                passOne[0]
+                    .Source,
+                passTwo[0]
+                    .Source);
 
         Assert
             .Equal(
-                passOne[1].Source,
-                passTwo[1].Source);
+                passOne[1]
+                    .Source,
+                passTwo[1]
+                    .Source);
 
         AssertCompiles(
-            passOne[0].Source,
-            passOne[1].Source);
+            passOne[0]
+                .Source,
+            passOne[1]
+                .Source);
     }
 
     [Fact]
@@ -1160,9 +1187,12 @@ public sealed class WholeSetParameterReorderTests
                     ]);
 
         AssertCompiles(
-            output[0].Source,
-            output[1].Source,
-            output[2].Source);
+            output[0]
+                .Source,
+            output[1]
+                .Source,
+            output[2]
+                .Source);
     }
 
     [Fact]
@@ -1453,21 +1483,27 @@ public sealed class WholeSetParameterReorderTests
                     [
                         new WholeSetParameterReorder.FileText(
                             "i.cs",
-                            passOne[0].Source),
+                            passOne[0]
+                                .Source),
                         new WholeSetParameterReorder.FileText(
                             "c.cs",
-                            passOne[1].Source)
+                            passOne[1]
+                                .Source)
                     ]);
 
         Assert
             .Equal(
-                passOne[0].Source,
-                passTwo[0].Source);
+                passOne[0]
+                    .Source,
+                passTwo[0]
+                    .Source);
 
         Assert
             .Equal(
-                passOne[1].Source,
-                passTwo[1].Source);
+                passOne[1]
+                    .Source,
+                passTwo[1]
+                    .Source);
     }
 
     // --- declaration reordering --------------------------------------------------------
@@ -2811,7 +2847,10 @@ public sealed class WholeSetParameterReorderTests
                 .Create(
                     "WholeSetParameterReorderTests",
                     sources
-                        .Select(source => CSharpSyntaxTree.ParseText(source)),
+                        .Select(
+                            source => CSharpSyntaxTree
+                                .ParseText(
+                                    source)),
                     PlatformReferences,
                     new CSharpCompilationOptions(
                         OutputKind.DynamicallyLinkedLibrary));
@@ -2820,8 +2859,9 @@ public sealed class WholeSetParameterReorderTests
             = cSharpCompilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic =>
-                        diagnostic.Severity == DiagnosticSeverity.Error)
+                    diagnostic => diagnostic
+                        .Severity
+                        == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert
@@ -2832,6 +2872,8 @@ public sealed class WholeSetParameterReorderTests
                         .Join(
                             "; ",
                             errors
-                                .Select(diagnostic => diagnostic.ToString())));
+                                .Select(
+                                    diagnostic => diagnostic
+                                        .ToString())));
     }
 }

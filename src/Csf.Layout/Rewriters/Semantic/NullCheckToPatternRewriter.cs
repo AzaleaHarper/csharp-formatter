@@ -55,8 +55,8 @@ public sealed class NullCheckToPatternRewriter
 
         // The `not` pattern needs C# 9 (CS8370 below); the constant pattern only C# 7.
         if (node
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression)
+            .IsKind(
+                SyntaxKind.NotEqualsExpression)
             && !_isNotPatternAllowed)
         {
             return binaryExpressionSyntax;
@@ -81,7 +81,8 @@ public sealed class NullCheckToPatternRewriter
             return false;
         }
 
-        if (IsInsideExpressionTree(binaryExpression))
+        if (IsInsideExpressionTree(
+            binaryExpression))
         {
             return false;
         }
@@ -102,9 +103,11 @@ public sealed class NullCheckToPatternRewriter
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(
-            binaryExpression.Left)
+            binaryExpression
+                .Left)
             || IsNullLiteral(
-                binaryExpression.Right);
+                binaryExpression
+                    .Right);
 
     // An expression tree cannot contain an `is` pattern (CS8122).
     private bool IsInsideExpressionTree(
@@ -116,7 +119,8 @@ public sealed class NullCheckToPatternRewriter
             syntaxNode = syntaxNode.Parent)
         {
             if (syntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax
-                && IsConvertedToExpressionTree(lambdaExpressionSyntax))
+                && IsConvertedToExpressionTree(
+                    lambdaExpressionSyntax))
             {
                 return true;
             }
@@ -152,9 +156,12 @@ public sealed class NullCheckToPatternRewriter
     private bool LambdaArgumentHasExpressionOverload(
         LambdaExpressionSyntax lambda)
     {
-        if (lambda.Parent is not ArgumentSyntax argument
-            || argument.Parent is not ArgumentListSyntax argumentList
-            || argumentList.Parent is not InvocationExpressionSyntax invocation)
+        if (lambda
+            .Parent is not ArgumentSyntax argument
+            || argument
+                .Parent is not ArgumentListSyntax argumentList
+            || argumentList
+                .Parent is not InvocationExpressionSyntax invocation)
         {
             return false;
         }
@@ -167,13 +174,13 @@ public sealed class NullCheckToPatternRewriter
 
         return _model
             .GetMemberGroup(
-                invocation.Expression)
+                invocation
+                    .Expression)
             .OfType<IMethodSymbol>()
             .Any(
-                overload =>
-                    ParameterTypeAt(
-                        argumentIndex,
-                        overload) is { } parameterType
+                overload => ParameterTypeAt(
+                    argumentIndex,
+                    overload) is { } parameterType
                     && IsExpressionType(
                         parameterType));
     }
@@ -238,7 +245,8 @@ public sealed class NullCheckToPatternRewriter
             _model
                 .GetTypeInfo(
                     IsNullLiteral(
-                        binaryExpression.Left)
+                        binaryExpression
+                            .Left)
                         ? binaryExpression
                             .Right
                         : binaryExpression
@@ -274,7 +282,8 @@ public sealed class NullCheckToPatternRewriter
             current = current.BaseType)
         {
             if (current.TypeKind == TypeKind.Error
-                || IsPartialTypeOfAOneFileCompilation(current))
+                || IsPartialTypeOfAOneFileCompilation(
+                    current))
             {
                 return false;
             }
@@ -294,9 +303,8 @@ public sealed class NullCheckToPatternRewriter
             && type
                 .DeclaringSyntaxReferences
                 .Any(
-                    reference =>
-                        reference
-                            .GetSyntax() is TypeDeclarationSyntax declaration
+                    reference => reference
+                        .GetSyntax() is TypeDeclarationSyntax declaration
                         && declaration
                             .Modifiers
                             .Any(
@@ -307,7 +315,8 @@ public sealed class NullCheckToPatternRewriter
     {
         var expressionSyntax
             = IsNullLiteral(
-                binaryExpression.Left)
+                binaryExpression
+                    .Left)
                 ? binaryExpression
                     .Right
                 : binaryExpression
@@ -328,13 +337,16 @@ public sealed class NullCheckToPatternRewriter
                     Space);
 
         return IsPatternExpression(
-            expressionSyntax.WithoutTrivia(),
+            expressionSyntax
+                .WithoutTrivia(),
             syntaxToken,
             patternSyntax)
             .WithLeadingTrivia(
-                binaryExpression.GetLeadingTrivia())
+                binaryExpression
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
-                binaryExpression.GetTrailingTrivia());
+                binaryExpression
+                    .GetTrailingTrivia());
     }
 
     private static bool IsNullLiteral(

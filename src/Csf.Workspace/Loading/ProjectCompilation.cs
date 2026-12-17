@@ -36,7 +36,8 @@ public sealed record ProjectCompilation(
             = LazyInitializer
                 .EnsureInitialized(
                     ref _treesByPath,
-                    () => BuildTreesByPath(Compilation));
+                    () => BuildTreesByPath(
+                        Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -54,11 +55,12 @@ public sealed record ProjectCompilation(
                 StringComparer.Ordinal);
 
         foreach (SyntaxTree syntaxTree in compilation
-                .SyntaxTrees)
+            .SyntaxTrees)
         {
             treesByPath
                 .TryAdd(
-                    syntaxTree.FilePath,
+                    syntaxTree
+                        .FilePath,
                     syntaxTree);
         }
 

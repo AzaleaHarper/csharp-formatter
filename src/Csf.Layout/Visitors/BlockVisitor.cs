@@ -28,7 +28,8 @@ internal static class BlockVisitor
                 DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
-                        block.OpenBraceToken),
+                        block
+                            .OpenBraceToken),
                 BuildBraced(
                     block)
             ]);
@@ -51,7 +52,8 @@ internal static class BlockVisitor
     /// </summary>
     public static Doc BuildEmbedded(
         StatementSyntax statement)
-        => BuildStatement(statement);
+        => BuildStatement(
+            statement);
 
     /// <summary>
     /// Renders a function body: an empty one collapses to <c>" { }"</c> on the header's line
@@ -60,7 +62,8 @@ internal static class BlockVisitor
     public static Doc BuildFunctionBody(
         BlockSyntax block)
     {
-        if (IsCollapsibleEmptyBody(block))
+        if (IsCollapsibleEmptyBody(
+            block))
         {
             return new DocConcat(
                 [
@@ -68,7 +71,8 @@ internal static class BlockVisitor
                         " {"),
                     CommentVisitor
                         .TrailingCommentsBeforeCloser(
-                            block.OpenBraceToken),
+                            block
+                                .OpenBraceToken),
                     new DocText(
                         " }"),
                 ]);
@@ -85,13 +89,16 @@ internal static class BlockVisitor
         => block.Statements.Count == 0
             && !CommentVisitor
                 .HasLeadingCommentOrDirective(
-                    block.CloseBraceToken)
+                    block
+                        .CloseBraceToken)
             && !CommentVisitor
                 .HasLeadingCommentOrDirective(
-                    block.OpenBraceToken)
+                    block
+                        .OpenBraceToken)
             && !CommentVisitor
                 .HasSameLineTrailingLineComment(
-                    block.OpenBraceToken)
+                    block
+                        .OpenBraceToken)
             && !CommentVisitor
                 .EndsWithLineComment(
                     block
@@ -104,7 +111,8 @@ internal static class BlockVisitor
     /// </summary>
     public static Doc BuildTopLevelStatement(
         StatementSyntax statement)
-        => BuildStatement(statement);
+        => BuildStatement(
+            statement);
 
     /// <summary>
     /// True when a blank line must separate a top-level statement from the one before it
@@ -201,54 +209,56 @@ internal static class BlockVisitor
         {
             BlockSyntax block => BuildBraced(
                 block),
-            ExpressionStatementSyntax expressionStatement =>
-                BuildExpressionStatement(
-                    expressionStatement),
-            IfStatementSyntax @if =>
-                IfStatementVisitor
-                    .Build(
-                        @if),
-            LocalDeclarationStatementSyntax local =>
-                LocalDeclarationVisitor
-                    .Build(
-                        local),
-            LocalFunctionStatementSyntax localFunction =>
-                LocalFunctionVisitor
-                    .Build(
-                        localFunction),
-            SwitchStatementSyntax @switch =>
-                SwitchStatementVisitor
-                    .Build(
-                        @switch),
-            TryStatementSyntax @try =>
-                TryStatementVisitor
-                    .Build(
-                        @try),
-            UsingStatementSyntax @using =>
-                UsingStatementVisitor
-                    .Build(
-                        @using),
-            _ when JumpStatementVisitor.IsJumpStatement(statement) =>
-                JumpStatementVisitor
+            ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(
+                expressionStatement),
+            IfStatementSyntax @if => IfStatementVisitor
+                .Build(
+                    @if),
+            LocalDeclarationStatementSyntax local => LocalDeclarationVisitor
+                .Build(
+                    local),
+            LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor
+                .Build(
+                    localFunction),
+            SwitchStatementSyntax @switch => SwitchStatementVisitor
+                .Build(
+                    @switch),
+            TryStatementSyntax @try => TryStatementVisitor
+                .Build(
+                    @try),
+            UsingStatementSyntax @using => UsingStatementVisitor
+                .Build(
+                    @using),
+            _
+                when JumpStatementVisitor
+                    .IsJumpStatement(
+                        statement)
+                => JumpStatementVisitor
                     .Build(
                         statement),
-            _ when LockFixedUnsafeStatementVisitor
-                .IsLockFixedUnsafe(
-                    statement) =>
-                LockFixedUnsafeStatementVisitor
+            _
+                when LockFixedUnsafeStatementVisitor
+                    .IsLockFixedUnsafe(
+                        statement)
+                => LockFixedUnsafeStatementVisitor
                     .Build(
                         statement),
-            _ when LoopStatementVisitor.IsLoop(statement) =>
-                LoopStatementVisitor
+            _
+                when LoopStatementVisitor
+                    .IsLoop(
+                        statement)
+                => LoopStatementVisitor
                     .Build(
                         statement),
-            _ when UncommonStatementVisitor.IsUncommon(statement) =>
-                UncommonStatementVisitor
+            _
+                when UncommonStatementVisitor
+                    .IsUncommon(
+                        statement)
+                => UncommonStatementVisitor
                     .Build(
                         statement),
-            _ =>
-                throw new NotImplementedException(
-                    $"statement kind {statement.GetType().Name} has no dispatch arm"),
+            _ => throw new NotImplementedException(
+                $"statement kind {statement.GetType().Name} has no dispatch arm"),
         };
 
     /// <summary>
@@ -276,12 +286,14 @@ internal static class BlockVisitor
         var openBraceComment
             = CommentVisitor
                 .BuildTrailing(
-                    block.OpenBraceToken);
+                    block
+                        .OpenBraceToken);
 
         var doc
             = CommentVisitor
                 .BuildLeadingAsPreceding(
-                    block.CloseBraceToken);
+                    block
+                        .CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -318,7 +330,8 @@ internal static class BlockVisitor
                     "{"),
                 CommentVisitor
                     .BuildTrailing(
-                        block.OpenBraceToken),
+                        block
+                            .OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(
@@ -335,12 +348,14 @@ internal static class BlockVisitor
     {
         var docConcat
             = BuildStatementList(
-                block.Statements);
+                block
+                    .Statements);
 
         var doc
             = CommentVisitor
                 .BuildLeadingAsPreceding(
-                    block.CloseBraceToken);
+                    block
+                        .CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -417,7 +432,8 @@ internal static class BlockVisitor
         => new DocConcat(
             [
                 BuildExpression(
-                    expressionStatement.Expression),
+                    expressionStatement
+                        .Expression),
                 new DocText(
                     ";"),
             ]);
@@ -426,13 +442,11 @@ internal static class BlockVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            AssignmentExpressionSyntax assignment =>
-                AssignmentVisitor
-                    .BuildStatement(
-                        assignment),
-            _ =>
-                ExpressionVisitor
-                    .Build(
-                        expression),
+            AssignmentExpressionSyntax assignment => AssignmentVisitor
+                .BuildStatement(
+                    assignment),
+            _ => ExpressionVisitor
+                .Build(
+                    expression),
         };
 }

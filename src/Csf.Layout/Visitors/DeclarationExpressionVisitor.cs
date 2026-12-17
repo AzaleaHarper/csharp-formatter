@@ -15,7 +15,8 @@ internal static class DeclarationExpressionVisitor
     public static Doc Build(
         DeclarationExpressionSyntax declaration)
     {
-        if (IsChoppedParenthesizedDesignation(declaration))
+        if (IsChoppedParenthesizedDesignation(
+            declaration))
         {
             return BuildChoppedDesignation(
                 declaration);
@@ -37,7 +38,8 @@ internal static class DeclarationExpressionVisitor
         var typeText
             = NormalizedText
                 .FlatText(
-                    declaration.Type);
+                    declaration
+                        .Type);
 
         var parenthesizedVariableDesignationSyntax
             = (ParenthesizedVariableDesignationSyntax)declaration
@@ -73,7 +75,8 @@ internal static class DeclarationExpressionVisitor
     {
         List<Doc> docList
             = new(
-                designatorDocs.Count * 3 + 1);
+                designatorDocs.Count * 3
+                    + 1);
 
         for (
             var index = 0;

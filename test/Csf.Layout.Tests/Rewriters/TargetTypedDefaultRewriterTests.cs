@@ -119,7 +119,8 @@ public sealed class TargetTypedDefaultRewriterTests
         return new TargetTypedDefaultRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

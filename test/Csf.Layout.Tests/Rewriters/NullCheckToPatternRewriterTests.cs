@@ -215,7 +215,9 @@ public sealed class NullCheckToPatternRewriterTests
 
     private static string Rewrite(
         string source)
-        => Rewrite(notPatternAllowed: true, source: source);
+        => Rewrite(
+            notPatternAllowed: true,
+            source: source);
 
     private static string Rewrite(
         bool notPatternAllowed,
@@ -235,7 +237,8 @@ public sealed class NullCheckToPatternRewriterTests
             semanticModel,
             notPatternAllowed)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

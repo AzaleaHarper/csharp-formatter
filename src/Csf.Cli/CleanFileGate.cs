@@ -35,17 +35,21 @@ internal sealed class CleanFileGate(
         ParameterReorderPrePass.PrePassResult prePassResult,
         CsfConfigResolver resolver)
     {
-        if (prePassResult.Analyses is not { } analyses
-            || prePassResult.WorkspaceModel is not { } workspaceModel)
+        if (prePassResult
+            .Analyses is not { } analyses
+            || prePassResult
+                .WorkspaceModel is not { } workspaceModel)
         {
             return null;
         }
 
         return new CleanFileGate(
             FormatBuildIdentity.Current,
-            prePassResult.DeadCandidateFiles,
+            prePassResult
+                .DeadCandidateFiles,
             memberReorderEnabled,
-            analyses.CleanFiles,
+            analyses
+                .CleanFiles,
             resolver,
             workspaceModel);
     }
@@ -86,7 +90,11 @@ internal sealed class CleanFileGate(
                 path,
                 sourceFile);
 
-        if (memo.IsKnownClean(path, key, out var warnings))
+        if (memo
+            .IsKnownClean(
+                path,
+                key,
+                out var warnings))
         {
             Interlocked
                 .Increment(
@@ -110,13 +118,17 @@ internal sealed class CleanFileGate(
         if (formatResult.Status == FormatStatus.NoChange
             && CleanFileMemo
                 .Covers(
-                    deadCandidateFiles?.Contains(path) ?? false))
+                    deadCandidateFiles
+                        ?.Contains(
+                            path)
+                        ?? false))
         {
             memo
                 .Record(
                     path,
                     key,
-                    formatResult.Warnings);
+                    formatResult
+                        .Warnings);
 
             Interlocked
                 .Increment(
@@ -162,7 +174,8 @@ internal sealed class CleanFileGate(
                     sourceFile
                         .InputEncoding
                         .ToString(),
-                    sourceFile.Text),
+                    sourceFile
+                        .Text),
             SettingsFingerprint: CleanFileMemo
                 .SettingsFingerprintOf(
                     resolver

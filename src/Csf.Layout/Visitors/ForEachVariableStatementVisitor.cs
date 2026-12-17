@@ -37,12 +37,14 @@ internal static class ForEachVariableStatementVisitor
                     $"{await}foreach ({variable} in "),
                 ConditionDoc
                     .Content(
-                        statement.Expression),
+                        statement
+                            .Expression),
                 new DocText(
                     ")"),
                 LoopStatementVisitor
                     .BuildBracedBody(
-                        statement.Statement),
+                        statement
+                            .Statement),
             ]);
     }
 }

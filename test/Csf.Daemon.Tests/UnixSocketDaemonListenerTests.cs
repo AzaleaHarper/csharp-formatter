@@ -35,12 +35,14 @@ public sealed class UnixSocketDaemonListenerTests
         var exception
             = Assert
                 .Throws<DaemonEndpointInUseException>(
-                    second.Start);
+                    second
+                        .Start);
 
         Assert
             .Equal(
                 SocketPath,
-                exception.Endpoint);
+                exception
+                    .Endpoint);
 
         // The loser's disposal must not unlink the winner's socket either.
         second
