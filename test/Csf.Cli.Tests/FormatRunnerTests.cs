@@ -163,6 +163,43 @@ public class FormatRunnerTests
     }
 
     [Fact]
+    public async Task Error_Directive_File_Is_Formatted()
+    {
+        // Roslyn reports the directive as CS1029 at Error severity on a complete tree; the
+        // parse-error gate must not read it as a parse error.
+        var path
+            = Write(
+                "namespace Foo;\npublic class Bar{public int X(int a){return a;}}\n#error not yet ported\n",
+                "X.cs");
+
+        var formatResult
+            = await _runner
+                .FormatAsync(
+                    checkOnly: false,
+                    path: path);
+
+        Assert
+            .Equal(
+                FormatStatus.Changed,
+                formatResult.Status);
+
+        var formatted
+            = await File
+                .ReadAllTextAsync(
+                    path);
+
+        Assert
+            .Contains(
+                "public int X(",
+                formatted);
+
+        Assert
+            .EndsWith(
+                "}\n#error not yet ported\n",
+                formatted);
+    }
+
+    [Fact]
     public async Task Format_Format_X_Equals_Format_X_For_Switch_Case_Else_Cluster()
     {
         // Issue #251: a single format() must reach a byte-stable fixed point —

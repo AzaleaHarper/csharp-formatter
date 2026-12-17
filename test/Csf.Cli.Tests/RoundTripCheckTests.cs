@@ -95,6 +95,30 @@ public class RoundTripCheckTests
     }
 
     [Fact]
+    public void Output_With_An_Error_Directive_Is_Safe()
+    {
+        // #error yields CS1029 at Error severity on a complete tree; the check must not read
+        // it as a parse error of the output.
+        var src
+            = "namespace Foo;\npublic class Bar{}\n#error not yet ported\n";
+
+        var formatted
+            = "namespace Foo;\n\npublic class Bar { }\n#error not yet ported\n";
+
+        var safe
+            = RoundTripCheck
+                .IsSafe(
+                    out var reason,
+                    formatted,
+                    src);
+
+        Assert
+            .True(
+                safe,
+                reason);
+    }
+
+    [Fact]
     public void Output_With_Parse_Error_Is_Unsafe()
     {
         var src
