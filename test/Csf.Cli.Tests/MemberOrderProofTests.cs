@@ -53,7 +53,7 @@ public sealed class MemberOrderProofTests
             [
                 "_gate",
                 "_alpha",
-                "_beta"
+                "_beta",
             ],
             FieldOrder(
                 formatted));
@@ -95,7 +95,7 @@ public sealed class MemberOrderProofTests
             [
                 "_gate",
                 "_beta",
-                "_alpha"
+                "_alpha",
             ],
             FieldOrder(
                 File.ReadAllText(
@@ -125,7 +125,7 @@ public sealed class MemberOrderProofTests
             [
                 "_gate",
                 "_beta",
-                "_alpha"
+                "_alpha",
             ],
             FieldOrder(
                 File.ReadAllText(
@@ -182,7 +182,7 @@ public sealed class MemberOrderProofTests
             [
                 "_gate",
                 "_beta",
-                "_alpha"
+                "_alpha",
             ],
             FieldOrder(
                 File.ReadAllText(
@@ -217,11 +217,11 @@ public sealed class MemberOrderProofTests
             CommandLineOptions.Parse(
                 [
                     "--no-daemon",
-                    target
+                    target,
                 ]),
             FileDiscovery.Discover(
                 [
-                    target
+                    target,
                 ])
                 .ToList());
 

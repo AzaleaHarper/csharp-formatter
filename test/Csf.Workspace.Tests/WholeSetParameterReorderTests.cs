@@ -356,7 +356,7 @@ public sealed class WholeSetParameterReorderTests
                         definitionHalf),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        implementationHalf)
+                        implementationHalf),
                 ]);
 
         var passTwo
@@ -367,7 +367,7 @@ public sealed class WholeSetParameterReorderTests
                         passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        passOne[1].Source)
+                        passOne[1].Source),
                 ]);
 
         Assert.Equal(
@@ -498,7 +498,7 @@ public sealed class WholeSetParameterReorderTests
                         definitionHalf),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        implementationHalf)
+                        implementationHalf),
                 ]);
 
         var passTwo
@@ -509,7 +509,7 @@ public sealed class WholeSetParameterReorderTests
                         passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "implementation.cs",
-                        passOne[1].Source)
+                        passOne[1].Source),
                 ]);
 
         Assert.Equal(
@@ -1375,7 +1375,7 @@ public sealed class WholeSetParameterReorderTests
                         interfaceSource),
                     new WholeSetParameterReorder.FileText(
                         "c.cs",
-                        implementerSource)
+                        implementerSource),
                 ]);
 
         var passTwo
@@ -1386,7 +1386,7 @@ public sealed class WholeSetParameterReorderTests
                         passOne[0].Source),
                     new WholeSetParameterReorder.FileText(
                         "c.cs",
-                        passOne[1].Source)
+                        passOne[1].Source),
                 ]);
 
         Assert.Equal(
@@ -2247,7 +2247,7 @@ public sealed class WholeSetParameterReorderTests
                 FileSetCompilation.Create(
                     [
                         declarationTree,
-                        callerTree
+                        callerTree,
                     ]),
                 "/repo/Lib.csproj",
                 new TargetFramework(
@@ -2256,14 +2256,14 @@ public sealed class WholeSetParameterReorderTests
         WorkspaceModel workspaceModel
             = new(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 FormattingScope: [
-                    callerPath
+                    callerPath,
                 ],
                 Universe: [
                     callerPath,
-                    declarationPath
+                    declarationPath,
                 ]);
 
         var rewrites
@@ -2560,7 +2560,7 @@ public sealed class WholeSetParameterReorderTests
             {
                 new WholeSetParameterReorder.FileText(
                     "a.cs",
-                    source)
+                    source),
             };
 
         return WholeSetParameterReorder.Run(

@@ -121,7 +121,7 @@ internal static class AnonymousObjectVisitor
 
         if (member.Expression is CollectionExpressionSyntax
             {
-                Elements.Count: > 0
+                Elements.Count: > 0,
             } collectionExpression)
         {
             return EqualsClauseDoc.BuildInline(

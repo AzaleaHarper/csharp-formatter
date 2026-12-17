@@ -73,7 +73,7 @@ public sealed class CaseBodyBraceRewriter
                     {
                         IsRefLikeType: false,
                         TypeKind: not (TypeKind.Error
-                            or TypeKind.TypeParameter)
+                            or TypeKind.TypeParameter),
                     })
                 .ToList();
 
@@ -190,7 +190,7 @@ public sealed class CaseBodyBraceRewriter
         {
             return [
                 WrapAllSections(
-                    @switch)
+                    @switch),
             ];
         }
 
@@ -205,7 +205,7 @@ public sealed class CaseBodyBraceRewriter
         if (hoistable is null)
         {
             return [
-                @switch
+                @switch,
             ];
         }
 
@@ -549,7 +549,7 @@ public sealed class CaseBodyBraceRewriter
         && declaration
             .Declaration
             .Variables is [
-            { } variable
+            { } variable,
         ]
         && IsProvenNotRefStruct(
             declaration)
@@ -687,7 +687,7 @@ public sealed class CaseBodyBraceRewriter
             ..section
                 .Statements
                 .Where(
-                    statement => statement is not EmptyStatementSyntax)
+                    statement => statement is not EmptyStatementSyntax),
         ];
 
         if (statements.Count == 0)
@@ -705,6 +705,6 @@ public sealed class CaseBodyBraceRewriter
     private static bool IsAlreadySingleBlock(
         SwitchSectionSyntax section)
         => section.Statements is [
-            BlockSyntax
+            BlockSyntax,
         ];
 }

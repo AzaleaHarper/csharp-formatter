@@ -17,6 +17,50 @@ public class ArgumentListVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Theory]
+    [InlineData("(\"x\")")]
+    [InlineData("(1)")]
+    [InlineData("(typeof(C))")]
+    [InlineData("(nameof(C))")]
+    [InlineData("(Name = 1)")]
+    public void A_Single_Atom_Attribute_Argument_Stays_Inline(
+        string list)
+    {
+        // Spec § 3, exception 2.
+        Assert.Equal(
+            list,
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        ParseAttributeArgumentList(
+                            list))));
+    }
+
+    [Theory]
+    [InlineData(
+        "(new[] { 1, 2 })",
+        "(\n    new[]\n    {\n        1,\n        2\n    })")]
+    [InlineData(
+        "([1, 2])",
+        "(\n    [\n        1,\n        2\n    ])")]
+    [InlineData(
+        "(Sizes = new[] { 1 })",
+        "(\n    Sizes = new[]\n    {\n        1\n    })")]
+    public void A_Single_Attribute_Argument_With_Parts_Chops(
+        string list,
+        string expected)
+    {
+        // An initializer or a collection has parts, so the one argument breaks as a call's
+        // would (spec § 3); the commas are the tree's, the rewriter having run before layout.
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    ArgumentListVisitor.Build(
+                        ParseAttributeArgumentList(
+                            list))));
+    }
+
     [Fact]
     public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
     {
@@ -153,55 +197,6 @@ public class ArgumentListVisitorTests
                 .Render(
                     ArgumentListVisitor.Build(
                         attributeArgumentListSyntax)));
-    }
-
-    [Theory]
-    [InlineData(
-        "(\"x\")")]
-    [InlineData(
-        "(1)")]
-    [InlineData(
-        "(typeof(C))")]
-    [InlineData(
-        "(nameof(C))")]
-    [InlineData(
-        "(Name = 1)")]
-    public void A_Single_Atom_Attribute_Argument_Stays_Inline(
-        string list)
-    {
-        // Spec § 3, exception 2.
-        Assert.Equal(
-            list,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(
-                            list))));
-    }
-
-    [Theory]
-    [InlineData(
-        "(new[] { 1, 2 })",
-        "(\n    new[]\n    {\n        1,\n        2\n    })")]
-    [InlineData(
-        "([1, 2])",
-        "(\n    [\n        1,\n        2\n    ])")]
-    [InlineData(
-        "(Sizes = new[] { 1 })",
-        "(\n    Sizes = new[]\n    {\n        1\n    })")]
-    public void A_Single_Attribute_Argument_With_Parts_Chops(
-        string list,
-        string expected)
-    {
-        // An initializer or a collection has parts, so the one argument breaks as a call's
-        // would (spec § 3); the commas are the tree's, the rewriter having run before layout.
-        Assert.Equal(
-            expected,
-            _renderer
-                .Render(
-                    ArgumentListVisitor.Build(
-                        ParseAttributeArgumentList(
-                            list))));
     }
 
     private static AttributeArgumentListSyntax ParseAttributeArgumentList(

@@ -237,7 +237,7 @@ public sealed class DaemonRequestCapOverSocketTests
         catch (IOException ioException)
         when (ioException.InnerException is SocketException
             {
-                SocketErrorCode: SocketError.ConnectionReset
+                SocketErrorCode: SocketError.ConnectionReset,
             })
         {
             return true;

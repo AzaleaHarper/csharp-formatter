@@ -13,7 +13,7 @@ public sealed partial class DiagnosticsVariablesTests
     // Variables csf reads that change no run in the daemon: the routing switch itself.
     private static readonly string[] NotDiagnostics =
     [
-        "CSF_NO_DAEMON"
+        "CSF_NO_DAEMON",
     ];
 
     [Fact]

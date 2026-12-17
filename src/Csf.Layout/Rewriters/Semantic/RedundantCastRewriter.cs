@@ -41,7 +41,7 @@ public sealed class RedundantCastRewriter
         SemanticModel model)
         : this(
             [
-                model
+                model,
             ]) { }
 
     /// <param name="models">
@@ -215,6 +215,6 @@ public sealed class RedundantCastRewriter
                 node)
             .Type is
         {
-            IsReferenceType: true
+            IsReferenceType: true,
         };
 }

@@ -764,7 +764,7 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         if (iSymbol is IMethodSymbol
             {
-                AssociatedSymbol: IPropertySymbol owningIndexer
+                AssociatedSymbol: IPropertySymbol owningIndexer,
             })
         {
             iSymbol

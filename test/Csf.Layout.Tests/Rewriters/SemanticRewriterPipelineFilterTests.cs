@@ -19,7 +19,7 @@ public sealed class SemanticRewriterPipelineFilterTests
                 disabledRuleIds: new HashSet<string>(
                     StringComparer.Ordinal)
                 {
-                    "unused_using"
+                    "unused_using",
                 });
 
         Assert.Contains(
@@ -60,7 +60,7 @@ public sealed class SemanticRewriterPipelineFilterTests
                 disabledRuleIds: new HashSet<string>(
                     StringComparer.Ordinal)
                 {
-                    "unused_private_member"
+                    "unused_private_member",
                 }));
     }
 

@@ -1601,7 +1601,7 @@ internal static class PtyTuiTestHelpers
             .WriteAsync(
                 new[]
                 {
-                    keyByte
+                    keyByte,
                 }
                     .AsMemory(
                         0,

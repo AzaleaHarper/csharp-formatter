@@ -13,7 +13,7 @@ public class CommandLineLogTests
         => Assert.Null(
             CommandLineOptions.Parse(
                 [
-                    "daemon"
+                    "daemon",
                 ])
                 .DaemonLogPath);
 
@@ -26,7 +26,7 @@ public class CommandLineLogTests
                     [
                         "--log",
                         "/tmp/csf.log",
-                        "F.cs"
+                        "F.cs",
                     ]));
 
         Assert.Contains(
@@ -43,7 +43,7 @@ public class CommandLineLogTests
                 [
                     "daemon",
                     "--log",
-                    "/run/user/1000/csf/csf-daemon.log"
+                    "/run/user/1000/csf/csf-daemon.log",
                 ])
                 .DaemonLogPath);
 
@@ -53,6 +53,6 @@ public class CommandLineLogTests
             () => CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--log"
+                    "--log",
                 ]));
 }

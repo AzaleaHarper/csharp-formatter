@@ -83,7 +83,7 @@ public sealed class RedundantElseRewriter
                 originalIf))
         {
             return [
-                statementSyntax
+                statementSyntax,
             ];
         }
 
@@ -155,7 +155,7 @@ public sealed class RedundantElseRewriter
         ElseClauseSyntax elseClause)
         => elseClause.Statement is BlockSyntax
         {
-            Statements.Count: 0
+            Statements.Count: 0,
         };
 
     // A comment on the else keyword's own line moves onto the first lifted statement; one in the
@@ -243,7 +243,7 @@ public sealed class RedundantElseRewriter
             = elseClauseSyntax.Statement is BlockSyntax block
             ? block.Statements
             : [
-                elseClauseSyntax.Statement
+                elseClauseSyntax.Statement,
             ];
 
         return RelocateElseKeywordComment(

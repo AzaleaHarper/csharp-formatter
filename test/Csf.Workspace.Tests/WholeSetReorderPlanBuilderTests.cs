@@ -78,7 +78,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     lib,
-                    app
+                    app,
                 ],
                 []);
 
@@ -105,7 +105,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     net8,
-                    net9
+                    net9,
                 ],
                 []);
 
@@ -148,7 +148,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib.cs")
+                        path: "/repo/Lib.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -162,7 +162,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App.cs")
+                        path: "/repo/App.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -185,7 +185,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appCompilation,
                         "/repo/App.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 []);
 
@@ -228,7 +228,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib.cs")
+                        path: "/repo/Lib.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -242,7 +242,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App.cs")
+                        path: "/repo/App.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -265,7 +265,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appCompilation,
                         "/repo/App.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 []);
 
@@ -299,7 +299,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = CSharpCompilation.Create(
                 assemblyName,
                 [
-                    syntaxTree
+                    syntaxTree,
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -325,19 +325,19 @@ public sealed class WholeSetReorderPlanBuilderTests
         var planWhenSound
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 [
-                    soundOutcome
+                    soundOutcome,
                 ]);
 
         var planWhenDegraded
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 [
-                    degradedOutcome
+                    degradedOutcome,
                 ]);
 
         Assert.False(
@@ -382,7 +382,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = CSharpCompilation.Create(
                 sharedAssemblyName,
                 [
-                    syntaxTree
+                    syntaxTree,
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -426,7 +426,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     projectCompilationA,
                     projectCompilationB,
-                    projectCompilationC
+                    projectCompilationC,
                 ],
                 [
                     SoundOutcome(
@@ -434,7 +434,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                     SoundOutcome(
                         projectFilePathB),
                     DegradedOutcome(
-                        projectFilePathC)
+                        projectFilePathC),
                 ]);
 
         Assert.True(
@@ -484,7 +484,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib.cs")
+                        path: "/repo/Lib.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -498,7 +498,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App.cs")
+                        path: "/repo/App.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -521,7 +521,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appCompilation,
                         "/repo/App.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 []);
 
@@ -534,7 +534,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         int[] expectedPermutation =
         [
             1,
-            0
+            0,
         ];
 
         var virtualRoot
@@ -579,7 +579,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 []);
 
@@ -622,7 +622,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     lib,
-                    app
+                    app,
                 ],
                 []);
 
@@ -642,7 +642,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         return ProjectCompilationFactory.Of(
             FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ]),
             $"/repo/Test.{moniker}.csproj",
             new TargetFramework(
@@ -710,7 +710,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = CSharpCompilation.Create(
                 sharedAssemblyName,
                 [
-                    syntaxTree
+                    syntaxTree,
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -736,13 +736,13 @@ public sealed class WholeSetReorderPlanBuilderTests
             = WholeSetReorderPlanBuilder.Build(
                 [
                     projectCompilationA,
-                    projectCompilationB
+                    projectCompilationB,
                 ],
                 [
                     SoundOutcome(
                         projectFilePathA),
                     SoundOutcome(
-                        projectFilePathB)
+                        projectFilePathB),
                 ]);
 
         Assert.False(
@@ -851,7 +851,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib.cs")
+                        path: "/repo/Lib.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -865,7 +865,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App.cs")
+                        path: "/repo/App.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -888,7 +888,7 @@ public sealed class WholeSetReorderPlanBuilderTests
                         appCompilation,
                         "/repo/App.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 []);
 
@@ -1003,7 +1003,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         => WholeSetReorderPlanBuilder.Build(
             [
                 CompilationOf(
-                    source)
+                    source),
             ],
             []);
 
@@ -1045,20 +1045,20 @@ public sealed class WholeSetReorderPlanBuilderTests
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 []);
 
         WorkspaceModel workspaceModel
             = new(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 FormattingScope: [
-                    "/repo/Fixture.cs"
+                    "/repo/Fixture.cs",
                 ],
                 Universe: [
-                    "/repo/Fixture.cs"
+                    "/repo/Fixture.cs",
                 ]);
 
         var rewrites
@@ -1085,7 +1085,7 @@ public sealed class WholeSetReorderPlanBuilderTests
         return ProjectCompilationFactory.Of(
             FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ]),
             "/repo/Fixture.net9.0.csproj",
             new TargetFramework(
@@ -1099,7 +1099,7 @@ public sealed class WholeSetReorderPlanBuilderTests
             = FileSetCompilation.Create(
                 [
                     CSharpSyntaxTree.ParseText(
-                        source)
+                        source),
                 ]);
 
         var errors

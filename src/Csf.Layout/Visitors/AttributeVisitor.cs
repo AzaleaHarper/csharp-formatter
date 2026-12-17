@@ -152,7 +152,7 @@ internal static class AttributeVisitor
                 3)
             {
                 new DocText(
-                    $"[{target}{nameText}")
+                    $"[{target}{nameText}"),
             };
 
         AppendAttributeArguments(

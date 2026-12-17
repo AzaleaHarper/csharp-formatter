@@ -284,7 +284,7 @@ internal sealed class CompilationUsageIndex
         SymbolInfo symbolInfo)
         => symbolInfo.Symbol is { } resolved
         ? [
-            resolved
+            resolved,
         ]
         : symbolInfo.CandidateSymbols;
 

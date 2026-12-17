@@ -419,7 +419,7 @@ public sealed class DaemonServer
             // A run answers with a stream of responses rather than one.
             if (daemonRequest is
                 {
-                    Op: DaemonOp.Run
+                    Op: DaemonOp.Run,
                 })
             {
                 await HandleRunAsync(
@@ -618,7 +618,7 @@ public sealed class DaemonServer
                 = StatusResponse(
                     DaemonStatus.Ok) with
                 {
-                    ExitCode = exitCode
+                    ExitCode = exitCode,
                 };
         }
         catch (Exception exception)
@@ -756,8 +756,8 @@ public sealed class DaemonServer
             {
                 Sessions =
                 [
-                    workspaceSessionInfo
-                ]
+                    workspaceSessionInfo,
+                ],
             };
         }
         catch (Exception exception)
@@ -878,7 +878,7 @@ public sealed class DaemonServer
             = removeOutcome.SessionInfo is null
             ? Array.Empty<WorkspaceSessionInfo>()
             : [
-                removeOutcome.SessionInfo
+                removeOutcome.SessionInfo,
             ];
 
         return new DaemonResponse(

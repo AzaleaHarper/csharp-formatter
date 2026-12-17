@@ -30,7 +30,7 @@ public sealed class ProjectLoaderRestoreErrorsTests
                         Path.Combine(
                             Path.GetDirectoryName(
                                 projectPath)!,
-                            "Program.cs")
+                            "Program.cs"),
                     ]);
 
             Assert.True(

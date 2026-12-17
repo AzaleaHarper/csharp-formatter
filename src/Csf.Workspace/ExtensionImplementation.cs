@@ -43,7 +43,7 @@ internal static class ExtensionImplementation
         => member switch
         {
             IMethodSymbol method => [
-                method
+                method,
             ],
             IPropertySymbol property => new[]
             {
@@ -64,6 +64,6 @@ internal static class ExtensionImplementation
             0,
             ..permutation
                 .Select(
-                    newIndex => newIndex + 1)
+                    newIndex => newIndex + 1),
         ];
 }

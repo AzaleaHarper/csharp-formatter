@@ -77,7 +77,7 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: ChangeNothing,
                 environment: new Dictionary<string, string>
                 {
-                    ["CSF_CORPUS_ROOT"] = corpus
+                    ["CSF_CORPUS_ROOT"] = corpus,
                 },
                 script: "corpus-build-check.sh");
 
@@ -196,7 +196,7 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: Crash,
                 environment: new Dictionary<string, string>
                 {
-                    ["CSF_CORPUS_ROOT"] = corpus
+                    ["CSF_CORPUS_ROOT"] = corpus,
                 },
                 script: "corpus-build-check.sh");
 

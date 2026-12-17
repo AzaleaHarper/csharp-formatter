@@ -133,7 +133,7 @@ public sealed class WorkspaceSession
 
         _seedScope =
         [
-            _workspaceRoot
+            _workspaceRoot,
         ];
     }
 

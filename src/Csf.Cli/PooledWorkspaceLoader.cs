@@ -276,7 +276,7 @@ internal sealed class PooledWorkspaceLoader(
         var files
             = FileDiscovery.Discover(
                 [
-                    root
+                    root,
                 ],
                 warning => Console.Error.WriteLine(
                     warning))

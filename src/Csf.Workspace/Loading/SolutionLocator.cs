@@ -170,7 +170,7 @@ public static class SolutionLocator
         && SolutionFile.ProjectPaths(
             solutionPath) is
         {
-            Count: > 0
+            Count: > 0,
         } projectPaths
         ? new SolutionScope(
             projectPaths,
@@ -359,7 +359,7 @@ public static class SolutionLocator
                 folders,
                 scope.SolutionPath) is not
             {
-                Count: > 0
+                Count: > 0,
             } roots)
         {
             return scope;
@@ -403,7 +403,7 @@ public static class SolutionLocator
                 ProjectPaths =
                 [
                     ..scope.ProjectPaths,
-                    ..added
+                    ..added,
                 ],
             };
     }
@@ -436,7 +436,7 @@ public static class SolutionLocator
             ? [
                 Path.GetDirectoryName(
                     Path.GetFullPath(
-                        solutionPath))!
+                        solutionPath))!,
             ]
             : null;
     }

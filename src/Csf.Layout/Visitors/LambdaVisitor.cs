@@ -54,8 +54,8 @@ internal static class LambdaVisitor
             {
                 ParameterList:
                 {
-                    Parameters.Count: > 0
-                } parameterList
+                    Parameters.Count: > 0,
+                } parameterList,
             })
         {
             return new LambdaHeader(
@@ -176,10 +176,10 @@ internal static class LambdaVisitor
                 header.LaidOutList is { } list
                     ? [
                         list,
-                        expression
+                        expression,
                     ]
                     : [
-                        expression
+                        expression,
                     ]))
         {
             return new DocText(

@@ -50,7 +50,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n        public static int Thrice(this int i) => i * 3;\n#if NET10_0_OR_GREATER\n        extension(int i) { public int Twice => i * 2; }\n#endif\n    }\n}\n",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Empty(
@@ -76,7 +76,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -94,7 +94,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: """namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; public string Greet(string name) => "Hello " + name; }""",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -119,7 +119,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N\n{\n    public class Holder\n    {\n        private long field = 7;\n        public int Narrow { get => (int)field; }\n        public long Raw() => field;\n    }\n\n    public static class Numbers\n    {\n#if NET9_0\n        public static int Twice(this int i) => i * 2;\n#else\n        extension(int i)\n        {\n            public int Twice => i * 2;\n        }\n#endif\n    }\n}\n",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -140,7 +140,7 @@ public sealed class LanguageVersionFormatTests
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.Contains(
@@ -160,7 +160,7 @@ public sealed class LanguageVersionFormatTests
                 source: "namespace N; public class Holder { private int count = 7; public int Twice() => (int)count * 2; }",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -178,7 +178,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 7; public int Narrow { get => (int)field; } public long Raw() => field; }",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -196,7 +196,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } }",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -214,7 +214,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private int field = 42; public int P { get => field; } private void Unused() { } }",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -240,7 +240,7 @@ public sealed class LanguageVersionFormatTests
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.Contains(
@@ -259,7 +259,7 @@ public sealed class LanguageVersionFormatTests
                 source: "namespace N; public class Holder { public int Length(string text) => text!.Length; }",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -279,7 +279,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private string? field; public Holder(string start) { P = start; } public string P { get => field!; set => field = value; } public string? Raw() => field; }",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -304,7 +304,7 @@ public sealed class LanguageVersionFormatTests
                 source: "namespace N\n{\n    public class Greeter\n    {\n        public int Size() => 1;\n    }\n}\n",
                 targets: [
                     "netstandard2.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -328,7 +328,7 @@ public sealed class LanguageVersionFormatTests
                 source: "using System.Text;\n\nnamespace N;\n\npublic class Holder\n{\n    public int Size() => 1;\n}\n",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -349,7 +349,7 @@ public sealed class LanguageVersionFormatTests
                 source: "using N.Legacy;\n\nnamespace N;\n\npublic static class Holder\n{\n    public static bool Run(int[] values) => values.Has(1);\n}\n",
                 targets: [
                     "net9.0",
-                    "net11.0"
+                    "net11.0",
                 ]);
 
         Assert.Contains(
@@ -367,7 +367,7 @@ public sealed class LanguageVersionFormatTests
                 projectXml: Net9Project,
                 source: "namespace N; public class Holder { private long field = 9; public int Value { get { int copy = (int)field; return copy; } } public long Raw() => field; }",
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -388,7 +388,7 @@ public sealed class LanguageVersionFormatTests
                 source: SpanOverloads(
                     ""),
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -407,7 +407,7 @@ public sealed class LanguageVersionFormatTests
                 source: SpanOverloads(
                     "    public static string Greet(string name) => \"Hello \" + name;\n"),
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.Contains(
@@ -430,7 +430,7 @@ public sealed class LanguageVersionFormatTests
                 source: SpanOverloads(
                     "    private static void Unused() { }\n"),
                 targets: [
-                    "net9.0"
+                    "net9.0",
                 ]);
 
         Assert.DoesNotContain(
@@ -536,7 +536,7 @@ public sealed class LanguageVersionFormatTests
             var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        path
+                        path,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true);
@@ -549,7 +549,7 @@ public sealed class LanguageVersionFormatTests
             return await new FormatRunner(
                 resolver: CsfConfigResolver.ForScope(
                     [
-                        path
+                        path,
                     ]))
                 .FormatAsync(
                     captureText: true,

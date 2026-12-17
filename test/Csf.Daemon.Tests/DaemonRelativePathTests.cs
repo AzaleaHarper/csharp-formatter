@@ -72,7 +72,7 @@ public sealed class DaemonRelativePathTests
 
         Assert.Equal(
             [
-                $"add {root}"
+                $"add {root}",
             ],
             _calls);
     }

@@ -39,7 +39,7 @@ public sealed class FamilyKeyTests
         var cSharpCompilation
             = FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         var iMethodSymbol

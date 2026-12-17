@@ -73,7 +73,7 @@ internal static class Executed
             = FileSetCompilation.Create(
                 [
                     CSharpSyntaxTree.ParseText(
-                        source)
+                        source),
                 ])
                 .Emit(
                     image);

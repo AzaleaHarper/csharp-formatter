@@ -566,11 +566,11 @@ public sealed class UncompiledCallerReorderTests
             ],
             FormattingScope: [
                 CalcPath,
-                UsePath
+                UsePath,
             ],
             Universe: [
                 CalcPath,
-                UsePath
+                UsePath,
             ]);
 
     private static ProjectCompilation Compilation(
@@ -598,7 +598,7 @@ public sealed class UncompiledCallerReorderTests
             new ProjectFile(
                 CompileFiles: [
                     CalcPath,
-                    UsePath
+                    UsePath,
                 ],
                 ConditionalDefineConstants: [],
                 DefineConstants: symbols,
@@ -614,7 +614,7 @@ public sealed class UncompiledCallerReorderTests
                     new TargetFramework(
                         "net9.0"),
                     new TargetFramework(
-                        "netstandard2.0")
+                        "netstandard2.0"),
                 ]),
             new TargetFramework(
                 moniker));

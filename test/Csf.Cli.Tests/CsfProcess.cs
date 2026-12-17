@@ -122,7 +122,7 @@ internal static class CsfProcess
         var effectiveCommand
             = command
             ?? [
-                CsfBinaryPath.Resolve()
+                CsfBinaryPath.Resolve(),
             ];
 
         ProcessStartInfo startInfo

@@ -30,7 +30,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -58,7 +58,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Run",
                 "Helper",
-                "Other"
+                "Other",
             ],
             MethodOrder(
                 Rewrite(
@@ -84,7 +84,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Second",
-                "First"
+                "First",
             ],
             MethodOrder(
                 Rewrite(
@@ -110,7 +110,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Zed",
                 "Ping",
-                "Pong"
+                "Pong",
             ],
             MethodOrder(
                 Rewrite(
@@ -138,7 +138,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Run",
                 "Format",
                 "Zed",
-                "Unused"
+                "Unused",
             ],
             MethodOrder(
                 Rewrite(
@@ -167,7 +167,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Log",
                 "Log",
                 "Abc",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -192,7 +192,7 @@ public sealed class NewspaperOrderRewriterTests
         Assert.Equal(
             [
                 "Walk",
-                "Check"
+                "Check",
             ],
             MethodOrder(
                 Rewrite(
@@ -222,7 +222,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Log",
                 "Log",
                 "Abc",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -251,7 +251,7 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "B",
                 "Helper",
-                "Compute"
+                "Compute",
             ],
             MethodOrder(
                 Rewrite(
@@ -276,7 +276,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "Zed",
-                "Helper"
+                "Helper",
             ],
             MethodOrder(
                 Rewrite(
@@ -320,7 +320,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Normalize",
                 "WithInner",
                 "Fix",
-                "WithInner"
+                "WithInner",
             ],
             MethodOrder(
                 orderedWithTheProject));
@@ -362,7 +362,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Abc",
                 "Dispose",
                 "Release",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -390,7 +390,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Abc",
                 "ToString",
                 "Describe",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -418,7 +418,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Ca",
                 "Cb",
                 "Aping",
-                "Bpong"
+                "Bpong",
             ],
             MethodOrder(
                 Rewrite(
@@ -447,7 +447,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Zed",
                 "Ping",
                 "Aid",
-                "Pong"
+                "Pong",
             ],
             MethodOrder(
                 Rewrite(
@@ -475,7 +475,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "First",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -505,7 +505,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Ping",
                 "Pong",
                 "Aid",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -532,7 +532,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Run",
                 "Check",
                 "Load",
-                "Format"
+                "Format",
             ],
             MethodOrder(
                 Rewrite(
@@ -560,7 +560,7 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "B",
                 "Helper",
-                "Shared"
+                "Shared",
             ],
             MethodOrder(
                 Rewrite(
@@ -590,7 +590,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "IsEven",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -618,7 +618,7 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "First",
                 "B",
-                "Shared"
+                "Shared",
             ],
             MethodOrder(
                 Rewrite(
@@ -646,7 +646,7 @@ public sealed class NewspaperOrderRewriterTests
                 "Run",
                 "First",
                 "Second",
-                "Shared"
+                "Shared",
             ],
             MethodOrder(
                 Rewrite(
@@ -672,7 +672,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Apply",
                 "Build",
-                "Shared"
+                "Shared",
             ],
             MethodOrder(
                 Rewrite(
@@ -698,7 +698,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "B",
-                "Helper"
+                "Helper",
             ],
             MethodOrder(
                 Rewrite(
@@ -722,7 +722,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "B"
+                "B",
             ],
             MethodOrder(
                 Rewrite(
@@ -747,7 +747,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "OnTicked",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -774,7 +774,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "B"
+                "B",
             ],
             MethodOrder(
                 Rewrite(
@@ -801,7 +801,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Zed",
                 "Rules",
-                "Check"
+                "Check",
             ],
             MethodOrder(
                 Rewrite(
@@ -825,7 +825,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Alpha",
-                "Zeta"
+                "Zeta",
             ],
             MethodOrder(
                 Rewrite(
@@ -851,7 +851,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "A",
                 "Helper",
-                "B"
+                "B",
             ],
             MethodOrder(
                 Rewrite(
@@ -877,7 +877,7 @@ public sealed class NewspaperOrderRewriterTests
                 "A",
                 "First",
                 "Second",
-                "B"
+                "B",
             ],
             MethodOrder(
                 Rewrite(
@@ -905,7 +905,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Bar",
                 "Bar",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(
@@ -931,7 +931,7 @@ public sealed class NewspaperOrderRewriterTests
             [
                 "Abc",
                 "Helper",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 Rewrite(

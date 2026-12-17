@@ -197,7 +197,7 @@ public sealed record DaemonResponse(
         => OfStatus(
             DaemonStatus.Errored) with
         {
-            Error = error
+            Error = error,
         };
 
     /// <summary>

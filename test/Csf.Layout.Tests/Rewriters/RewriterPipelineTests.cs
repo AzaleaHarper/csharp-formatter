@@ -9,22 +9,6 @@ namespace Csf.Layout.Tests.Rewriters;
 public sealed class RewriterPipelineTests
 {
     [Fact]
-    public void Default_Pipeline_Includes_Both_Rewriters()
-    {
-        var rewriterPipeline
-            = RewriterPipeline.For(
-                fileScopedNamespacesAllowed: true);
-
-        Assert.Contains(
-            rewriterPipeline.Rewriters,
-            rewriter => rewriter is ExplicitAccessRewriter);
-
-        Assert.Contains(
-            rewriterPipeline.Rewriters,
-            rewriter => rewriter is ModifierOrderRewriter);
-    }
-
-    [Fact]
     public void Array_Initializer_Rewrite_Needs_C_Sharp_12_And_Its_Rule_Enabled()
     {
         Assert.Contains(
@@ -49,6 +33,22 @@ public sealed class RewriterPipelineTests
                 fileScopedNamespacesAllowed: true)
                 .Rewriters,
             rewriter => rewriter is ArrayInitializerToCollectionRewriter);
+    }
+
+    [Fact]
+    public void Default_Pipeline_Includes_Both_Rewriters()
+    {
+        var rewriterPipeline
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true);
+
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
+
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class RewriterPipelineTests
             = new(
                 StringComparer.Ordinal)
             {
-                "explicit_access"
+                "explicit_access",
             };
 
         var rewriterPipeline
@@ -208,7 +208,7 @@ public sealed class RewriterPipelineTests
             = new(
                 StringComparer.Ordinal)
             {
-                "modifier_order"
+                "modifier_order",
             };
 
         var rewriterPipeline

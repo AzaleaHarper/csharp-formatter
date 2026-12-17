@@ -57,7 +57,7 @@ public sealed class ParameterReorderPrePassReuseTests
             var first
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        callerPath
+                        callerPath,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true,
@@ -66,7 +66,7 @@ public sealed class ParameterReorderPrePassReuseTests
             var second
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        siblingPath
+                        siblingPath,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true,
@@ -95,7 +95,7 @@ public sealed class ParameterReorderPrePassReuseTests
             // the side its own scope says.
             Assert.Equal(
                 [
-                    callerPath
+                    callerPath,
                 ],
                 first
                     .InScope
@@ -103,7 +103,7 @@ public sealed class ParameterReorderPrePassReuseTests
 
             Assert.Equal(
                 [
-                    siblingPath
+                    siblingPath,
                 ],
                 first
                     .OutOfScope
@@ -111,7 +111,7 @@ public sealed class ParameterReorderPrePassReuseTests
 
             Assert.Equal(
                 [
-                    siblingPath
+                    siblingPath,
                 ],
                 second
                     .InScope
@@ -119,7 +119,7 @@ public sealed class ParameterReorderPrePassReuseTests
 
             Assert.Equal(
                 [
-                    callerPath
+                    callerPath,
                 ],
                 second
                     .OutOfScope

@@ -65,7 +65,7 @@ public sealed class DaemonIdleTimeoutProcessTests
                         "--idle-timeout",
                         "3s",
                         "--log",
-                        LogPath
+                        LogPath,
                     ],
                     RuntimeDirectory))
             ?? throw new InvalidOperationException(

@@ -58,7 +58,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ]);
     }
 
@@ -202,12 +202,12 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ],
                 FakeLoad,
                 new SolutionScope(
                     [
-                        _projectPath
+                        _projectPath,
                     ],
                     SolutionPath: null));
 
@@ -239,7 +239,7 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 ProjectFilePath: _projectPath,
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    targetFramework
+                    targetFramework,
                 ]);
 
         var compilation
@@ -258,17 +258,17 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                     new ProjectCompilation(
                         compilation,
                         projectFile,
-                        targetFramework)
+                        targetFramework),
                 ],
                 DeclaredProjects: [
-                    projectFile
+                    projectFile,
                 ],
                 FormattingScope: formattingScope,
                 LoadOutcomes: [
                     new ProjectLoadOutcome(
                         projectFile,
                         ProjectSoundness.Sound,
-                        null)
+                        null),
                 ],
                 Universe: files));
     }

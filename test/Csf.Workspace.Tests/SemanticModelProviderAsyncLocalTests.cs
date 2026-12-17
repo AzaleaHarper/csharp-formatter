@@ -260,6 +260,6 @@ public class SemanticModelProviderAsyncLocalTests
         => new(
             StringComparer.Ordinal)
         {
-            name
+            name,
         };
 }

@@ -85,7 +85,7 @@ internal static class TryStatementVisitor
         List<string> pieces
             = new()
             {
-                "catch"
+                "catch",
             };
 
         AppendDeclaration(
@@ -133,7 +133,7 @@ internal static class TryStatementVisitor
                             "when "),
                         ConditionDoc.Build(
                             filter.OpenParenToken,
-                            filter.FilterExpression)
+                            filter.FilterExpression),
                     ]));
     }
 

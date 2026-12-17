@@ -176,7 +176,7 @@ public sealed class ChangedFilesTests
             [
                 _repository
                     .Path(
-                        "Lib/A.cs")
+                        "Lib/A.cs"),
             ],
             ChangedFiles.Discover(
                 _repository
@@ -202,7 +202,7 @@ public sealed class ChangedFilesTests
             [
                 _repository
                     .Path(
-                        "Lib/A.cs")
+                        "Lib/A.cs"),
             ],
             Staged());
     }
@@ -247,7 +247,7 @@ public sealed class ChangedFilesTests
                         "Lib/A.cs"),
                 _repository
                     .Path(
-                        "Lib/B.cs")
+                        "Lib/B.cs"),
             ],
             ChangedFiles.Discover(
                 _repository.Root,
@@ -271,7 +271,7 @@ public sealed class ChangedFilesTests
             [
                 _repository
                     .Path(
-                        "Lib/B.cs")
+                        "Lib/B.cs"),
             ],
             ChangedFiles.Discover(
                 _repository
@@ -309,7 +309,7 @@ public sealed class ChangedFilesTests
             [
                 _repository
                     .Path(
-                        "Lib/New.cs")
+                        "Lib/New.cs"),
             ],
             Staged());
     }

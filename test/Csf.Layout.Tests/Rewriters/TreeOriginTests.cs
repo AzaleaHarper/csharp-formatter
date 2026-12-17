@@ -175,7 +175,7 @@ public sealed class TreeOriginTests
         Assert.Equal(
             [
                 "FOO",
-                "BAR"
+                "BAR",
             ],
             restored
                 .SyntaxTree

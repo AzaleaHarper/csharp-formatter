@@ -336,7 +336,7 @@ public sealed class ProjectFileTests
                     ProjectFilePath: "/repo/Lib/Lib.csproj",
                     TargetFrameworks: [
                         "netstandard2.0",
-                        "net11.0"
+                        "net11.0",
                     ],
                     TfmEvaluations: new Dictionary<string, TfmEvaluation>
                     {
@@ -589,7 +589,7 @@ public sealed class ProjectFileTests
             Assert.Equal(
                 [
                     "ALWAYS",
-                    "LEGACY"
+                    "LEGACY",
                 ],
                 projectFile
                     .DefineConstantsFor(
@@ -598,7 +598,7 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 [
-                    "ALWAYS"
+                    "ALWAYS",
                 ],
                 projectFile
                     .DefineConstantsFor(
@@ -876,7 +876,7 @@ public sealed class ProjectFileTests
                     new TargetFramework(
                         "net8.0"),
                     new TargetFramework(
-                        "net9.0")
+                        "net9.0"),
                 ],
                 projectFile.TargetFrameworks);
 
@@ -890,7 +890,7 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 [
-                    expectedReference
+                    expectedReference,
                 ],
                 projectFile.ProjectReferencePaths);
         }
@@ -1189,14 +1189,14 @@ public sealed class ProjectFileTests
             Assert.Equal(
                 [
                     new TargetFramework(
-                        "net9.0")
+                        "net9.0"),
                 ],
                 projectFile.TargetFrameworks);
 
             Assert.Equal(
                 [
                     "DEBUG",
-                    "CUSTOM"
+                    "CUSTOM",
                 ],
                 projectFile.DefineConstants);
 

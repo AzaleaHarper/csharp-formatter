@@ -20,7 +20,7 @@ public class CommandLineTuiTests
             () => CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--tui"
+                    "--tui",
                 ]));
     }
 
@@ -44,7 +44,7 @@ public class CommandLineTuiTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "tui"
+                    "tui",
                 ]);
 
         Assert.False(
@@ -57,7 +57,7 @@ public class CommandLineTuiTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "tui"
+                    "tui",
                 ]);
 
         Assert.True(

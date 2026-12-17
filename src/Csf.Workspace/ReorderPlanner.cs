@@ -47,7 +47,7 @@ internal sealed class ReorderPlanner
         = Environment.GetEnvironmentVariable(
             "CSF_REORDER_DIAG") is
         {
-            Length: > 0
+            Length: > 0,
         } filter
         ? filter
             .Split(
@@ -1207,11 +1207,11 @@ internal sealed class ReorderPlanner
     {
         if (first is ITypeParameterSymbol
             {
-                TypeParameterKind: TypeParameterKind.Method
+                TypeParameterKind: TypeParameterKind.Method,
             } firstTypeParameter
             && second is ITypeParameterSymbol
             {
-                TypeParameterKind: TypeParameterKind.Method
+                TypeParameterKind: TypeParameterKind.Method,
             } secondTypeParameter)
         {
             return firstTypeParameter.Ordinal == secondTypeParameter.Ordinal;
@@ -1219,11 +1219,11 @@ internal sealed class ReorderPlanner
 
         if (first is INamedTypeSymbol
             {
-                IsGenericType: true
+                IsGenericType: true,
             } firstNamed
             && second is INamedTypeSymbol
             {
-                IsGenericType: true
+                IsGenericType: true,
             } secondNamed)
         {
             return SymbolEqualityComparer.Default.Equals(
@@ -1701,7 +1701,7 @@ internal sealed class ReorderPlanner
         IMethodSymbol method)
         => method.AssociatedSymbol is IPropertySymbol
         {
-            IsIndexer: true
+            IsIndexer: true,
         } owningIndexer
         && _candidates
             .ContainsKey(
@@ -2014,7 +2014,7 @@ internal sealed class ReorderPlanner
 
         if (symbolInfo.Symbol is not IPropertySymbol
         {
-            IsIndexer: true
+            IsIndexer: true,
         } indexer)
         {
             return;
@@ -2292,7 +2292,7 @@ internal sealed class ReorderPlanner
                     symbol => symbol is IMethodSymbol
                         or INamedTypeSymbol
                         {
-                            TypeKind: not TypeKind.Error
+                            TypeKind: not TypeKind.Error,
                         })
                 .ToList();
 
@@ -2329,7 +2329,7 @@ internal sealed class ReorderPlanner
                     and var kinds
                     && typeArguments[index] is INamedTypeSymbol
                     {
-                        TypeKind: not TypeKind.Error
+                        TypeKind: not TypeKind.Error,
                     } reflectedType)
                 {
                     BlockMembersReflectedOver(
@@ -2373,7 +2373,7 @@ internal sealed class ReorderPlanner
         {
             if (attribute.AttributeClass is
                 {
-                    Name: "DynamicallyAccessedMembersAttribute"
+                    Name: "DynamicallyAccessedMembersAttribute",
                 } attributeClass
                 && attributeClass
                     .ContainingNamespace
@@ -2382,8 +2382,8 @@ internal sealed class ReorderPlanner
                 && attribute.ConstructorArguments is [
 
                     {
-                        Value: int kinds
-                    }
+                        Value: int kinds,
+                    },
                 ])
             {
                 return kinds;
@@ -2423,7 +2423,7 @@ internal sealed class ReorderPlanner
                     {
                         IMethodSymbol
                         {
-                            MethodKind: MethodKind.Constructor
+                            MethodKind: MethodKind.Constructor,
                         } => constructors
                             && SymbolEqualityComparer.Default.Equals(
                                 current,
@@ -2431,7 +2431,7 @@ internal sealed class ReorderPlanner
                         IMethodSymbol => methods,
                         IPropertySymbol
                         {
-                            IsIndexer: true
+                            IsIndexer: true,
                         } => indexers,
                         _ => false,
                     })
@@ -2899,7 +2899,7 @@ internal sealed class ReorderPlanner
                 memberAccess.Expression),
             InvocationExpressionSyntax
             {
-                Expression: MemberAccessExpressionSyntax memberAccess
+                Expression: MemberAccessExpressionSyntax memberAccess,
             } => PositionalAccessorReceiver(
                 memberAccess.Expression),
             _ => null,
@@ -3291,7 +3291,7 @@ internal sealed class ReorderPlanner
                 method),
             IPropertySymbol
             {
-                IsIndexer: true
+                IsIndexer: true,
             } indexer => indexer.OriginalDefinition,
             _ => null,
         };

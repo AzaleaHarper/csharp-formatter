@@ -28,7 +28,7 @@ public static class DaemonLogFile
         if (Path.GetDirectoryName(
                 path) is
             {
-                Length: > 0
+                Length: > 0,
             } folder)
         {
             Directory.CreateDirectory(

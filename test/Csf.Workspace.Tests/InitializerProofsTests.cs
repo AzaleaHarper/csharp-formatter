@@ -102,7 +102,7 @@ public sealed class InitializerProofsTests
         ProjectFile project
             = new(
                 CompileFiles: [
-                    HolderPath
+                    HolderPath,
                 ],
                 ConditionalDefineConstants: [],
                 DefineConstants: [],
@@ -114,7 +114,7 @@ public sealed class InitializerProofsTests
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(
-                        "net9.0")
+                        "net9.0"),
                 ]);
 
         return new WorkspaceModel(
@@ -124,20 +124,20 @@ public sealed class InitializerProofsTests
                         [
                             CSharpSyntaxTree.ParseText(
                                 holderSource,
-                                path: HolderPath)
+                                path: HolderPath),
                         ]),
                     project,
                     new TargetFramework(
-                        "net9.0"))
+                        "net9.0")),
             ],
             FormattingScope: [
-                HolderPath
+                HolderPath,
             ],
             Universe: [
-                HolderPath
+                HolderPath,
             ],
             DeclaredProjects: [
-                project
+                project,
             ]);
     }
 

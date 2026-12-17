@@ -21,16 +21,16 @@ public sealed class ProjectLoaderSccTests
             {
                 ["A"] =
                 [
-                    "B"
+                    "B",
                 ],
                 ["B"] =
                 [
-                    "C"
+                    "C",
                 ],
                 ["C"] = [],
                 ["D"] =
                 [
-                    "C"
+                    "C",
                 ],
             };
 
@@ -40,7 +40,7 @@ public sealed class ProjectLoaderSccTests
                     "A",
                     "B",
                     "C",
-                    "D"
+                    "D",
                 ],
                 outEdges);
 
@@ -65,19 +65,19 @@ public sealed class ProjectLoaderSccTests
             {
                 ["A"] =
                 [
-                    "B"
+                    "B",
                 ],
                 ["B"] =
                 [
-                    "C"
+                    "C",
                 ],
                 ["C"] =
                 [
-                    "A"
+                    "A",
                 ],
                 ["D"] =
                 [
-                    "A"
+                    "A",
                 ],
             };
 
@@ -87,7 +87,7 @@ public sealed class ProjectLoaderSccTests
                     "A",
                     "B",
                     "C",
-                    "D"
+                    "D",
                 ],
                 outEdges);
 
@@ -95,7 +95,7 @@ public sealed class ProjectLoaderSccTests
             [
                 "A",
                 "B",
-                "C"
+                "C",
             ],
             ComponentContaining(
                 components,
@@ -121,11 +121,11 @@ public sealed class ProjectLoaderSccTests
             {
                 ["A"] =
                 [
-                    "B"
+                    "B",
                 ],
                 ["B"] =
                 [
-                    "A"
+                    "A",
                 ],
                 ["C"] = [],
             };
@@ -135,14 +135,14 @@ public sealed class ProjectLoaderSccTests
                 [
                     "A",
                     "B",
-                    "C"
+                    "C",
                 ],
                 outEdges);
 
         Assert.Equal(
             [
                 "A",
-                "B"
+                "B",
             ],
             ComponentContaining(
                 components,
@@ -180,11 +180,11 @@ public sealed class ProjectLoaderSccTests
             {
                 ["A"] =
                 [
-                    "B"
+                    "B",
                 ],
                 ["B"] =
                 [
-                    "C"
+                    "C",
                 ],
                 ["C"] = [],
             };
@@ -194,7 +194,7 @@ public sealed class ProjectLoaderSccTests
                 [
                     "A",
                     "B",
-                    "C"
+                    "C",
                 ],
                 outEdges);
 
@@ -202,7 +202,7 @@ public sealed class ProjectLoaderSccTests
             [
                 "C",
                 "B",
-                "A"
+                "A",
             ],
             components
                 .Select(

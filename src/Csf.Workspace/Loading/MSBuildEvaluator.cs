@@ -231,7 +231,7 @@ public static class MSBuildEvaluator
                 properties: [
                     MsBuildProperty.TargetFrameworks,
                     MsBuildProperty.TargetFramework,
-                    ..PerFrameworkProperties
+                    ..PerFrameworkProperties,
                 ],
                 targetFramework: null);
 
@@ -303,7 +303,7 @@ public static class MSBuildEvaluator
         return targetFramework is null
             ? []
             : [
-                targetFramework
+                targetFramework,
             ];
     }
 
@@ -1147,7 +1147,7 @@ public static class MSBuildEvaluator
             return new ProjectEvaluation(
                 ProjectFilePath: request.ProjectPath,
                 TargetFrameworks: [
-                    targetFramework
+                    targetFramework,
                 ],
                 TfmEvaluations: new Dictionary<string, TfmEvaluation>(
                     StringComparer.Ordinal)

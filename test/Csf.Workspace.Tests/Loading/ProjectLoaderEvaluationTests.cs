@@ -50,7 +50,7 @@ public sealed class ProjectLoaderEvaluationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    gatedPath
+                    gatedPath,
                 ]);
 
         Assert.NotNull(
@@ -123,7 +123,7 @@ public sealed class ProjectLoaderEvaluationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    sourcePath
+                    sourcePath,
                 ]);
 
         // The model is still built (from the shallow parse) — no crash, no null model.
@@ -137,7 +137,7 @@ public sealed class ProjectLoaderEvaluationTests
         Assert.Equal(
             [
                 new TargetFramework(
-                    "net9.0")
+                    "net9.0"),
             ],
             workspaceModel
                 .Compilations
@@ -195,7 +195,7 @@ public sealed class ProjectLoaderEvaluationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    sourcePath
+                    sourcePath,
                 ]);
 
         Assert.NotNull(

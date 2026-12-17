@@ -118,7 +118,7 @@ internal static class TupleExpressionVisitor
             [
                 new DocText(
                     prefix),
-                doc
+                doc,
             ]);
     }
 

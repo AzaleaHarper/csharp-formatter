@@ -140,7 +140,7 @@ public sealed class TypeOfReorderTests
                                     public static string Format(object input, string format) => input + format;
                                 }
                                 """,
-                        path: "/repo/Lib/Filters.cs")
+                        path: "/repo/Lib/Filters.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -154,7 +154,7 @@ public sealed class TypeOfReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App/Templates.cs")
+                        path: "/repo/App/Templates.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -176,7 +176,7 @@ public sealed class TypeOfReorderTests
                     appCompilation,
                     "/repo/App/App.csproj",
                     new TargetFramework(
-                        "net9.0"))
+                        "net9.0")),
             ],
             []);
     }

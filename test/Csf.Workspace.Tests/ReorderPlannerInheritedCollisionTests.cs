@@ -24,7 +24,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -46,7 +46,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -72,7 +72,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -96,7 +96,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -120,7 +120,7 @@ public sealed class ReorderPlannerInheritedCollisionTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 

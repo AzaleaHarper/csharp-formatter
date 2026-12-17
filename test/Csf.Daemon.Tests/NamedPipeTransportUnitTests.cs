@@ -169,7 +169,7 @@ public sealed class NamedPipeTransportUnitTests
             .WriteAsync(
                 new byte[]
                 {
-                    42
+                    42,
                 });
 
         await client
@@ -189,7 +189,7 @@ public sealed class NamedPipeTransportUnitTests
             .WriteAsync(
                 new byte[]
                 {
-                    7
+                    7,
                 });
 
         await server

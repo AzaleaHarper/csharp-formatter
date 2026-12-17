@@ -28,7 +28,7 @@ public sealed class DaemonFixture
     {
         if (_daemonProcess is
             {
-                HasExited: false
+                HasExited: false,
             })
         {
             try
@@ -118,7 +118,7 @@ public sealed class DaemonFixture
 
             if (_daemonProcess is
                 {
-                    HasExited: true
+                    HasExited: true,
                 })
             {
                 var stderr
@@ -150,7 +150,7 @@ public sealed class DaemonFixture
     {
         if (_daemonProcess is not
         {
-            HasExited: false
+            HasExited: false,
         })
         {
             return;

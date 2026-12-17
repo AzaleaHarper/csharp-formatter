@@ -41,7 +41,7 @@ public sealed class RedundantCastRewriterTests
         var primaryModel
             = FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ])
                 .GetSemanticModel(
                     syntaxTree);
@@ -49,7 +49,7 @@ public sealed class RedundantCastRewriterTests
         var extraModel
             = FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ])
                 .GetSemanticModel(
                     syntaxTree);
@@ -59,7 +59,7 @@ public sealed class RedundantCastRewriterTests
                 compilationUnit: compilationUnitSyntax,
                 disabledRuleIds: FrozenSet<string>.Empty,
                 extraTfmModels: [
-                    extraModel
+                    extraModel,
                 ],
                 finalModel: out _,
                 model: primaryModel,
@@ -300,7 +300,7 @@ public sealed class RedundantCastRewriterTests
             = FileSetCompilation.Create(
                 [
                     boundTree,
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         return cSharpCompilation
@@ -326,7 +326,7 @@ public sealed class RedundantCastRewriterTests
             = new RedundantCastRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 })
                 .Visit(
                     syntaxTree

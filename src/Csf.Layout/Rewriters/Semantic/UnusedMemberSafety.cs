@@ -233,7 +233,7 @@ internal static class UnusedMemberSafety
         // The usage index misses a simple-name call to an extension block's static member.
         if (member.ContainingType is
             {
-                IsExtension: true
+                IsExtension: true,
             })
         {
             return false;

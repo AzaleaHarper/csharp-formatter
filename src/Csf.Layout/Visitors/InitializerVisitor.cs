@@ -63,7 +63,7 @@ internal static class InitializerVisitor
                     CommentVisitor.HasSameLineTrailingLineComment(
                         initializer.OpenBraceToken)
                         ? "}"
-                        : " }")
+                        : " }"),
             ]);
 
     private static DocConcat BuildPopulated(

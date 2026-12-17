@@ -32,7 +32,6 @@ public sealed class CaseBodyBraceRewriterTests
     public static TheoryData<string, bool, string> BindingClearedSources()
         => new()
         {
-
             {
                 "class declared in the file",
                 true,
@@ -57,7 +56,6 @@ public sealed class CaseBodyBraceRewriterTests
                     }
                     """
             },
-
             {
                 "library class",
                 true,
@@ -81,7 +79,6 @@ public sealed class CaseBodyBraceRewriterTests
                     }
                     """
             },
-
             {
                 "library struct",
                 true,
@@ -110,7 +107,6 @@ public sealed class CaseBodyBraceRewriterTests
     public static TheoryData<string, string> BindingKeepsSources()
         => new()
         {
-
             {
                 "Span",
                 """
@@ -133,7 +129,6 @@ public sealed class CaseBodyBraceRewriterTests
                     }
                     """
             },
-
             {
                 "ref struct declared in the file",
                 """
@@ -161,7 +156,6 @@ public sealed class CaseBodyBraceRewriterTests
                     }
                     """
             },
-
             {
                 "type parameter",
                 """
@@ -184,7 +178,6 @@ public sealed class CaseBodyBraceRewriterTests
                     }
                     """
             },
-
             {
                 "unresolved type",
                 """
@@ -296,7 +289,7 @@ public sealed class CaseBodyBraceRewriterTests
         {
             Assert.True(
                 section.Statements is [
-                    BlockSyntax
+                    BlockSyntax,
                 ],
                 "after hoisting, every section must be brace-wrapped");
         }
@@ -407,7 +400,7 @@ public sealed class CaseBodyBraceRewriterTests
             = CSharpCompilation.Create(
                 "CaseBodyBraceBinding",
                 [
-                    syntaxTree
+                    syntaxTree,
                 ],
                 PlatformReferences,
                 new CSharpCompilationOptions(
@@ -545,7 +538,7 @@ public sealed class CaseBodyBraceRewriterTests
         {
             Assert.False(
                 section.Statements is [
-                    BlockSyntax
+                    BlockSyntax,
                 ],
                 "shared var local is not hoistable — switch must stay bare");
         }
@@ -611,7 +604,7 @@ public sealed class CaseBodyBraceRewriterTests
                     CSharpSyntaxTree.ParseText(
                         root
                             .NormalizeWhitespace()
-                            .ToFullString())
+                            .ToFullString()),
                 ],
                 PlatformReferences,
                 new CSharpCompilationOptions(
@@ -680,7 +673,7 @@ public sealed class CaseBodyBraceRewriterTests
                     CSharpSyntaxTree.ParseText(
                         root
                             .NormalizeWhitespace()
-                            .ToFullString())
+                            .ToFullString()),
                 ],
                 PlatformReferences,
                 new CSharpCompilationOptions(
@@ -734,7 +727,6 @@ public sealed class CaseBodyBraceRewriterTests
     public static TheoryData<string, string> SameBehaviourSources()
         => new()
         {
-
             {
                 "pattern variable vs a field of the same name",
                 """
@@ -772,7 +764,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "local function vs a method of the same name",
                 """
@@ -804,7 +795,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "nested-block local vs a field of the same name",
                 """
@@ -841,7 +831,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "loop-body local captured per iteration",
                 """
@@ -884,7 +873,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "hoist would capture a field write after the switch",
                 """
@@ -919,7 +907,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "nested switch directly in a section",
                 """
@@ -967,7 +954,6 @@ public sealed class CaseBodyBraceRewriterTests
     public static TheoryData<string, string> SharedScopeSources()
         => new()
         {
-
             {
                 "local function used by another section",
                 """
@@ -989,7 +975,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "generic local function called with type arguments",
                 """
@@ -1011,7 +996,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "label targeted from another section",
                 """
@@ -1039,7 +1023,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "recursive-pattern variable",
                 """
@@ -1065,7 +1048,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "list-pattern variable",
                 """
@@ -1091,7 +1073,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "const local",
                 """
@@ -1113,7 +1094,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "array-initialized local",
                 """
@@ -1136,7 +1116,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "ref local",
                 """
@@ -1159,7 +1138,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "stackalloc span",
                 """
@@ -1182,7 +1160,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "span sliced from a stackalloc buffer",
                 """
@@ -1206,7 +1183,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "sibling block declaring the same name",
                 """
@@ -1231,7 +1207,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "const used in another section's when clause",
                 """
@@ -1253,7 +1228,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "local function used in another section's when clause",
                 """
@@ -1275,7 +1249,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "local function used in its own section's when clause",
                 """
@@ -1295,7 +1268,6 @@ public sealed class CaseBodyBraceRewriterTests
                 }
                 """
             },
-
             {
                 "const used as another case constant",
                 """

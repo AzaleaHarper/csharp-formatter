@@ -178,6 +178,18 @@ internal static class WhitespaceNormalizer
         => openBracket.Parent is CollectionExpressionSyntax
         || openBracket.Parent is ListPatternSyntax;
 
+    private static bool IsSpaceBeforeAnOmittedSize(
+        SyntaxToken left,
+        SyntaxToken right)
+        => left
+            .IsKind(
+                SyntaxKind.CommaToken)
+        && right
+            .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
+            or SyntaxKind.OmittedTypeArgumentToken
+        && IsSpacing(
+            left.TrailingTrivia);
+
     /// <summary>
     /// Roslyn spaces every comma, even before an omitted array size or type argument,
     /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
@@ -193,18 +205,6 @@ internal static class WhitespaceNormalizer
         && right
             .IsKind(
                 SyntaxKind.CloseBracketToken)
-        && IsSpacing(
-            left.TrailingTrivia);
-
-    private static bool IsSpaceBeforeAnOmittedSize(
-        SyntaxToken left,
-        SyntaxToken right)
-        => left
-            .IsKind(
-                SyntaxKind.CommaToken)
-        && right
-            .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
-            or SyntaxKind.OmittedTypeArgumentToken
         && IsSpacing(
             left.TrailingTrivia);
 
@@ -605,7 +605,7 @@ internal static class WhitespaceNormalizer
             .Any(
                 static ancestor => ancestor is AttributeListSyntax
                 {
-                    Parent: LambdaExpressionSyntax
+                    Parent: LambdaExpressionSyntax,
                 });
 
     private static bool IsALineBreak(

@@ -21,7 +21,7 @@ internal static class DelegateVisitor
             [
                 BuildAsMember(
                     @delegate),
-                DocLine.Hard
+                DocLine.Hard,
             ]);
 
     public static Doc BuildAsMember(

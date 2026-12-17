@@ -146,7 +146,7 @@ public sealed class CommandLineSessionIdleCompositionTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "daemon"
+                    "daemon",
                 ]);
 
         var poolSessionIdle
@@ -170,7 +170,7 @@ public sealed class CommandLineSessionIdleCompositionTests
                 [
                     "daemon",
                     "--session-idle",
-                    "0"
+                    "0",
                 ]);
 
         var poolSessionIdle

@@ -139,10 +139,10 @@ internal static class CliRun
                         CommandLineOptions.Parse(
                             [
                                 "--no-daemon",
-                                tempPath
+                                tempPath,
                             ]),
                         [
-                            tempPath
+                            tempPath,
                         ]);
             }
 

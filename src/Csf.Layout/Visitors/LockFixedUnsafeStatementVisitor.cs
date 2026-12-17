@@ -40,7 +40,7 @@ internal static class LockFixedUnsafeStatementVisitor
                 HeaderDoc(
                     statement),
                 BuildBracedBody(
-                    body)
+                    body),
             ]);
 
     private static DocConcat HeaderDoc(
@@ -61,9 +61,9 @@ internal static class LockFixedUnsafeStatementVisitor
                     ..,
 
                     {
-                        Initializer.Value: var lastValue
-                    }
-                ]
+                        Initializer.Value: var lastValue,
+                    },
+                ],
             } @fixed => new DocConcat(
                 [
                     new DocText(
@@ -92,7 +92,7 @@ internal static class LockFixedUnsafeStatementVisitor
                 new DocText(
                     "unsafe"),
                 BlockVisitor.Build(
-                    @unsafe.Block)
+                    @unsafe.Block),
             ]);
 
     /// <summary>

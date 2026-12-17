@@ -66,7 +66,7 @@ public static class WholeSetParameterReorder
         var inactiveCode
             = InactiveCodeVariants.For(
                 [
-                    cSharpCompilation
+                    cSharpCompilation,
                 ]);
 
         var variants
@@ -104,7 +104,7 @@ public static class WholeSetParameterReorder
                                 new RealParse(
                                     0,
                                     cSharpCompilation,
-                                    trees[index])
+                                    trees[index]),
                             ],
                             variants,
                             wholeSetReorderPlan,

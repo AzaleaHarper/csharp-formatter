@@ -18,7 +18,7 @@ internal static class ExpressionShapes
         InvocationExpressionSyntax invocation)
         => invocation.Expression is IdentifierNameSyntax
         {
-            Identifier.ValueText: "nameof"
+            Identifier.ValueText: "nameof",
         };
 
     /// <summary>

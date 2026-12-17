@@ -288,7 +288,7 @@ public sealed class LanguagePatternReorderTests
             [
                 new WholeSetParameterReorder.FileText(
                     "a.cs",
-                    source)
+                    source),
             ])[0]
             .Source;
 }

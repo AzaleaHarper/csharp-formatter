@@ -84,7 +84,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 Work,
                 [
                     "--check",
-                    file
+                    file,
                 ],
                 RuntimeDirectory);
 
@@ -148,7 +148,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 Work,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
 

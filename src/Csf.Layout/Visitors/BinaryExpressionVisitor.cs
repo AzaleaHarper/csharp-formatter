@@ -66,7 +66,7 @@ internal static class BinaryExpressionVisitor
         if (binary is
             {
                 RawKind: (int)SyntaxKind.IsExpression,
-                Right: ArrayTypeSyntax arrayType
+                Right: ArrayTypeSyntax arrayType,
             }
             && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
                 arrayType))
@@ -206,7 +206,7 @@ internal static class BinaryExpressionVisitor
                                 binary.Left,
                                 continuationIndent),
                             new DocText(
-                                $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}")
+                                $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
                         ]),
                     WhenFlat: flat));
         }

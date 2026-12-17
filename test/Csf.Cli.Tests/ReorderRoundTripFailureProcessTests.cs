@@ -132,10 +132,10 @@ public sealed class ReorderRoundTripFailureProcessTests
                         [
                             "--no-daemon",
                             ..options,
-                            path
+                            path,
                         ]),
                     [
-                        path
+                        path,
                     ]);
         }
 

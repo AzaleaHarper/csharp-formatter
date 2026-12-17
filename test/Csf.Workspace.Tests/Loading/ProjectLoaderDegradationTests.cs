@@ -21,7 +21,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.AppFilePath
+                    degradationFixture.AppFilePath,
                 ]);
 
         Assert.NotNull(
@@ -47,7 +47,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.AppFilePath
+                    degradationFixture.AppFilePath,
                 ]);
 
         Assert.NotNull(
@@ -83,7 +83,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.CFilePath
+                    degradationFixture.CFilePath,
                 ]);
 
         Assert.NotNull(
@@ -139,7 +139,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.SoloFilePath
+                    degradationFixture.SoloFilePath,
                 ]);
 
         Assert.NotNull(
@@ -176,7 +176,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.CoreFilePath
+                    degradationFixture.CoreFilePath,
                 ]);
 
         Assert.NotNull(
@@ -221,7 +221,7 @@ public sealed class ProjectLoaderDegradationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    degradationFixture.AppFilePath
+                    degradationFixture.AppFilePath,
                 ]);
 
         Assert.NotNull(

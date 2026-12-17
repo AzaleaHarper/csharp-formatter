@@ -61,7 +61,7 @@ public sealed class ReorderEligibilityTests
 
         Assert.Equal(
             [
-                "Tools"
+                "Tools",
             ],
             safe
                 .OrderBy(
@@ -95,7 +95,7 @@ public sealed class ReorderEligibilityTests
             [
                 "App",
                 "Core",
-                "Lib"
+                "Lib",
             ],
             safe
                 .OrderBy(
@@ -150,7 +150,7 @@ public sealed class ReorderEligibilityTests
                     ["M:Unknown.X.H(System.Int32,System.String)"] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -183,12 +183,12 @@ public sealed class ReorderEligibilityTests
                     ["M:Core.B.G(System.Int32,System.String)"] =
                     [
                         1,
-                        0
+                        0,
                     ],
                     ["M:Lib.A.F(System.Int32,System.String)"] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -207,7 +207,7 @@ public sealed class ReorderEligibilityTests
                 new HashSet<string>(
                     StringComparer.Ordinal)
                 {
-                    "Core"
+                    "Core",
                 });
 
         Assert.Null(
@@ -226,7 +226,7 @@ public sealed class ReorderEligibilityTests
         Assert.Equal(
             [
                 1,
-                0
+                0,
             ],
             permutation);
     }

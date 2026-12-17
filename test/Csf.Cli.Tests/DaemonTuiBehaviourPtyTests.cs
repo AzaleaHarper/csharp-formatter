@@ -59,7 +59,7 @@ public sealed class DaemonTuiBehaviourPtyTests
             await PtyTuiTestHelpers.WriteBytesAsync(
                 [
                     0x1B,
-                    (byte)'q'
+                    (byte)'q',
                 ],
                 process);
 

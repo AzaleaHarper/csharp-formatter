@@ -11,13 +11,12 @@ namespace Csf.Cli.Tests;
 /// </summary>
 public class CommandLineWorkspaceRootsTests
 {
-    private static readonly string[] ExpectedRoots
-        =
-        {
-            "/foo",
-            "/bar",
-            "/baz",
-        };
+    private static readonly string[] ExpectedRoots =
+    [
+        "/foo",
+        "/bar",
+        "/baz",
+    ];
 
     [Fact]
     public void Repeated_Workspace_Flag_Appends_To_WorkspaceRoots()
@@ -31,7 +30,7 @@ public class CommandLineWorkspaceRootsTests
                     "--workspace",
                     "/bar",
                     "--workspace",
-                    "/baz"
+                    "/baz",
                 ]);
 
         Assert.Equal(

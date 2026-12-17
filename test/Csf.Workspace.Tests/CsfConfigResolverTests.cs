@@ -31,7 +31,7 @@ public sealed class CsfConfigResolverTests
             2,
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -59,7 +59,7 @@ public sealed class CsfConfigResolverTests
         var resolver
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ]);
 
         Assert.True(
@@ -106,7 +106,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -147,7 +147,7 @@ public sealed class CsfConfigResolverTests
             "unused_using",
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -175,7 +175,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -212,7 +212,7 @@ public sealed class CsfConfigResolverTests
             "unused_private_member",
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -245,7 +245,7 @@ public sealed class CsfConfigResolverTests
             "unused_using",
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -276,7 +276,7 @@ public sealed class CsfConfigResolverTests
             "unused_using",
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -307,7 +307,7 @@ public sealed class CsfConfigResolverTests
             "unused_using",
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)
@@ -334,7 +334,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -370,7 +370,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -405,7 +405,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -431,7 +431,7 @@ public sealed class CsfConfigResolverTests
             CsfOptions.Default,
             CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file));
@@ -464,7 +464,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -565,7 +565,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -597,7 +597,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -629,7 +629,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -659,7 +659,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -700,7 +700,7 @@ public sealed class CsfConfigResolverTests
             "unused_private_member",
             CsfConfigResolver.ForScope(
                 [
-                    enabledFile
+                    enabledFile,
                 ])
                 .For(
                     enabledFile)
@@ -730,7 +730,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -762,7 +762,7 @@ public sealed class CsfConfigResolverTests
         var csfOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file);
@@ -797,7 +797,7 @@ public sealed class CsfConfigResolverTests
         var whitespaceOptions
             = CsfConfigResolver.ForScope(
                 [
-                    file
+                    file,
                 ])
                 .For(
                     file)

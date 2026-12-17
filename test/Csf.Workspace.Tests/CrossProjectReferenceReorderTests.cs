@@ -134,7 +134,7 @@ public sealed class CrossProjectReferenceReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         Hierarchy,
-                        path: "/repo/Lib/Hierarchy.cs")
+                        path: "/repo/Lib/Hierarchy.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -148,7 +148,7 @@ public sealed class CrossProjectReferenceReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App/Use.cs")
+                        path: "/repo/App/Use.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -170,7 +170,7 @@ public sealed class CrossProjectReferenceReorderTests
                     appCompilation,
                     "/repo/App/App.csproj",
                     new TargetFramework(
-                        "net9.0"))
+                        "net9.0")),
             ],
             []);
     }

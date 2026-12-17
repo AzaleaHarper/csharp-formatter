@@ -38,10 +38,10 @@ public sealed class WorkspaceLoaderSeamTests
                         [
                             "--no-daemon",
                             "--check",
-                            "A.cs"
+                            "A.cs",
                         ]),
                     [
-                        file
+                        file,
                     ],
                     workspaceLoader: recordingLoader);
 
@@ -52,8 +52,8 @@ public sealed class WorkspaceLoaderSeamTests
             Assert.Equal(
                 [
                     [
-                        file
-                    ]
+                        file,
+                    ],
                 ],
                 recordingLoader.Scopes);
         }
@@ -88,10 +88,10 @@ public sealed class WorkspaceLoaderSeamTests
                         "--no-daemon",
                         "--no-workspace",
                         "--check",
-                        file
+                        file,
                     ]),
                 [
-                    file
+                    file,
                 ],
                 workspaceLoader: recordingLoader);
 

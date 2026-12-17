@@ -15,7 +15,7 @@ public class CommandLineMaxSessionsTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "daemon"
+                    "daemon",
                 ]);
 
         Assert.Equal(
@@ -31,7 +31,7 @@ public class CommandLineMaxSessionsTests
                 [
                     "daemon",
                     "--max-sessions",
-                    "8"
+                    "8",
                 ]);
 
         Assert.Equal(
@@ -47,7 +47,7 @@ public class CommandLineMaxSessionsTests
                 [
                     "daemon",
                     "--max-sessions",
-                    "0"
+                    "0",
                 ]);
 
         Assert.Equal(
@@ -66,7 +66,7 @@ public class CommandLineMaxSessionsTests
                 [
                     "--max-sessions",
                     "8",
-                    "file.cs"
+                    "file.cs",
                 ]));
     }
 
@@ -77,7 +77,7 @@ public class CommandLineMaxSessionsTests
             () => CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--max-sessions"
+                    "--max-sessions",
                 ]));
     }
 
@@ -89,7 +89,7 @@ public class CommandLineMaxSessionsTests
                 [
                     "daemon",
                     "--max-sessions",
-                    "-1"
+                    "-1",
                 ]));
     }
 
@@ -101,7 +101,7 @@ public class CommandLineMaxSessionsTests
                 [
                     "daemon",
                     "--max-sessions",
-                    "abc"
+                    "abc",
                 ]));
     }
 }

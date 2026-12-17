@@ -18,7 +18,7 @@ internal static class ObjectCreationVisitor
             {
                 new DocText(
                     HeaderText(
-                        creation))
+                        creation)),
             };
 
         AppendArgumentList(

@@ -28,7 +28,7 @@ public class WorkspaceSessionDisposeRaceTests
                 = new(
                     "/nonexistent/race.sln",
                     [
-                        "/nonexistent/A.cs"
+                        "/nonexistent/A.cs",
                     ]);
 
             using Barrier everyoneRunning

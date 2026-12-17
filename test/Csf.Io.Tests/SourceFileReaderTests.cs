@@ -145,7 +145,7 @@ public class SourceFileReaderTests
                         0x00,
                         0x61,
                         0xD8,
-                        0x00
+                        0x00,
                     ]));
 
         Assert.Equal(
@@ -167,7 +167,7 @@ public class SourceFileReaderTests
                         0x00,
                         0xDC,
                         0x62,
-                        0x00
+                        0x00,
                     ]));
 
         Assert.Equal(
@@ -191,7 +191,7 @@ public class SourceFileReaderTests
                         0x00,
                         0xD8,
                         0x61,
-                        0x00
+                        0x00,
                     ]));
 
         Assert.Equal(
@@ -213,7 +213,7 @@ public class SourceFileReaderTests
                         0xD8,
                         0x00,
                         0x00,
-                        0x62
+                        0x62,
                     ]));
 
         Assert.Equal(
@@ -235,7 +235,7 @@ public class SourceFileReaderTests
                         0x00,
                         0xD8,
                         0x62,
-                        0x00
+                        0x00,
                     ]));
 
         Assert.Equal(
@@ -255,7 +255,7 @@ public class SourceFileReaderTests
                         0x66,
                         0xE2,
                         0x82,
-                        0x78
+                        0x78,
                     ]));
 
         Assert.Equal(
@@ -274,7 +274,7 @@ public class SourceFileReaderTests
                         0xFE,
                         0x61,
                         0x00,
-                        0x62
+                        0x62,
                     ]));
 
         Assert.Equal(
@@ -295,7 +295,7 @@ public class SourceFileReaderTests
                         0x63,
                         0x61,
                         0x66,
-                        0xE9
+                        0xE9,
                     ]));
 
         Assert.Equal(
@@ -314,7 +314,7 @@ public class SourceFileReaderTests
                         0x61,
                         0x66,
                         0xE9,
-                        0x0A
+                        0x0A,
                     ]));
 
         Assert.Equal(

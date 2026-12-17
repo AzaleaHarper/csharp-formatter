@@ -15,7 +15,7 @@ public class CommandLineIdleTimeoutTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "daemon"
+                    "daemon",
                 ]);
 
         Assert.Null(
@@ -30,7 +30,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "2h"
+                    "2h",
                 ]);
 
         Assert.Equal(
@@ -47,7 +47,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "5m"
+                    "5m",
                 ]);
 
         Assert.Equal(
@@ -64,7 +64,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "30s"
+                    "30s",
                 ]);
 
         Assert.Equal(
@@ -81,7 +81,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "30"
+                    "30",
                 ]));
     }
 
@@ -96,7 +96,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "--idle-timeout",
                     "30s",
-                    "file.cs"
+                    "file.cs",
                 ]));
     }
 
@@ -107,7 +107,7 @@ public class CommandLineIdleTimeoutTests
             () => CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--idle-timeout"
+                    "--idle-timeout",
                 ]));
     }
 
@@ -119,7 +119,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "5y"
+                    "5y",
                 ]));
     }
 
@@ -133,7 +133,7 @@ public class CommandLineIdleTimeoutTests
                 [
                     "daemon",
                     "--idle-timeout",
-                    "0s"
+                    "0s",
                 ]));
     }
 }

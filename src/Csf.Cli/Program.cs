@@ -363,11 +363,11 @@ internal static class Program
             CommandLineOptions.Parse(
                 [
                     ..daemonRequest.Arguments
-                        ?? []
+                        ?? [],
                 ]),
             [
                 ..daemonRequest.Files
-                    ?? []
+                    ?? [],
             ],
             daemonRequest.Source,
             workspaceLoader);
@@ -416,7 +416,7 @@ internal static class Program
         List<string> files =
         [
             Path.GetFullPath(
-                commandLineOptions.Paths[0])
+                commandLineOptions.Paths[0]),
         ];
 
         if (ShouldUseDaemon(
@@ -701,7 +701,7 @@ internal static class Program
             files,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             async (file, ct) =>
                 {

@@ -390,7 +390,7 @@ public static class ProjectLoader
                 .Count,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
                 {
@@ -524,7 +524,7 @@ public static class ProjectLoader
             staleProjectPaths,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             projectPath =>
                 {

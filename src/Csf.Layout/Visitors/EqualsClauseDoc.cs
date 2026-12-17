@@ -35,7 +35,7 @@ internal static class EqualsClauseDoc
         // opens `[` on the next.
         if (expressionSyntax is CollectionExpressionSyntax
             {
-                Elements.Count: > 0
+                Elements.Count: > 0,
             } collectionExpression)
         {
             DocConcat collectionBlock

@@ -202,8 +202,8 @@ public sealed class NullCheckToPatternRewriter
                     ContainingNamespace:
                     {
                         Name: "Expressions",
-                        ContainingNamespace.Name: "Linq"
-                    }
+                        ContainingNamespace.Name: "Linq",
+                    },
                 })
             {
                 return true;
@@ -226,7 +226,7 @@ public sealed class NullCheckToPatternRewriter
         if (iSymbol is not (null
             or IMethodSymbol
             {
-                MethodKind: MethodKind.BuiltinOperator
+                MethodKind: MethodKind.BuiltinOperator,
             }))
         {
             return false;
@@ -252,7 +252,7 @@ public sealed class NullCheckToPatternRewriter
         if (type is null
             or
             {
-                TypeKind: TypeKind.Dynamic
+                TypeKind: TypeKind.Dynamic,
             })
         {
             return false;
