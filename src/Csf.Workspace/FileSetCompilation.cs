@@ -14,10 +14,11 @@ namespace Csf.Workspace;
 /// the references are the host's BCL reference assemblies
 /// (<see cref="Loading.FrameworkReferences.HostBclRefAssemblies"/>): the installed
 /// reference pack, which the JIT build and the NativeAOT binary share on one machine, else
-/// the runtime's loaded assemblies, which are empty under NativeAOT. Without project
-/// references or defines this is less accurate than a project load, but it is enough for
-/// the spec § 12 rewrites on a lone file, which need only the BCL and the file's own
-/// symbols.
+/// the runtime's loaded assemblies, which are empty under NativeAOT. The SDK's implicit
+/// usings come along as global usings (<see cref="ImplicitUsings"/>), so a file's framework
+/// names bind as they do in its project. Without project references or defines this is
+/// less accurate than a project load, but it is enough for the spec § 12 rewrites on a lone
+/// file, which need only the BCL and the file's own symbols.
 /// </remarks>
 public static class FileSetCompilation
 {
@@ -43,22 +44,54 @@ public static class FileSetCompilation
     public static CSharpCompilation Create(
         NullableContextOptions nullableContextOptions,
         IEnumerable<SyntaxTree> syntaxTrees)
+        => WithTrees(
+            CreateEmpty(
+                nullableContextOptions),
+            syntaxTrees);
+
+    /// <summary>
+    /// A compilation with the platform references and no trees, for callers that add one
+    /// tree per request through <see cref="WithTrees"/> (<see cref="SemanticModelProvider"/>)
+    /// so the BCL is decoded once per process rather than once per request.
+    /// </summary>
+    public static CSharpCompilation CreateEmpty()
+        => CreateEmpty(
+            NullableContextOptions.Disable);
+
+    private static CSharpCompilation CreateEmpty(
+        NullableContextOptions nullableContextOptions)
         => CSharpCompilation.Create(
             assemblyName: AssemblyName,
             options: new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: nullableContextOptions),
-            references: PlatformReferences.Value,
-            syntaxTrees: syntaxTrees);
+            references: PlatformReferences.Value);
 
     /// <summary>
-    /// A compilation with the platform references and no trees, for callers that swap one
-    /// tree in per request (<see cref="SemanticModelProvider"/>) so the BCL is decoded once
-    /// per process rather than once per request.
+    /// <paramref name="compilation"/> with <paramref name="syntaxTrees"/> added, and with the
+    /// implicit usings they lack as global usings (spec § 12).
     /// </summary>
-    public static CSharpCompilation CreateEmpty()
-        => Create(
-            []);
+    public static CSharpCompilation WithTrees(
+        CSharpCompilation compilation,
+        IEnumerable<SyntaxTree> syntaxTrees)
+    {
+        List<SyntaxTree> trees
+            =
+            [
+                ..syntaxTrees,
+            ];
+
+        if (ImplicitUsings.TreeFor(
+            trees) is { } implicitUsings)
+        {
+            trees
+                .Add(
+                    implicitUsings);
+        }
+
+        return compilation.AddSyntaxTrees(
+            trees);
+    }
 
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
