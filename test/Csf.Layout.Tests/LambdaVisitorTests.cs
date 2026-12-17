@@ -170,10 +170,10 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void A_One_Link_Access_Body_Chops_As_A_Value_Chain_Does()
+    public void A_One_Link_Access_Body_Is_An_Atom()
     {
-        // `x => x.IsActive` — the body lays out as the same expression does anywhere, and a
-        // link on a value receiver chops (spec § 4).
+        // `x => x.IsActive` — the body lays out as the same expression does anywhere, and
+        // a single link with no argument list is an atom (spec § 3).
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -181,7 +181,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x => x\n    .IsActive",
+                "x => x.IsActive",
                 _renderer
                     .Render(
                         LambdaVisitor
@@ -492,7 +492,7 @@ public class LambdaVisitorTests
         // `x => x.Count > 0 && x.IsActive && x.Name != null` — the chain starts after the
         // arrow and breaks one operand per line with the operator first, one level in from
         // the lambda's line. The single-operator `>`/`!=` operands stay whole; the one-link
-        // accessor operand chops as a value link does.
+        // accessor operand is an atom.
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -501,8 +501,7 @@ public class LambdaVisitorTests
         Assert
             .Equal(
                 "x => x.Count > 0\n"
-                    + "    && x\n"
-                    + "        .IsActive\n"
+                    + "    && x.IsActive\n"
                     + "    && x.Name != null",
                 _renderer
                     .Render(

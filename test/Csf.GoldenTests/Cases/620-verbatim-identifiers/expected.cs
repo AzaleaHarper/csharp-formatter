@@ -16,8 +16,7 @@ public class @class
     public @class(
         int @int)
     {
-        this
-            .@int
+        this.@int
             = @int;
     }
 
@@ -42,8 +41,7 @@ public class @class
                 @string: @string);
 
         Use(
-            @class: tuple
-                .@class,
+            @class: tuple.@class,
             @string: @string);
 
         var matched

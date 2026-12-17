@@ -78,7 +78,7 @@ public class InvocationVisitorTests
     }
 
     [Fact]
-    public void Many_Argument_Invocation_Through_Type_Receiver_Splits_After_The_Type()
+    public void Many_Argument_Invocation_Through_Type_Receiver_Keeps_The_Type_Head()
     {
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory
@@ -89,7 +89,7 @@ public class InvocationVisitorTests
         // inline; only the argument list chops, per spec § 3.
         Assert
             .Equal(
-                "Repository\n    .Find(\n        userId,\n        cancellationToken)",
+                "Repository.Find(\n    userId,\n    cancellationToken)",
                 _renderer
                     .Render(
                         InvocationVisitor
@@ -136,7 +136,7 @@ public class InvocationVisitorTests
     }
 
     [Fact]
-    public void Single_Method_Call_On_Type_Receiver_Splits_After_The_Type()
+    public void Single_Method_Call_On_Type_Receiver_Keeps_The_Type_Head()
     {
         // `Type.Method(arg)` — one invocation link, type receiver `Type`. A static
         // link stays inline; only the argument list chops.
@@ -147,7 +147,7 @@ public class InvocationVisitorTests
 
         Assert
             .Equal(
-                "Type\n    .Method(\n        arg)",
+                "Type.Method(\n    arg)",
                 _renderer
                     .Render(
                         InvocationVisitor

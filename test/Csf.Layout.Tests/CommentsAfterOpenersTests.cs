@@ -61,11 +61,11 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "after a member access's dot",
         "var w = c./* c */ P;",
-        "            = c\n                ./* c */ P;\n")]
+        "            = c./* c */ P;\n")]
     [InlineData(
         "after a conditional access's dot",
         "var w = c?./* c */ P;",
-        "            = c\n                ?./* c */ P;\n")]
+        "            = c?./* c */ P;\n")]
     [InlineData(
         "after a conditional access's ?",
         "var w = c?/* c */.P;",
@@ -233,7 +233,7 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "a conditional access",
         "var w = c?.P;",
-        "            = c\n                ?.P;\n")]
+        "            = c?.P;\n")]
     [InlineData(
         "a chain",
         "var w = c.F().P;",

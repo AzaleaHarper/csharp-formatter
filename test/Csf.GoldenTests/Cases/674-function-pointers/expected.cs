@@ -30,8 +30,7 @@ internal static unsafe class Callbacks
         var copy
             = native;
 
-        Console
-            .WriteLine(
-                result + (copy == native ? 1 : 0));
+        Console.WriteLine(
+            result + (copy == native ? 1 : 0));
     }
 }

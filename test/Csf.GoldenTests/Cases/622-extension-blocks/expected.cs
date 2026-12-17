@@ -74,12 +74,10 @@ public static class SequenceExtensions
         public static string Repeat(
             int count,
             string text)
-            => string
-                .Concat(
-                    Enumerable
-                        .Repeat(
-                            text,
-                            count));
+            => string.Concat(
+                Enumerable.Repeat(
+                    text,
+                    count));
     }
 
     extension(

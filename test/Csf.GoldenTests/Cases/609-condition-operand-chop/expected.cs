@@ -9,8 +9,7 @@ public class Bar
         string hash,
         int stamp)
     {
-        if (events
-            .Ready
+        if (events.Ready
             && CanGovern(
                 events,
                 hash,

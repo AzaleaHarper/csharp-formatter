@@ -6,11 +6,10 @@ public class Bar
         Bar w)
     {
         var r
-            = Factory
-                .Create(
-                    1,
-                    2,
-                    Guid.NewGuid());
+            = Factory.Create(
+                1,
+                2,
+                Guid.NewGuid());
 
         Outer s
             = new()
@@ -24,8 +23,7 @@ public class Bar
                         Y = 2
                     },
                 Mode
-                    = w
-                        .Mode
+                    = w.Mode
                         ?? Fallback.Mode,
             };
 

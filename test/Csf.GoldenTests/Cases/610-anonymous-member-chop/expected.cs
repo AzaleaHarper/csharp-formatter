@@ -13,8 +13,7 @@ public class Bar
             DisplayName
                 = f
                     .GetName()
-                    ?? f
-                        .Fallback,
+                    ?? f.Fallback,
             Simple = f.Fallback,
         };
     }

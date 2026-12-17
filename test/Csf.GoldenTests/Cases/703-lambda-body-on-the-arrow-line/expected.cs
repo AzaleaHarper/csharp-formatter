@@ -29,8 +29,7 @@ public class Lambdas
     public void Register()
     {
         Register(
-            x => x
-                .Name);
+            x => x.Name);
 
         Register(
             x => x
@@ -41,12 +40,9 @@ public class Lambdas
             x => x.A && x.B);
 
         Register(
-            x => x
-                .A
-                && x
-                    .B
-                && x
-                    .C);
+            x => x.A
+                && x.B
+                && x.C);
 
         Register(
             x => Use(
@@ -75,10 +71,8 @@ public class Lambdas
         var kept
             = items
                 .Where(
-                    x => x
-                        .IsActive)
+                    x => x.IsActive)
                 .Select(
-                    x => x
-                        .Id);
+                    x => x.Id);
     }
 }

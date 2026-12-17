@@ -109,8 +109,7 @@ public class C
                 1
                     or 2 => Compute(
                         x,
-                        node
-                            .Kind,
+                        node.Kind,
                         flag,
                         "a long argument to make it wrap"),
                 _ => 0,
@@ -120,16 +119,14 @@ public class C
             wrapped);
 
         var kind
-            = node
-                .Kind is 1
-                    or 2;
+            = node.Kind is 1
+                or 2;
 
         Use(
             kind);
 
-        if (node
-                .Kind is 1
-                    or 2)
+        if (node.Kind is 1
+            or 2)
         {
             Use(
                 kind);
@@ -141,21 +138,17 @@ public class C
                     or 2)
         {
             node
-                = node
-                    .Parent;
+                = node.Parent;
         }
     }
 
     public bool P(
         Node method)
-        => method
-            .Kind is 1
-                or 2
-                or 3
-            || method
-                .IsStatic
-            || method
-                .Parent is null;
+        => method.Kind is 1
+            or 2
+            or 3
+            || method.IsStatic
+            || method.Parent is null;
 
     public bool Q(
         Node node)
@@ -164,8 +157,7 @@ public class C
             .Parent
             .Kind is 1
                 or 2
-            && node
-                .IsStatic;
+            && node.IsStatic;
     }
 
     public void Use(

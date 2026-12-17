@@ -10,8 +10,7 @@ public class Scanner
                 System.Span<int> window
                     = items;
 
-                return window
-                    .Length;
+                return window.Length;
             case 2:
                 window
                     = items;

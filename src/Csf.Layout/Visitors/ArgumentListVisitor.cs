@@ -119,7 +119,11 @@ internal static class ArgumentListVisitor
                 .OpenParenToken,
             RenderArgument);
 
-    private static Doc RenderArgument(
+    /// <summary>
+    /// One argument as it lays out anywhere: its name-colon and ref kind, then its
+    /// expression; <see cref="ElementAccessVisitor"/> renders an index with it.
+    /// </summary>
+    internal static Doc RenderArgument(
         ArgumentSyntax argument)
         => RenderWithPrefix(
             argument,

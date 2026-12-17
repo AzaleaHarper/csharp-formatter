@@ -66,7 +66,7 @@ public sealed class ChopAlwaysParityTests
         // `Fallback` is a type receiver, so its chain link stays inline.
         Assert
             .Contains(
-                "Mode\n                = w\n                    .Mode\n                    ?? Fallback.Mode,",
+                "Mode\n                = w.Mode\n                    ?? Fallback.Mode,",
                 formatted);
     }
 
@@ -375,11 +375,10 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Simple_Argument_Property_Initializer_Splits_The_Static_Head()
+    public void Simple_Argument_Property_Initializer_Keeps_The_Static_Head()
     {
-        // #305 ruling 2026-08-28: a static call head splits after the
-        // receiver even with simple arguments; the atoms (literals,
-        // Guid.NewGuid()) still ride inline on their argument lines.
+        // A type-qualified head is one name (spec § 4): `Factory.Create(` ends the line
+        // and the atoms (literals, Guid.NewGuid()) ride inline on their argument lines.
         const string source
             = """
             class C
@@ -395,7 +394,7 @@ public sealed class ChopAlwaysParityTests
 
         Assert
             .Contains(
-                "= Factory\n            .Create(\n                1,\n                2,\n                Guid.NewGuid());",
+                "= Factory.Create(\n            1,\n            2,\n            Guid.NewGuid());",
                 formatted);
     }
 

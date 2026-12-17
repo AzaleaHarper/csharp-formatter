@@ -5,11 +5,9 @@ public class Checks
     public bool Matches(
         Item item)
     {
-        if (item
-            .ValidationErrorCode
+        if (item.ValidationErrorCode
             == ValidationErrorCodes.CardNumberIsNotValidForThisAccount
-            && item
-                .IsActive)
+            && item.IsActive)
         {
             return true;
         }
@@ -24,11 +22,10 @@ public class Checks
                 * secondQuantityValueFromTheOrderAndIts,
             2);
 
-        Assert
-            .Single(
-                failures,
-                x => x.PropertyName == "CardNumber"
-                    && x.ErrorCode == ErrorCodes.CardNumberRejectedAsExpired);
+        Assert.Single(
+            failures,
+            x => x.PropertyName == "CardNumber"
+                && x.ErrorCode == ErrorCodes.CardNumberRejectedAsExpired);
 
         var isMatch
             = someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty;
@@ -36,8 +33,7 @@ public class Checks
         Print(
             $"total: {firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName}");
 
-        return item
-            .ValidationErrorCode
+        return item.ValidationErrorCode
             != ValidationErrorCodes.CardNumberIsNotValidForThisAccount;
     }
 }

@@ -15,10 +15,8 @@ public class Bar
         return command switch
         {
             1
-                when model
-                    .CurrentStep is Bar step
-                    && model
-                        .IsPeerDelete
+                when model.CurrentStep is Bar step
+                    && model.IsPeerDelete
                 => 2,
             2 when model.Ready => 3,
             _ => 0,

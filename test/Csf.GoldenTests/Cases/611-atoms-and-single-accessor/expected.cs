@@ -11,10 +11,8 @@ public class Bar
         Bar scope)
     {
         Map(
-            destination
-                .Scopes,
-            scope
-                .Selected,
+            destination.Scopes,
+            scope.Selected,
             nameof(destination));
 
         Deep(
