@@ -3,9 +3,8 @@
 namespace Csf.Cli;
 
 /// <summary>
-/// Shared formatter for the per-session table that both
-/// <see cref="DaemonStatusCommand"/> and <see cref="DaemonAdminCommand"/> emit.
-/// Holds the column header, the per-row writer, and the elapsed-idle formatter.
+/// The per-session table <see cref="DaemonStatusCommand"/> and
+/// <see cref="DaemonAdminCommand"/> print.
 /// </summary>
 public static class DaemonSessionTablePrinter
 {
@@ -14,10 +13,6 @@ public static class DaemonSessionTablePrinter
     public static readonly string Header
         = $"{"WORKSPACE", -38} {"LOADED", -28} {"FILES", -7}  {"LEASES", -7}   {"IDLE", -10}  MARKED";
 
-    /// <summary>
-    /// Writes one session row to <paramref name="textWriter"/>. Used directly by
-    /// <see cref="DaemonAdminCommand"/>'s single-row responses for add/remove.
-    /// </summary>
     public static void PrintRow(
         TextWriter textWriter,
         WorkspaceSessionInfo workspaceSessionInfo)
@@ -30,9 +25,8 @@ public static class DaemonSessionTablePrinter
                     + $"{FormatIdle(workspaceSessionInfo.LastAcquiredAt), -10}  "
                     + $"{(workspaceSessionInfo.MarkedForEviction ? "marked" : "")}");
 
-    // Renders LastAcquiredAt (ISO-8601 wire string) as elapsed "Nm Ns" since now.
-    // Returns "-" when the wire field is missing or unparseable; clamps negative
-    // deltas (clock skew) to zero rather than printing a confusing negative value.
+    // Idle time as "Nm Ns" since LastAcquiredAt; "-" when the field is missing or
+    // unparseable, and zero rather than negative under clock skew.
     private static string FormatIdle(
         string? lastAcquiredAt)
     {
@@ -59,10 +53,7 @@ public static class DaemonSessionTablePrinter
             .Seconds}s";
     }
 
-    /// <summary>
-    /// Writes the header then one row per session to <paramref name="textWriter"/>.
-    /// Emits <c>(no warm sessions)</c> when the input is empty.
-    /// </summary>
+    /// <summary>The header and one row per session, or <c>(no warm sessions)</c>.</summary>
     public static void PrintTable(
         IReadOnlyList<WorkspaceSessionInfo> sessions,
         TextWriter textWriter)

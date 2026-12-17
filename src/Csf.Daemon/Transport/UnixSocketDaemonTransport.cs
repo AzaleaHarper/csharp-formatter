@@ -168,11 +168,9 @@ public sealed class UnixSocketDaemonListener
 }
 
 /// <summary>
-/// Client connector over a Unix domain socket. Mirrors the daemon's original client
-/// connect path: <see cref="Socket"/> + <see cref="UnixDomainSocketEndPoint"/>,
-/// returning a <c>NetworkStream(ownsSocket: true)</c> so disposing the stream closes
-/// the socket. A connect to a missing socket throws <see cref="SocketException"/> —
-/// the signal the client's auto-spawn path keys off (unchanged from before).
+/// Client connector over a Unix domain socket; disposing the stream closes the socket. A
+/// connect to a missing socket throws <see cref="SocketException"/>, the "no daemon" signal
+/// the client's auto-spawn acts on.
 /// </summary>
 public sealed class UnixSocketDaemonConnector
     : IDaemonConnector
@@ -219,9 +217,8 @@ public sealed class UnixSocketDaemonConnector
 }
 
 /// <summary>
-/// Factory producing the Unix-domain-socket listener and connector. The
-/// <c>endpoint</c> string is the absolute socket path
-/// (<see cref="GlobalSocketPath"/> / <see cref="SocketPath"/>).
+/// The Unix-domain-socket listener and connector; the endpoint is the absolute socket path
+/// (<see cref="GlobalSocketPath"/>).
 /// </summary>
 public sealed class UnixSocketDaemonTransportFactory
     : IDaemonTransportFactory
@@ -239,9 +236,6 @@ public sealed class UnixSocketDaemonTransportFactory
             endpoint);
 
     /// <inheritdoc/>
-    // A socket file nobody answers on, left by a daemon that died, is not a listening
-    // endpoint: the probe connects, as the named-pipe one does, and a refused connect
-    // reads as not listening.
     public Task<bool> IsListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)

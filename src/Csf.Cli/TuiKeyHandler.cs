@@ -4,9 +4,8 @@ using Csf.Daemon;
 namespace Csf.Cli;
 
 /// <summary>
-/// Maps console keys to TUI actions. Each action mutates <see cref="TuiState"/>
-/// and (for ops) round-trips through <see cref="DaemonClient"/>, appending a
-/// row to the event log. Returns <c>false</c> on quit.
+/// Maps console keys to TUI actions on <see cref="TuiState"/>, the daemon ops among them
+/// through <see cref="DaemonClient"/> with a row in the event log.
 /// </summary>
 internal sealed class TuiKeyHandler
 {
@@ -52,11 +51,8 @@ internal sealed class TuiKeyHandler
             return false;
         }
 
-        // KeyChar-first dispatch so vim-style keys + `?` work uniformly on
-        // every terminal. .NET's PTY path delivers Oem-class punctuation
-        // (notably `?`) as Key=None + KeyChar=0x3F — relying on
-        // ConsoleKey.Oem2 hides the help-toggle on the majority of *nix
-        // terminals.
+        // Dispatched on KeyChar first: on a Unix terminal .NET delivers punctuation such as
+        // `?` as Key=None with the character, so ConsoleKey.Oem2 would lose the help toggle.
         switch (keyInfo.KeyChar)
         {
             case '?':
@@ -119,8 +115,7 @@ internal sealed class TuiKeyHandler
             }
         }
 
-        // Special keys (arrows, Escape) have no printable KeyChar and must
-        // be dispatched off ConsoleKey.
+        // Arrows and Escape have no printable KeyChar.
         switch (keyInfo.Key)
         {
             case ConsoleKey.DownArrow:

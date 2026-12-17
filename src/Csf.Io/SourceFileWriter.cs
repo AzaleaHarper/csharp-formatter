@@ -3,8 +3,9 @@
 namespace Csf.Io;
 
 /// <summary>
-/// Writes formatted text back to disk using the canonical encoding for the file extension
-/// (per spec § 1). LF line endings; final newline guaranteed.
+/// Writes formatted text to disk in the canonical encoding for the extension (spec § 1),
+/// with LF line endings and one final newline; <see cref="WriteFinalizedAsync"/> writes
+/// text as it is.
 /// </summary>
 public static class SourceFileWriter
 {
@@ -107,15 +108,11 @@ public static class SourceFileWriter
     }
 
     /// <summary>
-    /// Writes already-finalized text VERBATIM — no newline normalization and no
-    /// guaranteed final newline — so the caller's resolved <c>end_of_line</c> /
-    /// <c>insert_final_newline</c> (a CRLF or no-trailing-newline form computed
-    /// upstream) survives to disk untouched. Encoding: a UTF-8 BOM is forced when
-    /// <paramref name="utf8Bom"/> (the <c>charset = utf-8-bom</c> override); otherwise
-    /// the canonical encoding for the extension is kept — so a <c>.cs</c>/<c>.csx</c>
-    /// file (canonically utf-8-bom) does NOT silently lose its BOM merely because an
-    /// unrelated whitespace key routed it here. Contrast <see cref="WriteAsync"/>, which
-    /// re-normalizes to LF + final newline and is the unchanged default path.
+    /// Writes <paramref name="finalizedText"/> as it is, with no newline normalization and
+    /// no final newline added, so the <c>end_of_line</c> and <c>insert_final_newline</c> the
+    /// caller resolved reach the disk. <paramref name="utf8Bom"/> forces a UTF-8 byte-order
+    /// mark (<c>charset = utf-8-bom</c>); otherwise the extension's canonical encoding is
+    /// kept, so a <c>.cs</c> file routed here by a whitespace key keeps its mark.
     /// </summary>
     public static async Task WriteFinalizedAsync(
         string finalizedText,
@@ -141,10 +138,7 @@ public static class SourceFileWriter
                 cancellationToken);
     }
 
-    // Encodes text AS-IS under one SourceEncoding — no newline normalization, no final-
-    // newline guarantee. The single place that maps a SourceEncoding to bytes (+ its BOM
-    // preamble), shared by the normalize-then-encode default path (EncodeForExtension) and
-    // the write-verbatim override path (WriteFinalizedAsync).
+    // The one place a SourceEncoding becomes bytes and a preamble; touches no newline.
     private static byte[] Encode(
         SourceEncoding sourceEncoding,
         string text)

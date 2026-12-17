@@ -6,14 +6,10 @@ using Csf.Daemon.Transport;
 namespace Csf.Cli;
 
 /// <summary>
-/// Bridges a programmatic caller to the shared multi-workspace daemon (#207 M1).
-/// The caller asks for a <see cref="DaemonClient"/>; if a daemon is already listening
-/// on the global endpoint (<see cref="GlobalSocketPath"/> on Unix) it is reused, otherwise
-/// <c>csf daemon</c> is spawned as a detached child process and the endpoint is awaited.
-/// Per-workspace routing happens inside the daemon, so no <c>--workspace</c> flag
-/// is forwarded by auto-spawn.
-/// Lives in <c>Csf.Cli</c> because spawning the csf binary is a CLI concern; the
-/// daemon library itself stays free of <see cref="Process"/> and child-process plumbing.
+/// The <see cref="DaemonClient"/> of the shared daemon: the one listening on the global
+/// endpoint when its build matches this client's, else one spawned as a detached
+/// <c>csf daemon</c>. Lives in Csf.Cli so the daemon library stays free of child-process
+/// plumbing.
 /// </summary>
 public static class DaemonAutoSpawn
 {
@@ -60,28 +56,15 @@ public static class DaemonAutoSpawn
     }
 
     /// <summary>
-    /// Returns a <see cref="DaemonClient"/> targeting the shared multi-workspace
-    /// daemon. Connects to an already-running daemon when one exists and its build
-    /// identity matches this client's; otherwise spawns <c>csf daemon</c> and waits for
-    /// it to answer at <see cref="GlobalSocketPath.Resolve"/>. The spawned daemon runs
-    /// until it is stopped: the production caller passes no <paramref name="idleTimeout"/>,
-    /// and the daemon has no idle timeout of its own (README, "Lifetime"). A caller that
-    /// passes one has it forwarded as <c>--idle-timeout</c>, which the daemon says in its
-    /// log. A socket file left by a daemon that died
-    /// without cleaning up is removed first, and the daemon counts as ready when it
-    /// answers a ping, not when its socket file exists.
-    /// <para>
-    /// Version guard (the immortal daemon must never serve stale formatting rules):
-    /// when a daemon responds but advertises a different build identity than this
-    /// client's (<see cref="FormatBuildIdentity.Current"/>), it is shut down and a
-    /// fresh daemon is spawned in its place. A matching identity is reused as-is.
-    /// </para>
+    /// The client of a running daemon whose build identity
+    /// (<see cref="FormatBuildIdentity.Current"/>) is this client's; a daemon on another
+    /// build is shut down, and one is spawned when none answers. The spawned daemon runs
+    /// until stopped unless <paramref name="idleTimeout"/> is given, which it gets as
+    /// <c>--idle-timeout</c>. It counts as ready when it answers a ping, not when its
+    /// endpoint exists.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the detection ping and the socket-wait poll.</param>
-    /// <param name="csfExecutablePath">Path of the csf executable to start when no daemon is running.</param>
-    /// <param name="idleTimeout">When non-null, passed to the spawned daemon as <c>--idle-timeout</c>; null, the production value, starts a daemon that runs until stopped.</param>
-    /// <param name="socketPath">When non-null, overrides the global socket path. Test-only seam — production callers leave this null so the helper resolves <see cref="GlobalSocketPath"/>.</param>
-    /// <param name="socketWaitTimeout">Total wall-clock budget for the daemon to answer after spawn. Defaults to 10s.</param>
+    /// <param name="socketPath">Test-only: stands in for <see cref="GlobalSocketPath"/>.</param>
+    /// <param name="socketWaitTimeout">How long the spawned daemon has to answer; 10 s by default.</param>
     /// <exception cref="InvalidOperationException">The spawn failed or the daemon did not answer within <paramref name="socketWaitTimeout"/>.</exception>
     public static Task<DaemonClient> TryConnectOrSpawnAsync(
         string csfExecutablePath,
@@ -146,11 +129,8 @@ public static class DaemonAutoSpawn
                 pingResult);
         }
 
-        // DaemonClient.SendAsync converts OperationCanceledException into a
-        // DaemonStatus.Errored response, so a caller who cancelled mid-ping would
-        // otherwise get a fresh detached daemon they no longer want. Surface the
-        // cancellation before we spawn so callers see OperationCanceledException
-        // and no orphaned process is left behind.
+        // DaemonClient.SendAsync turns a cancellation into an errored response, which would
+        // read as "no daemon" and spawn one the caller no longer wants.
         cancellationToken
             .ThrowIfCancellationRequested();
 
@@ -222,9 +202,7 @@ public static class DaemonAutoSpawn
         return daemonClient;
     }
 
-    // A running daemon is reusable only when it answered the ping AND advertises this
-    // client's build identity — otherwise it may be serving formatting rules from an
-    // older csf build and must be replaced (the version guard).
+    // A daemon on another build may be serving older formatting rules.
     private static bool CanReuseRunningDaemon(
         PingResult pingResult)
         => pingResult
@@ -241,8 +219,8 @@ public static class DaemonAutoSpawn
                     endpoint,
                     pingResult.Error));
 
-    // A daemon that responded but on a different identity is "stale": it is alive on
-    // the endpoint (so we must shut it down before spawning) but running the wrong build.
+    // Stale: alive on the endpoint, so it must be shut down before a spawn, but on the
+    // wrong build.
     private static bool IsStaleRunningDaemon(
         PingResult pingResult)
         => pingResult
@@ -260,10 +238,8 @@ public static class DaemonAutoSpawn
                     .ToString(),
                 StringComparison.Ordinal);
 
-    // Shuts down a stale daemon and blocks until its endpoint stops listening, so the
-    // subsequent spawn binds a clean endpoint rather than racing the dying process. A
-    // best-effort shutdown send: even if the request is lost, the endpoint-gone wait
-    // below still gates on the real signal (the endpoint going quiet).
+    // Waits for the endpoint to stop listening so the spawn does not race the dying process;
+    // the shutdown reply itself may be lost in the server's teardown.
     private static async Task ShutDownStaleDaemonAsync(
         DaemonClient daemonClient,
         string endpoint,
@@ -287,10 +263,7 @@ public static class DaemonAutoSpawn
             cancellationToken);
     }
 
-    // Polls until the endpoint stops listening (the socket file is gone, the pipe is
-    // closed), which is how a shut-down daemon signals it has released it. Gating the
-    // respawn on this (rather than the shutdown reply) avoids binding an endpoint the
-    // dying daemon still holds.
+    // The endpoint going away is how a daemon says it has released it.
     private static async Task WaitForEndpointGoneAsync(
         string endpoint,
         TimeSpan endpointWaitTimeout,
@@ -316,10 +289,8 @@ public static class DaemonAutoSpawn
             $"stale csf daemon endpoint '{endpoint}' did not disappear within {endpointWaitTimeout
                 .TotalMilliseconds:F0}ms after a shutdown request.");
 
-    // Waits for the daemon to answer a ping: the endpoint taking connections and then an
-    // answer, polled with a backoff and bounded by endpointWaitTimeout. The probe alone is
-    // not enough: a daemon that has bound but not yet begun to accept takes the connection
-    // without answering it.
+    // A ping, not the probe alone: a daemon that has bound but not yet begun to accept takes
+    // the connection without answering it.
     private static async Task WaitForDaemonAsync(
         DaemonClient daemonClient,
         string endpoint,
@@ -367,8 +338,7 @@ public static class DaemonAutoSpawn
         }
     }
 
-    // Transport-agnostic liveness: a connect and a ping on either transport, which keeps
-    // the auto-spawn readiness polls portable (a named pipe has no socket file to stat).
+    // A connect and a ping on either transport: a named pipe has no socket file to stat.
     private static Task<bool> EndpointListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
@@ -412,9 +382,7 @@ public static class DaemonAutoSpawn
             $"csf daemon at '{endpoint}' did not answer within {endpointWaitTimeout
                 .TotalMilliseconds:F0}ms (spawn target: {spawnTarget}).");
 
-    /// <summary>
-    /// The next poll waits twice as long as the last, up to <see cref="MaxPollInterval"/>.
-    /// </summary>
+    /// <summary>Twice the last interval, up to <see cref="MaxPollInterval"/>.</summary>
     private static TimeSpan NextPollDelay(
         TimeSpan delay)
         => TimeSpan
@@ -424,11 +392,10 @@ public static class DaemonAutoSpawn
                         delay.TotalMilliseconds * 2,
                         MaxPollInterval.TotalMilliseconds));
 
-    // A socket file nobody listens on, left by a daemon that died without cleaning up (its
-    // terminal closed, a `kill -9`), is removed before the spawn. The daemon removes it too
-    // before binding; removing it here as well keeps a client that polls the file from
-    // taking the old file for the new daemon. Only a refused connection proves the file
-    // stale: a daemon that holds the socket but does not answer keeps it.
+    // A socket file nobody listens on, left by a daemon that died without cleaning up, is
+    // removed before the spawn: the daemon removes it too before binding, but a client that
+    // polls the file would take the old file for the new daemon. Only a refused connection
+    // proves the file stale: a daemon that holds the socket but does not answer keeps it.
     private static void RemoveStaleSocketFile(
         string endpoint)
     {
@@ -468,7 +435,7 @@ public static class DaemonAutoSpawn
             }
             catch (UnauthorizedAccessException)
             {
-                // Same.
+                // As above.
             }
         }
         catch (SocketException)
@@ -508,10 +475,8 @@ public static class DaemonAutoSpawn
 
         try
         {
-            // Dispose the Process object as soon as we've confirmed Start succeeded:
-            // detachment happens at the OS level, so the child keeps running after the
-            // .NET handle is released. Holding the Process would leak a kernel handle
-            // for the lifetime of the parent in long-lived hosts.
+            // The child outlives the Process object: it is detached at the OS level, and
+            // holding the handle would leak it for the life of a long-lived host.
             using var process
                 = Process
                     .Start(
@@ -605,10 +570,8 @@ public static class DaemonAutoSpawn
             $"Failed to spawn csf daemon process (spawn target: {spawnTarget}): {reason}.");
 
     /// <summary>
-    /// The outcome of a detection ping: whether the daemon answered (<see cref="Responded"/>)
-    /// and the build identity it advertised (<see cref="Identity"/>, null when it did not
-    /// respond or the running daemon predates the identity handshake). Lets the caller
-    /// decide reuse-vs-respawn from one ping rather than a bare bool.
+    /// What a ping found: whether the daemon answered, and the build identity it
+    /// advertised, null when it did not answer or predates the identity handshake.
     /// </summary>
     private readonly record struct PingResult(
         string? Error,
