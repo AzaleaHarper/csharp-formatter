@@ -3,10 +3,9 @@ using Xunit;
 
 namespace Csf.Workspace.Tests;
 
-// #277: methods whose parameters cross the managed/native boundary are positional
-// contracts. Reordering one rewrites the declaration and managed callers
-// consistently — it compiles and shadow-verifies clean — but the native side
-// still reads the OLD slot order at runtime, with no diagnostic.
+// Methods whose parameters cross the managed/native boundary are positional contracts. Reordering
+// one rewrites the declaration and managed callers consistently, so it compiles and shadow-verifies
+// clean, but the native side still reads the old slot order at runtime, with no diagnostic.
 public sealed class ReorderPlannerInteropTests
 {
     [Fact]

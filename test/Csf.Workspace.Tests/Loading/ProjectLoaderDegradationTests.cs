@@ -7,11 +7,8 @@ namespace Csf.Workspace.Tests.Loading;
 
 public sealed class ProjectLoaderDegradationTests
 {
-    // On the no-.sln code path, DrainProjectGraph walks the project-reference graph and
-    // calls ProjectFile.Parse for each discovered .csproj. A malformed .csproj on that
-    // path must NOT collapse the whole run — only that project is skipped; the rest of
-    // the workspace still loads. This test would fail (null model or throw) against the
-    // unguarded DrainProjectGraph and passes after Fix 1.
+    // With no .sln, DrainProjectGraph walks the project-reference graph and parses each .csproj it
+    // finds. A malformed one must cost only that project: the rest of the workspace still loads.
     [Fact]
     public void A_Malformed_Csproj_On_The_Graph_Walk_Path_Degrades_That_Project_Not_The_Whole_Run()
     {
@@ -67,12 +64,11 @@ public sealed class ProjectLoaderDegradationTests
             projectLoadOutcome.Soundness);
     }
 
-    // A genuine project-reference cycle (A <-> B) must no longer collapse the whole run
-    // into one flat parallel level (the interim behaviour, where C could build before its
-    // dependencies and falsely Degrade). With SCC-aware ordering the acyclic remainder (C)
-    // builds in correct dependency order and stays Sound; ONLY the cycle members (A, B) are
-    // Degraded. The .sln enclosing all three makes Load see A/B/C even though C — the file
-    // we ask to format — references neither.
+    // In a genuine project-reference cycle (A <-> B) only the cycle members are Degraded; the
+    // acyclic remainder (C) builds in dependency order and stays Sound. Flattening the whole set
+    // into one parallel level instead would let C build before its dependencies and be falsely
+    // Degraded. The .sln makes Load see A, B and C although C, the file being formatted, references
+    // neither.
     [Fact]
     public void A_Project_Cycle_Degrades_Its_Members_And_Loads_The_Acyclic_Remainder()
     {
@@ -99,11 +95,8 @@ public sealed class ProjectLoaderDegradationTests
                         == degradationFixture.CProjectPath)
                 .Soundness);
 
-        // Every cycle member (A, B) is Degraded — and specifically with the CYCLE detail,
-        // not the generic unresolved-reference detail. The detail is what makes this a
-        // genuine fail-first against the interim: the interim's flat-level fallback degrades
-        // A/B via the ordinary "references did not resolve" path and never attributes the
-        // cycle, so this assertion fails until the SCC code forces the cycle classification.
+        // Degraded with the cycle detail specifically: a flat-level fallback would degrade A and B
+        // through the ordinary "references did not resolve" path without attributing the cycle.
         Assert.All(
             loadResult
                 .Model
@@ -125,9 +118,8 @@ public sealed class ProjectLoaderDegradationTests
             });
     }
 
-    // A project that references its own .csproj is a self-loop: the SCC algorithm
-    // classifies it as a non-trivial SCC (singleton with self-loop), and CycleAwareOutcome
-    // forces it Degraded with the cycle detail message.
+    // A project referencing its own .csproj is a self-loop: a non-trivial singleton SCC, which
+    // CycleAwareOutcome forces Degraded with the cycle detail.
     [Fact]
     public void A_Self_Referencing_Project_Is_Degraded_As_A_Cycle()
     {
@@ -161,9 +153,8 @@ public sealed class ProjectLoaderDegradationTests
             projectLoadOutcome.Detail);
     }
 
-    // A cycle (A <-> B) whose members BOTH depend on an acyclic project (Core). The
-    // condensation DAG has Core in level 0 (no dependencies) and the A/B SCC in level 1
-    // (depends on Core). Core must be Sound; A and B must be Degraded (cycle members).
+    // The condensation DAG has Core at level 0 and the {A, B} SCC at level 1: Core must stay Sound
+    // while A and B are Degraded.
     [Fact]
     public void An_Acyclic_Project_A_Cycle_Depends_On_Stays_Sound_While_The_Cycle_Is_Degraded()
     {
@@ -207,10 +198,9 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void An_Analyzer_ProjectReference_Does_Not_Degrade_The_Referrer()
     {
-        // The referenced analyzer project is even MISSING, yet because the reference is
-        // ReferenceOutputAssembly="false" (a build-only/analyzer edge, not a compile reference)
-        // the loader skips it and App stays Sound. Without the fix this degraded App exactly like
-        // WithMissingReference above.
+        // The analyzer project is even missing, but a ReferenceOutputAssembly="false" reference is
+        // a build-only edge, not a compile reference, so the loader skips it and App stays Sound
+        // (unlike WithMissingReference).
         using var
             degradationFixture = DegradationFixture.WithAnalyzerReference();
 
@@ -238,14 +228,9 @@ public sealed class ProjectLoaderDegradationTests
             projectLoadOutcome.Soundness);
     }
 
-    // Lays out and restores a one-project workspace whose only flaw is a ProjectReference
-    // to a non-existent .csproj. App itself restores cleanly (no missing packages), so it
-    // builds a compilation — but the dangling project reference cannot resolve to anything,
-    // which the loader must classify as Degraded rather than aborting the whole run.
-    // Restores under /var/tmp (NOT the /tmp tmpfs) and cleans up on Dispose, mirroring the
-    // real-restore idiom in ProjectLoaderTests.
-    // DegradationFixture is internal so ProjectLoaderSoundWithFailedPeerTests (which lives
-    // outside this class in the "ActiveWorkspace" collection) can also reference it.
+    // Builds the on-disk workspaces these tests load, restoring under /var/tmp (not the /tmp tmpfs)
+    // and deleting them on Dispose. Internal so ProjectLoaderSoundWithFailedPeerTests, outside this
+    // class in the "ActiveWorkspace" collection, can use it too.
     internal sealed class DegradationFixture
         : IDisposable
     {
@@ -341,11 +326,10 @@ public sealed class ProjectLoaderDegradationTests
                 .Delete(
                     recursive: true);
 
-        // App.csproj (net9.0) whose ONLY ProjectReference is an analyzer / build-only reference
-        // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a MISSING project. Such a
-        // reference contributes no compile-time types, so the loader must NOT treat it as a compile
-        // reference — even though it is unresolvable, App stays SOUND (the real-world shape: an
-        // in-repo analyzer that is netstandard2.0 and referenced from net{N} consumers).
+        // App.csproj (net9.0) whose only ProjectReference is an analyzer, build-only reference
+        // (ReferenceOutputAssembly="false", OutputItemType="Analyzer") to a missing project. It
+        // contributes no compile-time types, so App stays Sound. The real-world shape is an in-repo
+        // netstandard2.0 analyzer referenced from net{N} consumers.
         public static DegradationFixture WithAnalyzerReference()
         {
             var rootDirectory
@@ -390,15 +374,12 @@ public sealed class ProjectLoaderDegradationTests
                 rootDirectory: rootDirectory);
         }
 
-        // Lays out a workspace where a genuine A <-> B cycle depends on an acyclic Core:
-        //   Core/Core.csproj — no references; well-formed, fabricated assets
-        //   A/A.csproj       — references B AND Core; well-formed, fabricated assets
-        //   B/B.csproj       — references A AND Core; well-formed, fabricated assets → A <-> B cycle
+        // Lays out a genuine A <-> B cycle that depends on an acyclic Core:
+        //   Core/Core.csproj — no references
+        //   A/A.csproj       — references B and Core
+        //   B/B.csproj       — references A and Core
         //   Cycle.sln        — lists Core, A, B so Load sees all three from Core's file alone
-        //
-        // The condensation DAG has Core at level 0 and the {A, B} SCC at level 1. Core
-        // builds first and stays Sound; A and B (the cycle) are forced Degraded.
-        // Assets are fabricated (not restored) — the same idiom as WithTwoProjectCycle.
+        // Assets are fabricated, as in WithTwoProjectCycle.
         public static DegradationFixture WithCycleDependingOnAcyclicProject()
         {
             var directoryInfo
@@ -438,21 +419,13 @@ public sealed class ProjectLoaderDegradationTests
                 rootDirectory: directoryInfo);
         }
 
-        // Creates a no-.sln workspace:
-        //   App/App.csproj  — well-formed, restored; has a ProjectReference to Broken.csproj
-        //   Broken/Broken.csproj — EXISTS but contains truncated/invalid XML
+        // A no-.sln workspace:
+        //   App/App.csproj       — restored; has a ProjectReference to Broken.csproj
+        //   Broken/Broken.csproj — exists but holds truncated, invalid XML
         //
-        // Setup order matters:
-        //   1. Write App.csproj with the ProjectReference.
-        //   2. Restore App with --no-dependencies so dotnet skips the not-yet-present
-        //      Broken.csproj and produces project.assets.json for App.
-        //   3. Create the malformed Broken.csproj so File.Exists returns true on the
-        //      graph walk — exactly the case the DrainProjectGraph guard must handle.
-        //
-        // Without the guard, DrainProjectGraph calls ProjectFile.Parse(Broken.csproj),
-        // which throws XmlException; that propagates to ProjectLoader.Load's outer catch
-        // and collapses the whole run to file-only (null model). With the guard, Broken
-        // is skipped, App still loads, and the model is non-null.
+        // App is restored with --no-dependencies before Broken.csproj exists, so the restore
+        // succeeds; Broken is written afterwards so File.Exists is true on the graph walk and
+        // ProjectFile.Parse throws XmlException there, the case DrainProjectGraph must contain.
         public static DegradationFixture WithMalformedGraphReference()
         {
             var rootDirectory
@@ -493,15 +466,11 @@ public sealed class ProjectLoaderDegradationTests
                 appFilePath,
                 "class Program { static void Main() { } }");
 
-            // Restore App before Broken.csproj exists: dotnet skips the not-yet-present
-            // ProjectReference and writes project.assets.json for App. --no-dependencies
-            // ensures dotnet restore does not try to parse the (not-yet-present) Broken project.
+            // --no-dependencies keeps dotnet restore from parsing the not-yet-present Broken
+            // project.
             RestoreNoDependencies(
                 appDirectory.FullName);
 
-            // Create the malformed Broken.csproj AFTER App's restore so File.Exists passes on
-            // the graph walk but the restore succeeded. Invalid XML triggers XmlException in
-            // ProjectFile.Parse — the exception the guard must catch.
             File.WriteAllText(
                 Path.Combine(
                     brokenDirectory.FullName,
@@ -515,9 +484,8 @@ public sealed class ProjectLoaderDegradationTests
                 rootDirectory: rootDirectory);
         }
 
-        // Restores <paramref name="projectDirectory"/> skipping recursive project-reference
-        // parsing. Used when a referenced .csproj is absent or malformed at restore time; the
-        // referrer still gets its project.assets.json so the loader can build a compilation.
+        // Restores <paramref name="projectDirectory"/> without parsing referenced projects, so a
+        // referrer of an absent or malformed .csproj still gets its project.assets.json.
         private static void RestoreNoDependencies(
             string projectDirectory)
             => RunRestore(
@@ -558,8 +526,7 @@ public sealed class ProjectLoaderDegradationTests
                 appFilePath,
                 "class Program { static void Main() { } }");
 
-            // A real restore so App.csproj gets a project.assets.json and the loader builds
-            // a compilation for it; the missing ProjectReference is the only unresolved edge.
+            // A real restore, so the missing ProjectReference is App's only unresolved edge.
             Restore(
                 appDirectory.FullName);
 
@@ -571,9 +538,8 @@ public sealed class ProjectLoaderDegradationTests
         }
 
         // Restores <paramref name="projectDirectory"/> with TMPDIR forced to /var/tmp so the
-        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference
-        // does not fail `dotnet restore` of the referrer (restore resolves NuGet packages, not
-        // project references), so assets are produced and the referrer still builds.
+        // restore's scratch space also stays off the /tmp tmpfs. A dangling ProjectReference does
+        // not fail the restore (it resolves NuGet packages, not project references).
         private static void Restore(
             string projectDirectory)
             => RunRestore(
@@ -604,21 +570,13 @@ public sealed class ProjectLoaderDegradationTests
             process.WaitForExit();
         }
 
-        // Lays out a workspace where one project is fully loadable (Sound) and a peer
-        // project has a well-formed .csproj but a corrupt assets file — so the loader
-        // classifies the peer Failed while the Sound project remains Sound:
-        //   Sound/Sound.csproj  — standalone; well-formed, fabricated non-stale assets
-        //   Broken/Broken.csproj — well-formed, non-stale but CORRUPT assets (invalid JSON)
-        //   Cycle.sln           — lists both so Load sees them from either file
-        //
-        // The corrupt assets.json is still NEWER than the .csproj, so IsAssetsStale is
-        // false for Broken — the loader never fires a restore and avoids trying to repair
-        // the corruption. AssetsFile.Parse throws JsonException when it reads the corrupt
-        // file, which LoadOneProject catches and converts to a Failed outcome. Sound is
-        // entirely independent and builds a Sound compilation whose AssemblyName is the
-        // project name stem (fabricated assets have no project.restore.projectName, so
-        // the loader falls back to the .csproj file name: "Sound"). That is the test's
-        // discriminator: "Sound" ≠ "Csf.Workspace.FileSet" (the BCL-only fallback's name).
+        // Lays out a Sound project and a peer whose assets file is corrupt, so the peer is Failed:
+        //   Sound/Sound.csproj   — standalone; fabricated non-stale assets
+        //   Broken/Broken.csproj — non-stale but corrupt assets (invalid JSON)
+        //   Cycle.sln            — lists both so Load sees them from either file
+        // The corrupt file is newer than the .csproj, so no restore fires to repair it. With no
+        // project.restore.projectName in the fabricated assets, Sound's AssemblyName is its file
+        // stem "Sound", which tells it apart from the BCL-only fallback's "Csf.Workspace.FileSet".
         public static DegradationFixture WithOneSoundOneBroken()
         {
             var directoryInfo
@@ -655,11 +613,9 @@ public sealed class ProjectLoaderDegradationTests
                 soundProjectPath: soundProjectPath);
         }
 
-        // Writes <paramref name="projectName"/>'s .csproj, one .cs source, and a non-stale
-        // obj/project.assets.json whose content is INVALID JSON — so RestoreInvoker.IsAssetsStale
-        // returns false (the file exists and is newer than the .csproj) but AssetsFile.Parse
-        // throws JsonException, which LoadOneProject catches and converts to a Failed outcome.
-        // This gives us a cleanly-Failed project without triggering a restore.
+        // Writes <paramref name="projectName"/>'s .csproj, one .cs source and a non-stale
+        // obj/project.assets.json holding invalid JSON: no restore fires, AssetsFile.Parse throws
+        // and the project is Failed.
         private static string WriteBrokenProject(
             string projectName,
             DirectoryInfo rootDirectory)
@@ -704,8 +660,8 @@ public sealed class ProjectLoaderDegradationTests
                 assetsPath,
                 "THIS IS NOT VALID JSON {{{{ corrupt assets file");
 
-            // Newer than the .csproj so IsAssetsStale is false — the loader reads (and fails
-            // to parse) the corrupt file instead of firing a restore.
+            // Newer than the .csproj, so the loader reads (and fails to parse) the corrupt file
+            // instead of restoring.
             File.SetLastWriteTimeUtc(
                 assetsPath,
                 File.GetLastWriteTimeUtc(
@@ -717,14 +673,10 @@ public sealed class ProjectLoaderDegradationTests
                 projectPath);
         }
 
-        // Lays out a workspace with a single project whose .csproj has a
-        // ProjectReference pointing to its OWN .csproj path (a self-loop):
-        //   Solo/Solo.csproj — references itself; well-formed, fabricated assets
+        // Lays out a single project whose ProjectReference points at its own .csproj (a self-loop):
+        //   Solo/Solo.csproj — references itself
         //   Cycle.sln        — lists Solo so Load sees it
-        //
-        // The self-loop makes Solo a non-trivial singleton SCC, so CycleAwareOutcome
-        // forces it Degraded with "participates in a project reference cycle".
-        // Assets are fabricated (not restored) — the same idiom as WithTwoProjectCycle.
+        // Assets are fabricated, as in WithTwoProjectCycle.
         public static DegradationFixture WithSelfReferencingProject()
         {
             var directoryInfo
@@ -741,7 +693,6 @@ public sealed class ProjectLoaderDegradationTests
                     soloDirectory.FullName,
                     "Solo.csproj");
 
-            // The ProjectReference points to THIS project's own .csproj — the self-loop.
             File.WriteAllText(
                 soloProjectPath,
                 """
@@ -796,17 +747,16 @@ public sealed class ProjectLoaderDegradationTests
                 soloProjectPath: soloProjectPath);
         }
 
-        // Lays out a workspace with a genuine project-reference CYCLE plus a standalone:
-        //   A/A.csproj  — references B (well-formed, fabricated assets)
-        //   B/B.csproj  — references A (well-formed, fabricated assets) → A <-> B is a cycle
-        //   C/C.csproj  — standalone, references neither
+        // Lays out a genuine project-reference cycle plus a standalone project:
+        //   A/A.csproj  — references B
+        //   B/B.csproj  — references A
+        //   C/C.csproj  — references neither
         //   Cycle.sln   — lists A, B, C so Load sees all three from C's file alone
         //
-        // Assets are FABRICATED (a non-stale obj/project.assets.json each), never restored:
-        // `dotnet restore` refuses a literal reference cycle, and fabricated assets are fully
-        // deterministic (no machine/network dependence) — the same idiom ProjectLoaderTests
-        // uses for its in-set-reference tests. The cycle lives purely in the .csproj
-        // ProjectReference edges, which is all the loader's SCC ordering reads.
+        // Assets are fabricated (a non-stale obj/project.assets.json each), never restored: `dotnet
+        // restore` refuses a reference cycle, and fabricated assets do not depend on the machine or
+        // network. The cycle lives only in the ProjectReference edges, which is all the loader's
+        // SCC ordering reads.
         public static DegradationFixture WithTwoProjectCycle()
         {
             var directoryInfo
@@ -852,11 +802,10 @@ public sealed class ProjectLoaderDegradationTests
                     "/var/tmp",
                     $"csf-degradation-{Path.GetRandomFileName()}"));
 
-        // Writes <paramref name="projectName"/>'s .csproj (with a ProjectReference to each
-        // name in <paramref name="referencedProjectNames"/>), one .cs source, and a non-stale
-        // fabricated obj/project.assets.json — so the loader treats it as already restored
-        // without invoking `dotnet restore` (which a reference cycle would refuse). Returns the
-        // absolute .csproj path.
+        // Writes <paramref name="projectName"/>'s .csproj (referencing each of
+        // <paramref name="referencedProjectNames"/>), one .cs source and a non-stale fabricated
+        // obj/project.assets.json, so the loader never runs `dotnet restore` (which a cycle would
+        // make fail). Returns the absolute .csproj path.
         private static string WriteRestoredProject(
             string projectName,
             DirectoryInfo rootDirectory,
@@ -909,8 +858,7 @@ public sealed class ProjectLoaderDegradationTests
                 assetsPath,
                 """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {} }""");
 
-            // Newer than the .csproj so RestoreInvoker.IsAssetsStale is false — the loader
-            // reads the fabricated assets and never fires a (cycle-refusing) restore.
+            // Newer than the .csproj, so the loader never fires a (cycle-refusing) restore.
             File.SetLastWriteTimeUtc(
                 assetsPath,
                 File.GetLastWriteTimeUtc(
@@ -922,10 +870,9 @@ public sealed class ProjectLoaderDegradationTests
                 projectPath);
         }
 
-        // Writes a minimal Cury.sln at the workspace root listing every project in
-        // <paramref name="projectPaths"/>, so SolutionLocator returns all of them for a
-        // format scope that names just one project's file. The project-line GUIDs are
-        // placeholders — SolutionFile.ProjectPaths reads only the relative path field.
+        // Writes Cycle.sln at the workspace root listing every project in
+        // <paramref name="projectPaths"/>, so SolutionLocator returns all of them for a scope that names one
+        // project's file.
         private static void WriteSolution(
             DirectoryInfo rootDirectory,
             params string[] projectPaths)
@@ -961,11 +908,9 @@ public sealed class ProjectLoaderDegradationTests
                 = Path.GetFileNameWithoutExtension(
                     projectPath);
 
-            // Built with explicit braces (not a raw-string literal) so the .sln line's
-            // own {GUID} braces never collide with interpolation escaping. The
-            // project-type GUID is the standard C# project kind; SolutionFile.ProjectPaths
-            // only reads the second quoted field (the relative path), so the GUIDs can be
-            // any well-formed value.
+            // Explicit braces rather than a raw string, so the .sln line's {GUID} braces never
+            // collide with interpolation escaping. SolutionFile.ProjectPaths reads only the
+            // relative path field, so the GUIDs can be any well-formed value.
             return "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \""
                 + projectName
                 + "\", \""
@@ -977,21 +922,12 @@ public sealed class ProjectLoaderDegradationTests
     }
 }
 
-// The global-static SemanticModelProvider.SetActiveWorkspace must not overlap with any
-// other test that calls the bare ForSingleTree(SyntaxTree) overload (which reads that
-// state). The [Collection] attribute serialises this class against every other class
-// sharing the "ActiveWorkspace" collection so the global state is never read concurrently
-// by a sibling test.
 [Collection("ActiveWorkspace")]
 public sealed class ProjectLoaderSoundWithFailedPeerTests
 {
-    // END-TO-END proof that a Sound project's file keeps a RICH per-project semantic model
-    // even when a peer project failed to load. Without the loader's graceful degradation a
-    // failed peer would prevent the workspace from publishing any model at all, and every
-    // file would fall back to the BCL-only compilation. With it, Sound's file is bound to
-    // a compilation whose AssemblyName is the project's own name — a concrete proof that
-    // SemanticModelProvider picked the per-project model rather than the BCL-only fallback
-    // (whose AssemblyName is the constant "Csf.Workspace.FileSet").
+    // A Sound project's file keeps its rich per-project model when a peer failed to load. Were a
+    // failed peer to stop the model from being published, every file would fall back to the
+    // BCL-only compilation, whose AssemblyName is "Csf.Workspace.FileSet".
     [Fact]
     public void A_Sound_Projects_File_Binds_Against_Its_Project_Model_Despite_A_Failed_Peer()
     {
@@ -1025,7 +961,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
         }
         finally
         {
-            // ALWAYS reset: this global static must not leak into concurrently-running tests.
+            // Always reset: this global must not leak into other tests.
             SemanticModelProvider.SetActiveWorkspace(
                 workspace: null);
         }
@@ -1061,12 +997,10 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
                         == degradationFixture.SoundProjectPath)
                 .Soundness);
 
-    // PROOF it is the per-project model, not the BCL-only fallback: the compilation's
-    // AssemblyName equals the Sound project's own name (fabricated assets carry no
-    // project.restore.projectName, so the loader falls back to the .csproj filename
-    // stem). The BCL-only fallback's AssemblyName is the constant "Csf.Workspace.FileSet",
-    // which is entirely different — so this assertion FAILS if SetActiveWorkspace was not
-    // called or the model lookup missed the workspace and returned the fallback instead.
+    // The per-project model, not the BCL-only fallback: with no project.restore.projectName in the
+    // fabricated assets the AssemblyName is the .csproj file stem, while the fallback's is
+    // "Csf.Workspace.FileSet". This fails if SetActiveWorkspace was not called or the lookup missed
+    // the workspace.
     private static void AssertSoundFileBindsToProjectModel(
         ProjectLoaderDegradationTests.DegradationFixture degradationFixture)
     {

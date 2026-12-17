@@ -177,11 +177,9 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Builds_A_Nullable_Aware_Compilation_When_Nullable_Is_Enabled()
     {
-        // The project opts into nullable reference types. csf must reflect that in the
-        // Compilation it builds, so the SemanticModel reports each reference type's real
-        // annotation (Annotated for `string?`, NotAnnotated for `string`) rather than the
-        // oblivious `None` it returns when the compilation is nullable-disabled. The
-        // semantic cleanup rewriters (RedundantCast, VarVsExplicit) read these annotations.
+        // The project opts into nullable reference types, so the compilation must too: otherwise
+        // the SemanticModel reports every annotation as None, and the semantic cleanup rewriters
+        // (RedundantCast, VarVsExplicit) read these annotations.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -448,14 +446,10 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Degrades_The_Referrer_When_A_ProjectReference_Points_Outside_The_Loaded_Set()
     {
-        // Resilient contract: a ProjectReference to a .csproj that does not exist on disk
-        // no longer aborts the whole run. App itself restores and parses fine, so it builds
-        // a compilation and the model is PUBLISHED — but the dangling reference resolves to
-        // nothing (AddProjectReference returns false), so App is classified Degraded. Its
-        // own files still get a (degraded) model; the per-file rules self-veto on its errors
-        // and reorder self-limits to the sound set. (SolutionLocator's File.Exists guard
-        // keeps the phantom Missing.csproj out of the loaded set, so it surfaces purely as
-        // an unresolved out-of-set edge.)
+        // A ProjectReference to a .csproj missing on disk must not abort the run. App restores and
+        // parses, so it gets a compilation and the model is published, but the dangling reference
+        // resolves to nothing, so App is Degraded. (SolutionLocator's File.Exists guard keeps
+        // Missing.csproj out of the loaded set, so it shows only as an unresolved out-of-set edge.)
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -486,7 +480,6 @@ public sealed class ProjectLoaderTests
                         sourcePath,
                     ]);
 
-            // The model is published (App loaded), not null as in the old all-or-nothing path.
             Assert.NotNull(
                 loadResult.Model);
 
@@ -517,18 +510,14 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Fails_A_Project_With_No_Usable_Restore_Output_But_Keeps_A_Sound_Sibling()
     {
-        // Resilient contract: a project whose restore output is missing/unreadable no longer
-        // disables the whole run. `Broken` parses fine but its assets file is unreadable, so
-        // it is classified Failed (no compilation, but it still appears in Outcomes so version
-        // gates can read its declared C# version). Its independent sibling `Sound` loads
-        // normally and stays Sound, and the model IS published — the old all-or-nothing path
-        // returned a null model for any restore problem anywhere in the set.
+        // A project whose restore output is unreadable is Failed (no compilation, but still in
+        // Outcomes so version gates can read its C# version); its independent sibling stays Sound
+        // and the model is published.
         //
-        // The Broken assets file is written CORRUPT-but-fresh on purpose: present (so the
-        // best-effort restore never fires for it) and newer than its .csproj (so it is not
-        // stale), but malformed JSON so AssetsFile.Parse throws — a fully deterministic Failed
-        // that does not depend on `dotnet restore`'s machine-specific behaviour for a bad
-        // package (a known source of flakiness).
+        // Broken's assets file is corrupt but fresh on purpose: present and newer than its .csproj,
+        // so no restore fires and it is not stale, yet AssetsFile.Parse throws. That gives a
+        // deterministic Failed that does not depend on how `dotnet restore` treats a bad package on
+        // this machine.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -575,7 +564,6 @@ public sealed class ProjectLoaderTests
                         soundSource,
                     ]);
 
-            // The model is published because `Sound` loaded — not null as in the old path.
             Assert.NotNull(
                 loadResult.Model);
 
@@ -601,10 +589,8 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // Writes a parseable Broken.csproj under <paramref name="projectDirectory"/> plus a
-    // CORRUPT-but-fresh obj/project.assets.json (malformed JSON, newer than the .csproj so
-    // it is not stale, so the loader reads it WITHOUT triggering a restore and AssetsFile.Parse
-    // throws → the project is classified Failed). Returns the path of its .cs source.
+    // Writes a parseable Broken.csproj plus a corrupt but fresh obj/project.assets.json, so the
+    // loader reads it without a restore and AssetsFile.Parse throws. Returns its .cs source path.
     private static string WriteProjectWithCorruptAssets(
         string projectDirectory)
     {
@@ -655,7 +641,6 @@ public sealed class ProjectLoaderTests
         return sourcePath;
     }
 
-    // The single load outcome whose project file ends with <paramref name="projectFileName"/>.
     private static ProjectLoadOutcome OutcomeFor(
         WorkspaceModel model,
         string projectFileName)
@@ -672,13 +657,10 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Isolates_Global_Using_Directives_Per_Project()
     {
-        // Regression for B2: prior to per-(project, TFM) compilations the loader
-        // lumped every project's syntax trees into one FileSetCompilation per TFM,
-        // so a `global using X = Foo` declared in any project became visible from
-        // every file in every project at the same TFM. The whole-set parameter-
-        // reorder pass would then bind the bare name `X` at a call site to the
-        // foreign alias's target type rather than the file's lexically-imported
-        // type — silently corrupting cross-project rewrites.
+        // Each project gets its own compilation, so a `global using X = Foo` in one project must
+        // not be visible from another at the same TFM; if it were, the whole-set parameter reorder
+        // would bind a bare `X` at a call site to the foreign alias's target and corrupt
+        // cross-project rewrites.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -721,10 +703,8 @@ public sealed class ProjectLoaderTests
                 libProgramSource,
                 "namespace Lib; class Program { static void M() { _ = new Widget(); } }");
 
-            // Sidecar is a PEER project Lib does NOT reference. Its global using
-            // aliases the bare name `Widget` to a foreign type. If the loader's
-            // compilations are properly per-project, Lib's compilation must not
-            // see this alias.
+            // Sidecar is a peer project Lib does not reference; its global using aliases the bare
+            // name `Widget` to a foreign type.
             WriteRestoredProject(
                 sidecarDirectory.FullName,
                 "Sidecar",
@@ -782,9 +762,8 @@ public sealed class ProjectLoaderTests
                     .GetTypeInfo(
                         objectCreationExpressionSyntax);
 
-            // The bare `Widget` MUST bind to Lib.Widget, not to System.String
-            // (the Sidecar's global-using alias target). Pre-refactor, it bound
-            // to System.String because the alias polluted Lib's compilation.
+            // The bare `Widget` must bind to Lib.Widget, not to Sidecar's alias target
+            // System.String.
             Assert.Equal(
                 "Lib.Widget",
                 typeInfo.Type?.ToDisplayString());
@@ -797,22 +776,12 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // #237 end-to-end at the loader level. A project shaped EXACTLY like Newtonsoft.Json:
-    // two condition-guarded <TargetFrameworks> elements where the complementary branch holds
-    // a bare `$(...)` property, plus a `#if !HAVE_DIAG`-guarded polyfill type that shadows a
-    // BCL type when the define is absent. The consumer file uses the BCL type through
-    // `using System.Diagnostics;` in ACTIVE code (no #if).
-    //
-    // BEFORE the TargetFrameworkValues `$(...)` filter, csf manufactured a phantom
-    // `$(LibraryFrameworks)` TargetFramework; `$` sorts before every letter, so that phantom
-    // compilation was Compilations[0] — the one SemanticModelProvider binds every file
-    // against. The phantom carries NO DefineConstants, so its `#if !HAVE_DIAG` polyfill was
-    // ACTIVE and `TraceLevel` bound to the local `App.TraceLevel` polyfill, NOT
-    // `System.Diagnostics.TraceLevel`. `using System.Diagnostics;` then looked unnecessary
-    // (CS8019) and unused_using deleted it — breaking the real net8.0 build, which defines
-    // HAVE_DIAG (polyfill OFF) and needs the using. This test pins the post-fix invariant:
-    // NO phantom compilation, and the picked-[0] compilation binds `TraceLevel` to the BCL
-    // type with NO CS8019 on the using — so the using is correctly KEPT.
+    // Shaped like Newtonsoft.Json: two condition-guarded <TargetFrameworks> elements whose
+    // complementary branch holds a bare `$(...)` property, plus a `#if !HAVE_DIAG` polyfill that
+    // shadows a BCL type when the define is absent; the consumer uses the BCL type in active code.
+    // A phantom `$(LibraryFrameworks)` compilation would sort first (`$` sorts before letters) and,
+    // lacking HAVE_DIAG, bind `TraceLevel` to the polyfill: `using System.Diagnostics;` would then
+    // look unnecessary (CS8019) and be deleted, breaking the real net8.0 build.
     [Fact]
     public void Load_Multi_Tfm_With_Conditional_Property_Tfms_Does_Not_Flag_A_Using_A_Real_Tfm_Needs()
     {
@@ -875,7 +844,6 @@ public sealed class ProjectLoaderTests
                     .ProjectCompilationsContaining(
                         consumerPath);
 
-            // No phantom `$(...)` compilation survives the loader.
             Assert.DoesNotContain(
                 containing,
                 projectCompilation => projectCompilation
@@ -944,10 +912,9 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // A Newtonsoft.Json-shaped project: TFM set chosen by two condition-guarded
-    // <TargetFrameworks> (the real list vs. the bare `$(LibraryFrameworks)` complement), and a
-    // <DefineConstants> that adds HAVE_DIAG only under net8.0. A non-stale net8.0 assets file
-    // skips restore.
+    // Two condition-guarded <TargetFrameworks> (the real list and the bare `$(LibraryFrameworks)`
+    // complement) and a <DefineConstants> that adds HAVE_DIAG only under net8.0. The net8.0 assets
+    // file is not stale, so no restore runs.
     private static void WriteMultiTfmRestoredProject(
         string projectDirectory)
     {
@@ -993,14 +960,12 @@ public sealed class ProjectLoaderTests
                     1));
     }
 
-    // net20: the all-numeric case — the original #240 repro, where the old Ordinal sort put
-    //   the alphabetically-first moniker (net20 < net9.0) at [0].
-    // net48: the load-bearing review invariant — net48 must NOT be mis-read as version 48 and
-    //   sorted ABOVE net9.0. The NetVersion regex requires a dot (net{N}.{M}), so net48 parses
-    //   to null and ranks below every resolvable netX.0; a regex tweak that dropped the dot
-    //   would silently break this without the row.
-    // netstandard2.0: the cross-family invariant — netstandard must rank BELOW netX.0, even
-    //   though "netstandard2.0" sorts after "net9.0" only by coincidence of letters.
+    // net20: all-numeric; an ordinal sort puts it (net20 < net9.0) at [0].
+    // net48: must not be read as version 48 and sorted above net9.0. The NetVersion regex
+    //   requires a dot (net{N}.{M}), so net48 parses to null and ranks below every netX.0; a regex
+    //   that dropped the dot would break this silently without the row.
+    // netstandard2.0: netstandard must rank below netX.0, though "netstandard2.0" sorts after
+    //   "net9.0" only by coincidence of letters.
     [Theory]
     [InlineData("net20;net9.0")]
     [InlineData("net48;net9.0")]
@@ -1008,13 +973,10 @@ public sealed class ProjectLoaderTests
     public void Load_Orders_The_Newest_Resolvable_Tfm_First_For_A_Multi_Tfm_Project(
         string targetFrameworks)
     {
-        // #240: SemanticModelProvider binds every file against Compilations[0]. For a
-        // multi-TFM project the old (ProjectFilePath, Moniker) Ordinal sort put the
-        // ALPHABETICALLY-first moniker there — a legacy/standard framework csf resolves via
-        // the TPA fallback only, so the per-file semantic rules bound against an under-resolved
-        // model. The loader must instead order the NEWEST RESOLVABLE TFM (the highest
-        // net{N}.{M}, which gets a real ref pack) first; non-net{N}.{M} monikers (net48,
-        // netstandard2.0, net20) all carry no parseable NetVersion and rank last.
+        // SemanticModelProvider binds every file against Compilations[0], so for a multi-TFM
+        // project the newest resolvable TFM (the highest net{N}.{M}, which gets a real ref pack)
+        // must come first, not the alphabetically first moniker, which may resolve only via the TPA
+        // fallback. Monikers with no parseable NetVersion (net48, netstandard2.0, net20) rank last.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1050,16 +1012,13 @@ public sealed class ProjectLoaderTests
             var workspaceModel
                 = loadResult.Model;
 
-            // Both TFMs build a compilation; ordering is what changed.
             Assert.Equal(
                 2,
                 workspaceModel
                     .Compilations
                     .Count);
 
-            // Compilations[0] — the one SemanticModelProvider binds every file against —
-            // is the newest resolvable TFM (net9.0), NOT the alphabetically-first / legacy /
-            // netstandard moniker.
+            // Compilations[0], the one SemanticModelProvider binds every file against.
             Assert.Equal(
                 new TargetFramework(
                     "net9.0"),
@@ -1088,18 +1047,14 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Prefers_The_Annotated_Shared_Framework_Ref_Pack_Over_A_NuGet_Facade()
     {
-        // A non-`.Web` Microsoft.NET.Sdk project lists only Microsoft.NETCore.App under
-        // frameworkReferences, so an ASP.NET Core type used here arrives transitively as
-        // the package Microsoft.AspNetCore.Http.Features 2.3.0 — a netstandard2.0 facade
-        // with NO NullableAttribute. Before the ref-pack swap, csf bound ISession from
-        // that oblivious facade, so ISession.TryGetValue's `out byte[] value` parameter
-        // read as NullableAnnotation.None. The real `dotnet build` resolves that assembly
-        // from the ANNOTATED Microsoft.AspNetCore.App shared framework, where the
-        // parameter is `out byte[]?` (Annotated). The loader now swaps the facade for the
-        // installed ref-pack DLL, so the SemanticModel reports Annotated — matching the
-        // build, which the semantic cleanup rewriters (RedundantCast, VarVsExplicit)
-        // depend on. Needs a REAL restore (so the facade lands in assets) under /var/tmp,
-        // and skips cleanly if the AspNetCore.App ref-pack is not installed.
+        // A non-`.Web` project lists only Microsoft.NETCore.App under frameworkReferences, so an
+        // ASP.NET Core type arrives transitively as the package Microsoft.AspNetCore.Http.Features
+        // 2.3.0, a netstandard2.0 facade with no NullableAttribute: bound from it,
+        // ISession.TryGetValue's `out byte[] value` reads as None. `dotnet build` resolves that
+        // assembly from the annotated Microsoft.AspNetCore.App shared framework (`out byte[]?`), so
+        // the loader swaps the facade for the installed ref-pack DLL; the semantic cleanup
+        // rewriters depend on matching the build. Needs a real restore (so the facade lands in
+        // assets) under /var/tmp, and skips if the AspNetCore.App ref-pack is not installed.
         if (!IsAspNetCoreHttpFeaturesRefPackIsInstalled())
         {
             return;
@@ -1156,8 +1111,7 @@ public sealed class ProjectLoaderTests
                 = TryGetValueOutParameter(
                     sourcePath);
 
-            // The fix's payload: the out-parameter is `byte[]?` (Annotated), as the
-            // annotated ref-pack declares — not the oblivious facade's `None`.
+            // Annotated, as the ref-pack declares, not the facade's None.
             Assert.Equal(
                 NullableAnnotation.Annotated,
                 iParameterSymbol.NullableAnnotation);
@@ -1170,10 +1124,9 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // True when the Microsoft.AspNetCore.App ref-pack that ships the annotated
-    // Microsoft.AspNetCore.Http.Features assembly is installed for net9.0. The swap
-    // can only fire when the ref-pack exists, so the test self-skips otherwise rather
-    // than failing on a machine without the ASP.NET Core targeting pack.
+    // The swap can only fire when the Microsoft.AspNetCore.App ref-pack is installed for net9.0, so
+    // the test skips without it rather than failing on a machine with no ASP.NET Core targeting
+    // pack.
     private static bool IsAspNetCoreHttpFeaturesRefPackIsInstalled()
         => FrameworkReferences.SharedFrameworkAssembliesByName(
             new TargetFramework(
@@ -1216,10 +1169,9 @@ public sealed class ProjectLoaderTests
         return process.ExitCode == 0;
     }
 
-    // Loads the project owning <paramref name="sourcePath"/> and returns the `out`
-    // parameter symbol of the ISession.TryGetValue(string, out byte[]) call in that file
-    // — the parameter whose annotation distinguishes the oblivious facade (None) from the
-    // annotated ref-pack (Annotated).
+    // Loads the project owning <paramref name="sourcePath"/> and returns the `out` parameter of its
+    // ISession.TryGetValue(string, out byte[]) call, whose annotation tells the oblivious facade
+    // (None) from the annotated ref-pack (Annotated).
     private static IParameterSymbol TryGetValueOutParameter(
         string sourcePath)
     {
@@ -1269,13 +1221,10 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Propagates_Transitive_Project_References_Through_The_In_Set_Graph()
     {
-        // MSBuild propagates ProjectReferences transitively: Top references
-        // Middle, Middle references Bottom — Top's compilation sees Bottom's
-        // types via the metadata-reference flow. Without transitive walking,
-        // csf's per-(project, TFM) compilations would only see direct refs;
-        // a call from Top to a Bottom-owned type would return null SymbolInfo
-        // and the pre-pass would reorder declarations whose call sites it
-        // couldn't rewrite.
+        // MSBuild propagates ProjectReferences transitively, so Top's compilation must see Bottom's
+        // types through Middle. Seeing only direct references, a call from Top to a Bottom type
+        // would have no SymbolInfo and the pre-pass would reorder declarations whose call sites it
+        // could not rewrite.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1376,8 +1325,6 @@ public sealed class ProjectLoaderTests
                                 StringComparison.Ordinal))
                     .Compilation;
 
-            // Both directly-referenced (Middle) AND transitively-referenced
-            // (Bottom) types must resolve from Top's compilation.
             Assert.NotEqual(
                 TypeKind.Error,
                 cSharpCompilation
@@ -1403,20 +1350,16 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Resolves_Real_References_For_A_NetStandard20_Project()
     {
-        // A netstandard2.0 project whose assets carry the restored NETStandard.Library
-        // package must load against that package's REAL (unannotated) reference facade —
-        // not the host-runtime TPA. The loader threads the package folder
-        // (AssetsFile.ResolvePackageFolder → FrameworkReferences.RefAssemblies), so the
-        // resulting ProjectCompilation reports ReferencesAreApproximate == false and the
-        // §6 host-fallback floor relaxes (#250 slice 2). Before the wire-through this was
-        // true (netstandard2.0 always fell back to the host TPA).
+        // A netstandard2.0 project whose assets carry the restored NETStandard.Library package must
+        // load against that package's real (unannotated) reference facade, not the host-runtime
+        // TPA, so its ProjectCompilation reports ReferencesAreApproximate == false.
         var netStandardLibraryPackageFolder
             = NetStandardLibraryPackageFolder();
 
         // The package is a transitive dep of every netstandard2.0 project, so it is in the
         // nuget cache on any machine that has restored one (it is, here and in CI). Assert
-        // its presence rather than skipping: a missing package would make the wire-through
-        // silently untested, which is the regression this test exists to catch.
+        // its presence rather than skipping: a missing package would leave the facade
+        // lookup silently untested.
         Assert.NotNull(
             netStandardLibraryPackageFolder);
 
@@ -1622,14 +1565,9 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Synthesizes_InternalsVisibleTo_So_A_Granted_Internal_Is_Accessible()
     {
-        // `Lib` declares `<InternalsVisibleTo Include="LibTests" />`. The SDK turns that
-        // item into `[assembly: InternalsVisibleTo("LibTests")]` in a generated obj/
-        // AssemblyAttributes file csf never compiles, so without synthesis the
-        // CompilationReference to Lib grants internals to nobody and LibTests' use of
-        // `Lib.Secret` reports CS0122 "inaccessible". This asserts the synthesized
-        // attribute makes the internal accessible (no CS0122). The companion test below
-        // proves the SAME setup WITHOUT the grant DOES report CS0122 — i.e. the
-        // synthesis, not some other accident, is what grants access.
+        // The SDK turns `<InternalsVisibleTo Include="LibTests" />` into an assembly attribute in a
+        // generated obj/ file csf never compiles, so without synthesis LibTests' use of the
+        // internal `Lib.Secret` reports CS0122. The test below is the negative control.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1657,11 +1595,8 @@ public sealed class ProjectLoaderTests
     [Fact]
     public void Load_Without_InternalsVisibleTo_Leaves_The_Internal_Inaccessible()
     {
-        // The negative control for the test above: identical two-project layout, but
-        // `Lib` omits the `<InternalsVisibleTo>` grant. The internal `Lib.Secret` is
-        // then genuinely inaccessible from `LibTests`, so the SemanticModel reports
-        // CS0122 — confirming the positive test passes because of the synthesized grant
-        // and not because the internal was somehow visible regardless.
+        // Negative control for the test above: without the grant the internal is inaccessible and
+        // CS0122 is reported, so the positive test passes because of the synthesized grant.
         var directoryInfo
             = Directory.CreateTempSubdirectory();
 
@@ -1686,13 +1621,11 @@ public sealed class ProjectLoaderTests
         }
     }
 
-    // Lays out a two-project set under <paramref name="rootDirectory"/>: a library
-    // `Lib` with an `internal class Secret`, and a `LibTests` project that references
-    // `Lib` and uses `Lib.Secret`. When <paramref name="grantInternalsVisibility"/> is
-    // true, `Lib` declares `<InternalsVisibleTo Include="LibTests" />`. The consuming
-    // project's filename stem is `LibTests`, which (with no project.restore.projectName
-    // in the fabricated assets) becomes the compilation's assembly name — exactly the
-    // name the grant targets. Returns the path of the `LibTests` source file.
+    // Lays out a library `Lib` with an `internal class Secret` and a `LibTests` project that
+    // references it and uses `Lib.Secret`, granting it internals when
+    // <paramref name="grantInternalsVisibility"/> is true. With no project.restore.projectName in the
+    // fabricated assets, the file stem `LibTests` becomes the assembly name, the name the grant
+    // targets. Returns the path of the `LibTests` source file.
     private static string WriteInternalsVisibleToProjectPair(
         bool grantInternalsVisibility,
         string rootDirectory)
@@ -1833,11 +1766,8 @@ public sealed class ProjectLoaderTests
             .GetDiagnostics();
     }
 
-    // True when a diagnostic is the CS0122 "'Secret' is inaccessible due to its
-    // protection level" error — the symptom csf's IVT synthesis cures. Matched on the private codebase
-    // PLUS the referenced symbol so an unrelated CS0122 elsewhere can't mask the
-    // result. Roslyn renders the symbol in CS0122 by its SHORT name ('Secret'), not
-    // the fully-qualified 'Lib.Secret', so the substring match uses the short name.
+    // Matched on the id and the symbol, so an unrelated CS0122 cannot mask the result. Roslyn names
+    // the symbol by its short name ('Secret'), not 'Lib.Secret'.
     private static bool IsInaccessibleSecretDiagnostic(
         Diagnostic diagnostic)
         => diagnostic.Id == "CS0122"

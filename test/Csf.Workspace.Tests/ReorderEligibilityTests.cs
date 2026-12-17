@@ -115,8 +115,8 @@ public sealed class ReorderEligibilityTests
                 ? null
                 : "test");
 
-    // Builds a ProjectFile that depends on `references` (project paths), with the given path.
-    // Every dependency is created non-private — these tests predate PrivateAssets handling.
+    // Builds a ProjectFile at the given path that depends on `references` (project paths), every
+    // dependency non-private.
     private static ProjectFile Project(
         string path,
         params string[] references)

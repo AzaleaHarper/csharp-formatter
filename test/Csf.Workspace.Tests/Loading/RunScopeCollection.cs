@@ -8,8 +8,7 @@ namespace Csf.Workspace.Tests.Loading;
 /// time: beginning a run reads the process's environment and starts the process-wide counts
 /// over, which a test in another class would see halfway through.
 /// </summary>
-// CA1711 flags the "Collection" suffix, but xUnit's [CollectionDefinition] convention
-// requires exactly that suffix — the class name IS the collection name token.
+// CA1711 flags the "Collection" suffix, which xUnit's [CollectionDefinition] convention requires.
 #pragma warning disable CA1711
 [CollectionDefinition(
     "RunScope",

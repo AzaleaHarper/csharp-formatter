@@ -6,15 +6,12 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// #283: the whole-set parameter reorder rewrites declarations in one file and call sites in
-/// another, but the published <see cref="WorkspaceModel"/> used to keep the PRE-reorder trees —
-/// so a per-file semantic model bound via <c>ReplaceSyntaxTree</c> of the CURRENT file only saw
-/// its post-reorder call sites against a sibling's stale declaration. The call then failed to
-/// bind, nullable analysis never mapped the arguments, and the <c>redundant_null_forgiving</c>
-/// strip-diff "proved" a load-bearing <c>!</c> redundant against a broken compilation (the corpus
-/// <c>_state.Email!</c> regression). <see cref="WorkspaceModel.WithRewrittenFiles"/> folds the
-/// pre-pass rewrites back into every compilation so the published workspace is consistently
-/// post-reorder.
+/// The whole-set parameter reorder rewrites declarations in one file and call sites in another. A
+/// published model holding the pre-reorder trees would bind a file's post-reorder calls against a
+/// sibling's stale declaration; the calls then fail to bind and a semantic rule such as
+/// <c>redundant_null_forgiving</c> judges a load-bearing <c>!</c> against a broken compilation.
+/// <see cref="WorkspaceModel.WithRewrittenFiles"/> folds the pre-pass rewrites back into every
+/// compilation so the published workspace is consistently post-reorder.
 /// </summary>
 public sealed class WorkspaceModelWithRewrittenFilesTests
 {
@@ -109,8 +106,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 .Compilations
                 .Count);
 
-        // The second fixture TFM is the APPROXIMATE one — the fold must carry the fidelity
-        // flag over, or the host-fallback floor would silently disengage post-reorder.
+        // The second fixture TFM is the approximate one: the fold must carry the fidelity flag
+        // over, or the approximate-references floor would silently disengage after the reorder.
         Assert.False(
             workspaceModel
                 .Compilations[0]
@@ -209,12 +206,11 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     [Fact]
     public void Repoints_In_Set_References_So_A_Referrers_Rewritten_Call_Sites_Bind()
     {
-        // #288: the whole-set reorder rewrites B's declaration and A's call site together, but
-        // A's reference to B is a load-time CompilationReference SNAPSHOT of B's pre-reorder
-        // compilation object. Folding B's new tree into B's OWN compilation does not update
-        // that snapshot — A's post-reorder call would keep binding against the pre-reorder M
-        // and error, sending the semantic rules down their conservative paths on the first
-        // run only (the 15-file second-run drift). The fold must re-point A at rebuilt B.
+        // A's reference to B is a load-time CompilationReference snapshot of B's pre-reorder
+        // compilation. Folding B's new tree into B's own compilation does not update that snapshot,
+        // so A's post-reorder call would bind against the old M and error, sending the semantic
+        // rules down their conservative paths on the first run only. The fold must re-point A at
+        // the rebuilt B.
         var workspaceModel
             = CrossProjectWorkspace()
                 .WithRewrittenFiles(
@@ -342,8 +338,8 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
     [Fact]
     public void Same_Project_Declaration_And_Call_Rewrites_Still_Bind()
     {
-        // The #283 control: a declaration + call-site reorder folded within ONE project must
-        // keep binding cleanly (no cross-project re-wiring involved).
+        // Control: a declaration and call-site reorder folded within one project, with no
+        // cross-project re-wiring, keeps binding cleanly.
         var workspaceModel
             = TwoTfmWorkspace()
                 .WithRewrittenFiles(

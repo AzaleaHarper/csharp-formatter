@@ -4,11 +4,10 @@ using Xunit;
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// Pins the dotnet-root probe both builds of csf share: a NativeAOT binary has no runtime root,
-/// so without the roots below it found no reference pack on a machine with no
-/// <c>DOTNET_ROOT</c> and no <c>~/.dotnet</c>, and skipped the project rules in silence (audit
-/// AOT3). The layouts are laid out on disk so that symbolic links resolve as they do for a real
-/// <c>/usr/bin/dotnet</c>.
+/// The dotnet-root probe both builds of csf share. A NativeAOT binary has no runtime root, so on a
+/// machine with no <c>DOTNET_ROOT</c> and no <c>~/.dotnet</c> it must find the installation another
+/// way, or it finds no reference pack and skips the project rules in silence. The layouts are made
+/// on disk so symbolic links resolve as they do for a real <c>/usr/bin/dotnet</c>.
 /// </summary>
 public sealed class DotnetInstallationTests
     : IDisposable

@@ -7,11 +7,11 @@ using Xunit;
 namespace Csf.Workspace.Tests;
 
 /// <summary>
-/// <c>typeof(T)</c> hands T to code that can call its members by reflection, passing the
-/// arguments in the order of the parameters. Before 2026-12-14 the reorder left that out: a
-/// DotLiquid filter registered as <c>Filters = [typeof(T)]</c> was reordered from
-/// (context, input, format) to (context, format, input), built clean, and failed at runtime
-/// when the template engine passed a DateTimeOffset as the format string.
+/// <c>typeof(T)</c> hands T to code that can call its members by reflection, passing the arguments
+/// in parameter order, so T's methods keep their order: a DotLiquid filter registered as <c>Filters
+/// = [typeof(T)]</c> reordered from (context, input, format) to (context, format, input) builds
+/// clean and fails at runtime when the template engine passes a DateTimeOffset as the format
+/// string.
 /// </summary>
 public sealed class TypeOfReorderTests
 {

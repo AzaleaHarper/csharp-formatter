@@ -278,9 +278,8 @@ public sealed class AssetsFileTests
                     directoryInfo.FullName,
                     "project.assets.json");
 
-            // The library id casing in the assets (NETStandard.Library) differs from the
-            // lookup (NETStandard.Library) AND from the on-disk path stem (netstandard.library):
-            // resolution must be case-insensitive on the id.
+            // The assets spell the id NETStandard.Library, the lookup and the on-disk folder
+            // netstandard.library: resolution must be case-insensitive on the id.
             File.WriteAllText(
                 assetsPath,
                 $$"""

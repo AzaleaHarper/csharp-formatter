@@ -3,16 +3,11 @@
 namespace Csf.Workspace.Tests.Loading;
 
 /// <summary>
-/// xUnit collection that serializes tests touching <see cref="SemanticModelProvider"/>'s
-/// active-workspace state. After the AsyncLocal refactor (gitea #207 M1) the
-/// state is per-ExecutionContext rather than process-global, so this serialization
-/// is now redundant for correctness — tests in the collection no longer interfere
-/// with each other regardless of parallelism. Kept for historical continuity;
-/// removing it is a follow-up cleanup. New tests should NOT join this collection
-/// unless they specifically need serialized execution for unrelated reasons.
+/// xUnit collection for tests touching <see cref="SemanticModelProvider"/>'s active-workspace
+/// state. That state is per ExecutionContext (AsyncLocal), so the collection is not needed for
+/// correctness; new tests should not join it unless they need serial execution for another reason.
 /// </summary>
-// CA1711 flags the "Collection" suffix, but xUnit's [CollectionDefinition] convention
-// requires exactly that suffix — the class name IS the collection name token.
+// CA1711 flags the "Collection" suffix, which xUnit's [CollectionDefinition] convention requires.
 #pragma warning disable CA1711
 [CollectionDefinition(
     "ActiveWorkspace",

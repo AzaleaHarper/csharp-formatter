@@ -55,8 +55,8 @@ public sealed class SolutionLocatorTests
         }
     }
 
-    // An empty solution above the files (new, or emptied) made the scope empty: every file
-    // formatted without type information, and nothing said so.
+    // An empty solution above the files (new, or emptied) must not make the scope empty: every file
+    // would be formatted without type information, and nothing would say so.
     [Fact]
     public void Locate_Falls_Back_To_The_Owning_Project_When_The_Nearest_Solution_Lists_No_Project()
     {
@@ -253,11 +253,10 @@ public sealed class SolutionLocatorTests
     [Fact]
     public void Locate_Prefers_The_Outermost_Sln_Over_A_Nested_One()
     {
-        // A repo whose root .sln lists every project, with a narrow nested .sln
-        // (a test project's own solution) under a subdirectory. Files that span
-        // both must resolve to the ROOT solution, so every file's project loads;
-        // otherwise files outside the nested solution have no owning project and
-        // version gates misfire (e.g. a C# 7.3 file emitted as file-scoped).
+        // The root .sln lists every project and a narrow nested .sln (a test project's own) sits in
+        // a subdirectory. Files spanning both must resolve to the root solution so every file's
+        // project loads; otherwise files outside the nested solution have no owning project and
+        // version gates misfire (a C# 7.3 file emitted as file-scoped, say).
         var root
             = Directory.CreateTempSubdirectory();
 
@@ -332,8 +331,8 @@ public sealed class SolutionLocatorTests
                 EndProject
                 """);
 
-            // The nested-solution file is listed FIRST, exposing the old
-            // first-file-wins behaviour that picked the narrow nested solution.
+            // The nested-solution file is listed first, so a first-file-wins pick would choose the
+            // narrow nested solution.
             var solutionScope
                 = SolutionLocator.Locate(
                     [
