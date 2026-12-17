@@ -109,6 +109,113 @@ public sealed class DaemonEndpointProbeTests
             SocketFactory,
             SocketPath);
 
+    /// <summary>
+    /// The ping is written on the caller's token alone: a write that shared the answer's
+    /// deadline could find it already expired on a loaded machine and send nothing, leaving
+    /// the daemon a connection with no request on it.
+    /// </summary>
+    [Fact]
+    public async Task The_Ping_Is_Not_Written_Against_The_Answer_Deadline()
+    {
+        var stream
+            = new RecordingStream();
+
+        Assert.True(
+            await DaemonEndpointProbe.IsListeningAsync(
+                new StreamConnector(
+                    stream),
+                CancellationToken.None));
+
+        Assert.Equal(
+            [false],
+            stream.WriteTokensCouldCancel);
+    }
+
+    /// <summary>
+    /// A daemon that accepted and stopped reading still holds the endpoint, and the probe
+    /// does not wait on it past AnswerWait.
+    /// </summary>
+    [Fact]
+    public async Task A_Write_That_Never_Completes_Still_Reads_As_Listening()
+    {
+        var started
+            = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.True(
+            await DaemonEndpointProbe.IsListeningAsync(
+                new StreamConnector(
+                    new RecordingStream(
+                        writeNeverCompletes: true)),
+                CancellationToken.None));
+
+        Assert.True(
+            started.Elapsed
+            < DaemonEndpointProbe.AnswerWait * 5);
+    }
+
+    private sealed class StreamConnector(
+        Stream stream)
+        : IDaemonConnector
+    {
+        public Task<Stream> ConnectAsync(
+            CancellationToken cancellationToken)
+            => Task.FromResult(
+                stream);
+    }
+
+    // Answers every read with an ok line, and records whether each write's token could be
+    // cancelled.
+    private sealed class RecordingStream(
+        bool writeNeverCompletes = false)
+        : MemoryStream
+    {
+        private readonly byte[] _answer
+            = "{\"ok\":true}\n"u8.ToArray();
+
+        private int _answered;
+
+        public List<bool> WriteTokensCouldCancel { get; }
+            = [];
+
+        public override async ValueTask WriteAsync(
+            ReadOnlyMemory<byte> buffer,
+            CancellationToken cancellationToken = default)
+        {
+            WriteTokensCouldCancel
+                .Add(
+                    cancellationToken.CanBeCanceled);
+
+            if (writeNeverCompletes)
+            {
+                await Task.Delay(
+                    Timeout.Infinite,
+                    cancellationToken);
+            }
+        }
+
+        public override ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default)
+        {
+            var count
+                = Math.Min(
+                    buffer.Length,
+                    _answer.Length - _answered);
+
+            _answer
+                .AsMemory(
+                    _answered,
+                    count)
+                .CopyTo(
+                    buffer);
+
+            _answered += count;
+
+            return ValueTask.FromResult(
+                count);
+        }
+    }
+
     private static async Task AssertProbeSendsAPingAsync(
         IDaemonTransportFactory factory,
         string endpoint)

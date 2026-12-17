@@ -58,20 +58,19 @@ public static class DaemonEndpointProbe
         return true;
     }
 
-    // Sends the ping and reads its answer, giving the daemon AnswerWait to make it. Whatever
+    // Sends the ping, then reads its answer, giving the daemon AnswerWait for each. Whatever
     // came back, or did not, the endpoint was held.
+    //
+    // The write is started before any deadline runs and takes only the caller's token: a
+    // deadline set before the write could expire first on a loaded machine (the thread
+    // resuming late after the connect), and the probe would close the connection having sent
+    // nothing, the "malformed request" the ping exists to avoid. AnswerWait then bounds the
+    // wait for the write, which matters only for a daemon that accepted and stopped reading,
+    // and, counted afresh, the wait for the answer.
     private static async Task ExchangePingAsync(
         Stream stream,
         CancellationToken cancellationToken)
     {
-        using var answerWait
-            = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken);
-
-        answerWait
-            .CancelAfter(
-                AnswerWait);
-
         try
         {
             using StreamReader streamReader
@@ -94,11 +93,18 @@ public static class DaemonEndpointProbe
                         DaemonRequest.Control(
                             DaemonOp.Ping))
                         .AsMemory(),
-                    answerWait.Token);
+                    cancellationToken)
+                .WaitAsync(
+                    AnswerWait,
+                    cancellationToken);
 
             await streamReader
                 .ReadLineAsync(
-                    answerWait.Token);
+                    cancellationToken)
+                .AsTask()
+                .WaitAsync(
+                    AnswerWait,
+                    cancellationToken);
         }
         catch (OperationCanceledException)
         when (cancellationToken.IsCancellationRequested)
@@ -106,11 +112,14 @@ public static class DaemonEndpointProbe
             throw;
         }
         catch (Exception exception)
-        when (exception is OperationCanceledException
+        when (exception is TimeoutException
             or IOException
-            or ObjectDisposedException)
+            or ObjectDisposedException
+            or InvalidOperationException)
         {
-            // The daemon did not answer within AnswerWait, or closed the connection first.
+            // The daemon did not take the ping or answer it within AnswerWait, or closed the
+            // connection first. (Disposing the writer while an abandoned write is still
+            // pending throws InvalidOperationException.)
         }
     }
 }
