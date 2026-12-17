@@ -43,7 +43,10 @@ public sealed class ReceiverClassifierTests
         => Assert
             .True(
                 ReceiverChops(
-                    Holder + "public class R { " + members + " }")
+                    Holder
+                        + "public class R { "
+                        + members
+                        + " }")
                     == chops,
                 because);
 
@@ -88,7 +91,9 @@ public sealed class ReceiverClassifierTests
         => Assert
             .True(
                 ReceiverChops(
-                    "public class R { " + members + " }"),
+                    "public class R { "
+                        + members
+                        + " }"),
                 because);
 
     // The property's getter in another file of a partial class is not this file's text,
@@ -197,7 +202,9 @@ public sealed class ReceiverClassifierTests
         => Assert
             .False(
                 ReceiverChops(
-                    "public class R { " + members + " }"),
+                    "public class R { "
+                        + members
+                        + " }"),
                 because);
 
     private static bool ReceiverChops(

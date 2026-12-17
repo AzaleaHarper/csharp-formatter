@@ -56,7 +56,8 @@ public sealed class ProjectLoaderEvaluationTests
 
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         var workspaceModel
             = loadResult
@@ -137,7 +138,8 @@ public sealed class ProjectLoaderEvaluationTests
         // The model is still built (from the shallow parse) — no crash, no null model.
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         var workspaceModel
             = loadResult
@@ -153,14 +155,14 @@ public sealed class ProjectLoaderEvaluationTests
                 workspaceModel
                     .Compilations
                     .Select(
-                        projectCompilation =>
-                            projectCompilation
-                                .TargetFramework));
+                        projectCompilation => projectCompilation
+                            .TargetFramework));
 
         Assert
             .Contains(
                 sourcePath,
-                workspaceModel.Universe);
+                workspaceModel
+                    .Universe);
     }
 
     [Fact]
@@ -215,7 +217,8 @@ public sealed class ProjectLoaderEvaluationTests
 
         Assert
             .NotNull(
-                loadResult.Model);
+                loadResult
+                    .Model);
 
         // IMPORTED_FLAG is defined (the import + expansion resolved), so the #if region
         // compiles and the type exists. The shallow parser leaves it undefined → null type.
@@ -224,7 +227,8 @@ public sealed class ProjectLoaderEvaluationTests
                 TypeKind.Error,
                 CompilationFor(
                     "net9.0",
-                    loadResult.Model)
+                    loadResult
+                        .Model)
                     .GetTypeByMetadataName(
                         "App.Imported")
                     ?.TypeKind
@@ -238,11 +242,10 @@ public sealed class ProjectLoaderEvaluationTests
         => workspaceModel
             .Compilations
             .Single(
-                projectCompilation =>
-                    projectCompilation
-                        .TargetFramework
-                        .Moniker
-                        == targetFrameworkMoniker)
+                projectCompilation => projectCompilation
+                    .TargetFramework
+                    .Moniker
+                    == targetFrameworkMoniker)
             .Compilation;
 
     // A self-contained temp project directory: outside the repo tree, so no ambient
@@ -259,7 +262,8 @@ public sealed class ProjectLoaderEvaluationTests
         public string ProjectPath
             => Path
                 .Combine(
-                    directoryInfo.FullName,
+                    directoryInfo
+                        .FullName,
                     "Fixture.csproj");
 
         public void Dispose()
@@ -274,7 +278,8 @@ public sealed class ProjectLoaderEvaluationTests
             var path
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         fileName);
 
             File
@@ -297,7 +302,8 @@ public sealed class ProjectLoaderEvaluationTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "obj"))
                     .FullName;
 

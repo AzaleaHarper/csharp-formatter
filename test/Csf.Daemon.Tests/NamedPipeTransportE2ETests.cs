@@ -57,7 +57,8 @@ public sealed class NamedPipeTransportE2ETests
         _serverTask
             = _server
                 .RunAsync(
-                    _cts.Token);
+                    _cts
+                        .Token);
     }
 
     /// <summary>
@@ -82,16 +83,19 @@ public sealed class NamedPipeTransportE2ETests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .NotNull(
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
 
         Assert
             .Contains(
                 "daemon connect failed",
-                daemonResponse.Error);
+                daemonResponse
+                    .Error);
     }
 
     public async ValueTask DisposeAsync()
@@ -123,7 +127,9 @@ public sealed class NamedPipeTransportE2ETests
         _cts
             .Dispose();
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -148,16 +154,19 @@ public sealed class NamedPipeTransportE2ETests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Equal(
                 "pipe-identity-abc",
-                daemonResponse.Identity);
+                daemonResponse
+                    .Identity);
 
         Assert
             .NotNull(
-                daemonResponse.LoadedAt);
+                daemonResponse
+                    .LoadedAt);
     }
 
     /// <summary>
@@ -213,7 +222,8 @@ public sealed class NamedPipeTransportE2ETests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                reloadResponse.Status);
+                reloadResponse
+                    .Status);
 
         // Server stays alive after reload — a follow-up ping still answers.
         var pingResponse
@@ -223,7 +233,8 @@ public sealed class NamedPipeTransportE2ETests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                pingResponse.Status);
+                pingResponse
+                    .Status);
     }
 
     /// <summary>
@@ -313,7 +324,8 @@ public sealed class NamedPipeTransportE2ETests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         await _serverTask
             .WaitAsync(

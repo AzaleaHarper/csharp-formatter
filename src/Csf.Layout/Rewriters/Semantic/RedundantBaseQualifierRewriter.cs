@@ -55,9 +55,11 @@ public sealed class RedundantBaseQualifierRewriter
         return BareNameOf(
             memberAccessExpressionSyntax)
             .WithLeadingTrivia(
-                memberAccessExpressionSyntax.GetLeadingTrivia())
+                memberAccessExpressionSyntax
+                    .GetLeadingTrivia())
             .WithTrailingTrivia(
-                memberAccessExpressionSyntax.GetTrailingTrivia());
+                memberAccessExpressionSyntax
+                    .GetTrailingTrivia());
     }
 
     private bool UnqualifiedFormBindsToSameMember(
@@ -74,7 +76,9 @@ public sealed class RedundantBaseQualifierRewriter
             return false;
         }
 
-        if (CanBeOverriddenBelowTheCall(node, baseMember))
+        if (CanBeOverriddenBelowTheCall(
+            node,
+            baseMember))
         {
             return false;
         }
@@ -108,7 +112,10 @@ public sealed class RedundantBaseQualifierRewriter
                 .IsVirtual
                 || member
                     .IsAbstract
-                || member.IsOverride && !member.IsSealed;
+                || member
+                    .IsOverride
+                    && !member
+                        .IsSealed;
 
         if (!isOverridable)
         {
@@ -124,7 +131,10 @@ public sealed class RedundantBaseQualifierRewriter
     private static bool CannotBeDerivedFrom(
         INamedTypeSymbol? type)
         => type is not null
-            && (type.IsSealed || type.IsValueType);
+            && (type
+                .IsSealed
+                || type
+                    .IsValueType);
 
     // Inside a lambda or local function the enclosing symbol is a method, not the type.
     private INamedTypeSymbol? ContainingTypeOf(
@@ -133,7 +143,8 @@ public sealed class RedundantBaseQualifierRewriter
         var enclosingSymbol
             = _model
                 .GetEnclosingSymbol(
-                    call.SpanStart);
+                    call
+                        .SpanStart);
 
         return enclosingSymbol as INamedTypeSymbol
             ?? enclosingSymbol
@@ -150,12 +161,14 @@ public sealed class RedundantBaseQualifierRewriter
             = BareNameOf(
                 node);
 
-        if (node.Parent is InvocationExpressionSyntax invocation
+        if (node
+            .Parent is InvocationExpressionSyntax invocation
             && invocation.Expression == node)
         {
             return _model
                 .GetSpeculativeSymbolInfo(
-                    invocation.SpanStart,
+                    invocation
+                        .SpanStart,
                     invocation
                         .WithExpression(
                             simpleNameSyntax),
@@ -165,7 +178,8 @@ public sealed class RedundantBaseQualifierRewriter
 
         return _model
             .GetSpeculativeSymbolInfo(
-                node.SpanStart,
+                node
+                    .SpanStart,
                 simpleNameSyntax,
                 SpeculativeBindingOption.BindAsExpression)
             .Symbol;

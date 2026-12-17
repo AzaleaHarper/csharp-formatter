@@ -16,7 +16,8 @@ public sealed class SolutionFileTests
             var solutionPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Demo.slnx");
 
             // `.slnx` is XML: `<Project>` elements both nested in a `<Folder>` and at the top level,
@@ -44,19 +45,22 @@ public sealed class SolutionFileTests
             [
                 Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "src",
                         "App",
                         "App.csproj"),
                 Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "src",
                         "Lib",
                         "Lib.csproj"),
                 Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "tools",
                         "Tool.csproj"),
             ];
@@ -85,7 +89,8 @@ public sealed class SolutionFileTests
             var solutionPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Demo.sln");
 
             File
@@ -107,7 +112,8 @@ public sealed class SolutionFileTests
             var expected
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "src",
                         "App",
                         "App.csproj");
@@ -138,7 +144,8 @@ public sealed class SolutionFileTests
             var solutionPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Demo.sln");
 
             File

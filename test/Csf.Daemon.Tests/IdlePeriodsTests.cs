@@ -108,6 +108,8 @@ public sealed class IdlePeriodsTests
                 Math
                     .Clamp(
                         whole.TotalMilliseconds / 10,
-                        min.TotalMilliseconds,
-                        max.TotalMilliseconds));
+                        min
+                            .TotalMilliseconds,
+                        max
+                            .TotalMilliseconds));
 }

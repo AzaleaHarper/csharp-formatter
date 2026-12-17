@@ -5,7 +5,9 @@ public class C
         string val)
     {
         return Wrap(
-            "{" + @$"""{key}"":{val}," + "}");
+            "{"
+                + @$"""{key}"":{val},"
+                + "}");
     }
 
     private static string Wrap(

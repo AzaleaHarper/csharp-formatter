@@ -590,7 +590,10 @@ public sealed class InactiveCodeReorderTests
 
         string[] after =
         [
-            rewrites.GetValueOrDefault(CalcPath) ?? Extensions,
+            rewrites
+                .GetValueOrDefault(
+                    CalcPath)
+                ?? Extensions,
             rewrites[UsePath]
         ];
 
@@ -767,8 +770,14 @@ public sealed class InactiveCodeReorderTests
 
         string[] after =
         [
-            rewrites.GetValueOrDefault(CalcPath) ?? before[0],
-            rewrites.GetValueOrDefault(UsePath) ?? before[1]
+            rewrites
+                .GetValueOrDefault(
+                    CalcPath)
+                ?? before[0],
+            rewrites
+                .GetValueOrDefault(
+                    UsePath)
+                ?? before[1]
         ];
 
         Assert
@@ -979,7 +988,9 @@ public sealed class InactiveCodeReorderTests
                 ],
                 inactiveCode
                     .Variants
-                    .Select(variant => variant.Base));
+                    .Select(
+                        variant => variant
+                            .Base));
     }
 
     [Fact]
@@ -1013,8 +1024,14 @@ public sealed class InactiveCodeReorderTests
 
         string[] after =
         [
-            rewrites.GetValueOrDefault(CalcPath) ?? before[0],
-            rewrites.GetValueOrDefault(UsePath) ?? before[1]
+            rewrites
+                .GetValueOrDefault(
+                    CalcPath)
+                ?? before[0],
+            rewrites
+                .GetValueOrDefault(
+                    UsePath)
+                ?? before[1]
         ];
 
         AssertSameResults(
@@ -1149,8 +1166,14 @@ public sealed class InactiveCodeReorderTests
 
         string[] after =
         [
-            rewrites.GetValueOrDefault(CalcPath) ?? before[0],
-            rewrites.GetValueOrDefault(UsePath) ?? before[1]
+            rewrites
+                .GetValueOrDefault(
+                    CalcPath)
+                ?? before[0],
+            rewrites
+                .GetValueOrDefault(
+                    UsePath)
+                ?? before[1]
         ];
 
         Assert
@@ -1188,7 +1211,8 @@ public sealed class InactiveCodeReorderTests
         Assert
             .Contains(
                 "5 #if symbols (A, B, C, D, E)",
-                warning.Message);
+                warning
+                    .Message);
     }
 
     private const string Extensions
@@ -1260,8 +1284,14 @@ public sealed class InactiveCodeReorderTests
 
         string[] after =
         [
-            rewrites.GetValueOrDefault(LibPath) ?? lib,
-            rewrites.GetValueOrDefault(AppPath) ?? AppProbe
+            rewrites
+                .GetValueOrDefault(
+                    LibPath)
+                ?? lib,
+            rewrites
+                .GetValueOrDefault(
+                    AppPath)
+                ?? AppProbe
         ];
 
         AssertSameResults(
@@ -1422,14 +1452,21 @@ public sealed class InactiveCodeReorderTests
                         second),
                 ],
                 warnings)
-            .Select(file => file.Source)
+            .Select(
+                file => file
+                    .Source)
             .ToArray();
 
     // One project, one target framework, the given symbols defined.
     private static WorkspaceModel Model(
         string use,
         params string[] symbols)
-        => TargetsModel(Calc, use, ("net10.0", symbols));
+        => TargetsModel(
+            Calc,
+            use,
+            (
+                "net10.0",
+                symbols));
 
     // One project with a compilation per target framework, each with its own symbols defined.
     private static WorkspaceModel TargetsModel(
@@ -1456,7 +1493,10 @@ public sealed class InactiveCodeReorderTests
                 ProjectReferences: [],
                 TargetFrameworks: [
                     ..targets
-                        .Select(target => new TargetFramework(target.Framework))
+                        .Select(
+                            target => new TargetFramework(
+                                target
+                                    .Framework))
                 ]);
 
         return new(
@@ -1469,7 +1509,8 @@ public sealed class InactiveCodeReorderTests
                                     = CSharpParseOptions
                                         .Default
                                         .WithPreprocessorSymbols(
-                                            target.Symbols);
+                                            target
+                                                .Symbols);
 
                                 return new ProjectCompilation(
                                     FileSetCompilation
@@ -1488,7 +1529,8 @@ public sealed class InactiveCodeReorderTests
                                             ]),
                                     projectFile,
                                     new TargetFramework(
-                                        target.Framework));
+                                        target
+                                            .Framework));
                             })
             ],
             FormattingScope: [

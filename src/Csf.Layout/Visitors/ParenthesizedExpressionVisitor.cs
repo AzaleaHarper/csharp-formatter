@@ -15,10 +15,12 @@ internal static class ParenthesizedExpressionVisitor
                 CommentVisitor
                     .TokenThen(
                         "(",
-                        parenthesized.OpenParenToken,
+                        parenthesized
+                            .OpenParenToken,
                         ExpressionVisitor
                             .Build(
-                                parenthesized.Expression)),
+                                parenthesized
+                                    .Expression)),
                 new DocText(
                     ")"),
             ]);

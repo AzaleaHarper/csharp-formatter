@@ -27,7 +27,8 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.NotStarted,
-                result.Outcome);
+                result
+                    .Outcome);
     }
 
     [Fact]
@@ -49,7 +50,8 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.NotStarted,
-                result.Outcome);
+                result
+                    .Outcome);
     }
 
     [Fact]
@@ -113,7 +115,8 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 5,
-                (await run).ExitCode);
+                (await run)
+                    .ExitCode);
 
         await daemon
             .Server
@@ -166,7 +169,13 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Busy,
-                (await daemon.Client.RunAsync(RunRequest(), TextWriter.Null, TextWriter.Null)).Outcome);
+                (await daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null))
+                    .Outcome);
 
         release
             .SetResult();
@@ -174,7 +183,8 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Completed,
-                (await first).Outcome);
+                (await first)
+                    .Outcome);
 
         entered
             = new(
@@ -183,7 +193,13 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Completed,
-                (await daemon.Client.RunAsync(RunRequest(), TextWriter.Null, TextWriter.Null)).Outcome);
+                (await daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null))
+                    .Outcome);
     }
 
     [Fact]
@@ -208,7 +224,13 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Completed,
-                (await daemon.Client.RunAsync(RunRequest(), TextWriter.Null, TextWriter.Null)).Outcome);
+                (await daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null))
+                    .Outcome);
 
         Assert
             .False(
@@ -255,7 +277,8 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Completed,
-                result.Outcome);
+                result
+                    .Outcome);
 
         Assert
             .Equal(
@@ -344,7 +367,13 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Interrupted,
-                (await daemon.Client.RunAsync(RunRequest(), TextWriter.Null, TextWriter.Null)).Outcome);
+                (await daemon
+                    .Client
+                    .RunAsync(
+                        RunRequest(),
+                        TextWriter.Null,
+                        TextWriter.Null))
+                    .Outcome);
     }
 
     [Fact]
@@ -353,8 +382,8 @@ public sealed class DaemonRunTests
         await using var daemon
             = TestDaemon
                 .Start(
-                    (_, _, _, _, _) =>
-                        throw new DirectoryNotFoundException("no such folder"));
+                    (_, _, _, _, _) => throw new DirectoryNotFoundException(
+                        "no such folder"));
 
         var result
             = await daemon
@@ -403,17 +432,20 @@ public sealed class DaemonRunTests
         Assert
             .Equal(
                 DaemonRunOutcome.Interrupted,
-                result.Outcome);
+                result
+                    .Outcome);
 
         Assert
             .Contains(
                 "the run broke",
-                result.Error);
+                result
+                    .Error);
 
         Assert
             .Equal(
                 "written",
-                output.ToString());
+                output
+                    .ToString());
     }
 
     [Fact]
@@ -421,7 +453,10 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon
-                .Start((_, _, _, _, _) => Task.FromResult(4));
+                .Start(
+                    (_, _, _, _, _) => Task
+                        .FromResult(
+                            4));
 
         Assert
             .Equal(
@@ -447,8 +482,7 @@ public sealed class DaemonRunTests
                 "a.cs",
                 "b.cs"
             ],
-            EnvironmentVariables
-                = new Dictionary<string, string>(),
+            EnvironmentVariables = new Dictionary<string, string>(),
             Files =
             [
                 "/a.cs",
@@ -474,7 +508,8 @@ public sealed class DaemonRunTests
             CancellationToken cancellationToken = default)
         {
             Write(
-                buffer.ToString());
+                buffer
+                    .ToString());
 
             return Task.CompletedTask;
         }
@@ -579,7 +614,8 @@ public sealed class DaemonRunTests
                 stop,
                 server
                     .RunAsync(
-                        stop.Token),
+                        stop
+                            .Token),
                 DaemonClient
                     .FromExplicitPath(
                         socketPath));

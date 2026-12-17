@@ -34,7 +34,9 @@ public class WorkspaceResolverTests
             .SuppressFinalize(
                 this);
 
-        if (Directory.Exists(_tempRoot))
+        if (Directory
+            .Exists(
+                _tempRoot))
         {
             Directory
                 .Delete(

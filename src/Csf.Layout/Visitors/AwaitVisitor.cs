@@ -17,9 +17,11 @@ internal static class AwaitVisitor
                         $"{awaitExpression
                             .AwaitKeyword
                             .Text} ",
-                        awaitExpression.AwaitKeyword,
+                        awaitExpression
+                            .AwaitKeyword,
                         ExpressionVisitor
                             .Build(
-                                awaitExpression.Expression)),
+                                awaitExpression
+                                    .Expression)),
             ]);
 }

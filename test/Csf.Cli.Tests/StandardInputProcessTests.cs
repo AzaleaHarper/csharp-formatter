@@ -57,17 +57,20 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 2,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
                 "",
-                run.StandardOutput);
+                run
+                    .StandardOutput);
 
         Assert
             .Contains(
                 "error: <copy>/C.cs: parse error",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
     }
 
@@ -85,7 +88,8 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
@@ -107,7 +111,8 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 1,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
@@ -134,12 +139,14 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
                 FormattedSource,
-                run.StandardOutput);
+                run
+                    .StandardOutput);
     }
 
     [Fact]
@@ -155,17 +162,20 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
                 FormattedSource,
-                run.StandardOutput);
+                run
+                    .StandardOutput);
 
         Assert
             .Equal(
                 "",
-                run.StandardError);
+                run
+                    .StandardError);
 
         Assert
             .False(
@@ -198,12 +208,14 @@ public sealed class StandardInputProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Equal(
                 FormattedSource,
-                run.StandardOutput);
+                run
+                    .StandardOutput);
 
         Assert
             .Equal(

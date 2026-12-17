@@ -26,13 +26,15 @@ public sealed class ParameterReorderPrePassTests
             var callerPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "A.cs");
 
             var siblingPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "B.cs");
 
             const string siblingSource
@@ -42,7 +44,8 @@ public sealed class ParameterReorderPrePassTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Tiny.csproj"),
                     """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -126,7 +129,8 @@ public sealed class ParameterReorderPrePassTests
             var loosePath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "Loose.cs");
 
             File
@@ -145,15 +149,18 @@ public sealed class ParameterReorderPrePassTests
 
             Assert
                 .Empty(
-                    prePassResult.InScope);
+                    prePassResult
+                        .InScope);
 
             Assert
                 .Null(
-                    prePassResult.ReorderDisabledReason);
+                    prePassResult
+                        .ReorderDisabledReason);
 
             Assert
                 .Empty(
-                    prePassResult.OutOfScope);
+                    prePassResult
+                        .OutOfScope);
         }
         finally
         {
@@ -180,20 +187,23 @@ public sealed class ParameterReorderPrePassTests
             var declarationPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "A.cs");
 
             var callerPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "B.cs");
 
             File
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Tiny.csproj"),
                     """
                 <Project Sdk="Microsoft.NET.Sdk">

@@ -108,18 +108,16 @@ public class IfStatementVisitorTests
     }
 
     [Fact]
-    public void Compound_Mixed_Precedence_Chops_At_Top_Level_Only()
+    public void Compound_Mixed_Precedence_Breaks_At_Every_Logical_Operator()
     {
-        // `a && b || c` parses as `(a && b) || c` — top level is `||`, so we chop
-        // into TWO operands: `a && b` (preserved as a single unit) and `c`. The
-        // inner `&&` does NOT trigger nested chops; its operand is rendered via
-        // NormalizeWhitespace.
+        // `a && b || c` parses as `(a && b) || c`; both operators break at any width, so the
+        // inner chain's operand lines fall in with the outer chain's.
         var source
             = """public class C { public void M() { if (a && b || c) { } } }""";
 
         Assert
             .Equal(
-                "public class C\n{\n    public void M()\n    {\n        if (a && b\n            || c)\n        {\n        }\n    }\n}\n",
+                "public class C\n{\n    public void M()\n    {\n        if (a\n            && b\n            || c)\n        {\n        }\n    }\n}\n",
                 Render(
                     source));
     }

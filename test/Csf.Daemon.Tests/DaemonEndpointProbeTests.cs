@@ -108,11 +108,15 @@ public sealed class DaemonEndpointProbeTests
     /// </summary>
     [Fact]
     public async Task Probe_Over_A_Pipe_Sends_A_Ping()
-        => await AssertProbeSendsAPingAsync(PipeFactory, PipeName);
+        => await AssertProbeSendsAPingAsync(
+            PipeFactory,
+            PipeName);
 
     [Fact]
     public async Task Probe_Over_A_Unix_Socket_Sends_A_Ping()
-        => await AssertProbeSendsAPingAsync(SocketFactory, SocketPath);
+        => await AssertProbeSendsAPingAsync(
+            SocketFactory,
+            SocketPath);
 
     private static async Task AssertProbeSendsAPingAsync(
         IDaemonTransportFactory factory,
@@ -154,7 +158,8 @@ public sealed class DaemonEndpointProbeTests
         Assert
             .Equal(
                 DaemonOp.Ping,
-                request.Op);
+                request
+                    .Op);
     }
 
     // What the daemon's accept loop sees of the probe: the one request line, deserialized as

@@ -10,7 +10,7 @@ public class Bar
         int stamp)
     {
         if (events
-                .Ready
+            .Ready
             && CanGovern(
                 events,
                 hash,

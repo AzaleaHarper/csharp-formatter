@@ -3,6 +3,8 @@
     public void M()
     {
         list
-            .Where(x => x.IsActive);
+            .Where(
+                x => x
+                    .IsActive);
     }
 }

@@ -14,19 +14,19 @@ public class CommandLineJsonTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--json",
-                                    "--check",
-                                    "src",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "--json",
+                                "--check",
+                                "src",
+                            ]));
 
         Assert
             .Contains(
                 "--json is only valid with the 'daemon' subcommand",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -43,6 +43,7 @@ public class CommandLineJsonTests
 
         Assert
             .True(
-                commandLineOptions.EmitJson);
+                commandLineOptions
+                    .EmitJson);
     }
 }

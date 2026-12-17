@@ -60,7 +60,9 @@ internal static class TuiRenderer
         var eventLogRows
             = Math
                 .Clamp(
-                    height - 2 - SessionsRows,
+                    height
+                        - 2
+                        - SessionsRows,
                     MinEventLogRows,
                     EventLogRows);
 
@@ -116,7 +118,8 @@ internal static class TuiRenderer
     private static Markup BuildHeader(
         TuiSnapshot snapshot)
     {
-        if (snapshot.Disconnected)
+        if (snapshot
+            .Disconnected)
         {
             return new Markup(
                 TuiTheme
@@ -173,7 +176,8 @@ internal static class TuiRenderer
                     TuiTheme.Highlight,
                     Markup
                         .Escape(
-                            snapshot.AddModalInput))}{TuiTheme
+                            snapshot
+                                .AddModalInput))}{TuiTheme
                 .Themed(
                     TuiTheme.Accent,
                     "█")}";
@@ -295,10 +299,12 @@ internal static class TuiRenderer
                             TuiTheme.Highlight,
                             Markup
                                 .Escape(
-                                    workspaceSessionInfo.WorkspaceRoot))
+                                    workspaceSessionInfo
+                                        .WorkspaceRoot))
                     : Markup
                         .Escape(
-                            workspaceSessionInfo.WorkspaceRoot);
+                            workspaceSessionInfo
+                                .WorkspaceRoot);
 
             var markedCell
                 = workspaceSessionInfo
@@ -315,7 +321,9 @@ internal static class TuiRenderer
                     workspaceCell,
                     Markup
                         .Escape(
-                            workspaceSessionInfo.LoadedAt ?? ""),
+                            workspaceSessionInfo
+                                .LoadedAt
+                                ?? ""),
                     workspaceSessionInfo
                         .TrackedFileCount
                         .ToString(),
@@ -323,7 +331,8 @@ internal static class TuiRenderer
                         .LeaseCount
                         .ToString(),
                     FormatIdle(
-                        workspaceSessionInfo.LastAcquiredAt),
+                        workspaceSessionInfo
+                            .LastAcquiredAt),
                     markedCell);
         }
 
@@ -411,7 +420,8 @@ internal static class TuiRenderer
 
         var color
             = StatusColor(
-                entry.Status);
+                entry
+                    .Status);
 
         var status
             = TuiTheme
@@ -427,7 +437,8 @@ internal static class TuiRenderer
         var summary
             = Markup
                 .Escape(
-                    entry.Summary);
+                    entry
+                        .Summary);
 
         return $"{timestamp}  {op} {status} {summary}";
     }
@@ -445,7 +456,8 @@ internal static class TuiRenderer
     private static Markup BuildKeyHints(
         TuiSnapshot snapshot)
     {
-        if (snapshot.HelpVisible)
+        if (snapshot
+            .HelpVisible)
         {
             return new Markup(
                 TuiTheme

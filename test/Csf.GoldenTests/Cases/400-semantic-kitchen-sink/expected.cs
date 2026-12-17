@@ -89,8 +89,10 @@ public class SemanticKitchenSink
         IEnumerable<int> xs)
     {
         return xs
-            .Where(x => x > 0)
-            .Select(x => x * 2);
+            .Where(
+                x => x > 0)
+            .Select(
+                x => x * 2);
     }
 
     public int Rank(

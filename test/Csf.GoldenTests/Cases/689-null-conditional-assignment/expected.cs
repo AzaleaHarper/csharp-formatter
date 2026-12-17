@@ -58,6 +58,7 @@ public static class Labeller
                 .Concat(
                     label,
                     " (forwarded twice through the depot network before delivery)",
-                    index.ToString());
+                    index
+                        .ToString());
     }
 }

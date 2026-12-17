@@ -31,18 +31,18 @@ public class ParameterListVisitorTests
 
     [Theory]
     [InlineData(
-        "a default value that fits stays after its name",
+        "a default value with parts splits at = as a declaration does",
         "public class C { public void Run(E two = E.R | E.W, E three = E.R | E.W | E.X) { } }",
-        "public class C\n{\n    public void Run(\n        E two = E.R | E.W,\n        E three = E.R | E.W | E.X) { }\n}\n")]
+        "public class C\n{\n    public void Run(\n        E two\n            = E.R | E.W,\n        E three\n            = E.R\n                | E.W\n                | E.X) { }\n}\n")]
     [InlineData(
         "a name and default stay after a type too long by itself",
         "public class C { public void Run(IReadOnlyDictionary<CustomerStateDefinitionKey, CustomerStateDefinitionValue> states = null) { } }",
         "public class C\n{\n    public void Run(\n        IReadOnlyDictionary<\n            CustomerStateDefinitionKey,\n            CustomerStateDefinitionValue> states = null) { }\n}\n")]
     [InlineData(
-        "a default value with a comment inside keeps its one line",
+        "a default value with a comment inside keeps the comment on its operand's line",
         "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { } }",
-        "public class C\n{\n    public void Run(\n        CrewPositions roles = CrewPositions.Quartermaster /* all */ | CrewPositions.Pilot | CrewPositions.Steward) { }\n}\n")]
-    public void A_Default_Value_Keeps_Its_Line_Where_It_Did(
+        "public class C\n{\n    public void Run(\n        CrewPositions roles\n            = CrewPositions.Quartermaster /* all */\n                | CrewPositions.Pilot\n                | CrewPositions.Steward) { }\n}\n")]
+    public void A_Default_Value_Lays_Out_As_A_Declarations_Does(
         string because,
         string source,
         string expected)
@@ -50,16 +50,6 @@ public class ParameterListVisitorTests
             .True(
                 expected == Render(source),
                 because);
-
-    // Flat-island parity (2026-12-13): a default value too long for its line goes after `=`
-    // on the next line, laid out as an initialized declaration's value is.
-    [Fact]
-    public void A_Default_Value_Too_Long_For_Its_Line_Goes_Below_After_Its_Equals()
-        => Assert
-            .Equal(
-                "public class C\n{\n    public void Run(\n        MigrationGreenhouseLeaseRenewalAt greenhouseLeaseRenewalAt\n            = MigrationGreenhouseLeaseRenewalAt.Immediately) { }\n}\n",
-                Render(
-                    "public class C { public void Run(MigrationGreenhouseLeaseRenewalAt greenhouseLeaseRenewalAt = MigrationGreenhouseLeaseRenewalAt.Immediately) { } }"));
 
     [Fact]
     public void A_Long_Default_Value_Chops_As_A_Declarations_Value_Does()
@@ -70,14 +60,14 @@ public class ParameterListVisitorTests
                     "public class C { public void Run(CrewPositions roles = CrewPositions.Quartermaster | CrewPositions.Pilot | CrewPositions.Steward) { } }"));
 
     [Fact]
-    public void A_Name_Beside_Its_Type_Takes_A_Default_Too_Long_For_Its_Line_One_Level_In()
+    public void An_Atom_Default_Stays_Beside_Its_Name_However_Long()
     {
-        // The type and name do not fit one line: the name stays beside the type all the same
-        // (her ruling 2026-12-14: names never wrap in parameter lists), and the default goes
-        // on the next line, one level in.
+        // The name stays beside the type (her ruling 2026-12-14: names never wrap in parameter
+        // lists) and an atom default stays beside the name: an atom has no part to break at
+        // (spec § 3).
         Assert
             .Contains(
-                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind\n            = OrchardHarvestPredictionCompositeKind.Real)",
+                "    public void Measure(\n        OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real)",
                 Render(
                     "public class C { public void Measure(OrchardHarvestPredictionCompositeKind expectedOrchardHarvestPredictionKind = OrchardHarvestPredictionCompositeKind.Real) { } }"));
     }

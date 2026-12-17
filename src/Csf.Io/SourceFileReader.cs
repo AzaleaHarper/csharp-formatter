@@ -30,13 +30,23 @@ public static class SourceFileReader
 
     // A collection expression bound to a ReadOnlySpan<byte> property is static data.
     private static ReadOnlySpan<byte> Utf8Bom
-        => [0xEF, 0xBB, 0xBF];
+        => [
+            0xEF,
+            0xBB,
+            0xBF
+        ];
 
     private static ReadOnlySpan<byte> Utf16LeBom
-        => [0xFF, 0xFE];
+        => [
+            0xFF,
+            0xFE
+        ];
 
     private static ReadOnlySpan<byte> Utf16BeBom
-        => [0xFE, 0xFF];
+        => [
+            0xFE,
+            0xFF
+        ];
 
     private const int Utf16UnitBytes
         = 2;
@@ -47,7 +57,8 @@ public static class SourceFileReader
     internal static (SourceEncoding encoding, string text) Decode(
         byte[] bytes)
     {
-        if (HasUtf8Bom(bytes))
+        if (HasUtf8Bom(
+            bytes))
         {
             return (
                 SourceEncoding.Utf8Bom,
@@ -55,10 +66,12 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf8,
                     "UTF-8",
-                    Utf8Bom.Length));
+                    Utf8Bom
+                        .Length));
         }
 
-        if (HasUtf16LeBom(bytes))
+        if (HasUtf16LeBom(
+            bytes))
         {
             return (
                 SourceEncoding.Utf16Le,
@@ -66,10 +79,12 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf16Le,
                     "UTF-16",
-                    Utf16LeBom.Length));
+                    Utf16LeBom
+                        .Length));
         }
 
-        if (HasUtf16BeBom(bytes))
+        if (HasUtf16BeBom(
+            bytes))
         {
             return (
                 SourceEncoding.Utf16Be,
@@ -77,7 +92,8 @@ public static class SourceFileReader
                     bytes,
                     StrictUtf16Be,
                     "UTF-16",
-                    Utf16BeBom.Length));
+                    Utf16BeBom
+                        .Length));
         }
 
         return (
@@ -127,7 +143,9 @@ public static class SourceFileReader
                     : null)
                     ?? (
                         start + decoderFallbackException.Index,
-                        decoderFallbackException.BytesUnknown ?? []);
+                        decoderFallbackException
+                            .BytesUnknown
+                            ?? []);
 
             throw new SourceEncodingException(
                 decoderFallbackException,
@@ -149,19 +167,25 @@ public static class SourceFileReader
         char UnitAt(
             int offset)
             => (char)(bigEndian
-                ? bytes[offset] << 8 | bytes[offset + 1]
-                : bytes[offset + 1] << 8 | bytes[offset]);
+                ? bytes[offset] << 8
+                    | bytes[offset + 1]
+                : bytes[offset + 1] << 8
+                    | bytes[offset]);
 
-        while (offset + Utf16UnitBytes - 1 < bytes.Length)
+        while (offset + Utf16UnitBytes
+            - 1
+            < bytes
+                .Length)
         {
             var unit
                 = UnitAt(
                     offset);
 
             if (char
-                    .IsHighSurrogate(
-                        unit)
-                && offset + SurrogatePairBytes - 1
+                .IsHighSurrogate(
+                    unit)
+                && offset + SurrogatePairBytes
+                    - 1
                     < bytes
                         .Length
                 && char
@@ -175,7 +199,9 @@ public static class SourceFileReader
                 continue;
             }
 
-            if (char.IsSurrogate(unit))
+            if (char
+                .IsSurrogate(
+                    unit))
             {
                 return (
                     offset,

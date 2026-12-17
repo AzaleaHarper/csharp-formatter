@@ -37,13 +37,15 @@ public sealed class ProjectLoaderRestoreFallbackTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                rootDirectory.FullName,
+                                rootDirectory
+                                    .FullName,
                                 "App"));
 
             var appProjectPath
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "App.csproj");
 
             File
@@ -58,7 +60,8 @@ public sealed class ProjectLoaderRestoreFallbackTests
             var appFilePath
                 = Path
                     .Combine(
-                        appDirectory.FullName,
+                        appDirectory
+                            .FullName,
                         "Program.cs");
 
             File
@@ -76,7 +79,8 @@ public sealed class ProjectLoaderRestoreFallbackTests
                 .WriteAllText(
                     Path
                         .Combine(
-                            rootDirectory.FullName,
+                            rootDirectory
+                                .FullName,
                             "Broken.sln"),
                     "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"App\", \"App/App.csproj\", \"{11111111-1111-1111-1111-111111111111}\"\nEndProject\n");
 
@@ -97,7 +101,8 @@ public sealed class ProjectLoaderRestoreFallbackTests
 
             Assert
                 .NotNull(
-                    loadResult.Model);
+                    loadResult
+                        .Model);
 
             Assert
                 .Equal(
@@ -106,13 +111,12 @@ public sealed class ProjectLoaderRestoreFallbackTests
                         .Model
                         .Outcomes
                         .Single(
-                            outcome =>
-                                outcome
-                                    .Project
-                                    .ProjectFilePath
-                                    == Path
-                                        .GetFullPath(
-                                            appProjectPath))
+                            outcome => outcome
+                                .Project
+                                .ProjectFilePath
+                                == Path
+                                    .GetFullPath(
+                                        appProjectPath))
                         .Soundness);
         }
         finally

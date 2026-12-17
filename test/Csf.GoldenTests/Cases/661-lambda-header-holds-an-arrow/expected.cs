@@ -8,18 +8,16 @@ public static class Arrows
         IEndpointRouteBuilder app)
     {
         var join
-            = (string first, string second, string separator = " => ") =>
-                Join(
-                    first,
-                    separator,
-                    second);
+            = (string first, string second, string separator = " => ") => Join(
+                first,
+                separator,
+                second);
 
         app
             .MapGet(
                 "/rates",
                 [EndpointSummary("Maps a carrier => its rate table")] (
-                    string carrierCode) =>
-                    Rates(
-                        carrierCode));
+                    string carrierCode) => Rates(
+                    carrierCode));
     }
 }

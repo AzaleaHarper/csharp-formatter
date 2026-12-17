@@ -56,7 +56,10 @@ public sealed record DaemonSpawnTarget(
         var fileName
             = processPath[(processPath.LastIndexOfAny(['/', '\\']) + 1)..];
 
-        if (fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (fileName
+            .EndsWith(
+                ".exe",
+                StringComparison.OrdinalIgnoreCase))
         {
             fileName
                 = fileName[..^4];
@@ -71,7 +74,9 @@ public sealed record DaemonSpawnTarget(
 
     /// <summary>The target that starts this very csf again.</summary>
     public static DaemonSpawnTarget Self()
-        => Resolve(Environment.ProcessPath, EntryAssemblyPath());
+        => Resolve(
+            Environment.ProcessPath,
+            EntryAssemblyPath());
 
     // The entry assembly as the command line names it: under `dotnet csf.dll` the first
     // argument is csf.dll, as given, so it is made absolute here. (Assembly.Location is

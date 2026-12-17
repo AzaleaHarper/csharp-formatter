@@ -237,7 +237,8 @@ public sealed class RedundantCastRewriterTests
         return new RedundantCastRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -300,7 +301,8 @@ public sealed class RedundantCastRewriterTests
             },
             referencesAreApproximate)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 
@@ -352,7 +354,8 @@ public sealed class RedundantCastRewriterTests
                     semanticModel
                 })
                 .Visit(
-                    syntaxTree.GetRoot())
+                    syntaxTree
+                        .GetRoot())
                 .ToFullString();
 
         Assert

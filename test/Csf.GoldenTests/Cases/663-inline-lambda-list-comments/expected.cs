@@ -14,8 +14,7 @@ public static class InlineLambdas
         var add
             = (
                 int a, // the first
-                int b) =>
-                a + b;
+                int b) => a + b;
 
         var labelled
             = (/* first */ int a, int b) => a + b;
@@ -24,17 +23,15 @@ public static class InlineLambdas
             = (
                 string trackingNumber,
                 /* carrier */ string carrierCodeWithALongName,
-                CancellationToken token) =>
-                1;
+                CancellationToken token) => 1;
 
         var carriers
             = (IEnumerable<Shipment> shipments,
 #if !DEBUG
             string releaseRegion,
 #endif
-            bool ready) =>
-                shipments
-                    .Count();
+            bool ready) => shipments
+                .Count();
 
         var noted
             = (int a, int b) => /* the sum */ a + b;
@@ -44,7 +41,6 @@ public static class InlineLambdas
                 "/sum",
                 (
                     int a, // the first
-                    int b) =>
-                    a + b);
+                    int b) => a + b);
     }
 }

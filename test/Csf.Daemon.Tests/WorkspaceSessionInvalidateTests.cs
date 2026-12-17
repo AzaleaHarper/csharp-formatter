@@ -41,7 +41,9 @@ public class WorkspaceSessionInvalidateTests
         _session
             .Dispose();
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -61,7 +63,8 @@ public class WorkspaceSessionInvalidateTests
 
         Assert
             .Throws<ObjectDisposedException>(
-                _session.Invalidate);
+                _session
+                    .Invalidate);
     }
 
     [Fact]
@@ -77,14 +80,16 @@ public class WorkspaceSessionInvalidateTests
 
         Assert
             .NotNull(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
 
         _session
             .Invalidate();
 
         Assert
             .Null(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -99,6 +104,7 @@ public class WorkspaceSessionInvalidateTests
 
         Assert
             .Null(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
     }
 }

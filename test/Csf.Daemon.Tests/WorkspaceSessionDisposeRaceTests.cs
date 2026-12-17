@@ -84,7 +84,8 @@ public class WorkspaceSessionDisposeRaceTests
             var disposing
                 = Record
                     .Exception(
-                        session.Dispose);
+                        session
+                            .Dispose);
 
             foreach (var reader in readers)
             {

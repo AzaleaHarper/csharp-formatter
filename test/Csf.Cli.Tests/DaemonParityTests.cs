@@ -141,10 +141,9 @@ public sealed class DaemonParityTests
                                     "in-process",
                                     "Use.cs"))
                         .Where(
-                            character =>
-                                !char
-                                    .IsWhiteSpace(
-                                        character)));
+                            character => !char
+                                .IsWhiteSpace(
+                                    character)));
 
         Assert
             .Contains(
@@ -159,7 +158,8 @@ public sealed class DaemonParityTests
         Assert
             .Contains(
                 "warning: <copy>/Use.cs:7: inactive #if code calls 'Sub'",
-                run.StandardError);
+                run
+                    .StandardError);
     }
 
     // Between the runs the callee's parameters are put out of order in its own file: the
@@ -175,7 +175,10 @@ public sealed class DaemonParityTests
                 ["Calc.cs"] = OrderedCalc,
                 ["Use.cs"] = Use,
             },
-            folder => Write(folder, "Calc.cs", Calc),
+            folder => Write(
+                folder,
+                "Calc.cs",
+                Calc),
             [
                 "Calc.cs",
                 "Use.cs"
@@ -192,10 +195,9 @@ public sealed class DaemonParityTests
                                     "daemon",
                                     "Use.cs"))
                         .Where(
-                            character =>
-                                !char
-                                    .IsWhiteSpace(
-                                        character)));
+                            character => !char
+                                .IsWhiteSpace(
+                                    character)));
 
         Assert
             .Contains(
@@ -368,13 +370,11 @@ public sealed class DaemonParityTests
         => AssertParityAcrossAChangeAsync(
             new Dictionary<string, string>
             {
-                ["All.slnx"]
-                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n",
+                ["All.slnx"] = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n",
                 ["Lib/Lib.csproj"] = Project,
                 ["Lib/Calc.cs"] = OrderedCalc,
                 ["App/App.csproj"] = Project,
-                ["App/Use.cs"]
-                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
+                ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => 1;\n}\n",
             },
             folder =>
                 {
@@ -469,8 +469,7 @@ public sealed class DaemonParityTests
         => AssertParityAsync(
             new Dictionary<string, string>
             {
-                ["App.slnx"]
-                    = "<Solution>\n  <Project Path=\"src/App/App.csproj\" />\n</Solution>\n",
+                ["App.slnx"] = "<Solution>\n  <Project Path=\"src/App/App.csproj\" />\n</Solution>\n",
                 ["src/App/App.csproj"] = Csharp73Project,
                 ["src/App/A.cs"] = BlockNamespace,
             },
@@ -745,7 +744,10 @@ public sealed class DaemonParityTests
                 ["App.csproj"] = EnvironmentVersionProject,
                 ["A.cs"] = BlockNamespace,
             },
-            folder => Write(folder, "A.cs", BlockNamespace),
+            folder => Write(
+                folder,
+                "A.cs",
+                BlockNamespace),
             [
                 "A.cs"
             ],
@@ -783,11 +785,15 @@ public sealed class DaemonParityTests
         // Drained as it comes: a daemon blocked on a full pipe would stop answering.
         _daemon
             .OutputDataReceived
-            += (_, line) => Append(line.Data);
+            += (_, line) => Append(
+                line
+                    .Data);
 
         _daemon
             .ErrorDataReceived
-            += (_, line) => Append(line.Data);
+            += (_, line) => Append(
+                line
+                    .Data);
 
         _daemon
             .BeginOutputReadLine();
@@ -813,7 +819,7 @@ public sealed class DaemonParityTests
                 socketPath))
         {
             if (_daemon
-                    .HasExited
+                .HasExited
                 || DateTime.UtcNow > deadline)
             {
                 throw new InvalidOperationException(
@@ -882,13 +888,11 @@ public sealed class DaemonParityTests
         await AssertParityAcrossAChangeAsync(
             new Dictionary<string, string>
             {
-                ["All.slnx"]
-                    = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n",
+                ["All.slnx"] = "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n",
                 ["Lib/Lib.csproj"] = Project,
                 ["Lib/Calc.cs"] = Calc,
                 ["App/App.csproj"] = ProjectReferencingLib,
-                ["App/Use.cs"]
-                    = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
+                ["App/Use.cs"] = "namespace App;\npublic static class Use\n{\n    public static int Run() => P.Calc.Sub(1, 2);\n}\n",
             },
             _ =>
                 {
@@ -946,8 +950,10 @@ public sealed class DaemonParityTests
         await AssertSameRunAsync(
             inProcessCopy,
             daemonCopy,
-            argumentsAfter ?? arguments,
-            environmentAfter ?? environmentBefore,
+            argumentsAfter
+                ?? arguments,
+            environmentAfter
+                ?? environmentBefore,
             "the run after the change");
     }
 
@@ -1036,19 +1042,23 @@ public sealed class DaemonParityTests
         Assert
             .True(
                 Lines(
-                    inProcess.StandardOutput)
+                    inProcess
+                        .StandardOutput)
                     .SequenceEqual(
                         Lines(
-                            throughDaemon.StandardOutput)),
+                            throughDaemon
+                                .StandardOutput)),
                 $"stdout differs\n{context}");
 
         Assert
             .True(
                 Lines(
-                    inProcess.StandardError)
+                    inProcess
+                        .StandardError)
                     .SequenceEqual(
                         Lines(
-                            throughDaemon.StandardError)),
+                            throughDaemon
+                                .StandardError)),
                 $"stderr differs\n{context}");
 
         Assert
@@ -1080,20 +1090,18 @@ public sealed class DaemonParityTests
                         "*",
                         SearchOption.AllDirectories)
                     .Select(
-                        path =>
-                            Path
-                                .GetRelativePath(
-                                    folder,
-                                    path)
-                                .Replace(
-                                    '\\',
-                                    '/'))
+                        path => Path
+                            .GetRelativePath(
+                                folder,
+                                path)
+                            .Replace(
+                                '\\',
+                                '/'))
                     .Where(
-                        path =>
-                            !path
-                                .StartsWith(
-                                    "obj/",
-                                    StringComparison.Ordinal)
+                        path => !path
+                            .StartsWith(
+                                "obj/",
+                                StringComparison.Ordinal)
                             && !path
                                 .Contains(
                                     "/obj/",
@@ -1101,8 +1109,7 @@ public sealed class DaemonParityTests
                     .Order(
                         StringComparer.Ordinal)
                     .Select(
-                        path =>
-                            $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
+                        path => $"== {path}\n{File.ReadAllText(Path.Combine(folder, path))}"));
 
     // The daemon says on its own stderr what each run got from its workspace session
     // (loaded, refreshed, reused) and when it reused a pre-pass result; the lines are drained
@@ -1136,7 +1143,11 @@ public sealed class DaemonParityTests
         => DaemonOutput()
             .Split(
                 '\n')
-            .Count(line => line.Contains(text, StringComparison.Ordinal));
+            .Count(
+                line => line
+                    .Contains(
+                        text,
+                        StringComparison.Ordinal));
 
     private string DaemonOutput()
     {

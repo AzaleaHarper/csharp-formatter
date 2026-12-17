@@ -22,7 +22,8 @@ internal static class BenchmarkInputs
     /// constructor, a few properties, a computed property and a <c>ToString</c>.
     /// </summary>
     public static string Small { get; }
-        = LoadEmbedded("""Csf.Benchmarks.Inputs.Small.cs""");
+        = LoadEmbedded(
+            """Csf.Benchmarks.Inputs.Small.cs""");
 
     /// <summary>
     /// Medium input (~210 lines): a realistic application service — a DI
@@ -30,7 +31,8 @@ internal static class BenchmarkInputs
     /// nested helper types. The size of a typical project file.
     /// </summary>
     public static string Medium { get; }
-        = LoadEmbedded("""Csf.Benchmarks.Inputs.Medium.cs""");
+        = LoadEmbedded(
+            """Csf.Benchmarks.Inputs.Medium.cs""");
 
     /// <summary>
     /// Large input (~670 lines): a realistic larger file holding a few related
@@ -38,7 +40,8 @@ internal static class BenchmarkInputs
     /// and a caching decorator — at normal real-world density and structure.
     /// </summary>
     public static string Large { get; }
-        = LoadEmbedded("""Csf.Benchmarks.Inputs.Large.cs""");
+        = LoadEmbedded(
+            """Csf.Benchmarks.Inputs.Large.cs""");
 
     private static string LoadEmbedded(
         string resourceName)

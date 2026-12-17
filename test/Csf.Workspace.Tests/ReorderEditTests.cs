@@ -93,30 +93,30 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        Source),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    Source),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            FirstList,
-                                            "y,x")
-                                    ],
-                                    [
-                                        Edit(
-                                            FirstList,
-                                            "y, x")
-                                    ]
-                                ]));
+                                    Edit(
+                                        FirstList,
+                                        "y,x")
+                                ],
+                                [
+                                    Edit(
+                                        FirstList,
+                                        "y, x")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 $"two parses of {FilePath} reorder the list at {FirstList} apart",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]
@@ -127,34 +127,34 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        Source),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    Source),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            Whole,
-                                            "CD(p,q)AB(x,y)",
-                                            new MovedElement(
-                                                FirstCall,
-                                                0),
-                                            new MovedElement(
-                                                SecondCall,
-                                                7)),
-                                        Edit(
-                                            FirstList,
-                                            "y,x")
-                                    ]
-                                ]));
+                                    Edit(
+                                        Whole,
+                                        "CD(p,q)AB(x,y)",
+                                        new MovedElement(
+                                            FirstCall,
+                                            0),
+                                        new MovedElement(
+                                            SecondCall,
+                                            7)),
+                                    Edit(
+                                        FirstList,
+                                        "y,x")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 $"the reordered list at {FirstList} in {FilePath} is not where its element moved",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]
@@ -165,31 +165,31 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        Source),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    Source),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            Whole,
-                                            "CD(p,q)AB(x,y)",
-                                            new MovedElement(
-                                                FirstCall,
-                                                7)),
-                                        Edit(
-                                            SecondList,
-                                            "q,p")
-                                    ]
-                                ]));
+                                    Edit(
+                                        Whole,
+                                        "CD(p,q)AB(x,y)",
+                                        new MovedElement(
+                                            FirstCall,
+                                            7)),
+                                    Edit(
+                                        SecondList,
+                                        "q,p")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 $"the reordered list at {SecondList} in {FilePath} lies outside the elements of the list at {Whole}",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]
@@ -198,34 +198,34 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        Source),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    Source),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            Whole,
-                                            "CD(p,q)AB(x,y)",
-                                            new MovedElement(
-                                                FirstCall,
-                                                100),
-                                            new MovedElement(
-                                                SecondCall,
-                                                0)),
-                                        Edit(
-                                            FirstList,
-                                            "y,x")
-                                    ]
-                                ]));
+                                    Edit(
+                                        Whole,
+                                        "CD(p,q)AB(x,y)",
+                                        new MovedElement(
+                                            FirstCall,
+                                            100),
+                                        new MovedElement(
+                                            SecondCall,
+                                            0)),
+                                    Edit(
+                                        FirstList,
+                                        "y,x")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 "is not where its element moved",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]
@@ -234,30 +234,30 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        Source),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    Source),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            FirstCall,
-                                            "AB(y,x)"),
-                                        Edit(
-                                            new TextSpan(
-                                                3,
-                                                7),
-                                            "y,x)CD(q")
-                                    ]
-                                ]));
+                                    Edit(
+                                        FirstCall,
+                                        "AB(y,x)"),
+                                    Edit(
+                                        new TextSpan(
+                                            3,
+                                            7),
+                                        "y,x)CD(q")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 $"the reordered lists at {FirstCall} and {new TextSpan(3, 7)} in {FilePath} overlap",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]
@@ -271,37 +271,37 @@ public sealed class ReorderEditTests
         var reorderConflictException
             = Assert
                 .Throws<ReorderConflictException>(
-                    () =>
-                        ReorderEdits
-                            .Compose(
-                                FilePath,
-                                SourceText
-                                    .From(
-                                        sameArguments),
+                    () => ReorderEdits
+                        .Compose(
+                            FilePath,
+                            SourceText
+                                .From(
+                                    sameArguments),
+                            [
                                 [
-                                    [
-                                        Edit(
-                                            Whole,
-                                            sameArguments,
-                                            new MovedElement(
-                                                FirstCall,
-                                                0),
-                                            new MovedElement(
-                                                SecondCall,
-                                                0)),
-                                        Edit(
-                                            FirstList,
-                                            "y,x"),
-                                        Edit(
-                                            SecondList,
-                                            "y,x")
-                                    ]
-                                ]));
+                                    Edit(
+                                        Whole,
+                                        sameArguments,
+                                        new MovedElement(
+                                            FirstCall,
+                                            0),
+                                        new MovedElement(
+                                            SecondCall,
+                                            0)),
+                                    Edit(
+                                        FirstList,
+                                        "y,x"),
+                                    Edit(
+                                        SecondList,
+                                        "y,x")
+                                ]
+                            ]));
 
         Assert
             .Contains(
                 $"the lists inside the reordered list at {Whole} in {FilePath} land on each other",
-                reorderConflictException.Message);
+                reorderConflictException
+                    .Message);
     }
 
     [Fact]

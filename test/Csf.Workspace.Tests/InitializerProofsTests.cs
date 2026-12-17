@@ -161,12 +161,11 @@ public sealed class InitializerProofsTests
             .DescendantNodes()
             .OfType<FieldDeclarationSyntax>()
             .Single(
-                field =>
-                    field
-                        .Declaration
-                        .Variables
-                        .Single()
-                        .Identifier
-                        .ValueText
-                        == name);
+                field => field
+                    .Declaration
+                    .Variables
+                    .Single()
+                    .Identifier
+                    .ValueText
+                    == name);
 }

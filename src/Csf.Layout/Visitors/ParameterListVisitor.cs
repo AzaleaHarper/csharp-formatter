@@ -49,7 +49,8 @@ internal static class ParameterListVisitor
 
         // A list with a directive among its parameters is kept verbatim: the per-parameter
         // renderer would drop the directive trivia and the disabled-text parameter it brackets.
-        if (parameterList.ContainsDirectives)
+        if (parameterList
+            .ContainsDirectives)
         {
             return VerbatimDoc(
                 parameterList);
@@ -73,7 +74,8 @@ internal static class ParameterListVisitor
             .BuildChopped(
                 argumentDocs: ArgumentListVisitor
                     .RenderArguments(
-                        parameterList.Parameters,
+                        parameterList
+                            .Parameters,
                         openToken,
                         RenderParameter),
                 brackets: brackets,
@@ -86,7 +88,8 @@ internal static class ParameterListVisitor
                         openToken),
                 separatorComments: ArgumentListVisitor
                     .SeparatorComments(
-                        parameterList.Parameters));
+                        parameterList
+                            .Parameters));
     }
 
     private static (string Open, string Close) BracketsFor(
@@ -99,9 +102,8 @@ internal static class ParameterListVisitor
             ParameterListSyntax => (
                 Open: "(",
                 Close: ")"),
-            _ =>
-                throw new NotImplementedException(
-                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
+            _ => throw new NotImplementedException(
+                $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
     /// <summary>
@@ -163,9 +165,8 @@ internal static class ParameterListVisitor
                     .OpenParenToken,
                 Close: parenthesized
                     .CloseParenToken),
-            _ =>
-                throw new NotImplementedException(
-                    $"parameter list kind {parameterList.GetType().Name} is not supported"),
+            _ => throw new NotImplementedException(
+                $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
     private static DocConcat RenderParameter(
@@ -193,8 +194,12 @@ internal static class ParameterListVisitor
                 .SafeNormalizedDoc(
                     parameter);
 
-        if (parameter.Type is null
-            || doc is not DocText { Value: var text, })
+        if (parameter
+            .Type is null
+            || doc is not DocText
+            {
+                Value: var text,
+            })
         {
             return doc;
         }
@@ -209,18 +214,21 @@ internal static class ParameterListVisitor
                     .Identifier
                     .IdentifierText()} {NormalizedText
                     .FlatText(
-                        parameter.Default)}";
+                        parameter
+                            .Default)}";
 
         var typeAndTail
             = $"{TypeReferenceVisitor
                 .Render(
-                    parameter.Type)} {tail}";
+                    parameter
+                        .Type)} {tail}";
 
         if (!text
-                .EndsWith(
-                    typeAndTail,
-                    StringComparison.Ordinal)
-            || text.Length > typeAndTail.Length && text[text.Length - typeAndTail.Length - 1] != ' ')
+            .EndsWith(
+                typeAndTail,
+                StringComparison.Ordinal)
+            || text.Length > typeAndTail.Length
+                && text[text.Length - typeAndTail.Length - 1] != ' ')
         {
             return doc;
         }
@@ -232,42 +240,44 @@ internal static class ParameterListVisitor
                 .Default is not { } equalsValueClause)
         {
             return WithAttributesAbove(
-                head: modifiers =>
-                    DeclarationHeadDoc
-                        .Build(
-                            afterName: DocEmpty.Instance,
-                            name: tail,
-                            nameStays: true,
-                            prefix: modifiers,
-                            type: parameter.Type),
+                head: modifiers => DeclarationHeadDoc
+                    .Build(
+                        afterName: DocEmpty.Instance,
+                        name: tail,
+                        nameStays: true,
+                        prefix: modifiers,
+                        type: parameter
+                            .Type),
                 parameter,
                 prefix);
         }
 
-        // Read flat, the tail is the text it was, so the type and name break where they did.
+        // An atom default stays beside the name as a header declaration's value does; any
+        // other splits at `=` as a declaration does (spec § 3).
         return WithAttributesAbove(
-            head: modifiers =>
-                DeclarationHeadDoc
-                    .Build(
-                        afterName: FlatWhileItFits
-                            .Build(
-                                code: equalsValueClause,
-                                flat: new DocText(
-                                    tail[parameter.Identifier.IdentifierText().Length..]),
-                                wrapped: () =>
-                                    EqualsClauseDoc
-                                        .BuildWrapped(
-                                            "=",
-                                            DocEmpty.Instance,
-                                            ExpressionVisitor
-                                                .BuildBodyLevelInline(
-                                                    equalsValueClause.Value))),
-                        name: parameter
-                            .Identifier
-                            .IdentifierText(),
-                        nameStays: true,
-                        prefix: modifiers,
-                        type: parameter.Type),
+            head: modifiers => DeclarationHeadDoc
+                .Build(
+                    afterName: Atoms
+                        .IsAtom(
+                            equalsValueClause
+                                .Value)
+                        ? new DocText(
+                            tail[parameter.Identifier.IdentifierText().Length..])
+                        : EqualsClauseDoc
+                            .BuildWrapped(
+                                "=",
+                                DocEmpty.Instance,
+                                ExpressionVisitor
+                                    .Build(
+                                        equalsValueClause
+                                            .Value)),
+                    name: parameter
+                        .Identifier
+                        .IdentifierText(),
+                    nameStays: true,
+                    prefix: modifiers,
+                    type: parameter
+                        .Type),
             parameter,
             prefix);
     }
@@ -287,7 +297,8 @@ internal static class ParameterListVisitor
         var modifiers
             = DeclarationHeadDoc
                 .ModifiersText(
-                    parameter.Modifiers);
+                    parameter
+                        .Modifiers);
 
         var listDocs
             = parameter.AttributeLists.Count > 0
@@ -297,7 +308,8 @@ internal static class ParameterListVisitor
                         StringComparison.Ordinal)
                 ? ListDocs(
                     attributesText: prefix[..^modifiers.Length],
-                    lists: parameter.AttributeLists)
+                    lists: parameter
+                        .AttributeLists)
                 : null;
 
         if (listDocs is null)

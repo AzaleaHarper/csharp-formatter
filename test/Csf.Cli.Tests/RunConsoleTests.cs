@@ -43,7 +43,10 @@ public sealed class RunConsoleTests
             StringWriter runOutput
                 = new();
 
-            using (RunConsole.Use(runError, runOutput))
+            using (RunConsole
+                .Use(
+                    runError,
+                    runOutput))
             {
                 if (Interlocked.Increment(ref started) == 2)
                 {
@@ -105,11 +108,13 @@ public sealed class RunConsoleTests
         Assert
             .Equal(
                 "daemon",
-                daemonOutput.ToString());
+                daemonOutput
+                    .ToString());
 
         Assert
             .Equal(
                 "",
-                daemonError.ToString());
+                daemonError
+                    .ToString());
     }
 }

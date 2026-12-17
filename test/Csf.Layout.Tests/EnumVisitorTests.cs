@@ -25,10 +25,6 @@ public class EnumVisitorTests
 
     [Theory]
     [InlineData(
-        "a member value that fits stays on its line",
-        "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }",
-        "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX = R | W | X,\n}\n")]
-    [InlineData(
         "a member value with a comment inside keeps its one line",
         "public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters /* the lot */ | SubsurfaceSoaking | FloodFurrows, }",
         "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters /* the lot */ | SubsurfaceSoaking | FloodFurrows,\n}\n")]
@@ -44,6 +40,14 @@ public class EnumVisitorTests
             .True(
                 expected == Render(source),
                 because);
+
+    [Fact]
+    public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
+        => Assert
+            .Equal(
+                "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
+                Render(
+                    "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
 
     [Fact]
     public void Empty_Enum_Renders_Inline_Braces()

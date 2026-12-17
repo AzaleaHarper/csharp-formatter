@@ -25,10 +25,11 @@ internal static class UsingStatementVisitor
                 BuildHeader(
                     @using),
                 BuildBracedBody(
-                    @using.Statement)
+                    @using
+                        .Statement)
             ]);
 
-    private static Doc BuildHeader(
+    private static DocConcat BuildHeader(
         UsingStatementSyntax @using)
     {
         // Built from parts: rendering the statement with an empty body and cutting at the
@@ -92,10 +93,11 @@ internal static class UsingStatementVisitor
                     {
                         Variables.Count: 1
                     } declaration
-                } when declaration
-                    .Variables[0]
-                    .Initializer is { } initializer =>
-                    (
+                }
+                    when declaration
+                        .Variables[0]
+                        .Initializer is { } initializer
+                    => (
                         $"{keyword} ({declaration.Type.WithoutTrivia().NormalizeSpacing().ToFullString()} {declaration.Variables[0].Identifier.Text} = ",
                         initializer
                             .Value),
@@ -110,27 +112,22 @@ internal static class UsingStatementVisitor
                     (ExpressionSyntax?)null),
             };
 
+        // The resource's value lays out as any header expression does (spec § 3); a
+        // declaration of several variables has no layout of its own and stays one text.
         return resource is null
             || head is null
             || value is null
             ? flat
-            : FlatWhileItFits
-                .Build(
-                    resource,
-                    flat,
-                    () =>
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    head),
-                                new DocIndent(
-                                    1,
-                                    ExpressionVisitor
-                                        .BuildBodyLevelInline(
-                                            value)),
-                                new DocText(
-                                    ")")
-                            ]));
+            : new DocConcat(
+                [
+                    new DocText(
+                        head),
+                    ConditionDoc
+                        .Content(
+                            value),
+                    new DocText(
+                        ")")
+                ]);
     }
 
     private static Doc BuildBracedBody(

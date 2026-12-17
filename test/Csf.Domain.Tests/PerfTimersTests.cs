@@ -143,6 +143,7 @@ public sealed class PerfTimersTests
         Assert
             .Equal(
                 "",
-                stringWriter.ToString());
+                stringWriter
+                    .ToString());
     }
 }

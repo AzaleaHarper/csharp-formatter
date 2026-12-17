@@ -186,10 +186,10 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Deep_Operand_Single_Operator_Lambda_Wraps()
+    public void Deep_Operand_Single_Operator_Lambda_Body_Starts_On_The_Arrow_Line()
     {
-        // `x.Parent.Id` is two properties deep — not a small lambda, so the
-        // body wraps even at one operator.
+        // The body follows the arrow wherever the lambda stands; a single-operator binary
+        // stays whole while its line fits.
         const string source
             = """
             class C
@@ -207,7 +207,7 @@ public sealed class ChopAlwaysParityTests
 
         Assert
             .Contains(
-                "x =>\n",
+                "x => x.Parent.Id == id",
                 formatted);
     }
 

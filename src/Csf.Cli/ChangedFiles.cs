@@ -35,7 +35,8 @@ internal static class ChangedFiles
         var scope
             = Path
                 .GetFullPath(
-                    path ?? ".");
+                    path
+                        ?? ".");
 
         var scopeIsFile
             = File
@@ -53,18 +54,24 @@ internal static class ChangedFiles
 
         var folder
             = scopeIsFile
-                ? Path.GetDirectoryName(scope) ?? scope
+                ? Path
+                    .GetDirectoryName(
+                        scope)
+                    ?? scope
                 : scope;
 
         var root
             = RepositoryRoot(
                 folder,
-                path ?? ".");
+                path
+                    ?? ".");
 
         List<string> files
             = new();
 
-        foreach (var relative in Listed(root, since))
+        foreach (var relative in Listed(
+            root,
+            since))
         {
             var file
                 = Path
@@ -75,9 +82,12 @@ internal static class ChangedFiles
                                 relative));
 
             if (FileDiscovery
-                    .IsSupported(
-                        file)
-                && IsWithin(file, scope, scopeIsFile)
+                .IsSupported(
+                    file)
+                && IsWithin(
+                    file,
+                    scope,
+                    scopeIsFile)
                 && File
                     .Exists(
                         file))
@@ -177,7 +187,8 @@ internal static class ChangedFiles
                 "git was not found on PATH; --staged and --since ask git which files changed");
         }
 
-        if (result.TimedOut)
+        if (result
+            .TimedOut)
         {
             throw new InvalidOperationException(
                 $"git gave no answer within {Timeout.TotalMinutes:0} minutes");

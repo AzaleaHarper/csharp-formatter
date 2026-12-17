@@ -72,12 +72,14 @@ public sealed class DaemonStatusProcessTests
         Assert
             .True(
                 run.ExitCode == 1,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         var daemons
@@ -117,7 +119,8 @@ public sealed class DaemonStatusProcessTests
         Assert
             .True(
                 stop.ExitCode == 0,
-                stop.ToString());
+                stop
+                    .ToString());
 
         Assert
             .Empty(
@@ -159,12 +162,14 @@ public sealed class DaemonStatusProcessTests
         Assert
             .True(
                 status.ExitCode == 0,
-                status.ToString());
+                status
+                    .ToString());
 
         Assert
             .Contains(
                 "csf daemon: no daemon running",
-                status.StandardError,
+                status
+                    .StandardError,
                 StringComparison.Ordinal);
 
         var json
@@ -181,12 +186,14 @@ public sealed class DaemonStatusProcessTests
         Assert
             .True(
                 json.ExitCode == 0,
-                json.ToString());
+                json
+                    .ToString());
 
         Assert
             .Contains(
                 "\"sessions\":[]",
-                json.StandardOutput,
+                json
+                    .StandardOutput,
                 StringComparison.Ordinal);
 
         Assert

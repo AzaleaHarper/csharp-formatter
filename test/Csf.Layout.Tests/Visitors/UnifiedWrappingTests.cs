@@ -80,10 +80,10 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Lambda_With_Single_Deep_Call_Body_Stays_Inline()
+    public void Lambda_With_A_Call_Body_Starts_It_On_The_Arrow_Line()
     {
-        // The lambda body `item.ToString()` is a 1-deep chain — it reads fine on one
-        // line, so the lambda stays inline rather than wrapping below the `=>`.
+        // The body follows the arrow and lays out as it would anywhere: a one-link call on a
+        // value receiver chops (spec § 4).
         const string source
             = """
             class C
@@ -101,7 +101,12 @@ public sealed class UnifiedWrappingTests
 
         Assert
             .Contains(
-                "item => item.ToString()",
+                "item => item\n",
+                formatted);
+
+        Assert
+            .Contains(
+                ".ToString())",
                 formatted);
     }
 
@@ -409,7 +414,7 @@ public sealed class UnifiedWrappingTests
     }
 
     [Fact]
-    public void Switch_Expression_Arm_With_Chain_Result_Wraps_After_Arrow()
+    public void Switch_Expression_Arm_With_Chain_Result_Breaks_From_The_Arrow_Line()
     {
         const string source
             = """
@@ -429,7 +434,7 @@ public sealed class UnifiedWrappingTests
 
         Assert
             .Contains(
-                "    0 =>\n",
+                "    0 => x\n",
                 formatted);
 
         Assert

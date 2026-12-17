@@ -119,7 +119,9 @@ public sealed class DaemonFixture
 
         while (DateTime.UtcNow < deadline)
         {
-            if (File.Exists(SocketPath))
+            if (File
+                .Exists(
+                    SocketPath))
             {
                 return;
             }

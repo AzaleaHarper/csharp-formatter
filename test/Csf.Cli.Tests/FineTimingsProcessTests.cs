@@ -64,11 +64,13 @@ public sealed class FineTimingsProcessTests
         Assert
             .Contains(
                 "[perf] parse=",
-                run.StandardError);
+                run
+                    .StandardError);
 
         Assert
             .DoesNotContain(
                 "[phase]",
-                run.StandardError);
+                run
+                    .StandardError);
     }
 }

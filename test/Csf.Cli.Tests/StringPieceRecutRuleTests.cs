@@ -48,7 +48,9 @@ public sealed class StringPieceRecutRuleTests
         Assert
             .Equal(
                 FormatStatus.Changed,
-                (await FormatAsync(file)).Status);
+                (await FormatAsync(
+                    file))
+                    .Status);
 
         var formatted
             = await File
@@ -60,7 +62,10 @@ public sealed class StringPieceRecutRuleTests
                 formatted
                     .Split(
                         '\n'),
-                line => Assert.True(line.TrimEnd('\r').Length <= 80, line));
+                line => Assert
+                    .True(
+                        line.TrimEnd('\r').Length <= 80,
+                        line));
 
         Assert
             .Contains(
@@ -70,7 +75,9 @@ public sealed class StringPieceRecutRuleTests
         Assert
             .Equal(
                 FormatStatus.NoChange,
-                (await FormatAsync(file)).Status);
+                (await FormatAsync(
+                    file))
+                    .Status);
     }
 
     [Fact]
@@ -134,7 +141,8 @@ public sealed class StringPieceRecutRuleTests
             var path
                 = Path
                     .Combine(
-                        _root.FullName,
+                        _root
+                            .FullName,
                         relativePath);
 
             File

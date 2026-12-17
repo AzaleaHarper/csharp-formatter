@@ -457,7 +457,8 @@ public sealed class FullSample
     public void Lambdas()
     {
         Noop zero
-            = () => OneArg(0);
+            = () => OneArg(
+                0);
 
         Func<int, int> one
             = x => x + 1;
@@ -466,14 +467,15 @@ public sealed class FullSample
             = (x, y) => x + y;
 
         Func<int, int> chained
-            = x =>
-                new[]
-                {
-                    x
-                }
-                    .Where(v => v > 0)
-                    .Select(v => v + 1)
-                    .Count();
+            = x => new[]
+            {
+                x
+            }
+                .Where(
+                    v => v > 0)
+                .Select(
+                    v => v + 1)
+                .Count();
     }
 
     // Multi-variable local declarations.
@@ -645,8 +647,10 @@ public sealed class FullSample
         IEnumerable<int> source)
     {
         return source
-            .Where(item => item > 0)
-            .Select(item => item * 2);
+            .Where(
+                item => item > 0)
+            .Select(
+                item => item * 2);
     }
 
     public int Redundant(

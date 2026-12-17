@@ -109,7 +109,8 @@ public sealed class DaemonTuiAgainstServerTests
 
             tuiState
                 .UpdateFromList(
-                    listResponse.Sessions);
+                    listResponse
+                        .Sessions);
         }
 
         var snapshot
@@ -125,23 +126,27 @@ public sealed class DaemonTuiAgainstServerTests
 
         Assert
             .All(
-                snapshot.EventLog,
+                snapshot
+                    .EventLog,
                 entry =>
                     {
                         Assert
                             .Equal(
                                 DaemonStatus.Errored,
-                                entry.Status);
+                                entry
+                                    .Status);
 
                         Assert
                             .Contains(
                                 "no project here",
-                                entry.Summary);
+                                entry
+                                    .Summary);
                     });
 
         Assert
             .Empty(
-                snapshot.Sessions);
+                snapshot
+                    .Sessions);
     }
 
     private async Task<DaemonClient> StartServerAsync(
@@ -173,23 +178,22 @@ public sealed class DaemonTuiAgainstServerTests
                             TrackedFileCount: 0,
                             WorkspaceRoot: workspaceRoot);
                     },
-                sessionList: () =>
-                    _receivedRoots
-                        .Select(
-                            root =>
-                                new WorkspaceSessionInfo(
-                                    LastAcquiredAt: null,
-                                    LeaseCount: 0,
-                                    LoadedAt: null,
-                                    MarkedForEviction: false,
-                                    TrackedFileCount: 0,
-                                    WorkspaceRoot: root))
-                        .ToList());
+                sessionList: () => _receivedRoots
+                    .Select(
+                        root => new WorkspaceSessionInfo(
+                            LastAcquiredAt: null,
+                            LeaseCount: 0,
+                            LoadedAt: null,
+                            MarkedForEviction: false,
+                            TrackedFileCount: 0,
+                            WorkspaceRoot: root))
+                    .ToList());
 
         _serverTask
             = daemonServer
                 .RunAsync(
-                    _cancellationTokenSource.Token);
+                    _cancellationTokenSource
+                        .Token);
 
         var daemonClient
             = DaemonClient
@@ -295,13 +299,12 @@ public sealed class DaemonTuiAgainstServerTests
                 = new Queue<ConsoleKeyInfo>(
                     path
                         .Select(
-                            character =>
-                                new ConsoleKeyInfo(
-                                    character,
-                                    default,
-                                    alt: false,
-                                    control: false,
-                                    shift: false)));
+                            character => new ConsoleKeyInfo(
+                                character,
+                                default,
+                                alt: false,
+                                control: false,
+                                shift: false)));
 
             _keys
                 .Enqueue(
@@ -317,6 +320,7 @@ public sealed class DaemonTuiAgainstServerTests
             CancellationToken cancellationToken)
             => Task
                 .FromResult(
-                    _keys.Dequeue());
+                    _keys
+                        .Dequeue());
     }
 }

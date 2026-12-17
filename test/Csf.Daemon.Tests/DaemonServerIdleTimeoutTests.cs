@@ -57,7 +57,9 @@ public sealed class DaemonServerIdleTimeoutTests
         _cts
             .Dispose();
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -81,17 +83,17 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts.Token);
+                    _cts
+                        .Token);
 
         // Wait long enough that an erroneously-active watchdog would have fired.
         await Assert
             .ThrowsAsync<TimeoutException>(
-                () =>
-                    runTask
-                        .WaitAsync(
-                            TimeSpan
-                                .FromMilliseconds(
-                                    500)));
+                () => runTask
+                    .WaitAsync(
+                        TimeSpan
+                            .FromMilliseconds(
+                                500)));
 
         // Tear it down explicitly via cancellation; runTask should then complete.
         _cts
@@ -102,7 +104,8 @@ public sealed class DaemonServerIdleTimeoutTests
         Assert
             .Equal(
                 DaemonStopReason.Cancelled,
-                daemonServer.StopReason);
+                daemonServer
+                    .StopReason);
     }
 
     [Fact]
@@ -125,7 +128,8 @@ public sealed class DaemonServerIdleTimeoutTests
         var runTask
             = daemonServer
                 .RunAsync(
-                    _cts.Token);
+                    _cts
+                        .Token);
 
         await runTask
             .WaitAsync(
@@ -136,12 +140,14 @@ public sealed class DaemonServerIdleTimeoutTests
         // The server exited on its own; we never touched _cts.
         Assert
             .False(
-                _cts.IsCancellationRequested);
+                _cts
+                    .IsCancellationRequested);
 
         Assert
             .Equal(
                 DaemonStopReason.IdleTimeout,
-                daemonServer.StopReason);
+                daemonServer
+                    .StopReason);
 
         Assert
             .True(

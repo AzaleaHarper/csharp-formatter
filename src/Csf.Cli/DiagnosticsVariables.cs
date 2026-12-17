@@ -22,10 +22,9 @@ internal static class DiagnosticsVariables
         IReadOnlyDictionary<string, string> environment)
         => Names
             .Any(
-                name =>
-                    environment
-                        .TryGetValue(
-                            name,
-                            out var value)
+                name => environment
+                    .TryGetValue(
+                        name,
+                        out var value)
                     && value.Length > 0);
 }

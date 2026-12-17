@@ -18,12 +18,14 @@ public sealed class RewriterPipelineTests
 
         Assert
             .Contains(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ExplicitAccessRewriter);
 
         Assert
             .Contains(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ModifierOrderRewriter);
     }
 
@@ -86,8 +88,10 @@ public sealed class RewriterPipelineTests
 
         Assert
             .Equal(
-                firstPass.ToFullString(),
-                secondPass.ToFullString());
+                firstPass
+                    .ToFullString(),
+                secondPass
+                    .ToFullString());
     }
 
     [Fact]
@@ -102,18 +106,18 @@ public sealed class RewriterPipelineTests
         var exception
             = Assert
                 .Throws<InvalidOperationException>(
-                    () =>
-                        new RewriterPipeline(
-                            [
-                                new CommentDroppingRewriter(),
-                            ])
-                            .Run(
-                                compilationUnit));
+                    () => new RewriterPipeline(
+                        [
+                            new CommentDroppingRewriter(),
+                        ])
+                        .Run(
+                            compilationUnit));
 
         Assert
             .Contains(
                 "CommentDroppingRewriter would drop 1 ('// keep me')",
-                exception.Message);
+                exception
+                    .Message);
     }
 
     [Fact]
@@ -163,8 +167,10 @@ public sealed class RewriterPipelineTests
 
         Assert
             .Equal(
-                compilationUnitSyntax.ToFullString(),
-                result.ToFullString());
+                compilationUnitSyntax
+                    .ToFullString(),
+                result
+                    .ToFullString());
     }
 
     [Fact]
@@ -185,12 +191,14 @@ public sealed class RewriterPipelineTests
 
         Assert
             .DoesNotContain(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ExplicitAccessRewriter);
 
         Assert
             .Contains(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ModifierOrderRewriter);
     }
 
@@ -212,12 +220,14 @@ public sealed class RewriterPipelineTests
 
         Assert
             .DoesNotContain(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ModifierOrderRewriter);
 
         Assert
             .Contains(
-                rewriterPipeline.Rewriters,
+                rewriterPipeline
+                    .Rewriters,
                 rewriter => rewriter is ExplicitAccessRewriter);
     }
 

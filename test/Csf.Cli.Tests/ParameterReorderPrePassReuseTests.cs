@@ -25,20 +25,23 @@ public sealed class ParameterReorderPrePassReuseTests
             var callerPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "A.cs");
 
             var siblingPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "B.cs");
 
             File
                 .WriteAllText(
                     Path
                         .Combine(
-                            directoryInfo.FullName,
+                            directoryInfo
+                                .FullName,
                             "Tiny.csproj"),
                     """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -84,7 +87,8 @@ public sealed class ParameterReorderPrePassReuseTests
             Assert
                 .Equal(
                     2,
-                    cachingLoader.Loads);
+                    cachingLoader
+                        .Loads);
 
             Assert
                 .NotNull(
@@ -100,8 +104,10 @@ public sealed class ParameterReorderPrePassReuseTests
             // The published model is the kept analysis's: one instance for both runs.
             Assert
                 .Same(
-                    first.WorkspaceModel,
-                    second.WorkspaceModel);
+                    first
+                        .WorkspaceModel,
+                    second
+                        .WorkspaceModel);
 
             // Both files are rewritten (the declaration and its call); each run puts them on
             // the side its own scope says.

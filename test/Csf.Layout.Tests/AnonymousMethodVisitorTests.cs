@@ -63,7 +63,7 @@ public class AnonymousMethodVisitorTests
     {
         // The audit's own case: `=> delegate { };` came out as `delegate`, `{` and `};` on
         // three lines, the normalized text of the block. The anonymous method is laid out by
-        // its visitor wherever it stands (ExpressionWrapping.Wraps).
+        // its visitor wherever it stands.
         var source
             = "public class C { public System.Action Noop => delegate { }; }";
 

@@ -10,19 +10,15 @@ public class Kinds
         object parent)
         => kind switch
         {
-            1 =>
-                parent is string
+            1 => parent is string
                 && flag
                 && other,
-            2 =>
-                flag
+            2 => flag
                 || other
                 || parent is null,
-            3 =>
-                items.Count > 0
+            3 => items.Count > 0
                 && items[0] is not null,
-            4 =>
-                flag
+            4 => flag
                 && other,
             _ => false,
         };
@@ -31,19 +27,17 @@ public class Kinds
         object member)
         => member switch
         {
-            string text =>
-                text
-                    .Trim()
-                    .Normalize()
-                    .ToUpperInvariant()
-                    .Split(
-                        ',')
-                    .FirstOrDefault()
-                    ?.Trim()
+            string text => text
+                .Trim()
+                .Normalize()
+                .ToUpperInvariant()
+                .Split(
+                    ',')
+                .FirstOrDefault()
+                ?.Trim()
                 ?? "",
-            System.Uri uri =>
-                uri
-                    .Host
+            System.Uri uri => uri
+                .Host
                 ?? "",
             _ => "",
         };

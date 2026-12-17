@@ -190,23 +190,22 @@ public sealed class InitializerProofTests
                 .DescendantNodes()
                 .OfType<MemberDeclarationSyntax>()
                 .Single(
-                    candidate =>
-                        candidate switch
-                        {
-                            FieldDeclarationSyntax field =>
-                                field
-                                    .Declaration
-                                    .Variables
-                                    .Any(
-                                        variable =>
-                                            variable
-                                                .Identifier
-                                                .ValueText
-                                                == member),
-                            PropertyDeclarationSyntax property =>
-                                property.Identifier.ValueText == member,
-                            _ => false,
-                        });
+                    candidate => candidate switch
+                    {
+                        FieldDeclarationSyntax field => field
+                            .Declaration
+                            .Variables
+                            .Any(
+                                variable => variable
+                                    .Identifier
+                                    .ValueText
+                                    == member),
+                        PropertyDeclarationSyntax property => property
+                            .Identifier
+                            .ValueText
+                            == member,
+                        _ => false,
+                    });
 
         return InitializerProof
             .RunsNoCode(
@@ -229,9 +228,12 @@ public sealed class InitializerProofTests
                     .Compilation
                     .GetDiagnostics()
                     .Where(
-                        diagnostic =>
-                            diagnostic.Severity == DiagnosticSeverity.Error)
-                    .Select(diagnostic => diagnostic.Id)
+                        diagnostic => diagnostic
+                            .Severity
+                            == DiagnosticSeverity.Error)
+                    .Select(
+                        diagnostic => diagnostic
+                            .Id)
                     .ToArray());
 
     private static (CSharpCompilation Compilation, SyntaxTree Tree) Compilation()

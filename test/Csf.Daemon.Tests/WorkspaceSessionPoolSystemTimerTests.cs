@@ -35,7 +35,9 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
 
         using WorkspaceSessionPool pool
             = new(
-                onEvict: evictionEvent => evicted.TrySetResult(evictionEvent),
+                onEvict: evictionEvent => evicted
+                    .TrySetResult(
+                        evictionEvent),
                 sessionIdle: TimeSpan
                     .FromMilliseconds(
                         100));
@@ -66,15 +68,18 @@ public sealed class WorkspaceSessionPoolSystemTimerTests
         Assert
             .Equal(
                 "idle",
-                eviction.Reason);
+                eviction
+                    .Reason);
 
         Assert
             .Equal(
                 root,
-                eviction.WorkspaceRoot);
+                eviction
+                    .WorkspaceRoot);
 
         Assert
             .Empty(
-                pool.Internal_LruOrderForTesting());
+                pool
+                    .Internal_LruOrderForTesting());
     }
 }

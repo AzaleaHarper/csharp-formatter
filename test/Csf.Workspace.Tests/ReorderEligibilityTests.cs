@@ -68,7 +68,8 @@ public sealed class ReorderEligibilityTests
                     "Tools"
                 ],
                 safe
-                    .OrderBy(p => p));
+                    .OrderBy(
+                        p => p));
     }
 
     [Fact]
@@ -103,7 +104,8 @@ public sealed class ReorderEligibilityTests
                     "Lib"
                 ],
                 safe
-                    .OrderBy(p => p));
+                    .OrderBy(
+                        p => p));
     }
 
     private static ProjectLoadOutcome Outcome(
@@ -135,10 +137,9 @@ public sealed class ReorderEligibilityTests
             ProjectFilePath: path,
             ProjectReferences: references
                 .Select(
-                    reference =>
-                        new ProjectReferenceEntry(
-                            Path: reference,
-                            PrivateAssetsAll: false))
+                    reference => new ProjectReferenceEntry(
+                        Path: reference,
+                        PrivateAssetsAll: false))
                 .ToList(),
             TargetFrameworks: []);
 

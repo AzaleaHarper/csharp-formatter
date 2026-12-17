@@ -70,12 +70,14 @@ public sealed class DaemonSpawnProcessTests
         Assert
             .True(
                 run.ExitCode == 1,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .DoesNotContain(
                 "daemon unavailable",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         var daemons
@@ -101,7 +103,8 @@ public sealed class DaemonSpawnProcessTests
         Assert
             .True(
                 stop.ExitCode == 0,
-                stop.ToString());
+                stop
+                    .ToString());
 
         Assert
             .Empty(
@@ -160,7 +163,9 @@ public sealed class DaemonSpawnProcessTests
                 .Range(
                     1,
                     8)
-                .Select(index => WriteSource($"F{index}.cs"))
+                .Select(
+                    index => WriteSource(
+                        $"F{index}.cs"))
                 .ToList();
 
         var runs
@@ -168,15 +173,14 @@ public sealed class DaemonSpawnProcessTests
                 .WhenAll(
                     files
                         .Select(
-                            file =>
-                                CsfProcess
-                                    .RunAsync(
-                                        Work,
-                                        [
-                                            "--check",
-                                            file
-                                        ],
-                                        RuntimeDirectory)));
+                            file => CsfProcess
+                                .RunAsync(
+                                    Work,
+                                    [
+                                        "--check",
+                                        file
+                                    ],
+                                    RuntimeDirectory)));
 
         foreach (var run in runs)
         {
@@ -184,12 +188,14 @@ public sealed class DaemonSpawnProcessTests
             Assert
                 .True(
                     run.ExitCode == 1,
-                    run.ToString());
+                    run
+                        .ToString());
 
             Assert
                 .DoesNotContain(
                     "daemon unavailable",
-                    run.StandardError,
+                    run
+                        .StandardError,
                     StringComparison.Ordinal);
         }
 
@@ -216,7 +222,8 @@ public sealed class DaemonSpawnProcessTests
         Assert
             .True(
                 stop.ExitCode == 0,
-                stop.ToString());
+                stop
+                    .ToString());
 
         var left
             = await DaemonProcesses

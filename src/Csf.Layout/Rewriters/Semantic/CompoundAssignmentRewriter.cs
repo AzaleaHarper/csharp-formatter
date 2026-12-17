@@ -143,7 +143,8 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        if (IsInitializerMember(assignment))
+        if (IsInitializerMember(
+            assignment))
         {
             return false;
         }
@@ -156,20 +157,24 @@ public sealed class CompoundAssignmentRewriter
 
         if (!CompoundByBinary
             .ContainsKey(
-                binary.Kind()))
+                binary
+                    .Kind()))
         {
             return false;
         }
 
         if (!IsSideEffectFreeTarget(
-            binary.Left))
+            binary
+                .Left))
         {
             return false;
         }
 
         if (!TargetsSameSymbol(
-            assignment.Left,
-            binary.Left))
+            assignment
+                .Left,
+            binary
+                .Left))
         {
             return false;
         }
@@ -212,7 +217,8 @@ public sealed class CompoundAssignmentRewriter
         }
 
         return IsSideEffectFreeTarget(
-            memberAccess.Expression);
+            memberAccess
+                .Expression);
     }
 
     private bool TargetsSameSymbol(
@@ -251,7 +257,8 @@ public sealed class CompoundAssignmentRewriter
     {
         var compoundAssignment
             = AssignmentExpression(
-                CompoundByBinary[binary.Kind()].Expression,
+                CompoundByBinary[binary.Kind()]
+                    .Expression,
                 assignment
                     .Left
                     .WithoutTrivia(),
@@ -262,7 +269,8 @@ public sealed class CompoundAssignmentRewriter
         var iSymbol
             = _model
                 .GetSpeculativeSymbolInfo(
-                    assignment.SpanStart,
+                    assignment
+                        .SpanStart,
                     compoundAssignment,
                     SpeculativeBindingOption.BindAsExpression)
                 .Symbol;
@@ -280,7 +288,8 @@ public sealed class CompoundAssignmentRewriter
         } method
             && UserDefinedCompoundOperatorNames
                 .Contains(
-                    method.Name);
+                    method
+                        .Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,
@@ -306,13 +315,15 @@ public sealed class CompoundAssignmentRewriter
             assignment
                 .Left
                 .WithLeadingTrivia(
-                    assignment.GetLeadingTrivia())
+                    assignment
+                        .GetLeadingTrivia())
                 .WithTrailingTrivia(),
             syntaxToken,
             binary
                 .Right
                 .WithoutLeadingTrivia()
                 .WithTrailingTrivia(
-                    assignment.GetTrailingTrivia()));
+                    assignment
+                        .GetTrailingTrivia()));
     }
 }

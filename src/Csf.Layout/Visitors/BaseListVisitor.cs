@@ -34,12 +34,14 @@ internal static class BaseListVisitor
 
         List<Doc> items
             = new(
-                4 + (types.Count - 1) * 5)
+                4
+                    + (types.Count - 1) * 5)
             {
                 DocLine.Hard,
                 CommentVisitor
                     .BuildLeading(
-                        baseList.ColonToken),
+                        baseList
+                            .ColonToken),
                 new DocText(
                     ": "),
                 CommentVisitor
@@ -97,24 +99,24 @@ internal static class BaseListVisitor
         BaseTypeSyntax baseType)
         => baseType switch
         {
-            PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType =>
-                new DocConcat(
-                    [
-                        TypeReferenceVisitor
-                            .Build(
-                                primaryConstructorBaseType.Type),
-                        ArgumentListVisitor
-                            .Build(
-                                primaryConstructorBaseType.ArgumentList),
-                    ]),
-            SimpleBaseTypeSyntax simple =>
-                TypeReferenceVisitor
-                    .Build(
-                        simple.Type),
-            _ =>
-                new DocText(
-                    NormalizedText
-                        .FlatText(
-                            baseType)),
+            PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType => new DocConcat(
+                [
+                    TypeReferenceVisitor
+                        .Build(
+                            primaryConstructorBaseType
+                                .Type),
+                    ArgumentListVisitor
+                        .Build(
+                            primaryConstructorBaseType
+                                .ArgumentList),
+                ]),
+            SimpleBaseTypeSyntax simple => TypeReferenceVisitor
+                .Build(
+                    simple
+                        .Type),
+            _ => new DocText(
+                NormalizedText
+                    .FlatText(
+                        baseType)),
         };
 }

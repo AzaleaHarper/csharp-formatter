@@ -334,7 +334,8 @@ public sealed class InvertIfRewriterTests
         return new InvertIfRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

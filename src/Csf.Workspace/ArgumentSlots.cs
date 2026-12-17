@@ -118,10 +118,10 @@ internal sealed class ArgumentSlots
                     0,
                     paramsBoundary)
                 .OrderBy(
-                    argIndex =>
-                        NewParameterIndex(
-                            bindings[argIndex].ParameterIndex,
-                            permutation));
+                    argIndex => NewParameterIndex(
+                        bindings[argIndex]
+                            .ParameterIndex,
+                        permutation));
 
         var slot
             = 0;
@@ -269,7 +269,8 @@ internal sealed class ArgumentSlots
 
             var newArgIndex
                 = NewParameterIndex(
-                    bindings[argIndex].ParameterIndex,
+                    bindings[argIndex]
+                        .ParameterIndex,
                     permutation)
                     - indexShift;
 

@@ -35,7 +35,9 @@ internal class Upper
     {
         seen
             .Add(
-                item.ToString()!.ToUpperInvariant());
+                item
+                    .ToString()!
+                    .ToUpperInvariant());
     }
 
     public void ConsumeMany(
@@ -69,7 +71,8 @@ internal class Upper
 
         Console
             .WriteLine(
-                widened.Produce());
+                widened
+                    .Produce());
 
         Console
             .WriteLine(

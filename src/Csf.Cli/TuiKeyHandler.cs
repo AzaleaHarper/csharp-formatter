@@ -46,14 +46,16 @@ internal sealed class TuiKeyHandler
         // Escape followed at once by a key reaches the console as one key with Alt (the
         // terminal's ESC-prefix convention). In the main view Escape quits, so that is what
         // the pair does; the key after it would have gone to a view that is closing.
-        if (IsEscapePrefixed(keyInfo))
+        if (IsEscapePrefixed(
+            keyInfo))
         {
             return false;
         }
 
         // Dispatched on KeyChar first: on a Unix terminal .NET delivers punctuation such as
         // `?` as Key=None with the character, so ConsoleKey.Oem2 would lose the help toggle.
-        switch (keyInfo.KeyChar)
+        switch (keyInfo
+            .KeyChar)
         {
             case '?':
             {
@@ -116,7 +118,8 @@ internal sealed class TuiKeyHandler
         }
 
         // Arrows and Escape have no printable KeyChar.
-        switch (keyInfo.Key)
+        switch (keyInfo
+            .Key)
         {
             case ConsoleKey.DownArrow:
             {
@@ -185,12 +188,15 @@ internal sealed class TuiKeyHandler
 
             // Escape and a key together: the dialog closes and the key goes to the main
             // view, instead of the key being typed into the dialog.
-            if (IsEscapePrefixed(consoleKeyInfo))
+            if (IsEscapePrefixed(
+                consoleKeyInfo))
             {
                 keyAfterEscape
                     = new ConsoleKeyInfo(
-                        consoleKeyInfo.KeyChar,
-                        consoleKeyInfo.Key,
+                        consoleKeyInfo
+                            .KeyChar,
+                        consoleKeyInfo
+                            .Key,
                         shift: consoleKeyInfo
                             .Modifiers
                             .HasFlag(
@@ -213,7 +219,8 @@ internal sealed class TuiKeyHandler
 
                     _tuiState
                         .SetAddModalInput(
-                            stringBuilder.ToString());
+                            stringBuilder
+                                .ToString());
 
                     _refreshDisplay();
                 }
@@ -223,15 +230,18 @@ internal sealed class TuiKeyHandler
 
             if (!char
                 .IsControl(
-                    consoleKeyInfo.KeyChar))
+                    consoleKeyInfo
+                        .KeyChar))
             {
                 stringBuilder
                     .Append(
-                        consoleKeyInfo.KeyChar);
+                        consoleKeyInfo
+                            .KeyChar);
 
                 _tuiState
                     .SetAddModalInput(
-                        stringBuilder.ToString());
+                        stringBuilder
+                            .ToString());
 
                 _refreshDisplay();
             }
@@ -258,7 +268,9 @@ internal sealed class TuiKeyHandler
             = stringBuilder
                 .ToString();
 
-        if (string.IsNullOrWhiteSpace(typedRoot))
+        if (string
+            .IsNullOrWhiteSpace(
+                typedRoot))
         {
             return true;
         }
@@ -282,7 +294,8 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"add-workspace {workspaceRoot}",
-                    Status: daemonResponse.Status,
+                    Status: daemonResponse
+                        .Status,
                     Summary: BuildAddSummary(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));
@@ -300,7 +313,8 @@ internal sealed class TuiKeyHandler
             && keyInfo.KeyChar != '\0'
             && !char
                 .IsControl(
-                    keyInfo.KeyChar);
+                    keyInfo
+                        .KeyChar);
 
     private static string BuildAddSummary(
         DaemonResponse daemonResponse)
@@ -390,7 +404,8 @@ internal sealed class TuiKeyHandler
             .AddEvent(
                 new TuiEventEntry(
                     Op: $"{op} {workspaceRoot}",
-                    Status: daemonResponse.Status,
+                    Status: daemonResponse
+                        .Status,
                     Summary: summarize(
                         daemonResponse),
                     Timestamp: DateTimeOffset.UtcNow));

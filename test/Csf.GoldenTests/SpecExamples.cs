@@ -126,7 +126,9 @@ internal static class SpecExamples
                         lines
                             .GetRange(
                                 index + 1,
-                                end - index - 1));
+                                end
+                                    - index
+                                    - 1));
 
             var blocks
                 = kind == BeforeKind
@@ -153,14 +155,12 @@ internal static class SpecExamples
                     var known
                         = word switch
                         {
-                            "manual" =>
-                                manual
-                                    .Add(
-                                        id),
-                            "workspace" =>
-                                workspace
-                                    .Add(
-                                        id),
+                            "manual" => manual
+                                .Add(
+                                    id),
+                            "workspace" => workspace
+                                .Add(
+                                    id),
                             _ => false,
                         };
 
@@ -182,7 +182,7 @@ internal static class SpecExamples
         }
 
         foreach (var id in afters
-                .Keys)
+            .Keys)
         {
             if (!befores
                 .ContainsKey(
@@ -195,23 +195,22 @@ internal static class SpecExamples
 
         return order
             .Select(
-                id =>
-                    new SpecExample(
-                        After: afters
-                            .TryGetValue(
-                                id,
-                                out var after)
-                            ? after
-                            : throw new InvalidDataException(
-                                $"example {id} has a before block and no after block"),
-                        Before: befores[id],
-                        Id: id,
-                        IsManual: manual
-                            .Contains(
-                                id),
-                        NeedsWorkspace: workspace
-                            .Contains(
-                                id)))
+                id => new SpecExample(
+                    After: afters
+                        .TryGetValue(
+                            id,
+                            out var after)
+                        ? after
+                        : throw new InvalidDataException(
+                            $"example {id} has a before block and no after block"),
+                    Before: befores[id],
+                    Id: id,
+                    IsManual: manual
+                        .Contains(
+                            id),
+                    NeedsWorkspace: workspace
+                        .Contains(
+                            id)))
             .ToList();
     }
 
@@ -231,12 +230,11 @@ internal static class SpecExamples
         var start
             = lines
                 .FindIndex(
-                    line =>
-                        TryParseFence(
-                            out var fenceId,
-                            out var kind,
-                            line,
-                            out _)
+                    line => TryParseFence(
+                        out var fenceId,
+                        out var kind,
+                        line,
+                        out _)
                         && kind == AfterKind
                         && fenceId == id);
 
@@ -255,7 +253,9 @@ internal static class SpecExamples
         lines
             .RemoveRange(
                 start + 1,
-                end - start - 1);
+                end
+                    - start
+                    - 1);
 
         lines
             .InsertRange(
@@ -314,7 +314,8 @@ internal static class SpecExamples
                     StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length < 2
-            || parts[0] is not (BeforeKind or AfterKind)
+            || parts[0] is not (BeforeKind
+                or AfterKind)
             || !parts[1]
                 .StartsWith(
                     IdPrefix,

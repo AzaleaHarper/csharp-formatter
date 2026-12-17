@@ -18,19 +18,19 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--add-workspace",
-                                    "--json",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--add-workspace",
+                                "--json",
+                            ]));
 
         Assert
             .Contains(
                 "Option --add-workspace requires a workspace root path",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -39,21 +39,21 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--add-workspace",
-                                    "/one",
-                                    "--remove-workspace",
-                                    "/two",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--add-workspace",
+                                "/one",
+                                "--remove-workspace",
+                                "/two",
+                            ]));
 
         Assert
             .Contains(
                 "Admin verbs are mutually exclusive; got: --add-workspace, --remove-workspace",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -62,18 +62,18 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--add-workspace",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--add-workspace",
+                            ]));
 
         Assert
             .Contains(
                 "Option --add-workspace requires a workspace root path",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -93,7 +93,8 @@ public class CommandLineEdgeCaseTests
                 TimeSpan
                     .FromMinutes(
                         90),
-                commandLineOptions.IdleTimeout);
+                commandLineOptions
+                    .IdleTimeout);
     }
 
     [Fact]
@@ -105,24 +106,25 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--idle-timeout",
-                                    "-5s",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--idle-timeout",
+                                "-5s",
+                            ]));
 
         Assert
             .Contains(
                 "Option --idle-timeout requires a value (e.g. 30s, 5m, 2h)",
-                argumentException.Message);
+                argumentException
+                    .Message);
 
         Assert
             .DoesNotContain(
                 "Invalid",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -140,12 +142,14 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .True(
-                commandLineOptions.EmitJson);
+                commandLineOptions
+                    .EmitJson);
 
         Assert
             .Equal(
                 "/one",
-                commandLineOptions.DaemonAddWorkspace);
+                commandLineOptions
+                    .DaemonAddWorkspace);
     }
 
     [Fact]
@@ -163,12 +167,14 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .True(
-                commandLineOptions.EmitJson);
+                commandLineOptions
+                    .EmitJson);
 
         Assert
             .Equal(
                 "/one",
-                commandLineOptions.DaemonRemoveWorkspace);
+                commandLineOptions
+                    .DaemonRemoveWorkspace);
     }
 
     [Fact]
@@ -185,14 +191,16 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .False(
-                commandLineOptions.UseWorkspace);
+                commandLineOptions
+                    .UseWorkspace);
 
         Assert
             .Equal(
                 [
                     "file.cs"
                 ],
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 
     [Fact]
@@ -201,19 +209,19 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--remove-workspace",
-                                    "--json",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--remove-workspace",
+                                "--json",
+                            ]));
 
         Assert
             .Contains(
                 "Option --remove-workspace requires a workspace root path",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -222,18 +230,18 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--remove-workspace",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--remove-workspace",
+                            ]));
 
         Assert
             .Contains(
                 "Option --remove-workspace requires a workspace root path",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -253,7 +261,8 @@ public class CommandLineEdgeCaseTests
                 TimeSpan
                     .FromSeconds(
                         30),
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -262,19 +271,19 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--session-idle",
-                                    "-5s",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--session-idle",
+                                "-5s",
+                            ]));
 
         Assert
             .Contains(
                 "Option --session-idle requires a value (e.g. 30s, 5m, 2h, or 0 to disable)",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -292,7 +301,8 @@ public class CommandLineEdgeCaseTests
         Assert
             .Equal(
                 TimeSpan.Zero,
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -310,7 +320,8 @@ public class CommandLineEdgeCaseTests
         Assert
             .Equal(
                 TimeSpan.Zero,
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -321,19 +332,19 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--session-idle",
-                                    "0.0s",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--session-idle",
+                                "0.0s",
+                            ]));
 
         Assert
             .Contains(
                 "Invalid --session-idle value: '0.0s'",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -342,20 +353,20 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--status",
-                                    "--remove-workspace",
-                                    "/one",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--status",
+                                "--remove-workspace",
+                                "/one",
+                            ]));
 
         Assert
             .Contains(
                 "Admin verbs are mutually exclusive; got: --status, --remove-workspace",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -364,20 +375,20 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--stop",
-                                    "--remove-workspace",
-                                    "/one",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--stop",
+                                "--remove-workspace",
+                                "/one",
+                            ]));
 
         Assert
             .Contains(
                 "Admin verbs are mutually exclusive; got: --stop, --remove-workspace",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -388,21 +399,21 @@ public class CommandLineEdgeCaseTests
         var argumentException
             = Assert
                 .Throws<ArgumentException>(
-                    () =>
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "daemon",
-                                    "--add-workspace",
-                                    "/one",
-                                    "--stop",
-                                    "--status",
-                                ]));
+                    () => CommandLineOptions
+                        .Parse(
+                            [
+                                "daemon",
+                                "--add-workspace",
+                                "/one",
+                                "--stop",
+                                "--status",
+                            ]));
 
         Assert
             .Contains(
                 "Admin verbs are mutually exclusive; got: --status, --stop, --add-workspace",
-                argumentException.Message);
+                argumentException
+                    .Message);
     }
 
     [Fact]
@@ -419,14 +430,16 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .True(
-                commandLineOptions.UseWorkspace);
+                commandLineOptions
+                    .UseWorkspace);
 
         Assert
             .Equal(
                 [
                     "file.cs"
                 ],
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 
     [Fact]
@@ -442,11 +455,13 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .Empty(
-                commandLineOptions.WorkspaceRoots);
+                commandLineOptions
+                    .WorkspaceRoots);
 
         Assert
             .True(
-                commandLineOptions.UseWorkspace);
+                commandLineOptions
+                    .UseWorkspace);
     }
 
     [Fact]
@@ -465,14 +480,16 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .Empty(
-                commandLineOptions.WorkspaceRoots);
+                commandLineOptions
+                    .WorkspaceRoots);
 
         Assert
             .Equal(
                 TimeSpan
                     .FromMinutes(
                         5),
-                commandLineOptions.SessionIdle);
+                commandLineOptions
+                    .SessionIdle);
     }
 
     [Fact]
@@ -491,11 +508,13 @@ public class CommandLineEdgeCaseTests
 
         Assert
             .True(
-                commandLineOptions.UseWorkspace);
+                commandLineOptions
+                    .UseWorkspace);
 
         Assert
             .Empty(
-                commandLineOptions.WorkspaceRoots);
+                commandLineOptions
+                    .WorkspaceRoots);
 
         Assert
             .Equal(
@@ -503,6 +522,7 @@ public class CommandLineEdgeCaseTests
                     "/one",
                     "file.cs"
                 ],
-                commandLineOptions.Paths);
+                commandLineOptions
+                    .Paths);
     }
 }

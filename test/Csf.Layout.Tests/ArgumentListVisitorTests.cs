@@ -18,6 +18,48 @@ public class ArgumentListVisitorTests
         = new();
 
     [Fact]
+    public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
+    {
+        // A list of one argument chops whatever the argument is (spec § 3); the body's
+        // one-link access on a value receiver chops as a chain does (spec § 4).
+        var argumentListSyntax
+            = ParseArgumentList(
+                "(x => x.IsActive)");
+
+        Assert
+            .Equal(
+                "(\n    x => x\n        .IsActive)",
+                _renderer
+                    .Render(
+                        ArgumentListVisitor
+                            .Build(
+                                argumentListSyntax)));
+    }
+
+    [Fact]
+    public void A_Sole_Lambda_Arguments_Body_Breaks_From_The_Argument_Line()
+    {
+        // The lambda's body follows its arrow and chops as a call does anywhere, its
+        // arguments one level in from the argument's line (spec § 3).
+        var argumentListSyntax
+            = ParseArgumentList(
+                """(() => InvokeSomethingWithAnExtremelyLongMethodNameHere(firstArgumentValue, secondArgumentValue))""");
+
+        Assert
+            .Equal(
+                "(\n"
+                    + "    () => "
+                    + "InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
+                    + "        firstArgumentValue,\n"
+                    + "        secondArgumentValue))",
+                _renderer
+                    .Render(
+                        ArgumentListVisitor
+                            .Build(
+                                argumentListSyntax)));
+    }
+
+    [Fact]
     public void Attribute_Argument_With_NameColon_Renders_With_Colon_Prefix()
     {
         // `[Attr(name: "x")]` — NameColon is the positional-name form.
@@ -233,49 +275,6 @@ public class ArgumentListVisitorTests
         Assert
             .Equal(
                 "(\n    x)",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
-    }
-
-    [Fact]
-    public void Single_Inline_Lambda_Argument_Over_Width_Chops_And_Wraps_The_Lambda()
-    {
-        // Issue #297: the flat form is 97 columns, so the outer group breaks to the
-        // § 3 chop; at the chopped position the lambda still overflows, so its own
-        // group breaks too — `() =>` on the argument line, the body's invocation
-        // chopping below it. No line may exceed 80 columns.
-        var argumentListSyntax
-            = ParseArgumentList(
-                """(() => InvokeSomethingWithAnExtremelyLongMethodNameHere(firstArgumentValue, secondArgumentValue))""");
-
-        Assert
-            .Equal(
-                "(\n"
-                    + "    () =>\n"
-                    + "        InvokeSomethingWithAnExtremelyLongMethodNameHere(\n"
-                    + "            firstArgumentValue,\n"
-                    + "            secondArgumentValue))",
-                _renderer
-                    .Render(
-                        ArgumentListVisitor
-                            .Build(
-                                argumentListSyntax)));
-    }
-
-    [Fact]
-    public void Single_Inline_Lambda_Argument_That_Fits_Stays_Inline()
-    {
-        // Gap 6 preserved: a short single-lambda list renders flat, not chopped.
-        var argumentListSyntax
-            = ParseArgumentList(
-                "(x => x.IsActive)");
-
-        Assert
-            .Equal(
-                "(x => x.IsActive)",
                 _renderer
                     .Render(
                         ArgumentListVisitor

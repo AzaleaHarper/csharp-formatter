@@ -69,7 +69,10 @@ public static class DaemonLogFile
                 endpoint)
             ? Path
                 .Combine(
-                    Path.GetDirectoryName(endpoint) ?? Path.GetTempPath(),
+                    Path
+                        .GetDirectoryName(
+                            endpoint)
+                        ?? Path.GetTempPath(),
                     FileName)
             : Path
                 .Combine(
@@ -183,6 +186,8 @@ public static class DaemonLogFile
 
         public override void Write(
             string? value)
-            => Write(value.AsSpan());
+            => Write(
+                value
+                    .AsSpan());
     }
 }

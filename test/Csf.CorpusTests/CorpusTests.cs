@@ -158,7 +158,8 @@ public class CorpusTests
         // let it drift silently.
         Assert
             .Empty(
-                corpusResult.Failed);
+                corpusResult
+                    .Failed);
 
         var budgetSeconds
             = Math
@@ -191,9 +192,9 @@ public class CorpusTests
         string path)
     {
         if (path
-                .Contains(
-                    "/bin/",
-                    StringComparison.Ordinal)
+            .Contains(
+                "/bin/",
+                StringComparison.Ordinal)
             || path
                 .Contains(
                     """/obj/""",
@@ -203,9 +204,9 @@ public class CorpusTests
         }
 
         if (path
-                .EndsWith(
-                    ".g.cs",
-                    StringComparison.Ordinal)
+            .EndsWith(
+                ".g.cs",
+                StringComparison.Ordinal)
             || path
                 .EndsWith(
                     """.designer.cs""",
@@ -292,7 +293,9 @@ public class CorpusTests
                         }
                         finally
                         {
-                            if (File.Exists(tempPath))
+                            if (File
+                                .Exists(
+                                    tempPath))
                             {
                                 File
                                     .Delete(

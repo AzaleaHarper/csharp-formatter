@@ -19,7 +19,9 @@ internal sealed class DaemonRunStreamWriter(
 
     public override void Write(
         char value)
-        => Send(value.ToString());
+        => Send(
+            value
+                .ToString());
 
     public override void Write(
         char[] buffer,
@@ -39,7 +41,8 @@ internal sealed class DaemonRunStreamWriter(
 
     public override void Write(
         string? value)
-        => Send(value);
+        => Send(
+            value);
 
     public override void WriteLine(
         ReadOnlySpan<char> buffer)
@@ -51,13 +54,16 @@ internal sealed class DaemonRunStreamWriter(
 
     public override void WriteLine(
         string? value)
-        => Send($"{value}{NewLine}");
+        => Send(
+            $"{value}{NewLine}");
 
     // A write made after the run ended has no client to go to, and is dropped.
     private void Send(
         string? text)
     {
-        if (string.IsNullOrEmpty(text))
+        if (string
+            .IsNullOrEmpty(
+                text))
         {
             return;
         }

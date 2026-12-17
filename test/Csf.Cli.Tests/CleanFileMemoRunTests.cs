@@ -86,7 +86,8 @@ public sealed class CleanFileMemoRunTests
         Assert
             .Equal(
                 2,
-                memo.Count);
+                memo
+                    .Count);
 
         Assert
             .Equal(
@@ -99,12 +100,14 @@ public sealed class CleanFileMemoRunTests
         Assert
             .Equal(
                 2,
-                memo.LastSkippedCount);
+                memo
+                    .LastSkippedCount);
 
         Assert
             .Equal(
                 0,
-                memo.LastRecordedCount);
+                memo
+                    .LastRecordedCount);
 
         Write(
             "app/B.cs",
@@ -128,12 +131,14 @@ public sealed class CleanFileMemoRunTests
         Assert
             .Equal(
                 1,
-                memo.LastSkippedCount);
+                memo
+                    .LastSkippedCount);
 
         Assert
             .Equal(
                 0,
-                memo.LastRecordedCount);
+                memo
+                    .LastRecordedCount);
     }
 
     private string Write(
@@ -206,12 +211,17 @@ public sealed class CleanFileMemoRunTests
                 = session
                     .Use(
                         formattingScope,
-                        scope => ProjectLoader.Load(scope, solutionScope),
+                        scope => ProjectLoader
+                            .Load(
+                                scope,
+                                solutionScope),
                         solutionScope);
 
             return new LoadedWorkspace(
-                Last.Analyses,
-                Last.LoadResult);
+                Last
+                    .Analyses,
+                Last
+                    .LoadResult);
         }
     }
 }

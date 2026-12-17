@@ -62,7 +62,9 @@ public sealed class WorkspaceSessionWatcherTests
         _session
             .Dispose();
 
-        if (Directory.Exists(_tempDir))
+        if (Directory
+            .Exists(
+                _tempDir))
         {
             Directory
                 .Delete(
@@ -102,7 +104,8 @@ public sealed class WorkspaceSessionWatcherTests
 
         Assert
             .NotNull(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -125,7 +128,8 @@ public sealed class WorkspaceSessionWatcherTests
         Assert
             .Equal(
                 1,
-                _session.LoadCountForTesting);
+                _session
+                    .LoadCountForTesting);
 
         WriteSeveralCsFiles();
 
@@ -137,7 +141,8 @@ public sealed class WorkspaceSessionWatcherTests
 
         Assert
             .NotNull(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
 
         // The decisive probe: re-Snapshot and confirm it served the cache (no reload).
         _session
@@ -146,7 +151,8 @@ public sealed class WorkspaceSessionWatcherTests
         Assert
             .Equal(
                 1,
-                _session.LoadCountForTesting);
+                _session
+                    .LoadCountForTesting);
 
         // Now a .csproj write MUST invalidate → the next Snapshot reloads (→ 2).
         File
@@ -171,7 +177,8 @@ public sealed class WorkspaceSessionWatcherTests
         Assert
             .Equal(
                 2,
-                _session.LoadCountForTesting);
+                _session
+                    .LoadCountForTesting);
     }
 
     private void WriteSeveralCsFiles()
@@ -219,7 +226,8 @@ public sealed class WorkspaceSessionWatcherTests
 
         Assert
             .NotNull(
-                _session.LastLoadedAtOrNull);
+                _session
+                    .LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -292,7 +300,8 @@ public sealed class WorkspaceSessionWatcherTests
             await Task
                 .Delay(
                     10,
-                    cancellationTokenSource.Token);
+                    cancellationTokenSource
+                        .Token);
         }
     }
 
@@ -310,7 +319,8 @@ public sealed class WorkspaceSessionWatcherTests
                 await Task
                     .Delay(
                         25,
-                        cancellationTokenSource.Token);
+                        cancellationTokenSource
+                            .Token);
             }
 
             return true;

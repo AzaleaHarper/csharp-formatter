@@ -5,7 +5,8 @@ Number number
 
 Console
     .WriteLine(
-        number.IsWhole);
+        number
+            .IsWhole);
 
 internal union Number(
     int,

@@ -22,7 +22,8 @@ internal static class FieldVisitor
                         field),
                 AttributeVisitor
                     .Build(
-                        field.AttributeLists),
+                        field
+                            .AttributeLists),
                 BodyDoc(
                     field),
                 CommentVisitor
@@ -86,8 +87,10 @@ internal static class FieldVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax.Initializer is null
-            || variableDeclaratorSyntax.ArgumentList is not null)
+        if (variableDeclaratorSyntax
+            .Initializer is null
+            || variableDeclaratorSyntax
+                .ArgumentList is not null)
         {
             return null;
         }
@@ -98,7 +101,8 @@ internal static class FieldVisitor
             = HeadDoc(
                 afterName: EqualsClauseDoc
                     .BuildClause(
-                        variableDeclaratorSyntax.Initializer,
+                        variableDeclaratorSyntax
+                            .Initializer,
                         "=",
                         DocEmpty.Instance),
                 declarator: variableDeclaratorSyntax,
@@ -129,7 +133,8 @@ internal static class FieldVisitor
         var prefix
             = DeclarationHeadDoc
                 .ModifiersText(
-                    field.Modifiers)
+                    field
+                        .Modifiers)
                 + (field is EventFieldDeclarationSyntax
                     ? "event "
                     : "");
@@ -160,7 +165,8 @@ internal static class FieldVisitor
         var variableDeclaratorSyntax
             = SyntaxFactory
                 .VariableDeclarator(
-                    declarator.Identifier);
+                    declarator
+                        .Identifier);
 
         var variableDeclarationSyntax
             = field

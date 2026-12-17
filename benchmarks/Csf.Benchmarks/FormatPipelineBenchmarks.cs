@@ -60,7 +60,8 @@ public class FormatPipelineBenchmarks
         var semanticModel
             = SemanticModelProvider
                 .ForSingleTree(
-                    _rewrittenRoot.SyntaxTree);
+                    _rewrittenRoot
+                        .SyntaxTree);
 
         return CSharpDocBuilder
             .Build(
@@ -100,7 +101,8 @@ public class FormatPipelineBenchmarks
         var renderModel
             = SemanticModelProvider
                 .ForSingleTree(
-                    rewrittenRoot.SyntaxTree);
+                    rewrittenRoot
+                        .SyntaxTree);
 
         var doc
             = CSharpDocBuilder
@@ -138,7 +140,8 @@ public class FormatPipelineBenchmarks
         var semanticModel
             = SemanticModelProvider
                 .ForSingleTree(
-                    _parsedRoot.SyntaxTree);
+                    _parsedRoot
+                        .SyntaxTree);
 
         return SemanticRewriterPipeline
             .Build(
@@ -183,7 +186,8 @@ public class FormatPipelineBenchmarks
         var renderModel
             = SemanticModelProvider
                 .ForSingleTree(
-                    _rewrittenRoot.SyntaxTree);
+                    _rewrittenRoot
+                        .SyntaxTree);
 
         _builtDoc
             = CSharpDocBuilder
@@ -199,11 +203,10 @@ public class FormatPipelineBenchmarks
             InputSize.Large => BenchmarkInputs.Large,
             InputSize.Medium => BenchmarkInputs.Medium,
             InputSize.Small => BenchmarkInputs.Small,
-            _ =>
-                throw new ArgumentOutOfRangeException(
-                    nameof(inputSize),
-                    inputSize,
-                    null),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(inputSize),
+                inputSize,
+                null),
         };
 
     /// <summary>

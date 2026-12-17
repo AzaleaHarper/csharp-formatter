@@ -15,10 +15,12 @@ internal static class ElementAccessVisitor
             [
                 ExpressionVisitor
                     .Build(
-                        elementAccess.Expression),
+                        elementAccess
+                            .Expression),
                 new DocText(
                     NormalizedText
                         .SafeFlatText(
-                            elementAccess.ArgumentList)),
+                            elementAccess
+                                .ArgumentList)),
             ]);
 }

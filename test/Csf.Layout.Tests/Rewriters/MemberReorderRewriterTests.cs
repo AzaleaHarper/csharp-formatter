@@ -440,7 +440,8 @@ public sealed class MemberReorderRewriterTests
 
         Assert
             .True(
-                idx0 < idx1 && idx1 < idx2);
+                idx0 < idx1
+                    && idx1 < idx2);
     }
 
     [Fact]
@@ -733,18 +734,16 @@ public sealed class MemberReorderRewriterTests
                         .DescendantNodes()
                         .OfType<FieldDeclarationSyntax>()
                         .Where(
-                            field =>
-                                names
-                                    .Contains(
-                                        field
-                                            .Declaration
-                                            .Variables[0]
-                                            .Identifier
-                                            .ValueText)),
-                    (_, field) =>
-                        field
-                            .WithAdditionalAnnotations(
-                                MemberReorderRewriter.ProvenToRunNoCode));
+                            field => names
+                                .Contains(
+                                    field
+                                        .Declaration
+                                        .Variables[0]
+                                        .Identifier
+                                        .ValueText)),
+                    (_, field) => field
+                        .WithAdditionalAnnotations(
+                            MemberReorderRewriter.ProvenToRunNoCode));
 
         return new MemberReorderRewriter()
             .Visit(

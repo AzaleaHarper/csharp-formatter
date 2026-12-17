@@ -321,7 +321,8 @@ public sealed class DisabledTextGuardTests
 
         Assert
             .True(
-                guard.ContainsAnyIdentifier());
+                guard
+                    .ContainsAnyIdentifier());
     }
 
     [Fact]
@@ -348,7 +349,8 @@ public sealed class DisabledTextGuardTests
 
         Assert
             .False(
-                guard.ContainsAnyIdentifier());
+                guard
+                    .ContainsAnyIdentifier());
     }
 
     private static DisabledTextGuard GuardFor(

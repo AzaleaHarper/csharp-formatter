@@ -144,7 +144,10 @@ public sealed class StringLiteralValuesTests
     public void Null_Trees_Are_Rejected()
     {
         Assert
-            .Throws<ArgumentNullException>(() => StringLiteralValues.In(null!));
+            .Throws<ArgumentNullException>(
+                () => StringLiteralValues
+                    .In(
+                        null!));
     }
 
     [Fact]

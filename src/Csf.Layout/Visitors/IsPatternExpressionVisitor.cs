@@ -12,7 +12,9 @@ internal static class IsPatternExpressionVisitor
 {
     public static Doc Build(
         IsPatternExpressionSyntax isPattern)
-        => Build(firstLineIndent: 0, isPattern: isPattern);
+        => Build(
+            firstLineIndent: 0,
+            isPattern: isPattern);
 
     /// <summary>
     /// Builds the expression with <paramref name="firstLineIndent"/>, the indent in levels
@@ -29,14 +31,16 @@ internal static class IsPatternExpressionVisitor
         // would dangle at the end of the previous line.
         var separator
             = HasChoppingPattern(
-                isPattern.Pattern)
+                isPattern
+                    .Pattern)
                 ? " is"
                 : " is ";
 
         var expressionDoc
             = ExpressionVisitor
                 .Build(
-                    isPattern.Expression);
+                    isPattern
+                        .Expression);
 
         return new DocConcat(
             [
@@ -45,7 +49,8 @@ internal static class IsPatternExpressionVisitor
                     separator),
                 PatternVisitor
                     .Build(
-                        isPattern.Pattern,
+                        isPattern
+                            .Pattern,
                         DocShape
                             .LastLineIndent(
                                 expressionDoc)

@@ -98,7 +98,12 @@ public class ChainIndentUnitTests
 
         Assert
             .Contains(
-                "      .Where(item => item > 0)",
+                "      .Where(",
+                lines);
+
+        Assert
+            .Contains(
+                "        item => item > 0)",
                 lines);
     }
 
@@ -116,16 +121,20 @@ public class ChainIndentUnitTests
         Assert
             .All(
                 lines,
-                line =>
-                    Assert
-                        .DoesNotContain(
-                            " ",
-                            LeadingWhitespace(
-                                line)));
+                line => Assert
+                    .DoesNotContain(
+                        " ",
+                        LeadingWhitespace(
+                            line)));
 
         Assert
             .Contains(
-                "\t\t\t.Where(item => item > 0)",
+                "\t\t\t.Where(",
+                lines);
+
+        Assert
+            .Contains(
+                "\t\t\t\titem => item > 0)",
                 lines);
     }
 

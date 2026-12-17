@@ -57,12 +57,14 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Contains(
                 "no files found",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
@@ -83,12 +85,14 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 run.ExitCode == 3,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Contains(
                 "Path not found: Missing.cs",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
     }
 
@@ -103,17 +107,20 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 run.ExitCode == 3,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Contains(
                 "Unknown option: --bogus",
-                run.StandardError,
+                run
+                    .StandardError,
                 StringComparison.Ordinal);
 
         Assert
             .Empty(
-                run.StandardOutput);
+                run
+                    .StandardOutput);
     }
 
     [Fact]
@@ -140,7 +147,8 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 drift.ExitCode == 1,
-                drift.ToString());
+                drift
+                    .ToString());
 
         Assert
             .Equal(
@@ -158,7 +166,8 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 format.ExitCode == 0,
-                format.ToString());
+                format
+                    .ToString());
 
         Assert
             .NotEqual(
@@ -177,7 +186,8 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 clean.ExitCode == 0,
-                clean.ToString());
+                clean
+                    .ToString());
 
         Assert
             .Empty(
@@ -210,17 +220,20 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         Assert
             .Contains(
                 "USAGE:",
-                run.StandardOutput,
+                run
+                    .StandardOutput,
                 StringComparison.Ordinal);
 
         Assert
             .Empty(
-                run.StandardError);
+                run
+                    .StandardError);
     }
 
     [Fact]
@@ -233,18 +246,21 @@ public sealed class ProgramExitCodeProcessTests
         Assert
             .True(
                 run.ExitCode == 0,
-                run.ToString());
+                run
+                    .ToString());
 
         // The build names itself 0.0.1 or, in a clone, 0.0.1+<commit>; either way one line
         // on stdout and nothing on stderr.
         Assert
             .Matches(
                 @"^csf 0\.0\.1(\+\S+)?\r?\n$",
-                run.StandardOutput);
+                run
+                    .StandardOutput);
 
         Assert
             .Empty(
-                run.StandardError);
+                run
+                    .StandardError);
     }
 
     private Task<CsfRun> RunAsync(

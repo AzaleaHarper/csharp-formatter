@@ -23,9 +23,13 @@ internal static class GeneratedTrees
         IEnumerable<SyntaxTree> trees)
     {
         Lazy<Func<SyntaxTree, bool>> test
-            = new(() => Resolve(trees));
+            = new(
+                () => Resolve(
+                    trees));
 
-        return tree => test.Value(tree);
+        return tree => test
+            .Value(
+                tree);
     }
 
     private static Func<SyntaxTree, bool> Resolve(
@@ -33,7 +37,9 @@ internal static class GeneratedTrees
     {
         var paths
             = trees
-                .Select(tree => tree.FilePath)
+                .Select(
+                    tree => tree
+                        .FilePath)
                 .Where(
                     Path.IsPathRooted)
                 .Distinct(
@@ -49,24 +55,24 @@ internal static class GeneratedTrees
             .AnyConfigSets(
                 GeneratedCode.EditorConfigKey))
         {
-            return tree =>
-                GeneratedCode
-                    .IsGenerated(
-                        editorConfig: null,
-                        tree: tree);
+            return tree => GeneratedCode
+                .IsGenerated(
+                    editorConfig: null,
+                    tree: tree);
         }
 
-        return tree =>
-            GeneratedCode
-                .IsGenerated(
-                    Path
-                        .IsPathRooted(
-                            tree.FilePath)
-                        ? resolver
-                            .For(
-                                tree.FilePath)
-                            .RawKeys
-                        : null,
-                    tree);
+        return tree => GeneratedCode
+            .IsGenerated(
+                Path
+                    .IsPathRooted(
+                        tree
+                            .FilePath)
+                    ? resolver
+                        .For(
+                            tree
+                                .FilePath)
+                        .RawKeys
+                    : null,
+                tree);
     }
 }

@@ -66,7 +66,8 @@ public sealed class RestoreInvokerTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -139,7 +140,8 @@ public sealed class RestoreInvokerTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -152,13 +154,15 @@ public sealed class RestoreInvokerTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "obj"));
 
             var assetsPath
                 = Path
                     .Combine(
-                        objDirectory.FullName,
+                        objDirectory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -200,7 +204,8 @@ public sealed class RestoreInvokerTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -233,7 +238,8 @@ public sealed class RestoreInvokerTests
             var projectPath
                 = Path
                     .Combine(
-                        directoryInfo.FullName,
+                        directoryInfo
+                            .FullName,
                         "App.csproj");
 
             File
@@ -246,13 +252,15 @@ public sealed class RestoreInvokerTests
                     .CreateDirectory(
                         Path
                             .Combine(
-                                directoryInfo.FullName,
+                                directoryInfo
+                                    .FullName,
                                 "obj"));
 
             var assetsPath
                 = Path
                     .Combine(
-                        objDirectory.FullName,
+                        objDirectory
+                            .FullName,
                         "project.assets.json");
 
             File
@@ -301,7 +309,8 @@ public sealed class RestoreInvokerTests
             var projectPath
                 = RestoreErrorFixture
                     .Write(
-                        rootDirectory.FullName);
+                        rootDirectory
+                            .FullName);
 
             var restoreResult
                 = RestoreInvoker
@@ -310,27 +319,33 @@ public sealed class RestoreInvokerTests
 
             Assert
                 .False(
-                    restoreResult.Succeeded);
+                    restoreResult
+                        .Succeeded);
 
             Assert
                 .NotEqual(
                     0,
-                    restoreResult.ExitCode);
+                    restoreResult
+                        .ExitCode);
 
             Assert
                 .StartsWith(
                     "error NU1101:",
-                    restoreResult.FirstError);
+                    restoreResult
+                        .FirstError);
 
             Assert
                 .Contains(
                     "No.Such.Package.Csf",
-                    restoreResult.FirstError);
+                    restoreResult
+                        .FirstError);
 
             Assert
                 .DoesNotContain(
-                    rootDirectory.FullName,
-                    restoreResult.FirstError);
+                    rootDirectory
+                        .FullName,
+                    restoreResult
+                        .FirstError);
         }
         finally
         {

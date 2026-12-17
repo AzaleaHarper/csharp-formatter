@@ -61,7 +61,8 @@ internal static class Executed
                     .LoadFromStream(
                         image)
                     .GetTypes()
-                    .Single(type => type.Name == "Probe");
+                    .Single(
+                        type => type.Name == "Probe");
 
             return (string)probe
                 .GetMethod(
@@ -96,27 +97,26 @@ internal static class Executed
                     [
                         ..sources
                             .Select(
-                                source =>
-                                    CSharpSyntaxTree
-                                        .ParseText(
-                                            source,
-                                            parseOptions))
+                                source => CSharpSyntaxTree
+                                    .ParseText(
+                                        source,
+                                        parseOptions))
                     ])
                 .Emit(
                     image);
 
         Assert
             .True(
-                emitResult.Success,
+                emitResult
+                    .Success,
                 $"The probe does not compile with [{string.Join(", ", symbols)}]:\n{string
                     .Join(
                         '\n',
                         emitResult
                             .Diagnostics
                             .Where(
-                                diagnostic =>
-                                    diagnostic
-                                        .Severity
-                                        == DiagnosticSeverity.Error))}");
+                                diagnostic => diagnostic
+                                    .Severity
+                                    == DiagnosticSeverity.Error))}");
     }
 }

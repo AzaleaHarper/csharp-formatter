@@ -21,7 +21,8 @@ public class CommandLineIdleTimeoutTests
 
         Assert
             .Null(
-                commandLineOptions.IdleTimeout);
+                commandLineOptions
+                    .IdleTimeout);
     }
 
     [Fact]
@@ -41,7 +42,8 @@ public class CommandLineIdleTimeoutTests
                 TimeSpan
                     .FromHours(
                         2),
-                commandLineOptions.IdleTimeout);
+                commandLineOptions
+                    .IdleTimeout);
     }
 
     [Fact]
@@ -61,7 +63,8 @@ public class CommandLineIdleTimeoutTests
                 TimeSpan
                     .FromMinutes(
                         5),
-                commandLineOptions.IdleTimeout);
+                commandLineOptions
+                    .IdleTimeout);
     }
 
     [Fact]
@@ -81,7 +84,8 @@ public class CommandLineIdleTimeoutTests
                 TimeSpan
                     .FromSeconds(
                         30),
-                commandLineOptions.IdleTimeout);
+                commandLineOptions
+                    .IdleTimeout);
     }
 
     [Fact]
@@ -89,14 +93,13 @@ public class CommandLineIdleTimeoutTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--idle-timeout",
-                                "30"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--idle-timeout",
+                            "30"
+                        ]));
     }
 
     [Fact]
@@ -107,14 +110,13 @@ public class CommandLineIdleTimeoutTests
         // so the user sees an error instead of a silent no-op.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--idle-timeout",
-                                "30s",
-                                "file.cs"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "--idle-timeout",
+                            "30s",
+                            "file.cs"
+                        ]));
     }
 
     [Fact]
@@ -122,13 +124,12 @@ public class CommandLineIdleTimeoutTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--idle-timeout"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--idle-timeout"
+                        ]));
     }
 
     [Fact]
@@ -136,14 +137,13 @@ public class CommandLineIdleTimeoutTests
     {
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--idle-timeout",
-                                "5y"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--idle-timeout",
+                            "5y"
+                        ]));
     }
 
     [Fact]
@@ -153,13 +153,12 @@ public class CommandLineIdleTimeoutTests
         // server down immediately. Treat it as user error, not a valid duration.
         Assert
             .Throws<ArgumentException>(
-                () =>
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "daemon",
-                                "--idle-timeout",
-                                "0s"
-                            ]));
+                () => CommandLineOptions
+                    .Parse(
+                        [
+                            "daemon",
+                            "--idle-timeout",
+                            "0s"
+                        ]));
     }
 }

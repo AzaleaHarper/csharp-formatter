@@ -25,7 +25,7 @@ internal static class ReorderEligibility
                 StringComparer.Ordinal);
 
         foreach (var familyKey in plan
-                .FamilyKeys)
+            .FamilyKeys)
         {
             if (!FamilyIsReorderSafe(
                 declaringProjectPathByFamilyKey,
@@ -77,15 +77,13 @@ internal static class ReorderEligibility
         var dependenciesByPath
             = outcomes
                 .ToDictionary(
-                    outcome =>
-                        outcome
-                            .Project
-                            .ProjectFilePath,
-                    outcome =>
-                        (IReadOnlyList<string>)outcome
-                            .Project
-                            .ProjectReferencePaths
-                            .ToList(),
+                    outcome => outcome
+                        .Project
+                        .ProjectFilePath,
+                    outcome => (IReadOnlyList<string>)outcome
+                        .Project
+                        .ProjectReferencePaths
+                        .ToList(),
                     StringComparer.Ordinal);
 
         HashSet<string> unsafePaths

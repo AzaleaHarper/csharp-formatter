@@ -485,7 +485,8 @@ public sealed class CompoundAssignmentRewriterTests
         return new CompoundAssignmentRewriter(
             semanticModel)
             .Visit(
-                syntaxTree.GetRoot())
+                syntaxTree
+                    .GetRoot())
             .ToFullString();
     }
 }

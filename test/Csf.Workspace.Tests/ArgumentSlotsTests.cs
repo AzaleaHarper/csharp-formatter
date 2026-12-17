@@ -82,7 +82,9 @@ public sealed class ArgumentSlotsTests
         => Assert
             .IsType<ArgumentBinding[]>(
                 bindings)
-            .Select(binding => binding.ParameterIndex)
+            .Select(
+                binding => binding
+                    .ParameterIndex)
             .ToArray();
 
     [Theory]

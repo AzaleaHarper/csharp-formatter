@@ -26,7 +26,8 @@ public sealed class RedundantEmptyStatementRewriter
     public override SyntaxNode? VisitEmptyStatement(
         EmptyStatementSyntax node)
     {
-        if (IsRemovable(node))
+        if (IsRemovable(
+            node))
         {
             return null;
         }
@@ -38,9 +39,11 @@ public sealed class RedundantEmptyStatementRewriter
         EmptyStatementSyntax node)
         => node.Parent is BlockSyntax
             && !HasComment(
-                node.GetLeadingTrivia())
+                node
+                    .GetLeadingTrivia())
             && !HasComment(
-                node.GetTrailingTrivia());
+                node
+                    .GetTrailingTrivia());
 
     private static bool HasComment(
         SyntaxTriviaList triviaList)
@@ -71,8 +74,10 @@ public sealed class RedundantEmptyStatementRewriter
                     node)!;
 
         return IsStrayBodySemicolon(
-            namespaceDeclarationSyntax.OpenBraceToken,
-            namespaceDeclarationSyntax.SemicolonToken)
+            namespaceDeclarationSyntax
+                .OpenBraceToken,
+            namespaceDeclarationSyntax
+                .SemicolonToken)
             ? namespaceDeclarationSyntax
                 .WithSemicolonToken(
                     default)
@@ -97,8 +102,10 @@ public sealed class RedundantEmptyStatementRewriter
         TNode node)
         where TNode : BaseTypeDeclarationSyntax
         => IsStrayBodySemicolon(
-            node.OpenBraceToken,
-            node.SemicolonToken)
+            node
+                .OpenBraceToken,
+            node
+                .SemicolonToken)
             ? (TNode)node
                 .WithSemicolonToken(
                     default)

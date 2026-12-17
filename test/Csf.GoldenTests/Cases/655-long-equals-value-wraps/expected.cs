@@ -11,7 +11,8 @@ public enum WateringTechniqueKind
     DripEmitters = 2,
     SubsurfaceSoaking = 4,
     FloodFurrows = 8,
-    SprinkleAndDripEmitters = Sprinkle | DripEmitters,
+    SprinkleAndDripEmitters
+        = Sprinkle | DripEmitters,
     SprinkleDripEmittersSubsurfaceSoakingAndFloodFurrows
         = Sprinkle
             | DripEmitters

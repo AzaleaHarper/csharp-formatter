@@ -21,7 +21,8 @@ internal static class ReceiverClassifier
     /// </summary>
     public static bool ReceiverChops(
         ExpressionSyntax receiver)
-        => !ReceiverIsType(receiver);
+        => !ReceiverIsType(
+            receiver);
 
     private static bool ReceiverIsType(
         ExpressionSyntax receiver)
@@ -37,7 +38,8 @@ internal static class ReceiverClassifier
         // the symbol query could only answer value (or null, where the casing fallback says
         // value too). In a fluent chain every receiver past the first is an invocation, so
         // this is the chain-chop hot path.
-        if (ReceiverFormIsAlwaysValue(receiver))
+        if (ReceiverFormIsAlwaysValue(
+            receiver))
         {
             return false;
         }
@@ -100,7 +102,9 @@ internal static class ReceiverClassifier
             return null;
         }
 
-        if (NamesItsOwnUnresolvedType(receiver, iSymbol))
+        if (NamesItsOwnUnresolvedType(
+            receiver,
+            iSymbol))
         {
             return OnlyTheTypeCanBeMeant(
                 receiver,
@@ -134,18 +138,14 @@ internal static class ReceiverClassifier
         ISymbol symbol)
         => symbol switch
         {
-            IPropertySymbol property =>
-                property
-                    .Type,
-            IFieldSymbol field =>
-                field
-                    .Type,
-            ILocalSymbol local =>
-                local
-                    .Type,
-            IParameterSymbol parameter =>
-                parameter
-                    .Type,
+            IPropertySymbol property => property
+                .Type,
+            IFieldSymbol field => field
+                .Type,
+            ILocalSymbol local => local
+                .Type,
+            IParameterSymbol parameter => parameter
+                .Type,
             _ => null,
         };
 
@@ -198,20 +198,18 @@ internal static class ReceiverClassifier
                 {
                     Parent.Parent: FieldDeclarationSyntax field
                 }
-            } =>
-                field
-                    .Modifiers
-                    .Any(
-                        SyntaxKind.ConstKeyword),
+            } => field
+                .Modifiers
+                .Any(
+                    SyntaxKind.ConstKeyword),
             EqualsValueClauseSyntax
             {
                 Parent: VariableDeclaratorSyntax
                 {
                     Parent.Parent: LocalDeclarationStatementSyntax local
                 }
-            } =>
-                local
-                    .IsConst,
+            } => local
+                .IsConst,
             AttributeArgumentSyntax
                 or CaseSwitchLabelSyntax
                 or ConstantPatternSyntax
@@ -236,17 +234,24 @@ internal static class ReceiverClassifier
         ExpressionSyntax receiver)
     {
         foreach (var ancestor in receiver
-                .Ancestors())
+            .Ancestors())
         {
             switch (ancestor)
             {
                 case AnonymousFunctionExpressionSyntax function
-                    when function.Modifiers.Any(SyntaxKind.StaticKeyword):
+                    when function
+                        .Modifiers
+                        .Any(
+                            SyntaxKind.StaticKeyword):
                 case LocalFunctionStatementSyntax localFunction
-                    when localFunction.Modifiers.Any(SyntaxKind.StaticKeyword):
+                    when localFunction
+                        .Modifiers
+                        .Any(
+                            SyntaxKind.StaticKeyword):
                 case ConstructorInitializerSyntax:
                 case EqualsValueClauseSyntax initializer
-                    when InitializesAFieldOrProperty(initializer):
+                    when InitializesAFieldOrProperty(
+                        initializer):
                 {
                     return true;
                 }
@@ -276,16 +281,19 @@ internal static class ReceiverClassifier
         ISymbol variable)
         => variable
             .DeclaringSyntaxReferences
-            .Where(reference => reference.SyntaxTree == receiver.SyntaxTree)
+            .Where(
+                reference => reference.SyntaxTree == receiver.SyntaxTree)
             .SelectMany(
-                reference => ItsInitializerAndGetter(reference.GetSyntax()))
+                reference => ItsInitializerAndGetter(
+                    reference
+                        .GetSyntax()))
             .Any(
-                place =>
-                    place is not null
+                place => place is not null
                     && place
                         .Span
                         .Contains(
-                            receiver.Span));
+                            receiver
+                                .Span));
 
     private static IEnumerable<SyntaxNode?> ItsInitializerAndGetter(
         SyntaxNode declaration)
@@ -304,10 +312,9 @@ internal static class ReceiverClassifier
                     .AccessorList
                     ?.Accessors
                     .FirstOrDefault(
-                        accessor =>
-                            accessor
-                                .IsKind(
-                                    SyntaxKind.GetAccessorDeclaration)),
+                        accessor => accessor
+                            .IsKind(
+                                SyntaxKind.GetAccessorDeclaration)),
             ],
             _ => [],
         };

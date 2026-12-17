@@ -21,7 +21,8 @@ internal static class GlobalStatementVisitor
             [
                 BlockVisitor
                     .BuildTopLevelStatement(
-                        globalStatement.Statement),
+                        globalStatement
+                            .Statement),
                 DocLine.Hard,
             ]);
 }

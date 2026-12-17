@@ -58,10 +58,10 @@ internal sealed class ClientProcessState
             .GetEnvironmentVariables()
             .Cast<DictionaryEntry>()
             .ToDictionary(
-                entry => (string)entry.Key,
-                entry =>
-                    (string?)entry
-                        .Value
+                entry => (string)entry
+                    .Key,
+                entry => (string?)entry
+                    .Value
                     ?? "");
 
     public void Dispose()
@@ -78,12 +78,11 @@ internal sealed class ClientProcessState
         IReadOnlyDictionary<string, string> environment)
     {
         foreach (var name in Current()
-                .Keys
-                .Where(
-                    name =>
-                        !environment
-                            .ContainsKey(
-                                name)))
+            .Keys
+            .Where(
+                name => !environment
+                    .ContainsKey(
+                        name)))
         {
             Environment
                 .SetEnvironmentVariable(

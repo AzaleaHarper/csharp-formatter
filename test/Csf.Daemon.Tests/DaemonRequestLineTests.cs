@@ -30,7 +30,8 @@ public sealed class DaemonRequestLineTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
     }
 
     [Fact]
@@ -53,12 +54,14 @@ public sealed class DaemonRequestLineTests
         Assert
             .Equal(
                 DaemonStatus.Errored,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
 
         Assert
             .Contains(
                 "request longer than 64 MiB",
-                daemonResponse.Error,
+                daemonResponse
+                    .Error,
                 StringComparison.Ordinal);
 
         Assert
@@ -84,7 +87,8 @@ public sealed class DaemonRequestLineTests
         Assert
             .Equal(
                 DaemonStatus.Ok,
-                daemonResponse.Status);
+                daemonResponse
+                    .Status);
     }
 
     // Serves the one connection and returns the one response the server wrote to it.
@@ -104,7 +108,8 @@ public sealed class DaemonRequestLineTests
         var serving
             = daemonServer
                 .RunAsync(
-                    stop.Token);
+                    stop
+                        .Token);
 
         await connection
             .Closed
@@ -252,7 +257,8 @@ public sealed class DaemonRequestLineTests
             => Encoding
                 .UTF8
                 .GetString(
-                    _written.ToArray());
+                    _written
+                        .ToArray());
 
         protected override void Dispose(
             bool disposing)
@@ -298,7 +304,8 @@ public sealed class DaemonRequestLineTests
                 return _head[position];
             }
 
-            if (position < _head.Length + fill)
+            if (position
+                < _head.Length + fill)
             {
                 return (byte)'a';
             }
