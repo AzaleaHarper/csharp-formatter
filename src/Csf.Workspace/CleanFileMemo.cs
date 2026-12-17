@@ -23,10 +23,8 @@ namespace Csf.Workspace;
 /// miss. A load makes every compilation anew, and the session clears the memo then.
 /// </para>
 /// <para>
-/// A file whose format reads anything the key does not name is never recorded: a file with a
-/// removal candidate for <c>unused_private_member</c> (the rule reads the string literals of
-/// every compilation of the run) and a file with a TODO marker (the author tag reads
-/// <c>git blame</c>). The caller decides that (<see cref="Covers"/>).
+/// A file whose format reads anything the key does not name is never recorded
+/// (<see cref="Covers"/>).
 /// </para>
 /// </summary>
 public sealed class CleanFileMemo
@@ -40,18 +38,14 @@ public sealed class CleanFileMemo
     private readonly ConditionalWeakTable<Compilation, string> _tokens
         = new();
 
-    /// <summary>How many files are recorded clean.</summary>
     public int Count
         => _byPath
             .Count;
 
-    /// <summary>How many files the last run recorded clean.</summary>
     public int LastRecordedCount { get; private set; }
 
-    /// <summary>How many files the last run skipped as known clean.</summary>
     public int LastSkippedCount { get; private set; }
 
-    /// <summary>Forgets every file; the session calls this when it loads the workspace anew.</summary>
     public void Clear()
         => _byPath
             .Clear();
@@ -95,18 +89,15 @@ public sealed class CleanFileMemo
                                 text.AsSpan())))}";
 
     /// <summary>
-    /// Whether a formatted file may be recorded: not when it
-    /// holds a removal candidate (<paramref name="hasDeadMemberCandidates"/>: the rule then
-    /// reads the string literals of every compilation of the run).
+    /// Whether a formatted file may be recorded: not when it holds an
+    /// <c>unused_private_member</c> candidate, since that rule reads the string literals of
+    /// every compilation of the run, which the key does not name.
     /// </summary>
     public static bool Covers(
         bool hasDeadMemberCandidates)
         => !hasDeadMemberCandidates;
 
-    /// <summary>
-    /// Whether <paramref name="path"/> was recorded clean under exactly <paramref name="key"/>;
-    /// <paramref name="warnings"/> is what that run said about the file, to say again.
-    /// </summary>
+    /// <param name="warnings">What the recording run said about the file, to say again.</param>
     public bool IsKnownClean(
         string path,
         CleanFileKey key,
@@ -131,14 +122,12 @@ public sealed class CleanFileMemo
         return false;
     }
 
-    /// <summary>Records <paramref name="path"/> as clean under <paramref name="key"/>.</summary>
     public void Record(
         string path,
         CleanFileKey key,
         IReadOnlyList<string> warnings)
         => _byPath[path] = new Entry(key, warnings);
 
-    /// <summary>What the run that just ended did with the memo, for the daemon's log and tests.</summary>
     public void RecordRun(
         int recordedCount,
         int skippedCount)
@@ -151,9 +140,9 @@ public sealed class CleanFileMemo
     }
 
     /// <summary>
-    /// Names the settings a file's format reads: its resolved <paramref name="csfOptions"/>
-    /// (every field, the raw keys included, as <c>GeneratedCode</c> reads them) and the run's
-    /// member-reorder switch. Deterministic: sets and maps are written in ordinal order.
+    /// Names the settings a file's format reads: every field of its resolved options, the raw
+    /// keys included because <c>GeneratedCode</c> reads them, and the run's member-reorder
+    /// switch. Sets and maps are written in ordinal order so the text is deterministic.
     /// </summary>
     public static string SettingsFingerprintOf(
         CsfOptions csfOptions,
@@ -223,11 +212,9 @@ public sealed class CleanFileMemo
 }
 
 /// <summary>
-/// Every input a file's format read, as the memo compares it: the build
-/// (<paramref name="BuildIdentity"/>), the compilation instances the file is bound in
-/// (<paramref name="CompilationIdentity"/>, see <see cref="CleanFileMemo.CompilationIdentityOf"/>),
-/// the file's bytes (<paramref name="ContentHash"/>) and its resolved settings
-/// (<paramref name="SettingsFingerprint"/>). Two keys are equal when every part is.
+/// Every input a file's format read, as the memo compares it: the build, the compilation
+/// instances the file is bound in (<see cref="CleanFileMemo.CompilationIdentityOf"/>), the
+/// file's bytes and its resolved settings.
 /// </summary>
 public sealed record CleanFileKey(
     Guid BuildIdentity,

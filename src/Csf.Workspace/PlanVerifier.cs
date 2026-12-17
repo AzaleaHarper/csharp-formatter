@@ -7,29 +7,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Final safety net: build a shadow compilation with every plan rewrite applied,
-/// diff its diagnostics against the unmodified compilation's, and identify any
-/// family whose reorder introduces a new compile error. Returns the set of
-/// family keys to drop from the plan.
+/// The last safety net of the parameter reorder: a shadow compilation with every plan
+/// rewrite applied is diffed against the original, and a family whose reorder introduces
+/// a compile error is dropped from the plan. The gates in <see cref="ReorderPlanner"/> and
+/// <see cref="WholeSetReorderPlanBuilder"/> check what they can see locally; they cannot
+/// anticipate, say, a <c>params</c> overload that the new order makes applicable at an
+/// existing call (CS0121), so whatever the compiler finds blocks the family that caused it.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The per-compilation safety gate in <see cref="ReorderPlanner"/> + the
-/// cross-compilation gate in <see cref="WholeSetReorderPlanBuilder"/> together
-/// cover the local correctness checks: unrewritable references (method group,
-/// <c>nameof</c>, dynamic dispatch), half-included signature families, exact
-/// param-type collisions. They cannot anticipate every subtle interaction —
-/// especially with <c>params</c> overloads where alphabetical reorder can
-/// silently make a sibling overload applicable at an EXISTING call site
-/// (CS0121 ambiguity surfaced in the corpus at <c>ApiControllerBase.IsAuthorizedAsync</c>).
-/// </para>
-/// <para>
-/// This verifier is the catch-all: any new error that compilation diagnostics
-/// surface, regardless of root cause, blocks the family that introduced it.
-/// The cost is one shadow-compilation diagnostic walk per universe; for the
-/// private corpus this is single-digit seconds.
-/// </para>
-/// </remarks>
 internal static class PlanVerifier
 {
     private static readonly HashSet<string> HidingWarningIds
@@ -42,14 +26,8 @@ internal static class PlanVerifier
         };
 
     /// <summary>
-    /// Returns every family key whose reorder, when applied to
-    /// <paramref name="compilations"/>, introduces a new compile diagnostic of
-    /// severity <see cref="DiagnosticSeverity.Error"/> — or one of the hiding
-    /// warnings (CS0108 / CS0109 / CS0114) that mark a base/derived rebind
-    /// hazard. Callers (<see cref="WholeSetReorderPlanBuilder"/>)
-    /// remove these families from the plan and emit a final
-    /// <see cref="WholeSetReorderPlan"/> that has been proven not to break the
-    /// build.
+    /// Every family whose reorder introduces an error, or one of the hiding warnings
+    /// (CS0108, CS0109, CS0114), in some compilation.
     /// </summary>
     public static HashSet<string> FamiliesIntroducingNewErrors(
         IReadOnlyList<ProjectCompilation> compilations,
@@ -84,22 +62,16 @@ internal static class PlanVerifier
                 StringComparer.Ordinal);
     }
 
-    // The whole set's shadow compilations, CHAINED across projects the same way
-    // the post-reorder fold chains real output (#288): an in-set project
-    // reference is a CompilationReference snapshotted at load time, so a
-    // referrer's shadow must be re-pointed at its peers' SHADOWS — otherwise it
-    // keeps binding against pre-reorder declarations and a regression whose
-    // error surfaces in the referrer (a method group over a reordered peer
-    // method, a rewriter miss) is invisible to the diff (#252). A project whose
-    // own trees AND reference cone are untouched keeps its ORIGINAL compilation
-    // instance; callers skip those by reference identity.
+    // An in-set project reference is a CompilationReference snapshotted at load time, so
+    // a referrer's shadow must point at its peers' shadows, as the post-reorder fold
+    // chains the real output: against the pre-reorder declarations, an error the reorder
+    // causes in the referrer would be invisible to the diff. A project whose trees and
+    // reference cone are untouched keeps its original compilation instance, which callers
+    // recognise by reference.
     private static CSharpCompilation[] ChainedShadowCompilations(
         IReadOnlyList<ProjectCompilation> compilations,
         WholeSetReorderPlan plan)
     {
-        // Phase 1 — per-project tree shadows, in parallel (the rewriter binds
-        // every tree; this is the expensive half). An untouched project yields
-        // its original compilation instance.
         var treeShadows
             = new CSharpCompilation[compilations.Count];
 
@@ -113,10 +85,6 @@ internal static class PlanVerifier
                             plan,
                             compilations[index]));
 
-        // Phase 2 — memoised bottom-up re-pointing over the acyclic in-set
-        // reference graph, mirroring WorkspaceModel's ReverseConeFold: in-set
-        // references are recognised by REFERENCE identity of their snapshotted
-        // peer compilation object.
         Dictionary<Compilation, int> indexByOriginal
             = new(
                 ReferenceEqualityComparer.Instance);
@@ -144,9 +112,8 @@ internal static class PlanVerifier
             var shadow
                 = treeShadows[index];
 
-            // Enumerate the ORIGINAL reference objects: tree replacement never
-            // changes them, and the in-set map is keyed by the pre-shadow peer
-            // compilation objects they snapshot.
+            // The original compilation's references: tree replacement never changes them,
+            // and the map is keyed by the peer compilations they snapshot.
             foreach (var metadataReference in compilations[index]
                     .Compilation
                     .References)
@@ -203,9 +170,8 @@ internal static class PlanVerifier
         return chained!;
     }
 
-    // One project's tree-level shadow: every tree rewritten with the plan's
-    // reorders. Returns the ORIGINAL compilation instance when no tree changed,
-    // so callers can detect an untouched project by reference identity.
+    // The original compilation instance when no tree changed, so an untouched project is
+    // recognised by reference.
     private static CSharpCompilation WithReorderedTrees(
         WholeSetReorderPlan plan,
         ProjectCompilation projectCompilation)
@@ -255,11 +221,6 @@ internal static class PlanVerifier
         return cSharpCompilation;
     }
 
-    // Diff one project's chained shadow against its original. Compare error
-    // fingerprints (location-stable: file, code, message — line/col stripped
-    // because the rewrites shift positions). Every error in the shadow that
-    // did not exist in the original is a regression; trace each back to the
-    // family it names and block that family.
     private static void CollectIntroducedFailures(
         ConcurrentBag<string> blockedFamilyKeys,
         WholeSetReorderPlan plan,
@@ -322,12 +283,9 @@ internal static class PlanVerifier
             .ToHashSet(
                 StringComparer.Ordinal);
 
-    // Errors always block. Three WARNINGS block too: CS0108 / CS0109 / CS0114
-    // fire exactly when a reorder CHANGES a hiding relationship between a base
-    // and a derived member — the compile still succeeds, but existing call
-    // sites can silently rebind across the hierarchy (#276). A pre-existing
-    // occurrence is in the baseline fingerprint set and never blocks; a
-    // suppressed one (#pragma / NoWarn) never surfaces on either side.
+    // The hiding warnings block too: they fire when a reorder changes a hiding relationship
+    // between a base and a derived member, under which the build succeeds but existing
+    // calls can rebind across the hierarchy.
     private static bool IsError(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
@@ -335,18 +293,14 @@ internal static class PlanVerifier
                 .Contains(
                     diagnostic.Id);
 
-    // A position-stable fingerprint: file + error code + message. Line/col are
-    // stripped because the rewrites shift them — the SAME logical error
-    // (e.g. a pre-existing CS0103 in the corpus) appears at different
-    // coordinates in the original vs the shadow.
+    // No line or column: the rewrites shift them, and a pre-existing error must match
+    // itself across the original and the shadow.
     private static string Fingerprint(
         Diagnostic diagnostic)
         => $"{diagnostic.Location.SourceTree?.FilePath ?? "<no-tree>"}|{diagnostic.Id}|{diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
 
-    // Plan family keys grouped by their permutation-insensitive form. The shadow
-    // compilation's symbols carry REORDERED signatures, so their doc-comment IDs
-    // no longer equal the plan's keys; matching the permutation-insensitive
-    // forms re-links a shadow symbol to the plan family that produced it.
+    // The shadow's symbols carry the reordered signatures, so their doc-comment IDs no
+    // longer equal the plan's keys; the permutation-insensitive form links them back.
     private static ILookup<string, string> PlanKeysByPermutationInsensitiveKey(
         WholeSetReorderPlan plan)
         => plan
@@ -355,12 +309,8 @@ internal static class PlanVerifier
                 PermutationInsensitive,
                 StringComparer.Ordinal);
 
-    // The set of family keys (from the plan) that the diagnostic's
-    // surrounding syntax names. For an invocation / object-creation the
-    // candidate symbols ARE the culprits; one of them is always in the plan
-    // (otherwise the diagnostic could not be a reorder regression). For a
-    // member-access / identifier reference, fall through to GetSymbolInfo
-    // which still surfaces the related symbol via CandidateSymbols.
+    // The plan families the syntax around a diagnostic names; one of them is always in the
+    // plan, or the diagnostic could not be a reorder regression.
     private static IEnumerable<string> CulpritFamilyKeys(
         Diagnostic diagnostic,
         ILookup<string, string> planKeysByInsensitiveKey,
@@ -383,22 +333,17 @@ internal static class PlanVerifier
                     location.SourceSpan,
                     getInnermostNodeForTie: true);
 
-        // Walk UP to the outermost bindable enclosing node — for a CS0121 the
-        // diagnostic span lands on the called identifier ("IsAuthorizedAsync"),
-        // but the SymbolInfo we want is on the surrounding InvocationExpression
-        // (which carries the candidate-overload list).
+        // A CS0121's span lands on the called identifier, but the candidate overloads are
+        // on the invocation around it.
         var bindingNode
             = OutermostBindable(
                 syntaxNode);
 
         if (bindingNode is null)
         {
-            // No bindable expression wraps the location — the diagnostic sits on
-            // a DECLARATION, not a use site. The hiding warnings land there: a
-            // CS0108/CS0114 names the derived member the reorder collided into a
-            // base signature; a CS0109 names a `new` member whose hidden BASE
-            // member the reorder changed — reachable only through the containing
-            // type's inherited-members walk.
+            // The diagnostic sits on a declaration: the hiding warnings land there, and a
+            // CS0109 names a `new` member whose hidden base member the reorder changed,
+            // reachable only through the containing type's inherited members.
             foreach (var familyKey in DeclarationCulpritFamilyKeys(
                     planKeysByInsensitiveKey,
                     shadowCompilation,
@@ -426,11 +371,6 @@ internal static class PlanVerifier
         }
     }
 
-    // Walks up from `node` collecting all bindable ancestors; returns the
-    // OUTERMOST one that wraps the original location (typically the
-    // InvocationExpression or ObjectCreationExpression that owns the
-    // candidate-overload list a CS0121/CS1503/etc diagnostic refers to).
-    // Stops at any statement/declaration boundary.
     private static SyntaxNode? OutermostBindable(
         SyntaxNode node)
     {
@@ -470,9 +410,6 @@ internal static class PlanVerifier
             or ElementAccessExpressionSyntax
             or WithElementSyntax;
 
-    // Attribution for a declaration-located diagnostic: the declared member's
-    // own family, plus every plan family reachable through its containing
-    // type's declared and inherited members (the FamilyKeysOf named-type walk).
     private static IEnumerable<string> DeclarationCulpritFamilyKeys(
         ILookup<string, string> planKeysByInsensitiveKey,
         CSharpCompilation shadowCompilation,
@@ -517,10 +454,8 @@ internal static class PlanVerifier
         }
     }
 
-    // Every plan family key the Symbol or CandidateSymbols of this binding
-    // could name. Both the resolved symbol and the unresolved candidates count
-    // because Roslyn lists the candidate overloads when an ambiguity arises;
-    // one of those candidates is always the reordered method.
+    // The candidates count too: on an ambiguity Roslyn lists the overloads, and one of
+    // them is the reordered method.
     private static IEnumerable<string> FamilyKeysIn(
         ILookup<string, string> planKeysByInsensitiveKey,
         SymbolInfo symbolInfo)
@@ -548,13 +483,9 @@ internal static class PlanVerifier
         }
     }
 
-    // The plan families `symbol` implicates. A method / indexer implicates its
-    // own family. A NAMED TYPE implicates every plan family declared by the
-    // type, its interfaces, or its base types: a declaration-level regression
-    // (CS0535 "does not implement interface member", CS0534, CS0738) is
-    // reported on a type NAME — the interface in a class's base list — not on
-    // any call site, so the culprit family is only reachable through the
-    // type's members (#272).
+    // A named type implicates every plan family among its own, its interfaces' and its
+    // base types' members: a CS0535, CS0534 or CS0738 is reported on the type name in a
+    // base list, not on any call, so the culprit is reachable only through the members.
     private static IEnumerable<string> FamilyKeysOf(
         ILookup<string, string> planKeysByInsensitiveKey,
         ISymbol symbol)
@@ -572,18 +503,13 @@ internal static class PlanVerifier
                 member => PlanKeysMatching(planKeysByInsensitiveKey, member));
     }
 
-    // Every plan family key whose permutation-insensitive form matches the
-    // symbol's family key — the shadow symbol's signature is reordered, so the
-    // raw keys differ while the insensitive forms agree.
     private static IEnumerable<string> PlanKeysMatching(
         ILookup<string, string> planKeysByInsensitiveKey,
         ISymbol symbol)
         => planKeysByInsensitiveKey[PermutationInsensitive(FamilyKey.Of(FamilyRootOrSelf(symbol)))];
 
-    // A family key with its parameter-type list sorted — stable under any
-    // parameter permutation the plan applies. Overloads that are permutations
-    // of each other collapse to one form; attribution then blocks both, which
-    // is conservative and sound.
+    // The key with its parameter types sorted. Overloads that are permutations of each
+    // other collapse to one form and are blocked together, which is sound.
     private static string PermutationInsensitive(
         string familyKey)
     {
@@ -614,9 +540,8 @@ internal static class PlanVerifier
                 segments)})";
     }
 
-    // Splits a doc-comment-ID parameter list on its TOP-LEVEL commas only —
-    // commas nested in generic instantiations (`{}`), array shapes (`[]`) or
-    // parens stay inside their segment.
+    // A comma inside a generic instantiation (`{}`), an array shape or parentheses stays in
+    // its segment.
     private static List<string> SplitTopLevel(
         string parameterList)
     {
@@ -680,8 +605,6 @@ internal static class PlanVerifier
                     method)
             : symbol;
 
-    // The type's own members plus every member of its interfaces and base
-    // types — the declaration surface a type-level diagnostic can implicate.
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
         INamedTypeSymbol type)
     {

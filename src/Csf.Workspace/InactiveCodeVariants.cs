@@ -43,7 +43,6 @@ internal sealed record InactiveCodeVariant(
 /// on (<c>#if false</c>), or it does not parse with its symbols defined. csf leaves it as written.
 /// </summary>
 /// <param name="Tree">A real compilation's tree of the file.</param>
-/// <param name="Span">The code.</param>
 internal sealed record UnreachedCode(
     SyntaxTree Tree,
     TextSpan Span);
@@ -54,7 +53,6 @@ internal sealed record UnreachedCode(
 /// </summary>
 /// <param name="Tree">A tree whose conditions name one of them.</param>
 /// <param name="Position">Its first conditional directive.</param>
-/// <param name="Symbols">The symbols.</param>
 internal sealed record UncombinedSymbols(
     SyntaxTree Tree,
     int Position,

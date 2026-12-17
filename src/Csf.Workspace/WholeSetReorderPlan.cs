@@ -9,19 +9,10 @@ namespace Csf.Workspace;
 /// appeared and every surviving permutation agreed (the intersection rule).
 /// </summary>
 /// <remarks>
-/// <para>
-/// The plan is keyed by <em>family key</em> (the cross-compilation-stable
-/// documentation-comment ID), NOT by <see cref="ISymbol"/>. This is the only key
-/// type that survives crossing compilation boundaries: a method's
-/// <c>IMethodSymbol</c> instance in its declaring project's
-/// <see cref="Microsoft.CodeAnalysis.CSharp.CSharpCompilation"/> is a different
-/// reference from the same logical method's metadata symbol in a referencing
-/// project's compilation, so an <c>ISymbol</c>-keyed map cannot serve both.
-/// </para>
-/// <para>
-/// <see cref="CallSiteAndDeclarationRewriter"/> looks up each method symbol it
-/// encounters by computing its family key on demand.
-/// </para>
+/// Keyed by <see cref="FamilyKey"/> rather than <see cref="ISymbol"/>: a method's symbol
+/// in its declaring project's compilation is a different reference from the same method's
+/// metadata symbol in a referencing project's compilation, so a symbol-keyed map could
+/// not serve both.
 /// </remarks>
 internal sealed class WholeSetReorderPlan
 {
@@ -36,26 +27,21 @@ internal sealed class WholeSetReorderPlan
         IReadOnlyDictionary<string, int[]> byFamilyKey)
         => _byFamilyKey = byFamilyKey;
 
-    /// <summary>The number of signature families this plan would reorder.</summary>
     public int Count
         => _byFamilyKey
             .Count;
 
-    /// <summary>Every family key the plan reorders, in plan-storage order.</summary>
     public IEnumerable<string> FamilyKeys
         => _byFamilyKey
             .Keys;
 
-    /// <summary>True when no family is reordered.</summary>
     public bool IsEmpty
         => _byFamilyKey.Count == 0;
 
     /// <summary>
-    /// The permutation to apply to the family rooted at <paramref name="symbol"/>,
-    /// or <c>null</c> when the family is not in the plan. <paramref name="symbol"/>
-    /// is the symbol the rewriter sees at the call / declaration site; the lookup
-    /// resolves it to its family root before consulting the plan, so an
-    /// implementer / override / interface-declared member all hit the same entry.
+    /// The permutation for the family of <paramref name="symbol"/>, or <c>null</c> when the
+    /// plan does not reorder it. The symbol is resolved to its family root first, so an
+    /// implementer, an override and the interface member all hit the same entry.
     /// </summary>
     public int[]? PermutationFor(
         ISymbol symbol)
@@ -63,11 +49,6 @@ internal sealed class WholeSetReorderPlan
             symbol)
             ?.Permutation;
 
-    /// <summary>
-    /// The permutation associated with <paramref name="familyKey"/>, or
-    /// <c>null</c> when the family is not in the plan. Used by the verifier
-    /// and tests; the rewriter uses <see cref="PermutationFor(ISymbol)"/>.
-    /// </summary>
     public int[]? PermutationForFamilyKey(
         string familyKey)
         => _byFamilyKey
@@ -78,8 +59,8 @@ internal sealed class WholeSetReorderPlan
             : null;
 
     /// <summary>
-    /// The family <paramref name="symbol"/> belongs to and its permutation, or <c>null</c>
-    /// when the plan does not reorder it; the lookup of <see cref="PermutationFor"/>.
+    /// The family of <paramref name="symbol"/> and its permutation, or <c>null</c> when the
+    /// plan does not reorder it.
     /// </summary>
     public PlannedReorder? ReorderFor(
         ISymbol symbol)
@@ -100,11 +81,9 @@ internal sealed class WholeSetReorderPlan
             : null;
     }
 
-    // A method's reorder family root walks through every base / interface
-    // implementation; an indexer routes through its accessor's family root (the same
-    // key ConsiderIndexer files the candidate under, so an implementing/overriding
-    // indexer resolves to the interface/base root rather than missing the plan). Other
-    // symbols have no family-root walk and stay as themselves.
+    // An indexer resolves through its accessor's family root, the key ConsiderIndexer
+    // files the candidate under, so an implementing or overriding indexer finds the
+    // interface or base entry rather than missing the plan.
     private static ISymbol FamilyRootOrSelf(
         ISymbol symbol)
         => symbol switch
@@ -148,7 +127,6 @@ internal sealed class WholeSetReorderPlan
 }
 
 /// <summary>A family the plan reorders and its permutation.</summary>
-/// <param name="FamilyKey">The family's key.</param>
 /// <param name="Permutation">Where each parameter moves: old index to new index.</param>
 internal readonly record struct PlannedReorder(
     string FamilyKey,

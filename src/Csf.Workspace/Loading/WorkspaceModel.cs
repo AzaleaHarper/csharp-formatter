@@ -20,44 +20,29 @@ public sealed record WorkspaceModel(
     private static readonly IReadOnlyList<ProjectCompilation> Empty
         = Array.Empty<ProjectCompilation>();
 
-    // file path -> every ProjectCompilation that parses that file, in Compilations order.
-    // Built lazily on first lookup; the compilation list is immutable so the index
-    // never invalidates. LazyInitializer.EnsureInitialized publishes the built
-    // dictionary atomically so parallel reorder passes can call this concurrently.
+    // Built on first lookup and published atomically: the reorder asks once per universe
+    // file from parallel passes, and a scan each time would cost O(universe × trees).
     private Dictionary<string, IReadOnlyList<ProjectCompilation>>? _byFilePath;
 
-    // file path -> the DECLARED projects whose compile items include that file. Built from
-    // every parsed .csproj, INCLUDING projects whose compilation could not be built (a
-    // multi-target whose netstandard/net4xx TFMs lack ref packs). Version gates need a
-    // file's declared C# version even when no compilation exists, or they default permissive
-    // and emit syntax that breaks the project's lowest target (CS8370/CS8400).
+    // From every parsed project, those whose compilation could not be built included: a
+    // version gate needs a file's declared C# version even with no compilation, or it
+    // emits syntax that breaks the project's lowest target.
     private Dictionary<string, IReadOnlyList<ProjectFile>>? _ownersByFile;
 
-    /// <summary>
-    /// True iff at least one project loaded AND every loaded project's
-    /// <see cref="ProjectLoadOutcome.Soundness"/> is <see cref="ProjectSoundness.Sound"/>.
-    /// Drives the cache-key fingerprint policy: a workspace with any Degraded/Failed
-    /// project publishes a null fingerprint so a future CrossFile rule's cache is
-    /// invalidated rather than serving stale results when the missing project later
-    /// loads. Mirrors the loader's reorder gate (NO-OP on fully-Sound only).
-    /// </summary>
+    /// <summary>Whether at least one project loaded and every one is <see cref="ProjectSoundness.Sound"/>.</summary>
     public bool IsFullySound
         => Outcomes.Count > 0
             && Outcomes
                 .All(outcome => outcome.Soundness == ProjectSoundness.Sound);
 
-    /// <summary>Every attempted project's load outcome; empty when not supplied (test fixtures).</summary>
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
         => LoadOutcomes
             ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
-    /// Whether EVERY (project, TFM) compilation that parses <paramref name="filePath"/>
-    /// permits <paramref name="feature"/> — i.e. its effective C# version is high enough.
-    /// A file shared by a newer-C# project and an older one (a multi-targeting library
-    /// that also targets <c>netstandard2.0</c>/<c>net4xx</c>) must keep the conservative
-    /// form, so the formatter upgrades only when ALL owners agree. Returns <c>true</c>
-    /// when the file is not in the workspace (no constraint to honour).
+    /// Whether every project that compiles <paramref name="filePath"/> has a C# version
+    /// that allows <paramref name="feature"/>: a file shared with an older project must
+    /// keep the older form. False for a file no project claims.
     /// </summary>
     public bool Allows(
         LanguageFeature feature,
@@ -78,11 +63,8 @@ public sealed record WorkspaceModel(
             = OwningProjects(
                 filePath);
 
-        // Fail safe on an unowned file. Every gate routed here permits a NEWER-C#
-        // construct (file-scoped namespaces, raw strings, not-patterns, newlines in
-        // interpolations), so a file we cannot tie to a project must NOT receive the
-        // upgrade — emitting it could break the build under the project's real
-        // language version. Require at least one owner, and unanimity among them.
+        // Every gate routed here permits a newer construct, so a file no project claims
+        // must not get it: the project's real language version is unknown.
         return owners.Count > 0
             && owners
                 .All(
@@ -139,12 +121,7 @@ public sealed record WorkspaceModel(
         return compilations;
     }
 
-    // The declared projects that compile <paramref name="filePath"/>. Prefers the
-    // DeclaredProjects index (covers projects with no built compilation, e.g. a multi-target
-    // whose netstandard/net4xx TFMs csf cannot resolve ref packs for); falls back to the
-    // built compilations' projects when DeclaredProjects was not supplied (unit-test
-    // fixtures that construct a WorkspaceModel directly). An empty result means no declared
-    // project claims the file (a loose file) — version gates then stay permissive.
+    // The built compilations' projects stand in when no declared projects were supplied.
     private IReadOnlyList<ProjectFile> OwningProjects(
         string filePath)
     {
@@ -223,15 +200,9 @@ public sealed record WorkspaceModel(
                 path);
 
     /// <summary>
-    /// Every <see cref="ProjectCompilation"/> whose compilation has a syntax tree for
-    /// <paramref name="filePath"/> — the set of (project, TFM) pairs under which the
-    /// file is parsed. The reorder unions a file's edits across this set.
+    /// Every compilation with a tree for <paramref name="filePath"/>, in
+    /// <see cref="Compilations"/> order.
     /// </summary>
-    /// <remarks>
-    /// Replaces a per-file scan over every compilation's syntax trees: the edit
-    /// extractor calls this once per universe file, which is O(universe ×
-    /// compilations × trees-per-compilation) without an index.
-    /// </remarks>
     public IReadOnlyList<ProjectCompilation> ProjectCompilationsContaining(
         string filePath)
     {
@@ -256,8 +227,6 @@ public sealed record WorkspaceModel(
             = new(
                 StringComparer.Ordinal);
 
-        // Iterate compilations in order so each file's list preserves Compilations
-        // iteration order.
         foreach (ProjectCompilation projectCompilation in compilations)
         {
             foreach (var syntaxTree in projectCompilation
@@ -296,37 +265,15 @@ public sealed record WorkspaceModel(
     }
 
     /// <summary>
-    /// A copy of this workspace whose compilations carry <paramref name="rewrittenTextByPath"/>'s
-    /// files with their NEW text — every other tree, reference, and per-TFM parse option is kept
-    /// (each rewritten tree is re-parsed via <see cref="SyntaxTree.WithChangedText"/>, so it
-    /// inherits its own compilation's options and path). Returns <c>this</c> when there is
-    /// nothing to fold.
+    /// This workspace with the files of <paramref name="rewrittenTextByPath"/> re-parsed at
+    /// their new text, or <c>this</c> when there is nothing to fold. The per-file bind
+    /// (<see cref="Csf.Workspace.SemanticModelProvider.ForSingleTree(SyntaxTree)"/>) swaps
+    /// only the file under format into the published compilation, so the reorder's rewrites
+    /// are folded in first: against pre-reorder siblings a rewritten call would not bind, and
+    /// a nullable-sensitive rule would strip against a broken compilation. An in-set project
+    /// reference is a snapshot of the peer's compilation, so the rewritten files' reverse
+    /// cone is rebuilt and re-pointed, or a referrer would still bind the pre-reorder peer.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// #283: the whole-set parameter reorder rewrites declarations in one file and their call
-    /// sites in others, but the per-file semantic bind
-    /// (<see cref="Csf.Workspace.SemanticModelProvider.ForSingleTree(SyntaxTree)"/>) swaps ONLY
-    /// the file under format into the published compilation. Publishing the PRE-reorder model
-    /// therefore bound post-reorder call sites against stale sibling declarations — the call
-    /// failed to bind, nullable analysis never mapped the arguments, and the
-    /// <c>redundant_null_forgiving</c> strip-diff stripped load-bearing <c>!</c>s against that
-    /// broken compilation (the corpus <c>_state.Email!</c> regression). The pre-pass folds its
-    /// rewrites through this method before the model is published, so every per-file model
-    /// binds against a consistently POST-reorder workspace.
-    /// </para>
-    /// <para>
-    /// #288: replacing trees within each compilation is NOT enough across projects. An in-set
-    /// project reference is a <see cref="CompilationReference"/> snapshotted at load time
-    /// (<c>ProjectLoader.AddProjectReference</c> calls <c>ToMetadataReference()</c> on the
-    /// peer's compilation OBJECT), so a referrer of a rewritten peer kept binding against the
-    /// peer's PRE-reorder declarations while its own call sites were already POST-reorder —
-    /// exactly those call sites errored, the semantic rules took their conservative paths, and
-    /// a second run (with no reorder to fold) produced different output. The fold therefore
-    /// rebuilds the rewritten files' REVERSE CONE over the in-set project-reference graph,
-    /// re-pointing every rebuilt project's in-set references at the rebuilt peers.
-    /// </para>
-    /// </remarks>
     public WorkspaceModel WithRewrittenFiles(
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
     {
@@ -344,8 +291,7 @@ public sealed record WorkspaceModel(
                 Compilations,
                 rewrittenTextByPath);
 
-        // A NEW model (not a record `with` copy): the lazy per-path indexes must be rebuilt
-        // from the folded compilations, not cloned pointing at the replaced trees.
+        // Not a `with` copy: the lazy indexes must be rebuilt from the folded compilations.
         return new WorkspaceModel(
             Compilations: Compilations
                 .Select(
@@ -357,9 +303,7 @@ public sealed record WorkspaceModel(
             Universe: Universe);
     }
 
-    // One (project, TFM) compilation with every rewritten file's tree swapped for a re-parse
-    // of its new text. Files the compilation does not parse are skipped; an untouched
-    // compilation is returned as the SAME instance so callers can detect no-ops by reference.
+    // The same instance when nothing changed, so callers detect a no-op by reference.
     private static CSharpCompilation WithRewrittenTrees(
         ProjectCompilation projectCompilation,
         IReadOnlyDictionary<string, string> rewrittenTextByPath)
@@ -380,8 +324,7 @@ public sealed record WorkspaceModel(
                 continue;
             }
 
-            // SourceText.From's default (null) encoding is fine here: these compilations are
-            // only ever BOUND for diagnostics, never emitted, so no encoding is required.
+            // No encoding: these compilations are bound, never emitted.
             cSharpCompilation
                 = cSharpCompilation
                     .ReplaceSyntaxTree(
@@ -396,14 +339,10 @@ public sealed record WorkspaceModel(
         return cSharpCompilation;
     }
 
-    // Rebuilds the rewritten files' reverse cone over the in-set project-reference graph,
-    // bottom-up with memoisation (project references are acyclic): a project is rebuilt iff
-    // it parses a rewritten file OR any in-set compilation it references was rebuilt. Every
-    // other project keeps its ORIGINAL ProjectCompilation object — the pre-pass fold is on
-    // the hot path, and a rebuilt compilation forfeits its warm Roslyn caches. An in-set
-    // reference is recognised by REFERENCE identity of CompilationReference.Compilation
-    // against the pre-fold compilation objects; each (project, TFM) compilation is a distinct
-    // object, so multi-TFM peers pair up automatically.
+    // A project is rebuilt when it parses a rewritten file or references a rebuilt one;
+    // every other keeps its original instance, since a rebuilt compilation forfeits its
+    // warm Roslyn caches. In-set references are recognised by the identity of the
+    // compilation they snapshot, which pairs multi-TFM peers by itself.
     private sealed class ReverseConeFold
     {
         private readonly Dictionary<ProjectCompilation, ProjectCompilation>
@@ -472,8 +411,7 @@ public sealed record WorkspaceModel(
                 return projectCompilation;
             }
 
-            // A NEW ProjectCompilation (not a record `with` copy) so its lazy path->tree
-            // index is rebuilt from the folded compilation.
+            // Not a `with` copy: the lazy tree index must be rebuilt from the folded compilation.
             return new ProjectCompilation(
                 cSharpCompilation,
                 projectCompilation.Project,
@@ -488,8 +426,8 @@ public sealed record WorkspaceModel(
             CSharpCompilation cSharpCompilation,
             ProjectCompilation projectCompilation)
         {
-            // Enumerate the ORIGINAL reference objects: tree folding never changes them, and
-            // the in-set map is keyed by the pre-fold peer compilation objects they snapshot.
+            // The original compilation's references: folding never changes them, and the map
+            // is keyed by the peer compilations they snapshot.
             foreach (var metadataReference in projectCompilation
                     .Compilation
                     .References)
@@ -529,9 +467,6 @@ public sealed record WorkspaceModel(
                 return cSharpCompilation;
             }
 
-            // Carry the old snapshot's reference properties over (the loader creates these
-            // with ToMetadataReference() defaults, but aliases / interop flags must survive
-            // if a future loader ever sets them).
             return cSharpCompilation
                 .ReplaceReference(
                     compilationReference,
@@ -549,10 +484,8 @@ public sealed record WorkspaceModel(
 }
 
 /// <summary>
-/// The outcome of <see cref="ProjectLoader.Load"/>. <see cref="Model"/> is non-null whenever
-/// at least one project loaded; it is null ONLY in true file-only mode (no project found for
-/// the formatted files). Reorder eligibility is no longer a global flag — it is decided
-/// per-family from <see cref="WorkspaceModel.Outcomes"/> (see <see cref="ReorderEligibility"/>).
+/// The outcome of <see cref="ProjectLoader.Load"/>: a model whenever at least one project
+/// loaded, null when no project was found for the formatted files.
 /// </summary>
 public sealed record LoadResult(
     WorkspaceModel? Model)

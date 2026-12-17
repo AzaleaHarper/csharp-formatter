@@ -5,9 +5,8 @@ namespace Csf.Workspace.Loading;
 
 /// <summary>
 /// Detects a stale or missing <c>project.assets.json</c> and, when asked, regenerates it
-/// by shelling out to <c>dotnet restore</c>. Running <c>dotnet</c> as a subprocess is
-/// AOT-safe — unlike <c>MSBuildWorkspace</c>, it does not load MSBuild via reflection
-/// into this process.
+/// with <c>dotnet restore</c> as a subprocess, which, unlike <c>MSBuildWorkspace</c>, loads
+/// no MSBuild by reflection and so works under NativeAOT.
 /// </summary>
 public static partial class RestoreInvoker
 {
@@ -18,7 +17,6 @@ public static partial class RestoreInvoker
         "Directory.Packages.props",
     ];
 
-    /// <summary>The conventional assets-file location for a project.</summary>
     public static string AssetsPathFor(
         string projectPath)
         => Path
@@ -82,8 +80,8 @@ public static partial class RestoreInvoker
     private static partial Regex ErrorLine();
 
     /// <summary>
-    /// True when <paramref name="projectPath"/>'s <c>obj/project.assets.json</c> is
-    /// missing, or older than the project file or any governing build-prop file.
+    /// Whether the assets file is missing or older than the project file or any governing
+    /// build-prop file.
     /// </summary>
     public static bool IsAssetsStale(
         string projectPath)
@@ -119,10 +117,9 @@ public static partial class RestoreInvoker
         return false;
     }
 
-    // A file's last-write time, or null when it does not exist. Build-prop ancestors are
-    // shared across many projects, so the run keeps each answer (RunScope): without that
-    // every project would re-stat every ancestor (N projects * ~4 ancestors * 3 prop files).
-    // Only for the run: the next run a daemon serves must see a project edited since.
+    // Build-prop ancestors are shared by many projects, so the run keeps each answer rather
+    // than stat every ancestor per project; only for the run, because the next run a daemon
+    // serves must see a project edited since.
     private static DateTime? CachedLastWriteTimeUtc(
         string filePath)
         => RunScope.Active is { } runScope
@@ -191,11 +188,8 @@ public static partial class RestoreInvoker
     }
 
     /// <summary>
-    /// Runs <c>dotnet restore</c> on <paramref name="targetPath"/> (a <c>.sln</c> or
-    /// <c>.csproj</c>) and says how it ended: the exit code and, when it failed, the first
-    /// error line it printed (<see cref="FirstErrorLine"/>) or why the process could not
-    /// start. Before this the answer was a bare <c>bool</c>, and a failed restore left no
-    /// word anywhere while changing the output (audit RST, 2026-12-13).
+    /// Runs <c>dotnet restore</c> on a <c>.sln</c> or <c>.csproj</c>. A failed restore
+    /// changes the output, so the result carries its first error line, for the run to say.
     /// </summary>
     public static RestoreResult Restore(
         string targetPath)
@@ -237,8 +231,8 @@ public static partial class RestoreInvoker
                     "dotnet could not be started");
             }
 
-            // Drain both streams concurrently before WaitForExit to prevent
-            // a deadlock when dotnet restore fills the OS pipe buffer.
+            // Both streams are drained before WaitForExit, or a restore that fills a pipe
+            // buffer deadlocks.
             var standardErrorTask
                 = process
                     .StandardError
@@ -272,7 +266,6 @@ public static partial class RestoreInvoker
         when (exception is System.ComponentModel.Win32Exception
             or InvalidOperationException)
         {
-            // `dotnet` is not on PATH, or the process could not be started.
             return new RestoreResult(
                 -1,
                 $"dotnet could not be started: {exception.Message}");
@@ -280,12 +273,9 @@ public static partial class RestoreInvoker
     }
 
     /// <summary>
-    /// Keeps a child <c>dotnet</c> from leaving MSBuild nodes behind. csf reads the child's
-    /// redirected output to the end; a worker node kept alive for reuse inherits that output
-    /// and holds it open, so the read waits until the node times out. Restoring a solution
-    /// under <c>MSBUILDENSURESTDOUTFORTASKPROCESSES=1</c> (which <c>dotnet test</c> gives the
-    /// test host, where csf's end-to-end tests run it) left such a node and held csf for
-    /// minutes; with node reuse off the same restore took 2 seconds.
+    /// Keeps a child <c>dotnet</c> from leaving MSBuild nodes behind: a worker node kept
+    /// alive for reuse inherits the child's redirected output and holds it open, so csf's
+    /// read to the end waits minutes until the node times out.
     /// </summary>
     internal static void WithoutReusedNodes(
         ProcessStartInfo processStartInfo)
@@ -302,7 +292,6 @@ public sealed record RestoreResult(
     int ExitCode,
     string? FirstError)
 {
-    /// <summary>True when the restore exited 0.</summary>
     public bool Succeeded
         => ExitCode == 0;
 }

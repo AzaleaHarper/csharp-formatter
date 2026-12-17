@@ -5,10 +5,6 @@
 /// </summary>
 internal static class DirectoryWalk
 {
-    /// <summary>
-    /// Yields <paramref name="startDirectory"/>, then each parent directory, stopping
-    /// when <see cref="Path.GetDirectoryName(string)"/> returns <c>null</c>.
-    /// </summary>
     public static IEnumerable<string> Ancestors(
         string startDirectory)
     {

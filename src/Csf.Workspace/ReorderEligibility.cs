@@ -3,19 +3,17 @@
 namespace Csf.Workspace;
 
 /// <summary>
-/// Decides which signature families whole-set reorder may safely rewrite under PARTIAL
-/// loading. A family is reorder-safe only if its declaring project and EVERY project that
-/// transitively depends on it are fully <see cref="ProjectSoundness.Sound"/> — otherwise a
-/// stale call site (or an unrewritable reference) in a non-Sound dependent would be left
-/// behind, because the static intersection gate in
-/// <see cref="WholeSetReorderPlanBuilder"/> only sees the compilations that loaded.
+/// Decides which signature families the whole-set reorder may rewrite when some projects
+/// did not load soundly. A family is safe only if its declaring project and every project
+/// that transitively depends on it are <see cref="ProjectSoundness.Sound"/>: the
+/// intersection gate in <see cref="WholeSetReorderPlanBuilder"/> sees only the
+/// compilations that loaded, so a call in an unsound dependent would be left stale.
 /// </summary>
 internal static class ReorderEligibility
 {
     /// <summary>
-    /// Returns a copy of <paramref name="plan"/> with every family whose declaring project is
-    /// NOT in <paramref name="reorderSafeProjectPaths"/> removed. A no-op (same families) when
-    /// every project is safe — the fully-Sound workspace case.
+    /// <paramref name="plan"/> without the families whose declaring project is not in
+    /// <paramref name="reorderSafeProjectPaths"/>.
     /// </summary>
     public static WholeSetReorderPlan PruneToSafeProjects(
         IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
@@ -55,9 +53,8 @@ internal static class ReorderEligibility
             kept);
     }
 
-    // A family is reorder-safe when we can name its declaring project AND that project is in
-    // the safe set. A family whose declaring project is unknown (no symbol mapping) is treated
-    // as UNSAFE: positive proof only, mirroring the loader's other safety floors.
+    // A family whose declaring project is unknown counts as unsafe: positive proof only,
+    // like the loader's other safety floors.
     private static bool FamilyIsReorderSafe(
         IReadOnlyDictionary<string, string> declaringProjectPathByFamilyKey,
         string familyKey,
@@ -71,10 +68,8 @@ internal static class ReorderEligibility
                     declaringProjectPath);
 
     /// <summary>
-    /// The project paths whose families are safe to reorder: those NOT reachable, over the
-    /// depends-on graph, from any non-Sound project. Forward-BFS seeds from every non-Sound
-    /// project and marks it plus everything it (transitively) depends on as unsafe; the
-    /// complement is returned. O(V+E).
+    /// The projects whose families are safe to reorder: those no unsound project
+    /// transitively depends on.
     /// </summary>
     public static HashSet<string> ReorderSafeProjectPaths(
         IReadOnlyList<ProjectLoadOutcome> outcomes)
@@ -133,8 +128,6 @@ internal static class ReorderEligibility
         return safePaths;
     }
 
-    // Forward-BFS over depends-on edges: marks `startPath` and every project it transitively
-    // depends on as unsafe. Visits each node once.
     private static void MarkUnsafeFrom(
         Dictionary<string, IReadOnlyList<string>> dependenciesByPath,
         string startPath,

@@ -8,11 +8,9 @@ namespace Csf.Workspace;
 /// reach the families of <paramref name="FamilyKeys"/>, so the run reports it when it reorders
 /// one of them.
 /// </summary>
-/// <param name="Tree">The tree the reference is in.</param>
 /// <param name="Position">Where the reference starts, or where its branch does.</param>
-/// <param name="Kind">What the reference does, which says what <paramref name="Name"/> is.</param>
-/// <param name="Name">The name it calls, the type it hands over, or the member it may reach.</param>
-/// <param name="FamilyKeys">The families it could reach.</param>
+/// <param name="Name">The name it calls, the type it hands over, or the member it may reach,
+/// as <paramref name="Kind"/> says.</param>
 internal sealed record UnboundReference(
     SyntaxTree Tree,
     int Position,
