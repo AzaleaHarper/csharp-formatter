@@ -7,8 +7,8 @@ namespace Csf.Workspace.Loading;
 /// <summary>
 /// The loaded workspace the reorder consumes: one <see cref="ProjectCompilation"/>
 /// per (project, target framework) pair, the formatting scope (the user's path
-/// arguments), and the file universe (every <c>.cs</c> file in the enclosing
-/// solution).
+/// arguments), and the file universe (every <c>.cs</c> file the loaded projects compile:
+/// the solution's and those the repository scan added).
 /// </summary>
 public sealed record WorkspaceModel(
     IReadOnlyList<ProjectCompilation> Compilations,

@@ -13,7 +13,7 @@ public static class FrameworkReferences
     private const string NetStandardRefPackName
         = "NETStandard.Library.Ref";
 
-    // Said once per run, not per process: a daemon's first client heard it and the rest did not.
+    // Said once per run, not per process, so every client a daemon serves hears it.
     private const string NoBclSaidKey
         = "FrameworkReferences.NoBcl";
 
@@ -320,7 +320,7 @@ public static class FrameworkReferences
 
     // Ordinal order: Directory.EnumerateFiles returns filesystem order, which varies between
     // runs, and Roslyn resolves some ambiguous symbols by reference order, so an unstable
-    // order flipped a semantic rewriter's output from one run to the next.
+    // order would flip a semantic rewriter's output from one run to the next.
     private static List<string> SortedDlls(
         string refDirectory)
         => Directory.EnumerateFiles(
