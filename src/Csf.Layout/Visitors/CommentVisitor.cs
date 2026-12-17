@@ -818,7 +818,8 @@ internal static class CommentVisitor
         return null;
     }
 
-    private static bool OnlyWhitespace(
+    /// <summary>True when <paramref name="triviaList"/> holds only whitespace and line breaks.</summary>
+    internal static bool OnlyWhitespace(
         SyntaxTriviaList triviaList)
         => triviaList
             .All(
@@ -1027,7 +1028,7 @@ internal static class CommentVisitor
     /// True when the same-line comment after <paramref name="expression"/>'s last token is the
     /// expression's own to print. The comment has exactly one printer: a parent that lays the
     /// expression out as one of its items (an argument, an initializer element, a switch arm's
-    /// result, a binary operand) splices it after its own separator; an enclosing expression
+    /// result, a binary operand, a query clause's value) splices it after its own separator; an enclosing expression
     /// that ends at the same token owns it instead, except an assignment, which hands it to
     /// its right side as a declaration's <c>=</c> clause does; anywhere else the expression's
     /// own layout carries it.
@@ -1091,6 +1092,9 @@ internal static class CommentVisitor
                 or EnumDeclarationSyntax => true,
             SwitchExpressionArmSyntax arm => child == arm.Expression,
             ConditionalExpressionSyntax => true,
+            QueryClauseSyntax
+                or SelectOrGroupClauseSyntax
+                or OrderingSyntax => true,
             _ => false,
         };
 
