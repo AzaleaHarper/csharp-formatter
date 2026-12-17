@@ -10,23 +10,10 @@ using Perfolizer.Horology;
 namespace Csf.Benchmarks;
 
 /// <summary>
-/// Shared base configuration for the benchmark suite. It fixes the parts that must
-/// be identical regardless of how the suite is launched — the statistical columns
-/// reported, the exporters and the diagnosers — so the CI and the local configs
-/// differ <i>only</i> in job length.
-/// <para>
-/// <b>Statistics.</b> The default BenchmarkDotNet summary shows Mean / Error /
-/// StdDev only. This config additionally surfaces <see cref="StatisticColumn.StdErr"/>,
-/// <see cref="StatisticColumn.Median"/>, <see cref="StatisticColumn.Min"/>,
-/// <see cref="StatisticColumn.Max"/> and the P80 / P95 percentiles, so every report
-/// carries a proper picture of the measurement distribution and its dispersion.
-/// </para>
-/// <para>
-/// <b>Visualization.</b> <see cref="RPlotExporter"/> auto-renders box + kernel-density
-/// plots when R is installed and, as a dependency, always writes the raw per-iteration
-/// measurements as <c>*-measurements.csv</c> — the tidy data a violin / density plot is
-/// built from. See <c>README.md</c> for how to view them.
-/// </para>
+/// The columns, exporters and diagnosers both the CI and the local config report, so
+/// their reports compare. Beyond BenchmarkDotNet's default Mean / Error / StdDev it adds
+/// StdErr, Median, Min, Max and the P80 / P95 percentiles, for the spread of the
+/// measurements, not only their centre.
 /// </summary>
 internal abstract class BenchmarkConfigBase
     : ManualConfig
@@ -56,25 +43,18 @@ internal abstract class BenchmarkConfigBase
         AddExporter(
             HtmlExporter.Default);
 
-        // Visualization. RPlotExporter renders box + kernel-density plots and, as a
-        // dependency, always writes the raw per-iteration measurements as
-        // `*-measurements.csv` — the tidy distribution data a violin / density plot
-        // is built from. The plot images need R on PATH; when R is absent the CSV is
-        // still produced (and the plot step is a harmless no-op). Registering
-        // CsvMeasurementsExporter explicitly is redundant — RPlotExporter pulls it in
-        // — and triggers a config warning, so it is intentionally NOT added here.
-        // Generated plot images and the CSV are gitignored artifacts.
+        // RPlotExporter always writes the raw per-iteration measurements
+        // (`*-measurements.csv`) and renders density plots from them when R is on PATH.
+        // CsvMeasurementsExporter is not added: RPlotExporter pulls it in, and registering
+        // it again triggers a config warning.
         AddExporter(
             RPlotExporter.Default);
 
         AddLogger(
             ConsoleLogger.Default);
 
-        // Pin the time columns to milliseconds. The formatter's end-to-end times span
-        // ~1.5 ms (small) to ~140 ms (large) and the per-stage breakdown ~0.3 ms (parse)
-        // to ~180 ms (semantic) — every measurement sits naturally in ms. Left to its
-        // default per-column auto-scaling BenchmarkDotNet picks microseconds, printing
-        // unreadable figures like `142,185.7 us`; a fixed ms unit yields `142.2 ms`.
+        // Every measurement here sits in the millisecond range; left to its per-column
+        // auto-scaling, BenchmarkDotNet picks microseconds and prints `142,185.7 us`.
         WithSummaryStyle(
             SummaryStyle.Default
                 .WithTimeUnit(
@@ -83,13 +63,9 @@ internal abstract class BenchmarkConfigBase
 }
 
 /// <summary>
-/// Fast configuration for CI runs, selected from <c>Program.cs</c> when the process
-/// is passed <c>--ci</c>. A full publication-grade run launches a fresh process per
-/// benchmark with a long warmup/iteration count and takes many minutes; CI wants a
-/// regression-awareness signal in a couple of minutes. <see cref="Job.ShortRun"/>
-/// trims warmup and iteration counts hard while still producing enough iterations
-/// for StdDev / StdErr / percentiles to be reported (they are inherited from
-/// <see cref="BenchmarkConfigBase"/>) — they are just wider than a full run's.
+/// The config for <c>--ci</c>: a full run takes many minutes, and CI wants a regression
+/// signal in a couple. <see cref="Job.ShortRun"/> still runs enough iterations for the
+/// spread columns, just wider than a full run's.
 /// </summary>
 internal sealed class CiConfig
     : BenchmarkConfigBase
@@ -99,19 +75,15 @@ internal sealed class CiConfig
         AddJob(
             Job.ShortRun);
 
-        // CI hosts are noisy shared runners; tolerate the wider variance rather than
-        // failing the run with "the result is unstable" warnings-as-errors.
         WithOptions(
             ConfigOptions.DisableLogFile);
     }
 }
 
 /// <summary>
-/// Fuller default configuration for local runs, where statistical quality matters
-/// more than wall-clock speed. <see cref="Job.Default"/> uses BenchmarkDotNet's
-/// adaptive warmup and a generous iteration count, so StdDev / StdErr are tight and
-/// the percentile columns and the R density plots are meaningful. Used whenever the
-/// process is launched without <c>--ci</c>.
+/// The config without <c>--ci</c>, where statistical quality matters more than time:
+/// <see cref="Job.Default"/>'s adaptive warmup and iteration count keep StdDev / StdErr
+/// tight and the percentiles and density plots meaningful.
 /// </summary>
 internal sealed class LocalConfig
     : BenchmarkConfigBase
