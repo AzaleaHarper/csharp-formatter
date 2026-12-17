@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -12,22 +13,22 @@ namespace Csf.Layout.Visitors;
 /// that same level after the <c>group</c> or <c>select</c> line that carries the
 /// <c>into</c>. Each clause value goes through
 /// <see cref="ExpressionVisitor.Build(ExpressionSyntax)"/>, so a call, a chain or an
-/// initializer inside a clause lays out as it does anywhere (spec § 3).
+/// initializer inside a clause lays out as it does anywhere (spec § 3). A comment after a
+/// clause stays on the clause's line and a comment on a line of its own between clauses
+/// keeps its line at the clauses' level.
 /// </summary>
 internal static class QueryExpressionVisitor
 {
     public static Doc Build(
         QueryExpressionSyntax query)
     {
-        // A comment between the clauses has no place in the rebuilt form (spec § 3,
-        // exception 7); a comment inside a clause value is that value's own to place.
-        if (!CanRebuild.FromParts(
-            query)
-            || !CommentVisitor.HasNothingButWhitespaceInside(
-                query,
-                CollectionsMarshal.AsSpan(
-                    ClauseValues(
-                        query))))
+        // A comment inside a clause but outside its values (`join l in lines /* c */ on`)
+        // has no place in the rebuilt form (spec § 3, exception 7); one between clauses or
+        // after a clause is placed by BuildBody, one inside a value by the value's own
+        // layout.
+        if (SemanticContext.InFlatInterpolationHole
+            || !ClausesCanRebuild(
+                query))
         {
             return new DocText(
                 NormalizedText.SafeFlatText(
@@ -38,6 +39,8 @@ internal static class QueryExpressionVisitor
             [
                 BuildFrom(
                     query.FromClause),
+                CommentVisitor.BuildTrailing(
+                    query.FromClause),
                 new DocIndent(
                     1,
                     BuildBody(
@@ -45,18 +48,18 @@ internal static class QueryExpressionVisitor
             ]);
     }
 
-    // Every clause value, continuations included: each lays out through its own visitor,
-    // which places the comments inside it.
-    private static List<SyntaxNode> ClauseValues(
+    private static bool ClausesCanRebuild(
         QueryExpressionSyntax query)
     {
         List<SyntaxNode> values
-            =
-            [
-                query
-                    .FromClause
-                    .Expression,
-            ];
+            = new();
+
+        if (!ClauseCanRebuild(
+            query.FromClause,
+            values))
+        {
+            return false;
+        }
 
         for (
             var body = query.Body;
@@ -66,41 +69,55 @@ internal static class QueryExpressionVisitor
         {
             foreach (var clause in body.Clauses)
             {
-                AddClauseValues(
+                if (!ClauseCanRebuild(
                     clause,
-                    values);
+                    values))
+                {
+                    return false;
+                }
             }
 
-            switch (body.SelectOrGroup)
+            if (!ClauseCanRebuild(
+                body.SelectOrGroup,
+                values)
+                || body.Continuation is { } continuation
+                    && !ContinuationCanRebuild(
+                        body.SelectOrGroup,
+                        continuation))
             {
-                case SelectClauseSyntax selectClause:
-                {
-                    values
-                        .Add(
-                            selectClause.Expression);
-
-                    break;
-                }
-                case GroupClauseSyntax groupClause:
-                {
-                    values
-                        .Add(
-                            groupClause.GroupExpression);
-
-                    values
-                        .Add(
-                            groupClause.ByExpression);
-
-                    break;
-                }
+                return false;
             }
         }
 
-        return values;
+        return true;
     }
 
+    // The clause's own first and last tokens' outer trivia are the comments BuildBody
+    // places; a directive or disabled text above a clause has no line of its own there.
+    private static bool ClauseCanRebuild(
+        SyntaxNode clause,
+        List<SyntaxNode> values)
+    {
+        values.Clear();
+
+        AddClauseValues(
+            clause,
+            values);
+
+        return !HasDirectiveOrDisabledText(
+            clause
+                .GetFirstToken()
+                .LeadingTrivia)
+            && CommentVisitor.HasNothingButWhitespaceInside(
+                clause,
+                CollectionsMarshal.AsSpan(
+                    values));
+    }
+
+    // Every value of one clause: each lays out through its own visitor, which places the
+    // comments inside it.
     private static void AddClauseValues(
-        QueryClauseSyntax clause,
+        SyntaxNode clause,
         List<SyntaxNode> values)
     {
         switch (clause)
@@ -156,9 +173,60 @@ internal static class QueryExpressionVisitor
 
                 break;
             }
+            case SelectClauseSyntax selectClause:
+            {
+                values
+                    .Add(
+                        selectClause.Expression);
+
+                break;
+            }
+            case GroupClauseSyntax groupClause:
+            {
+                values
+                    .Add(
+                        groupClause.GroupExpression);
+
+                values
+                    .Add(
+                        groupClause.ByExpression);
+
+                break;
+            }
         }
     }
 
+    private static bool HasDirectiveOrDisabledText(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .Any(
+                static trivia => trivia.IsDirective
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.DisabledTextTrivia));
+
+    // `into g` shares the select or group line, so a comment between that clause and `into`,
+    // or around `into` itself, has no place; one after `g` is placed on that line.
+    private static bool ContinuationCanRebuild(
+        SelectOrGroupClauseSyntax selectOrGroup,
+        QueryContinuationSyntax continuation)
+        => !CommentVisitor.HasTrailingComment(
+            selectOrGroup)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .IntoKeyword
+                .LeadingTrivia)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .IntoKeyword
+                .TrailingTrivia)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .Identifier
+                .LeadingTrivia);
+
+    // The last clause's trailing comment is the query's outer trivia, which whatever holds
+    // the query places.
     private static DocConcat BuildBody(
         QueryBodySyntax body)
     {
@@ -167,8 +235,8 @@ internal static class QueryExpressionVisitor
                 body
                     .Clauses
                     .Count
-                    * 2
-                    + 4);
+                    * 4
+                    + 6);
 
         foreach (var clause in body.Clauses)
         {
@@ -178,13 +246,28 @@ internal static class QueryExpressionVisitor
 
             docList
                 .Add(
+                    CommentVisitor.BuildLeading(
+                        clause));
+
+            docList
+                .Add(
                     BuildClause(
+                        clause));
+
+            docList
+                .Add(
+                    CommentVisitor.BuildTrailing(
                         clause));
         }
 
         docList
             .Add(
                 DocLine.Hard);
+
+        docList
+            .Add(
+                CommentVisitor.BuildLeading(
+                    body.SelectOrGroup));
 
         docList
             .Add(
@@ -199,6 +282,11 @@ internal static class QueryExpressionVisitor
                         $" into {continuation
                             .Identifier
                             .IdentifierText()}"));
+
+            docList
+                .Add(
+                    CommentVisitor.BuildTrailing(
+                        continuation.Identifier));
 
             docList
                 .Add(

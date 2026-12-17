@@ -49,7 +49,7 @@ internal static class UsingStatementVisitor
 
                 {
                     Declaration: { } declaration,
-                } => HeaderDeclarationDoc.Build(
+                } => HeaderDeclarationDoc.AfterOpenParenthesis(
                     declaration),
 
                 {

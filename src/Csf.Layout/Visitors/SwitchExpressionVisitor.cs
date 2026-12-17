@@ -130,16 +130,22 @@ internal static class SwitchExpressionVisitor
         SwitchExpressionArmSyntax arm)
     {
         // An own-line comment above an arm sits in the leading trivia of the pattern's first
-        // token. A pattern that chops onto a deeper line (`A` / `    or B`) leaves the when
-        // clause and the result on that line, so whatever of them wraps is indented from it,
-        // not from the arm's first line.
+        // token. A pattern that chops onto a deeper line (`A` / `    or B`) leaves the result
+        // on that line, so whatever of it wraps is indented from it, not from the arm's first
+        // line; a when clause after such a pattern takes a line of its own one level in from
+        // the arm's first line instead, as it does in a case label (spec § 3).
         var patternDoc
             = PatternVisitor.Build(
                 arm.Pattern);
 
+        var patternBreaks
+            = DocShape.IsMultiLine(
+                patternDoc);
+
         var tail
             = BuildWhenClauseAndResult(
-                arm);
+                arm,
+                patternBreaks);
 
         var patternEndIndent
             = DocShape.LastLineIndent(
@@ -148,6 +154,9 @@ internal static class SwitchExpressionVisitor
 
         var placedTail
             = patternEndIndent > 0
+            && !WhenTakesItsOwnLine(
+                arm,
+                patternBreaks)
             ? new DocIndent(
                 patternEndIndent,
                 tail)
@@ -165,7 +174,8 @@ internal static class SwitchExpressionVisitor
     // The when clause follows the pattern (WhenClauseDoc); the result follows `=>` on the
     // same line, or on the line after a when clause of its own (spec § 3).
     private static Doc BuildWhenClauseAndResult(
-        SwitchExpressionArmSyntax arm)
+        SwitchExpressionArmSyntax arm,
+        bool patternBreaks)
     {
         if (arm.WhenClause is not { } whenClause)
         {
@@ -174,8 +184,9 @@ internal static class SwitchExpressionVisitor
                 arrowStartsItsLine: false);
         }
 
-        if (WhenClauseDoc.StaysOnThePatternLine(
-            whenClause))
+        if (!WhenTakesItsOwnLine(
+            arm,
+            patternBreaks))
         {
             return new DocConcat(
                 [
@@ -293,6 +304,14 @@ internal static class SwitchExpressionVisitor
                         ])),
             ]);
     }
+
+    private static bool WhenTakesItsOwnLine(
+        SwitchExpressionArmSyntax arm,
+        bool patternBreaks)
+        => arm.WhenClause is { } whenClause
+        && (patternBreaks
+            || !WhenClauseDoc.StaysOnThePatternLine(
+                whenClause));
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

@@ -185,7 +185,8 @@ public sealed class FormatRunner
 
             // The semantic model is bound only when a rule needs it: the member reorder or
             // an enabled semantic rule. Without a workspace SemanticModelProvider.ForSingleTree
-            // binds against the BCL alone, which every rewriter's own safety floor allows for.
+            // binds against the BCL and the SDK's implicit usings, which every rewriter's own
+            // safety floor allows for.
             // RuleIds is taken with every version gate open, so an empty set means every rule
             // is off whatever the language version.
             var semanticModelNeeded
@@ -1200,8 +1201,9 @@ public sealed class FormatRunner
         SemanticModel? rewriteFinalModel,
         CompilationUnitSyntax rewrittenRoot)
     {
-        // Without a workspace ForSingleTree binds against the BCL alone; where the model has
-        // no symbol for a receiver, the classifier falls back to the identifier's casing.
+        // Without a workspace ForSingleTree binds against the BCL and the SDK's implicit
+        // usings; where the model has no symbol for a receiver (the project's own types), the
+        // classifier falls back to the identifier's casing.
         if (rewriteFinalModel is not null
             && ReferenceEquals(
                 rewriteFinalModel.SyntaxTree,

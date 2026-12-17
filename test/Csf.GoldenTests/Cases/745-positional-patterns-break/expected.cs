@@ -102,7 +102,9 @@ public class Shapes
                     1),
             Point(
                 5,
-                6) r when r.Ok => "ready",
+                6) r
+                when r.Ok
+                => "ready",
             _ => "other",
         };
     }
