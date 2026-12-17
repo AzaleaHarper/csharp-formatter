@@ -148,7 +148,8 @@ public class SwitchExpressionVisitorTests
         // steps from the pattern's last line.
         Assert.Equal(
             "x switch\n{\n    (\n        1,\n        2) => Result.Declined,\n"
-                + "    Point(\n        3,\n        4) => Make(\n            5,\n            6)\n}",
+                + "    Point(\n        3,\n        4) => Make(\n"
+                + "            5,\n            6)\n}",
             Render(
                 "x switch { (1, 2) => Result.Declined, Point(3, 4) => Make(5, 6) }"));
     }

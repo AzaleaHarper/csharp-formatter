@@ -123,7 +123,7 @@ public sealed record WorkspaceModel(
     {
         if (DeclaredProjects is
             {
-                Count: > 0
+                Count: > 0,
             })
         {
             var ownersByFile

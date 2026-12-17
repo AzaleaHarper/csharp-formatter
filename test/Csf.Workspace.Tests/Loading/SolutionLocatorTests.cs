@@ -34,7 +34,7 @@ public sealed class SolutionLocatorTests
             var solutionScope
                 = SolutionLocator.Locate(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.Null(
@@ -43,7 +43,7 @@ public sealed class SolutionLocatorTests
             Assert.Equal(
                 [
                     Path.GetFullPath(
-                        projectPath)
+                        projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
@@ -92,7 +92,7 @@ public sealed class SolutionLocatorTests
             var solutionScope
                 = SolutionLocator.Locate(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.Null(
@@ -101,7 +101,7 @@ public sealed class SolutionLocatorTests
             Assert.Equal(
                 [
                     Path.GetFullPath(
-                        projectPath)
+                        projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
@@ -160,7 +160,7 @@ public sealed class SolutionLocatorTests
             var solutionScope
                 = SolutionLocator.Locate(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.Equal(
@@ -172,7 +172,7 @@ public sealed class SolutionLocatorTests
                 [
                     Path.Combine(
                         directoryInfo.FullName,
-                        "App.csproj")
+                        "App.csproj"),
                 ],
                 solutionScope.ProjectPaths);
         }
@@ -228,7 +228,7 @@ public sealed class SolutionLocatorTests
             var solutionScope
                 = SolutionLocator.Locate(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.EndsWith(
@@ -238,7 +238,7 @@ public sealed class SolutionLocatorTests
             Assert.Equal(
                 [
                     Path.GetFullPath(
-                        projectPath)
+                        projectPath),
                 ],
                 solutionScope.ProjectPaths);
         }
@@ -338,7 +338,7 @@ public sealed class SolutionLocatorTests
                 = SolutionLocator.Locate(
                     [
                         testSource,
-                        appSource
+                        appSource,
                     ]);
 
             Assert.EndsWith(

@@ -145,7 +145,7 @@ internal static class ArgumentEvaluationOrder
                             binary)
                         .Type is
                     {
-                        SpecialType: SpecialType.System_String
+                        SpecialType: SpecialType.System_String,
                     }
                     && (!IsToStringFree(
                         model
@@ -167,7 +167,7 @@ internal static class ArgumentEvaluationOrder
                     .Symbol is IMethodSymbol
                 {
                     MethodKind: MethodKind.UserDefinedOperator
-                        or MethodKind.Conversion
+                        or MethodKind.Conversion,
                 },
             _ => false,
         };

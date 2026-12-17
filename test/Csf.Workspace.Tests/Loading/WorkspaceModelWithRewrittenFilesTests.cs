@@ -241,7 +241,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 [
                     CSharpSyntaxTree.ParseText(
                         UtilSource,
-                        path: UtilPath)
+                        path: UtilPath),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -255,7 +255,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 [
                     CSharpSyntaxTree.ParseText(
                         UtilCallerSource,
-                        path: UtilCallerPath)
+                        path: UtilCallerPath),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -272,7 +272,7 @@ public sealed class WorkspaceModelWithRewrittenFilesTests
                 [
                     CSharpSyntaxTree.ParseText(
                         UnrelatedSource,
-                        path: UnrelatedPath)
+                        path: UnrelatedPath),
                 ],
                 FileSetCompilation.Create(
                     [])

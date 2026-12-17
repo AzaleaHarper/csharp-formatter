@@ -21,7 +21,7 @@ internal static class EnumVisitor
             [
                 BuildAsMember(
                     @enum),
-                DocLine.Hard
+                DocLine.Hard,
             ]);
 
     public static Doc BuildAsMember(

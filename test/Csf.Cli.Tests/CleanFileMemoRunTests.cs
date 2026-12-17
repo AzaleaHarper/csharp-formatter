@@ -47,7 +47,7 @@ public sealed class CleanFileMemoRunTests
         List<string> files =
         [
             appFile,
-            libFile
+            libFile,
         ];
 
         using WorkspaceSession session
@@ -155,11 +155,11 @@ public sealed class CleanFileMemoRunTests
                     ? [
                         "--no-daemon",
                         "--check",
-                        ..files
+                        ..files,
                     ]
                     : [
                         "--no-daemon",
-                        ..files
+                        ..files,
                     ]),
             files,
             workspaceLoader: loader);

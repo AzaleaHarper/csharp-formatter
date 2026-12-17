@@ -44,7 +44,7 @@ public sealed class PlanVerifierTests
                 [
                     CSharpSyntaxTree.ParseText(
                         source,
-                        path: "/repo/Sender.cs")
+                        path: "/repo/Sender.cs"),
                 ]);
 
         var interfaceMethod
@@ -70,7 +70,7 @@ public sealed class PlanVerifierTests
                     [familyKey] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -84,7 +84,7 @@ public sealed class PlanVerifierTests
         var blockedFamilyKeys
             = PlanVerifier.FamiliesIntroducingNewErrors(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 wholeSetReorderPlan);
 
@@ -112,7 +112,7 @@ public sealed class PlanVerifierTests
                 [
                     CSharpSyntaxTree.ParseText(
                         source,
-                        path: "/repo/NewHiding.cs")
+                        path: "/repo/NewHiding.cs"),
                 ]);
 
         var baseMethod
@@ -136,7 +136,7 @@ public sealed class PlanVerifierTests
                     [familyKey] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -147,7 +147,7 @@ public sealed class PlanVerifierTests
                         cSharpCompilation,
                         "/repo/NewHiding.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 wholeSetReorderPlan);
 
@@ -190,7 +190,7 @@ public sealed class PlanVerifierTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib.cs")
+                        path: "/repo/Lib.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -204,7 +204,7 @@ public sealed class PlanVerifierTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App.cs")
+                        path: "/repo/App.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -236,7 +236,7 @@ public sealed class PlanVerifierTests
                     [familyKey] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -252,7 +252,7 @@ public sealed class PlanVerifierTests
                         appCompilation,
                         "/repo/App.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 wholeSetReorderPlan);
 
@@ -280,7 +280,7 @@ public sealed class PlanVerifierTests
                 [
                     CSharpSyntaxTree.ParseText(
                         source,
-                        path: "/repo/Hiding.cs")
+                        path: "/repo/Hiding.cs"),
                 ]);
 
         var derivedMethod
@@ -304,7 +304,7 @@ public sealed class PlanVerifierTests
                     [familyKey] =
                     [
                         1,
-                        0
+                        0,
                     ],
                 });
 
@@ -315,7 +315,7 @@ public sealed class PlanVerifierTests
                         cSharpCompilation,
                         "/repo/Hiding.csproj",
                         new TargetFramework(
-                            "net9.0"))
+                            "net9.0")),
                 ],
                 wholeSetReorderPlan);
 

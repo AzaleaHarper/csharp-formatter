@@ -59,39 +59,39 @@ internal static class ConditionDoc
         {
             BaseObjectCreationExpressionSyntax
             {
-                Initializer.Expressions.Count: > 0
+                Initializer.Expressions.Count: > 0,
             } => true,
             AnonymousObjectCreationExpressionSyntax
             {
-                Initializers.Count: > 0
+                Initializers.Count: > 0,
             } => true,
             ArrayCreationExpressionSyntax
             {
-                Initializer: not null
+                Initializer: not null,
             } => true,
             ImplicitArrayCreationExpressionSyntax
                 or InitializerExpressionSyntax
                 or SwitchExpressionSyntax => true,
             WithExpressionSyntax
             {
-                Initializer.Expressions.Count: > 0
+                Initializer.Expressions.Count: > 0,
             } => true,
             IsPatternExpressionSyntax
             {
                 Pattern: RecursivePatternSyntax
                 {
-                    PropertyPatternClause.Subpatterns.Count: > 0
+                    PropertyPatternClause.Subpatterns.Count: > 0,
                 }
                     or ListPatternSyntax
                     {
-                        Patterns.Count: > 0
-                    }
+                        Patterns.Count: > 0,
+                    },
             } => true,
             // `value is int[] [1, 2]`: the list pattern parses as the array type's last rank.
             BinaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.IsExpression,
-                Right: TypeSyntax type
+                Right: TypeSyntax type,
             }
                 when ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
                     type)

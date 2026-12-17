@@ -25,7 +25,7 @@ internal static class UsingStatementVisitor
                 BuildHeader(
                     @using),
                 BuildBracedBody(
-                    @using.Statement)
+                    @using.Statement),
             ]);
 
     private static DocConcat BuildHeader(
@@ -84,8 +84,8 @@ internal static class UsingStatementVisitor
                 {
                     Declaration:
                     {
-                        Variables.Count: 1
-                    } declaration
+                        Variables.Count: 1,
+                    } declaration,
                 }
                     when declaration
                         .Variables[0]
@@ -95,7 +95,7 @@ internal static class UsingStatementVisitor
                         initializer.Value),
 
                 {
-                    Expression: { } expression
+                    Expression: { } expression,
                 } => (
                     $"{keyword} (",
                     expression),
@@ -117,7 +117,7 @@ internal static class UsingStatementVisitor
                     ConditionDoc.Content(
                         value),
                     new DocText(
-                        ")")
+                        ")"),
                 ]);
     }
 
@@ -130,7 +130,7 @@ internal static class UsingStatementVisitor
                 [
                     DocLine.Hard,
                     Build(
-                        chainedUsing)
+                        chainedUsing),
                 ]);
         }
 

@@ -143,7 +143,7 @@ public static class StringPieceRecut
                 SyntaxKind.AddExpression)
         && binaryExpression.Parent is not BinaryExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.AddExpression
+            RawKind: (int)SyntaxKind.AddExpression,
         };
 
     private static (TextSpan Span, string Replacement)? Recut(
@@ -252,12 +252,12 @@ public static class StringPieceRecut
                                 .Text[1..^1]
                             : literal
                                 .Token
-                                .Text))
+                                .Text)),
         ];
 
         List<Piece> pieces =
         [
-            ..original
+            ..original,
         ];
 
         var leadingLineBreaks
@@ -396,7 +396,7 @@ public static class StringPieceRecut
 
         while (current is BinaryExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.AddExpression
+                RawKind: (int)SyntaxKind.AddExpression,
             } addExpression)
         {
             operands
@@ -421,7 +421,7 @@ public static class StringPieceRecut
         ExpressionSyntax operand)
         => operand is LiteralExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.StringLiteralExpression
+            RawKind: (int)SyntaxKind.StringLiteralExpression,
         } literal
         && !literal
             .Token
@@ -438,13 +438,13 @@ public static class StringPieceRecut
             .Text is [
             '"',
             _,
-            ..
+            ..,
         ]
             and not [
                 '"',
                 '"',
                 '"',
-                ..
+                ..,
             ];
 
     private static PieceLine LineOf(
@@ -494,7 +494,7 @@ public static class StringPieceRecut
                 '\t') is [
             '+',
             ' ',
-            ..
+            ..,
         ]
         or "+";
 
@@ -572,7 +572,7 @@ public static class StringPieceRecut
         Piece piece)
         => next is not
         {
-            Regular: true
+            Regular: true,
         }
         || EndsWithLineBreak(
             piece.Text)
@@ -938,7 +938,7 @@ public static class StringPieceRecut
             if (SyntaxFactory.ParseExpression(
                 piece.Literal) is not LiteralExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.StringLiteralExpression
+                RawKind: (int)SyntaxKind.StringLiteralExpression,
             } literal
                 || literal.ContainsDiagnostics)
             {

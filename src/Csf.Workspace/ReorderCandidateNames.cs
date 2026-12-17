@@ -110,7 +110,7 @@ internal sealed class ReorderCandidateNames
         // no member of its type.
         if (candidate is not IMethodSymbol
         {
-            MethodKind: MethodKind.LocalFunction
+            MethodKind: MethodKind.LocalFunction,
         }
             && candidate.ContainingType is { } declaringType)
         {
@@ -124,7 +124,7 @@ internal sealed class ReorderCandidateNames
         {
             if (candidate is IPropertySymbol
                 {
-                    IsIndexer: true
+                    IsIndexer: true,
                 })
             {
                 HasIndexerCandidate
@@ -344,7 +344,7 @@ internal sealed class ReorderCandidateNames
             .LastOrDefault()?.Type is INamedTypeSymbol
         {
             Name: "ReadOnlySpan",
-            Arity: 1
+            Arity: 1,
         };
 
     public bool MatchesConstructedTypeName(

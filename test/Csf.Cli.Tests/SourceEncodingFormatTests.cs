@@ -37,7 +37,7 @@ public sealed class SourceEncodingFormatTests
                 WithInvalidBytes(
                     Encoding.UTF8,
                     [
-                        0xE9
+                        0xE9,
                     ],
                     [],
                     Misindented),
@@ -92,7 +92,7 @@ public sealed class SourceEncodingFormatTests
                 WithInvalidBytes(
                     Encoding.UTF8,
                     [
-                        0xE9
+                        0xE9,
                     ],
                     [],
                     Use));
@@ -126,7 +126,7 @@ public sealed class SourceEncodingFormatTests
                 WithInvalidBytes(
                     Encoding.UTF8,
                     [
-                        0xE9
+                        0xE9,
                     ],
                     [],
                     Use));
@@ -203,11 +203,11 @@ public sealed class SourceEncodingFormatTests
                     Encoding.Unicode,
                     [
                         0x00,
-                        0xD8
+                        0xD8,
                     ],
                     [
                         0xFF,
-                        0xFE
+                        0xFE,
                     ],
                     Misindented),
                 "A.cs");
@@ -247,7 +247,7 @@ public sealed class SourceEncodingFormatTests
             ..invalid,
             ..encoding
                 .GetBytes(
-                    parts[1])
+                    parts[1]),
         ];
     }
 
@@ -301,11 +301,11 @@ public sealed class SourceEncodingFormatTests
             CommandLineOptions.Parse(
                 [
                     "--no-daemon",
-                    target
+                    target,
                 ]),
             FileDiscovery.Discover(
                 [
-                    target
+                    target,
                 ])
                 .ToList());
 

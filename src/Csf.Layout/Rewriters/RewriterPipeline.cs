@@ -24,12 +24,12 @@ public sealed class RewriterPipeline
     /// Every syntactic rule id that <c>csf_rule_&lt;id&gt; = false</c> can switch off, whether
     /// or not it is currently enabled.
     /// </summary>
-    public static IReadOnlyList<string> SyntacticRuleIds { get; }
-        = [
-            "array_initializer_to_collection",
-            "explicit_access",
-            "modifier_order",
-        ];
+    public static IReadOnlyList<string> SyntacticRuleIds { get; } =
+    [
+        "array_initializer_to_collection",
+        "explicit_access",
+        "modifier_order",
+    ];
 
     /// <summary>
     /// The rewriters in pipeline order. Exposed for test introspection only.

@@ -214,7 +214,7 @@ internal static class CommentVisitor
             [
                 DocLine.Hard,
                 TrimTrailingHardLine(
-                    doc)
+                    doc),
             ]);
     }
 
@@ -240,7 +240,7 @@ internal static class CommentVisitor
             [
                 DocLine.Hard,
                 TrimTrailingHardLine(
-                    doc)
+                    doc),
             ]);
     }
 
@@ -441,7 +441,7 @@ internal static class CommentVisitor
 
         if (concat.Items[^1] is not DocLine
         {
-            Mode: LineMode.Hard
+            Mode: LineMode.Hard,
         })
         {
             return comments;
@@ -600,7 +600,7 @@ internal static class CommentVisitor
                 DocText.Space,
                 new DocText(
                     CommentText(
-                        trivia))
+                        trivia)),
             ]);
 
     /// <summary>
@@ -754,7 +754,7 @@ internal static class CommentVisitor
         : HasNothingButWhitespaceInside(
             node,
             [
-                except
+                except,
             ]);
 
     /// <summary>
@@ -1162,14 +1162,14 @@ internal static class CommentVisitor
                 [
                     new DocText(
                         tokenText),
-                    rest
+                    rest,
                 ]);
         }
 
         List<Doc> parts =
         [
             new DocText(
-                tokenText)
+                tokenText),
         ];
 
         for (
@@ -1216,7 +1216,7 @@ internal static class CommentVisitor
                         new DocConcat(
                             [
                                 DocLine.Hard,
-                                rest
+                                rest,
                             ])));
 
             return new DocConcat(

@@ -128,7 +128,7 @@ internal static class ConditionalAccessVisitor
                 }
                 case PostfixUnaryExpressionSyntax
                     {
-                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
                     } suppression:
                 {
                     expression
@@ -476,7 +476,7 @@ internal static class ConditionalAccessVisitor
                         [
                             DocLine.Hard,
                             CommentVisitor.BuildLeading(
-                                dot)
+                                dot),
                         ])
                     : DocEmpty.Instance,
                 CommentVisitor.TokenThen(

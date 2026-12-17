@@ -82,7 +82,7 @@ public sealed class DaemonUnwritableFileProcessTests
             = await CsfProcess.RunAsync(
                 Work,
                 [
-                    "."
+                    ".",
                 ],
                 RuntimeDirectory,
                 command: command);
@@ -128,7 +128,7 @@ public sealed class DaemonUnwritableFileProcessTests
                 Work,
                 [
                     "--check",
-                    readOnly
+                    readOnly,
                 ],
                 RuntimeDirectory,
                 command: command);
@@ -172,7 +172,7 @@ public sealed class DaemonUnwritableFileProcessTests
         if (!Environment.IsPrivilegedProcess)
         {
             return [
-                CsfBinaryPath.Resolve()
+                CsfBinaryPath.Resolve(),
             ];
         }
 
@@ -195,7 +195,7 @@ public sealed class DaemonUnwritableFileProcessTests
             setpriv,
             "--bounding-set",
             "-dac_override,-fowner",
-            CsfBinaryPath.Resolve()
+            CsfBinaryPath.Resolve(),
         ];
     }
 }

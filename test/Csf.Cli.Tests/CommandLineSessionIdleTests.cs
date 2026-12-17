@@ -27,7 +27,7 @@ public class CommandLineSessionIdleTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    "daemon"
+                    "daemon",
                 ]);
 
         Assert.Equal(
@@ -44,7 +44,7 @@ public class CommandLineSessionIdleTests
                 [
                     "daemon",
                     "--session-idle",
-                    "30m"
+                    "30m",
                 ]);
 
         Assert.Equal(
@@ -61,7 +61,7 @@ public class CommandLineSessionIdleTests
                 [
                     "daemon",
                     "--session-idle",
-                    "abc"
+                    "abc",
                 ]));
     }
 
@@ -76,7 +76,7 @@ public class CommandLineSessionIdleTests
                 [
                     "foo.cs",
                     "--session-idle",
-                    "30m"
+                    "30m",
                 ]));
     }
 
@@ -91,7 +91,7 @@ public class CommandLineSessionIdleTests
                 [
                     "daemon",
                     "--session-idle",
-                    "0"
+                    "0",
                 ]);
 
         Assert.Equal(
@@ -109,7 +109,7 @@ public class CommandLineSessionIdleTests
                 [
                     "daemon",
                     "--session-idle",
-                    "0s"
+                    "0s",
                 ]);
 
         Assert.Equal(

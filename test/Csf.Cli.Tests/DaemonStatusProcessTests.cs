@@ -53,12 +53,12 @@ public sealed class DaemonStatusProcessTests
                 Work,
                 [
                     "--check",
-                    file
+                    file,
                 ],
                 RuntimeDirectory,
                 command: [
                     DotnetHost.Resolve(),
-                    CsfBinaryPath.Resolve() + ".dll"
+                    CsfBinaryPath.Resolve() + ".dll",
                 ]);
 
         Assert.True(
@@ -96,7 +96,7 @@ public sealed class DaemonStatusProcessTests
                 Work,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
 
@@ -131,7 +131,7 @@ public sealed class DaemonStatusProcessTests
                 Work,
                 [
                     "daemon",
-                    "--status"
+                    "--status",
                 ],
                 RuntimeDirectory);
 
@@ -151,7 +151,7 @@ public sealed class DaemonStatusProcessTests
                 [
                     "daemon",
                     "--status",
-                    "--json"
+                    "--json",
                 ],
                 RuntimeDirectory);
 

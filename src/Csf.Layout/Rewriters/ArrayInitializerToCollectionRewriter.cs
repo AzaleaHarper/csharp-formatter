@@ -62,7 +62,13 @@ public sealed class ArrayInitializerToCollectionRewriter
 
         return declaredType is ArrayTypeSyntax
         {
-            RankSpecifiers: [{ Rank: 1 }, ..],
+            RankSpecifiers: [
+
+                {
+                    Rank: 1,
+                },
+                ..,
+            ],
         };
     }
 
@@ -102,7 +108,8 @@ public sealed class ArrayInitializerToCollectionRewriter
             elements[index]
                 = nodeOrToken.IsNode
                 ? ExpressionElement(
-                    (ExpressionSyntax)nodeOrToken.AsNode()!)
+                    (ExpressionSyntax)nodeOrToken
+                        .AsNode()!)
                 : nodeOrToken;
         }
 
@@ -141,6 +148,6 @@ public sealed class ArrayInitializerToCollectionRewriter
                 static item => item
                     .IsKind(
                         SyntaxKind.WhitespaceTrivia))
-            ? SyntaxTriviaList.Empty
-            : trivia;
+        ? SyntaxTriviaList.Empty
+        : trivia;
 }

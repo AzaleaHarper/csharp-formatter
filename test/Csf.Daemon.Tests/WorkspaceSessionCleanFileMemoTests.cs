@@ -64,7 +64,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ]);
     }
 
@@ -179,12 +179,12 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ],
                 FakeLoad,
                 new SolutionScope(
                     [
-                        _projectPath
+                        _projectPath,
                     ],
                     SolutionPath: null));
 
@@ -216,7 +216,7 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                 ProjectFilePath: _projectPath,
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    targetFramework
+                    targetFramework,
                 ]);
 
         var compilation
@@ -235,17 +235,17 @@ public sealed class WorkspaceSessionCleanFileMemoTests
                     new ProjectCompilation(
                         compilation,
                         projectFile,
-                        targetFramework)
+                        targetFramework),
                 ],
                 DeclaredProjects: [
-                    projectFile
+                    projectFile,
                 ],
                 FormattingScope: formattingScope,
                 LoadOutcomes: [
                     new ProjectLoadOutcome(
                         projectFile,
                         ProjectSoundness.Sound,
-                        null)
+                        null),
                 ],
                 Universe: files));
     }

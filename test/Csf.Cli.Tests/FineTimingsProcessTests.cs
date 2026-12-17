@@ -42,7 +42,7 @@ public sealed class FineTimingsProcessTests
                     "--no-daemon",
                     "--no-workspace",
                     "--check",
-                    "Orchard.cs"
+                    "Orchard.cs",
                 ],
                 Path.Combine(
                     _root,

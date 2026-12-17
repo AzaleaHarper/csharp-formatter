@@ -45,7 +45,7 @@ public sealed class CleanFileMemoTests
                 UtilPath,
                 key,
                 [
-                    "left unchanged: a warning"
+                    "left unchanged: a warning",
                 ]);
 
         Assert.True(
@@ -58,7 +58,7 @@ public sealed class CleanFileMemoTests
 
         Assert.Equal(
             [
-                "left unchanged: a warning"
+                "left unchanged: a warning",
             ],
             warnings);
 
@@ -244,7 +244,7 @@ public sealed class CleanFileMemoTests
             FormattingScope: [],
             Universe: [
                 CallerPath,
-                UtilPath
+                UtilPath,
             ]);
     }
 
@@ -260,13 +260,13 @@ public sealed class CleanFileMemoTests
                 [
                     CSharpSyntaxTree.ParseText(
                         source,
-                        path: path)
+                        path: path),
                 ],
                 [
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary));

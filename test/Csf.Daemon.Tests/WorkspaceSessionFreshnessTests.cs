@@ -63,7 +63,7 @@ public sealed class WorkspaceSessionFreshnessTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ]);
     }
 
@@ -144,7 +144,7 @@ public sealed class WorkspaceSessionFreshnessTests
                     [
                         Path.Combine(
                             _projectFolder,
-                            "A.cs")
+                            "A.cs"),
                     ],
                     FakeLoad,
                     new SolutionScope(
@@ -153,7 +153,7 @@ public sealed class WorkspaceSessionFreshnessTests
                             Path.Combine(
                                 _root,
                                 "Other",
-                                "Other.csproj")
+                                "Other.csproj"),
                         ],
                         SolutionPath: null));
 
@@ -402,12 +402,12 @@ public sealed class WorkspaceSessionFreshnessTests
                 [
                     Path.Combine(
                         _projectFolder,
-                        "A.cs")
+                        "A.cs"),
                 ],
                 FakeLoad,
                 new SolutionScope(
                     [
-                        _projectPath
+                        _projectPath,
                     ],
                     SolutionPath: null));
 
@@ -442,7 +442,7 @@ public sealed class WorkspaceSessionFreshnessTests
                 ProjectFilePath: _projectPath,
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    targetFramework
+                    targetFramework,
                 ]);
 
         var compilation
@@ -461,17 +461,17 @@ public sealed class WorkspaceSessionFreshnessTests
                     new ProjectCompilation(
                         compilation,
                         projectFile,
-                        targetFramework)
+                        targetFramework),
                 ],
                 DeclaredProjects: [
-                    projectFile
+                    projectFile,
                 ],
                 FormattingScope: formattingScope,
                 LoadOutcomes: [
                     new ProjectLoadOutcome(
                         projectFile,
                         ProjectSoundness.Sound,
-                        null)
+                        null),
                 ],
                 Universe: files));
     }

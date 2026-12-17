@@ -95,7 +95,7 @@ internal static class Executed
                         .Select(
                             source => CSharpSyntaxTree.ParseText(
                                 source,
-                                parseOptions))
+                                parseOptions)),
                 ])
                 .Emit(
                     image);

@@ -430,7 +430,7 @@ public sealed partial record ProjectFile(
             && standard >= NetStandard21
             || targetFramework.NetCoreAppVersion is
             {
-                Major: 3
+                Major: 3,
             }
             ? CSharp8Major
             : LegacyCSharpMajor;

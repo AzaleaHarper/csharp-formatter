@@ -37,7 +37,7 @@ public sealed class StandardInputDaemonProcessTests
                 _root,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
         }

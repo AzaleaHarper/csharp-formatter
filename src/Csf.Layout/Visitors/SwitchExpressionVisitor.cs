@@ -66,7 +66,7 @@ internal static class SwitchExpressionVisitor
                             BuildArmList(
                                 @switch.Arms),
                             BuildCloseBraceComment(
-                                @switch)
+                                @switch),
                         ])),
                 DocLine.Hard,
                 new DocText(

@@ -33,7 +33,7 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
             [
                 "Apple",
                 "System",
-                "Zebra"
+                "Zebra",
             ],
             names);
     }

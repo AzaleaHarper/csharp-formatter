@@ -101,6 +101,6 @@ public sealed class ParameterReorderApplyTests
                 .Select(
                     index => count
                         - 1
-                        - index)
+                        - index),
         ];
 }

@@ -49,7 +49,7 @@ public static class WholeSetMemberReorder
             files.Count,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
                 {
@@ -93,7 +93,7 @@ public static class WholeSetMemberReorder
             files.Count,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
                 {
@@ -135,7 +135,7 @@ public static class WholeSetMemberReorder
                 kindGrouped,
                 root) is
             {
-                Count: > 0
+                Count: > 0,
             } provenMembers)
         {
             kindGrouped

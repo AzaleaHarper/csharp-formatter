@@ -206,7 +206,7 @@ public sealed class ChangedFilesProcessTests
                 [
                     "--no-daemon",
                     "--check",
-                    "--staged"
+                    "--staged",
                 ],
                 _runtimeDirectory,
                 hookEnvironment);

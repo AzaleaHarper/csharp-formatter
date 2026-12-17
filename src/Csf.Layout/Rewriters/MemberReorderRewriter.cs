@@ -51,7 +51,7 @@ public sealed class MemberReorderRewriter
                             initializer.Value)),
             PropertyDeclarationSyntax
             {
-                Initializer: { } initializer
+                Initializer: { } initializer,
             } property => !InitializesWithoutCode(
                 property.Type,
                 initializer.Value),
@@ -90,7 +90,7 @@ public sealed class MemberReorderRewriter
                 or AnonymousFunctionExpressionSyntax => true,
             MemberAccessExpressionSyntax
             {
-                Expression: PredefinedTypeSyntax
+                Expression: PredefinedTypeSyntax,
             } => true,
             InvocationExpressionSyntax invocation
                 when ExpressionShapes.IsNameOf(
@@ -124,7 +124,7 @@ public sealed class MemberReorderRewriter
                     conditional.WhenFalse),
             CastExpressionSyntax
             {
-                Type: PredefinedTypeSyntax
+                Type: PredefinedTypeSyntax,
             } cast => RunsNoCode(
                 cast.Expression),
             ArrayCreationExpressionSyntax array => array
@@ -476,27 +476,27 @@ public sealed class MemberReorderRewriter
             EventDeclarationSyntax e => [
                 e
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             PropertyDeclarationSyntax property => [
                 property
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             MethodDeclarationSyntax method => [
                 method
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             BaseTypeDeclarationSyntax type => [
                 type
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             DelegateDeclarationSyntax @delegate => [
                 @delegate
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             _ => [],
         };
@@ -516,11 +516,11 @@ public sealed class MemberReorderRewriter
                         .Value),
             PropertyDeclarationSyntax
             {
-                Initializer: not null
+                Initializer: not null,
             } property => [
                 property
                     .Initializer
-                    .Value
+                    .Value,
             ],
             _ => [],
         };

@@ -71,8 +71,8 @@ public static class ProjectDeadCandidateAnalysis
             {
                 FilePath:
                 {
-                    Length: > 0
-                } filePath
+                    Length: > 0,
+                } filePath,
             })
             {
                 continue;

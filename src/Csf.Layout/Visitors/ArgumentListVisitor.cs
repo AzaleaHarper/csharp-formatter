@@ -445,7 +445,7 @@ internal static class ArgumentListVisitor
             return new DocConcat(
                 [
                     leadingComment,
-                    expressionDoc
+                    expressionDoc,
                 ]);
         }
 
@@ -454,7 +454,7 @@ internal static class ArgumentListVisitor
                 leadingComment,
                 new DocText(
                     prefix),
-                expressionDoc
+                expressionDoc,
             ]);
     }
 

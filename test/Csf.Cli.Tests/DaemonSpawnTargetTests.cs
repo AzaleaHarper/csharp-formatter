@@ -39,7 +39,7 @@ public sealed class DaemonSpawnTargetTests
 
         Assert.Equal(
             [
-                "/opt/csf/csf.dll"
+                "/opt/csf/csf.dll",
             ],
             target.LeadingArguments);
 
@@ -81,7 +81,7 @@ public sealed class DaemonSpawnTargetTests
 
         Assert.Equal(
             [
-                @"C:\tools\csf\csf.dll"
+                @"C:\tools\csf\csf.dll",
             ],
             target.LeadingArguments);
     }

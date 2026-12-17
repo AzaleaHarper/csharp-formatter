@@ -289,7 +289,7 @@ public sealed class DaemonSessionTablePrinterTests
                 "FILES",
                 "LEASES",
                 "IDLE",
-                "MARKED"
+                "MARKED",
             ],
             DaemonSessionTablePrinter.Header.Split(
                 ' ',

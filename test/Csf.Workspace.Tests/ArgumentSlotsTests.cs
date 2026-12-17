@@ -35,7 +35,7 @@ public sealed class ArgumentSlotsTests
         Assert.Equal(
             [
                 1,
-                2
+                2,
             ],
             ParameterIndexes(
                 bindings));
@@ -68,7 +68,7 @@ public sealed class ArgumentSlotsTests
             [
                 0,
                 2,
-                1
+                1,
             ],
             ParameterIndexes(
                 bindings));
@@ -89,7 +89,7 @@ public sealed class ArgumentSlotsTests
     [InlineData(
         new[]
         {
-            0
+            0,
         },
         true)]
     [InlineData(
@@ -136,7 +136,7 @@ public sealed class ArgumentSlotsTests
                 1,
                 0,
                 2,
-                3
+                3,
             ],
             ArgumentSlots.Named(
                 Bound(
@@ -147,7 +147,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     1,
                     0,
-                    2
+                    2,
                 ]));
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class ArgumentSlotsTests
         => Assert.Equal(
             [
                 1,
-                0
+                0,
             ],
             ArgumentSlots.Named(
                 Bound(
@@ -166,7 +166,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     1,
                     2,
-                    0
+                    0,
                 ]));
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class ArgumentSlotsTests
         => Assert.Equal(
             [
                 1,
-                0
+                0,
             ],
             new ArgumentSlots()
                 .Of(
@@ -186,7 +186,7 @@ public sealed class ArgumentSlotsTests
                     permutation: [
                         1,
                         2,
-                        0
+                        0,
                     ])!);
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class ArgumentSlotsTests
                     permutation: [
                         1,
                         0,
-                        2
+                        2,
                     ]));
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class ArgumentSlotsTests
             [
                 1,
                 0,
-                2
+                2,
             ],
             new ArgumentSlots()
                 .Of(
@@ -223,7 +223,7 @@ public sealed class ArgumentSlotsTests
                     permutation: [
                         1,
                         0,
-                        2
+                        2,
                     ])!);
 
     [Fact]
@@ -328,7 +328,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     1,
                     0,
-                    2
+                    2,
                 ]));
 
     [Fact]
@@ -342,7 +342,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     1,
                     0,
-                    2
+                    2,
                 ]));
 
     [Fact]
@@ -351,7 +351,7 @@ public sealed class ArgumentSlotsTests
             [
                 2,
                 0,
-                1
+                1,
             ],
             ArgumentSlots.Positional(
                 Bound(
@@ -361,7 +361,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     2,
                     0,
-                    1
+                    1,
                 ])!);
 
     [Fact]
@@ -369,7 +369,7 @@ public sealed class ArgumentSlotsTests
         => Assert.Equal(
             [
                 1,
-                0
+                0,
             ],
             ArgumentSlots.Positional(
                 Bound(
@@ -380,7 +380,7 @@ public sealed class ArgumentSlotsTests
                 permutation: [
                     0,
                     2,
-                    1
+                    1,
                 ])!);
 
     private static ArgumentBinding[] Bound(
@@ -410,7 +410,7 @@ public sealed class ArgumentSlotsTests
 
         return FileSetCompilation.Create(
             [
-                syntaxTree
+                syntaxTree,
             ])
             .GetSemanticModel(
                 syntaxTree)
@@ -427,7 +427,7 @@ public sealed class ArgumentSlotsTests
         new int[] { },
         new[]
         {
-            0
+            0,
         })]
     [InlineData(
         new[]

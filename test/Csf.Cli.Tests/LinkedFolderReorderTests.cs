@@ -88,7 +88,7 @@ public sealed class LinkedFolderReorderTests
             var files
                 = FileDiscovery.Discover(
                     [
-                        root
+                        root,
                     ])
                     .ToList();
 
@@ -97,7 +97,7 @@ public sealed class LinkedFolderReorderTests
                     CommandLineOptions.Parse(
                         [
                             "--no-daemon",
-                            root
+                            root,
                         ]),
                     files);
 

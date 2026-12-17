@@ -140,7 +140,7 @@ public sealed class DegradationSummaryProcessTests
             [
                 "--no-daemon",
                 "--check",
-                path
+                path,
             ],
             RuntimeDirectory);
 

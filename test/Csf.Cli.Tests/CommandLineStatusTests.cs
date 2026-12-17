@@ -16,7 +16,7 @@ public class CommandLineStatusTests
             () => CommandLineOptions.Parse(
                 [
                     "foo.cs",
-                    "--status"
+                    "--status",
                 ]));
 
     [Fact]
@@ -26,7 +26,7 @@ public class CommandLineStatusTests
             = CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--status"
+                    "--status",
                 ]);
 
         Assert.True(
@@ -41,7 +41,7 @@ public class CommandLineStatusTests
                 [
                     "daemon",
                     "--status",
-                    "--json"
+                    "--json",
                 ]);
 
         Assert.True(

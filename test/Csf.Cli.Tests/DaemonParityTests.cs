@@ -124,7 +124,7 @@ public sealed class DaemonParityTests
                 },
                 [
                     "Calc.cs",
-                    "Use.cs"
+                    "Use.cs",
                 ]);
 
         // csf lays the calls out over several lines, so they are compared without whitespace.
@@ -171,7 +171,7 @@ public sealed class DaemonParityTests
                 Calc),
             [
                 "Calc.cs",
-                "Use.cs"
+                "Use.cs",
             ]);
 
         var use
@@ -219,7 +219,7 @@ public sealed class DaemonParityTests
                         BlockNamespace);
                 },
             [
-                "A.cs"
+                "A.cs",
             ]);
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class DaemonParityTests
                 ["sub/G.cs"] = Misindented,
             },
             [
-                "sub/G.cs"
+                "sub/G.cs",
             ]);
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class DaemonParityTests
                 ["src/App/A.cs"] = BlockNamespace,
             },
             [
-                "src/App/A.cs"
+                "src/App/A.cs",
             ]);
 
     [Fact]
@@ -258,7 +258,7 @@ public sealed class DaemonParityTests
             },
             [
                 "Calc.cs",
-                "Use.cs"
+                "Use.cs",
             ]);
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed class DaemonParityTests
                 ["A.cs"] = BlockNamespace,
             },
             [
-                "A.cs"
+                "A.cs",
             ]);
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed class DaemonParityTests
                         BlockNamespace);
                 },
             [
-                "A.cs"
+                "A.cs",
             ]);
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed class DaemonParityTests
                         BlockNamespace);
                 },
             [
-                "A.cs"
+                "A.cs",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -340,7 +340,7 @@ public sealed class DaemonParityTests
                 ["A.cs"] = BlockNamespace,
             },
             [
-                "A.cs"
+                "A.cs",
             ],
             new Dictionary<string, string>
             {
@@ -379,7 +379,7 @@ public sealed class DaemonParityTests
                         Calc);
                 },
             [
-                "Lib"
+                "Lib",
             ]);
 
     // Nothing is written by --check and nothing changes between the runs, so the second run
@@ -402,7 +402,7 @@ public sealed class DaemonParityTests
                 "--check",
                 "Calc.cs",
                 "Use.cs",
-                "B.cs"
+                "B.cs",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -437,7 +437,7 @@ public sealed class DaemonParityTests
             [
                 "Calc.cs",
                 "Use.cs",
-                "B.cs"
+                "B.cs",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -459,7 +459,7 @@ public sealed class DaemonParityTests
                 ["src/App/A.cs"] = BlockNamespace,
             },
             [
-                "src/App/A.cs"
+                "src/App/A.cs",
             ]);
 
     // A caller added in a new file between the runs is outside the scope, so only a workspace
@@ -486,7 +486,7 @@ public sealed class DaemonParityTests
                         Use);
                 },
             [
-                "Calc.cs"
+                "Calc.cs",
             ]);
 
         Assert.True(
@@ -530,7 +530,7 @@ public sealed class DaemonParityTests
                         Calc);
                 },
             [
-                "Calc.cs"
+                "Calc.cs",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -549,7 +549,7 @@ public sealed class DaemonParityTests
                 ["sub/B.cs"] = Misindented,
             },
             [
-                "sub/B.cs"
+                "sub/B.cs",
             ]);
 
     // The config is read by every run, so the output follows either way; the session loads
@@ -578,7 +578,7 @@ public sealed class DaemonParityTests
                         Misindented);
                 },
             [
-                "sub/B.cs"
+                "sub/B.cs",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -609,7 +609,7 @@ public sealed class DaemonParityTests
                         Holder);
                 },
             [
-                "Holder.cs"
+                "Holder.cs",
             ]);
 
     [Fact]
@@ -634,7 +634,7 @@ public sealed class DaemonParityTests
                         Misindented);
                 },
             [
-                "B.cs"
+                "B.cs",
             ]);
 
     [Fact]
@@ -659,7 +659,7 @@ public sealed class DaemonParityTests
                         Misindented);
                 },
             [
-                "B.cs"
+                "B.cs",
             ]);
 
     [Fact]
@@ -672,7 +672,7 @@ public sealed class DaemonParityTests
             },
             [
                 "--check",
-                "B.cs"
+                "B.cs",
             ]);
 
     public async Task DisposeAsync()
@@ -683,7 +683,7 @@ public sealed class DaemonParityTests
                 _root,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
         }
@@ -694,7 +694,7 @@ public sealed class DaemonParityTests
 
         if (_daemon is
             {
-                HasExited: false
+                HasExited: false,
             })
         {
             _daemon
@@ -726,7 +726,7 @@ public sealed class DaemonParityTests
                 "A.cs",
                 BlockNamespace),
             [
-                "A.cs"
+                "A.cs",
             ],
             new Dictionary<string, string>
             {
@@ -746,7 +746,7 @@ public sealed class DaemonParityTests
             = CsfProcess.StartInfo(
                 _root,
                 [
-                    "daemon"
+                    "daemon",
                 ],
                 RuntimeDirectory);
 
@@ -822,7 +822,7 @@ public sealed class DaemonParityTests
             },
             [
                 "--no-workspace",
-                "A.cs"
+                "A.cs",
             ]);
 
     // Formats one copy of the layout in-process and the other through the daemon, and
@@ -862,10 +862,10 @@ public sealed class DaemonParityTests
                 {
                 },
             [
-                "Lib"
+                "Lib",
             ],
             argumentsAfter: [
-                "App"
+                "App",
             ]);
 
         await AssertDaemonLogCountAsync(
@@ -974,7 +974,7 @@ public sealed class DaemonParityTests
                 inProcessCopy,
                 [
                     "--no-daemon",
-                    ..arguments
+                    ..arguments,
                 ],
                 RuntimeDirectory,
                 environment);

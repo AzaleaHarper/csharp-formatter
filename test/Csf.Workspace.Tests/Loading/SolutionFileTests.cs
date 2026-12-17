@@ -103,7 +103,7 @@ public sealed class SolutionFileTests
 
             Assert.Equal(
                 [
-                    expected
+                    expected,
                 ],
                 projectPaths);
         }

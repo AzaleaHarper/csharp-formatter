@@ -237,7 +237,7 @@ public sealed class AssetsFileTests
 
             Assert.Equal(
                 [
-                    expectedSerilog
+                    expectedSerilog,
                 ],
                 net9References);
         }

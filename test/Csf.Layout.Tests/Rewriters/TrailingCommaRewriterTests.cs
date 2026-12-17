@@ -25,6 +25,53 @@ public sealed class TrailingCommaRewriterTests
     }
 
     [Fact]
+    public void Adds_Comma_To_A_Single_Element_Initializer()
+    {
+        const string input
+            = "class C { void F() { var o = new O { A = 1 }; } }";
+
+        var output
+            = Rewrite(
+                input);
+
+        Assert.Contains(
+            "A = 1, }",
+            output);
+    }
+
+    [Theory]
+    [InlineData(
+        "int[] x = [1, 2];",
+        "[1, 2,]")]
+    [InlineData(
+        "int[] x = [1];",
+        "[1,]")]
+    [InlineData(
+        "int[] x = [..a, ..b];",
+        "[..a, ..b,]")]
+    [InlineData(
+        "bool b = x is [1, ..];",
+        "[1, ..,]")]
+    [InlineData(
+        "bool b = x is { A: 1, B: 2 };",
+        "{ A: 1, B: 2, }")]
+    [InlineData(
+        "bool b = x is C { A: 1 };",
+        "C { A: 1, }")]
+    public void Adds_Comma_To_Collection_Expressions_And_Patterns(
+        string statement,
+        string expected)
+    {
+        var output
+            = Rewrite(
+                $"class C {{ void F() {{ {statement} }} }}");
+
+        Assert.Contains(
+            expected,
+            output);
+    }
+
+    [Fact]
     public void Adds_Comma_To_Enum_Members()
     {
         const string input
@@ -93,60 +140,10 @@ public sealed class TrailingCommaRewriterTests
             output);
     }
 
-    [Fact]
-    public void Adds_Comma_To_A_Single_Element_Initializer()
-    {
-        const string input
-            = "class C { void F() { var o = new O { A = 1 }; } }";
-
-        var output
-            = Rewrite(
-                input);
-
-        Assert.Contains(
-            "A = 1, }",
-            output);
-    }
-
     [Theory]
-    [InlineData(
-        "int[] x = [1, 2];",
-        "[1, 2,]")]
-    [InlineData(
-        "int[] x = [1];",
-        "[1,]")]
-    [InlineData(
-        "int[] x = [..a, ..b];",
-        "[..a, ..b,]")]
-    [InlineData(
-        "bool b = x is [1, ..];",
-        "[1, ..,]")]
-    [InlineData(
-        "bool b = x is { A: 1, B: 2 };",
-        "{ A: 1, B: 2, }")]
-    [InlineData(
-        "bool b = x is C { A: 1 };",
-        "C { A: 1, }")]
-    public void Adds_Comma_To_Collection_Expressions_And_Patterns(
-        string statement,
-        string expected)
-    {
-        var output
-            = Rewrite(
-                $"class C {{ void F() {{ {statement} }} }}");
-
-        Assert.Contains(
-            expected,
-            output);
-    }
-
-    [Theory]
-    [InlineData(
-        "int[] x = [];")]
-    [InlineData(
-        "bool b = x is [];")]
-    [InlineData(
-        "bool b = x is { };")]
+    [InlineData("int[] x = [];")]
+    [InlineData("bool b = x is [];")]
+    [InlineData("bool b = x is { };")]
     public void Leaves_An_Empty_List_Alone(
         string statement)
     {

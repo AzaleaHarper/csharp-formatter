@@ -13,13 +13,13 @@ public sealed class ProjectLoaderReferenceDedupTests
                 [
                     "/a/System.Runtime.dll",
                     "/b/System.Runtime.dll",
-                    "/a/Newtonsoft.Json.dll"
+                    "/a/Newtonsoft.Json.dll",
                 ]);
 
         Assert.Equal(
             [
                 "/a/System.Runtime.dll",
-                "/a/Newtonsoft.Json.dll"
+                "/a/Newtonsoft.Json.dll",
             ],
             deduped);
     }
@@ -77,7 +77,7 @@ public sealed class ProjectLoaderReferenceDedupTests
                 = ProjectLoader.DeduplicateBySimpleAssemblyName(
                     [
                         refPackDll,
-                        facadeDll
+                        facadeDll,
                     ]);
 
             Assert.Contains(

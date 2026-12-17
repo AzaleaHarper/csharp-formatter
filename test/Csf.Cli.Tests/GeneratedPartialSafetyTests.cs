@@ -77,7 +77,7 @@ public sealed class GeneratedPartialSafetyTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        handWrittenPath
+                        handWrittenPath,
                     ]);
 
             Assert.NotNull(
@@ -254,13 +254,13 @@ public sealed class GeneratedPartialSafetyTests
                 MetadataReference.CreateFromFile(
                     typeof(object)
                         .Assembly
-                        .Location)
+                        .Location),
             ],
             syntaxTrees: [
                 CSharpSyntaxTree.ParseText(
                     handWritten),
                 CSharpSyntaxTree.ParseText(
-                    generatedSource)
+                    generatedSource),
             ])
             .GetDiagnostics()
             .Where(
@@ -425,7 +425,7 @@ public sealed class GeneratedPartialSafetyTests
         var prePassResult
             = await ParameterReorderPrePass.RunAsync(
                 [
-                    handWrittenPath
+                    handWrittenPath,
                 ],
                 memberReorderEnabled: true,
                 parameterReorderEnabled: true);

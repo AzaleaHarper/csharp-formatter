@@ -125,7 +125,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -211,7 +211,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -324,7 +324,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        appSource
+                        appSource,
                     ]);
 
             Assert.NotNull(
@@ -402,7 +402,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -414,7 +414,7 @@ public sealed class ProjectLoaderTests
             Assert.Equal(
                 [
                     new TargetFramework(
-                        "net9.0")
+                        "net9.0"),
                 ],
                 workspaceModel
                     .Compilations
@@ -423,7 +423,7 @@ public sealed class ProjectLoaderTests
 
             Assert.Equal(
                 [
-                    sourcePath
+                    sourcePath,
                 ],
                 workspaceModel.FormattingScope);
 
@@ -483,7 +483,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             // The model is published (App loaded), not null as in the old all-or-nothing path.
@@ -572,7 +572,7 @@ public sealed class ProjectLoaderTests
                 = ProjectLoader.Load(
                     [
                         brokenSource,
-                        soundSource
+                        soundSource,
                     ]);
 
             // The model is published because `Sound` loaded — not null as in the old path.
@@ -741,7 +741,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        libProgramSource
+                        libProgramSource,
                     ]);
 
             Assert.NotNull(
@@ -862,7 +862,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        consumerPath
+                        consumerPath,
                     ]);
 
             Assert.NotNull(
@@ -1041,7 +1041,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -1227,7 +1227,7 @@ public sealed class ProjectLoaderTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    sourcePath
+                    sourcePath,
                 ]);
 
         Assert.NotNull(
@@ -1358,7 +1358,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        topSource
+                        topSource,
                     ]);
 
             Assert.NotNull(
@@ -1434,7 +1434,7 @@ public sealed class ProjectLoaderTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -1803,7 +1803,7 @@ public sealed class ProjectLoaderTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    libTestsSource
+                    libTestsSource,
                 ]);
 
         Assert.NotNull(

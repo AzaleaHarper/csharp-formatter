@@ -19,7 +19,7 @@ internal static class StandardInputSource
         => [
             0xEF,
             0xBB,
-            0xBF
+            0xBF,
         ];
 
     /// <summary>

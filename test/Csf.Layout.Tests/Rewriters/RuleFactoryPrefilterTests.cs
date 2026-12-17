@@ -114,7 +114,7 @@ public sealed class RuleFactoryPrefilterTests
             = CSharpCompilation.Create(
                 assemblyName: "RuleFactoryPrefilterTests",
                 syntaxTrees: [
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         var semanticModel
@@ -126,7 +126,7 @@ public sealed class RuleFactoryPrefilterTests
             = new(
                 semanticModel,
                 [
-                    ruleFactory
+                    ruleFactory,
                 ]);
 
         semanticRewriterPipeline

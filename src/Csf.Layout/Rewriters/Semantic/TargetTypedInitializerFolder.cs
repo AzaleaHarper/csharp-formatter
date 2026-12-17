@@ -104,7 +104,7 @@ public abstract class TargetTypedInitializerFolder<TValue>
     {
         if (originalDeclarator.Initializer is not
         {
-            Value: TValue value
+            Value: TValue value,
         })
         {
             return visitedDeclarator;

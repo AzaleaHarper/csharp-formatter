@@ -13,7 +13,7 @@ public class DocTests
                     new DocText(
                         "a"),
                     new DocText(
-                        "b")
+                        "b"),
                 ]);
 
         Assert.Equal(

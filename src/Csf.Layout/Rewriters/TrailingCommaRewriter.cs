@@ -26,20 +26,6 @@ public sealed class TrailingCommaRewriter
                     node.Initializers));
     }
 
-    public override SyntaxNode? VisitEnumDeclaration(
-        EnumDeclarationSyntax node)
-    {
-        node
-            = (EnumDeclarationSyntax)base
-                .VisitEnumDeclaration(
-                    node)!;
-
-        return node
-            .WithMembers(
-                EnsureTrailingComma(
-                    node.Members));
-    }
-
     public override SyntaxNode? VisitCollectionExpression(
         CollectionExpressionSyntax node)
     {
@@ -52,6 +38,20 @@ public sealed class TrailingCommaRewriter
             .WithElements(
                 EnsureTrailingComma(
                     node.Elements));
+    }
+
+    public override SyntaxNode? VisitEnumDeclaration(
+        EnumDeclarationSyntax node)
+    {
+        node
+            = (EnumDeclarationSyntax)base
+                .VisitEnumDeclaration(
+                    node)!;
+
+        return node
+            .WithMembers(
+                EnsureTrailingComma(
+                    node.Members));
     }
 
     public override SyntaxNode? VisitInitializerExpression(

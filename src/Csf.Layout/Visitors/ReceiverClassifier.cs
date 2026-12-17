@@ -130,7 +130,7 @@ internal static class ReceiverClassifier
         && TypeOf(
             symbol) is
         {
-            TypeKind: TypeKind.Error
+            TypeKind: TypeKind.Error,
         } type
         && type.Name == identifierName.Identifier.ValueText;
 
@@ -183,14 +183,14 @@ internal static class ReceiverClassifier
             EqualsValueClauseSyntax
             {
                 Parent: ParameterSyntax
-                    or EnumMemberDeclarationSyntax
+                    or EnumMemberDeclarationSyntax,
             } => true,
             EqualsValueClauseSyntax
             {
                 Parent: VariableDeclaratorSyntax
                 {
-                    Parent.Parent: FieldDeclarationSyntax field
-                }
+                    Parent.Parent: FieldDeclarationSyntax field,
+                },
             } => field
                 .Modifiers
                 .Any(
@@ -199,8 +199,8 @@ internal static class ReceiverClassifier
             {
                 Parent: VariableDeclaratorSyntax
                 {
-                    Parent.Parent: LocalDeclarationStatementSyntax local
-                }
+                    Parent.Parent: LocalDeclarationStatementSyntax local,
+                },
             } => local.IsConst,
             AttributeArgumentSyntax
                 or CaseSwitchLabelSyntax
@@ -217,7 +217,7 @@ internal static class ReceiverClassifier
         or IFieldSymbol)
         and
         {
-            IsStatic: false
+            IsStatic: false,
         }
         && StandsWhereNoInstanceIsReachable(
             receiver);
@@ -291,7 +291,7 @@ internal static class ReceiverClassifier
         => declaration switch
         {
             VariableDeclaratorSyntax declarator => [
-                declarator.Initializer
+                declarator.Initializer,
             ],
             PropertyDeclarationSyntax property => [
                 property.Initializer,
@@ -320,7 +320,7 @@ internal static class ReceiverClassifier
             MemberAccessExpressionSyntax
             {
                 Expression: var left,
-                Name: IdentifierNameSyntax name
+                Name: IdentifierNameSyntax name,
             } => IdentifierLooksLikeType(
                 name)
                 && ReceiverIsType(

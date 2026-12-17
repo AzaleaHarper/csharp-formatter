@@ -183,7 +183,7 @@ internal static class CollectionExpressionVisitor
                     new DocText(
                         ".."),
                     ExpressionVisitor.Build(
-                        spread.Expression)
+                        spread.Expression),
                 ]),
             WithElementSyntax withElement => BuildWithElement(
                 withElement),

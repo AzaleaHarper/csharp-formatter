@@ -104,7 +104,7 @@ public sealed class SwitchToExpressionRewriter
         if (SoleStatement(
             section) is not ReturnStatementSyntax
         {
-            Expression: { } expression
+            Expression: { } expression,
         })
         {
             return null;
@@ -116,7 +116,7 @@ public sealed class SwitchToExpressionRewriter
     private static StatementSyntax? SoleStatement(
         SwitchSectionSyntax section)
         => section.Statements is [
-            StatementSyntax statement
+            StatementSyntax statement,
         ]
         ? statement
         : null;
@@ -260,7 +260,7 @@ public sealed class SwitchToExpressionRewriter
                 switchStatement.Expression)
             .Type is not INamedTypeSymbol
         {
-            TypeKind: TypeKind.Enum
+            TypeKind: TypeKind.Enum,
         } enumType)
         {
             return false;
@@ -312,8 +312,8 @@ public sealed class SwitchToExpressionRewriter
             ExpressionStatementSyntax expressionStatement,
             BreakStatementSyntax
             {
-                Name: null
-            }
+                Name: null,
+            },
         ])
         {
             return null;
@@ -393,7 +393,7 @@ public sealed class SwitchToExpressionRewriter
         SwitchLabelSyntax label)
         => label is CasePatternSwitchLabelSyntax
         {
-            WhenClause: { } whenClause
+            WhenClause: { } whenClause,
         }
         ? whenClause
             .WithoutTrivia()

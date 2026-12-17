@@ -49,7 +49,7 @@ public class GoldenTestRunner
             {
                 yield return [
                     Path.GetFileName(
-                        dir)
+                        dir),
                 ];
             }
         }
@@ -115,7 +115,7 @@ public class GoldenTestRunner
                     0xEF,
                     0xBB,
                     0xBF,
-                    ..
+                    ..,
                 ];
 
             var utf8Bytes
@@ -130,7 +130,7 @@ public class GoldenTestRunner
                         0xEF,
                         0xBB,
                         0xBF,
-                        ..utf8Bytes
+                        ..utf8Bytes,
                     ]
                     : utf8Bytes);
 

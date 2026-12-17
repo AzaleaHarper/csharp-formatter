@@ -93,11 +93,11 @@ public sealed class UnusedMemberSafetyTests
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 syntaxTrees: [
                     declaringTree,
-                    otherTree
+                    otherTree,
                 ]);
 
         var semanticModel
@@ -360,10 +360,10 @@ public sealed class UnusedMemberSafetyTests
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 syntaxTrees: [
-                    syntaxTree
+                    syntaxTree,
                 ])
                 .GetSemanticModel(
                     syntaxTree);
@@ -637,10 +637,10 @@ public sealed class UnusedMemberSafetyTests
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 syntaxTrees: [
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         var semanticModel

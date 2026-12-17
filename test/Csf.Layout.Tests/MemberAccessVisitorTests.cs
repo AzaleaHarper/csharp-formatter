@@ -79,7 +79,7 @@ public class MemberAccessVisitorTests
                 CSharpCompilation.Create(
                     "probe",
                     [
-                        syntaxTree
+                        syntaxTree,
                     ])
                     .GetSemanticModel(
                         syntaxTree));

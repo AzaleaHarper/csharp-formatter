@@ -150,7 +150,7 @@ public sealed class ProjectDeadCandidateAnalysisTests
                 MetadataReference.CreateFromFile(
                     typeof(object)
                         .Assembly
-                        .Location)
+                        .Location),
             ],
             syntaxTrees: syntaxTrees);
 }

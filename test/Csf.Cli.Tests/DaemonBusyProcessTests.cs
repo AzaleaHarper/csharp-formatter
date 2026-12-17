@@ -94,7 +94,7 @@ public sealed class DaemonBusyProcessTests
                 Work,
                 [
                     "--check",
-                    file
+                    file,
                 ],
                 RuntimeDirectory);
 
@@ -109,7 +109,7 @@ public sealed class DaemonBusyProcessTests
                 Work,
                 [
                     "--check",
-                    file
+                    file,
                 ],
                 RuntimeDirectory);
 

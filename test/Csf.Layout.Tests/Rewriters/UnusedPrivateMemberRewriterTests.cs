@@ -367,7 +367,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             = FileSetCompilation.Create(
                 [
                     boundTree,
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         return cSharpCompilation
@@ -813,7 +813,7 @@ public sealed class UnusedPrivateMemberRewriterTests
         Func<IReadOnlySet<string>?>? stringValuesOfTheRun)
         => new UnusedPrivateMemberRewriter(
             [
-                semanticModel
+                semanticModel,
             ],
             stringValuesOfTheRun: stringValuesOfTheRun,
             workspaceFullySound: true)
@@ -1644,11 +1644,11 @@ public sealed class UnusedPrivateMemberRewriterTests
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 syntaxTrees: [
                     declaringTree,
-                    siblingTree
+                    siblingTree,
                 ]),
             declaringTree);
     }
@@ -1825,10 +1825,10 @@ public sealed class UnusedPrivateMemberRewriterTests
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 syntaxTrees: [
-                    syntaxTree
+                    syntaxTree,
                 ])
                 .GetSemanticModel(
                     syntaxTree);
@@ -1896,7 +1896,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             = new UnusedPrivateMemberRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 },
                 workspaceFullySound: true)
                 .Visit(
@@ -1944,7 +1944,7 @@ public sealed class UnusedPrivateMemberRewriterTests
             = new UnusedPrivateMemberRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 },
                 workspaceFullySound: true)
                 .Visit(
@@ -2020,10 +2020,10 @@ public sealed class UnusedPrivateMemberRewriterTests
                 MetadataReference.CreateFromFile(
                     typeof(object)
                         .Assembly
-                        .Location)
+                        .Location),
             ],
             syntaxTrees: [
-                syntaxTree
+                syntaxTree,
             ])
             .GetSemanticModel(
                 syntaxTree);

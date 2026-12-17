@@ -177,7 +177,7 @@ internal static class AccessorListVisitor
         => new DocConcat(
             [
                 new DocText(
-                    $"{prefix};")
+                    $"{prefix};"),
             ]);
 
     private static DocConcat BuildBlockBodiedAccessor(

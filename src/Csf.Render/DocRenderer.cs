@@ -1097,7 +1097,7 @@ public sealed class DocRenderer
                 new RestFrame(
                     isFlat: false,
                     items: [
-                        DocLine.Hard
+                        DocLine.Hard,
                     ]));
 
         Walk(

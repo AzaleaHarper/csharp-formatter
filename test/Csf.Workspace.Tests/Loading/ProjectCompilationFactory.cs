@@ -31,7 +31,7 @@ internal static class ProjectCompilationFactory
                 ProjectFilePath: projectFilePath,
                 ProjectReferences: [],
                 TargetFrameworks: [
-                    targetFramework
+                    targetFramework,
                 ]),
             targetFramework)
         {

@@ -172,7 +172,7 @@ public class CorpusTests
                 "*.cs",
                 SearchOption.AllDirectories)
                 .Where(
-                    IsSourceFile)
+                    IsSourceFile),
         ];
 
     private static bool IsSourceFile(
@@ -224,7 +224,7 @@ public class CorpusTests
             files,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             async (path, ct) =>
                 {
@@ -286,7 +286,7 @@ public class CorpusTests
         return new CorpusResult(
             passed,
             [
-                ..failed
+                ..failed,
             ]);
     }
 
@@ -389,7 +389,7 @@ public class CorpusTests
             await Program.Main(
                 [
                     "--no-daemon",
-                    worktreeCorpus
+                    worktreeCorpus,
                 ]);
 
             RunGit(
@@ -408,7 +408,7 @@ public class CorpusTests
             await Program.Main(
                 [
                     "--no-daemon",
-                    worktreeCorpus
+                    worktreeCorpus,
                 ]);
 
             var residualDiff
