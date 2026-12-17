@@ -6,40 +6,24 @@ using CompilationCache = System.Collections.Concurrent.ConcurrentDictionary<(str
 namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// Orchestrates project loading: locates the file universe, parses each project,
-/// restores when stale, parses restore output, and builds one
-/// <see cref="ProjectCompilation"/> per (project, target framework) pair —
-/// matching MSBuild's compilation model so global usings, namespace imports, and
-/// conditional defines do not cross project boundaries.
-/// <para>
-/// The loader degrades PER PROJECT, never all-or-nothing. It loads every project it
-/// can and classifies each one's <see cref="ProjectSoundness"/>: a project that
-/// parses, restores, and resolves every reference is <see cref="ProjectSoundness.Sound"/>;
-/// one that builds a compilation but leaves a reference unresolved is
-/// <see cref="ProjectSoundness.Degraded"/>; one that cannot be parsed or has no restore
-/// output is <see cref="ProjectSoundness.Failed"/>. A <see cref="WorkspaceModel"/> is
-/// always produced from whatever loaded, with every attempted project recorded in
-/// <see cref="WorkspaceModel.LoadOutcomes"/>. Only a TOTAL absence of loadable projects
-/// (no project encloses the formatted files) returns <see cref="LoadResult.FileOnly"/>
-/// with a null <see cref="LoadResult.Model"/>. Per-file rules get rich per-project
-/// models wherever a project loaded (and self-protect via their own vetoes on a
-/// degraded model's errors); whole-set reorder self-limits to the sound set. This
-/// class never throws.
-/// </para>
+/// Loads the workspace: locates the project universe, evaluates each project, restores
+/// when stale, and builds one <see cref="ProjectCompilation"/> per (project, target
+/// framework), as MSBuild compiles, so that global usings and defines do not cross
+/// project boundaries. Degrades per project: every project that loads is in the
+/// <see cref="WorkspaceModel"/>, each with its <see cref="ProjectSoundness"/>, and only a
+/// scope no project encloses is <see cref="LoadResult.FileOnly"/>. Never throws.
 /// </summary>
 public static class ProjectLoader
 {
-    // CSF_DEBUG_REFS=1 prints each reference that fails to resolve (the specific package DLL or
-    // project reference behind a project's "did not resolve" degradation) to stderr — for debugging
-    // workspace soundness. Off by default (no output). Read when the run began (RunScope), so a
-    // run the daemon serves goes by its own client's environment; outside a run, once per process.
+    // CSF_DEBUG_REFS=1 prints each reference that fails to resolve to stderr. Read when the
+    // run began, so that a run the daemon serves goes by its own client's environment.
     private static readonly bool ProcessDebugReferences
         = RunScope
             .SwitchIsOn(
                 "CSF_DEBUG_REFS");
 
-    // Microsoft.NET.Sdk's base implicit `global using` set — the fallback used by
-    // ImplicitGlobalUsingsTree when the project's actual generated file is absent.
+    // Microsoft.NET.Sdk's implicit `global using` set, for a project whose generated file is
+    // absent (ImplicitGlobalUsingsTree).
     private static readonly string[] SdkImplicitUsings =
     [
         "System",
@@ -58,17 +42,11 @@ public static class ProjectLoader
             : ProcessDebugReferences;
 
     /// <summary>
-    /// Returns <paramref name="dllPaths"/> deduplicated by simple assembly name
-    /// (the filename stem, case-insensitive). The first occurrence of each name
-    /// wins; later occurrences are dropped. Callers compose the input list so
-    /// the preferred copy comes first — ref-pack BCL before package facades.
+    /// <paramref name="dllPaths"/> less every later DLL of a simple name already seen
+    /// (case ignored). A package may ship a netstandard facade named like a ref-pack DLL
+    /// (<c>System.Runtime.dll</c>), and both in one compilation give CS0518/CS0433 and a
+    /// corrupt symbol model; callers put the preferred copy first.
     /// </summary>
-    /// <remarks>
-    /// A NuGet package may ship a netstandard1.x or netstandard2.0 facade DLL
-    /// with the same simple name as a .NET 9 ref-pack DLL (e.g.
-    /// <c>System.Runtime.dll</c>). Passing both to <see cref="Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create"/>
-    /// produces CS0518 / CS0433 type-ambiguity errors and corrupts the symbol model.
-    /// </remarks>
     public static List<string> DeduplicateBySimpleAssemblyName(
         IReadOnlyList<string> dllPaths)
     {
@@ -93,16 +71,10 @@ public static class ProjectLoader
     }
 
     /// <summary>
-    /// The compiled assembly of an external (out-of-set) project, found in its
-    /// <c>bin/</c> build output for <paramref name="targetFramework"/> — or
-    /// <c>null</c> when the project has no matching build output.
+    /// The build output of a project outside the set for <paramref name="targetFramework"/>,
+    /// at <c>bin/**/{tfm}/{projectName}.dll</c> (the SDK's default assembly name), Debug
+    /// preferred; null when there is none.
     /// </summary>
-    /// <remarks>
-    /// Without MSBuild evaluation the assembly name is unknown; the SDK default is
-    /// the project file name. The DLL is sought at
-    /// <c>bin/**/{tfm}/{projectName}.dll</c>; a <c>Debug</c> path is preferred over
-    /// <c>Release</c> when both exist.
-    /// </remarks>
     public static string? ExternalProjectReferenceAssembly(
         string projectPath,
         TargetFramework targetFramework)
@@ -144,14 +116,9 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
-    // The generated `.cs` files on disk for one (project, TFM), from a SINGLE config.
-    // A dual-config build leaves the SAME generated hint under both obj/Debug/<tfm>/
-    // generated/** and obj/Release/<tfm>/generated/**; parsing both would add the same
-    // generated type twice → CS0101/CS0111. So we pick ONE config — Debug if any Debug
-    // generated file exists, else the other config present — mirroring the Debug-then-
-    // pick-one idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
-    // Sorted by path (Ordinal) for a deterministic load order, since EnumerateFiles'
-    // order is unspecified.
+    // From one configuration only (Debug when it has any): a build of both leaves the same
+    // generated file under each, and parsing both declares each generated type twice
+    // (CS0101/CS0111). Sorted: EnumerateFiles' order is unspecified.
     internal static IReadOnlyList<string> GeneratedSourceFiles(
         LoadedProject loadedProject,
         TargetFramework targetFramework,
@@ -223,13 +190,9 @@ public static class ProjectLoader
                 $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
                 StringComparison.Ordinal);
 
-    // A generated file lives at obj/<config>/<tfm>/generated/<gen-asm>/<gen>/<hint>.cs —
-    // the <tfm> directory is the GRANDPARENT (or higher) of the file, not its immediate
-    // parent, so the parent-only TfmDirectoryMatches (which fits GlobalUsings.g.cs and
-    // build-output DLLs that sit directly under <tfm>/) does not apply. Match the TFM as
-    // a path SEGMENT instead, accepting the moniker or its RID-stripped base. The caller
-    // (GeneratedSourceFiles) anchors on `/generated/` via IsUnderGeneratedDirectory before
-    // this runs, which keeps a stray <tfm> segment elsewhere in obj/ from matching here.
+    // The TFM as a path segment, not the parent as in TfmDirectoryMatches: a generated file
+    // is at obj/<config>/<tfm>/generated/<generator>/<type>/<hint>.cs. The caller anchors on
+    // `/generated/` first, so a stray <tfm> segment elsewhere under obj/ cannot match.
     private static bool GeneratedSourceFileMatchesTfm(
         string file,
         TargetFramework targetFramework)
@@ -248,9 +211,6 @@ public static class ProjectLoader
                     targetFramework.BaseMoniker);
     }
 
-    // True when `file` sits under a `Debug` config directory (obj/.../Debug/...),
-    // matching the `{sep}Debug{sep}` segment the SDK writes. Mirrors the
-    // Debug-preference idiom of GeneratedGlobalUsingsFile / ExternalProjectReferenceAssembly.
     private static bool IsDebugConfigPath(
         string file)
         => file
@@ -258,11 +218,10 @@ public static class ProjectLoader
                 $"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}",
                 StringComparison.Ordinal);
 
-    // Only the files of generators that run when the project builds. A folder under
-    // generated/ from any other generator is what a package the project no longer
-    // references left behind: declarations the build no longer has, which bound names for
-    // csf and let it remove a using the build needs (audit GEN, 2026-12-13). What is left
-    // out is said once per run and project.
+    // Only the files of generators that run when the project builds. Another generator's
+    // folder under generated/ is what a package the project no longer references left
+    // behind: declarations the build no longer has, which bound names for csf and let it
+    // remove a using the build needs. What is left out is said once per run and project.
     private static List<string> FromLiveGenerators(
         List<string> generatedFiles,
         IReadOnlySet<string> liveGenerators,
@@ -318,8 +277,7 @@ public static class ProjectLoader
         return kept;
     }
 
-    // The generator assembly's name: the path segment after `generated` (the SDK writes
-    // obj/<config>/<tfm>/generated/<generator assembly>/<generator type>/<hint>.cs).
+    // The path segment after `generated`.
     private static string GeneratorOf(
         string file)
     {
@@ -341,7 +299,7 @@ public static class ProjectLoader
             : "";
     }
 
-    // One stderr line per run for a key, so a multi-targeting project says a thing once.
+    // Once per run and key, so that a multi-targeting project says a thing once.
     private static void SayOnce(
         string key,
         string message)
@@ -355,8 +313,8 @@ public static class ProjectLoader
         }
     }
 
-    // Whether <paramref name="exception"/> is one a load, or locating its solution, fails with
-    // when the disk or a file is not as expected; the run then formats without type information.
+    // The exceptions a load, or locating its solution, fails with when the disk or a file is
+    // not as expected; the run then formats without type information.
     internal static bool IsLoadFailure(
         Exception exception)
         => exception is IOException
@@ -365,10 +323,7 @@ public static class ProjectLoader
             or System.Text.Json.JsonException
             or UnauthorizedAccessException;
 
-    /// <summary>
-    /// Loads the workspace for <paramref name="formattingScope"/> and returns a
-    /// <see cref="LoadResult"/>. Never throws.
-    /// </summary>
+    /// <summary>Loads the workspace for <paramref name="formattingScope"/>. Never throws.</summary>
     public static LoadResult Load(
         IReadOnlyList<string> formattingScope)
         => Guarded(
@@ -380,9 +335,9 @@ public static class ProjectLoader
                             formattingScope)));
 
     /// <summary>
-    /// Loads the workspace for <paramref name="formattingScope"/> whose solution the caller
-    /// has located already (<see cref="SolutionLocator.Locate"/>), so that locating it, and
-    /// what it says, happens once. Never throws.
+    /// Loads the workspace for <paramref name="formattingScope"/> with its solution located
+    /// already (<see cref="SolutionLocator.Locate"/>), so that locating it, and what it
+    /// says, happens once. Never throws.
     /// </summary>
     public static LoadResult Load(
         IReadOnlyList<string> formattingScope,
@@ -399,7 +354,7 @@ public static class ProjectLoader
         catch (Exception exception)
         when (IsLoadFailure(exception))
         {
-            // The last net under the whole load; it used to close in silence (audit RST).
+            // The last net under the whole load.
             Console
                 .Error
                 .WriteLine(
@@ -413,35 +368,27 @@ public static class ProjectLoader
         IReadOnlyList<string> formattingScope,
         SolutionScope solutionScope)
     {
-        // The ONLY genuine file-only case: no project encloses the formatted files.
-        // Every other problem (missing restore, an unresolved reference, a dangling
-        // project reference) degrades a single project, not the whole run.
+        // The one file-only case; every other problem degrades a single project.
         if (solutionScope.ProjectPaths.Count == 0)
         {
             return LoadResult.FileOnly;
         }
 
-        // Restore is best-effort: a failure surfaces as a project with no assets,
-        // which LoadOneProject classifies Failed. We do not abort the whole run on
-        // it — the rest of the workspace still loads and gets rich models.
+        // A failed restore is a project with no assets, which LoadOneProject marks Failed.
         RestoreOnceIfAnyStale(
             solutionScope);
 
-        // One `dotnet msbuild` process per global.json group evaluates every project it can
-        // (MSBuildEvaluator.EvaluateAll); a project it leaves out is evaluated on its own below,
-        // as before. On the reference corpus this is the loader's cost: 89 processes before.
+        // One `dotnet msbuild` process per global.json group evaluates every project it can;
+        // a project it leaves out is evaluated on its own below. The processes are the
+        // loader's cost: one per project before.
         var batchEvaluation
             = MSBuildEvaluator
                 .EvaluateAll(
                     solutionScope.ProjectPaths);
 
-        // Load each project IN PARALLEL: every project's load is independent and dominated by a
-        // `dotnet msbuild` subprocess evaluation (MSBuildEvaluator), so a sequential loop pays that
-        // subprocess cost once per project, serially — the dominant cost on a large solution (the private
-        // codebase: ~84 projects, ~110s of subprocess evals alone). Each project loads into its own
-        // local lists (LoadOneProject only appends), and the per-index results are reassembled in the
-        // ORIGINAL solution order below — preserving determinism (a file present in two projects must
-        // resolve to the same compilation as before; WorkspaceModel keys on Compilations order).
+        // In parallel, each project into its own lists, reassembled in solution order below: a
+        // file in two projects must resolve to the same compilation every run, and
+        // WorkspaceModel keys on Compilations order.
         var perProjectResults
             = new (List<LoadedProject> Loaded, List<ProjectLoadOutcome> Failures)[solutionScope.ProjectPaths.Count];
 
@@ -493,8 +440,6 @@ public static class ProjectLoader
                     localFailures);
         }
 
-        // Nothing loaded at all — fall back to file-only (BCL models, no reorder),
-        // exactly as the no-project case above.
         if (loadedProjects.Count == 0)
         {
             return LoadResult.FileOnly;
@@ -507,14 +452,8 @@ public static class ProjectLoader
                 loadedProjects));
     }
 
-    // Runs `dotnet restore` once for the whole solution, IF any project's assets
-    // file is missing or older than its governing inputs — falling back to
-    // per-project restores when the solution-level restore fails. Restore is
-    // BEST-EFFORT: a failed/never-run restore surfaces as a project with no assets,
-    // which LoadOneProject classifies Failed (the rest of the workspace still loads).
-    // A no-op restore — already up to date — does not bump the assets file's
-    // mtime, so a per-project IsAssetsStale loop would re-fire the restore for
-    // every already-fresh project. The up-front decision avoids that quadratic.
+    // One decision up front: a restore that finds nothing to do does not touch the assets
+    // file's time, so a per-project staleness loop would restore again for every project.
     private static void RestoreOnceIfAnyStale(
         SolutionScope solutionScope)
     {
@@ -539,9 +478,8 @@ public static class ProjectLoader
         {
             // The target's restore reaches its own graph only: the projects a solution lists,
             // or the first project and its references. A second root with no solution above
-            // (audit NST, 2026-12-13: a nested repository's project sorted first and the outer
-            // project was never restored, so it formatted without type information and the
-            // reorder was limited), or a consumer the repository scan found elsewhere, gets its
+            // (a nested repository's project sorted first, and the outer project went without
+            // type information), or a consumer the repository scan found elsewhere, gets its
             // own restore if it still needs one.
             RestoreStaleProjectsIndividually(
                 solutionScope.ProjectPaths);
@@ -549,14 +487,9 @@ public static class ProjectLoader
             return;
         }
 
-        // The solution-level restore can fail for a reason no individual project
-        // shares: the resolved SDK may not understand the solution FILE itself —
-        // e.g. `.slnx` under a global.json pinning an SDK older than 9.0.200 fails
-        // with MSB4068 before looking at any project — which would otherwise leave
-        // EVERY project assets-less (all Failed) and silently degrade the whole
-        // workspace to file-only. Only a solution target warrants the fallback;
-        // when the target was already a lone project, retrying it would just fail
-        // the same way.
+        // A solution restore can fail for a reason no project shares: an SDK older than
+        // 9.0.200 does not read `.slnx` (MSB4068), which would leave every project Failed.
+        // A lone project retried would fail the same way.
         if (solutionScope
                 .SolutionPath is null)
         {
@@ -585,13 +518,9 @@ public static class ProjectLoader
         return false;
     }
 
-    // Restores each still-stale project individually, in parallel: what the target's
-    // restore did not reach, and every project when a solution-level restore failed.
-    // Per-project `dotnet restore <csproj>` works on any SDK (no solution-format parsing
-    // involved) and restores transitive ProjectReferences; NuGet handles concurrent
-    // restores safely. Still BEST-EFFORT: an individual failure surfaces as that project
-    // classifying Failed, exactly as above. Each assets file's time is read afresh: the
-    // run's cache saw it before the target's restore, which may just have written it.
+    // In parallel: NuGet serialises concurrent restores itself. Each assets file's time is
+    // read afresh: the run's cache saw it before the target's restore, which may just have
+    // written it.
     private static void RestoreStaleProjectsIndividually(
         IReadOnlyList<string> projectPaths)
     {
@@ -638,10 +567,9 @@ public static class ProjectLoader
         }
     }
 
-    // One line on stderr per failed restore, beside the evaluation and reference messages.
-    // Before this a failed restore was silent: the project it left without restore output
-    // formatted without type information, one it left restored with errors went without
-    // the parameter reorder, and nothing said why (audit RST, 2026-12-13).
+    // A project a failed restore leaves without assets formats without type information,
+    // and one it leaves restored with errors goes without the parameter reorder; this says
+    // why.
     private static void SayRestoreFailed(
         string targetPath,
         RestoreResult restoreResult)
@@ -652,20 +580,9 @@ public static class ProjectLoader
                     .GetFileName(
                         targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
 
-    // Attempts to load one project's (parsed .csproj + restored assets) pair. Never
-    // fatal: a project that cannot be loaded is classified Failed and appended to
-    // `failures` rather than aborting the whole run, so the rest of the workspace
-    // still loads. A Failed project carries no compilation, but DOES appear in the
-    // outcomes (and so in DeclaredProjects) so version gates can still read its
-    // declared C# version.
-    //
-    // Failure modes:
-    //  - .csproj does not parse (malformed XML / unreadable): no ProjectFile can be
-    //    built, so the project contributes nothing — neither a LoadedProject nor an
-    //    outcome (there is no ProjectFile to attach).
-    //  - restore produced no assets (restore failed or never ran), or the assets
-    //    file does not parse: the .csproj parsed, so a Failed outcome is recorded
-    //    with the parsed ProjectFile.
+    // A project without assets is Failed, with its parsed project, so that the version gates
+    // still read its declared C# version; a project that does not parse contributes nothing,
+    // there being no ProjectFile to attach an outcome to.
     private static void LoadOneProject(
         IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         List<ProjectLoadOutcome> failures,
@@ -687,10 +604,6 @@ public static class ProjectLoader
             or UnauthorizedAccessException
             or NotSupportedException)
         {
-            // No ProjectFile to attach to an outcome — the project drops out of the
-            // workspace entirely (the most graceful degradation possible without a
-            // parsed project to describe), and says so: before this a malformed project
-            // vanished without a word (audit RST, 2026-12-13).
             Console
                 .Error
                 .WriteLine(
@@ -701,13 +614,9 @@ public static class ProjectLoader
             return;
         }
 
-        // PREFER full MSBuild evaluation (the §2 primary path): build the project model from
-        // the SDK's own evaluation — conditions, imports and $() expansions all resolved — so
-        // csf's view of the TFMs, per-TFM DefineConstants, Compile set, and ProjectReferences
-        // matches the real build (#237/#240/#245/#246). On evaluation failure (no SDK, a bad
-        // global.json, a timeout) fall back to the shallow parse — exactly today's behavior
-        // (§3). The shallow parse above is always done: it is the fallback AND the source of
-        // the <InternalsVisibleTo> grants evaluation does not request.
+        // The shallow parse is always done: it is the fallback when evaluation fails (no
+        // SDK, a bad global.json, a timeout) and the source of the <InternalsVisibleTo>
+        // grants evaluation does not request.
         var projectFile
             = EvaluatedOrShallowProjectFile(
                 batchEvaluations,
@@ -774,18 +683,11 @@ public static class ProjectLoader
                     projectFile));
     }
 
-    // The project model from full MSBuild evaluation when it succeeds, else the shallow parse
-    // (§3 fallback). Evaluation is the §2 primary path; <paramref name="shallowProjectFile"/>
-    // both backs the fallback and supplies the <InternalsVisibleTo> grants evaluation does not
-    // request (carried onto the evaluated model so IVT synthesis keeps working). The decision
-    // is deterministic per environment (same SDK/global.json for daemon and CLI) ONLY when the
-    // evaluation subprocess itself behaves deterministically — a TRANSIENT failure (a timeout
-    // under load, a spawn error) silently swaps this project's model for the shallow parse in
-    // that one run, whose TFM/DefineConstants/Compile picture can differ and flow into every
-    // downstream decision (reorder gate verdicts, version gates). The fallback therefore
-    // announces itself on stderr: an environment where it fires PERSISTENTLY (no SDK) sees a
-    // stable per-run set of lines, while a line that appears in one run and not the next is
-    // exactly the run-to-run divergence signature (#300) made visible.
+    // The evaluated model when evaluation succeeded, else the shallow parse, which also
+    // supplies the <InternalsVisibleTo> grants. The fallback says so on stderr: a transient
+    // failure (a timeout under load) swaps in the shallow parse's different picture of the
+    // frameworks, symbols and files for one run, and a line present in one run and not the
+    // next is that divergence made visible.
     private static ProjectFile EvaluatedOrShallowProjectFile(
         IReadOnlyDictionary<string, ProjectEvaluation> batchEvaluations,
         string projectPath,
@@ -876,13 +778,8 @@ public static class ProjectLoader
                             .ProjectFilePath,
                     StringComparer.Ordinal);
 
-        // Build per-(project, TFM) compilations level-by-level. Within a
-        // level, every project depends only on EARLIER levels, so they're
-        // independent and built in parallel. The shared `alreadyBuilt` cache
-        // is a CompilationCache (a ConcurrentDictionary); CompilationReference creation is
-        // thread-safe; MetadataReferenceCache.Get is already documented
-        // thread-safe. Cross-level dependencies are honoured by the outer
-        // sequential loop.
+        // Level by level: a project depends only on earlier levels, so a level builds in
+        // parallel.
         CompilationCache alreadyBuilt
             = new();
 
@@ -906,11 +803,8 @@ public static class ProjectLoader
                             projectCompilations));
         }
 
-        // Sort the output grouped by project path, and within a project NEWEST
-        // RESOLVABLE TFM first, so the Compilations list is deterministic regardless
-        // of which level a project landed in or which thread inside a level built it
-        // first — and so SemanticModelProvider, which binds every file against the
-        // FIRST compilation that contains it, picks the best-resolved TFM (#240).
+        // By project path, and within a project the newest resolvable TFM first:
+        // SemanticModelProvider binds every file against the first compilation containing it.
         return new WorkspaceModel(
             projectCompilations
                 .OrderBy(
@@ -932,37 +826,21 @@ public static class ProjectLoader
                 .ToList(),
             formattingScope,
             universe,
-            // Every parsed project — INCLUDING ones whose compilation could not be built
-            // (multi-target with unresolvable netstandard/net4xx ref packs) — so version
-            // gates can read a file's declared C# version even with no compilation.
+            // Projects with no compilation included, for the version gates.
             DeclaredProjects: allProjects
                 .Select(loadedProject => loadedProject.Project)
                 .ToList(),
-            // Every attempted project's soundness: the Sound/Degraded outcomes from the
-            // projects that built (builtOutcomes) plus the Failed outcomes that never
-            // reached compilation (failures). A project in a non-trivial SCC (a genuine
-            // reference cycle) is forced Degraded regardless of how its references happened
-            // to resolve — a cycle member must never be Sound, or the reorder gate would
-            // trust an unverifiable family. Sorted by project path for determinism.
             LoadOutcomes: AllOutcomes(
                 builtOutcomes,
                 cyclicProjectPaths,
                 failures));
     }
 
-    // The SCC-aware build levels for `loadedProjects`, plus the set of project paths that
-    // belong to a NON-TRIVIAL strongly-connected component (a genuine reference cycle).
-    //
-    // The in-set dependency graph is collapsed into its strongly-connected components, and
-    // the resulting condensation (the DAG of SCCs) is levelled by Kahn's algorithm: each
-    // level depends only on EARLIER levels, so a project's in-set dependencies are always
-    // built before it — EXCEPT the back-edge inside a non-trivial SCC, which links peers
-    // in the SAME level. That one unavoidable case is exactly what marks a cycle member
-    // Degraded (its not-yet-built peer's CompilationReference is absent, AddProjectReference
-    // returns false), while every ACYCLIC project still builds in correct dependency order
-    // and stays Sound. A cyclic project graph therefore no longer collapses the whole run
-    // into one flat level (the old interim), and never feeds the reorder gate a family it
-    // cannot verify (the whole SCC + its cone is non-Sound).
+    // The dependency graph collapsed to its strongly connected components and levelled: a
+    // project's dependencies are built before it, except across the back edge of a cycle,
+    // whose members share a level. A cycle member is Degraded (its peer's compilation is
+    // absent when it builds), while every acyclic project still builds in order and stays
+    // Sound.
     private static (List<List<LoadedProject>> Levels, HashSet<string> CyclicProjectPaths) BuildLevels(
         List<LoadedProject> loadedProjects)
     {
@@ -980,9 +858,6 @@ public static class ProjectLoader
                 byPath,
                 loadedProjects);
 
-        // Tarjan yields components in REVERSE topological order of the condensation, but
-        // CondensationLevels re-derives a stable level order from the SCC edges, so the
-        // emission order here does not affect the build order.
         var components
             = StronglyConnectedComponents(
                 ProjectPathsOf(
@@ -999,10 +874,8 @@ public static class ProjectLoader
                 dependencyEdges));
     }
 
-    // The in-set "depends-on" adjacency: each project path mapped to the loaded projects it
-    // directly references (out-of-set references are dropped — they resolve as metadata
-    // references, not in-set edges, so they cannot form an in-set cycle). Every node gets an
-    // entry (possibly empty) so downstream lookups never miss.
+    // A reference to a project outside the set is a metadata reference, not an edge. Every
+    // node gets an entry, so lookups never miss.
     private static Dictionary<string, List<string>> InSetDependencyEdges(
         Dictionary<string, LoadedProject> byPath,
         List<LoadedProject> loadedProjects)
@@ -1037,20 +910,13 @@ public static class ProjectLoader
                         .ProjectFilePath)
             .ToList();
 
-    // The build levels of the condensation DAG, expanded back to LoadedProjects. Kahn's
-    // algorithm runs over SCC nodes (not individual projects): an SCC's level is one past
-    // the deepest SCC it depends on, and every member of an SCC shares that level. Each
-    // returned level is the union of its SCCs' members, so projects in one level depend only
-    // on earlier levels (modulo the intra-SCC back-edge, which is the cycle case). The DAG
-    // is acyclic by construction — SCC collapsing removes every cycle — so Kahn always
-    // drains completely.
+    // Kahn's algorithm over the components: a component's level is one past the deepest it
+    // depends on, and its members share it.
     private static List<List<LoadedProject>> CondensationLevels(
         Dictionary<string, LoadedProject> byPath,
         List<List<string>> components,
         Dictionary<string, List<string>> dependencyEdges)
     {
-        // Map every project path to the index of its component, so a project-level edge can
-        // be lifted to a component-level edge.
         Dictionary<string, int> componentIndexByPath
             = new(
                 StringComparer.Ordinal);
@@ -1123,12 +989,9 @@ public static class ProjectLoader
         return levels;
     }
 
-    // The condensation DAG's edges as a dependents-list per component, filling
-    // <paramref name="componentIndegree"/> as a side effect. An edge Q -> P (Q depends on P)
-    // between projects in DIFFERENT components becomes a condensation edge P's-component ->
-    // Q's-component (so P's component is built first). Edges inside one component are the
-    // cycle's own and are skipped. Duplicate cross-component edges are collapsed so a
-    // component's indegree counts each predecessor once.
+    // The dependents of each component, filling componentIndegree on the way. An edge inside
+    // one component is the cycle's own and skipped; duplicates collapse, so an indegree
+    // counts each predecessor once.
     private static List<List<int>> ComponentDependents(
         int[] componentIndegree,
         Dictionary<string, int> componentIndexByPath,
@@ -1162,10 +1025,6 @@ public static class ProjectLoader
         return dependents;
     }
 
-    // Records a single condensation edge: the referenced component must build before the
-    // dependent component, so the referenced component lists the dependent as a successor
-    // and the dependent's indegree rises by one. Self-edges (both endpoints in the same
-    // component — an intra-cycle reference) and duplicates are ignored.
     private static void AddCondensationEdge(
         int[] componentIndegree,
         int dependentComponentIndex,
@@ -1194,10 +1053,7 @@ public static class ProjectLoader
         componentIndegree[dependentComponentIndex]++;
     }
 
-    // The project paths belonging to a NON-TRIVIAL SCC — a genuine reference cycle. A
-    // component of size > 1 is always a cycle. A singleton is a cycle only when the project
-    // references ITSELF (a self-loop, e.g. a malformed ProjectReference to its own .csproj);
-    // an ordinary singleton is an acyclic project and is excluded.
+    // A singleton is a cycle only when the project references itself.
     private static HashSet<string> NonTrivialSccProjectPaths(
         List<List<string>> components,
         Dictionary<string, List<string>> dependencyEdges)
@@ -1239,10 +1095,7 @@ public static class ProjectLoader
                 onlyPath);
     }
 
-    // Builds every (project, TFM) compilation for one project and records its
-    // per-project soundness outcome. The project is Degraded when ANY of its TFM
-    // compilations had an unresolved reference (soundness is per-project, the
-    // conservative choice for the reorder gate), else Sound.
+    // Soundness is per project: one framework's unresolved reference degrades them all.
     private static void BuildLevelEntry(
         CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -1298,10 +1151,6 @@ public static class ProjectLoader
                 targetFramework => targetFramework.Moniker,
                 StringComparer.Ordinal);
 
-    // Builds one (project, TFM) compilation and reports whether every expected
-    // reference resolved (propagated from ReferencesFor). AllResolved == false ⇒
-    // the project is Degraded for this TFM (any-TFM shortfall degrades the whole
-    // project — soundness is per-project, see BuildLevelEntry).
     private static BuiltCompilation BuildCompilation(
         CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -1346,12 +1195,9 @@ public static class ProjectLoader
                                 file))
                 .ToList();
 
-        // <ImplicitUsings>enable</ImplicitUsings> makes the SDK emit a generated
-        // GlobalUsings.g.cs (under obj/, which csf does not compile) whose `global
-        // using`s every source file silently depends on. Reproduce it so a file
-        // with no explicit using still binds — otherwise e.g. an unresolved
-        // System.Linq chain gives its `var` receiver an error type, and the
-        // reorder safety gate cannot see the call it should keep in sync (CS1503).
+        // The SDK's GlobalUsings.g.cs is under obj/, which csf does not compile; without
+        // its `global using`s a LINQ chain gives its `var` receiver an error type and the
+        // reorder gate cannot see the call it should keep in step.
         if (loadedProject.Project.ImplicitUsingsEnabled)
         {
             syntaxTrees
@@ -1362,15 +1208,8 @@ public static class ProjectLoader
                         targetFramework));
         }
 
-        // `<InternalsVisibleTo Include="X" />` items become
-        // `[assembly: InternalsVisibleTo("X")]` attributes the SDK writes to a
-        // generated obj/ AssemblyAttributes file at BUILD time — which csf never
-        // compiles (same root cause as <ImplicitUsings> above: a generated obj/ file
-        // outside our source view). Without the attribute, a CompilationReference to
-        // this granting project grants internals to nobody, so a consuming test
-        // project gets CS0122 on a legitimately-IVT-visible internal type and the
-        // semantic rules misfire. Synthesize the attribute back, mirroring the
-        // ImplicitGlobalUsingsTree synthesis directly above.
+        // The SDK writes `<InternalsVisibleTo>` items to a generated obj/ file too; without
+        // them a referencing test project gets CS0122 on an internal type it may see.
         if (GrantsInternalsVisibility(loadedProject))
         {
             syntaxTrees
@@ -1403,9 +1242,7 @@ public static class ProjectLoader
                 WorkspacePhase.ReferenceResolve,
                 referenceResolveTimestamp);
 
-        // Source-generated files the SDK already emitted (read-only semantic context;
-        // never formatted), from the generators that still run for this project. After the
-        // references: the reference pack's own generators are read from beside them.
+        // After the references: the reference pack's generators are read from beside them.
         var generatedTreeTimestamp
             = WorkspacePhaseTimers.Now();
 
@@ -1424,12 +1261,10 @@ public static class ProjectLoader
                 WorkspacePhase.TreeParse,
                 generatedTreeTimestamp);
 
-        // The compilation is named as the build names the assembly, so an
-        // [InternalsVisibleTo("X")] grant in a referenced project matches: the project's own
-        // AssemblyName first (the evaluation's, or a literal element in the shallow parse),
-        // then the assets file's project.restore.projectName, which is the PackageId when
-        // the project sets one and named the compilation after the package (audit PKG,
-        // 2026-12-13), then the file name, the SDK's default.
+        // Named as the build names the assembly, so that an [InternalsVisibleTo] grant in a
+        // referenced project matches: the project's AssemblyName, else the assets file's
+        // project name (the PackageId when one is set, which once misnamed the compilation),
+        // else the file name, the SDK's default.
         var compilationCreateTimestamp
             = WorkspacePhaseTimers.Now();
 
@@ -1466,12 +1301,8 @@ public static class ProjectLoader
             referencesAreApproximate);
     }
 
-    // The SDK writes <ImplicitUsings>'s global usings to
-    // obj/<config>/<tfm>/<AssemblyName>.GlobalUsings.g.cs at BUILD time (not
-    // restore). When that file is on disk we parse it verbatim — faithful to the
-    // project's real SDK type (Web/Worker add more) and any <Using> items. When it
-    // is absent (a restored-but-unbuilt project) we synthesize the base-SDK set,
-    // which covers the common library case.
+    // The SDK's generated file when the project has been built, which carries the SDK
+    // type's additions (Web, Worker) and the `<Using>` items; the base set otherwise.
     private static SyntaxTree ImplicitGlobalUsingsTree(
         CSharpParseOptions cSharpParseOptions,
         LoadedProject loadedProject,
@@ -1537,8 +1368,7 @@ public static class ProjectLoader
             .FirstOrDefault();
     }
 
-    // True when the DLL's immediate parent directory is the TFM (or base TFM)
-    // moniker — the SDK output layout bin/<Config>/<TFM>/.
+    // The SDK's output layout is bin/<Config>/<TFM>/.
     private static bool TfmDirectoryMatches(
         string dllPath,
         TargetFramework targetFramework)
@@ -1558,14 +1388,7 @@ public static class ProjectLoader
         LoadedProject loadedProject)
         => loadedProject.Project.InternalsVisibleToAssemblies.Count > 0;
 
-    // Synthesizes the `[assembly: InternalsVisibleTo("X")]` attributes the SDK turns
-    // each `<InternalsVisibleTo Include="X" />` item into. The SDK writes them to a
-    // generated obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs at BUILD time,
-    // which csf does not compile (it builds from SOURCE and excludes obj/) — so this
-    // synthesized tree is the only place the grant exists in csf's compilation. The
-    // attribute is fully qualified so no `using System.Runtime.CompilerServices;` is
-    // required, and one attribute is emitted per grant. This parallels
-    // ImplicitGlobalUsingsTree: both reproduce a generated obj/ file csf can't see.
+    // Fully qualified, so that no using directive is needed.
     private static SyntaxTree InternalsVisibleToTree(
         CSharpParseOptions cSharpParseOptions,
         LoadedProject loadedProject)
@@ -1587,11 +1410,10 @@ public static class ProjectLoader
                 path: "(csf internals visible to).g.cs");
     }
 
-    // The reference set for one (project, TFM) compilation, plus whether EVERY
-    // reference csf expected actually resolved. A shortfall — a package/ref-pack
-    // DLL candidate absent from disk, or a ProjectReference that resolves to
-    // nothing — leaves AllResolved false, which the caller turns into a Degraded
-    // classification (positive proof of completeness only; absence ⇒ not Sound).
+    // The references of one (project, TFM) compilation: the BCL ref pack, the project's
+    // NuGet assets for the framework, then each project reference as a CompilationReference
+    // (in the set) or its build output (outside it). AllResolved is false on any shortfall,
+    // which the caller turns into Degraded.
     private static ResolvedReferences ReferencesFor(
         CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -1601,23 +1423,16 @@ public static class ProjectLoader
         List<string> dllCandidates
             = new();
 
-        // The restored NETStandard.Library package folder, when this project's assets
-        // include it (every netstandard2.0 project transitively depends on it). Handing it
-        // to RefAssemblies lets a netstandard2.0 project resolve its REAL (unannotated)
-        // reference facade from <folder>/build/netstandard2.0/ref instead of the host TPA —
-        // flipping referencesAreApproximate false (#250). null for every other TFM, which
-        // ignores it (netstandard2.1 resolves from the SDK pack; net{N} never consults it).
+        // Every netstandard2.0 project depends on NETStandard.Library, which carries its
+        // reference facade; other frameworks ignore the folder.
         var netStandardPackageFolder
             = loadedProject
                 .Assets
                 .ResolvePackageFolder(
                     "NETStandard.Library");
 
-        // Ref-pack BCL first so it wins the dedup race against any NuGet facade
-        // that ships a same-name netstandard DLL. referencesAreApproximate is true when
-        // the BCL came from the host-runtime TPA fallback (net11's annotated BCL standing in
-        // for the TFM's real facade) — recorded on the ProjectCompilation so the nullable-
-        // sensitive removal rules gate conservatively.
+        // The BCL first, so that it wins the deduplication against a package's same-named
+        // netstandard facade.
         var bclRefAssemblies
             = FrameworkReferences
                 .RefAssemblies(
@@ -1632,15 +1447,9 @@ public static class ProjectLoader
                     refAssembly);
         }
 
-        // Additional shared-framework ref packs the SDK resolved for this
-        // (project, TFM). Microsoft.NET.Sdk.Web implies Microsoft.AspNetCore.App;
-        // Microsoft.NET.Sdk.Worker implies Microsoft.Extensions.Hosting; an
-        // explicit <FrameworkReference> in the project adds whatever it names.
-        // Without these, IServiceCollection extensions, hosting builders, and
-        // similar SDK-shipped types stay unresolved — every chained call into
-        // them returns null SymbolInfo and the pre-pass leaves call sites
-        // unrewritten while still reordering the declarations (whose own
-        // compilations also need these ref packs).
+        // Without the shared frameworks the SDK type implies (Microsoft.NET.Sdk.Web implies
+        // Microsoft.AspNetCore.App) their types do not bind, and a call into them is one the
+        // reorder leaves unrewritten.
         foreach (var frameworkReferenceUse in AdditionalFrameworkReferences(
                 loadedProject,
                 targetFramework))
@@ -1656,9 +1465,7 @@ public static class ProjectLoader
             }
         }
 
-        // Every assembly an installed shared-framework ref-pack ships for this TFM,
-        // keyed by simple name. Built once: probing the SDK packs/ tree is cheap but
-        // not free, so it is hoisted out of the per-package loop below.
+        // Once, outside the per-package loop: it probes the SDK's packs tree.
         var sharedFrameworkByName
             = FrameworkReferences
                 .SharedFrameworkAssembliesByName(
@@ -1695,8 +1502,6 @@ public static class ProjectLoader
                     File.Exists)
                 .ToList();
 
-        // A package/ref-pack DLL csf expected (after dedup) that is not on disk is
-        // a resolution shortfall — the compilation will be missing those types.
         var allResolved
             = existingCandidates.Count == resolvableCandidates.Count;
 
@@ -1748,19 +1553,7 @@ public static class ProjectLoader
             referencesAreApproximate);
     }
 
-    // The reference list a single (project, TFM) compilation compiles against:
-    // BCL ref pack, the project's OWN NuGet assets (filtered to this TFM), then
-    // each ProjectReference resolved as either a CompilationReference (in-set,
-    // already built earlier in topological order) or a build-output metadata
-    // reference (out-of-set). Per-project ownership of the reference set is the
-    // correctness property the lumped FileSetCompilation lacked — it let one
-    // project's global usings, NuGet refs, and namespace imports leak into
-    // every other project at the same TFM.
-    // Every shared-framework name (e.g. Microsoft.AspNetCore.App) declared
-    // for THIS project at THIS TFM — explicitly via <FrameworkReference> or
-    // implicitly via the SDK type (Microsoft.NET.Sdk.Web implies the AspNetCore
-    // app ref). The default Microsoft.NETCore.App is filtered out: it's
-    // already loaded via FrameworkReferences.RefAssemblies above.
+    // Less Microsoft.NETCore.App, which FrameworkReferences.RefAssemblies loads.
     private static IEnumerable<string> AdditionalFrameworkReferences(
         LoadedProject loadedProject,
         TargetFramework targetFramework)
@@ -1796,18 +1589,10 @@ public static class ProjectLoader
             .DllPath;
     }
 
-    // Prefers the annotated shared-framework ref-pack DLL over a NuGet
-    // <paramref name="packageReferencePath"/> whose simple assembly name overlaps an
-    // assembly an installed shared-framework ships. A package frequently ships an
-    // OBLIVIOUS facade — a netstandard2.0 compatibility shim with NO NullableAttribute
-    // — for a type that the real `dotnet build` actually binds from the ANNOTATED
-    // shared framework. The classic case: a non-`.Web` Microsoft.NET.Sdk project lists
-    // only Microsoft.NETCore.App under frameworkReferences, so an ASP.NET Core type
-    // (e.g. ISession) arrives transitively as the package
-    // Microsoft.AspNetCore.Http.Features facade and csf reads `out byte[]` where the
-    // ref-pack declares `out byte[]?`. Swapping in the ref-pack DLL makes csf's
-    // nullable analysis match the build. Genuine third-party packages — whose names do
-    // not overlap any installed shared framework — pass through unchanged.
+    // The shared framework's annotated DLL over a package's facade of the same name: a
+    // non-Web project pulls an ASP.NET Core type in through a package's netstandard2.0 shim
+    // without nullable annotations, where the build binds the shared framework's copy, and
+    // csf would read `out byte[]` for the build's `out byte[]?`.
     private static string RefPackOrFacade(
         string packageReferencePath,
         IReadOnlyDictionary<string, string> sharedFrameworkByName)
@@ -1825,9 +1610,7 @@ public static class ProjectLoader
             : packageReferencePath;
     }
 
-    // Surfaces a reference shortfall behind a Degraded project when CSF_DEBUG_REFS=1; a no-op
-    // otherwise. The default-on degradation summary names the project + category; this names the
-    // SPECIFIC unresolved reference, the missing piece when diagnosing why a workspace is not sound.
+    // Under CSF_DEBUG_REFS=1: the degradation summary names the project, this the reference.
     private static void ReportUnresolvedReference(
         LoadedProject loadedProject,
         string reference,
@@ -1849,23 +1632,9 @@ public static class ProjectLoader
                     .Moniker}): unresolved {reference}");
     }
 
-    // The transitive closure of <paramref name="loadedProject"/>'s in-set
-    // ProjectReferences. MSBuild propagates ProjectReferences from a referenced
-    // project to its dependents by default (the referenced project's build
-    // output flows as a metadata reference), so a project that uses a type
-    // owned by a transitively-referenced project must see that project's types
-    // in its compilation. Without this walk, csf's per-(project, TFM)
-    // compilations would only see directly-referenced projects' types — a real
-    // call to a transitively-referenced type would return null SymbolInfo, the
-    // pre-pass planner would silently skip the call site as "unresolved", and
-    // the formatted output would call the reordered declaration with the
-    // pre-reorder argument order.
-    //
-    // Out-of-set transitive references are NOT walked: their resolution stops
-    // at the in-set boundary because we cannot parse their .csproj files
-    // safely (no assets, no preprocessor symbols). The
-    // ExternalProjectReferenceAssembly fallback handles the direct case via
-    // the build-output DLL the referrer's resolver already knows about.
+    // MSBuild flows a referenced project's own references on to its dependents, so a call
+    // to a type two references away must bind, or the reorder would leave it unrewritten.
+    // The walk stops at the set's boundary: a project outside it has no assets to load.
     private static List<string> TransitiveProjectReferences(
         Dictionary<string, LoadedProject> inSetByPath,
         LoadedProject loadedProject)
@@ -1877,10 +1646,6 @@ public static class ProjectLoader
         List<string> ordered
             = new();
 
-        // Seed with the DIRECT compile references only — an analyzer / build-only reference
-        // (ReferenceOutputAssembly="false") contributes no compile-time types, so it is not a
-        // compile reference and must not be resolved (and must not DEGRADE the referrer when it
-        // cannot be — e.g. a netstandard2.0 analyzer referenced from a net{N} project).
         Queue<string> pending
             = new(
                 CompileProjectReferencePaths(
@@ -1911,12 +1676,8 @@ public static class ProjectLoader
                 continue;
             }
 
-            // PrivateAssets="All" on a project reference means the reference's transitive
-            // closure must not propagate to consumers of THIS project (i.e. the project
-            // walked here, `loadedProject`, descending through `referencedProject`). Drop
-            // the private edges; non-private transitives keep flowing. The direct reference
-            // itself (`path`) was already added to `ordered` above — only its onward closure
-            // is gated. Closes #153.
+            // PrivateAssets="All" stops the reference's own references flowing on; the
+            // reference itself is already in `ordered`.
             foreach (var entry in referencedProject
                     .Project
                     .ProjectReferences)
@@ -1938,11 +1699,8 @@ public static class ProjectLoader
         return ordered;
     }
 
-    // The DIRECT project references that are COMPILE references — i.e. excluding analyzer /
-    // build-only references (ReferenceOutputAssembly="false"), whose output assembly MSBuild does
-    // not reference. Those carry no compile-time types, so resolving them is both unnecessary and
-    // wrong: an analyzer project is typically netstandard2.0 and would be an unresolvable cross-TFM
-    // reference that degrades a net{N} referrer.
+    // An analyzer or build-only reference (ReferenceOutputAssembly="false") contributes no
+    // types, and resolving it would degrade a net{N} referrer for a netstandard2.0 analyzer.
     private static IEnumerable<string> CompileProjectReferencePaths(
         ProjectFile projectFile)
         => projectFile
@@ -1950,15 +1708,8 @@ public static class ProjectLoader
             .Where(entry => entry.ReferenceOutputAssembly)
             .Select(entry => entry.Path);
 
-    // An in-set project reference resolves to a CompilationReference — same-TFM
-    // first, then the project's nearest base TFM. An out-of-set reference falls
-    // back to its build-output DLL (only resolution available without loading
-    // the project's own assets). Returns true when a reference was added; false
-    // when it resolved to nothing (no matching TFM, the referenced project is
-    // absent / Failed, or no build-output DLL). A false return is not fatal —
-    // it marks the referrer Degraded so the rewriter's safety gate leaves
-    // anything unresolved alone, preferable to failing the whole load on a
-    // single weakly-coupled project reference.
+    // False when the reference resolved to nothing, which degrades the referrer rather than
+    // failing the load.
     private static bool AddProjectReference(
         CompilationCache alreadyBuilt,
         Dictionary<string, LoadedProject> inSetByPath,
@@ -2014,10 +1765,8 @@ public static class ProjectLoader
         return true;
     }
 
-    // The referenced project's TFM that best matches `targetFramework`: exact
-    // moniker first, then the base moniker (e.g. net9.0-windows → net9.0). Returns
-    // null when neither resolves — the reference is then unresolvable and the
-    // caller drops it (mirrors MSBuild's "compatible TargetFramework" rule).
+    // MSBuild's compatible-framework rule: the exact moniker, else the base moniker
+    // (net9.0 for net9.0-windows), else a netstandard the referrer implements.
     private static TargetFramework? MatchedTargetFramework(
         LoadedProject referencedProject,
         TargetFramework targetFramework)
@@ -2042,13 +1791,7 @@ public static class ProjectLoader
             }
         }
 
-        // A modern net{N}.{M} project (net5.0+ — the only shape NetVersion matches) implements
-        // every netstandard up to 2.1, so it can reference a netstandard project even with no
-        // net-family TFM in common (MSBuild's "compatible TargetFramework" rule). Match the
-        // referenced project's HIGHEST netstandard TFM — its types are a subset the net{N} referrer
-        // consumes. Without this a net{N} project referencing a netstandard library (a common
-        // pattern — e.g. a net9.0 test project referencing its netstandard2.0 analyzer under test)
-        // wrongly resolves to nothing and DEGRADES the referrer.
+        // A net{N}.{M} project implements every netstandard up to 2.1.
         if (targetFramework
                 .NetVersion is not null)
         {
@@ -2064,14 +1807,10 @@ public static class ProjectLoader
         return null;
     }
 
-    // Source-generated files the SDK emits under
-    // obj/<config>/<tfm>/generated/<generator-assembly>/<generator>/<hint>.cs when a
-    // project sets <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>. csf
-    // reads them as READ-ONLY semantic context (never formats them — they live under
-    // obj/, excluded from FileDiscovery). Absent (the default) → none, compilation
-    // unchanged. The `generated/` segment excludes GlobalUsings.g.cs /
-    // *.AssemblyAttributes.cs (which sit directly under obj/<config>/<tfm>/ and are
-    // already handled by ImplicitGlobalUsingsTree / InternalsVisibleToTree).
+    // The files a project with <EmitCompilerGeneratedFiles> has under obj/.../generated/,
+    // bound and never formatted. The `generated/` segment leaves out GlobalUsings.g.cs and
+    // the assembly attributes, which ImplicitGlobalUsingsTree and InternalsVisibleToTree
+    // supply.
     private static List<SyntaxTree> GeneratedSourceTrees(
         CSharpParseOptions cSharpParseOptions,
         IReadOnlySet<string> liveGenerators,
@@ -2092,10 +1831,8 @@ public static class ProjectLoader
                             file))
             .ToList();
 
-    // The generators that run when the project builds: its packages' analyzers (the assets
-    // file lists their files), the reference pack's own beside the BCL the compilation
-    // references (System.Text.Json.SourceGeneration and the rest), the projects it
-    // references (an in-repo generator), and the Razor SDK's.
+    // Its packages' analyzers (the assets file lists their files), the reference pack's own
+    // beside the BCL, the projects it references (an in-repo generator), and the Razor SDK's.
     private static HashSet<string> LiveGeneratorNames(
         LoadedProject loadedProject,
         IReadOnlyList<MetadataReference> references)
@@ -2184,12 +1921,8 @@ public static class ProjectLoader
             : null;
     }
 
-    // The Sound/Degraded outcome for a project that DID build at least one
-    // compilation. (Failed is decided earlier, in LoadOneProject, before any
-    // compilation is attempted.) A Degraded project carries a human-readable
-    // cause naming the first kind of shortfall. A restore that failed still writes
-    // the assets file, so the project loads, with a hole in its package graph where
-    // the error is: Degraded, with the restore's first error (audit RST, 2026-12-13).
+    // A restore that failed still writes the assets file, so the project loads with a hole
+    // in its package graph where the error is: Degraded, with the restore's first error.
     private static ProjectLoadOutcome LoadedProjectOutcome(
         bool everyTfmResolved,
         LoadedProject loadedProject)
@@ -2230,12 +1963,9 @@ public static class ProjectLoader
                 Detail: $"one or more references did not resolve for {projectFileName}");
     }
 
-    // 0 for a RESOLVABLE TFM (a net{N}.{M} moniker, which gets a real SDK ref pack so its
-    // semantic model is fully bound), 1 for everything else (netstandard/net4xx/net2x,
-    // resolved via the TPA fallback only — an under-resolved model that misfires CS0246).
-    // Used as the PRIMARY ascending TFM sort key so a resolvable TFM always precedes an
-    // unresolvable one, making Compilations[0] — the TFM SemanticModelProvider binds every
-    // file against — the best-resolved one for the project (#240).
+    // 0 for a net{N}.{M} framework, which has a ref pack, 1 for the rest, which bind against
+    // the host's BCL only: the first sort key, so that SemanticModelProvider binds a file
+    // against a compilation that resolves.
     private static int NotResolvableTfmRank(
         ProjectCompilation projectCompilation)
         => projectCompilation
@@ -2244,12 +1974,7 @@ public static class ProjectLoader
             ? 1
             : 0;
 
-    // The compilation's net{N}.{M} version, or 0.0 for any other moniker shape
-    // (netstandard2.0, net48, net20 — which carry no parseable NetVersion). Used as a
-    // DESCENDING sort key so the highest .NET version among a project's resolvable TFMs
-    // lands first; the legacy/standard monikers all collapse to 0.0 and are ranked after
-    // every resolvable TFM by NotResolvableTfmRank, so their shared 0.0 here never
-    // competes with a resolvable one.
+    // The second sort key, descending: the newest framework first.
     private static Version NetVersionOrZero(
         ProjectCompilation projectCompilation)
         => projectCompilation
@@ -2275,11 +2000,9 @@ public static class ProjectLoader
                 StringComparer.Ordinal)
             .ToList();
 
-    // Forces a project in a non-trivial SCC to Degraded, regardless of how its references
-    // happened to resolve when it built. A cycle member must NEVER be Sound: even if its
-    // back-edge peer's compilation happened to be present (a parallel-build timing accident),
-    // the family it declares cannot be verified across an unbreakable reference cycle, so the
-    // reorder gate must freeze it. A non-cyclic project keeps its built classification.
+    // A cycle member is Degraded whatever resolved: its peer's compilation may have been
+    // present by a timing accident of the parallel build, and a family across a cycle cannot
+    // be verified.
     private static ProjectLoadOutcome CycleAwareOutcome(
         HashSet<string> cyclicProjectPaths,
         ProjectLoadOutcome outcome)
@@ -2295,24 +2018,12 @@ public static class ProjectLoader
             }
             : outcome;
 
-    // Tarjan's strongly-connected-components algorithm over a directed graph given as
-    // <paramref name="nodes"/> and an out-edge adjacency <paramref name="outEdges"/>. Each
-    // returned list is one SCC: a maximal set of nodes mutually reachable from one another.
-    // A node not on any cycle is its own singleton SCC. Components are emitted in REVERSE
-    // topological order of the condensation DAG (a component is emitted only after all the
-    // components it depends on), which is Tarjan's natural output order.
-    //
-    // The recursion is made EXPLICIT (a work stack of frames) rather than using the call
-    // stack, so a deep dependency chain (hundreds of projects) cannot overflow. Each frame
-    // records the node and how far through its out-edges the walk has progressed.
+    // Tarjan's algorithm with an explicit work stack, so that a chain of hundreds of projects
+    // cannot overflow the call stack.
     internal static List<List<string>> StronglyConnectedComponents(
         IReadOnlyList<string> nodes,
         IReadOnlyDictionary<string, List<string>> outEdges)
     {
-        // Tarjan bookkeeping. `index` is the DFS discovery number assigned in visit order;
-        // `lowLink` is the smallest discovery number reachable from a node without leaving
-        // its (in-progress) component. A node whose lowLink equals its own index is the root
-        // of an SCC, and the SCC is exactly the nodes above it on `tarjanStack`.
         Dictionary<string, int> discoveryIndex
             = new(
                 StringComparer.Ordinal);
@@ -2356,11 +2067,7 @@ public static class ProjectLoader
         return components;
     }
 
-    // One iterative DFS tree from <paramref name="rootNode"/>, discovering every SCC whose
-    // root lies under it. Returns the next free discovery index. The explicit
-    // <c>workStack</c> of frames replaces Tarjan's recursion: a frame is pushed when a node
-    // is first visited and popped once all its out-edges are processed, at which point the
-    // node's lowLink is final and an SCC root can be closed.
+    // One search tree from rootNode; returns the next free discovery index.
     private static int StrongConnect(
         List<List<string>> components,
         Dictionary<string, int> discoveryIndex,
@@ -2387,8 +2094,6 @@ public static class ProjectLoader
 
             if (tarjanFrame.NextEdge == 0)
             {
-                // First visit to this node: assign its discovery index and seed its
-                // lowLink, and place it on the Tarjan stack as part of an open component.
                 discoveryIndex[tarjanFrame.Node]
                     = nextIndex;
 
@@ -2424,8 +2129,8 @@ public static class ProjectLoader
                 continue;
             }
 
-            // All out-edges processed: the node's lowLink is final. If it equals the node's
-            // own discovery index the node is an SCC root — pop the component off the stack.
+            // Every edge processed, the node's lowLink is final; equal to its own index, the
+            // node roots a component.
             if (lowLink[tarjanFrame.Node] == discoveryIndex[tarjanFrame.Node])
             {
                 CloseComponent(
@@ -2447,11 +2152,8 @@ public static class ProjectLoader
         return nextIndex;
     }
 
-    // Processes one out-edge of the frame's node, then advances the frame's cursor. An
-    // unvisited target is pushed as a new frame (recursion descent). An already-visited
-    // target that is still on the Tarjan stack is a back/cross edge WITHIN an open
-    // component, so it tightens this node's lowLink. A target no longer on the stack already
-    // belongs to a closed SCC and is ignored. Returns the (possibly unchanged) next index.
+    // A target still on the Tarjan stack is in an open component and tightens the lowLink;
+    // one no longer on it belongs to a closed component.
     private static int AdvanceEdge(
         Dictionary<string, int> discoveryIndex,
         List<string> edges,
@@ -2492,9 +2194,6 @@ public static class ProjectLoader
         return nextIndex;
     }
 
-    // Pops the Tarjan stack down to and including <paramref name="rootNode"/>; those nodes
-    // are exactly one strongly-connected component. Each is taken off the on-stack set as it
-    // leaves an open component.
     private static void CloseComponent(
         List<List<string>> components,
         HashSet<string> onStack,
@@ -2529,8 +2228,7 @@ public static class ProjectLoader
                 component);
     }
 
-    // After a child frame finishes, fold its final lowLink into its parent's (the node now
-    // on top of the work stack) — the standard Tarjan "on return from recursion" step.
+    // Tarjan's step on return from the recursion.
     private static void PropagateLowLinkToParent(
         string childNode,
         Dictionary<string, int> lowLink,
@@ -2553,37 +2251,23 @@ public static class ProjectLoader
                     lowLink[childNode]);
     }
 
-    // One (project, TFM) compilation with the two reference-fidelity signals its
-    // references carried: AllResolved (every expected reference resolved, see
-    // ReferencesFor) and ReferencesAreApproximate (the BCL came from the host
-    // fallback, see FrameworkReferences).
     private readonly record struct BuiltCompilation(
         bool AllResolved,
         CSharpCompilation Compilation,
         bool ReferencesAreApproximate);
 
-    /// <summary>
-    /// A parsed project paired with its restored package-assets file. Pairing avoids
-    /// the parallel-list bug class — every project carries the assets it actually
-    /// compiles against.
-    /// </summary>
-    // internal (not private) so the internal GeneratedSourceFiles can name it in its
-    // signature.
+    // Internal so that GeneratedSourceFiles can name it.
     internal sealed record LoadedProject(
         AssetsFile Assets,
         ProjectFile Project);
 
-    // The reference set for one (project, TFM) compilation plus the same two
-    // fidelity signals, which BuildCompilation passes through unchanged.
     private readonly record struct ResolvedReferences(
         bool AllResolved,
         List<MetadataReference> References,
         bool ReferencesAreApproximate);
 
-    // One node's frame on the explicit DFS work stack used by StrongConnect. Holds the node
-    // and a MUTABLE cursor into its out-edge list (how many edges have been processed), so
-    // the iterative walk can resume a node after descending into a child — the state a
-    // recursive Tarjan would keep in a local variable.
+    // The state a recursive Tarjan keeps in a local: the node and how far through its edges
+    // the walk is.
     private sealed class TarjanFrame(
         string node)
     {

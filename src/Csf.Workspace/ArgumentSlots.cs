@@ -11,19 +11,17 @@ namespace Csf.Workspace;
 /// </summary>
 internal sealed class ArgumentSlots
 {
-    // Per-callee parameter-name -> parameter-index map, built once and reused for every named
-    // argument bound to that callee. A reordered method is typically called from many call
-    // sites; without the cache each named argument re-scans the parameter list linearly.
+    // A reordered method is called from many sites, each named argument of which would
+    // otherwise scan the parameter list.
     private readonly Dictionary<IMethodSymbol, Dictionary<string, int>>
         _parameterIndexByName
             = new(
                 SymbolEqualityComparer.Default);
 
     /// <summary>
-    /// Maps every written argument to its parameter index. A named argument binds by name; a
-    /// positional argument binds to the parameter at its own ordinal position (C#'s
-    /// non-trailing-named-argument rule guarantees this). Returns <c>null</c> if any argument
-    /// cannot be mapped.
+    /// Maps every written argument to its parameter index, or <c>null</c> when one cannot be
+    /// mapped. A positional argument binds to the parameter at its own position even after
+    /// a named one, by C#'s non-trailing named argument rule.
     /// </summary>
     public ArgumentBinding[]? Bind(
         SeparatedSyntaxList<ArgumentSyntax> arguments,
@@ -74,7 +72,6 @@ internal sealed class ArgumentSlots
         return bindings;
     }
 
-    /// <summary>True when <paramref name="candidate"/> holds every index below its length once.</summary>
     public static bool IsPermutation(
         int[] candidate)
     {
@@ -173,7 +170,6 @@ internal sealed class ArgumentSlots
                     permutation)
             : null;
 
-    /// <summary>The index of the parameter of <paramref name="callee"/> named <paramref name="name"/>, or -1.</summary>
     public int ParameterIndexOfName(
         IMethodSymbol callee,
         string name)
@@ -247,10 +243,9 @@ internal sealed class ArgumentSlots
     }
 
     /// <summary>
-    /// When every argument is positional and the reorder keeps them a contiguous run starting
-    /// at the same slot, returns the slot permutation to apply directly to the argument list.
-    /// Returns <c>null</c> when a positional re-emit would not bind correctly: the call is then
-    /// named (<see cref="Named"/>).
+    /// The slot permutation to apply to the argument list as written, when every argument is
+    /// positional and the reorder keeps them a contiguous run from the same slot; <c>null</c>
+    /// when a positional call would bind wrongly, so the call must be named instead.
     /// </summary>
     public static int[]? Positional(
         ArgumentBinding[] bindings,
@@ -302,7 +297,6 @@ internal sealed class ArgumentSlots
             : parameterIndex;
 }
 
-/// <summary>One written argument paired with the index of the parameter it binds to.</summary>
 internal readonly record struct ArgumentBinding(
     ArgumentSyntax Argument,
     int ParameterIndex);

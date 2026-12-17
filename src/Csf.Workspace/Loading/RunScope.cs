@@ -92,9 +92,8 @@ public sealed class RunScope
         => Current.Value = _outer;
 
     /// <summary>
-    /// Whether the run has not yet said the thing <paramref name="key"/> stands for, marking it
-    /// said: the caller then says it, and a later call with the key in the same run gets false.
-    /// Outside a run nothing is remembered, so everything is said.
+    /// Whether the run has not yet said the thing <paramref name="key"/> stands for, marking
+    /// it said. Outside a run nothing is remembered, so everything is said.
     /// </summary>
     internal static bool NotYetSaid(
         string key)
@@ -105,7 +104,6 @@ public sealed class RunScope
                     key,
                     0);
 
-    /// <summary>Whether the environment variable <paramref name="name"/> is <c>1</c> now.</summary>
     internal static bool SwitchIsOn(
         string name)
         => string

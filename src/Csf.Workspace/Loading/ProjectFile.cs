@@ -12,10 +12,9 @@ public sealed record ConditionalDefineConstants(
     TargetFramework TargetFramework);
 
 /// <summary>
-/// A parsed SDK-style <c>.csproj</c>: its target framework(s), <c>DefineConstants</c>,
-/// project references, and the <c>.cs</c> files it compiles. This is a deliberately
-/// shallow parse — no MSBuild evaluation, no imported props, no conditions. It reads
-/// element values directly via <see cref="XDocument"/>.
+/// A project's frameworks, symbols, references and files, from MSBuild's evaluation
+/// (<see cref="FromEvaluation"/>) or from a shallow read of the <c>.csproj</c> elements
+/// (<see cref="Parse"/>), with no imports or conditions, when evaluation is not to be had.
 /// </summary>
 public sealed partial record ProjectFile(
     IReadOnlyList<string> CompileFiles,
@@ -29,29 +28,27 @@ public sealed partial record ProjectFile(
     IReadOnlyList<ProjectReferenceEntry> ProjectReferences,
     IReadOnlyList<TargetFramework> TargetFrameworks)
 {
-    // The SDK's default C# major table (SdkDefaultCSharpMajor), one constant per row: this is
-    // the row for netstandard2.1 and netcoreapp3.x.
+    // The rows of SdkDefaultCSharpMajor's table: netstandard2.1 and netcoreapp3.x.
     private const int CSharp8Major
         = 8;
 
-    // The table's row for net6.0 and newer: the framework's major plus this (net6.0 → 10 …
-    // net11.0 → 15).
+    // net6.0 and newer: the framework's major plus this (net6.0 → 10 … net11.0 → 15).
     private const int CSharpMajorAheadOfNetMajor
         = 4;
 
-    // The table's row for everything older or unrecognised, which the compiler spells as 7.3.
+    // Everything older or unrecognised, which the compiler spells 7.3.
     private const int LegacyCSharpMajor
         = 7;
 
     private const string LegacyLanguageVersionText
         = "7.3";
 
-    // The table's row for net5.0.
+    // net5.0.
     private const int Net5CSharpMajor
         = 9;
 
-    // An effective C# major high enough to permit any feature csf emits, used
-    // for the <LangVersion> aliases latest / latestMajor / preview / default.
+    // High enough to permit any feature csf emits: the <LangVersion> aliases latest,
+    // latestMajor, preview and default.
     private const int UnboundedCSharpMajor
         = 999;
 
@@ -61,18 +58,15 @@ public sealed partial record ProjectFile(
             1);
 
     /// <summary>
-    /// The assembly's name when the project says it: the evaluated <c>AssemblyName</c>, or a
+    /// The assembly's name when the project says it: the evaluated <c>AssemblyName</c>, a
     /// literal <c>&lt;AssemblyName&gt;</c> in the shallow parse, or the file name when the
-    /// shallow parse sees a <c>&lt;PackageId&gt;</c> and no <c>&lt;AssemblyName&gt;</c>. Null
-    /// when nothing says. The restore graph names a project after its PackageId when one is
-    /// set, so the assets file's name is not the assembly's (audit PKG, 2026-12-13).
+    /// shallow parse sees a <c>&lt;PackageId&gt;</c> and no <c>&lt;AssemblyName&gt;</c>,
+    /// since the restore graph names such a project after its package.
     /// </summary>
     public string? AssemblyName { get; init; }
 
-    // The project's effective C# major version: the LOWEST over its target frameworks of
-    // each one's own version (a multi-targeting project compiles every file under EVERY
-    // target, so the minimum wins). No target framework, or an unparseable LangVersion → 0,
-    // keeping the formatter conservative — it never emits syntax the compiler might reject.
+    // The lowest over the target frameworks: every file compiles under each. No framework,
+    // or a LangVersion csf cannot read, is 0, which permits nothing.
     private int EffectiveCSharpMajor
         => TargetFrameworks.Count == 0
             ? 0
@@ -81,31 +75,22 @@ public sealed partial record ProjectFile(
                     CSharpMajorFor);
 
     /// <summary>
-    /// This project's effective C# language version as a value object. Query it with
-    /// <see cref="CSharpVersion.Allows"/> to gate a version-sensitive rewrite; the
-    /// per-feature minimum versions live on <see cref="CSharpVersion"/>. Emitting a
-    /// feature the version disallows fails to compile under the project's real version
-    /// (e.g. file-scoped namespaces need C# 10, else CS8370).
+    /// The C# version every target framework of the project allows, which gates each
+    /// version-sensitive rewrite (<see cref="CSharpVersion.Allows"/>).
     /// </summary>
     public CSharpVersion EffectiveCSharpVersion
         => new(
             EffectiveCSharpMajor);
 
-    /// <summary>
-    /// The plain file paths of every <see cref="ProjectReferences"/> entry. Provided as a
-    /// convenience for consumers (e.g. <see cref="SolutionLocator"/>) that only need to
-    /// walk the reference graph and don't care about per-edge <c>PrivateAssets</c>
-    /// metadata.
-    /// </summary>
+    /// <summary>The path of every <see cref="ProjectReferences"/> entry.</summary>
     public IEnumerable<string> ProjectReferencePaths
         => ProjectReferences
             .Select(entry => entry.Path);
 
-    // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element (the plural,
-    // cross-targeting form) the project declares, or an ancestor Directory.Build.props declares
-    // when the project names no framework itself; null for a single `<TargetFramework>`, when
-    // nothing is declared, and when a value is a `$(...)` token. A hint only: the evaluation
-    // reports the truth and the batch checks it against this.
+    // For MSBuildEvaluator's batch: the monikers of the `<TargetFrameworks>` element the
+    // project, or an ancestor Directory.Build.props, declares; null for a single
+    // `<TargetFramework>`, for none, and for a `$(...)` value. A hint the batch checks
+    // against the evaluation.
     internal static IReadOnlyList<string>? DeclaredTargetFrameworksList(
         string fullProjectPath)
     {
@@ -205,30 +190,15 @@ public sealed partial record ProjectFile(
             .ToList();
 
     /// <summary>
-    /// Builds a <see cref="ProjectFile"/> from a full MSBuild <see cref="ProjectEvaluation"/>
-    /// (the PRIMARY load path — <see cref="MSBuildEvaluator"/>), so every value comes from the
-    /// SDK's own evaluation (conditions, imports, and <c>$(...)</c> expansions all resolved)
-    /// rather than the shallow <see cref="XDocument"/> approximation of <see cref="Parse"/>.
-    /// Each evaluated field maps onto the existing shape so nothing downstream in
-    /// <see cref="ProjectLoader"/> changes: the per-TFM <see cref="TfmEvaluation.DefineConstants"/>
-    /// become one <see cref="ConditionalDefineConstants"/> group per TFM (so
-    /// <see cref="DefineConstantsFor"/> resolves the right per-framework symbols — #245/#246),
-    /// the union of the per-TFM <see cref="TfmEvaluation.Compile"/> sets becomes
-    /// <see cref="CompileFiles"/>, each TFM's evaluated <c>LangVersion</c> becomes its
-    /// <see cref="LangVersions"/> entry (the SDK fills in the framework's default when the project
-    /// sets none, so every TFM has one), and the project-level scalars
-    /// (<see cref="NullableContextOptions"/>, <see cref="ImplicitUsingsEnabled"/>) are taken from
-    /// the project's NEWEST RESOLVABLE TFM (the #240 ordering), which is the TFM
+    /// The project as MSBuild evaluated it: each framework's symbols as one
+    /// <see cref="ConditionalDefineConstants"/> group, the union of the frameworks' files, and
+    /// the project-level scalars from the newest resolvable framework, the one
     /// <see cref="ProjectLoader"/> binds every file against.
     /// </summary>
-    /// <remarks>
-    /// <paramref name="internalsVisibleToAssemblies"/> is sourced from the shallow
-    /// <see cref="Parse"/> (carried over by the loader), because the
-    /// <c>&lt;InternalsVisibleTo&gt;</c> ItemGroup is not among the items
-    /// <see cref="MSBuildEvaluator"/> requests — it is orthogonal to property/Compile
-    /// evaluation, so the existing shallow read still supplies it (preserving the IVT-synthesis
-    /// feature). Every other field comes from evaluation.
-    /// </remarks>
+    /// <param name="internalsVisibleToAssemblies">
+    /// From the shallow <see cref="Parse"/>: <see cref="MSBuildEvaluator"/> does not request
+    /// the <c>&lt;InternalsVisibleTo&gt;</c> items.
+    /// </param>
     public static ProjectFile FromEvaluation(
         IReadOnlyList<string> internalsVisibleToAssemblies,
         ProjectEvaluation projectEvaluation)
@@ -249,9 +219,7 @@ public sealed partial record ProjectFile(
                 projectEvaluation),
             ConditionalDefineConstants: EvaluatedConditionalDefineConstants(
                 projectEvaluation),
-            // Every evaluated DefineConstants set is per-TFM (above), so there is no
-            // TFM-agnostic unconditional set to carry — DefineConstantsFor unions the
-            // per-TFM group with the framework symbols PreprocessorSymbols injects.
+            // Every evaluated set is a framework's own.
             DefineConstants: [],
             ImplicitUsingsEnabled: tfmEvaluation.ImplicitUsings,
             InternalsVisibleToAssemblies: internalsVisibleToAssemblies,
@@ -272,11 +240,9 @@ public sealed partial record ProjectFile(
         };
     }
 
-    // The evaluation of the project's NEWEST RESOLVABLE TFM — the highest net{N}.{M}, else
-    // the first TFM — mirroring the #240 ordering ProjectLoader binds every file against. The
-    // project-level scalars (Nullable, ImplicitUsings) are read from it, so csf
-    // sees the same values the picked-[0] compilation does. A project always has at least one
-    // TFM (MSBuildEvaluator fails otherwise), so the evaluation lookup never misses.
+    // The highest net{N}.{M}, else the first: ProjectLoader's order, so that the scalars
+    // read here are those of the compilation it binds every file against. MSBuildEvaluator
+    // fails a project with no framework, so the lookup never misses.
     private static TfmEvaluation NewestResolvableEvaluation(
         ProjectEvaluation projectEvaluation,
         IReadOnlyList<TargetFramework> targetFrameworks)
@@ -301,9 +267,7 @@ public sealed partial record ProjectFile(
             .TfmEvaluations[primaryTargetFramework.Moniker];
     }
 
-    // 0 for a resolvable net{N}.{M} TFM (a real ref pack), 1 otherwise — the same primary
-    // ascending key ProjectLoader.NotResolvableTfmRank uses so a resolvable TFM is preferred
-    // for the project-level scalars (#240).
+    // As ProjectLoader.NotResolvableTfmRank.
     private static int NotResolvableRank(
         TargetFramework targetFramework)
         => targetFramework
@@ -311,10 +275,7 @@ public sealed partial record ProjectFile(
             ? 1
             : 0;
 
-    // The union of every TFM's evaluated Compile set, as absolute paths. ProjectFile's
-    // CompileFiles is TFM-agnostic (the loader compiles every file under every TFM), so the
-    // union is the faithful projection — a file compiled under any TFM belongs to the
-    // project's source universe. Deterministically ordered.
+    // The union: the loader compiles every file under every framework.
     private static List<string> EvaluatedCompileFiles(
         ProjectEvaluation projectEvaluation)
         => projectEvaluation
@@ -328,12 +289,8 @@ public sealed partial record ProjectFile(
                 StringComparer.Ordinal)
             .ToList();
 
-    // One ConditionalDefineConstants group per TFM, carrying that TFM's fully-evaluated
-    // symbols. DefineConstantsFor(tfm) then selects exactly the matching group, so each
-    // (project, TFM) compilation parses with its own per-framework symbols (#245/#246) —
-    // unioned with the framework symbols PreprocessorSymbols.AddFrameworkSymbols injects (a
-    // project's evaluated DefineConstants can OMIT e.g. NET8_0, so the framework symbols
-    // still come from the TFM, not from here).
+    // The framework symbols (NET8_0) still come from PreprocessorSymbols: an evaluated
+    // DefineConstants can omit them.
     private static List<ConditionalDefineConstants> EvaluatedConditionalDefineConstants(
         ProjectEvaluation projectEvaluation)
         => projectEvaluation
@@ -351,11 +308,8 @@ public sealed partial record ProjectFile(
                             pair.Key)))
             .ToList();
 
-    // The union of every TFM's evaluated ProjectReferences (path + PrivateAssets +
-    // ReferenceOutputAssembly), deduped by path. The loader walks ProjectReferences
-    // TFM-agnostically (TransitiveProjectReferences / InSetDependencyEdges), so the union is the
-    // projection it needs; first occurrence of a path wins (the metadata is identical across TFMs
-    // for a given edge in practice).
+    // The union by path, the first occurrence's metadata standing for all: the loader walks
+    // references for the project, not per framework.
     private static List<ProjectReferenceEntry> EvaluatedProjectReferences(
         ProjectEvaluation projectEvaluation)
     {
@@ -424,9 +378,8 @@ public sealed partial record ProjectFile(
                 .MapSpecifiedToEffectiveVersion();
         }
 
-        // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it has,
-        // as a framework newer than it does; any other value it cannot read, at the framework's
-        // default.
+        // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it
+        // has; any other value it cannot read, at the framework's default.
         var newest
             = LanguageVersion
                 .Latest
@@ -438,8 +391,8 @@ public sealed partial record ProjectFile(
                 targetFramework);
     }
 
-    // SdkDefaultCSharpMajor as a language version: 7 is C# 7.3, and a framework newer than this
-    // Roslyn knows compiles at the newest version it has (the SDK caps net12.0 at 15 too).
+    // 7 is C# 7.3, and a framework newer than this Roslyn knows compiles at the newest version
+    // it has, as the SDK caps it too.
     private static LanguageVersion SdkDefaultLanguageVersion(
         TargetFramework targetFramework)
     {
@@ -464,10 +417,7 @@ public sealed partial record ProjectFile(
                 .MapSpecifiedToEffectiveVersion();
     }
 
-    // The C# major the SDK compiles a target framework at when the project sets no LangVersion,
-    // as the SDK's own evaluation reports it: net6.0 → 10 … net11.0 → 15 (major + 4); net5.0 → 9;
-    // netstandard2.1 and netcoreapp3.x → 8; netstandard2.0 and older, netcoreapp2.x, net4x and
-    // anything unrecognised → 7 (C# 7.3).
+    // The SDK's default, as its evaluation reports it.
     private static int SdkDefaultCSharpMajor(
         TargetFramework targetFramework)
     {
@@ -495,11 +445,9 @@ public sealed partial record ProjectFile(
             : LegacyCSharpMajor;
     }
 
-    // A <LangVersion> value's major: numeric forms (10, 10.0, 7.3) truncate to their integer
-    // part; latest / latestMajor / preview / default are unbounded (default is the newest major
-    // the compiler supports, not the framework's default: a netstandard2.0 project with
-    // <LangVersion>default</LangVersion> compiles a file-scoped namespace); anything else → 0
-    // (conservative).
+    // `default` is the newest major the compiler supports, not the framework's default: a
+    // netstandard2.0 project with <LangVersion>default</LangVersion> compiles a file-scoped
+    // namespace. A value csf cannot read is 0, which permits nothing.
     private static int LangVersionMajor(
         string langVersion)
     {
@@ -545,8 +493,7 @@ public sealed partial record ProjectFile(
                 .GetFullPath(
                     projectPath);
 
-        // Kept for the run only (RunScope): the next run a daemon serves reads the project as
-        // it is then.
+        // Kept for the run only: the next run a daemon serves reads the project as it is then.
         return RunScope.Active is { } runScope
             ? runScope
                 .ParsedProjects
@@ -576,18 +523,12 @@ public sealed partial record ProjectFile(
 
         if (targetFrameworks.Count == 0)
         {
-            // The .csproj inherits TargetFramework from an ancestor
-            // Directory.Build.props (MSBuild's implicit-import rule). Walk up
-            // looking for the first one that declares one. Without this csf
-            // would silently skip every project whose TFM lives in a parent
-            // .props file (the typical layout in csf's own self-load case).
+            // MSBuild imports an ancestor Directory.Build.props into every project below it.
             targetFrameworks
                 = InheritedTargetFrameworks(
                     projectDirectory);
         }
 
-        // A LangVersion set in an ancestor Directory.Build.props is the project's own too: MSBuild
-        // imports that file into every project below it.
         var langVersion
             = LangVersionValue(
                 xDocument)
@@ -628,10 +569,8 @@ public sealed partial record ProjectFile(
         };
     }
 
-    // Walks up from <paramref name="projectDirectory"/> reading the first
-    // Directory.Build.props that declares one or more TargetFramework(s). MSBuild
-    // imports the first Directory.Build.props it finds; csf adopts the same rule.
-    // Returns an empty list when no ancestor declares any.
+    // The first Directory.Build.props above the project that declares one, as MSBuild
+    // imports the first it finds.
     private static List<TargetFramework> InheritedTargetFrameworks(
         string projectDirectory)
     {
@@ -670,17 +609,10 @@ public sealed partial record ProjectFile(
         return [];
     }
 
-    // The target framework monikers a `<TargetFramework>` / `<TargetFrameworks>` element
-    // names. `$(...)`-valued tokens are dropped: csf's shallow parse ignores Conditions, so
-    // a project that selects its TFM set with two condition-guarded elements (e.g.
-    // `Condition="'$(LibraryFrameworks)'==''"` for the real list and the complementary
-    // `Condition="'$(LibraryFrameworks)'!=''"` carrying the literal `$(LibraryFrameworks)`)
-    // would otherwise yield a PHANTOM `$(LibraryFrameworks)` TargetFramework the real build
-    // never produces — and because `$` sorts before every letter, that phantom compilation
-    // becomes Compilations[0], the one SemanticModelProvider binds every file against, with
-    // no DefineConstants (its `#if` polyfills flip on) and a semantic model that diverges
-    // from every real TFM (#237). This mirrors DefineConstantValues, which already drops
-    // `$(...)` MSBuild references rather than treating them as literal symbols.
+    // A `$(...)` value is dropped: the shallow parse ignores conditions, so a project that
+    // selects its frameworks with two condition-guarded elements would yield a phantom
+    // `$(LibraryFrameworks)` framework, which sorts first and would be the compilation every
+    // file binds against, with no symbols.
     private static List<TargetFramework> TargetFrameworkValues(
         XDocument xDocument)
     {
@@ -693,7 +625,6 @@ public sealed partial record ProjectFile(
             .ToList();
     }
 
-    // Every TargetFramework and TargetFrameworks element of the document, in that order.
     private static IEnumerable<XElement> TargetFrameworkElements(
         XDocument xDocument)
         => ElementsNamed(
@@ -704,9 +635,7 @@ public sealed partial record ProjectFile(
                     MsBuildProperty.TargetFrameworks,
                     xDocument));
 
-    // Walks up from <paramref name="projectDirectory"/> to the first Directory.Build.props that
-    // declares a LangVersion, as InheritedTargetFrameworks does for target frameworks. Null when
-    // no ancestor declares one.
+    // As InheritedTargetFrameworks.
     private static string? InheritedLangVersion(
         string projectDirectory)
     {
@@ -739,8 +668,7 @@ public sealed partial record ProjectFile(
         return null;
     }
 
-    // The last <LangVersion> element value, or null when none is declared.
-    // "Last" mirrors MSBuild's last-write-wins property semantics.
+    // The last, as MSBuild's last write wins.
     private static string? LangVersionValue(
         XDocument xDocument)
         => ElementsNamed(
@@ -870,11 +798,8 @@ public sealed partial record ProjectFile(
         }
     }
 
-    // `<Compile Remove="..." />` may name one file OR a glob (`Cases\**\*.cs` — the
-    // shape a test project uses to exclude fixture sources). A glob was previously
-    // treated as one literal path that matched nothing, so the excluded files stayed in
-    // the compilation and the reorder pre-pass tried to rewrite them. Expand a glob and
-    // drop every matching file.
+    // `<Compile Remove="..." />` may be a glob (`Cases\**\*.cs`, a test project's fixtures);
+    // read as a literal path it matched nothing, and the reorder rewrote the fixtures.
     private static void RemoveCompileItems(
         HashSet<string> compileFiles,
         string pattern,
@@ -912,9 +837,7 @@ public sealed partial record ProjectFile(
                 .Contains(
                     '?');
 
-    // Translates an MSBuild file glob (already rooted to an absolute path) into an
-    // anchored regex: `**` spans directories, `*` matches within a path segment, `?`
-    // matches one non-separator character; every other character is literal.
+    // `**` spans directories, `*` a path segment, `?` one character but a separator.
     private static Regex GlobToRegex(
         string rootedPattern)
     {
@@ -974,9 +897,6 @@ public sealed partial record ProjectFile(
             stringBuilder.ToString());
     }
 
-    // One ConditionalDefineConstants per DefineConstants element whose enclosing
-    // PropertyGroup (or own element) carries a `'$(TargetFramework)' == 'xxx'`
-    // condition.
     private static List<ConditionalDefineConstants> ConditionalDefineConstantValues(
         XDocument xDocument)
     {
@@ -1011,9 +931,7 @@ public sealed partial record ProjectFile(
         return groups;
     }
 
-    // The DefineConstants of every PropertyGroup that has no Condition, or whose
-    // Condition is not a TFM equality. `$(...)`-valued tokens (e.g. the inherited
-    // `$(DefineConstants)`) are MSBuild references, not literal symbols — dropped.
+    // From every PropertyGroup with no condition, or one that is not a framework equality.
     private static List<string> DefineConstantValues(
         XDocument xDocument)
         => ElementsNamed(
@@ -1025,9 +943,7 @@ public sealed partial record ProjectFile(
             .Distinct()
             .ToList();
 
-    // The TFM named by a `'$(TargetFramework)' == 'net9.0'` condition on the element
-    // or its parent PropertyGroup, else null. Tolerates single/double quotes and
-    // surrounding whitespace; only `==` equality is understood (no negation, no `Or`).
+    // `'$(TargetFramework)' == 'net9.0'` on the element or its PropertyGroup; equality only.
     private static string? ConditionTargetFramework(
         XElement defineConstantsElement)
     {
@@ -1077,21 +993,14 @@ public sealed partial record ProjectFile(
                     | StringSplitOptions.TrimEntries);
     }
 
-    // ElementsNamed overload that descends from a single XElement (for nested element
-    // lookups). The XDocument overload above descends from the document root; both
-    // share the LocalName-only match.
-    // A `$(Name)` MSBuild reference where a literal was expected (`$(TargetFramework)` in a
-    // list of monikers, `$(DefineConstants)` in a list of symbols): not a value to read.
+    // A `$(Name)` reference where a literal was expected: not a value to read.
     private static bool IsPropertyReference(
         string token)
         => token
             .StartsWith(
                 '$');
 
-    // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
-    // case-insensitively); last-wins mirrors MSBuild property semantics. When on,
-    // the SDK adds a fixed `global using` set to every file's scope, which csf
-    // must replicate or files relying on it fail to bind.
+    // enable | disable | true | false, case ignored; the last wins, as in MSBuild.
     private static bool ImplicitUsingsEnabledValue(
         XDocument xDocument)
     {
@@ -1117,23 +1026,10 @@ public sealed partial record ProjectFile(
                         StringComparison.OrdinalIgnoreCase));
     }
 
-    // The assembly names a project grants internals access to via
-    // `<InternalsVisibleTo Include="X" />` ItemGroup items. The SDK turns each such
-    // MSBuild item into an `[assembly: InternalsVisibleTo("X")]` attribute it writes
-    // to a GENERATED obj/<config>/<tfm>/<AssemblyName>.AssemblyAttributes.cs file at
-    // build time — a file csf never compiles (it builds compilations from SOURCE and
-    // excludes obj/). Reading the grant names here lets ProjectLoader synthesize that
-    // attribute back into the compilation, exactly as it synthesizes <ImplicitUsings>
-    // global usings from another generated obj/ file it cannot see. Without it a
-    // CompilationReference to the granting project grants internals to nobody and a
-    // legitimately-IVT-visible internal type reports CS0122 "inaccessible" in the
-    // consuming (e.g. test) project, misfiring the semantic rules.
-    //
-    // v1 scope is the `<InternalsVisibleTo>` ITEM form declared in THIS project file
-    // only. The `[assembly: InternalsVisibleTo]` source-attribute form, the
-    // `<AssemblyAttribute>` MSBuild-item form, and Directory.Build.props inheritance
-    // are out of scope: each degrades safely (the grant is simply not synthesized, so
-    // the affected internal stays inaccessible — the conservative pre-fix behaviour).
+    // The `<InternalsVisibleTo Include="X" />` items of this file, which ProjectLoader turns
+    // into the attributes the SDK writes to a generated obj/ file csf does not compile. The
+    // `<AssemblyAttribute>` form and a Directory.Build.props are not read: a grant not
+    // synthesised leaves the internal inaccessible, which the rules take as it is.
     private static List<string> InternalsVisibleToValues(
         XDocument xDocument)
         => ElementsNamed(
@@ -1153,12 +1049,7 @@ public sealed partial record ProjectFile(
                 StringComparer.Ordinal)
             .ToList();
 
-    // `<Nullable>` is enable | disable | annotations | warnings (MSBuild compares it
-    // case-insensitively); last-wins mirrors MSBuild property semantics. An absent
-    // element leaves the project nullable-oblivious — the SDK default for a project
-    // that does not opt in. The result becomes the compilation's
-    // NullableContextOptions so the SemanticModel reports real reference-type
-    // annotations (a nullable-aware model is what the semantic cleanup rewriters read).
+    // The last wins, as in MSBuild; absent, the project is oblivious, the SDK's default.
     private static NullableContextOptions NullableContextOptionsValue(
         XDocument xDocument)
         => ParseNullableContext(
@@ -1172,10 +1063,7 @@ public sealed partial record ProjectFile(
                             .Trim())
                 .LastOrDefault());
 
-    // Maps the `<Nullable>` string to its NullableContextOptions value: enable →
-    // Enable, disable → Disable, annotations → Annotations, warnings → Warnings.
-    // null / empty / unknown → Disable, keeping the formatter conservative (it never
-    // assumes a nullable context the project did not declare).
+    // A value csf cannot read is Disable: no nullable context the project did not declare.
     private static NullableContextOptions ParseNullableContext(
         string? value)
     {
@@ -1239,7 +1127,6 @@ public sealed partial record ProjectFile(
         return entries;
     }
 
-    // An item's Include attribute, null when the item has none.
     private static string? IncludeOf(
         XElement item)
         => item
@@ -1262,10 +1149,6 @@ public sealed partial record ProjectFile(
                                 Path.DirectorySeparatorChar)));
     }
 
-    // PrivateAssets="All" (case-insensitive) on a ProjectReference means: consumers of
-    // THIS project don't see the reference's transitive closure. MSBuild allows the
-    // value as either an XML attribute or a nested element; both are accepted, child
-    // element wins if both are present (matches MSBuild precedence).
     private static bool IsPrivateAssetsAll(
         XElement projectReferenceElement)
         => string
@@ -1277,9 +1160,6 @@ public sealed partial record ProjectFile(
                 "all",
                 StringComparison.OrdinalIgnoreCase);
 
-    // ReferenceOutputAssembly="false" marks an analyzer / build-only ProjectReference whose output
-    // assembly is NOT a compile reference (see ProjectReferenceEntry). Like PrivateAssets, MSBuild
-    // accepts it as an XML attribute or a nested element; child element wins if both are present.
     private static bool IsReferenceOutputAssemblyFalse(
         XElement projectReferenceElement)
         => string
@@ -1291,8 +1171,7 @@ public sealed partial record ProjectFile(
                 "false",
                 StringComparison.OrdinalIgnoreCase);
 
-    // An item's metadata as MSBuild reads it from a project file: a nested element or an
-    // attribute of the item, the element winning when both are present.
+    // As MSBuild reads item metadata: a nested element or an attribute, the element winning.
     private static string? ChildOrAttributeValue(
         XElement item,
         string name)
@@ -1317,11 +1196,10 @@ public sealed partial record ProjectFile(
                     element.Name.LocalName == localName);
     }
 
-    // A literal `<AssemblyName>` (last wins, as MSBuild's); one built from a property stays
-    // unknown. A project that sets `<PackageId>` and no `<AssemblyName>` keeps the SDK's
-    // default, the file name, while the restore graph names it after the package: the
-    // loader's assets fallback would name the compilation after the package and an
-    // [InternalsVisibleTo] grant would miss it (audit PKG, 2026-12-13).
+    // A literal `<AssemblyName>` (the last wins, as in MSBuild); one built from a property
+    // stays unknown. A project with a `<PackageId>` and no `<AssemblyName>` keeps the SDK's
+    // default, the file name, while the restore graph names it after the package, which
+    // would misname the compilation and lose it an [InternalsVisibleTo] grant.
     private static string? AssemblyNameValue(
         string fullProjectPath,
         XDocument xDocument)
@@ -1368,7 +1246,6 @@ public sealed partial record ProjectFile(
                     element.Name.LocalName == localName);
     }
 
-    // One target framework's C# major: its LangVersion's when csf knows it, else the SDK default.
     private int CSharpMajorFor(
         TargetFramework targetFramework)
         => LangVersions

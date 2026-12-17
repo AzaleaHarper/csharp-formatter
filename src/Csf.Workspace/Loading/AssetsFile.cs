@@ -9,21 +9,18 @@ public sealed record AssetsReference(
     TargetFramework TargetFramework);
 
 /// <summary>
-/// A framework reference (e.g. <c>Microsoft.AspNetCore.App</c>) declared by the project
-/// at a particular TFM, sourced from <c>project.frameworks.&lt;tfm&gt;.frameworkReferences</c>
-/// — the SDK-implied + explicit framework refs MSBuild has computed.
+/// A framework reference (<c>Microsoft.AspNetCore.App</c>, say) the project has at one
+/// TFM, explicit or implied by its SDK, as restore recorded it.
 /// </summary>
 public sealed record FrameworkReferenceUse(
     string Name,
     TargetFramework TargetFramework);
 
 /// <summary>
-/// Parses <c>obj/project.assets.json</c> — the <c>dotnet restore</c> output that carries
-/// the fully-resolved NuGet dependency graph — into a flat list of per-TFM reference DLL
-/// paths AND the per-TFM <see cref="FrameworkReferenceUse"/>s the SDK has computed.
-/// NuGet has already done transitive resolution; this just reads the result.
-/// <c>type: project</c> libraries are skipped: a referenced project's source is in the
-/// compilation directly, so it needs no metadata reference.
+/// The restore output <c>obj/project.assets.json</c>, read for each TFM's reference DLLs
+/// and framework references; NuGet has already resolved the graph transitively. A
+/// <c>type: project</c> library is skipped, since a referenced project's source is in the
+/// compilation itself.
 /// </summary>
 public sealed partial record AssetsFile(
     string? AssemblyName,
@@ -33,10 +30,6 @@ public sealed partial record AssetsFile(
     private const string CompilePlaceholder
         = "_._";
 
-    // The raw inputs ResolvePackageFolder folds together: the nuget-cache roots and each
-    // library's id→relative-path map, exactly as parsed. Kept off the public positional
-    // shape (callers consume the resolved folder, not the raw maps) and populated only by
-    // Parse — the sole construction site.
     private IReadOnlyDictionary<string, string> LibraryPathsById { get; init; }
         = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -44,18 +37,16 @@ public sealed partial record AssetsFile(
         = [];
 
     /// <summary>
-    /// The analyzer assemblies of the project's packages, by name (the
-    /// <c>analyzers/dotnet/cs</c> files the assets file lists for each library): the
-    /// generators that run when the project builds, as far as its packages go (audit GEN,
-    /// 2026-12-13).
+    /// The analyzer assemblies of the project's packages, by name: the generators that run
+    /// when the project builds, as far as its packages go.
     /// </summary>
     public IReadOnlyList<string> AnalyzerAssemblyNames { get; init; }
         = [];
 
     /// <summary>
-    /// The errors the restore that wrote this file reported, each as <c>NU1101: message</c>
-    /// (the <c>logs</c> entries of level Error). NuGet writes the file even when the restore
-    /// fails, so a project looks restored while a package is missing from it (audit RST).
+    /// The errors the restore that wrote this file reported, each as <c>NU1101: message</c>.
+    /// NuGet writes the file even when the restore fails, so a project can look restored
+    /// while a package is missing from it.
     /// </summary>
     public IReadOnlyList<string> RestoreErrors { get; init; }
         = [];
@@ -109,9 +100,8 @@ public sealed partial record AssetsFile(
         };
     }
 
-    // Every packageFolders entry, in declaration order. A package can be restored
-    // into any of them (the global cache, an offline fallback feed); the first
-    // folder under which the DLL actually exists wins (see ResolveAbsolutePath).
+    // A package can be restored into any of the folders (the global cache, an offline
+    // fallback feed); the first under which the library exists wins (LibraryRoot).
     private static List<string> PackageFolders(
         JsonElement root)
     {
@@ -271,9 +261,7 @@ public sealed partial record AssetsFile(
             return;
         }
 
-        // Resolve the library's home folder once per library — every DLL inside lives
-        // under the same root. Without this hoist the loader would Stat (packageFolders
-        // × dllCount) times per library; with it, exactly packageFolders times.
+        // Resolved once per library rather than per DLL: every DLL is under the same root.
         var libraryRoot
             = LibraryRoot(
                 libraryPath,
@@ -300,10 +288,8 @@ public sealed partial record AssetsFile(
         }
     }
 
-    // The absolute path of the package folder under which this library is restored —
-    // checked once per library, not once per DLL. When no folder contains the library
-    // directory, the first folder's candidate is returned so ProjectLoader's
-    // File.Exists filter drops any DLL paths derived from it cleanly.
+    // When no folder holds the library, the first folder's candidate is returned so the
+    // DLL paths derived from it fail ProjectLoader's File.Exists filter cleanly.
     private static string LibraryRoot(
         string libraryPath,
         IReadOnlyList<string> packageFolders)
@@ -372,14 +358,9 @@ public sealed partial record AssetsFile(
                         normalizedCompileKey));
     }
 
-    // The SDK records every framework reference (explicit <FrameworkReference>
-    // PLUS implicit ones from the project SDK, e.g. Microsoft.NET.Sdk.Web
-    // implies Microsoft.AspNetCore.App) under
-    // `project.frameworks.<tfm>.frameworkReferences`. Without these csf cannot
-    // resolve IServiceCollection extensions (AspNetCore.App.Ref), worker hosting
-    // (Microsoft.Extensions.Hosting), Windows Forms, etc. — every chained
-    // `.AddInfrastructure(...)` call site stops binding and the pre-pass leaves
-    // them unrewritten.
+    // `project.frameworks.<tfm>.frameworkReferences` holds the implicit references too
+    // (Microsoft.NET.Sdk.Web implies Microsoft.AspNetCore.App); without them nothing from
+    // those frameworks binds and the reorder leaves every such call unrewritten.
     private static List<FrameworkReferenceUse> CollectFrameworkReferences(
         JsonElement root)
     {
@@ -428,12 +409,8 @@ public sealed partial record AssetsFile(
         return frameworkReferences;
     }
 
-    // The fully-qualified assembly name MSBuild resolved for this project (e.g.
-    // `Company.Product.Evaluator.Test`, not just the filename stem
-    // `Evaluator.Test`). Lives at `project.restore.projectName` in
-    // assets.json. Used as the CSharpCompilation's assembly name so that
-    // [InternalsVisibleTo("X")] declarations match against the consuming
-    // compilation's actual MSBuild-resolved name.
+    // `project.restore.projectName`: the assembly name MSBuild resolved, which may differ
+    // from the file name stem and is what an [InternalsVisibleTo] names.
     private static string? AssemblyNameOrNull(
         JsonElement root)
     {
@@ -515,8 +492,6 @@ public sealed partial record AssetsFile(
         RegexOptions.IgnoreCase)]
     private static partial Regex AnalyzerDll();
 
-    // Each `logs` entry of level Error as `CODE: message`; the file's own account of why its
-    // restore failed, read whoever ran that restore.
     private static List<string> RestoreErrorsOf(
         JsonElement root)
     {
@@ -584,14 +559,10 @@ public sealed partial record AssetsFile(
             : null;
 
     /// <summary>
-    /// The absolute on-disk folder of the restored package whose id (the part before
-    /// <c>/</c> in its <c>id/version</c> assets key) equals <paramref name="packageId"/>
-    /// (case-insensitive), or <c>null</c> when no such package is present or its folder
-    /// exists under none of the <c>packageFolders</c> roots. Joins the library's relative
-    /// path against each root and returns the first that exists — pure path joins plus
-    /// <see cref="Directory.Exists"/>, AOT-safe. Used to locate the
-    /// <c>NETStandard.Library</c> package whose <c>build/netstandard2.0/ref</c> folder
-    /// carries the real (unannotated) netstandard2.0 reference facade (#250).
+    /// The folder of the restored package with this id (case-insensitive), or <c>null</c>
+    /// when the project has no such package or its folder exists under no package root.
+    /// Locates <c>NETStandard.Library</c>, whose <c>build/netstandard2.0/ref</c> folder
+    /// carries the real netstandard2.0 reference facade.
     /// </summary>
     public string? ResolvePackageFolder(
         string packageId)
@@ -630,9 +601,6 @@ public sealed partial record AssetsFile(
         return null;
     }
 
-    // The relative path of the library whose id (before the '/version' suffix) matches
-    // packageId case-insensitively, else null. Linear scan — the libraries map is small
-    // and ResolvePackageFolder is called at most once per TFM per load.
     private string? LibraryPathForId(
         string packageId)
     {

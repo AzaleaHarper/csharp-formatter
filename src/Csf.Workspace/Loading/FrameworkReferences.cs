@@ -1,43 +1,27 @@
 ﻿namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// Resolves the shared-framework reference assemblies for a target framework. The
-/// shared-framework ref packs are absent from <c>project.assets.json</c>'s
-/// <c>targets</c> section (they're SDK-shipped, not NuGet packages); they live in
-/// the SDK install under <c>packs/&lt;Name&gt;.Ref/&lt;version&gt;/ref/&lt;tfm&gt;</c>.
+/// Resolves the shared-framework reference assemblies for a target framework. They are
+/// not in <c>project.assets.json</c>'s <c>targets</c> (the SDK ships them, not NuGet) but
+/// under <c>packs/&lt;Name&gt;.Ref/&lt;version&gt;/ref/&lt;tfm&gt;</c> of a dotnet root.
 /// </summary>
-/// <remarks>
-/// Each <c>&lt;FrameworkReference&gt;</c> in a project (explicit OR implicit from
-/// the SDK type — e.g. <c>Microsoft.NET.Sdk.Web</c> implies
-/// <c>Microsoft.AspNetCore.App</c>) corresponds to one ref-pack name. csf reads
-/// the SDK-resolved list from <c>project.frameworks.&lt;tfm&gt;.frameworkReferences</c>
-/// in <c>project.assets.json</c> (see <see cref="AssetsFile.FrameworkReferences"/>).
-/// </remarks>
 public static class FrameworkReferences
 {
     private const string DefaultRefPackName
         = "Microsoft.NETCore.App";
 
-    // The SDK reference pack carrying the netstandard2.1 facade. Lives under
-    // <dotnetRoot>/packs/<this>/<ver>/ref/netstandard2.1, alongside the net{N} BCL packs.
     private const string NetStandardRefPackName
         = "NETStandard.Library.Ref";
 
-    // No reference pack and no runtime to borrow from (a NativeAOT binary on a machine without a
-    // .NET SDK): the project's types will not bind. Said once per run (RunScope.NotYetSaid), not
-    // once per project, where it used to be silent (audit AOT3), and not once per process, where
-    // a daemon's first client heard it and the rest did not.
+    // Said once per run, not per process: a daemon's first client heard it and the rest did not.
     private const string NoBclSaidKey
         = "FrameworkReferences.NoBcl";
 
     private const string RefPackSuffix
         = ".Ref";
 
-    // The shared frameworks whose ref-packs ship annotated reference assemblies.
-    // NETCore.App is listed FIRST: when an assembly appears in more than one pack
-    // (AspNetCore.App layers atop NETCore.App), the BCL copy wins — matching the
-    // real build, which resolves the lower framework's copy. Order is load-bearing
-    // for SharedFrameworkAssembliesByName, so this is NOT alphabetized.
+    // Not alphabetised: NETCore.App first, so that an assembly in two packs resolves to the
+    // BCL copy, as in the real build (SharedFrameworkAssembliesByName).
     private static readonly string[] SharedFrameworkNames =
     [
         "Microsoft.NETCore.App",
@@ -47,39 +31,27 @@ public static class FrameworkReferences
 
     /// <summary>
     /// The host's BCL reference assemblies: the installed <c>Microsoft.NETCore.App.Ref</c> pack
-    /// for the running runtime's major version, else the newest installed one, else (JIT only)
-    /// the runtime's own trusted-platform assemblies. The same list on both builds of csf: a
-    /// NativeAOT binary has no trusted-platform assemblies, so until it read the ref pack it
-    /// bound nothing for a file outside a project and formatted it differently from the JIT
-    /// build (audit AOT1). Empty only where no .NET SDK or targeting pack is installed at all.
+    /// for the running major, else the newest installed, else the runtime's trusted-platform
+    /// assemblies. The ref pack comes first so that a NativeAOT binary, which has no
+    /// trusted-platform assemblies, binds the same as the JIT build.
     /// </summary>
     public static IReadOnlyList<string> HostBclRefAssemblies(
         out bool fromTrustedPlatformAssemblies)
         => HostBclReferences(out fromTrustedPlatformAssemblies);
 
-    /// <summary>
-    /// The BCL ref-pack assemblies (Microsoft.NETCore.App) for
-    /// <paramref name="targetFramework"/>. Equivalent to a project with only the
-    /// default framework reference and no explicit ones — back-compat shape that
-    /// callers without an <see cref="AssetsFile"/> can still use.
-    /// </summary>
+    /// <summary>The BCL ref-pack assemblies for <paramref name="targetFramework"/>.</summary>
     public static IReadOnlyList<string> RefAssemblies(
         TargetFramework targetFramework)
         => RefAssembliesFor(DefaultRefPackName, targetFramework);
 
     /// <summary>
-    /// The BCL ref-pack assemblies for <paramref name="targetFramework"/>, additionally
-    /// reporting via <paramref name="referencesAreApproximate"/> whether they came from the host
-    /// runtime's TPA fallback (an APPROXIMATE stand-in for the TFM's real reference facade)
-    /// rather than a real annotated ref pack. The loader records this on the per-TFM
-    /// <see cref="ProjectCompilation"/> so the nullable-sensitive removal rules can gate
-    /// conservatively.
+    /// The BCL ref-pack assemblies for <paramref name="targetFramework"/>;
+    /// <paramref name="referencesAreApproximate"/> when they are the host's BCL standing in
+    /// for the framework's own, which the nullable-sensitive rules must not trust.
     /// </summary>
     /// <param name="netStandardPackageFolder">
-    /// The restored <c>NETStandard.Library</c> package folder (from
-    /// <see cref="AssetsFile.ResolvePackageFolder"/>), used to resolve the real
-    /// <c>netstandard2.0</c> reference facade; <c>null</c> (the default) when the caller has no
-    /// assets — netstandard2.0 then falls back to the host TPA (#250).
+    /// The restored <c>NETStandard.Library</c> package, which holds the <c>netstandard2.0</c>
+    /// facade; without it netstandard2.0 falls back to the host's BCL.
     /// </param>
     public static IReadOnlyList<string> RefAssemblies(
         out bool referencesAreApproximate,
@@ -92,10 +64,8 @@ public static class FrameworkReferences
             netStandardPackageFolder);
 
     /// <summary>
-    /// The ref-pack assemblies for a specific shared-framework name (e.g.
-    /// <c>Microsoft.AspNetCore.App</c>) at <paramref name="targetFramework"/>.
-    /// Returns an empty list when the pack is not installed under any known
-    /// dotnet root.
+    /// The ref-pack assemblies of a shared framework (<c>Microsoft.AspNetCore.App</c>, say)
+    /// at <paramref name="targetFramework"/>; empty when no dotnet root has the pack.
     /// </summary>
     public static IReadOnlyList<string> RefAssembliesFor(
         string frameworkReferenceName,
@@ -103,23 +73,12 @@ public static class FrameworkReferences
         => RefAssembliesFor(frameworkReferenceName, targetFramework, out _);
 
     /// <summary>
-    /// The ref-pack assemblies for a specific shared-framework name at
-    /// <paramref name="targetFramework"/>, additionally reporting via
-    /// <paramref name="usedHostFallback"/> whether the result came from the host runtime's
-    /// TPA fallback (the SDK ref pack was unavailable — a non-<c>net{N}.{M}</c> moniker, or a
-    /// <c>net{N}.{M}</c> whose ref pack is not installed) rather than a real annotated ref pack.
+    /// The ref-pack assemblies of a shared framework at <paramref name="targetFramework"/>;
+    /// <paramref name="usedHostFallback"/> when the pack was not found and the host's BCL
+    /// stands in. The host's BCL carries another framework's nullable annotations, so
+    /// <see cref="ProjectCompilation.ReferencesAreApproximate"/> is read from this flag,
+    /// which records what happened, rather than derived from the moniker.
     /// </summary>
-    /// <remarks>
-    /// The host-TPA fallback returns net11's fully-annotated BCL for a TFM whose true reference
-    /// facade is different (e.g. <c>netstandard2.0</c>'s unannotated BCL), so the nullable
-    /// annotations on the resulting compilation are APPROXIMATE — a lie csf cannot prove against.
-    /// The nullable-sensitive removal rules read this signal (via
-    /// <see cref="ProjectCompilation.ReferencesAreApproximate"/>) to gate conservatively
-    /// (the multi-TFM removal-safety floor). Reading the ACTUAL fallback here —
-    /// rather than re-deriving from the moniker — keeps the signal correct if the fallback
-    /// logic changes (e.g. <c>net99.9</c> parses as <c>net{N}.{M}</c> yet still falls back
-    /// because no major-99 ref pack is installed).
-    /// </remarks>
     public static IReadOnlyList<string> RefAssembliesFor(
         string frameworkReferenceName,
         TargetFramework targetFramework,
@@ -132,11 +91,8 @@ public static class FrameworkReferences
 
         if (version is null)
         {
-            // netstandard{N}.{M} has a real on-disk ref facade (ns2.1 in the SDK pack,
-            // ns2.0 in the NETStandard.Library nuget package) — resolve it so the refs
-            // carry the TFM's true (older, less-annotated) surface (#250). Anything else
-            // (net48, a bogus moniker) has only the host-TPA approximation, and only the
-            // BCL ref-pack name maps to it.
+            // netstandard has a facade on disk, which carries its own, older surface;
+            // anything else (net48, a bogus moniker) has only the host's BCL.
             return NetStandardReferencesOrHostFallback(
                 frameworkReferenceName,
                 netStandardPackageFolder,
@@ -181,20 +137,14 @@ public static class FrameworkReferences
                 refDirectory);
         }
 
-        // Last-resort fallback for the BCL: the host's own BCL (the ref pack of the running
-        // runtime, else the runtime's loaded assemblies). Useful for csf running outside a
-        // full SDK install.
         return HostFallbackSayingOnce(
             frameworkReferenceName,
             targetFramework,
             out usedHostFallback);
     }
 
-    // The real netstandard reference facade for a netstandard{N}.{M} moniker if one is on
-    // disk, else the host-TPA fallback. Like the shared-framework packs, the netstandard
-    // facade is a single BCL ref set — only the default (BCL) ref-pack name maps to it; any
-    // other shared-framework name resolves to nothing on a netstandard moniker (deferred to
-    // HostFallback, which yields an empty non-BCL set without flagging the fidelity signal).
+    // Only the BCL has a netstandard facade; another shared framework resolves to nothing on
+    // a netstandard moniker.
     private static List<string> NetStandardReferencesOrHostFallback(
         string frameworkReferenceName,
         string? netStandardPackageFolder,
@@ -231,7 +181,6 @@ public static class FrameworkReferences
             refDirectory);
     }
 
-    // The host-BCL fallback, saying once per run when it yields nothing for the BCL.
     private static List<string> HostFallbackSayingOnce(
         string frameworkReferenceName,
         TargetFramework targetFramework,
@@ -263,14 +212,8 @@ public static class FrameworkReferences
         return references;
     }
 
-    // The host's BCL for the BCL ref-pack name, else an empty list (a non-BCL shared framework
-    // has no host equivalent — and is not part of the BCL fidelity signal: an absent additional
-    // shared-framework pack is a plain resolution shortfall the loader already records via
-    // AllResolved). usedHostFallback is true exactly when this BCL fallback BRANCH is taken —
-    // i.e. csf could not resolve the TFM's own ref pack and resorted to the host's BCL (a
-    // netstandard*/net4x moniker, or a net{N}.{M} whose ref pack is absent): that BCL is a
-    // different TFM's, so the references are APPROXIMATE whatever it binds, and the
-    // nullable-sensitive removal rules gate on the signal (the host-fallback floor).
+    // A missing non-BCL pack is not a fallback: the loader records it as an unresolved
+    // reference, and the host has no equivalent to borrow.
     private static List<string> HostFallback(
         string frameworkReferenceName,
         out bool usedHostFallback)
@@ -308,10 +251,8 @@ public static class FrameworkReferences
         return TrustedPlatformAssemblies();
     }
 
-    // The ref directory of the host's BCL pack: the first root that has a pack for the running
-    // major wins (a NativeAOT binary reports the major it was published against), else the
-    // first root that has any pack, its newest major. Within a root the newest patch wins, as
-    // for a project's TFM.
+    // The first root with a pack for the running major (a NativeAOT binary reports the major
+    // it was published against), else the first root with any pack, its newest major.
     private static string? HostBclRefDirectory()
     {
         var refPackName
@@ -380,6 +321,9 @@ public static class FrameworkReferences
             .FirstOrDefault(
                 ContainsRefDlls);
 
+    // Ordinal order: Directory.EnumerateFiles returns filesystem order, which varies between
+    // runs, and Roslyn resolves some ambiguous symbols by reference order, so an unstable
+    // order flipped a semantic rewriter's output from one run to the next.
     private static List<string> SortedDlls(
         string refDirectory)
         => Directory
@@ -416,12 +360,8 @@ public static class FrameworkReferences
             .ToList();
     }
 
-    // The on-disk ref directory for a netstandard version, or null when it is not installed:
-    //   - netstandard2.1 ships as an SDK reference pack at
-    //     <dotnetRoot>/packs/NETStandard.Library.Ref/<ver>/ref/netstandard2.1 — probed exactly
-    //     like the net{N} ref pack (DotnetRoots + NewestRefDirectory).
-    //   - netstandard2.0's facade is the NETStandard.Library nuget package the loader resolved
-    //     and handed in as netStandardPackageFolder; its refs are at build/netstandard2.0/ref.
+    // netstandard2.1 ships as an SDK reference pack; netstandard2.0's facade is in the
+    // NETStandard.Library package, under build/netstandard2.0/ref.
     private static string? NetStandardRefDirectory(
         string? netStandardPackageFolder,
         Version netStandardVersion,
@@ -479,10 +419,8 @@ public static class FrameworkReferences
         return null;
     }
 
-    // Every dotnet root to probe, in priority order (DotnetInstallation): the explicit env-var,
-    // the running runtime's root, the root of the dotnet on PATH, the user-local root, the
-    // distributions' usual folders. Real installations frequently split between them — e.g. the
-    // SDK in /usr/share/dotnet but ref packs for newer frameworks (AspNetCore.App) under ~/.dotnet.
+    // Every root, not the first: an installation is often split, with the SDK in
+    // /usr/share/dotnet and the ref packs of a newer framework under ~/.dotnet.
     private static IEnumerable<string> DotnetRoots()
         => DotnetInstallation.Roots();
 
@@ -545,16 +483,9 @@ public static class FrameworkReferences
             : null;
     }
 
-    // Every *.dll under refDirectory, sorted StringComparer.Ordinal. Directory.EnumerateFiles
-    // returns filesystem order, which varies between runs; an unstable reference ORDER makes
-    // Roslyn resolve some ambiguous symbols differently from one run to the next, flipping a
-    // semantic rewriter's output (a non-deterministic format — see the workspace correctness
-    // notes). A deterministic order keeps the formatter idempotent.
-    // Whether a candidate ref directory exists AND holds at least one *.dll. An existing-but-empty
-    // ref dir (a half-extracted pack/package) must NOT count as a resolved BCL set: treating it as
-    // "found" would set usedHostFallback = false and flip the #151 §6 host-fallback gate OFF
-    // against an INCOMPLETE model — worse than the complete host TPA. Empty → not found → the
-    // caller falls through to the host TPA (usedHostFallback = true), per csf's positive-proof floor.
+    // An existing but empty directory (a half-extracted pack) must not count as found: it
+    // would clear usedHostFallback against an incomplete set of references, which is worse
+    // than the host's complete BCL.
     private static bool ContainsRefDlls(
         string directory)
         => Directory
@@ -567,36 +498,12 @@ public static class FrameworkReferences
                 .Any();
 
     /// <summary>
-    /// Maps the simple assembly name (filename stem) of every reference assembly
-    /// shipped by an INSTALLED shared-framework ref-pack
-    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.AspNetCore.App</c>,
-    /// <c>Microsoft.WindowsDesktop.App</c>) at <paramref name="targetFramework"/> to
-    /// that ref-pack DLL's full path. Keys are case-insensitive
-    /// (<see cref="StringComparer.OrdinalIgnoreCase"/>). Returns an empty map for a
-    /// null <see cref="TargetFramework.NetVersion"/> / non-<c>net{N}.{M}</c> moniker.
+    /// The full path of every assembly of an installed shared-framework pack at
+    /// <paramref name="targetFramework"/>, by simple name (case ignored); empty for a
+    /// moniker that is not <c>net{N}.{M}</c>. The loader swaps in these paths for a NuGet
+    /// package's unannotated facade of the same name (a <c>netstandard2.0</c> shim pulled in
+    /// transitively), as the real build resolves the shared framework's annotated copy.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This is the lookup the loader uses to repair a fidelity gap: a NuGet package
-    /// can ship an UNANNOTATED facade DLL — typically a <c>netstandard2.0</c>
-    /// compatibility shim with no <c>NullableAttribute</c> — whose simple name
-    /// overlaps an assembly that belongs to a shared framework the project does NOT
-    /// list under <c>frameworkReferences</c>. For example a non-<c>.Web</c>
-    /// <c>Microsoft.NET.Sdk</c> project that uses an ASP.NET Core type pulls
-    /// <c>Microsoft.AspNetCore.Http.Features</c> in transitively as the oblivious
-    /// package facade, so its nullable analysis under-reports (an <c>out byte[]</c>
-    /// that the annotated ref-pack declares as <c>out byte[]?</c>). The real
-    /// <c>dotnet build</c> resolves that assembly from the annotated
-    /// <c>Microsoft.AspNetCore.App</c> shared framework instead. Swapping the facade
-    /// for the value in this map restores that resolution.
-    /// </para>
-    /// <para>
-    /// When an assembly is shipped by more than one pack (AspNetCore.App layers on
-    /// top of NETCore.App), the FIRST pack in <see cref="SharedFrameworkNames"/>
-    /// wins — NETCore.App is listed first, matching the build's lower-framework
-    /// resolution. A pack that is not installed contributes nothing.
-    /// </para>
-    /// </remarks>
     public static IReadOnlyDictionary<string, string> SharedFrameworkAssembliesByName(
         TargetFramework targetFramework)
     {
@@ -616,8 +523,6 @@ public static class FrameworkReferences
                     sharedFrameworkName,
                     targetFramework))
             {
-                // First pack wins on a duplicate simple name (NETCore.App is first),
-                // so do not overwrite an assembly an earlier pack already supplied.
                 bySimpleName
                     .TryAdd(
                         Path

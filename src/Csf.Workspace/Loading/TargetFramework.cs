@@ -4,20 +4,15 @@ using System.Text.RegularExpressions;
 namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// A target-framework moniker (e.g. <c>net9.0</c>). <see cref="NetVersion"/> is the
-/// parsed major/minor for a modern <c>net{N}.{M}</c> moniker, or <c>null</c> for any
-/// other shape (<c>net48</c>, …). <see cref="NetStandardVersion"/> is the parsed
-/// major/minor for a <c>netstandard{N}.{M}</c> moniker (else <c>null</c>); the two are
-/// mutually exclusive (a moniker is at most one family). Anything matching neither is
-/// out of scope and resolves via the TPA fallback only.
+/// A target-framework moniker such as <c>net9.0</c>. At most one of the version
+/// properties is non-null; a moniker that is neither <c>net{N}.{M}</c>,
+/// <c>netcoreapp{N}.{M}</c> nor <c>netstandard{N}.{M}</c> (<c>net48</c>, …) resolves
+/// through the host-runtime fallback only.
 /// </summary>
 public readonly partial record struct TargetFramework(
     string Moniker)
 {
-    /// <summary>
-    /// The moniker with any RID/platform suffix removed: <c>net9.0-windows</c> →
-    /// <c>net9.0</c>. A moniker with no suffix is returned unchanged.
-    /// </summary>
+    /// <summary>The moniker without its platform suffix: <c>net9.0-windows</c> → <c>net9.0</c>.</summary>
     public string BaseMoniker
     {
         get

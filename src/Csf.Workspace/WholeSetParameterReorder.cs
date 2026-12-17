@@ -7,45 +7,22 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Whole-file-set parameter-reorder pre-pass. Parameter reordering is unsound per-file:
-/// a reordered method's callers in <em>other</em> files go stale and the code stops
-/// compiling. This pass makes reordering a whole-set operation — across every file in
-/// one format invocation it reorders parameter declarations <em>and</em> rewrites every
-/// call site in that set to match.
+/// The parameter-reorder pre-pass (spec § 12, parameter reorder). A signature reordered in
+/// one file alone leaves its callers in other files stale, so the pass runs over every
+/// file of one run, before the per-file pipeline, and rewrites every call to match. A
+/// signature is reordered only when every reference to it can be rewritten; one that
+/// cannot (a method group, <c>nameof</c>, dynamic dispatch, a symbol that does not bind)
+/// keeps its whole family as written, since the formatted set must compile. The order
+/// itself comes from <c>Csf.Layout.Rewriters.Semantic.ParameterReorder</c>.
 /// </summary>
-/// <remarks>
-/// <para>
-/// It runs once per format invocation, before the per-file pipeline. It parses every
-/// target <c>.cs</c> file, builds one <see cref="CSharpCompilation"/> over all the
-/// trees (<see cref="FileSetCompilation"/>), and resolves symbols across the whole set.
-/// </para>
-/// <para>
-/// SAFETY GATE. A method's parameters are reordered ONLY IF every reference to it across
-/// the entire set can be resolved. If any reference cannot be confidently rewritten — a
-/// method group used as a delegate, a <c>nameof</c>, dynamic dispatch, an unresolved
-/// symbol — the method is skipped entirely: its declaration and all its calls are left
-/// untouched. Correctness over coverage; the formatted set must always compile (callers
-/// outside the set are the accepted breaking change).
-/// </para>
-/// <para>
-/// CANONICAL ORDER. Every reorderable parameter is sorted — the required group
-/// alphabetised, the optional group alphabetised, <c>CancellationToken</c> last (see
-/// <c>Csf.Layout.Rewriters.Semantic.ParameterReorder</c>). A contiguous all-positional
-/// call site is rewritten as a positional permutation; any other shape (mixed
-/// named+positional, omitted optionals) is rewritten by converting the affected
-/// arguments to named form so the call still binds identically.
-/// </para>
-/// </remarks>
 public static class WholeSetParameterReorder
 {
     private static readonly IReadOnlyDictionary<string, string> EmptyRewrites
         = new Dictionary<string, string>();
 
     /// <summary>
-    /// Runs the whole-set parameter reorder over <paramref name="files"/> and returns
-    /// every file's (possibly rewritten) text. Files whose text is unchanged carry
-    /// <see cref="FileText.Changed"/> = <c>false</c>. A file that fails to parse is
-    /// returned unchanged — the per-file pipeline reports its parse error.
+    /// Every file's text after the reorder of the files alone, bound against the BCL. A file
+    /// that fails to parse is returned unchanged for the per-file pipeline to report.
     /// </summary>
     public static IReadOnlyList<FileText> Run(
         IReadOnlyList<FileText> files,
@@ -215,17 +192,15 @@ public static class WholeSetParameterReorder
     }
 
     /// <summary>
-    /// Runs the whole-set parameter reorder over a loaded <paramref name="workspaceModel"/>
-    /// and returns the rewritten text of every universe file it changed (the user's
-    /// formatting scope AND out-of-scope caller files). A file absent from the result
-    /// was not changed. The reorder is applied per-(project, TFM) and intersected, so
-    /// the output compiles under every project and every target framework. With
-    /// <paramref name="analysisCache"/> (a warm session's), the per-compilation plans are
-    /// taken from it where the compilation instance is unchanged and stored where not.
+    /// The rewritten text of every universe file the reorder changed, out-of-scope callers
+    /// included. The plan is made per (project, TFM) and intersected, so the output compiles
+    /// under every project and target framework. A warm session's
+    /// <paramref name="analysisCache"/> supplies the plan of every compilation instance it
+    /// has seen.
     /// </summary>
     /// <exception cref="ReorderConflictException">
-    /// Reorder edits from two target frameworks overlapped irreconcilably — the caller
-    /// disables the reorder for the whole run.
+    /// Two target frameworks' edits could not be reconciled; the caller disables the reorder
+    /// for the whole run.
     /// </exception>
     public static IReadOnlyDictionary<string, string> Run(
         WorkspaceModel workspaceModel,
@@ -416,12 +391,10 @@ public static class WholeSetParameterReorder
                 $"#if code that no symbol set compiles may call {unboundReference.Name}, whose parameters csf reorders: csf leaves this code as written, so check it",
         };
 
-    /// <summary>One file's source text before and after the pre-pass.</summary>
     public sealed record FileText(
         string Path,
         string Source)
     {
-        /// <summary>True when the pre-pass changed this file's text.</summary>
         public bool Changed { get; init; }
     }
 }

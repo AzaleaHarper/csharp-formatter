@@ -6,11 +6,9 @@ using Microsoft.CodeAnalysis;
 namespace Csf.Workspace;
 
 /// <summary>
-/// Discovers the <c>.editorconfig</c> files governing a scope, builds ONE Roslyn
-/// <see cref="AnalyzerConfigSet"/>, and resolves any source file's keys into a plain
-/// <see cref="CsfOptions"/>. Section-glob matching and nearest-wins inheritance are delegated
-/// to Roslyn; this type only maps the resolved keys onto the domain record. It is standalone —
-/// not wired into the formatter — so it can never change formatting output on its own.
+/// Resolves a source file's <see cref="CsfOptions"/> from the <c>.editorconfig</c> files
+/// above a scope. Section matching and nearest-wins inheritance are Roslyn's
+/// (<see cref="AnalyzerConfigSet"/>); this type maps the resolved keys onto the record.
 /// </summary>
 public sealed class CsfConfigResolver
 {
@@ -27,10 +25,9 @@ public sealed class CsfConfigResolver
         = new(
             StringComparer.Ordinal);
 
-    // Every key some discovered .editorconfig sets, in any section (case ignored).
     private readonly IReadOnlySet<string> _keysSet;
 
-    // Null when no .editorconfig was discovered for the scope; For then returns Default.
+    // Null when the scope has no .editorconfig.
     private readonly AnalyzerConfigSet? _set;
 
     private CsfConfigResolver(
@@ -45,10 +42,8 @@ public sealed class CsfConfigResolver
     }
 
     /// <summary>
-    /// True when some <c>.editorconfig</c> discovered for the scope sets
-    /// <paramref name="key"/>, in any section (case ignored, as for every editorconfig
-    /// key). A caller that asks about one key for many files can skip resolving them when
-    /// no config sets it.
+    /// Whether some <c>.editorconfig</c> of the scope sets <paramref name="key"/> in any
+    /// section, so a caller asking about one key for many files can skip resolving them.
     /// </summary>
     public bool AnyConfigSets(
         string key)
@@ -57,9 +52,8 @@ public sealed class CsfConfigResolver
                 key);
 
     /// <summary>
-    /// Resolves <paramref name="filePath"/>'s effective <see cref="CsfOptions"/>. Returns
-    /// <see cref="CsfOptions.Default"/> when no config governs the scope or resolution fails.
-    /// Results are memoized per absolute path; safe to call concurrently.
+    /// The options in force for <paramref name="filePath"/>; <see cref="CsfOptions.Default"/>
+    /// when no config governs the scope or resolution fails.
     /// </summary>
     public CsfOptions For(
         string filePath)
@@ -86,10 +80,8 @@ public sealed class CsfConfigResolver
 
         try
         {
-            // dotnet_diagnostic.<id>.severity keys do NOT land in AnalyzerOptions — Roslyn routes
-            // them into the separate TreeOptions map (id -> ReportDiagnostic). Read both from the
-            // one result: AnalyzerOptions for the named style keys, TreeOptions (filtered to the
-            // suppressing severities) for the diagnostic-id disables (FIX 3).
+            // Roslyn routes dotnet_diagnostic.<id>.severity keys into TreeOptions, not
+            // AnalyzerOptions.
             var analyzerConfigOptionsResult
                 = _set!
                     .GetOptionsForSourcePath(
@@ -106,9 +98,7 @@ public sealed class CsfConfigResolver
         catch (Exception exception)
         when (exception is ArgumentException or InvalidOperationException)
         {
-            // GetOptionsForSourcePath can throw on a malformed path or corrupt internal state —
-            // degrade this file to defaults rather than crashing the format run. Genuinely fatal
-            // exceptions (OOM etc.) are intentionally NOT swallowed.
+            // A malformed path degrades this file to the defaults rather than ending the run.
             return CsfOptions.Default;
         }
 
@@ -137,11 +127,6 @@ public sealed class CsfConfigResolver
                 options));
     }
 
-    // The diagnostic ids in TreeOptions whose effective severity suppresses the rule:
-    // ReportDiagnostic.Suppress (from `severity = none`) or .Hidden (from `severity = silent`) —
-    // both mean "not enforced", matching the none/silent convention the named-key path uses. A
-    // Warn / Info / Error / Default entry is enforced, so it is NOT collected. Roslyn keys
-    // TreeOptions by the (lowercased) bare diagnostic id, which is the form StyleKeyAliases maps.
     private static HashSet<string> SuppressedDiagnosticIds(
         ImmutableDictionary<string, ReportDiagnostic> treeOptions)
     {
@@ -162,20 +147,17 @@ public sealed class CsfConfigResolver
         return suppressedDiagnosticIds;
     }
 
-    // `severity = none` -> Suppress, `severity = silent` -> Hidden; both turn the rule off. Every
-    // other ReportDiagnostic (Warn/Info/Error/Default) leaves it enforced.
+    // `severity = none` -> Suppress, `severity = silent` -> Hidden; both turn the rule off, as
+    // none/silent do for the named style keys.
     private static bool SeveritySuppresses(
         ReportDiagnostic reportDiagnostic)
         => reportDiagnostic is ReportDiagnostic.Suppress
             or ReportDiagnostic.Hidden;
 
-    // Disabled rule ids: the standard csharp_*/dotnet_* style keys (via StyleKeyAliases) seed the
-    // set, the dotnet_diagnostic.<id>.severity = none/silent suppressions (from Roslyn's
-    // TreeOptions) union in, then bespoke csf_rule_<id> keys override it — csf_rule_x = false adds
-    // x, csf_rule_x = true removes it (an explicit escape hatch that re-enables a rule any disable
-    // form set, including a severity suppression). The resolver does not validate ids against the
-    // real rule list (DDD: the pipeline owns rule-id matching, and an unknown id is harmless — the
-    // filter simply never matches it).
+    // The standard style keys and the severity suppressions disable; csf_rule_<id> then
+    // overrides either way, so an explicit `csf_rule_x = true` re-enables a rule whatever
+    // disabled it. Ids are not validated here: the pipeline owns rule-id matching, and an
+    // unknown id matches nothing.
     private static HashSet<string> DisabledRuleIds(
         ImmutableDictionary<string, string> options,
         IReadOnlySet<string> suppressedDiagnosticIds)
@@ -187,20 +169,14 @@ public sealed class CsfConfigResolver
                         options),
                 StringComparer.Ordinal);
 
-        // dotnet_diagnostic.<id>.severity = none/silent disables the mapped rule. Roslyn routes
-        // these into AnalyzerConfigOptionsResult.TreeOptions (NOT the AnalyzerOptions map above),
-        // so the resolver must feed the suppressed ids through StyleKeyAliases separately — this
-        // is the wiring that makes the ~10 severity aliases actually fire (FIX 3). Unioned BEFORE
-        // the csf_rule_<id> loop so csf_rule_<id> = true still wins (re-enable) over a suppression.
         disabledRuleIds
             .UnionWith(
                 StyleKeyAliases
                     .DisabledRulesFromSuppressedDiagnostics(
                         suppressedDiagnosticIds));
 
-        // Rules that ship OFF by default are disabled unless an explicit csf_rule_<id> = true
-        // (or a re-enabling severity key) removes them below — the same escape hatch a
-        // standard-key disable uses, so default-off and user-disable share one code path.
+        // Default-off rules take the same path as user disables, so one override re-enables
+        // both.
         disabledRuleIds
             .UnionWith(
                 DefaultDisabledRules.Ids);
@@ -228,8 +204,7 @@ public sealed class CsfConfigResolver
         return disabledRuleIds;
     }
 
-    // A csf_rule_<id> override: explicit false disables the rule, explicit true re-enables it
-    // (winning over a standard-key disable), a malformed value is ignored.
+    // A malformed value is ignored.
     private static void ApplyCsfRuleOverride(
         HashSet<string> disabledRuleIds,
         bool? enabled,
@@ -316,8 +291,7 @@ public sealed class CsfConfigResolver
             ? ParseBool(value) ?? fallback
             : fallback;
 
-    // Lowercase editorconfig bool: true/false (case-insensitive) -> the bool; null otherwise so
-    // callers can tell absent/malformed apart from an explicit value.
+    // Null for a malformed value, so callers can tell it from an explicit one.
     private static bool? ParseBool(
         string? value)
     {
@@ -380,11 +354,9 @@ public sealed class CsfConfigResolver
                     StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Builds a resolver for <paramref name="scopePaths"/> by ascending each path's directory
-    /// chain and collecting every <c>.editorconfig</c> found, stopping a chain at the first
-    /// <c>root = true</c> file. Configs are deduped by absolute path and fed to one
-    /// <see cref="AnalyzerConfigSet"/>. Resilient: file IO / parse failures skip that one config
-    /// rather than throwing.
+    /// A resolver over every <c>.editorconfig</c> above <paramref name="scopePaths"/>, each
+    /// chain stopping at the first <c>root = true</c>. A config that cannot be read or parsed
+    /// is skipped rather than failing the run.
     /// </summary>
     public static CsfConfigResolver ForScope(
         IReadOnlyList<string> scopePaths)
@@ -423,8 +395,6 @@ public sealed class CsfConfigResolver
                         configsByPath.Values));
     }
 
-    // Each directory in the chain, nearest-first, until a root config is collected. Parse /
-    // IO failures degrade that one config (skipped) so discovery never throws.
     private static void CollectChain(
         Dictionary<string, AnalyzerConfig> configsByPath,
         HashSet<string> keysSet,
@@ -459,8 +429,6 @@ public sealed class CsfConfigResolver
         }
     }
 
-    // True (stops the chain) once a root config has been collected. Parse / IO failures skip the
-    // config and let the chain continue.
     private static bool StopsChain(
         Dictionary<string, AnalyzerConfig> configsByPath,
         string editorConfigPath,
@@ -514,13 +482,7 @@ public sealed class CsfConfigResolver
         }
     }
 
-    // The first non-blank, non-comment preamble line `root = true` (before any [section]),
-    // case-insensitive. AnalyzerConfig.IsRoot is internal to Roslyn, so discovery bounds itself
-    // off the file text; resolution still defers wholly to AnalyzerConfigSet, which independently
-    // honors root.
-    // Every key the config sets, in any section, for AnyConfigSets. Blank, comment and
-    // section lines are skipped; a key is what comes before the first '=' or ':' on its
-    // line, as in Roslyn's parser.
+    // A key is what comes before the first '=' or ':' on its line, as in Roslyn's parser.
     private static void RecordKeys(
         string editorConfigText,
         HashSet<string> keysSet)
@@ -556,6 +518,8 @@ public sealed class CsfConfigResolver
         }
     }
 
+    // Read off the text because AnalyzerConfig.IsRoot is internal to Roslyn; resolution itself
+    // still defers to AnalyzerConfigSet, which honours root on its own.
     private static bool DeclaresRoot(
         string editorConfigText)
     {

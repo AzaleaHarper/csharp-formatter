@@ -28,8 +28,6 @@ public sealed record SolutionScope(
 /// </summary>
 public static class SolutionLocator
 {
-    // Folders the repository scan never enters: build output, package caches, and hidden
-    // folders such as .git.
     private static readonly HashSet<string> SkippedFolderNames
         = new(
             StringComparer.OrdinalIgnoreCase)
@@ -197,11 +195,8 @@ public static class SolutionLocator
             .Select(directory => SolutionInAncestor(folders, directory))
             .OfType<string>()
             .Distinct()
-        // Prefer the OUTERMOST solution. A subtree can carry its own narrow
-        // .sln (e.g. a test project's solution) below the repo-root one; each
-        // file's "nearest" ancestor would otherwise let that sub-solution win
-        // and drop the projects owning files elsewhere in the scope. The
-        // shallowest directory is the enclosing solution that lists them all.
+        // The outermost: a subtree's own narrow solution would drop the projects owning
+        // files elsewhere in the scope.
             .OrderBy(
                 DirectoryDepth)
             .FirstOrDefault();
@@ -300,8 +295,7 @@ public static class SolutionLocator
         HashSet<string> graph,
         Queue<string> pending)
     {
-        // Tracks every path dequeued (whether or not it parsed) to prevent re-queuing
-        // the same path and cycling, independently of whether the project joins `graph`.
+        // Every path dequeued, parsed or not, or a cycle of references would spin.
         HashSet<string> visited
             = new(
                 StringComparer.Ordinal);
@@ -322,9 +316,6 @@ public static class SolutionLocator
                 continue;
             }
 
-            // A malformed .csproj must not collapse the whole run — the project simply
-            // isn't loaded, so its files get the BCL fallback, consistent with graceful
-            // degradation. Do not enqueue its references either.
             ProjectFile projectFile;
 
             try
@@ -340,8 +331,7 @@ public static class SolutionLocator
                 or UnauthorizedAccessException
                 or NotSupportedException)
             {
-                // Said here, where each project is met once: before this a malformed
-                // project vanished without a word (audit RST, 2026-12-13).
+                // Said here, where each project is met once.
                 Console
                     .Error
                     .WriteLine(
@@ -684,10 +674,8 @@ public static class SolutionLocator
                 StringComparer.Ordinal)
             .FirstOrDefault();
 
-    // The nearest solution in a directory, preferring `.slnx` (the modern XML format) over a
-    // co-located `.sln` — a repo mid-migration may carry both, and the `.slnx` is the source of
-    // truth there. Matched on exact extension (Path.GetExtension), not a `*.sln` glob, because the
-    // glob would also match `.slnx` on some platforms.
+    // `.slnx` over a co-located `.sln`: a repository mid-migration carries both. Matched on the
+    // exact extension because a `*.sln` glob also matches `.slnx` on some platforms.
     private static string? FirstSolutionIn(
         string directory)
         => FirstSolutionWithExtension(
@@ -716,11 +704,10 @@ public static class SolutionLocator
                 StringComparer.Ordinal)
             .FirstOrDefault();
 
-    // What the walks up from the formatted files ask of a folder, each asked once per Locate
-    // call: the walks from every formatted file meet in the same ancestors, and one of them
-    // can be a folder such as /tmp that holds tens of thousands of entries. Listing those
-    // again for each formatted file took 17 s of project loading for a 300-file project with
-    // no solution under /tmp, and 0.6 s with each folder listed once.
+    // Each folder is listed once per Locate call: the walks up from every formatted file meet
+    // in the same ancestors, and one can be a folder such as /tmp with tens of thousands of
+    // entries. Listed once per file, that took 17 s of project loading for a 300-file project;
+    // once per call, 0.6 s.
     private sealed class FolderLookups
     {
         private readonly Dictionary<string, bool> _holdsGit
