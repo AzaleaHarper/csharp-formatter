@@ -3,17 +3,12 @@
 namespace Csf.Workspace;
 
 /// <summary>
-/// Shared parse-error predicate. Every workspace-level pass needs to recognise a
-/// parse-broken tree (parameter reorder, member reorder, edit-span extraction) and
-/// they all need the same definition: any diagnostic of severity Error.
+/// The one definition of a parse-broken tree that every workspace pass shares: a tree
+/// with any diagnostic of severity Error. Such a tree cannot be rewritten soundly; the
+/// per-file pipeline reports its parse error.
 /// </summary>
 internal static class SyntaxTreeErrors
 {
-    /// <summary>
-    /// True when <paramref name="syntaxTree"/> carries any parse diagnostic of
-    /// severity <see cref="DiagnosticSeverity.Error"/>. A parse-broken tree cannot
-    /// be rewritten soundly; the per-file pipeline reports its parse error.
-    /// </summary>
     public static bool HasError(
         SyntaxTree syntaxTree)
         => syntaxTree

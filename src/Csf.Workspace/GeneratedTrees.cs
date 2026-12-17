@@ -13,12 +13,11 @@ namespace Csf.Workspace;
 internal static class GeneratedTrees
 {
     /// <summary>
-    /// A test for "this tree's file is generated". The <c>generated_code</c> key comes
-    /// from the <c>.editorconfig</c> files that govern the trees' paths, out-of-scope
-    /// callers' included. When none of them sets the key, only the file's name and
-    /// header decide, and no file's config is resolved. Nothing is read until the first
-    /// tree is asked about, so a run whose safety gate never runs (no reorder candidate
-    /// anywhere) pays nothing. Safe to call concurrently.
+    /// A test for "this tree's file is generated", reading the <c>generated_code</c> key
+    /// from the <c>.editorconfig</c> files that govern the trees' paths. When none sets
+    /// the key, only the file's name and header decide. Nothing is read until the first
+    /// tree is asked about, so a run with no reorder candidate pays nothing. Safe to call
+    /// concurrently.
     /// </summary>
     public static Func<SyntaxTree, bool> Test(
         IEnumerable<SyntaxTree> trees)
