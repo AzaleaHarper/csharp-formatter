@@ -202,8 +202,7 @@ public sealed class DaemonEndpointProbeTests
                             DaemonStatus.Ok)));
         }
         catch (Exception exception)
-        when (exception is IOException
-            or ObjectDisposedException)
+        when (exception is IOException or ObjectDisposedException)
         {
         }
     }
