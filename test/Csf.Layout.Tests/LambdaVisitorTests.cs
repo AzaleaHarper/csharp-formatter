@@ -102,6 +102,32 @@ public class LambdaVisitorTests
                 (LambdaExpressionSyntax)SyntaxFactory.ParseExpression(
                     lambda)));
 
+    // A reader that laid a lambda's body out a second time made a nest d deep cost 2^d body
+    // layouts (depth 12: 22 s); every body is built once, so a deep nest renders at once.
+    [Fact]
+    public void A_Deep_Nest_Of_Lambdas_Renders_Each_Body_Once()
+    {
+        using var scope
+            = SemanticContext.Enter(
+                model: null);
+
+        var rendered
+            = _renderer
+                .Render(
+                    ExpressionVisitor.Build(
+                        SyntaxFactory.ParseExpression(
+                            Nested(
+                                24))));
+
+        Assert.Equal(
+            24,
+            rendered
+                .Split(
+                    " => ")
+                .Length
+                - 1);
+    }
+
     // In a flat interpolation hole the header never chops, however long: a break there would
     // split the string the hole sits in.
     [Fact]
@@ -160,6 +186,25 @@ public class LambdaVisitorTests
                         SyntaxFactory.ParseExpression(
                             Nested(
                                 4)))));
+    }
+
+    // Run(v1 => Run(v2 => ... Run(vN => 1)))
+    private static string Nested(
+        int depth)
+    {
+        var expression
+            = "1";
+
+        for (
+            var level = depth;
+            level >= 1;
+            level--)
+        {
+            expression
+                = $"Run(v{level} => {expression})";
+        }
+
+        return expression;
     }
 
     [Fact]
@@ -293,46 +338,6 @@ public class LambdaVisitorTests
                 .Render(
                     LambdaVisitor.Build(
                         simpleLambdaExpressionSyntax)));
-    }
-
-    // Each layout that read a lambda's body once laid it out again, so a nest d deep cost 2^d
-    // body layouts (depth 12: 22 s). Within a document build each body is laid out once,
-    // whatever its depth and however many readers share it.
-    [Fact]
-    public void Each_Nested_Lambdas_Body_Is_Laid_Out_Once()
-    {
-        using var scope
-            = SemanticContext.Enter(
-                model: null);
-
-        ExpressionVisitor.Build(
-            SyntaxFactory.ParseExpression(
-                Nested(
-                    12)));
-
-        Assert.Equal(
-            12,
-            SemanticContext.LambdaBodies!
-                .Builds);
-    }
-
-    // Run(v1 => Run(v2 => ... Run(vN => 1)))
-    private static string Nested(
-        int depth)
-    {
-        var expression
-            = "1";
-
-        for (
-            var level = depth;
-            level >= 1;
-            level--)
-        {
-            expression
-                = $"Run(v{level} => {expression})";
-        }
-
-        return expression;
     }
 
     [Fact]

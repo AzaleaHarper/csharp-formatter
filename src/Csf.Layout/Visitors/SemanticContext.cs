@@ -38,9 +38,6 @@ internal static class SemanticContext
     private static readonly AsyncLocal<bool> InFlatInterpolationHoleSlot
         = new();
 
-    private static readonly AsyncLocal<LambdaBodyDocs?> LambdaBodyDocsSlot
-        = new();
-
     private static readonly AsyncLocal<bool> SeparateImportDirectiveGroupsSlot
         = new();
 
@@ -75,13 +72,6 @@ internal static class SemanticContext
     /// </summary>
     public static int IndentUnitWidth
         => IndentUnitWidthSlot.Value ?? DefaultIndentUnit.Length;
-
-    /// <summary>
-    /// Gets the lambda-body layouts of the current <see cref="Scope"/>; null outside a scope,
-    /// where every form lays its body out.
-    /// </summary>
-    public static LambdaBodyDocs? LambdaBodies
-        => LambdaBodyDocsSlot.Value;
 
     /// <summary>
     /// Gets whether the tree being rendered may carry a newline inside an interpolation hole
@@ -151,8 +141,6 @@ internal static class SemanticContext
 
         private readonly bool _isPreviousSeparate;
 
-        private readonly LambdaBodyDocs? _previousLambdaBodies;
-
         private readonly SemanticModel? _previousModel;
 
         private readonly string? _previousIndentUnit;
@@ -189,14 +177,8 @@ internal static class SemanticContext
             _previousModel
                 = Slot.Value;
 
-            _previousLambdaBodies
-                = LambdaBodyDocsSlot.Value;
-
             ForbidNewlinesInInterpolationsSlot.Value
                 = !newlinesInInterpolationsAllowed;
-
-            LambdaBodyDocsSlot.Value
-                = new LambdaBodyDocs();
 
             SeparateImportDirectiveGroupsSlot.Value
                 = separateImportDirectiveGroups;
@@ -221,9 +203,6 @@ internal static class SemanticContext
 
             Slot.Value
                 = _previousModel;
-
-            LambdaBodyDocsSlot.Value
-                = _previousLambdaBodies;
         }
     }
 }

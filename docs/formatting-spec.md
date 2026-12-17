@@ -40,7 +40,7 @@ public class Note
 ## 2. Indentation and line width
 
 - csf indents with 4 spaces per level and writes no tabs.
-- csf lays code out to fit 80 columns where a rule lets it choose; a rule that always breaks (§ 3) breaks at any width.
+- csf lays code out to fit 80 columns only where § 6 says so: a declaration's name below a type too long for its line, a type too long by itself broken inside its `<...>`, a parameter's attributes above it. Every other break is decided by the shape of the code (§ 3) and made at any width.
 - csf aligns nothing in columns: a continuation line is indented one level from the line its construct starts on, never under an opening token or an `=`.
 
 ```csharp before id=2-1
@@ -99,7 +99,7 @@ The constructs and their shapes:
 - **A query expression** csf keeps (§ 12 rewrites the simple ones into method calls): `from` stays on the line the query starts on and every later clause starts a line of its own one level in, its value breaking from there as it would anywhere (`return from o in orders` / `    join l in lines on o.Id equals l.OrderId` / `    where o.Ok` / `    select new` / `    {` / `        o,` / `        l,` / `    };`); an `orderby` with several keys puts the first on the clause's line and every later one on a line of its own one level in; an `into` continuation keeps `into g` on the line of the `group` or `select` that carries it and puts its own clauses one level in from that line (`    group o by o.Kind into g` / `        select g` / `            .Count();`).
 - **A base list** (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own (§ 6).
 - **A member's expression body**: `=>` starts a line one level in (§ 6) and the body starts on that line and lays out as a `return` value does.
-- **A generic type argument list** breaks only when the line does not fit, one argument per line (§ 6); an interpolated string's holes never (a hole stays on one line, however long).
+- **A type name** is an atom and stays whole; only § 6's width rule breaks a type too long for its line, inside its `<...>` or tuple `(...)` of two or more items, one item per line. An interpolated string's holes never break (a hole stays on one line, however long).
 
 **Exceptions.** These, and only these, are written in a shape of their own:
 
@@ -879,9 +879,9 @@ public class Pager
 
 - csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
-- csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, even when the whole would fit on one line, and the body then lays out as a `return` value does (§ 3). An auto-property stays inline: `{ get; set; }`.
+- csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, however short the whole, and the body then lays out as a `return` value does (§ 3). An auto-property stays inline: `{ get; set; }`.
 - csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
-- csf writes one enum member per line, and a trailing comma after the last element of every multi-line list the grammar allows one in: initializers, collection initializers, enum members, anonymous objects and switch-expression arms.
+- csf writes one enum member per line, and a trailing comma after the last element of every list the grammar allows one in (§ 12): initializers, collection initializers, collection expressions, anonymous objects, property and list patterns, enum members and switch-expression arms, a list of one element included.
 - csf declares one variable per declaration: `int x = 1, y = 2;` becomes two statements, and a field or event with several declarators becomes one member each, in source order.
 - csf writes modifiers in one order (§ 12, `modifier_order`) and makes the implicit access modifier explicit (§ 12, `explicit_access`).
 - A field, property, event, parameter or local whose type and name do not fit on one line puts the name on the next line, one level in. A type too long by itself breaks inside a `<...>` list of two or more arguments, one argument per line, and the name goes one level deeper than the arguments; a one-argument list never breaks. What follows the name on a line of its own (`= value`, `=> body`) goes one level deeper than the name. A parameter whose line passes 80 columns puts its attribute lists on a line of their own above it, at the parameter's indent.
@@ -1198,7 +1198,7 @@ public abstract class Shape
 ## 9. Operators, expressions and parentheses
 
 - csf writes a pair, two atoms joined by one operator, whichever operator, whole on one line, and every other binary chain broken with the operator at the start of each continuation line, at the statement's continuation level, one level in from the line the statement starts on, in every position and at any width (§ 3); where there is no statement continuation line (an argument, an arm's result) the operator lines are one level in from the line the chain starts on, and a later operand's own chain steps one level past its operator line. A chain holding a `//` comment, or a comment before one of its operators, breaks however short, so the comment keeps its place. An `=` starts its continuation line (§ 3); a `=>` in a property or accessor starts its line (§ 6); a lambda's `=>` stays on its parameter line (§ 10).
-- csf removes parentheses that cannot change the meaning of an expression (§ 12, `strip_redundant_parens`) and keeps every other pair as written.
+- csf removes parentheses that cannot change the meaning of an expression (§ 12, `strip_redundant_parens`) and keeps all other parentheses as written.
 - csf writes standard spacing: no space inside `()`, `[]` or `<>`; one space around every binary operator and around `=>`; none after a unary operator; one after `,` and `;`; one inside the braces of an initializer.
 
 ```csharp before id=9-1

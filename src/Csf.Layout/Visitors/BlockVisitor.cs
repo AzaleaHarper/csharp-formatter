@@ -106,76 +106,6 @@ internal static class BlockVisitor
         => BuildStatement(
             statement);
 
-    /// <summary>
-    /// True when a blank line must separate a top-level statement from the one before it
-    /// (spec § 8); <see cref="GlobalStatementVisitor"/> emits statements one per member
-    /// rather than through the block's list.
-    /// </summary>
-    public static bool TopLevelBoundaryRequiresBlankLine(
-        StatementSyntax current,
-        StatementSyntax? previous)
-        => BoundaryRequiresBlankLine(
-            current,
-            BuildStatement(
-                current),
-            previous,
-            previous is null
-                ? null
-                : BuildStatement(
-                    previous));
-
-    private static bool BoundaryRequiresBlankLine(
-        StatementSyntax current,
-        Doc currentDoc,
-        StatementSyntax? previous,
-        Doc? previousDoc)
-    {
-        if (previous is null)
-        {
-            return false;
-        }
-
-        _
-            = currentDoc;
-
-        // Top-level statements take only the narrower rule: a blank around a block or jump
-        // statement and after a multi-line declaration, never between two simple
-        // statements (spec § 8).
-        return IsBlockOrJump(
-            previous)
-            || IsBlockOrJump(
-                current)
-            || IsMultiLineLocalDeclaration(
-                previous,
-                previousDoc!);
-    }
-
-    private static bool IsBlockOrJump(
-        StatementSyntax statement)
-        => IsBlockStatement(
-            statement)
-        || JumpStatementVisitor.IsJumpStatement(
-            statement);
-
-    private static bool IsBlockStatement(
-        StatementSyntax statement)
-        => statement is IfStatementSyntax
-        or SwitchStatementSyntax
-        or TryStatementSyntax
-        or UsingStatementSyntax
-        or CheckedStatementSyntax
-        || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
-            statement)
-        || LoopStatementVisitor.IsLoop(
-            statement);
-
-    private static bool IsMultiLineLocalDeclaration(
-        StatementSyntax statement,
-        Doc statementDoc)
-        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
-        && DocShape.IsMultiLine(
-            statementDoc);
-
     private static DocConcat BuildStatement(
         StatementSyntax statement)
         => new(
@@ -411,4 +341,51 @@ internal static class BlockVisitor
             _ => ExpressionVisitor.Build(
                 expression),
         };
+
+    /// <summary>
+    /// True when a blank line must separate a top-level statement from the one before it
+    /// (spec § 8); <see cref="GlobalStatementVisitor"/> emits statements one per member
+    /// rather than through the block's list. <paramref name="previousDoc"/> is the previous
+    /// statement's layout as <see cref="BuildTopLevelStatement"/> built it.
+    /// </summary>
+    public static bool TopLevelBoundaryRequiresBlankLine(
+        StatementSyntax current,
+        StatementSyntax previous,
+        Doc previousDoc)
+        // Top-level statements take only the narrower rule: a blank around a block or jump
+        // statement and after a multi-line declaration, never between two simple
+        // statements (spec § 8).
+        => IsBlockOrJump(
+            previous)
+        || IsBlockOrJump(
+            current)
+        || IsMultiLineLocalDeclaration(
+            previous,
+            previousDoc);
+
+    private static bool IsBlockOrJump(
+        StatementSyntax statement)
+        => IsBlockStatement(
+            statement)
+        || JumpStatementVisitor.IsJumpStatement(
+            statement);
+
+    private static bool IsBlockStatement(
+        StatementSyntax statement)
+        => statement is IfStatementSyntax
+        or SwitchStatementSyntax
+        or TryStatementSyntax
+        or UsingStatementSyntax
+        or CheckedStatementSyntax
+        || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
+            statement)
+        || LoopStatementVisitor.IsLoop(
+            statement);
+
+    private static bool IsMultiLineLocalDeclaration(
+        StatementSyntax statement,
+        Doc statementDoc)
+        => statement is LocalDeclarationStatementSyntax or LocalFunctionStatementSyntax
+        && DocShape.IsMultiLine(
+            statementDoc);
 }

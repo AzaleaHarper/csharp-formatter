@@ -109,14 +109,27 @@ public static class CSharpDocBuilder
             }
         }
 
-        MemberDeclarationSyntax? memberDeclarationSyntax
+        MemberDeclarationSyntax? previousMember
+            = null;
+
+        // A top-level statement is laid out once: the blank-line rule reads the previous
+        // statement's layout and the same Doc goes into the output, so a nest of lambdas
+        // inside it is built once, not once per reader.
+        Doc? previousStatementDoc
             = null;
 
         foreach (var member in compilationUnit.Members)
         {
+            var statementDoc
+                = member is GlobalStatementSyntax globalStatement
+                ? BlockVisitor.BuildTopLevelStatement(
+                    globalStatement.Statement)
+                : null;
+
             if (TopLevelBoundaryRequiresBlankLine(
                 member,
-                memberDeclarationSyntax))
+                previousMember,
+                previousStatementDoc))
             {
                 sections
                     .Add(
@@ -125,11 +138,17 @@ public static class CSharpDocBuilder
 
             sections
                 .Add(
-                    BuildTopLevelMember(
-                        member));
+                    statementDoc is null
+                        ? BuildTopLevelMember(
+                            member)
+                        : GlobalStatementVisitor.Build(
+                            statementDoc));
 
-            memberDeclarationSyntax
+            previousMember
                 = member;
+
+            previousStatementDoc
+                = statementDoc;
         }
 
         // A trailing `#pragma` or comment at end of file is leading trivia of the
@@ -149,7 +168,8 @@ public static class CSharpDocBuilder
     // a namespace do.
     private static bool TopLevelBoundaryRequiresBlankLine(
         MemberDeclarationSyntax currentMember,
-        MemberDeclarationSyntax? previousMember)
+        MemberDeclarationSyntax? previousMember,
+        Doc? previousStatementDoc)
     {
         if (previousMember is null)
         {
@@ -165,7 +185,8 @@ public static class CSharpDocBuilder
         {
             return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
                 currentGlobalStatement.Statement,
-                previousGlobalStatement.Statement);
+                previousGlobalStatement.Statement,
+                previousStatementDoc!);
         }
 
         return true;
@@ -181,8 +202,6 @@ public static class CSharpDocBuilder
                 @delegate),
             EnumDeclarationSyntax @enum => EnumVisitor.Build(
                 @enum),
-            GlobalStatementSyntax globalStatement => GlobalStatementVisitor.Build(
-                globalStatement),
             TypeDeclarationSyntax type => TypeVisitor.Build(
                 type),
             _ => throw new NotImplementedException(

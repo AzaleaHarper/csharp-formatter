@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Lays out a generic type argument list in a type (spec § 3): on one line while it fits,
+/// Lays out a generic type argument list in a type (spec § 6): on one line while it fits,
 /// otherwise one argument per line one level in with <c>&gt;</c> on the last. Only a type
 /// builds it; a generic method call's list stays on its line however long.
 /// </summary>
