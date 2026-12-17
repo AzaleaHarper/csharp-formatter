@@ -95,6 +95,9 @@ public sealed class FormatRunner
     /// <paramref name="captureText"/> causes the finalized text to be captured in
     /// <see cref="FormatResult.FormattedText"/> instead of being written to disk.
     /// The daemon sets this to true so it can return the text to the client.
+    /// <paramref name="alreadyRead"/>, when non-null, is the file as the caller read it
+    /// (the daemon's clean-file memo hashes it before deciding to format): it is formatted
+    /// instead of a second read, so the memo's key names exactly the bytes formatted.
     /// </summary>
     public async Task<FormatResult> FormatAsync(
         bool checkOnly,
@@ -102,15 +105,17 @@ public sealed class FormatRunner
         bool captureText = false,
         string? presuppliedSource = null,
         bool useWorkspace = true,
+        SourceFile? alreadyRead = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var sourceFile
-                = await SourceFileReader
-                    .ReadAsync(
-                        path,
-                        cancellationToken);
+                = alreadyRead
+                    ?? await SourceFileReader
+                        .ReadAsync(
+                            path,
+                            cancellationToken);
 
             var originalText
                 = sourceFile
