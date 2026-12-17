@@ -135,8 +135,8 @@ internal sealed class ReorderPlanCache
             .TryGetValue(
                 compilation,
                 out var entry)
-            ? entry
-            : null;
+        ? entry
+        : null;
 
     public void Record(
         int plannedCount,

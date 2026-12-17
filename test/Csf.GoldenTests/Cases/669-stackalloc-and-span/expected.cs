@@ -27,8 +27,8 @@ internal class Buffers
 
         var chars
             = count < 128
-                ? stackalloc char[count]
-                : new char[count];
+            ? stackalloc char[count]
+            : new char[count];
 
         var total
             = 0;

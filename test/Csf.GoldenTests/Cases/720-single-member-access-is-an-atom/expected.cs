@@ -18,7 +18,7 @@ public class Gate
     public bool Both(
         Visitor visitor)
         => visitor.HasTicket
-            && visitor.Age >= 18;
+        && visitor.Age >= 18;
 
     public bool Closed(
         Order o)

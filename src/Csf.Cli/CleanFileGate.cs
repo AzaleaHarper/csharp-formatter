@@ -64,10 +64,10 @@ internal sealed class CleanFileGate(
     {
         var sourceFile
             = presuppliedSource is null
-                ? await TryReadAsync(
-                    path,
-                    cancellationToken)
-                : null;
+            ? await TryReadAsync(
+                path,
+                cancellationToken)
+            : null;
 
         if (sourceFile is null)
         {

@@ -97,8 +97,8 @@ internal sealed class TempGitRepository
         using var process
             = Process.Start(
                 startInfo)
-                ?? throw new InvalidOperationException(
-                    "git did not start");
+            ?? throw new InvalidOperationException(
+                "git did not start");
 
         var standardOutput
             = process

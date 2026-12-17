@@ -30,10 +30,10 @@ public static class DaemonPidFile
         string endpoint)
         => Path.IsPathRooted(
             endpoint)
-            ? $"{endpoint}.pid"
-            : Path.Combine(
-                Path.GetTempPath(),
-                $"csf-{endpoint}.pid");
+        ? $"{endpoint}.pid"
+        : Path.Combine(
+            Path.GetTempPath(),
+            $"csf-{endpoint}.pid");
 
     /// <summary>The process id recorded for <paramref name="endpoint"/>, or null when there is none.</summary>
     public static int? Read(

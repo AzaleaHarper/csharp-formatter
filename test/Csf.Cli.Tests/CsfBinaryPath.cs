@@ -17,14 +17,14 @@ internal static class CsfBinaryPath
                 typeof(CsfBinaryPath)
                     .Assembly
                     .Location)
-                ?? throw new InvalidOperationException(
-                    "Cannot resolve test assembly directory.");
+            ?? throw new InvalidOperationException(
+                "Cannot resolve test assembly directory.");
 
         var configuration
             = new DirectoryInfo(
                 thisAssemblyDir).Parent?.Name
-                ?? throw new InvalidOperationException(
-                    "Cannot resolve build configuration from test assembly directory.");
+            ?? throw new InvalidOperationException(
+                "Cannot resolve build configuration from test assembly directory.");
 
         var repoRoot
             = new DirectoryInfo(
@@ -34,8 +34,8 @@ internal static class CsfBinaryPath
                 ?.Parent
                 ?.Parent
                 ?.FullName
-                ?? throw new InvalidOperationException(
-                    "Cannot resolve repo root from test assembly directory.");
+            ?? throw new InvalidOperationException(
+                "Cannot resolve repo root from test assembly directory.");
 
         return Path.Combine(
             repoRoot,

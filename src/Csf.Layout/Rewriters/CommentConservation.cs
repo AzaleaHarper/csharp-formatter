@@ -134,12 +134,12 @@ internal static class CommentConservation
 
             var kept
                 = step.MayDropComments
-                    ? NoneAdded(
-                        next,
-                        current)
-                    : Same(
-                        current,
-                        next);
+                ? NoneAdded(
+                    next,
+                    current)
+                : Same(
+                    current,
+                    next);
 
             if (!kept)
             {
@@ -185,13 +185,13 @@ internal static class CommentConservation
                     .TryGetValue(
                         key,
                         out var seen)
-                    ? (
-                        seen.Count + 1,
-                        seen.Text)
-                    : (
-                        1,
-                        text
-                            .Trim());
+                ? (
+                    seen.Count + 1,
+                    seen.Text)
+                : (
+                    1,
+                    text
+                        .Trim());
         }
 
         return comments;
@@ -224,13 +224,13 @@ internal static class CommentConservation
         Dictionary<string, (int Count, string Text)> left,
         Dictionary<string, (int Count, string Text)> right)
         => left.Count == right.Count
-            && left
-                .All(
-                    pair => right
-                        .TryGetValue(
-                            pair.Key,
-                            out var other)
-                        && other.Count == pair.Value.Count);
+        && left
+            .All(
+                pair => right
+                    .TryGetValue(
+                        pair.Key,
+                        out var other)
+                    && other.Count == pair.Value.Count);
 
     private static bool NoneAdded(
         Dictionary<string, (int Count, string Text)> after,

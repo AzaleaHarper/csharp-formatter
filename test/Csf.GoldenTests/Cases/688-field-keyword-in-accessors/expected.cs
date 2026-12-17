@@ -27,14 +27,14 @@ public class Account
     {
         get
             => field
-                ?? string.Empty;
+            ?? string.Empty;
         set
             => field
                 = string.IsNullOrWhiteSpace(
                     value)
-                    ? null
-                    : value
-                        .Trim();
+                ? null
+                : value
+                    .Trim();
     }
 
     public string Label
@@ -44,8 +44,8 @@ public class Account
     {
         get
             => field == default
-                ? DateTime.UtcNow
-                : field;
+            ? DateTime.UtcNow
+            : field;
         init;
     }
 
@@ -56,8 +56,8 @@ public class Account
             => field
                 = value
                     ?.Trim()
-                    ?? throw new ArgumentNullException(
-                        nameof(value));
+                ?? throw new ArgumentNullException(
+                    nameof(value));
     }
         = "";
 

@@ -375,28 +375,28 @@ internal sealed class UncompiledReferences
         => method
             .ExplicitInterfaceImplementations
             .FirstOrDefault()?.Name
-            ?? method.Name;
+        ?? method.Name;
 
     // `{ a, b }` and `[a, b]` call Add with no token naming it.
     private bool CouldBeCalledByCollectionInitializer(
         string simpleName)
         => (_hasBrace
             || _hasBracket)
-            && simpleName == ReorderCandidateNames.CollectionAddMethodName;
+        && simpleName == ReorderCandidateNames.CollectionAddMethodName;
 
     // `[a, b]` calls a collection builder's method with no token naming it.
     private bool CouldBeCalledByCollectionExpression(
         IMethodSymbol method)
         => _hasBracket
-            && ReorderCandidateNames.IsCollectionBuilderShaped(
-                method);
+        && ReorderCandidateNames.IsCollectionBuilderShaped(
+            method);
 
     private bool IsNamedForReflection(
         ISymbol member)
         => member.ContainingType is { } containingType
-            && _reflectedTypeNames
-                .Contains(
-                    containingType.Name);
+        && _reflectedTypeNames
+            .Contains(
+                containingType.Name);
 
     /// <summary>
     /// Adds the targets of every alias an uncompiled identifier names, until no alias adds a
@@ -464,9 +464,9 @@ internal sealed class UncompiledReferences
         {
             var previous
                 = index > 0
-                    ? tokens[index - 1]
-                        .Kind()
-                    : SyntaxKind.None;
+                ? tokens[index - 1]
+                    .Kind()
+                : SyntaxKind.None;
 
             switch (tokens[index]
                 .Kind())
@@ -551,10 +551,10 @@ internal sealed class UncompiledReferences
             index,
             SyntaxKind.DotToken,
             tokens)
-            || NextIs(
-                index,
-                SyntaxKind.ColonColonToken,
-                tokens);
+        || NextIs(
+            index,
+            SyntaxKind.ColonColonToken,
+            tokens);
 
     // `()`: an argument list that passes nothing.
     private static bool OpensAnEmptyCall(
@@ -563,10 +563,10 @@ internal sealed class UncompiledReferences
         => tokens[index]
             .IsKind(
                 SyntaxKind.OpenParenToken)
-            && NextIs(
-                index,
-                SyntaxKind.CloseParenToken,
-                tokens);
+        && NextIs(
+            index,
+            SyntaxKind.CloseParenToken,
+            tokens);
 
     // The type a `typeof` at index names, or null for a keyword type (`typeof(int)`) or text
     // that ends first.
@@ -730,8 +730,8 @@ internal sealed class UncompiledReferences
         SyntaxKind kind,
         SyntaxToken[] tokens)
         => index + 1
-            < tokens.Length
-            && tokens[index + 1]
-                .IsKind(
-                    kind);
+        < tokens.Length
+        && tokens[index + 1]
+            .IsKind(
+                kind);
 }

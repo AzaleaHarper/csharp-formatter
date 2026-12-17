@@ -31,7 +31,8 @@ internal static class ExpressionBodyDoc
                             .TrimEnd(),
                         expressionBody.ArrowToken,
                         expressionBody.Expression,
-                        ExpressionVisitor.Build(
+                        ExpressionVisitor.BuildValueAfter(
+                            expressionBody.ArrowToken,
                             expressionBody.Expression)),
                     new DocText(
                         ";"),

@@ -141,7 +141,7 @@ internal static class SwitchStatementVisitor
                 1,
                 PatternVisitor.Build(
                     casePattern.Pattern,
-                    startLineIndent: -1));
+                    continuationIndent: 0));
 
         DocText colon
             = new(
@@ -198,5 +198,5 @@ internal static class SwitchStatementVisitor
     private static bool IsBracedBody(
         SwitchSectionSyntax section)
         => section.Statements.Count == 1
-            && section.Statements[0] is BlockSyntax;
+        && section.Statements[0] is BlockSyntax;
 }

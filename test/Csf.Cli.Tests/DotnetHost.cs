@@ -7,18 +7,18 @@ internal static class DotnetHost
     {
         var name
             = OperatingSystem.IsWindows()
-                ? "dotnet.exe"
-                : "dotnet";
+            ? "dotnet.exe"
+            : "dotnet";
 
         if (Environment.GetEnvironmentVariable(
                 "DOTNET_ROOT") is
             {
                 Length: > 0
             } root
-                && File.Exists(
-                    Path.Combine(
-                        root,
-                        name)))
+            && File.Exists(
+                Path.Combine(
+                    root,
+                    name)))
         {
             return Path.Combine(
                 root,

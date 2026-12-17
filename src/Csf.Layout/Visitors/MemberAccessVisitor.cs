@@ -18,8 +18,8 @@ internal static class MemberAccessVisitor
         MemberAccessExpressionSyntax memberAccess)
         => ChainChop.TryBuild(
             memberAccess)
-            ?? BuildInline(
-                memberAccess);
+        ?? BuildInline(
+            memberAccess);
 
     private static DocConcat BuildInline(
         MemberAccessExpressionSyntax memberAccess)

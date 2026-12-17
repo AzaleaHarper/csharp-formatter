@@ -200,8 +200,8 @@ public sealed class ModifierOrderRewriter
                 modifier
                     .Kind(),
                 out int rank)
-            ? rank
-            : int.MaxValue;
+        ? rank
+        : int.MaxValue;
 
     private static SyntaxTokenList Sort(
         SyntaxTokenList modifiers)

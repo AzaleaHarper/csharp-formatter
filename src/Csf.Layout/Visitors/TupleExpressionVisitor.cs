@@ -66,7 +66,7 @@ internal static class TupleExpressionVisitor
         {
             var isLast
                 = index
-                    == argumentDocs.Count - 1;
+                == argumentDocs.Count - 1;
 
             docList
                 .Add(
@@ -98,12 +98,12 @@ internal static class TupleExpressionVisitor
         // Only `name:` can prefix a tuple element; ref kinds are not legal there.
         var prefix
             = argument.NameColon is null
-                ? ""
-                : $"{argument
-                    .NameColon
-                    .Name
-                    .Identifier
-                    .IdentifierText()}: ";
+            ? ""
+            : $"{argument
+                .NameColon
+                .Name
+                .Identifier
+                .IdentifierText()}: ";
 
         var doc
             = ExpressionVisitor.Build(
@@ -136,11 +136,11 @@ internal static class TupleExpressionVisitor
         {
             comments[index]
                 = index < arguments.SeparatorCount
-                    ? CommentVisitor.BuildTrailing(
-                        arguments
-                            .GetSeparator(
-                                index))
-                    : DocEmpty.Instance;
+                ? CommentVisitor.BuildTrailing(
+                    arguments
+                        .GetSeparator(
+                            index))
+                : DocEmpty.Instance;
         }
 
         return comments;

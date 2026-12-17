@@ -63,14 +63,14 @@ public static class DaemonLogFile
         string endpoint)
         => Path.IsPathRooted(
             endpoint)
-            ? Path.Combine(
-                Path.GetDirectoryName(
-                    endpoint)
-                    ?? Path.GetTempPath(),
-                FileName)
-            : Path.Combine(
-                Path.GetTempPath(),
-                $"csf-{endpoint}.log");
+        ? Path.Combine(
+            Path.GetDirectoryName(
+                endpoint)
+                ?? Path.GetTempPath(),
+            FileName)
+        : Path.Combine(
+            Path.GetTempPath(),
+            $"csf-{endpoint}.log");
 
     /// <summary>
     /// Writes each line it is given after the UTC time it began, <c>2026-01-31T12:00:00.000Z</c>,
@@ -141,8 +141,8 @@ public static class DaemonLogFile
 
                 var line
                     = newline < 0
-                        ? buffer
-                        : buffer[..(newline + 1)];
+                    ? buffer
+                    : buffer[..(newline + 1)];
 
                 inner
                     .Write(

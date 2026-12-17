@@ -240,7 +240,7 @@ public static partial class RoundTripCheck
         SyntaxTrivia trivia)
         => trivia
             .Kind() is not (SyntaxKind.WhitespaceTrivia
-                or SyntaxKind.EndOfLineTrivia);
+        or SyntaxKind.EndOfLineTrivia);
 
     // So a re-indented continuation line or a stripped trailing space (spec § 1) passes.
     private static string CollapseWhitespace(

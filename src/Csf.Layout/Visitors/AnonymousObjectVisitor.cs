@@ -60,7 +60,7 @@ internal static class AnonymousObjectVisitor
         {
             var isLast
                 = index
-                    == members.Count - 1;
+                == members.Count - 1;
 
             docList
                 .Add(
@@ -91,17 +91,14 @@ internal static class AnonymousObjectVisitor
         // Members follow the initializer rule: an atom value keeps `Name = value` on one
         // line, anything deeper splits at `=`, a collection keeps `Name = [` on one line
         // (spec § 3).
-        var doc
-            = Atoms.IsAtom(
+        if (member.NameEquals is null)
+        {
+            return Atoms.IsAtom(
                 member.Expression)
                 ? Atoms.Text(
                     member.Expression)
                 : ExpressionVisitor.Build(
                     member.Expression);
-
-        if (member.NameEquals is null)
-        {
-            return doc;
         }
 
         DocText name
@@ -118,7 +115,8 @@ internal static class AnonymousObjectVisitor
             return EqualsClauseDoc.BuildInline(
                 "=",
                 name,
-                doc);
+                Atoms.Text(
+                    member.Expression));
         }
 
         if (member.Expression is CollectionExpressionSyntax
@@ -136,6 +134,7 @@ internal static class AnonymousObjectVisitor
         return EqualsClauseDoc.BuildWrapped(
             "=",
             name,
-            doc);
+            ExpressionVisitor.BuildOnContinuationLine(
+                member.Expression));
     }
 }

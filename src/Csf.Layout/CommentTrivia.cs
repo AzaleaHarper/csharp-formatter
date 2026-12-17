@@ -17,7 +17,7 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => trivia
             .Kind() is SyntaxKind.SingleLineCommentTrivia
-                or SyntaxKind.SingleLineDocumentationCommentTrivia;
+        or SyntaxKind.SingleLineDocumentationCommentTrivia;
 
     /// <summary>
     /// Any comment: line, block, or either kind of doc comment.
@@ -26,9 +26,9 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => trivia
             .Kind() is SyntaxKind.SingleLineCommentTrivia
-                or SyntaxKind.MultiLineCommentTrivia
-                or SyntaxKind.SingleLineDocumentationCommentTrivia
-                or SyntaxKind.MultiLineDocumentationCommentTrivia;
+        or SyntaxKind.MultiLineCommentTrivia
+        or SyntaxKind.SingleLineDocumentationCommentTrivia
+        or SyntaxKind.MultiLineDocumentationCommentTrivia;
 
     /// <summary>
     /// A block comment (<c>/* */</c> or <c>/** */</c>), which other text may follow on its line.
@@ -37,7 +37,7 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => trivia
             .Kind() is SyntaxKind.MultiLineCommentTrivia
-                or SyntaxKind.MultiLineDocumentationCommentTrivia;
+        or SyntaxKind.MultiLineDocumentationCommentTrivia;
 
     /// <summary>
     /// A line or block comment, not a doc comment: a doc comment only ever starts a line, so
@@ -47,7 +47,7 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => trivia
             .Kind() is SyntaxKind.SingleLineCommentTrivia
-                or SyntaxKind.MultiLineCommentTrivia;
+        or SyntaxKind.MultiLineCommentTrivia;
 
     /// <summary>
     /// A line or block comment, or a preprocessor directive: trivia a rewrite must keep in
@@ -57,5 +57,5 @@ internal static class CommentTrivia
         SyntaxTrivia trivia)
         => IsPlain(
             trivia)
-            || trivia.IsDirective;
+        || trivia.IsDirective;
 }

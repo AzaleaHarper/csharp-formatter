@@ -89,9 +89,9 @@ public static class DaemonAutoSpawn
     {
         var effectiveEndpoint
             = socketPath is null
-                ? GlobalEndpoint.Current
-                : UnixSocketPathLimit.Check(
-                    socketPath);
+            ? GlobalEndpoint.Current
+            : UnixSocketPathLimit.Check(
+                socketPath);
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -100,7 +100,7 @@ public static class DaemonAutoSpawn
 
         var timeSpan
             = socketWaitTimeout
-                ?? DefaultEndpointWaitTimeout;
+            ?? DefaultEndpointWaitTimeout;
 
         var pingResult
             = await PingAsync(
@@ -199,8 +199,8 @@ public static class DaemonAutoSpawn
     private static bool CanReuseRunningDaemon(
         PingResult pingResult)
         => pingResult.Responded
-            && IdentityMatchesCurrent(
-                pingResult.Identity);
+        && IdentityMatchesCurrent(
+            pingResult.Identity);
 
     private static InvalidOperationException DaemonDidNotAnswer(
         string endpoint,
@@ -215,8 +215,8 @@ public static class DaemonAutoSpawn
     private static bool IsStaleRunningDaemon(
         PingResult pingResult)
         => pingResult.Responded
-            && !IdentityMatchesCurrent(
-                pingResult.Identity);
+        && !IdentityMatchesCurrent(
+            pingResult.Identity);
 
     private static bool IdentityMatchesCurrent(
         string? daemonIdentity)

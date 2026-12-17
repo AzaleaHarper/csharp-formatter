@@ -430,12 +430,12 @@ public sealed class WorkspaceSession
         {
             var staleness
                 = _state is null
-                    ? Staleness.Reload(
-                        _invalidationReason
-                            ?? "first use")
-                    : Staleness.Of(
-                        solutionScope,
-                        _state);
+                ? Staleness.Reload(
+                    _invalidationReason
+                        ?? "first use")
+                : Staleness.Of(
+                    solutionScope,
+                    _state);
 
             if (staleness.IsFresh)
             {
@@ -539,7 +539,7 @@ public sealed class WorkspaceSession
         {
             // The stamp first: a write between it and the read is seen by the next check.
             if (FileStamp.Of(
-                    path) is not { } stamp)
+                path) is not { } stamp)
             {
                 return false;
             }
@@ -673,7 +673,7 @@ public sealed class WorkspaceSession
             {
                 environment[name]
                     = entry.Value as string
-                        ?? string.Empty;
+                    ?? string.Empty;
             }
         }
 
@@ -734,13 +734,13 @@ public sealed class WorkspaceSession
             path,
             root,
             StringComparison.Ordinal)
-            || path
-                .StartsWith(
-                    root
-                        .TrimEnd(
-                            Path.DirectorySeparatorChar)
-                        + Path.DirectorySeparatorChar,
-                    StringComparison.Ordinal);
+        || path
+            .StartsWith(
+                root
+                    .TrimEnd(
+                        Path.DirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal);
 
     // Every source and project input under the roots, with its stamp: the set says what was
     // added or removed, the stamps what changed. Folders of build output, packages and hidden
@@ -835,8 +835,8 @@ public sealed class WorkspaceSession
         string file)
         => IsSourceFile(
             file)
-            || IsProjectInput(
-                file);
+        || IsProjectInput(
+            file);
 
     private static bool IsSourceFile(
         string file)
@@ -1014,7 +1014,7 @@ public sealed class WorkspaceSession
                     = walkedStamp;
             }
             else if (FileStamp.Of(
-                    path) is { } stamp)
+                path) is { } stamp)
             {
                 sources[path]
                     = stamp;
@@ -1050,8 +1050,8 @@ public sealed class WorkspaceSession
                         IncludeSubdirectories = true,
                         NotifyFilter
                             = NotifyFilters.FileName
-                                | NotifyFilters.LastWrite
-                                | NotifyFilters.Size,
+                            | NotifyFilters.LastWrite
+                            | NotifyFilters.Size,
                     };
 
                 watcher.Changed
@@ -1108,8 +1108,8 @@ public sealed class WorkspaceSession
         string? relativePath)
         => !string.IsNullOrEmpty(
             relativePath)
-            && IsProjectInput(
-                relativePath);
+        && IsProjectInput(
+            relativePath);
 
     private void OnWatcherError(
         object sender,
@@ -1268,7 +1268,7 @@ public sealed class WorkspaceSession
 
         public bool IsFresh
             => ReloadReason is null
-                && ChangedSources.Count == 0;
+            && ChangedSources.Count == 0;
 
         public string? ReloadReason { get; }
 
@@ -1330,9 +1330,9 @@ public sealed class WorkspaceSession
                         .TryGetValue(
                             path,
                             out var walkedStamp)
-                        ? walkedStamp
-                        : FileStamp.Of(
-                            path);
+                    ? walkedStamp
+                    : FileStamp.Of(
+                        path);
 
                 if (current is null)
                 {

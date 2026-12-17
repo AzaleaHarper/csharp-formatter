@@ -14,8 +14,8 @@ public class C
     public bool A(
         int x)
         => x is 1
-            or 2
-            or 3;
+        or 2
+        or 3;
 
     public bool B(
         object value)
@@ -38,7 +38,7 @@ public class C
     {
         var matched
             = x is > 0
-                and < 100;
+            and < 100;
 
         Use(
             matched);
@@ -77,8 +77,8 @@ public class C
 
         var tight
             = x is 1
-                or > 5
-                    and < 10;
+            or > 5
+                and < 10;
 
         Use(
             tight);
@@ -89,9 +89,9 @@ public class C
 
         var picked
             = x is 1
-                or 2
-                ? "a"
-                : "b";
+            or 2
+            ? "a"
+            : "b";
 
         Use(
             picked);
@@ -120,7 +120,7 @@ public class C
 
         var kind
             = node.Kind is 1
-                or 2;
+            or 2;
 
         Use(
             kind);
@@ -133,9 +133,9 @@ public class C
         }
 
         while (node
-                .Parent
-                .Kind is 1
-                    or 2)
+            .Parent
+            .Kind is 1
+            or 2)
         {
             node
                 = node.Parent;
@@ -145,10 +145,10 @@ public class C
     public bool P(
         Node method)
         => method.Kind is 1
-            or 2
-            or 3
-            || method.IsStatic
-            || method.Parent is null;
+        or 2
+        or 3
+        || method.IsStatic
+        || method.Parent is null;
 
     public bool Q(
         Node node)
@@ -156,7 +156,7 @@ public class C
         return node
             .Parent
             .Kind is 1
-                or 2
+            or 2
             && node.IsStatic;
     }
 

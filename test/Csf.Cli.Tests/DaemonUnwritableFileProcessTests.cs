@@ -188,8 +188,8 @@ public sealed class DaemonUnwritableFileProcessTests
                         "setpriv"))
                 .FirstOrDefault(
                     File.Exists)
-                ?? throw new InvalidOperationException(
-                    "this test runs as root and needs setpriv (util-linux) to make a file unwritable");
+            ?? throw new InvalidOperationException(
+                "this test runs as root and needs setpriv (util-linux) to make a file unwritable");
 
         return [
             setpriv,

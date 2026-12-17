@@ -332,10 +332,10 @@ public sealed class RedundantNullForgivingRewriter
         SyntaxNode? container,
         PostfixUnaryExpressionSyntax node)
         => container is not null
-            && container
-                .Span
-                .Contains(
-                    node.Span);
+        && container
+            .Span
+            .Contains(
+                node.Span);
 
     // Baseline and candidate are both bound in this model's compilation from the same bound tree,
     // so the only variable is the strip itself under this framework's references. A baseline that
@@ -455,11 +455,11 @@ public sealed class RedundantNullForgivingRewriter
     private static bool IsNullableWarning(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Warning
-            && diagnostic
-                .Id
-                .StartsWith(
-                    "CS86",
-                    StringComparison.Ordinal);
+        && diagnostic
+            .Id
+            .StartsWith(
+                "CS86",
+                StringComparison.Ordinal);
 
     private static string NullableWarningFingerprint(
         Diagnostic diagnostic)

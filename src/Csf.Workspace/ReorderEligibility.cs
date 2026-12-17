@@ -62,9 +62,9 @@ internal static class ReorderEligibility
             .TryGetValue(
                 familyKey,
                 out var declaringProjectPath)
-            && reorderSafeProjectPaths
-                .Contains(
-                    declaringProjectPath);
+        && reorderSafeProjectPaths
+            .Contains(
+                declaringProjectPath);
 
     /// <summary>
     /// The projects whose families are safe to reorder: those no unsound project

@@ -22,7 +22,7 @@ public class FileDiscoveryTests
     // nothing to check.
     private static bool CanLink
         => OperatingSystem.IsLinux()
-            || OperatingSystem.IsMacOS();
+        || OperatingSystem.IsMacOS();
 
     [Fact]
     public void A_Bin_Folder_Above_The_Walked_Directory_Does_Not_Hide_Its_Files()

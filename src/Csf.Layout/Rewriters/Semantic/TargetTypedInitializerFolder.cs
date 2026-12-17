@@ -103,9 +103,9 @@ public abstract class TargetTypedInitializerFolder<TValue>
         VariableDeclaratorSyntax visitedDeclarator)
     {
         if (originalDeclarator.Initializer is not
-            {
-                Value: TValue value
-            })
+        {
+            Value: TValue value
+        })
         {
             return visitedDeclarator;
         }

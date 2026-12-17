@@ -48,13 +48,13 @@ public class C
 
         var whenTrue
             = b
-                ? /* c */ a
-                : 1;
+            ? /* c */ a
+            : 1;
 
         var whenFalse
             = b
-                ? a
-                : /* c */ 1;
+            ? a
+            : /* c */ 1;
 
         var member
             = c./* c */ P;
@@ -146,9 +146,9 @@ public class C
 
         var lineAfterMark
             = b
-                ? // c
-                    a
-                : 1;
+            ? // c
+                a
+            : 1;
 
         var lineAfterDot
             = c.// c

@@ -72,7 +72,7 @@ internal static class UnusedMemberSafety
                     .SyntaxTree
                     .FilePath)
             .FirstOrDefault()
-            ?? string.Empty;
+        ?? string.Empty;
 
     private static bool TreeAssignsField(
         Compilation compilation,
@@ -102,10 +102,10 @@ internal static class UnusedMemberSafety
                 .RefKindKeyword
                 .IsKind(
                     SyntaxKind.None)
-                && ExpressionBindsToField(
-                    argument.Expression,
-                    field,
-                    semanticModel);
+            && ExpressionBindsToField(
+                argument.Expression,
+                field,
+                semanticModel);
 
         return descendants
             .OfType<AssignmentExpressionSyntax>()
@@ -125,9 +125,9 @@ internal static class UnusedMemberSafety
             .GetSymbolInfo(
                 expression)
             .Symbol is IFieldSymbol boundField
-            && SymbolEqualityComparer.Default.Equals(
-                boundField.OriginalDefinition,
-                field.OriginalDefinition);
+        && SymbolEqualityComparer.Default.Equals(
+            boundField.OriginalDefinition,
+            field.OriginalDefinition);
 
     // Any error means csf's best-effort compilation diverges from the real build, so its
     // unused-member verdict cannot be trusted.
@@ -147,19 +147,19 @@ internal static class UnusedMemberSafety
         => SemanticEntryPointMatch(
             methodSymbol,
             model)
-            || IsStaticMain(
-                methodSymbol);
+        || IsStaticMain(
+            methodSymbol);
 
     private static bool SemanticEntryPointMatch(
         IMethodSymbol methodSymbol,
         SemanticModel? model)
         => model is { } semanticModel
-            && SymbolEqualityComparer.Default.Equals(
-                methodSymbol,
-                semanticModel
-                    .Compilation
-                    .GetEntryPoint(
-                        default));
+        && SymbolEqualityComparer.Default.Equals(
+            methodSymbol,
+            semanticModel
+                .Compilation
+                .GetEntryPoint(
+                    default));
 
     /// <summary>
     /// Returns true when an attribute may mark <paramref name="member"/> as used invisibly
@@ -172,18 +172,18 @@ internal static class UnusedMemberSafety
     public static bool IsProtectedByAttribute(
         ISymbol member)
         => member.GetAttributes().Length > 0
-            || ContainingTypeHasSerializationMarker(
-                member);
+        || ContainingTypeHasSerializationMarker(
+            member);
 
     private static bool ContainingTypeHasSerializationMarker(
         ISymbol member)
         => member.ContainingType is { } containingType
-            && containingType
-                .GetAttributes()
-                .Any(
-                    attributeData => AttributeNameIn(
-                        attributeData,
-                        TypeLevelSerializationMarkers));
+        && containingType
+            .GetAttributes()
+            .Any(
+                attributeData => AttributeNameIn(
+                    attributeData,
+                    TypeLevelSerializationMarkers));
 
     // An attribute derived from a known one is not matched by name; IsProtectedByAttribute keeps
     // any attributed member anyway, so that case is covered.
@@ -214,8 +214,8 @@ internal static class UnusedMemberSafety
             .EndsWith(
                 "Attribute",
                 System.StringComparison.Ordinal)
-            ? attributeName[..^"Attribute".Length]
-            : attributeName;
+        ? attributeName[..^"Attribute".Length]
+        : attributeName;
 
     /// <summary>
     /// Returns true when <paramref name="member"/> is private and of a shape removal may touch
@@ -286,8 +286,8 @@ internal static class UnusedMemberSafety
     private static bool IsAnyPartialMethodPart(
         IMethodSymbol methodSymbol)
         => methodSymbol.IsPartialDefinition
-            || methodSymbol.PartialDefinitionPart is not null
-            || methodSymbol.PartialImplementationPart is not null;
+        || methodSymbol.PartialDefinitionPart is not null
+        || methodSymbol.PartialImplementationPart is not null;
 
     // An explicit implementation reports DeclaredAccessibility.Private, yet a caller binds to
     // the interface member, so reachability never anchors it and removing it breaks the contract
@@ -295,7 +295,7 @@ internal static class UnusedMemberSafety
     private static bool IsExplicitInterfaceImplementation(
         IMethodSymbol methodSymbol)
         => methodSymbol.MethodKind
-            == MethodKind.ExplicitInterfaceImplementation;
+        == MethodKind.ExplicitInterfaceImplementation;
 
     /// <summary>
     /// Returns true only for an expression provably free of side effects, so that a dead
@@ -363,9 +363,9 @@ internal static class UnusedMemberSafety
         => IsSideEffectFree(
             memberAccess.Expression,
             model)
-            && IsPureSymbolReference(
-                model,
-                memberAccess.Name);
+        && IsPureSymbolReference(
+            model,
+            memberAccess.Name);
 
     private static bool IsPureSymbolReference(
         SemanticModel model,
@@ -374,23 +374,23 @@ internal static class UnusedMemberSafety
             .GetSymbolInfo(
                 simpleName)
             .Symbol is { } symbol
-            && SymbolReferenceIsSideEffectFree(
-                symbol);
+        && SymbolReferenceIsSideEffectFree(
+            symbol);
 
     // A non-invoked method group and a type or namespace name (the receiver of `Type.Field`)
     // run nothing; a property is left out because its getter may.
     private static bool SymbolReferenceIsSideEffectFree(
         ISymbol symbol)
         => symbol.Kind is SymbolKind.Field
-            or SymbolKind.Local
-            or SymbolKind.Parameter
-            or SymbolKind.Method
-            or SymbolKind.NamedType
-            or SymbolKind.Namespace
-            or SymbolKind.TypeParameter;
+        or SymbolKind.Local
+        or SymbolKind.Parameter
+        or SymbolKind.Method
+        or SymbolKind.NamedType
+        or SymbolKind.Namespace
+        or SymbolKind.TypeParameter;
 
     internal static bool IsStaticMain(
         IMethodSymbol method)
         => method.IsStatic
-            && method.Name == "Main";
+        && method.Name == "Main";
 }

@@ -134,10 +134,10 @@ internal static class AttributeVisitor
     private static string TargetPrefix(
         AttributeTargetSpecifierSyntax? target)
         => target is null
-            ? ""
-            : $"{target
-                .Identifier
-                .IdentifierText()}: ";
+        ? ""
+        : $"{target
+            .Identifier
+            .IdentifierText()}: ";
 
     private static DocConcat BuildAttribute(
         AttributeSyntax attribute,

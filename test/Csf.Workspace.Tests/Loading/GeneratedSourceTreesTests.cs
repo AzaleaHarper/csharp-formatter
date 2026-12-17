@@ -689,8 +689,8 @@ public sealed class GeneratedSourceTreesTests
         // leaves out those of a generator no package, project or reference pack provides.
         var libraries
             = analyzerPackage is null
-                ? "{}"
-                : $$"""{ "{{analyzerPackage}}/1.0.0": { "type": "package", "path": "{{analyzerPackage.ToLowerInvariant()}}/1.0.0", "files": [ "analyzers/dotnet/cs/{{analyzerPackage}}.dll" ] } }""";
+            ? "{}"
+            : $$"""{ "{{analyzerPackage}}/1.0.0": { "type": "package", "path": "{{analyzerPackage.ToLowerInvariant()}}/1.0.0", "files": [ "analyzers/dotnet/cs/{{analyzerPackage}}.dll" ] } }""";
 
         File.WriteAllText(
             assetsPath,
@@ -778,9 +778,9 @@ public sealed class GeneratedSourceTreesTests
             .Contains(
                 $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
                 StringComparison.Ordinal)
-            && tree
-                .FilePath
-                .Contains(
-                    $"{Path.DirectorySeparatorChar}{tfmSegment}{Path.DirectorySeparatorChar}",
-                    StringComparison.Ordinal);
+        && tree
+            .FilePath
+            .Contains(
+                $"{Path.DirectorySeparatorChar}{tfmSegment}{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal);
 }

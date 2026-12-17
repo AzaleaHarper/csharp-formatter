@@ -61,9 +61,9 @@ public sealed class CSharpDocBuilderRewriteFinalModelTests
         // bound to the same tree as the rewritten root.
         const string source
             = "internal class C\n"
-                + "{\n"
-                + "    private void M() { }\n"
-                + "}\n";
+            + "{\n"
+            + "    private void M() { }\n"
+            + "}\n";
 
         var (
             rewrittenRoot,

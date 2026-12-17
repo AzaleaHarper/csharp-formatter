@@ -279,9 +279,9 @@ public static class FrameworkReferences
             }
 
             if (NewestRefDirectory(
-                    runningMajor,
-                    $"net{runningMajor}.0",
-                    refPackRoot) is { } running)
+                runningMajor,
+                $"net{runningMajor}.0",
+                refPackRoot) is { } running)
             {
                 return running;
             }
@@ -331,7 +331,7 @@ public static class FrameworkReferences
     private static List<string> TrustedPlatformAssemblies()
     {
         if (AppContext.GetData(
-                "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
+            "TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
         {
             return [];
         }
@@ -441,7 +441,7 @@ public static class FrameworkReferences
         string versionDirectory)
         => ParsedVersion(
             versionDirectory) is { } version
-            && version.Major == major;
+        && version.Major == major;
 
     private static Version? ParsedVersion(
         string versionDirectory)
@@ -480,10 +480,10 @@ public static class FrameworkReferences
         string directory)
         => Directory.Exists(
             directory)
-            && Directory.EnumerateFiles(
-                directory,
-                "*.dll")
-                .Any();
+        && Directory.EnumerateFiles(
+            directory,
+            "*.dll")
+            .Any();
 
     /// <summary>
     /// The full path of every assembly of an installed shared-framework pack at

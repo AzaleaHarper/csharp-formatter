@@ -576,11 +576,11 @@ public sealed class ExpressionWrappingTests
             formatted);
 
         Assert.Contains(
-            "            + y\n",
+            "        + y\n",
             formatted);
 
         Assert.Contains(
-            "            + z;",
+            "        + z;",
             formatted);
     }
 

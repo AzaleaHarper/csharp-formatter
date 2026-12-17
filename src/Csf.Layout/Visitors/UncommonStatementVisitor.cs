@@ -88,7 +88,7 @@ internal static class UncommonStatementVisitor
     public static bool IsUncommon(
         StatementSyntax statement)
         => statement is CheckedStatementSyntax
-            or EmptyStatementSyntax
-            or GotoStatementSyntax
-            or LabeledStatementSyntax;
+        or EmptyStatementSyntax
+        or GotoStatementSyntax
+        or LabeledStatementSyntax;
 }

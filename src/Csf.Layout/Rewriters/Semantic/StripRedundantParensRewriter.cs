@@ -81,10 +81,10 @@ public sealed class StripRedundantParensRewriter
     private static bool IsCheckedOnItsOwn(
         SyntaxNode node)
         => node is CompilationUnitSyntax
-            or MemberDeclarationSyntax
-                and not BaseTypeDeclarationSyntax
-                and not BaseNamespaceDeclarationSyntax
-                and not EnumMemberDeclarationSyntax;
+        or MemberDeclarationSyntax
+            and not BaseTypeDeclarationSyntax
+            and not BaseNamespaceDeclarationSyntax
+            and not EnumMemberDeclarationSyntax;
 
     private static bool ParsesBackTheSame(
         ParseOptions parseOptions,
@@ -112,8 +112,8 @@ public sealed class StripRedundantParensRewriter
 
         var expectedNode
             = rewrittenNode is GlobalStatementSyntax globalStatement
-                ? globalStatement.Statement
-                : rewrittenNode;
+            ? globalStatement.Statement
+            : rewrittenNode;
 
         return reparsedNode is not null
             && HaveTheSameShape(
@@ -236,21 +236,21 @@ public sealed class StripRedundantParensRewriter
             .TrailingTrivia
             .Any(
                 CommentTrivia.IsPlain)
-            || parenthesizedExpression
-                .Expression
-                .GetLeadingTrivia()
-                .Any(
-                    CommentTrivia.IsPlain)
-            || parenthesizedExpression
-                .Expression
-                .GetTrailingTrivia()
-                .Any(
-                    CommentTrivia.IsPlain)
-            || parenthesizedExpression
-                .CloseParenToken
-                .LeadingTrivia
-                .Any(
-                    CommentTrivia.IsPlain);
+        || parenthesizedExpression
+            .Expression
+            .GetLeadingTrivia()
+            .Any(
+                CommentTrivia.IsPlain)
+        || parenthesizedExpression
+            .Expression
+            .GetTrailingTrivia()
+            .Any(
+                CommentTrivia.IsPlain)
+        || parenthesizedExpression
+            .CloseParenToken
+            .LeadingTrivia
+            .Any(
+                CommentTrivia.IsPlain);
 
     private static bool IsReceiverOfAPostfixOperator(
         ParenthesizedExpressionSyntax parenthesizedExpression)
@@ -272,29 +272,29 @@ public sealed class StripRedundantParensRewriter
     private static bool IsPrimaryExpression(
         ExpressionSyntax expression)
         => expression is IdentifierNameSyntax
-            or LiteralExpressionSyntax
-            or ParenthesizedExpressionSyntax
-            or InvocationExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or MemberAccessExpressionSyntax
-            or ConditionalAccessExpressionSyntax
-            or ThisExpressionSyntax
-            or BaseExpressionSyntax
-            or PredefinedTypeSyntax
-            or TupleExpressionSyntax;
+        or LiteralExpressionSyntax
+        or ParenthesizedExpressionSyntax
+        or InvocationExpressionSyntax
+        or ElementAccessExpressionSyntax
+        or MemberAccessExpressionSyntax
+        or ConditionalAccessExpressionSyntax
+        or ThisExpressionSyntax
+        or BaseExpressionSyntax
+        or PredefinedTypeSyntax
+        or TupleExpressionSyntax;
 
     private static bool ParentIsNoOperatorContext(
         ParenthesizedExpressionSyntax parenthesizedExpression)
         => parenthesizedExpression.Parent is ParenthesizedExpressionSyntax
-            or ExpressionStatementSyntax
-            or ReturnStatementSyntax
-            or ThrowStatementSyntax
-            or ThrowExpressionSyntax
-            or YieldStatementSyntax
-            or ArgumentSyntax
-            or AttributeArgumentSyntax
-            or EqualsValueClauseSyntax
-            or ArrowExpressionClauseSyntax;
+        or ExpressionStatementSyntax
+        or ReturnStatementSyntax
+        or ThrowStatementSyntax
+        or ThrowExpressionSyntax
+        or YieldStatementSyntax
+        or ArgumentSyntax
+        or AttributeArgumentSyntax
+        or EqualsValueClauseSyntax
+        or ArrowExpressionClauseSyntax;
 
     private static bool InnerOutbindsParentOperator(
         ExpressionSyntax inner,
@@ -415,11 +415,11 @@ public sealed class StripRedundantParensRewriter
         SyntaxTriviaList rightLeading)
         => IsEmpty(
             leftTrailing)
-            && IsEmpty(
-                rightLeading)
-            && RunTogether(
-                left,
-                right);
+        && IsEmpty(
+            rightLeading)
+        && RunTogether(
+            left,
+            right);
 
     private static bool IsEmpty(
         SyntaxTriviaList syntaxTriviaList)
@@ -429,9 +429,9 @@ public sealed class StripRedundantParensRewriter
         SyntaxToken leftToken,
         SyntaxToken rightToken)
         => leftToken.Text.Length > 0
-            && rightToken.Text.Length > 0
-            && SyntaxFacts.IsIdentifierPartCharacter(
-                leftToken.Text[^1])
-            && SyntaxFacts.IsIdentifierPartCharacter(
-                rightToken.Text[0]);
+        && rightToken.Text.Length > 0
+        && SyntaxFacts.IsIdentifierPartCharacter(
+            leftToken.Text[^1])
+        && SyntaxFacts.IsIdentifierPartCharacter(
+            rightToken.Text[0]);
 }

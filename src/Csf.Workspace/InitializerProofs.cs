@@ -27,8 +27,8 @@ public sealed class InitializerProofs(
         string source)
     {
         if (workspaceModel
-                .EveryCompilationOf(
-                    path) is not { } projectCompilations)
+            .EveryCompilationOf(
+                path) is not { } projectCompilations)
         {
             return null;
         }
@@ -39,8 +39,8 @@ public sealed class InitializerProofs(
         foreach (var projectCompilation in projectCompilations)
         {
             if (projectCompilation
-                    .SyntaxTreeFor(
-                        path) is not { } syntaxTree)
+                .SyntaxTreeFor(
+                    path) is not { } syntaxTree)
             {
                 return null;
             }

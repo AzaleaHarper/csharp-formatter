@@ -136,7 +136,7 @@ internal static class CollectionExpressionVisitor
         {
             var isLast
                 = index
-                    == elements.Count - 1;
+                == elements.Count - 1;
 
             docList
                 .Add(

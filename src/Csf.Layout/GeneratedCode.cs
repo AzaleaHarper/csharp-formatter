@@ -41,15 +41,15 @@ public static class GeneratedCode
     public static bool? FromEditorConfig(
         IReadOnlyDictionary<string, string>? editorConfig)
         => editorConfig is not null
-            && editorConfig
-                .TryGetValue(
-                    EditorConfigKey,
-                    out var value)
-            && bool.TryParse(
-                value,
-                out var generated)
-            ? generated
-            : null;
+        && editorConfig
+            .TryGetValue(
+                EditorConfigKey,
+                out var value)
+        && bool.TryParse(
+            value,
+            out var generated)
+        ? generated
+        : null;
 
     /// <summary>True when a comment before the text's first token marks it generated.</summary>
     public static bool HasGeneratedHeader(
@@ -60,10 +60,10 @@ public static class GeneratedCode
                     .Contains(
                         marker,
                         StringComparison.OrdinalIgnoreCase))
-            && SyntaxFactory.ParseLeadingTrivia(
-                text)
-                .Any(
-                    IsHeaderComment);
+        && SyntaxFactory.ParseLeadingTrivia(
+            text)
+            .Any(
+                IsHeaderComment);
 
     /// <summary>True when the file's name is one Roslyn treats as generated.</summary>
     public static bool HasGeneratedName(
@@ -116,10 +116,10 @@ public static class GeneratedCode
         string text)
         => FromEditorConfig(
             editorConfig)
-            ?? HasGeneratedName(
-                path)
-                || HasGeneratedHeader(
-                    text);
+        ?? HasGeneratedName(
+            path)
+            || HasGeneratedHeader(
+                text);
 
     /// <summary>
     /// True when the file <paramref name="tree"/> was parsed from is generated, by the
@@ -130,25 +130,25 @@ public static class GeneratedCode
         SyntaxTree tree)
         => FromEditorConfig(
             editorConfig)
-            ?? HasGeneratedName(
-                tree.FilePath)
-                || tree
-                    .GetRoot()
-                    .GetFirstToken(
-                        includeZeroWidth: true)
-                    .LeadingTrivia
-                    .Any(
-                        IsHeaderComment);
+        ?? HasGeneratedName(
+            tree.FilePath)
+            || tree
+                .GetRoot()
+                .GetFirstToken(
+                    includeZeroWidth: true)
+                .LeadingTrivia
+                .Any(
+                    IsHeaderComment);
 
     private static bool IsHeaderComment(
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(
             trivia)
-            && HeaderMarkers
-                .Any(
-                    marker => trivia
-                        .ToString()
-                        .Contains(
-                            marker,
-                            StringComparison.OrdinalIgnoreCase));
+        && HeaderMarkers
+            .Any(
+                marker => trivia
+                    .ToString()
+                    .Contains(
+                        marker,
+                        StringComparison.OrdinalIgnoreCase));
 }

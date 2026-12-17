@@ -106,12 +106,12 @@ public sealed class DocRenderer
     private string BuildIndentString(
         int level)
         => _indentStyle == IndentStyle.Tab
-            ? new string(
-                '\t',
-                level)
-            : new string(
-                ' ',
-                level * _indentWidth);
+        ? new string(
+            '\t',
+            level)
+        : new string(
+            ' ',
+            level * _indentWidth);
 
     public string Render(
         Doc doc)
@@ -376,10 +376,10 @@ public sealed class DocRenderer
 
         renderState.CurrentColumn
             = lastNewline < 0
-                ? renderState.CurrentColumn + text.Length
-                : text.Length
-                    - lastNewline
-                    - 1;
+            ? renderState.CurrentColumn + text.Length
+            : text.Length
+                - lastNewline
+                - 1;
     }
 
     private void EmitLine(
@@ -428,10 +428,10 @@ public sealed class DocRenderer
     {
         var isFlat
             = !docGroup.ShouldBreak
-                && (parentIsFlat
-                    || FitsFlat(
-                        docGroup.Inner,
-                        renderState));
+            && (parentIsFlat
+                || FitsFlat(
+                    docGroup.Inner,
+                    renderState));
 
         if (docGroup.Id is { } id)
         {
@@ -1032,8 +1032,8 @@ public sealed class DocRenderer
             docIfBreak,
             groupIsFlat,
             isFlat)
-            ? docIfBreak.WhenFlat
-            : docIfBreak.WhenBroken;
+        ? docIfBreak.WhenFlat
+        : docIfBreak.WhenBroken;
 
     /// <summary>
     /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
@@ -1045,12 +1045,12 @@ public sealed class DocRenderer
         IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
         bool isFlat)
         => docIfBreak.GroupId is { } id
-            ? !groupIsFlat
-                .TryGetValue(
-                    id,
-                    out var groupFlat)
-                || groupFlat
-            : isFlat;
+        ? !groupIsFlat
+            .TryGetValue(
+                id,
+                out var groupFlat)
+            || groupFlat
+        : isFlat;
 
     private static InvalidOperationException UnknownDoc(
         Doc doc)
@@ -1135,11 +1135,11 @@ public sealed class DocRenderer
         // in: the tail goes one level deeper still, so it does not read as one more item.
         var levels
             = docBreakBeforeTail.Levels
-                + (HasLineBreakFrom(
-                    renderState,
-                    headStart)
-                    ? 1
-                    : 0);
+            + (HasLineBreakFrom(
+                renderState,
+                headStart)
+                ? 1
+                : 0);
 
         Walk(
             new DocIndent(

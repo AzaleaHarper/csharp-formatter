@@ -128,8 +128,8 @@ internal static class JumpStatementVisitor
     public static bool IsJumpStatement(
         StatementSyntax statement)
         => statement is BreakStatementSyntax
-            or ContinueStatementSyntax
-            or ReturnStatementSyntax
-            or ThrowStatementSyntax
-            or YieldStatementSyntax;
+        or ContinueStatementSyntax
+        or ReturnStatementSyntax
+        or ThrowStatementSyntax
+        or YieldStatementSyntax;
 }

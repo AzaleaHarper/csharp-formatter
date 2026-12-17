@@ -71,9 +71,9 @@ public sealed class EmptyObjectInitializerRewriter
         ArgumentListSyntax? argumentList,
         InitializerExpressionSyntax? initializer)
         => argumentList is not null
-            && initializer is not null
-            && initializer
-                .IsKind(
-                    SyntaxKind.ObjectInitializerExpression)
-            && initializer.Expressions.Count == 0;
+        && initializer is not null
+        && initializer
+            .IsKind(
+                SyntaxKind.ObjectInitializerExpression)
+        && initializer.Expressions.Count == 0;
 }

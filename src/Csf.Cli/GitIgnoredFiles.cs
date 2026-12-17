@@ -57,9 +57,9 @@ internal static class GitIgnoredFiles
         foreach (var file in files)
         {
             if (workTrees
-                    .RootOf(
-                        Path.GetDirectoryName(
-                            file)!) is { } root)
+                .RootOf(
+                    Path.GetDirectoryName(
+                        file)!) is { } root)
             {
                 Collection(
                     filesByRoot,
@@ -147,13 +147,13 @@ internal static class GitIgnoredFiles
 
         var startQuestion
             = enclosingRoot is null
-                || FileDiscovery.PathComparer.Equals(
-                    enclosingRoot,
-                    startDirectory)
-                ? null
-                : Relative(
-                    startDirectory,
-                    enclosingRoot);
+            || FileDiscovery.PathComparer.Equals(
+                enclosingRoot,
+                startDirectory)
+            ? null
+            : Relative(
+                startDirectory,
+                enclosingRoot);
 
         if (startQuestion is not null)
         {

@@ -123,7 +123,8 @@ internal static class PropertyVisitor
                         "=",
                         initializer.EqualsToken,
                         initializer.Value,
-                        ExpressionVisitor.Build(
+                        ExpressionVisitor.BuildValueAfter(
+                            initializer.EqualsToken,
                             initializer.Value)),
                     new DocText(
                         ";"),

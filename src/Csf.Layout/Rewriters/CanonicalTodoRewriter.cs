@@ -50,13 +50,13 @@ public sealed class CanonicalTodoRewriter
                 match
                     .Groups["prefix"]
                     .Value)
-                + match
-                    .Groups["marker"]
-                    .Value
-                    .ToUpperInvariant()
-                + match
-                    .Groups["rest"]
-                    .Value;
+            + match
+                .Groups["marker"]
+                .Value
+                .ToUpperInvariant()
+            + match
+                .Groups["rest"]
+                .Value;
 
         return canonical == line
             ? null
@@ -68,6 +68,6 @@ public sealed class CanonicalTodoRewriter
         string prefix)
         => string.IsNullOrWhiteSpace(
             prefix)
-            ? prefix
-            : prefix.TrimEnd() + " ";
+        ? prefix
+        : prefix.TrimEnd() + " ";
 }

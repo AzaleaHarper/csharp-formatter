@@ -32,13 +32,13 @@ public sealed record WorkspaceModel(
     /// <summary>Whether at least one project loaded and every one is <see cref="ProjectSoundness.Sound"/>.</summary>
     public bool IsFullySound
         => Outcomes.Count > 0
-            && Outcomes
-                .All(
-                    outcome => outcome.Soundness == ProjectSoundness.Sound);
+        && Outcomes
+            .All(
+                outcome => outcome.Soundness == ProjectSoundness.Sound);
 
     public IReadOnlyList<ProjectLoadOutcome> Outcomes
         => LoadOutcomes
-            ?? Array.Empty<ProjectLoadOutcome>();
+        ?? Array.Empty<ProjectLoadOutcome>();
 
     /// <summary>
     /// Whether every project that compiles <paramref name="filePath"/> has a C# version

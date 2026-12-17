@@ -62,8 +62,8 @@ public class Headers
 
         var x
             = name
-                ?? throw new ArgumentNullException(
-                    nameof(name));
+            ?? throw new ArgumentNullException(
+                nameof(name));
 
         yield return Make(
             1,

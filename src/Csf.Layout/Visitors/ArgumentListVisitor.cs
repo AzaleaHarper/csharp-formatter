@@ -253,7 +253,7 @@ internal static class ArgumentListVisitor
         {
             var isLast
                 = index
-                    == argumentDocs.Count - 1;
+                == argumentDocs.Count - 1;
 
             docList
                 .Add(
@@ -384,11 +384,11 @@ internal static class ArgumentListVisitor
         ArgumentListSyntax argumentList)
         => CommentVisitor.HasInlineTrailingBlockComment(
             argumentList.OpenParenToken)
-            || argumentList
-                .Arguments
-                .Any(
-                    static argument => CommentVisitor.HasInlineLeadingBlockComment(
-                        argument));
+        || argumentList
+            .Arguments
+            .Any(
+                static argument => CommentVisitor.HasInlineLeadingBlockComment(
+                    argument));
 
     /// <summary>
     /// Gets the comment emitted after the open bracket. A block-comment label for the first
@@ -399,9 +399,9 @@ internal static class ArgumentListVisitor
         SyntaxToken openParenToken)
         => CommentVisitor.HasInlineTrailingBlockComment(
             openParenToken)
-            ? DocEmpty.Instance
-            : CommentVisitor.BuildTrailing(
-                openParenToken);
+        ? DocEmpty.Instance
+        : CommentVisitor.BuildTrailing(
+            openParenToken);
 
     /// <summary>
     /// One argument as it lays out anywhere: its name-colon and ref kind, then its
@@ -460,19 +460,19 @@ internal static class ArgumentListVisitor
         // output stops parsing.
         var nameColon
             = argument.NameColon is null
-                ? ""
-                : NameColonPrefix(
-                    argument.NameColon);
+            ? ""
+            : NameColonPrefix(
+                argument.NameColon);
 
         var refKind
             = argument
                 .RefKindKeyword
                 .IsKind(
                     SyntaxKind.None)
-                ? ""
-                : $"{argument
-                    .RefKindKeyword
-                    .ValueText} ";
+            ? ""
+            : $"{argument
+                .RefKindKeyword
+                .ValueText} ";
 
         return $"{nameColon}{refKind}";
     }
@@ -545,10 +545,10 @@ internal static class ArgumentListVisitor
         SyntaxToken openParenToken)
         where TNode : SyntaxNode
         => index == 0
-            ? openParenToken
-            : arguments
-                .GetSeparator(
-                    index - 1);
+        ? openParenToken
+        : arguments
+            .GetSeparator(
+                index - 1);
 
     /// <summary>
     /// Builds the comment emitted after each item's comma: the item's own trailing comment,
@@ -571,17 +571,17 @@ internal static class ArgumentListVisitor
             // source order and the round-trip check holds.
             comments[index]
                 = index < nodes.SeparatorCount
-                    ? new DocConcat(
-                        [
-                            CommentVisitor.BuildTrailing(
-                                nodes[index]),
-                            CommentVisitor.BuildTrailingExcludingInlineBlock(
-                                nodes
-                                    .GetSeparator(
-                                        index)),
-                        ])
-                    : CommentVisitor.BuildTrailing(
-                        nodes[index]);
+                ? new DocConcat(
+                    [
+                        CommentVisitor.BuildTrailing(
+                            nodes[index]),
+                        CommentVisitor.BuildTrailingExcludingInlineBlock(
+                            nodes
+                                .GetSeparator(
+                                    index)),
+                    ])
+                : CommentVisitor.BuildTrailing(
+                    nodes[index]);
         }
 
         return comments;

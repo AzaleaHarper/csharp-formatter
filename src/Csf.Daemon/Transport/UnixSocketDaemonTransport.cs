@@ -41,8 +41,8 @@ public sealed class UnixSocketDaemonListener
     {
         var socket
             = _socket
-                ?? throw new InvalidOperationException(
-                    "Start() must be called before AcceptAsync().");
+            ?? throw new InvalidOperationException(
+                "Start() must be called before AcceptAsync().");
 
         var connection
             = await socket

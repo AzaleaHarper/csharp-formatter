@@ -29,7 +29,7 @@ internal static class ExpressionShapes
     public static bool IsPureUnaryOperator(
         SyntaxKind kind)
         => kind is SyntaxKind.LogicalNotExpression
-            or SyntaxKind.UnaryMinusExpression
-            or SyntaxKind.UnaryPlusExpression
-            or SyntaxKind.BitwiseNotExpression;
+        or SyntaxKind.UnaryMinusExpression
+        or SyntaxKind.UnaryPlusExpression
+        or SyntaxKind.BitwiseNotExpression;
 }

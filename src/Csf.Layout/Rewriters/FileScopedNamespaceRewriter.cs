@@ -46,8 +46,8 @@ public sealed class FileScopedNamespaceRewriter
         NamespaceDeclarationSyntax namespaceDecl)
         => CarriesMeaningfulTrivia(
             namespaceDecl.OpenBraceToken)
-            || CarriesMeaningfulTrivia(
-                namespaceDecl.CloseBraceToken);
+        || CarriesMeaningfulTrivia(
+            namespaceDecl.CloseBraceToken);
 
     private static bool CarriesMeaningfulTrivia(
         SyntaxToken token)
@@ -63,9 +63,9 @@ public sealed class FileScopedNamespaceRewriter
         => !trivia
             .IsKind(
                 SyntaxKind.WhitespaceTrivia)
-            && !trivia
-                .IsKind(
-                    SyntaxKind.EndOfLineTrivia);
+        && !trivia
+            .IsKind(
+                SyntaxKind.EndOfLineTrivia);
 
     // The minimal factory overload emits `namespace` with no trailing space and keeps the
     // name's trailing newline before the `;`, so the trivia is set explicitly.

@@ -75,7 +75,7 @@ public sealed record CommandLineOptions(
     /// </summary>
     public bool ChangedFilesMode
         => Staged
-            || Since is not null;
+        || Since is not null;
 
     public static CommandLineOptions Parse(
         string[] args)
@@ -341,10 +341,10 @@ public sealed record CommandLineOptions(
                     sessionIdle
                         = IsSessionIdleDisableToken(
                             value)
-                            ? TimeSpan.Zero
-                            : ParseDuration(
-                                "--session-idle",
-                                value);
+                        ? TimeSpan.Zero
+                        : ParseDuration(
+                            "--session-idle",
+                            value);
 
                     break;
                 }
@@ -566,10 +566,10 @@ public sealed record CommandLineOptions(
         List<string> argList,
         int currentIndex)
         => currentIndex + 1
-            < argList.Count
-            && !argList[currentIndex + 1]
-                .StartsWith(
-                    '-');
+        < argList.Count
+        && !argList[currentIndex + 1]
+            .StartsWith(
+                '-');
 
     /// <summary>
     /// A duration such as <c>30s</c>, <c>5m</c> or <c>2h</c>; a value without a unit is
@@ -656,18 +656,18 @@ public sealed record CommandLineOptions(
             raw,
             "0",
             StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0s",
-                StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0m",
-                StringComparison.Ordinal)
-            || string.Equals(
-                raw,
-                "0h",
-                StringComparison.Ordinal);
+        || string.Equals(
+            raw,
+            "0s",
+            StringComparison.Ordinal)
+        || string.Equals(
+            raw,
+            "0m",
+            StringComparison.Ordinal)
+        || string.Equals(
+            raw,
+            "0h",
+            StringComparison.Ordinal);
 
     /// <summary>
     /// <c>--staged</c>, <c>--since</c> and <c>--stdin</c> each choose what a run formats, so

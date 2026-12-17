@@ -33,7 +33,7 @@ public static class StringLiteralValues
                 .DescendantNodes())
             {
                 if (ValueOf(
-                        node) is { } stringValue)
+                    node) is { } stringValue)
                 {
                     stringValues
                         .Add(

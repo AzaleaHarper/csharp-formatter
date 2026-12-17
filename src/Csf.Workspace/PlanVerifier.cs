@@ -290,9 +290,9 @@ internal static class PlanVerifier
     private static bool IsError(
         Diagnostic diagnostic)
         => diagnostic.Severity == DiagnosticSeverity.Error
-            || HidingWarningIds
-                .Contains(
-                    diagnostic.Id);
+        || HidingWarningIds
+            .Contains(
+                diagnostic.Id);
 
     // No line or column: the rewrites shift them, and a pre-existing error must match
     // itself across the original and the shadow.
@@ -401,14 +401,14 @@ internal static class PlanVerifier
     private static bool IsBindable(
         SyntaxNode node)
         => node is InvocationExpressionSyntax
-            or ObjectCreationExpressionSyntax
-            or ImplicitObjectCreationExpressionSyntax
-            or ConstructorInitializerSyntax
-            or PrimaryConstructorBaseTypeSyntax
-            or MemberAccessExpressionSyntax
-            or IdentifierNameSyntax
-            or ElementAccessExpressionSyntax
-            or WithElementSyntax;
+        or ObjectCreationExpressionSyntax
+        or ImplicitObjectCreationExpressionSyntax
+        or ConstructorInitializerSyntax
+        or PrimaryConstructorBaseTypeSyntax
+        or MemberAccessExpressionSyntax
+        or IdentifierNameSyntax
+        or ElementAccessExpressionSyntax
+        or WithElementSyntax;
 
     private static IEnumerable<string> DeclarationCulpritFamilyKeys(
         ILookup<string, string> planKeysByInsensitiveKey,
@@ -417,18 +417,18 @@ internal static class PlanVerifier
         SyntaxTree tree)
     {
         if (syntaxNode
-                .AncestorsAndSelf()
-                .OfType<MemberDeclarationSyntax>()
-                .FirstOrDefault() is not { } memberDeclaration)
+            .AncestorsAndSelf()
+            .OfType<MemberDeclarationSyntax>()
+            .FirstOrDefault() is not { } memberDeclaration)
         {
             yield break;
         }
 
         if (shadowCompilation
-                .GetSemanticModel(
-                    tree)
-                .GetDeclaredSymbol(
-                    memberDeclaration) is not { } declaredSymbol)
+            .GetSemanticModel(
+                tree)
+            .GetDeclaredSymbol(
+                memberDeclaration) is not { } declaredSymbol)
         {
             yield break;
         }
@@ -597,9 +597,9 @@ internal static class PlanVerifier
     private static ISymbol FamilyRootOrSelf(
         ISymbol symbol)
         => symbol is IMethodSymbol method
-            ? Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
-                method)
-            : symbol;
+        ? Csf.Layout.Rewriters.Semantic.ParameterReorder.FamilyRootOf(
+            method)
+        : symbol;
 
     private static IEnumerable<ISymbol> DeclaredAndInheritedMembersOf(
         INamedTypeSymbol type)

@@ -60,12 +60,12 @@ internal sealed class ReorderCandidateNames
     /// </summary>
     public IReadOnlyCollection<string> AllConstructorFamilyKeys
         => _familyKeysByConstructedTypeName.Count == 0
-            ? EmptyKeys
-            : _familyKeysByConstructedTypeName
-                .Values
-                .SelectMany(
-                    keys => keys)
-                .ToArray();
+        ? EmptyKeys
+        : _familyKeysByConstructedTypeName
+            .Values
+            .SelectMany(
+                keys => keys)
+            .ToArray();
 
     /// <summary>
     /// The simple names of the types that declare a candidate: a tree that spells one may hand
@@ -87,9 +87,9 @@ internal sealed class ReorderCandidateNames
     // Only a named method or local function is referenced by a token that spells its name.
     private bool PrefilterIsSound
         => !HasAddCandidate
-            && !HasCollectionBuilderShapedCandidate
-            && !HasIndexerCandidate
-            && _constructedTypeNames.Count == 0;
+        && !HasCollectionBuilderShapedCandidate
+        && !HasIndexerCandidate
+        && _constructedTypeNames.Count == 0;
 
     /// <summary>
     /// The names a tree's text must hold one of to reference any candidate, so the gate
@@ -98,10 +98,10 @@ internal sealed class ReorderCandidateNames
     /// </summary>
     public IReadOnlyCollection<string>? TreeTextPrefilterNames
         => PrefilterIsSound
-            && _methodNames.Count >= 1
-            && _methodNames.Count <= TreeTextPrefilterMaxNames
-            ? _methodNames
-            : null;
+        && _methodNames.Count >= 1
+        && _methodNames.Count <= TreeTextPrefilterMaxNames
+        ? _methodNames
+        : null;
 
     public void Add(
         ISymbol candidate)
@@ -208,8 +208,8 @@ internal sealed class ReorderCandidateNames
             .TryGetValue(
                 name,
                 out var keys)
-            ? keys
-            : EmptyKeys;
+        ? keys
+        : EmptyKeys;
 
     /// <summary>
     /// Every candidate family key a type with this simple name declares: the block set for a
@@ -221,8 +221,8 @@ internal sealed class ReorderCandidateNames
             .TryGetValue(
                 name,
                 out var keys)
-            ? keys
-            : EmptyKeys;
+        ? keys
+        : EmptyKeys;
 
     /// <summary>
     /// Every candidate family a method of this name belongs to: a reference that names a
@@ -235,8 +235,8 @@ internal sealed class ReorderCandidateNames
             .TryGetValue(
                 name,
                 out var keys)
-            ? keys
-            : EmptyKeys;
+        ? keys
+        : EmptyKeys;
 
     /// <summary>
     /// A text that is the same for two instances exactly when they hold the same names, family
@@ -339,13 +339,13 @@ internal sealed class ReorderCandidateNames
     internal static bool IsCollectionBuilderShaped(
         IMethodSymbol method)
         => method.IsStatic
-            && method
-                .Parameters
-                .LastOrDefault()?.Type is INamedTypeSymbol
-            {
-                Name: "ReadOnlySpan",
-                Arity: 1
-            };
+        && method
+            .Parameters
+            .LastOrDefault()?.Type is INamedTypeSymbol
+        {
+            Name: "ReadOnlySpan",
+            Arity: 1
+        };
 
     public bool MatchesConstructedTypeName(
         string name)

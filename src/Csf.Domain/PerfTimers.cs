@@ -127,8 +127,8 @@ public static class PerfTimers
     /// </summary>
     public static long Now()
         => Enabled
-            ? Stopwatch.GetTimestamp()
-            : 0L;
+        ? Stopwatch.GetTimestamp()
+        : 0L;
 
     private static bool EnvironmentSaysOn()
         => string.Equals(

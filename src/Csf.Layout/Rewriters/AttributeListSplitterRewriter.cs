@@ -124,26 +124,26 @@ public sealed class AttributeListSplitterRewriter
 
             var openBracket
                 = index == 0
-                    ? attributeList.OpenBracketToken
-                    : SyntaxFactory.Token(
-                        SyntaxKind.OpenBracketToken)
-                        .WithLeadingTrivia(
-                            SplitTrivia.Before(
-                                attribute,
-                                attributes
-                                    .GetSeparator(
-                                        index - 1)));
+                ? attributeList.OpenBracketToken
+                : SyntaxFactory.Token(
+                    SyntaxKind.OpenBracketToken)
+                    .WithLeadingTrivia(
+                        SplitTrivia.Before(
+                            attribute,
+                            attributes
+                                .GetSeparator(
+                                    index - 1)));
 
             var closeBracket
                 = index == lastIndex
-                    ? attributeList.CloseBracketToken
-                    : SyntaxFactory.Token(
-                        SyntaxKind.CloseBracketToken)
-                        .WithTrailingTrivia(
-                            SplitTrivia.After(
-                                attributes
-                                    .GetSeparator(
-                                        index)));
+                ? attributeList.CloseBracketToken
+                : SyntaxFactory.Token(
+                    SyntaxKind.CloseBracketToken)
+                    .WithTrailingTrivia(
+                        SplitTrivia.After(
+                            attributes
+                                .GetSeparator(
+                                    index)));
 
             attributeListSyntaxList
                 .Add(
