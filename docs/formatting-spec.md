@@ -1419,7 +1419,7 @@ public class Codes
 
 ### Canonical TODO marker
 
-csf writes a `todo`, `fixme`, `hack` or `xxx` marker in upper case with one space after `//`. When the file is in a git repository, an untagged marker also gains the author of its line from `git blame`, as `// TODO(@handle): ...` (the local part of the commit's author e-mail; the configured `user.email` for an uncommitted line). The tag cannot be shown here: these examples are formatted outside a repository.
+csf writes a `todo`, `fixme`, `hack` or `xxx` marker in upper case with one space after `//`.
 
 ```csharp before id=12-14
 public class Parser

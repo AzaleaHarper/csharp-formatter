@@ -21,7 +21,7 @@ namespace Csf.Daemon.Tests;
 /// <item>Socket-never-appears path: spawn target is <c>/bin/true</c> — exits
 /// immediately, never creates a socket, exercises the timeout branch.</item>
 /// </list>
-/// TODO(@ai-dev): this file pins a Csf.Cli surface (DaemonAutoSpawn) and should live in
+/// TODO: this file pins a Csf.Cli surface (DaemonAutoSpawn) and should live in
 /// Csf.Cli.Tests; deferred — see PR review (Minor #5).
 /// </remarks>
 public sealed class DaemonAutoSpawnTests
