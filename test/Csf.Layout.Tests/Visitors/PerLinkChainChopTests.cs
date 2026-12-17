@@ -122,9 +122,21 @@ public sealed class PerLinkChainChopTests
         "Sys.data.Load(x)",
         "Sys.data\n    .Load(\n        x)")]
     [InlineData(
-        "every part capitalised reads as a namespace-qualified type",
+        "the last capitalised part before the call is a type's member, as `Console.Out` is",
         "System.Console.WriteLine(x)",
-        "System.Console.WriteLine(\n    x)")]
+        "System.Console\n    .WriteLine(\n        x)")]
+    [InlineData(
+        "the parts before the last are namespaces and types",
+        "System.Console.Out.WriteLine(x)",
+        "System.Console.Out\n    .WriteLine(\n        x)")]
+    [InlineData(
+        "a part with type arguments can only be a type",
+        "Outer.Builder<int>.Create(x)",
+        "Outer.Builder<int>.Create(\n    x)")]
+    [InlineData(
+        "a dotted name no call follows is a type or a namespace, so it is not split in two",
+        "Load(Environment.SpecialFolder.UserProfile)",
+        "Load(\n    Environment.SpecialFolder.UserProfile)")]
     public void Heuristic_Fallback_Dotted_Name(
         string because,
         string source,
@@ -139,17 +151,17 @@ public sealed class PerLinkChainChopTests
             because);
 
     [Fact]
-    public void Heuristic_Fallback_Reads_A_Dotted_Capitalised_Name_As_A_Type()
+    public void Heuristic_Fallback_Reads_A_Dotted_Capitalised_Name_As_A_Types_Member()
     {
         // `Console.Out.WriteLine()` with no model: the heuristic reads `Console.Out` as a
-        // type name, as it reads `System.Console`, so no link chops; with a model `Out`
-        // is a property and `.WriteLine` chops (Console_Out_Is_A_Value_With_A_Model).
+        // type's member, a value, so `.WriteLine` chops from it as it does with a model
+        // (Console_Out_Is_A_Value_With_A_Model), where `Out` is a property.
         var invocationExpressionSyntax
             = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
                 """Console.Out.WriteLine()""");
 
         Assert.Equal(
-            "Console.Out.WriteLine()",
+            "Console.Out\n    .WriteLine()",
             new DocRenderer()
                 .Render(
                     Csf.Layout.Visitors.InvocationVisitor.Build(
@@ -453,6 +465,86 @@ public sealed class PerLinkChainChopTests
             formatted);
     }
 
+    // A file formatted without its project binds against the BCL alone, so a name the project's
+    // implicit usings import does not resolve and the casing heuristic decides. CI checks files
+    // in workspace mode, so the heuristic must land where the model does wherever the syntax
+    // carries the answer, and where it cannot (`Current`, a capitalised property) on the
+    // reading a type gets.
+    [Theory]
+    [InlineData(
+        "Console.Out.WriteLine();",
+        "Console.Out\n            .WriteLine();")]
+    [InlineData(
+        "System.Console.Out.WriteLine();",
+        "System.Console.Out\n            .WriteLine();")]
+    [InlineData(
+        "Factory.Create(1);",
+        "Factory.Create(\n            1);")]
+    [InlineData(
+        "string.Format(\"{0}\", x);",
+        "string.Format(\n            \"{0}\",\n            x);")]
+    [InlineData(
+        "Guid.NewGuid().ToString();",
+        "Guid.NewGuid()\n            .ToString();")]
+    [InlineData(
+        "var a = o.Items.Count;",
+        "var a\n            = o\n                .Items\n                .Count;")]
+    [InlineData(
+        "var b = Current.Count;",
+        "var b\n            = Current.Count;")]
+    [InlineData(
+        "var c = this.Items.Count;",
+        "var c\n            = this\n                .Items\n                .Count;")]
+    [InlineData(
+        "var d = Environment.SpecialFolder.UserProfile;",
+        "var d\n            = Environment.SpecialFolder.UserProfile;")]
+    [InlineData(
+        "Current?.Clear();",
+        "Current\n            ?.Clear();")]
+    public void The_Layout_Is_The_Same_With_And_Without_A_Model(
+        string statement,
+        string expected)
+    {
+        var source
+            = $$"""
+            using System;
+            using System.Collections.Generic;
+
+            class C
+            {
+                List<int> Items { get; } = [];
+
+                List<int> Current { get; } = [];
+
+                void M(C o, object x)
+                {
+                    {{statement}}
+                }
+            }
+
+            static class Factory
+            {
+                public static int Create(int n) => n;
+            }
+            """;
+
+        var withModel
+            = FormatWithModel(
+                source);
+
+        var withoutModel
+            = FormatWithoutModel(
+                source);
+
+        Assert.Contains(
+            expected,
+            withModel);
+
+        Assert.Equal(
+            withModel,
+            withoutModel);
+    }
+
     /// <summary>
     /// Formats <paramref name="source"/> with a semantic model bound to its rewritten
     /// tree — the same path the CLI takes in workspace mode.
@@ -460,17 +552,9 @@ public sealed class PerLinkChainChopTests
     private static string FormatWithModel(
         string source)
     {
-        var syntaxTree
-            = CSharpSyntaxTree.ParseText(
-                source);
-
-        var root
-            = (CompilationUnitSyntax)syntaxTree
-                .GetRoot();
-
         var rewritten
-            = CSharpDocBuilder.Rewrite(
-                root);
+            = Rewritten(
+                source);
 
         var semanticModel
             = SemanticModelProvider.ForSingleTree(
@@ -482,4 +566,23 @@ public sealed class PerLinkChainChopTests
                     rewritten,
                     semanticModel));
     }
+
+    /// <summary>
+    /// Formats <paramref name="source"/> with no model at all, so every receiver is classified
+    /// by the casing heuristic.
+    /// </summary>
+    private static string FormatWithoutModel(
+        string source)
+        => new DocRenderer()
+            .Render(
+                CSharpDocBuilder.Build(
+                    Rewritten(
+                        source)));
+
+    private static CompilationUnitSyntax Rewritten(
+        string source)
+        => CSharpDocBuilder.Rewrite(
+            (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                source)
+                .GetRoot());
 }

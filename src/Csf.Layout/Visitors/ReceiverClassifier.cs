@@ -10,8 +10,9 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 /// <remarks>
 /// The ambient <see cref="SemanticContext.Current"/> model decides; without one, or when the
-/// symbol does not resolve, an identifier starting with an upper-case letter counts as a type
-/// and every other receiver as a value (spec § 4).
+/// symbol does not resolve, an identifier starting with an upper-case letter counts as a type,
+/// a dotted name of such parts too except before a call, where its last part is a type's
+/// member, and every other receiver as a value (spec § 4).
 /// </remarks>
 internal static class ReceiverClassifier
 {
@@ -312,18 +313,35 @@ internal static class ReceiverClassifier
         => receiver switch
         {
             PredefinedTypeSyntax => true,
+            // `?.` cannot apply to a type, whatever the name's casing.
+
+            {
+                Parent: ConditionalAccessExpressionSyntax,
+            } => false,
             IdentifierNameSyntax identifierName => IdentifierLooksLikeType(
                 identifierName),
-            // A dotted name the model cannot resolve (`System.Console`) is a type when its
-            // own name reads as one and its left part is one: by the model where that part
-            // resolves (`Current.Count`, `Current` a property, is a value), by casing where
-            // it does not.
+            // Only a type can have a link after a type argument list (`Outer.Builder<int>`).
+            MemberAccessExpressionSyntax
+            {
+                Name: GenericNameSyntax,
+            } => true,
+            // Casing cannot tell `System.Console` (a namespace's type) from `Console.Out` (a
+            // type's member). Before a call, a dotted name the model cannot resolve is read as
+            // the shape code with `using` directives has, a type's member, so
+            // `Console.Out.WriteLine()` breaks before `.WriteLine` without a model as it does
+            // with one (spec § 4); elsewhere, as a type or a namespace
+            // (`Environment.SpecialFolder.UserProfile`), so a name is not split in two. A part
+            // is a type when its own name reads as one and its left part is one, by the model
+            // where that part resolves (`Current.Count`, `Current` a property, is a value)
+            // and by casing where it does not.
             MemberAccessExpressionSyntax
             {
                 Expression: var left,
                 Name: IdentifierNameSyntax name,
             } => IdentifierLooksLikeType(
                 name)
+                && !IsTheCalledLinksReceiver(
+                    receiver)
                 && ReceiverIsType(
                     left),
             _ => false,
@@ -341,4 +359,12 @@ internal static class ReceiverClassifier
             && char.IsUpper(
                 text[0]);
     }
+
+    // `System.Console` in `System.Console.WriteLine()`, not in `System.Console.Out.WriteLine()`.
+    private static bool IsTheCalledLinksReceiver(
+        ExpressionSyntax receiver)
+        => receiver.Parent is MemberAccessExpressionSyntax
+        {
+            Parent: InvocationExpressionSyntax,
+        };
 }
