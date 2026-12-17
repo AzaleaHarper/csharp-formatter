@@ -4,7 +4,7 @@ name: Release
 # binaries, which scripts/install.sh and scripts/install.ps1 download, so a
 # developer installs csf without the .NET SDK. Each platform builds its own
 # NativeAOT binary (NativeAOT does not cross-compile): the release carries
-#   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64 and SHA256SUMS.
+#   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64, LICENSE.md, COMMERCIAL-LICENSE.md and SHA256SUMS.
 # The tag names the version, so `csf --version` reports the release it came
 # from instead of the csproj default.
 on:
@@ -90,16 +90,23 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
+      # The licence travels with the binaries (its Notices clause asks for the terms
+      # beside every copy), and the commercial terms sit next to it.
+      - name: Add the licence texts
+        run: cp LICENSE.md COMMERCIAL-LICENSE.md dist/
+
       - name: Write SHA256SUMS
         run: |
           set -euo pipefail
           cd dist
-          sha256sum csf-linux-x64 csf-win-x64.exe csf-osx-arm64 > SHA256SUMS
+          sha256sum csf-linux-x64 csf-win-x64.exe csf-osx-arm64 LICENSE.md COMMERCIAL-LICENSE.md > SHA256SUMS
           ls -l
           cat SHA256SUMS
 

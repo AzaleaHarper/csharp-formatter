@@ -11,7 +11,9 @@
     <IsTrimmable>true</IsTrimmable>
     <IsPackable>false</IsPackable>
     <Authors>Leah Harper</Authors>
-    <Company>Acme</Company>
-    <RepositoryUrl>https://github.com/$(USER)/csharp-formatter</RepositoryUrl>
+    <Company>Leah Harper</Company>
+    <Copyright>Copyright (c) 2026 Leah Harper</Copyright>
+    <PackageLicenseExpression>PolyForm-Noncommercial-1.0.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/AzaleaHarper/csharp-formatter</RepositoryUrl>
   </PropertyGroup>
 </Project>

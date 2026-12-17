@@ -493,4 +493,9 @@ test/
 
 ## License
 
-(TBD — pick a license before public release.)
+csf is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md):
+free to use for personal, educational, non-profit and other noncommercial
+purposes. Use by or for a business requires a [commercial licence](COMMERCIAL-LICENSE.md):
+one flat annual fee per organisation, no seats, no keys, and a free 60-day
+evaluation. Contributions are accepted under the terms in
+[CONTRIBUTING.md](CONTRIBUTING.md).
