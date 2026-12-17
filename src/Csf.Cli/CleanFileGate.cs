@@ -12,7 +12,7 @@ namespace Csf.Cli;
 /// formatted, and recorded when it comes out clean and the memo can cover it
 /// (<see cref="CleanFileMemo.Covers"/>). A file the pre-pass rewrote goes straight to the
 /// formatter: it is changed by construction. A run with no memo (its own process, or no
-/// workspace) formats every file, as it always did.
+/// workspace) formats every file.
 /// </summary>
 internal sealed class CleanFileGate(
     Guid buildIdentity,

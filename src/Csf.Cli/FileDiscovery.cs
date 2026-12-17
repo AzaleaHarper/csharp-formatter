@@ -48,8 +48,8 @@ public static class FileDiscovery
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
-    // The platform's rule, as the walk's "*.cs" pattern applied it before: case ignored on
-    // Windows and macOS, kept elsewhere (MSBuild's globs on Linux take no Foo.CS either).
+    // The platform's rule for the extension: case ignored on Windows and macOS, kept
+    // elsewhere (MSBuild's globs on Linux take no Foo.CS either).
     private static readonly bool PlatformIgnoresCase
         = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
@@ -64,8 +64,8 @@ public static class FileDiscovery
             ".cs",
         ];
 
-    // As the SearchOption overload walked: hidden entries included, an inaccessible directory
-    // an error. The predicates in SupportedFilesUnder leave out links and excluded directories.
+    // Hidden entries included, an inaccessible directory an error. The predicates in
+    // SupportedFilesUnder leave out links and excluded directories.
     private static readonly EnumerationOptions WalkOptions
         = new()
         {

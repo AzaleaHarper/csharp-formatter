@@ -280,7 +280,7 @@ internal static class ParameterReorderPrePass
 
     // The workspace-wide half of the pre-pass over the loaded model: the session's kept
     // analysis when it has one for this model instance and switch, else computed and kept
-    // (a load of the run's own has no cache, and the analysis is computed as it always was).
+    // (a load of the run's own has no cache).
     private static (string? DisabledReason, IReadOnlyDictionary<string, string> Rewrites, WorkspaceModel? WorkspaceModel, IReadOnlyList<InactiveCodeWarning> Warnings) ReorderAnalysis(
         LoadedWorkspace loadedWorkspace,
         bool parameterReorderEnabled)

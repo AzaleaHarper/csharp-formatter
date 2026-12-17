@@ -333,8 +333,8 @@ public static class DaemonTuiCommand
             }
             catch (OperationCanceledException)
             {
-                // Ctrl-C arrived mid-action (e.g. inside the modal `a` prompt
-                // or an in-flight op:add round-trip). Exit cleanly with 0.
+                // Ctrl-C arrived mid-action (inside the modal `a` prompt or an in-flight
+                // op:add round-trip): a quit, not a failure.
                 return 0;
             }
 
