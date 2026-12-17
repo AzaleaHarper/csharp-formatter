@@ -128,8 +128,8 @@ internal static class SpecExamples
 
             var blocks
                 = kind == BeforeKind
-                    ? befores
-                    : afters;
+                ? befores
+                : afters;
 
             if (!blocks
                 .TryAdd(

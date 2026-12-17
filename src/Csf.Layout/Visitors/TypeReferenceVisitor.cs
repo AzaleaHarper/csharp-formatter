@@ -20,11 +20,11 @@ internal static class TypeReferenceVisitor
         TypeSyntax type)
         => HoldsAList(
             type)
-            ? BuildWithLists(
-                type)
-            : new DocText(
-                Render(
-                    type));
+        ? BuildWithLists(
+            type)
+        : new DocText(
+            Render(
+                type));
 
     private static Doc BuildWithLists(
         TypeSyntax type)

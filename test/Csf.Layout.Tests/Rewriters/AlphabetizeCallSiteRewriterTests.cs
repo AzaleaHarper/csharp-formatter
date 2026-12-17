@@ -290,8 +290,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         var source
             = Reader
-                + " public sealed class Interval { public int End { get; set; } public int Start { get; set; } }"
-                + " class C { Interval F(Reader reader) => new Interval { Start = reader.Next(), End = reader.Next() }; }";
+            + " public sealed class Interval { public int End { get; set; } public int Start { get; set; } }"
+            + " class C { Interval F(Reader reader) => new Interval { Start = reader.Next(), End = reader.Next() }; }";
 
         AssertContainsIgnoringWhitespace(
             "new Interval { Start = reader.Next(), End = reader.Next() }",
@@ -334,7 +334,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // Next() would go to `a` and the second to `b`.
         var source
             = Reader
-                + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: reader.Next()); }""";
+            + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: reader.Next()); }""";
 
         AssertContainsIgnoringWhitespace(
             "Describe(b: reader.Next(), a: reader.Next())",
@@ -360,10 +360,10 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // A nested initializer runs the setters of the member it reaches, in the order written.
         var source
             = "public sealed class Cell { public int Value { set { } } }"
-                + " public sealed class Panel { public Cell First { get; } = "
-                + "new(); public Cell Second { get; } = new(); "
-                + "} class C { Panel F() => new Panel { Second "
-                + "= { Value = 2 }, First = { Value = 1 } }; }";
+            + " public sealed class Panel { public Cell First { get; } = "
+            + "new(); public Cell Second { get; } = new(); "
+            + "} class C { Panel F() => new Panel { Second "
+            + "= { Value = 2 }, First = { Value = 1 } }; }";
 
         AssertContainsIgnoringWhitespace(
             "new Panel { Second = { Value = 2 }, First = { Value = 1 } }",
@@ -375,8 +375,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         var source
             = Reader
-                + " public sealed record Window { public int End { get; init; } public int Start { get; init; } }"
-                + " class C { Window F(Reader reader) => new Window() with { Start = reader.Next(), End = reader.Next() }; }";
+            + " public sealed record Window { public int End { get; init; } public int Start { get; init; } }"
+            + " class C { Window F(Reader reader) => new Window() with { Start = reader.Next(), End = reader.Next() }; }";
 
         AssertContainsIgnoringWhitespace(
             "with { Start = reader.Next(), End = reader.Next() }",
@@ -479,8 +479,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         var source
             = "public sealed class Point { public int Y; public int X { get; "
-                + "set; } } class C { Point F(int x, int "
-                + "y) => new Point { Y = y, X = x }; }";
+            + "set; } } class C { Point F(int x, int "
+            + "y) => new Point { Y = y, X = x }; }";
 
         AssertContainsIgnoringWhitespace(
             "new Point { X = x, Y = y }",
@@ -493,7 +493,7 @@ public sealed class AlphabetizeCallSiteRewriterTests
         // A constant runs no code and reads no state, so it runs in any order.
         var source
             = Reader
-                + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: 1); }""";
+            + """ class C { static string Describe(int a, int b) => ""; string F(Reader reader) => Describe(b: reader.Next(), a: 1); }""";
 
         AssertContainsIgnoringWhitespace(
             "Describe(a: 1, b: reader.Next())",
@@ -566,8 +566,8 @@ public sealed class AlphabetizeCallSiteRewriterTests
     {
         var source
             = "public sealed record Size(int Width, int Height);"
-                + " class C { Size F(Size size) => size "
-                + "with { Width = 3, Height = 5 }; }";
+            + " class C { Size F(Size size) => size "
+            + "with { Width = 3, Height = 5 }; }";
 
         AssertContainsIgnoringWhitespace(
             "size with { Height = 5, Width = 3 }",

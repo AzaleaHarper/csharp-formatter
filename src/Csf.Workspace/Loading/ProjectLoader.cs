@@ -36,8 +36,8 @@ public static class ProjectLoader
 
     private static bool DebugReferences
         => RunScope.Active is { } runScope
-            ? runScope.DebugReferences
-            : ProcessDebugReferences;
+        ? runScope.DebugReferences
+        : ProcessDebugReferences;
 
     /// <summary>
     /// <paramref name="dllPaths"/> less every later DLL of a simple name already seen
@@ -157,8 +157,8 @@ public static class ProjectLoader
 
         var chosenFiles
             = debugGeneratedFiles.Count > 0
-                ? debugGeneratedFiles
-                : generatedFiles;
+            ? debugGeneratedFiles
+            : generatedFiles;
 
         if (liveGenerators is not null)
         {
@@ -310,10 +310,10 @@ public static class ProjectLoader
     internal static bool IsLoadFailure(
         Exception exception)
         => exception is IOException
-            or NotSupportedException
-            or System.Xml.XmlException
-            or System.Text.Json.JsonException
-            or UnauthorizedAccessException;
+        or NotSupportedException
+        or System.Xml.XmlException
+        or System.Text.Json.JsonException
+        or UnauthorizedAccessException;
 
     /// <summary>Loads the workspace for <paramref name="formattingScope"/>. Never throws.</summary>
     public static LoadResult Load(
@@ -454,7 +454,7 @@ public static class ProjectLoader
 
         var restoreTarget
             = solutionScope.SolutionPath
-                ?? solutionScope.ProjectPaths[0];
+            ?? solutionScope.ProjectPaths[0];
 
         var restoreResult
             = RestoreInvoker.Restore(
@@ -1037,9 +1037,9 @@ public static class ProjectLoader
         List<string> component,
         Dictionary<string, List<string>> dependencyEdges)
         => component.Count > 1
-            || ComponentHasSelfLoop(
-                component,
-                dependencyEdges);
+        || ComponentHasSelfLoop(
+            component,
+            dependencyEdges);
 
     private static bool ComponentHasSelfLoop(
         List<string> component,
@@ -1270,12 +1270,12 @@ public static class ProjectLoader
 
         var source
             = generatedFile is not null
-                ? File.ReadAllText(
-                    generatedFile)
-                : string.Concat(
-                    SdkImplicitUsings
-                        .Select(
-                            @namespace => $"global using global::{@namespace};\n"));
+            ? File.ReadAllText(
+                generatedFile)
+            : string.Concat(
+                SdkImplicitUsings
+                    .Select(
+                        @namespace => $"global using global::{@namespace};\n"));
 
         return CSharpSyntaxTree.ParseText(
             source,
@@ -1868,8 +1868,8 @@ public static class ProjectLoader
         {
             var more
                 = restoreErrors.Count > 1
-                    ? $" and {restoreErrors.Count - 1} more"
-                    : "";
+                ? $" and {restoreErrors.Count - 1} more"
+                : "";
 
             return new ProjectLoadOutcome(
                 loadedProject.Project,
@@ -1896,8 +1896,8 @@ public static class ProjectLoader
         => projectCompilation
             .TargetFramework
             .NetVersion is null
-            ? 1
-            : 0;
+        ? 1
+        : 0;
 
     // The second sort key, descending: the newest framework first.
     private static Version NetVersionOrZero(
@@ -1905,9 +1905,9 @@ public static class ProjectLoader
         => projectCompilation
             .TargetFramework
             .NetVersion
-            ?? new Version(
-                0,
-                0);
+        ?? new Version(
+            0,
+            0);
 
     private static List<ProjectLoadOutcome> AllOutcomes(
         ConcurrentBag<ProjectLoadOutcome> builtOutcomes,
@@ -1938,12 +1938,12 @@ public static class ProjectLoader
                 outcome
                     .Project
                     .ProjectFilePath)
-            ? outcome with
-            {
-                Detail = "participates in a project reference cycle",
-                Soundness = ProjectSoundness.Degraded,
-            }
-            : outcome;
+        ? outcome with
+        {
+            Detail = "participates in a project reference cycle",
+            Soundness = ProjectSoundness.Degraded,
+        }
+        : outcome;
 
     // Tarjan's algorithm with an explicit work stack, so that a chain of hundreds of projects
     // cannot overflow the call stack.

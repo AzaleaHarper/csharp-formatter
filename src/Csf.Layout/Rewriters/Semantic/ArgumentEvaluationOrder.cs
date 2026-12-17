@@ -80,15 +80,15 @@ internal static class ArgumentEvaluationOrder
         => !IsInert(
             first,
             model)
-            && !IsInert(
+        && !IsInert(
+            second,
+            model)
+        && !(IsSideEffectFree(
+            first,
+            model)
+            && IsSideEffectFree(
                 second,
-                model)
-            && !(IsSideEffectFree(
-                first,
-                model)
-                && IsSideEffectFree(
-                    second,
-                    model));
+                model));
 
     // A nested object or collection initializer (`Inner = { X = 1 }`) is no expression of its own:
     // it runs the setters or Add calls of the member it reaches, so it is never inert.
@@ -96,21 +96,21 @@ internal static class ArgumentEvaluationOrder
         ExpressionSyntax expression,
         SemanticModel model)
         => expression is not InitializerExpressionSyntax
-            && !RunsUserDefinedConversion(
-                expression,
-                model)
-            && expression switch
-            {
-                DeclarationExpressionSyntax
-                    or LambdaExpressionSyntax
-                    or AnonymousMethodExpressionSyntax
-                    or TypeOfExpressionSyntax
-                    or DefaultExpressionSyntax => true,
-                _ => model
-                    .GetConstantValue(
-                        expression)
-                    .HasValue,
-            };
+        && !RunsUserDefinedConversion(
+            expression,
+            model)
+        && expression switch
+        {
+            DeclarationExpressionSyntax
+                or LambdaExpressionSyntax
+                or AnonymousMethodExpressionSyntax
+                or TypeOfExpressionSyntax
+                or DefaultExpressionSyntax => true,
+            _ => model
+                .GetConstantValue(
+                    expression)
+                .HasValue,
+        };
 
     private static bool IsSideEffectFree(
         ExpressionSyntax expression,
@@ -118,12 +118,12 @@ internal static class ArgumentEvaluationOrder
         => UnusedMemberSafety.IsSideEffectFree(
             expression,
             model)
-            && !expression
-                .DescendantNodesAndSelf()
-                .Any(
-                    node => RunsCode(
-                        model,
-                        node));
+        && !expression
+            .DescendantNodesAndSelf()
+            .Any(
+                node => RunsCode(
+                    model,
+                    node));
 
     // Code a node of an expression IsSideEffectFree accepts can still run: a user-defined
     // operator or conversion, a property or positional pattern (a getter, Deconstruct), a list
@@ -175,8 +175,8 @@ internal static class ArgumentEvaluationOrder
     private static bool IsToStringFree(
         ITypeSymbol? type)
         => type is not null
-            && (type.SpecialType != SpecialType.None
-                || type.TypeKind == TypeKind.Enum);
+        && (type.SpecialType != SpecialType.None
+            || type.TypeKind == TypeKind.Enum);
 
     private static bool RunsUserDefinedConversion(
         ExpressionSyntax expression,

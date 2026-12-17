@@ -57,7 +57,7 @@ public static class BlankLineNormalizer
             var dropped
                 = IsBlank(
                     doc)
-                    && previousWasBlank;
+                && previousWasBlank;
 
             if (IsBlank(
                 doc))

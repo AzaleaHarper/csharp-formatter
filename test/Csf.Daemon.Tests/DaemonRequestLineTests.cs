@@ -35,7 +35,7 @@ public sealed class DaemonRequestLineTests
     {
         var fill
             = DaemonServer.MaxRequestLineLength
-                + 1024 * 1024;
+            + 1024 * 1024;
 
         ScriptedConnection connection
             = new(
@@ -219,8 +219,8 @@ public sealed class DaemonRequestLineTests
 
         public override long Length
             => _head.Length
-                + fill
-                + _tail.Length;
+            + fill
+            + _tail.Length;
 
         public override long Position
         {

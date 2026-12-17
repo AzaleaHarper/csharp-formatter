@@ -42,8 +42,8 @@ internal static class PatternVisitor
             SlicePatternSyntax slice => BuildSlice(
                 slice),
             ParenthesizedPatternSyntax parenthesized => BuildParenthesized(
-                parenthesized,
-                continuationIndent),
+                continuationIndent,
+                parenthesized),
             RecursivePatternSyntax recursive => BuildRecursive(
                 recursive),
             RelationalPatternSyntax relational => BuildInline(
@@ -105,9 +105,9 @@ internal static class PatternVisitor
 
         var designationText
             = list.Designation is null
-                ? ""
-                : $" {NormalizedText.FlatText(
-                    list.Designation)}";
+            ? ""
+            : $" {NormalizedText.FlatText(
+                list.Designation)}";
 
         return new DocConcat(
             [
@@ -142,7 +142,7 @@ internal static class PatternVisitor
         {
             var isLast
                 = index
-                    == list.Patterns.Count - 1;
+                == list.Patterns.Count - 1;
 
             docList
                 .Add(
@@ -170,19 +170,19 @@ internal static class PatternVisitor
     private static Doc BuildSlice(
         SlicePatternSyntax slice)
         => slice.Pattern is null
-            ? new DocText(
-                "..")
-            : new DocConcat(
-                [
-                    new DocText(
-                        ".."),
-                    Build(
-                        slice.Pattern)
-                ]);
+        ? new DocText(
+            "..")
+        : new DocConcat(
+            [
+                new DocText(
+                    ".."),
+                Build(
+                    slice.Pattern)
+            ]);
 
     private static DocConcat BuildParenthesized(
-        ParenthesizedPatternSyntax parenthesized,
-        int continuationIndent)
+        int continuationIndent,
+        ParenthesizedPatternSyntax parenthesized)
         => new DocConcat(
             [
                 new DocText(
@@ -243,13 +243,13 @@ internal static class PatternVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim()
-                ?? "";
+            ?? "";
 
         var positionalText
             = recursive.PositionalPatternClause is { } positionalPatternClause
-                ? NormalizedText.SafeFlatText(
-                    positionalPatternClause)
-                : "";
+            ? NormalizedText.SafeFlatText(
+                positionalPatternClause)
+            : "";
 
         return $"{typeText}{positionalText}";
     }
@@ -274,7 +274,7 @@ internal static class PatternVisitor
                 .NormalizeSpacing()
                 .ToFullString()
                 .Trim()
-                ?? "";
+            ?? "";
 
         var subpatterns
             = positional.Subpatterns;
@@ -350,8 +350,8 @@ internal static class PatternVisitor
 
         var designationText
             = designation is null
-                ? ""
-                : $" {NormalizedText.FlatText(designation)}";
+            ? ""
+            : $" {NormalizedText.FlatText(designation)}";
 
         DocConcat docConcat
             = new(
@@ -376,9 +376,9 @@ internal static class PatternVisitor
 
         var doc
             = headerText.Length == 0
-                ? (Doc)DocEmpty.Instance
-                : new DocText(
-                    headerText);
+            ? (Doc)DocEmpty.Instance
+            : new DocText(
+                headerText);
 
         return new DocConcat(
             [
@@ -461,7 +461,7 @@ internal static class PatternVisitor
         {
             var isLast
                 = index
-                    == subpatternDocs.Count - 1;
+                == subpatternDocs.Count - 1;
 
             docList
                 .Add(
@@ -517,10 +517,10 @@ internal static class PatternVisitor
                 Subpatterns.Count: > 0
             } propertyClause,
         }
-            && propertyClause
-                .DescendantTrivia()
-                .Any(
-                    trivia => trivia
-                        .IsKind(
-                            SyntaxKind.SingleLineCommentTrivia));
+        && propertyClause
+            .DescendantTrivia()
+            .Any(
+                trivia => trivia
+                    .IsKind(
+                        SyntaxKind.SingleLineCommentTrivia));
 }

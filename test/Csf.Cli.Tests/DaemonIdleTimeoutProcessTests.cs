@@ -68,8 +68,8 @@ public sealed class DaemonIdleTimeoutProcessTests
                         LogPath
                     ],
                     RuntimeDirectory))
-                ?? throw new InvalidOperationException(
-                    "csf daemon did not start");
+            ?? throw new InvalidOperationException(
+                "csf daemon did not start");
 
         var standardOutput
             = daemon
@@ -207,9 +207,9 @@ public sealed class DaemonIdleTimeoutProcessTests
     private string ReadLogOrEmpty()
         => File.Exists(
             LogPath)
-            ? File.ReadAllText(
-                LogPath)
-            : string.Empty;
+        ? File.ReadAllText(
+            LogPath)
+        : string.Empty;
 
     public void Dispose()
     {

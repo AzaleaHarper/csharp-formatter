@@ -83,8 +83,8 @@ public static class WorkspacePhaseTimers
     /// <summary>A timestamp for <see cref="Add"/>, or 0 when timing is off so the caller pays nothing.</summary>
     public static long Now()
         => Enabled
-            ? Stopwatch.GetTimestamp()
-            : 0L;
+        ? Stopwatch.GetTimestamp()
+        : 0L;
 
     public static void Report(
         TextWriter writer)

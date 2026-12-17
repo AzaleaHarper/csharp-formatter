@@ -90,10 +90,10 @@ public sealed class AlphabetizeCallSiteRewriter
     private IMethodSymbol? BoundMethod(
         SyntaxNode? call)
         => call is ExpressionSyntax
-            or ConstructorInitializerSyntax
-            or PrimaryConstructorBaseTypeSyntax
-            ? _model.GetSymbolInfo(call).Symbol as IMethodSymbol
-            : null;
+        or ConstructorInitializerSyntax
+        or PrimaryConstructorBaseTypeSyntax
+        ? _model.GetSymbolInfo(call).Symbol as IMethodSymbol
+        : null;
 
     // C# requires each argument the handler reads to be written before the handler's own
     // (CS8950).
@@ -444,12 +444,12 @@ public sealed class AlphabetizeCallSiteRewriter
     private bool IsPlainMemberAssignment(
         AssignmentExpressionSyntax assignment)
         => assignment.Left is IdentifierNameSyntax
-            && assignment.Right is not InitializerExpressionSyntax
-            && IsPlainStorage(
-                _model
-                    .GetSymbolInfo(
-                        assignment.Left)
-                    .Symbol);
+        && assignment.Right is not InitializerExpressionSyntax
+        && IsPlainStorage(
+            _model
+                .GetSymbolInfo(
+                    assignment.Left)
+                .Symbol);
 
     // An override of an auto-property can run code, and `with` on a base reference runs the
     // derived type's accessor; a declaration with a conditional directive in or before it can be
@@ -509,8 +509,8 @@ public sealed class AlphabetizeCallSiteRewriter
     private static bool HasConditionalDirective(
         SyntaxNode declaration)
         => declaration.ContainsDirectives
-            && ConditionalDirectives.Spans(
-                declaration);
+        && ConditionalDirectives.Spans(
+            declaration);
 
     // Where each element of the old list goes: the inverse of an order.
     private static int[] SlotsOf(

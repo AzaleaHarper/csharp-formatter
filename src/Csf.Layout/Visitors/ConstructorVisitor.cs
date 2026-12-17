@@ -39,14 +39,14 @@ internal static class ConstructorVisitor
     {
         var modifiers
             = constructor.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    constructor
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                constructor
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         var identifier
             = constructor

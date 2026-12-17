@@ -13,8 +13,8 @@ internal static class IsPatternExpressionVisitor
     public static Doc Build(
         IsPatternExpressionSyntax isPattern)
         => Build(
-            isPattern,
-            continuationIndent: 1);
+            continuationIndent: 1,
+            isPattern: isPattern);
 
     /// <param name="continuationIndent">
     /// The indent of the pattern's <c>and</c>/<c>or</c> lines, in levels from the line the
@@ -23,16 +23,16 @@ internal static class IsPatternExpressionVisitor
     /// take the level of the position, not of the last link (spec § 3).
     /// </param>
     public static Doc Build(
-        IsPatternExpressionSyntax isPattern,
-        int continuationIndent)
+        int continuationIndent,
+        IsPatternExpressionSyntax isPattern)
     {
         // A chopping pattern leads with a hard line, so a trailing space after `is`
         // would dangle at the end of the previous line.
         var separator
             = HasChoppingPattern(
                 isPattern.Pattern)
-                ? " is"
-                : " is ";
+            ? " is"
+            : " is ";
 
         return new DocConcat(
             [

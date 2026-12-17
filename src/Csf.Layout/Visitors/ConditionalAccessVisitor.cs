@@ -112,8 +112,8 @@ internal static class ConditionalAccessVisitor
     {
         var expression
             = whenNotNull is AssignmentExpressionSyntax assignment
-                ? assignment.Left
-                : whenNotNull;
+            ? assignment.Left
+            : whenNotNull;
 
         while (true)
         {
@@ -345,18 +345,18 @@ internal static class ConditionalAccessVisitor
         SyntaxToken token,
         FlattenState state)
         => token == state.LastToken
-            ? DocEmpty.Instance
-            : CommentVisitor.SameLineTrailingComments(
-                token);
+        ? DocEmpty.Instance
+        : CommentVisitor.SameLineTrailingComments(
+            token);
 
     private static Doc Brackets(
         BracketedArgumentListSyntax argumentList,
         FlattenState state)
         => state.LinksChop
-            ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
-                argumentList)
-            : ElementAccessVisitor.BuildBrackets(
-                argumentList);
+        ? ElementAccessVisitor.BuildBracketsAfterChoppedLink(
+            argumentList)
+        : ElementAccessVisitor.BuildBrackets(
+            argumentList);
 
     private static bool AppendPostfixOrLink(
         List<List<Doc>> links,
@@ -410,12 +410,12 @@ internal static class ConditionalAccessVisitor
         SyntaxToken lastToken)
         => CommentVisitor.HasNothingButWhitespaceInside(
             tail)
-            ? new DocText(
-                NormalizedText.SafeFlatText(
-                    tail))
-            : TailWithComments(
-                tail,
-                lastToken);
+        ? new DocText(
+            NormalizedText.SafeFlatText(
+                tail))
+        : TailWithComments(
+            tail,
+            lastToken);
 
     private static Doc TailWithComments(
         ExpressionSyntax tail,

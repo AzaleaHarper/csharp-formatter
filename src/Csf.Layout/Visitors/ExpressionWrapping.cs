@@ -17,19 +17,19 @@ internal static class ExpressionWrapping
         => IsAlwaysChoppedOperator(
             binary
                 .Kind())
-            || CountBinaryOperators(binary) >= 2
-            || AnyOperandCarriesSameLineTrailingComment(
-                binary)
-            || BinaryExpressionVisitor.HasCommentBeforeAnOperator(
-                binary);
+        || CountBinaryOperators(binary) >= 2
+        || AnyOperandCarriesSameLineTrailingComment(
+            binary)
+        || BinaryExpressionVisitor.HasCommentBeforeAnOperator(
+            binary);
 
     // `&&`, `||` and `??` chains chop from one operator (spec § 3); every other binary keeps
     // the two-operator rule.
     private static bool IsAlwaysChoppedOperator(
         SyntaxKind syntaxKind)
         => syntaxKind is SyntaxKind.LogicalAndExpression
-            or SyntaxKind.LogicalOrExpression
-            or SyntaxKind.CoalesceExpression;
+        or SyntaxKind.LogicalOrExpression
+        or SyntaxKind.CoalesceExpression;
 
     // The one-line form cannot carry a `//` comment after an operand (it would swallow the
     // rest of the chain), so such a chain takes the broken form, whose per-operand splice
@@ -74,10 +74,10 @@ internal static class ExpressionWrapping
     public static bool IsSmallLambdaBinary(
         BinaryExpressionSyntax binary)
         => CountBinaryOperators(binary) == 1
-            && IsShallowOperand(
-                binary.Left)
-            && IsShallowOperand(
-                binary.Right);
+        && IsShallowOperand(
+            binary.Left)
+        && IsShallowOperand(
+            binary.Right);
 
     private static int CountBinaryOperators(
         ExpressionSyntax expression)

@@ -103,10 +103,10 @@ public sealed class ConcatToInterpolationRewriter
         => binaryExpression
             .IsKind(
                 SyntaxKind.AddExpression)
-            && binaryExpression.Parent is BinaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.AddExpression
-            };
+        && binaryExpression.Parent is BinaryExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.AddExpression
+        };
 
     private bool IsRewritableConcatChain(
         BinaryExpressionSyntax chainRoot)
@@ -158,9 +158,9 @@ public sealed class ConcatToInterpolationRewriter
         ExpressionSyntax expression)
     {
         if (expression is not BinaryExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.AddExpression
-            } addExpression)
+        {
+            RawKind: (int)SyntaxKind.AddExpression
+        } addExpression)
         {
             return OperandIsSafe(
                 expression)
@@ -191,10 +191,10 @@ public sealed class ConcatToInterpolationRewriter
         ExpressionSyntax operand)
         => IsStringLiteral(
             operand)
-            || IsSimpleReference(
-                operand)
-                && CommentVisitor.HasNothingButWhitespaceInside(
-                    operand);
+        || IsSimpleReference(
+            operand)
+            && CommentVisitor.HasNothingButWhitespaceInside(
+                operand);
 
     private static bool IsSimpleReference(
         ExpressionSyntax operand)
@@ -320,15 +320,15 @@ public sealed class ConcatToInterpolationRewriter
         {
             RawKind: (int)SyntaxKind.AddExpression
         } addExpression
-            ? AnyLiteralHoldsABrace(
-                addExpression.Left)
-                || AnyLiteralHoldsABrace(
-                    addExpression.Right)
-            : expression is LiteralExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.StringLiteralExpression
-            } literal
-                && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
+        ? AnyLiteralHoldsABrace(
+            addExpression.Left)
+            || AnyLiteralHoldsABrace(
+                addExpression.Right)
+        : expression is LiteralExpressionSyntax
+        {
+            RawKind: (int)SyntaxKind.StringLiteralExpression
+        } literal
+            && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
 
     private static bool HasNonLiteralOperand(
         ExpressionSyntax expression)
@@ -449,9 +449,9 @@ public sealed class ConcatToInterpolationRewriter
                     .ValueText);
 
         if (contents is [
-                ..,
-                InterpolatedStringTextSyntax previousText
-            ])
+            ..,
+            InterpolatedStringTextSyntax previousText
+        ])
         {
             var mergedText
                 = $"{previousText
@@ -530,8 +530,8 @@ public sealed class ConcatToInterpolationRewriter
         char character)
         => char.IsControl(
             character)
-            || character is '\u2028'
-                or '\u2029';
+        || character is '\u2028'
+            or '\u2029';
 
     private static SyntaxToken InterpolatedTextToken(
         string text,

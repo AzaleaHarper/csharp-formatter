@@ -196,11 +196,11 @@ public sealed class CaseBodyBraceRewriter
 
         var hoistable
             = siblings is { } enclosing
-                ? HoistableDeclarations(
-                    sharedNames,
-                    enclosing,
-                    @switch)
-                : null;
+            ? HoistableDeclarations(
+                sharedNames,
+                enclosing,
+                @switch)
+            : null;
 
         if (hoistable is null)
         {
@@ -247,14 +247,14 @@ public sealed class CaseBodyBraceRewriter
                             label => Mentions(
                                 name,
                                 label))
-                        || @switch
-                            .Sections
-                            .Where(
-                                (_, index) => index != declaringIndex)
-                            .Any(
-                                section => Mentions(
-                                    name,
-                                    section));
+                    || @switch
+                        .Sections
+                        .Where(
+                            (_, index) => index != declaringIndex)
+                        .Any(
+                            section => Mentions(
+                                name,
+                                section));
 
                 if (usedOutside)
                 {
@@ -542,19 +542,19 @@ public sealed class CaseBodyBraceRewriter
     private static bool CanSplit(
         LocalDeclarationStatementSyntax declaration)
         => declaration.Modifiers.Count == 0
-            && declaration
-                .UsingKeyword
-                .IsKind(
-                    SyntaxKind.None)
-            && declaration
-                .Declaration
-                .Variables is [
-                { } variable
-            ]
-            && IsProvenNotRefStruct(
-                declaration)
-            && HasSplittableInitializer(
-                variable);
+        && declaration
+            .UsingKeyword
+            .IsKind(
+                SyntaxKind.None)
+        && declaration
+            .Declaration
+            .Variables is [
+            { } variable
+        ]
+        && IsProvenNotRefStruct(
+            declaration)
+        && HasSplittableInitializer(
+            variable);
 
     private static bool IsProvenNotRefStruct(
         LocalDeclarationStatementSyntax declaration)
@@ -562,30 +562,30 @@ public sealed class CaseBodyBraceRewriter
             declaration
                 .Declaration
                 .Type)
-            || declaration
-                .HasAnnotations(
-                    NotRefStructAnnotationKind);
+        || declaration
+            .HasAnnotations(
+                NotRefStructAnnotationKind);
 
     // A plain name may be a ref struct (`Span<int>`), and `var` and `ref` types never split.
     private static bool CannotBeRefStruct(
         TypeSyntax type)
         => type is PredefinedTypeSyntax
-            or ArrayTypeSyntax
-            or PointerTypeSyntax
-            or FunctionPointerTypeSyntax
-            or NullableTypeSyntax
-            or TupleTypeSyntax;
+        or ArrayTypeSyntax
+        or PointerTypeSyntax
+        or FunctionPointerTypeSyntax
+        or NullableTypeSyntax
+        or TupleTypeSyntax;
 
     // An array initializer is not an expression and a `stackalloc` is legal only in a
     // declaration, so neither can move to an assignment.
     private static bool HasSplittableInitializer(
         VariableDeclaratorSyntax variable)
         => variable.Initializer?.Value is not InitializerExpressionSyntax
-            && !variable
-                .DescendantNodes()
-                .Any(
-                    node => node is StackAllocArrayCreationExpressionSyntax
-                        or ImplicitStackAllocArrayCreationExpressionSyntax);
+        && !variable
+            .DescendantNodes()
+            .Any(
+                node => node is StackAllocArrayCreationExpressionSyntax
+                    or ImplicitStackAllocArrayCreationExpressionSyntax);
 
     private static IEnumerable<StatementSyntax> Hoist(
         List<LocalDeclarationStatementSyntax> hoistable,

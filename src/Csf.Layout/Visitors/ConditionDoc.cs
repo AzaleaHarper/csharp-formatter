@@ -43,12 +43,12 @@ internal static class ConditionDoc
         ExpressionSyntax expression)
         => OpensABlockOnItsFirstLine(
             expression)
-            ? new DocIndent(
-                1,
-                ExpressionVisitor.BuildOnContinuationLine(
-                    expression))
-            : ExpressionVisitor.Build(
-                expression);
+        ? new DocIndent(
+            1,
+            ExpressionVisitor.BuildOnContinuationLine(
+                expression))
+        : ExpressionVisitor.Build(
+            expression);
 
     // A construct whose first line ends in an opener that an Allman block follows: the block
     // sits at the first line's indent. Seen through the first operand of an operator chain

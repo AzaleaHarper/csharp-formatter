@@ -369,13 +369,13 @@ public static class CSharpDocBuilder
         var settledVarVsExplicit
             = VarVsExplicitSettlePassEnabled(
                 disabledRuleIds)
-                ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
-                    out var settleModel,
-                    model,
-                    syntacticallyRewritten)
-                : NoSettlePass(
-                    syntacticallyRewritten,
-                    out settleModel);
+            ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                out var settleModel,
+                model,
+                syntacticallyRewritten)
+            : NoSettlePass(
+                syntacticallyRewritten,
+                out settleModel);
 
         PerfTimers.Add(
             PerfPhase.Settle,

@@ -95,16 +95,16 @@ public sealed class NullCheckToPatternRewriter
         => binaryExpression
             .IsKind(
                 SyntaxKind.EqualsExpression)
-            || binaryExpression
-                .IsKind(
-                    SyntaxKind.NotEqualsExpression);
+        || binaryExpression
+            .IsKind(
+                SyntaxKind.NotEqualsExpression);
 
     private static bool HasNullOperand(
         BinaryExpressionSyntax binaryExpression)
         => IsNullLiteral(
             binaryExpression.Left)
-            || IsNullLiteral(
-                binaryExpression.Right);
+        || IsNullLiteral(
+            binaryExpression.Right);
 
     // An expression tree cannot contain an `is` pattern (CS8122).
     private bool IsInsideExpressionTree(
@@ -182,11 +182,11 @@ public sealed class NullCheckToPatternRewriter
         int index,
         IMethodSymbol method)
         => index >= 0
-            && index < method.Parameters.Length
-            ? method
-                .Parameters[index]
-                .Type
-            : null;
+        && index < method.Parameters.Length
+        ? method
+            .Parameters[index]
+            .Type
+        : null;
 
     private static bool IsExpressionType(
         ITypeSymbol type)
@@ -290,15 +290,15 @@ public sealed class NullCheckToPatternRewriter
             .Skip(
                 1)
             .Any()
-            && type
-                .DeclaringSyntaxReferences
-                .Any(
-                    reference => reference
-                        .GetSyntax() is TypeDeclarationSyntax declaration
-                        && declaration
-                            .Modifiers
-                            .Any(
-                                SyntaxKind.PartialKeyword));
+        && type
+            .DeclaringSyntaxReferences
+            .Any(
+                reference => reference
+                    .GetSyntax() is TypeDeclarationSyntax declaration
+                    && declaration
+                        .Modifiers
+                        .Any(
+                            SyntaxKind.PartialKeyword));
 
     private static IsPatternExpressionSyntax BuildNullPattern(
         BinaryExpressionSyntax binaryExpression)
@@ -306,8 +306,8 @@ public sealed class NullCheckToPatternRewriter
         var expressionSyntax
             = IsNullLiteral(
                 binaryExpression.Left)
-                ? binaryExpression.Right
-                : binaryExpression.Left;
+            ? binaryExpression.Right
+            : binaryExpression.Left;
 
         var patternSyntax
             = BuildPattern(

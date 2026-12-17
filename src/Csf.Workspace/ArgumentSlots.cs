@@ -157,15 +157,15 @@ internal sealed class ArgumentSlots
             arguments,
             callee,
             indexShift) is { } bindings
-            ? Positional(
+        ? Positional(
+            bindings,
+            indexShift,
+            permutation)
+            ?? Named(
                 bindings,
-                indexShift,
+                callee,
                 permutation)
-                ?? Named(
-                    bindings,
-                    callee,
-                    permutation)
-            : null;
+        : null;
 
     public int ParameterIndexOfName(
         IMethodSymbol callee,
@@ -258,8 +258,8 @@ internal sealed class ArgumentSlots
             argIndex++)
         {
             if (bindings[argIndex]
-                    .Argument
-                    .NameColon is not null)
+                .Argument
+                .NameColon is not null)
             {
                 return null;
             }
@@ -268,7 +268,7 @@ internal sealed class ArgumentSlots
                 = NewParameterIndex(
                     bindings[argIndex].ParameterIndex,
                     permutation)
-                    - indexShift;
+                - indexShift;
 
             if (newArgIndex < 0
                 || newArgIndex >= bindings.Length)
@@ -290,8 +290,8 @@ internal sealed class ArgumentSlots
         int parameterIndex,
         int[] permutation)
         => parameterIndex < permutation.Length
-            ? permutation[parameterIndex]
-            : parameterIndex;
+        ? permutation[parameterIndex]
+        : parameterIndex;
 }
 
 internal readonly record struct ArgumentBinding(

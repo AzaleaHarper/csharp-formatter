@@ -206,7 +206,7 @@ public sealed class FormatSkipMarkerTests
 
         var reordered
             = prePassResult.InScope[paths.Decl]
-                + prePassResult.InScope[paths.SkippedDecl];
+            + prePassResult.InScope[paths.SkippedDecl];
 
         var notReordered
             = Enumerable.Range(
@@ -250,8 +250,8 @@ public sealed class FormatSkipMarkerTests
 
             var marker
                 = skipped
-                    ? "// @csformat-skip\n"
-                    : "";
+                ? "// @csformat-skip\n"
+                : "";
 
             string Write(
                 string name,

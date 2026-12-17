@@ -14,9 +14,9 @@ internal static class ConditionalDirectives
         SyntaxTrivia trivia)
         => trivia
             .Kind() is SyntaxKind.IfDirectiveTrivia
-                or SyntaxKind.ElifDirectiveTrivia
-                or SyntaxKind.ElseDirectiveTrivia
-                or SyntaxKind.EndIfDirectiveTrivia;
+        or SyntaxKind.ElifDirectiveTrivia
+        or SyntaxKind.ElseDirectiveTrivia
+        or SyntaxKind.EndIfDirectiveTrivia;
 
     public static bool Spans(
         SyntaxNode node)

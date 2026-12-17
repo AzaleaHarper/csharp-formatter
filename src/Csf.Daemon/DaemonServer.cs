@@ -32,8 +32,8 @@ public sealed class DaemonServer
     /// </summary>
     internal const int MaxRequestLineLength
         = 64
-            * 1024
-            * 1024;
+        * 1024
+        * 1024;
 
     private const int RequestReadChunk
         = 16 * 1024;
@@ -143,7 +143,7 @@ public sealed class DaemonServer
 
         _transportFactory
             = transportFactory
-                ?? new UnixSocketDaemonTransportFactory();
+            ?? new UnixSocketDaemonTransportFactory();
 
         _workspaceRoot
             = Path.GetFullPath(
@@ -203,7 +203,7 @@ public sealed class DaemonServer
 
         _transportFactory
             = transportFactory
-                ?? new UnixSocketDaemonTransportFactory();
+            ?? new UnixSocketDaemonTransportFactory();
 
         _workspaceRoot
             = string.Empty;
@@ -261,10 +261,10 @@ public sealed class DaemonServer
 
         var task
             = _idleTimeout is { } idleTimeout
-                ? IdleWatchdogAsync(
-                    idleTimeout,
-                    linkedToken)
-                : Task.CompletedTask;
+            ? IdleWatchdogAsync(
+                idleTimeout,
+                linkedToken)
+            : Task.CompletedTask;
 
         try
         {
@@ -351,9 +351,9 @@ public sealed class DaemonServer
 
             var idleFor
                 = DateTime.UtcNow
-                    - new DateTime(
-                        lastActivityTicks,
-                        DateTimeKind.Utc);
+                - new DateTime(
+                    lastActivityTicks,
+                    DateTimeKind.Utc);
 
             // A run is activity for as long as it lasts, however long that is.
             if (idleFor >= idleTimeout
@@ -504,8 +504,8 @@ public sealed class DaemonServer
 
             var taken
                 = newline < 0
-                    ? chunk
-                    : chunk[..newline];
+                ? chunk
+                : chunk[..newline];
 
             if (line.Length + taken.Length
                 > MaxRequestLineLength)
@@ -734,7 +734,7 @@ public sealed class DaemonServer
         }
 
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+            daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -772,7 +772,7 @@ public sealed class DaemonServer
         var sessions
             = _sessionList
                 ?.Invoke()
-                ?? Array.Empty<WorkspaceSessionInfo>();
+            ?? Array.Empty<WorkspaceSessionInfo>();
 
         return DaemonResponse.OfStatus(
             DaemonStatus.Ok) with
@@ -820,7 +820,7 @@ public sealed class DaemonServer
         DaemonRequest daemonRequest)
     {
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+            daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -852,7 +852,7 @@ public sealed class DaemonServer
         }
 
         if (RelativePathError(
-                daemonRequest.Workspace) is { } relativePathError)
+            daemonRequest.Workspace) is { } relativePathError)
         {
             return relativePathError;
         }
@@ -876,10 +876,10 @@ public sealed class DaemonServer
 
         var sessions
             = removeOutcome.SessionInfo is null
-                ? Array.Empty<WorkspaceSessionInfo>()
-                : [
-                    removeOutcome.SessionInfo
-                ];
+            ? Array.Empty<WorkspaceSessionInfo>()
+            : [
+                removeOutcome.SessionInfo
+            ];
 
         return new DaemonResponse(
             Deferred: removeOutcome.Deferred,
@@ -900,11 +900,11 @@ public sealed class DaemonServer
     private static DaemonResponse? RelativePathError(
         string? path)
         => path is null
-            || Path.IsPathFullyQualified(
-                path)
-            ? null
-            : ErrorResponse(
-                $"the daemon takes absolute paths only, not '{path}'");
+        || Path.IsPathFullyQualified(
+            path)
+        ? null
+        : ErrorResponse(
+            $"the daemon takes absolute paths only, not '{path}'");
 
     private static DaemonResponse ErrorResponse(
         string message)

@@ -36,8 +36,8 @@ public sealed class DaemonTuiProcessTests
             using var process
                 = Process.Start(
                     processStartInfo)
-                    ?? throw new InvalidOperationException(
-                        "csf did not start");
+                ?? throw new InvalidOperationException(
+                    "csf did not start");
 
             process
                 .StandardInput

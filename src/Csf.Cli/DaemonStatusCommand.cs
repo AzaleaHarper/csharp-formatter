@@ -19,7 +19,7 @@ public static class DaemonStatusCommand
     {
         var endpoint
             = socketPath
-                ?? GlobalEndpoint.Current;
+            ?? GlobalEndpoint.Current;
 
         var daemonClient
             = DaemonClient.FromExplicitPath(

@@ -39,12 +39,12 @@ internal static class BinaryExpressionVisitor
         int continuationIndent)
         => ExpressionWrapping.Breaks(
             binary)
-            ? BuildBroken(
-                binary,
-                continuationIndent)
-            : BuildWhole(
-                binary,
-                continuationIndent);
+        ? BuildBroken(
+            binary,
+            continuationIndent)
+        : BuildWhole(
+            binary,
+            continuationIndent);
 
     /// <summary>
     /// Whole form: one line while it fits, else broken at its operators (spec § 9). The one
@@ -68,8 +68,8 @@ internal static class BinaryExpressionVisitor
                 RawKind: (int)SyntaxKind.IsExpression,
                 Right: ArrayTypeSyntax arrayType
             }
-                && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
-                    arrayType))
+            && ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
+                arrayType))
         {
             return new DocConcat(
                 [
@@ -294,17 +294,17 @@ internal static class BinaryExpressionVisitor
             binary)
             .Select(
                 joint => BuildOperand(
-                    joint.Operand,
-                    joint.Operator,
                     joint.Operator is null
                         ? continuationIndent
-                        : 1))
+                        : 1,
+                    joint.Operand,
+                    joint.Operator))
             .ToList();
 
     private static Operand BuildOperand(
+        int continuationIndent,
         ExpressionSyntax expression,
-        SyntaxToken? operatorToken,
-        int continuationIndent)
+        SyntaxToken? operatorToken)
         // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
         // break before anything the caller appends on that line.
         => new(

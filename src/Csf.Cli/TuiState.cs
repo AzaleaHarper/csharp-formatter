@@ -199,7 +199,7 @@ internal sealed class TuiState
         {
             _sessions
                 = sessions
-                    ?? Array.Empty<WorkspaceSessionInfo>();
+                ?? Array.Empty<WorkspaceSessionInfo>();
 
             if (_selectionIndex >= _sessions.Length)
             {

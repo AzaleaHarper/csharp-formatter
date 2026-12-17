@@ -206,9 +206,9 @@ public sealed class RewriterPipelineTests
             => trivia
                 .IsKind(
                     SyntaxKind.SingleLineCommentTrivia)
-                ? default
-                : base
-                    .VisitTrivia(
-                        trivia);
+            ? default
+            : base
+                .VisitTrivia(
+                    trivia);
     }
 }

@@ -23,25 +23,25 @@ public sealed class ConfigurabilityIntegrationTests
     // the fast-path that nulls the rewrite SemanticModel when no semantic work is needed.
     private const string AllSemanticRulesDisabledEditorConfig
         = "root = true\n"
-            + "[*.cs]\n"
-            + "csf_reorder_members = false\n"
-            + "csf_rule_compound_assignment = false\n"
-            + "csf_rule_concat_to_interpolation = false\n"
-            + "csf_rule_invert_if = false\n"
-            + "csf_rule_linq_query_to_method = false\n"
-            + "csf_rule_long_string_to_raw = false\n"
-            + "csf_rule_null_check_to_pattern = false\n"
-            + "csf_rule_redundant_base_qualifier = false\n"
-            + "csf_rule_redundant_cast = false\n"
-            + "csf_rule_redundant_else = false\n"
-            + "csf_rule_redundant_null_forgiving = false\n"
-            + "csf_rule_strip_redundant_parens = false\n"
-            + "csf_rule_switch_to_expression = false\n"
-            + "csf_rule_target_typed_default = false\n"
-            + "csf_rule_target_typed_new = false\n"
-            + "csf_rule_this_qualifier_strip = false\n"
-            + "csf_rule_unused_using = false\n"
-            + "csf_rule_var_vs_explicit = false\n";
+        + "[*.cs]\n"
+        + "csf_reorder_members = false\n"
+        + "csf_rule_compound_assignment = false\n"
+        + "csf_rule_concat_to_interpolation = false\n"
+        + "csf_rule_invert_if = false\n"
+        + "csf_rule_linq_query_to_method = false\n"
+        + "csf_rule_long_string_to_raw = false\n"
+        + "csf_rule_null_check_to_pattern = false\n"
+        + "csf_rule_redundant_base_qualifier = false\n"
+        + "csf_rule_redundant_cast = false\n"
+        + "csf_rule_redundant_else = false\n"
+        + "csf_rule_redundant_null_forgiving = false\n"
+        + "csf_rule_strip_redundant_parens = false\n"
+        + "csf_rule_switch_to_expression = false\n"
+        + "csf_rule_target_typed_default = false\n"
+        + "csf_rule_target_typed_new = false\n"
+        + "csf_rule_this_qualifier_strip = false\n"
+        + "csf_rule_unused_using = false\n"
+        + "csf_rule_var_vs_explicit = false\n";
 
     // A single-member class with a nested statement inside a method body, so there is a
     // line indented two levels (the statement). One member means member-reorder is a
@@ -72,11 +72,11 @@ public sealed class ConfigurabilityIntegrationTests
     // Used by All_Semantic_Rules_Disabled_Still_Formats_Syntactically.
     private const string NullCheckWithBareIfSource
         = "namespace Demo;\n\npublic class FastPath\n{\n"
-            + "    private object _x;\n\n"
-            + "    public void M()\n    {\n        if (_x == null) { }\n\n"
-            + "        if (IsCondition())\n            DoWork();\n    }\n\n"
-            + "    private bool IsCondition() => true;\n\n"
-            + "    private void DoWork() { }\n}\n";
+        + "    private object _x;\n\n"
+        + "    public void M()\n    {\n        if (_x == null) { }\n\n"
+        + "        if (IsCondition())\n            DoWork();\n    }\n\n"
+        + "    private bool IsCondition() => true;\n\n"
+        + "    private void DoWork() { }\n}\n";
 
     // A field accessed twice through `this.` in an arithmetic expression.
     // Self-contained (one tree), so a BCL-only model resolves the member.
@@ -941,10 +941,10 @@ public sealed class ConfigurabilityIntegrationTests
             .IndexOf(
                 "Method",
                 StringComparison.Ordinal)
-            < formatted
-                .IndexOf(
-                    "Field",
-                    StringComparison.Ordinal);
+        < formatted
+            .IndexOf(
+                "Field",
+                StringComparison.Ordinal);
 
     [Fact]
     public async Task Without_The_Disable_The_Unused_Using_Is_Removed()

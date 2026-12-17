@@ -13,9 +13,9 @@ public static class GlobalEndpoint
     /// <summary>The endpoint for this OS, chosen by the same test as <see cref="DaemonTransport.Default"/>.</summary>
     public static string Current
         => OperatingSystem.IsWindows()
-            ? WindowsPipeName(
-                Environment.UserName)
-            : GlobalSocketPath.Resolve();
+        ? WindowsPipeName(
+            Environment.UserName)
+        : GlobalSocketPath.Resolve();
 
     /// <summary>
     /// The pipe name for <paramref name="userName"/>, <c>csf-{hash}-global</c>: derived, so

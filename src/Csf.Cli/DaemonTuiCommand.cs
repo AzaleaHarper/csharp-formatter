@@ -39,7 +39,7 @@ public static class DaemonTuiCommand
         }
 
         if (await DaemonAutoSpawn.ConnectReportingAsync(
-                cancellationToken) is not { } daemonClient)
+            cancellationToken) is not { } daemonClient)
         {
             return 1;
         }

@@ -275,9 +275,9 @@ public sealed class CompoundAssignmentRewriter
         {
             MethodKind: MethodKind.UserDefinedOperator
         } method
-            && UserDefinedCompoundOperatorNames
-                .Contains(
-                    method.Name);
+        && UserDefinedCompoundOperatorNames
+            .Contains(
+                method.Name);
 
     private static AssignmentExpressionSyntax BuildCompoundAssignment(
         AssignmentExpressionSyntax assignment,

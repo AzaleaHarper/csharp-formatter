@@ -40,14 +40,14 @@ internal static class MethodVisitor
         // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = method.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    method
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                method
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         // The central renderers keep canonicalisation (`int[,]`, not `int[, ]`) consistent
         // across visitors.

@@ -34,14 +34,14 @@ internal static class LocalFunctionVisitor
         // Author order: ModifierOrderRewriter does not visit local functions.
         var modifiers
             = localFunction.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    localFunction
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                localFunction
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         var returnType
             = TypeReferenceVisitor.Render(

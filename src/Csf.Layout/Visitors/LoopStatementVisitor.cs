@@ -80,8 +80,8 @@ internal static class LoopStatementVisitor
                 .AwaitKeyword
                 .IsKind(
                     SyntaxKind.AwaitKeyword)
-                ? """await """
-                : "";
+            ? """await """
+            : "";
 
         var type
             = @foreach
@@ -153,7 +153,7 @@ internal static class LoopStatementVisitor
                     } declarator
                 ]
             } declaration
-                && declarator.ArgumentList is null)
+            && declarator.ArgumentList is null)
         {
             var headerDeclaration
                 = declaration
@@ -230,9 +230,9 @@ internal static class LoopStatementVisitor
                 .LastOrDefault()
                 ?.Initializer
                 ?.Value
-                ?? @for
-                    .Initializers
-                    .LastOrDefault();
+            ?? @for
+                .Initializers
+                .LastOrDefault();
 
         return new DocConcat(
             [
@@ -266,29 +266,29 @@ internal static class LoopStatementVisitor
     private static Doc ForConditionDoc(
         ForStatementSyntax @for)
         => @for.Condition is { } condition
-            ? ExpressionVisitor.Build(
-                condition)
-            : DocEmpty.Instance;
+        ? ExpressionVisitor.Build(
+            condition)
+        : DocEmpty.Instance;
 
     private static Doc ForIncrementorDoc(
         ForStatementSyntax @for)
         => @for.Incrementors is [
             { } incrementor
         ]
-            ? ExpressionVisitor.Build(
-                incrementor)
-            : new DocConcat(
-                [
-                    new DocText(
-                        ForIncrementorText(
-                            @for)),
-                    @for
-                        .Incrementors
-                        .LastOrDefault() is { } last
-                        ? CommentVisitor.OwnedTrailingCommentOfText(
-                            last)
-                        : DocEmpty.Instance,
-                ]);
+        ? ExpressionVisitor.Build(
+            incrementor)
+        : new DocConcat(
+            [
+                new DocText(
+                    ForIncrementorText(
+                        @for)),
+                @for
+                    .Incrementors
+                    .LastOrDefault() is { } last
+                    ? CommentVisitor.OwnedTrailingCommentOfText(
+                        last)
+                    : DocEmpty.Instance,
+            ]);
 
     private static string ForIncrementorText(
         ForStatementSyntax @for)
@@ -302,9 +302,9 @@ internal static class LoopStatementVisitor
     private static string ForClauseText(
         SyntaxNode? clause)
         => clause is null
-            ? ""
-            : NormalizedText.SafeFlatText(
-                clause);
+        ? ""
+        : NormalizedText.SafeFlatText(
+            clause);
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)
@@ -336,8 +336,8 @@ internal static class LoopStatementVisitor
     public static bool IsLoop(
         StatementSyntax statement)
         => statement is DoStatementSyntax
-            or ForEachStatementSyntax
-            or ForEachVariableStatementSyntax
-            or ForStatementSyntax
-            or WhileStatementSyntax;
+        or ForEachStatementSyntax
+        or ForEachVariableStatementSyntax
+        or ForStatementSyntax
+        or WhileStatementSyntax;
 }

@@ -155,7 +155,7 @@ public sealed partial record AssetsFile(
             paths[libraryProperty.Name]
                 = path
                     .GetString()
-                    ?? string.Empty;
+                ?? string.Empty;
         }
 
         return paths;
@@ -243,9 +243,9 @@ public sealed partial record AssetsFile(
             .TryGetProperty(
                 "type",
                 out var type)
-            && type
-                .ValueEquals(
-                    "package");
+        && type
+            .ValueEquals(
+                "package");
 
     private static void CollectCompileReferences(
         JsonElement compile,
@@ -551,10 +551,10 @@ public sealed partial record AssetsFile(
             .TryGetProperty(
                 propertyName,
                 out var value)
-            && value.ValueKind == JsonValueKind.String
-            ? value
-                .GetString()
-            : null;
+        && value.ValueKind == JsonValueKind.String
+        ? value
+            .GetString()
+        : null;
 
     /// <summary>
     /// The folder of the restored package with this id (case-insensitive), or <c>null</c>
@@ -626,8 +626,8 @@ public sealed partial record AssetsFile(
 
         var libraryId
             = slashIndex < 0
-                ? libraryKey
-                : libraryKey[..slashIndex];
+            ? libraryKey
+            : libraryKey[..slashIndex];
 
         return string.Equals(
             libraryId,

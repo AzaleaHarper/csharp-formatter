@@ -198,5 +198,5 @@ internal static class SwitchStatementVisitor
     private static bool IsBracedBody(
         SwitchSectionSyntax section)
         => section.Statements.Count == 1
-            && section.Statements[0] is BlockSyntax;
+        && section.Statements[0] is BlockSyntax;
 }

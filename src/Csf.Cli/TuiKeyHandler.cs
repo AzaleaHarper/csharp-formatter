@@ -297,9 +297,9 @@ internal sealed class TuiKeyHandler
             .Modifiers
             .HasFlag(
                 ConsoleModifiers.Alt)
-            && keyInfo.KeyChar != '\0'
-            && !char.IsControl(
-                keyInfo.KeyChar);
+        && keyInfo.KeyChar != '\0'
+        && !char.IsControl(
+            keyInfo.KeyChar);
 
     private static string BuildAddSummary(
         DaemonResponse daemonResponse)

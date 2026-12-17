@@ -66,14 +66,14 @@ public static class ProjectDeadCandidateAnalysis
             }
 
             if (diagnostic
-                    .Location
-                    .SourceTree is not
+                .Location
+                .SourceTree is not
+            {
+                FilePath:
                 {
-                    FilePath:
-                    {
-                        Length: > 0
-                    } filePath
-                })
+                    Length: > 0
+                } filePath
+            })
             {
                 continue;
             }
@@ -87,7 +87,7 @@ public static class ProjectDeadCandidateAnalysis
     private static bool IsUnusedFieldDiagnostic(
         Diagnostic diagnostic)
         => diagnostic.Id is "CS0169"
-            or "CS0414";
+        or "CS0414";
 
     // Must mirror the rule's own method path exactly (reachability and shape), or a file it
     // would change could be skipped.
@@ -147,8 +147,8 @@ public static class ProjectDeadCandidateAnalysis
         SemanticModel semanticModel)
     {
         if (semanticModel
-                .GetDeclaredSymbol(
-                    method) is not { } methodSymbol)
+            .GetDeclaredSymbol(
+                method) is not { } methodSymbol)
         {
             return false;
         }

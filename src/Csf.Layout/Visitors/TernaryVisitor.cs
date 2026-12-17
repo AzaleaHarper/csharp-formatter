@@ -14,16 +14,16 @@ internal static class TernaryVisitor
     public static Doc Build(
         ConditionalExpressionSyntax ternary)
         => Build(
-            ternary,
-            continuationIndent: 1);
+            continuationIndent: 1,
+            ternary: ternary);
 
     /// <param name="continuationIndent">
     /// The indent of the <c>?</c> and <c>:</c> lines, in levels from the line the ternary
     /// starts on (<see cref="ExpressionVisitor.Build(ExpressionSyntax, int)"/>).
     /// </param>
     public static Doc Build(
-        ConditionalExpressionSyntax ternary,
-        int continuationIndent)
+        int continuationIndent,
+        ConditionalExpressionSyntax ternary)
         => new DocConcat(
             [
                 ExpressionVisitor.Build(
@@ -65,10 +65,10 @@ internal static class TernaryVisitor
     private static Doc ConditionComment(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
-            && ExpressionWrapping.Breaks(
-                binary)
-            ? DocEmpty.Instance
-            : CommentVisitor.BuildSameLineTrailing(
-                condition
-                    .GetLastToken());
+        && ExpressionWrapping.Breaks(
+            binary)
+        ? DocEmpty.Instance
+        : CommentVisitor.BuildSameLineTrailing(
+            condition
+                .GetLastToken());
 }

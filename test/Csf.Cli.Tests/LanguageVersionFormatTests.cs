@@ -582,14 +582,14 @@ public sealed class LanguageVersionFormatTests
     private static string SpanOverloads(
         string moreMembers)
         => "using System;\nusing System.Collections.Generic;\nnamespace N;\n"
-            + "public static class Holder\n{\n"
-            + "    private static bool Has(this "
-            + "IEnumerable<int> items, int value) => true;\n"
-            + "    private static bool Has(this "
-            + "ReadOnlySpan<int> items, int value) => false;\n"
-            + "    public static bool Run(int[] values) => values.Has(1);\n"
-            + "    public static bool "
-            + "Direct(ReadOnlySpan<int> span) => span.Has(1);\n"
-            + moreMembers
-            + "}\n";
+        + "public static class Holder\n{\n"
+        + "    private static bool Has(this "
+        + "IEnumerable<int> items, int value) => true;\n"
+        + "    private static bool Has(this "
+        + "ReadOnlySpan<int> items, int value) => false;\n"
+        + "    public static bool Run(int[] values) => values.Has(1);\n"
+        + "    public static bool "
+        + "Direct(ReadOnlySpan<int> span) => span.Has(1);\n"
+        + moreMembers
+        + "}\n";
 }

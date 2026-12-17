@@ -24,35 +24,6 @@ internal static class ExpressionVisitor
             expression,
             continuationIndent: 1);
 
-    /// <summary>
-    /// <see cref="Build(ExpressionSyntax)"/> for an expression that starts on a line already
-    /// one level in (a statement's <c>=</c> line, a member's <c>=&gt;</c> line, a header's
-    /// parentheses): the operator lines of its chain, a ternary's <c>?</c>/<c>:</c> and a
-    /// pattern's <c>and</c>/<c>or</c> share that line's level instead of stepping in again,
-    /// while a part's own continuation still steps from the line it starts on (spec § 3).
-    /// </summary>
-    public static Doc BuildOnContinuationLine(
-        ExpressionSyntax expression)
-        => Build(
-            expression,
-            continuationIndent: 0);
-
-    /// <summary>
-    /// The value after an operator that opens a continuation line (<c>=</c>, <c>=&gt;</c>):
-    /// on the operator's line it shares that line's level; pushed to a line of its own by a
-    /// comment (<see cref="CommentVisitor.ValueStartsItsOwnLine"/>) it lays out as anywhere.
-    /// </summary>
-    public static Doc BuildValueAfter(
-        SyntaxToken operatorToken,
-        ExpressionSyntax value)
-        => CommentVisitor.ValueStartsItsOwnLine(
-            operatorToken,
-            value)
-            ? Build(
-                value)
-            : BuildOnContinuationLine(
-                value);
-
     /// <param name="continuationIndent">
     /// The indent, in levels from the line the expression starts on, of its continuation
     /// lines: 1 where it starts a line of its own, 0 on a line already one level in
@@ -64,27 +35,27 @@ internal static class ExpressionVisitor
         => WithOwnedTrailingComment(
             expression,
             BuildLayout(
-                expression,
-                continuationIndent));
+                continuationIndent,
+                expression));
 
     private static Doc WithOwnedTrailingComment(
         ExpressionSyntax expression,
         Doc layout)
         => CommentVisitor.OwnedTrailingComment(
             expression) is DocConcat comment
-            ? new DocConcat(
-                [
-                    layout,
-                    comment,
-                ])
-            : layout;
+        ? new DocConcat(
+            [
+                layout,
+                comment,
+            ])
+        : layout;
 
     // The layout with no owned comment, so the comment is added once. Only a chain, a
     // ternary and a pattern test have continuation lines of their own to place; every other
     // kind steps its parts from the line it starts on whatever the indent.
     private static Doc BuildLayout(
-        ExpressionSyntax expression,
-        int continuationIndent)
+        int continuationIndent,
+        ExpressionSyntax expression)
         => expression switch
         {
             AnonymousMethodExpressionSyntax anonymousMethod => AnonymousMethodVisitor.Build(
@@ -113,8 +84,8 @@ internal static class ExpressionVisitor
             ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(
                 conditionalAccess),
             ConditionalExpressionSyntax ternary => TernaryVisitor.Build(
-                ternary,
-                continuationIndent),
+                continuationIndent,
+                ternary),
             DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(
                 declaration),
             ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(
@@ -130,8 +101,8 @@ internal static class ExpressionVisitor
             InvocationExpressionSyntax invocation => InvocationVisitor.Build(
                 invocation),
             IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(
-                isPattern,
-                continuationIndent),
+                continuationIndent,
+                isPattern),
             LambdaExpressionSyntax lambda => LambdaVisitor.Build(
                 lambda),
             LiteralExpressionSyntax literal => LiteralVisitor.Build(
@@ -179,4 +150,33 @@ internal static class ExpressionVisitor
         => new(
             NormalizedText.FlatText(
                 expression));
+
+    /// <summary>
+    /// <see cref="Build(ExpressionSyntax)"/> for an expression that starts on a line already
+    /// one level in (a statement's <c>=</c> line, a member's <c>=&gt;</c> line, a header's
+    /// parentheses): the operator lines of its chain, a ternary's <c>?</c>/<c>:</c> and a
+    /// pattern's <c>and</c>/<c>or</c> share that line's level instead of stepping in again,
+    /// while a part's own continuation still steps from the line it starts on (spec § 3).
+    /// </summary>
+    public static Doc BuildOnContinuationLine(
+        ExpressionSyntax expression)
+        => Build(
+            expression,
+            continuationIndent: 0);
+
+    /// <summary>
+    /// The value after an operator that opens a continuation line (<c>=</c>, <c>=&gt;</c>):
+    /// on the operator's line it shares that line's level; pushed to a line of its own by a
+    /// comment (<see cref="CommentVisitor.ValueStartsItsOwnLine"/>) it lays out as anywhere.
+    /// </summary>
+    public static Doc BuildValueAfter(
+        SyntaxToken operatorToken,
+        ExpressionSyntax value)
+        => CommentVisitor.ValueStartsItsOwnLine(
+            operatorToken,
+            value)
+        ? Build(
+            value)
+        : BuildOnContinuationLine(
+            value);
 }

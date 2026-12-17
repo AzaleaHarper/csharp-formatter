@@ -15,8 +15,8 @@ internal static class DocIndentation
         int levels,
         Doc doc)
         => levels == 0
-            ? doc
-            : new DocIndent(
-                levels,
-                doc);
+        ? doc
+        : new DocIndent(
+            levels,
+            doc);
 }

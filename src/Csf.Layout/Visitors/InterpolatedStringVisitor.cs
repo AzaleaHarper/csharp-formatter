@@ -156,10 +156,10 @@ internal static class InterpolatedStringVisitor
     private static Doc Clause(
         SyntaxNode? clause)
         => clause is null
-            ? DocEmpty.Instance
-            : new DocText(
-                clause
-                    .ToString());
+        ? DocEmpty.Instance
+        : new DocText(
+            clause
+                .ToString());
 
     /// <summary>
     /// Returns the hole delimiter width: one brace per leading <c>$</c> in the start

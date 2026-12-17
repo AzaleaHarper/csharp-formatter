@@ -115,8 +115,8 @@ internal static class ChainChop
             {
                 Expression: MemberAccessExpressionSyntax invokedMember
             } invocation
-                && !LineCommentAfterDot(
-                    invokedMember))
+            && !LineCommentAfterDot(
+                invokedMember))
         {
             inner
                 = invokedMember.Expression;
@@ -330,10 +330,10 @@ internal static class ChainChop
     private static DocConcat BuildChainSegment(
         ChainSegment chainSegment)
         => chainSegment.Chops
-            ? BuildChoppingSegment(
-                chainSegment)
-            : BuildInlineSegment(
-                chainSegment);
+        ? BuildChoppingSegment(
+            chainSegment)
+        : BuildInlineSegment(
+            chainSegment);
 
     private static DocConcat BuildChoppingSegment(
         ChainSegment chainSegment)
@@ -379,10 +379,10 @@ internal static class ChainChop
         string prefix,
         ChainSegment chainSegment)
         => chainSegment.ArgumentList is null
-            ? DocEmpty.Instance
-            : ArgumentListVisitor.Build(
-                chainSegment.ArgumentList,
-                prefix);
+        ? DocEmpty.Instance
+        : ArgumentListVisitor.Build(
+            chainSegment.ArgumentList,
+            prefix);
 
     private readonly record struct ChainLayout(
         Doc Receiver,

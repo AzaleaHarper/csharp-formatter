@@ -82,12 +82,12 @@ internal static class ElementAccessVisitor
         BracketedArgumentListSyntax argumentList)
         => StaysText(
             argumentList)
-            ? BuildBrackets(
-                argumentList)
-            : new DocIndent(
-                1,
-                BuildBrackets(
-                    argumentList));
+        ? BuildBrackets(
+            argumentList)
+        : new DocIndent(
+            1,
+            BuildBrackets(
+                argumentList));
 
     // A comment inside the brackets has no place in the built form, so the text keeps it
     // (spec § 3); a hole below C# 11 must stay on one physical line (CS8967).
@@ -95,7 +95,7 @@ internal static class ElementAccessVisitor
         BracketedArgumentListSyntax argumentList)
         => Atoms.EveryIndexIsAnAtom(
             argumentList)
-            || SemanticContext.InFlatInterpolationHole
-            || !CommentVisitor.HasNothingButWhitespaceInside(
-                argumentList);
+        || SemanticContext.InFlatInterpolationHole
+        || !CommentVisitor.HasNothingButWhitespaceInside(
+            argumentList);
 }
