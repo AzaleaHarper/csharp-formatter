@@ -7,8 +7,9 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Pairs"/> and the <see cref="Atoms"/> cases the pair rule leans on:
-/// two atoms joined by one operator, whichever operator, are a pair; an operand with parts
-/// (a pair, a parenthesised expression, a call, a chain) makes the chain no pair.
+/// two atoms joined by one operator, whichever operator, are a pair, an operand that opens a
+/// block counting as an atom; an operand with parts (a pair, a parenthesised expression, a
+/// call, a chain) makes the chain no pair.
 /// </summary>
 public class PairsTests
 {
@@ -23,9 +24,13 @@ public class PairsTests
     [InlineData("o.Owner.Id == v")]
     [InlineData("o.Items[i].Id == v")]
     [InlineData("a + (ok ? 1 : 2)")]
-    [InlineData("o.Tags == [1, 2]")]
     [InlineData("o is int or long || c")]
     [InlineData("value is int[] [1, 2] || c")]
+    [InlineData("o == new Order(1, 2) { Id = 1 }")]
+    [InlineData("o == new Order { Id = 1 } && c")]
+    [InlineData("Make(1).Reset() == v")]
+    [InlineData("this.Items.Clear() == v")]
+    [InlineData("Guid.NewGuid().ToString() == v")]
     public void An_Operand_With_Parts_Makes_No_Pair(
         string expression)
     {
@@ -60,6 +65,42 @@ public class PairsTests
     [InlineData(
         "a + b",
         false)]
+    [InlineData(
+        "o.Reset()",
+        true)]
+    [InlineData(
+        "base.Sound()",
+        true)]
+    [InlineData(
+        "this.Items.Clear()",
+        false)]
+    [InlineData(
+        "Open()",
+        true)]
+    [InlineData(
+        "Make().Id",
+        true)]
+    [InlineData(
+        "Make().Reset()",
+        true)]
+    [InlineData(
+        "Make(1).Id",
+        false)]
+    [InlineData(
+        "Make(1).Reset()",
+        false)]
+    [InlineData(
+        "Guid.NewGuid().ToString()",
+        false)]
+    [InlineData(
+        "o?.Reset()",
+        true)]
+    [InlineData(
+        "o?.Reset(1)",
+        false)]
+    [InlineData(
+        "_arr[0].Reset()",
+        true)]
     public void The_Atoms_The_Pair_Rule_Leans_On(
         string expression,
         bool expected)
@@ -118,6 +159,24 @@ public class PairsTests
     [InlineData("field == default")]
     [InlineData("_arr[0] + o.Items[i]")]
     public void Two_Atoms_Joined_By_One_Operator_Are_A_Pair(
+        string expression)
+    {
+        Assert.True(
+            Pairs.IsPair(
+                Parse(
+                    expression)));
+    }
+
+    [Theory]
+    [InlineData("o == new Order { Id = 1 }")]
+    [InlineData("a + new Order { Id = 1 }")]
+    [InlineData("o == new() { Id = 1 }")]
+    [InlineData("o.Tags == [1, 2]")]
+    [InlineData("o == new { Id = 1 }")]
+    [InlineData("a == new[] { 1, 2 }")]
+    [InlineData("a ?? b switch { 1 => 2, _ => 3 }")]
+    [InlineData("o == template with { Id = 1 }")]
+    public void An_Operand_That_Opens_A_Block_Counts_As_An_Atom(
         string expression)
     {
         Assert.True(

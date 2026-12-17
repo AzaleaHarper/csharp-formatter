@@ -67,6 +67,5 @@ public class Lookup
 
     private static string Make(
         int x)
-        => x
-            .ToString();
+        => x.ToString();
 }

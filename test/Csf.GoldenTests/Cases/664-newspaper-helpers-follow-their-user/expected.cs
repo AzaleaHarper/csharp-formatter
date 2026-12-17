@@ -30,8 +30,7 @@ public sealed class Inventory
         => Release();
 
     private void Release()
-        => _counts
-            .Clear();
+        => _counts.Clear();
 
     public void Handle(
         Contoso.Orders.Order order)
@@ -59,8 +58,7 @@ public sealed class Inventory
 
     private string Footer()
         => Plural(
-            _counts
-                .Sum());
+            _counts.Sum());
 
     private static string Plural(
         int count)
@@ -89,6 +87,5 @@ public sealed class Inventory
         ];
 
     private void Unused()
-        => _counts
-            .Clear();
+        => _counts.Clear();
 }

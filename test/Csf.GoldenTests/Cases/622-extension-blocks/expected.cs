@@ -32,12 +32,10 @@ public static class SequenceExtensions
         }
 
         public bool IsEmpty
-            => !sequence
-                .Any();
+            => !sequence.Any();
 
         public int Total()
-            => sequence
-                .Sum();
+            => sequence.Sum();
     }
 
     /// <summary>Generic receiver.</summary>

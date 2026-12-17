@@ -6,8 +6,7 @@ public class Initializers
         object o,
         Order[] orders)
     {
-        if (o
-            == new Order
+        if (o == new Order
             {
                 Id = 1,
             })

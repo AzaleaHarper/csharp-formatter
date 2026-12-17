@@ -8,8 +8,9 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for a lambda (spec § 10): <c>=&gt;</c> and the start of the body stay on
 /// the parameter line and the body lays out as a <c>return</c> value does (spec § 3,
 /// exception 1); a block body opens <c>{</c> on the next line at the indent of the line the
-/// lambda starts on; a parenthesized list of one or more parameters chops as a method's does,
-/// <c>) =&gt;</c> ending the last.
+/// lambda starts on; a parenthesized list of two or more parameters chops as a method's does,
+/// <c>) =&gt;</c> ending the last, where a single parameter, typed or not, is one part and
+/// stays on the line.
 /// </summary>
 internal static class LambdaVisitor
 {
@@ -40,8 +41,9 @@ internal static class LambdaVisitor
     }
 
     /// <summary>
-    /// The header text and, for a parenthesized lambda with parameters whose list text ends
-    /// the header's and that is not in an interpolation hole, the list to lay out.
+    /// The header text and, for a parenthesized lambda with two or more parameters whose
+    /// list text ends the header's and that is not in an interpolation hole, the list to
+    /// lay out.
     /// </summary>
     private static LambdaHeader Header(
         LambdaExpressionSyntax lambda)
@@ -55,7 +57,7 @@ internal static class LambdaVisitor
             {
                 ParameterList:
                 {
-                    Parameters.Count: > 0,
+                    Parameters.Count: > 1,
                 } parameterList,
             })
         {

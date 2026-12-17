@@ -171,6 +171,7 @@ public sealed class RewriterPipeline
                     new CanonicalTodoRewriter(),
                     new EmptyObjectInitializerRewriter(),
                     new RedundantEmptyStatementRewriter(),
+                    new RedundantLambdaParenthesesRewriter(),
                 ]);
 
         // Below C# 12 a collection expression does not compile (CS8652); the rewriter

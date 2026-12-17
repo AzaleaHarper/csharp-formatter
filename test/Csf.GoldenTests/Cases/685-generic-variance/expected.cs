@@ -70,8 +70,7 @@ internal class Upper
             = s => s;
 
         Console.WriteLine(
-            widened
-                .Produce());
+            widened.Produce());
 
         Console.WriteLine(
             c(
