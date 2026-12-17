@@ -17,13 +17,18 @@ internal static class WholeSetReorderPlanBuilder
     /// The plan for <paramref name="compilations"/>. The variants of
     /// <paramref name="inactiveCode"/> take part as compilations of their own, each judging only
     /// the code it alone compiles (#308); the references csf cannot rewrite there, and in the
-    /// code no variant compiles, go to <paramref name="unboundReferences"/>.
+    /// code no variant compiles, go to <paramref name="unboundReferences"/>. With a
+    /// <paramref name="planCache"/>, a compilation instance the cache has planned under the same
+    /// workspace-wide candidate names keeps its plan and skips both phases; the others are
+    /// planned and stored (a warm session: the refresh of one file rebuilds its reverse cone and
+    /// no other compilation).
     /// </summary>
     public static WholeSetReorderPlan Build(
         IReadOnlyList<ProjectCompilation> compilations,
         IReadOnlyList<ProjectLoadOutcome> loadOutcomes,
         InactiveCode? inactiveCode = null,
-        ICollection<UnboundReference>? unboundReferences = null)
+        ICollection<UnboundReference>? unboundReferences = null,
+        ReorderPlanCache? planCache = null)
     {
         // The planner walks each compilation's syntax trees TWICE — Phase 1 collects
         // candidates (binds declarations only), Phase 2's safety gate binds every
@@ -84,6 +89,13 @@ internal static class WholeSetReorderPlanBuilder
                 sequentialMode is "1"
                     or "gate");
 
+        // The cache's entry per compilation instance it has planned; null where the
+        // compilation is new to it (a load, the reverse cone of a refresh, or no cache).
+        var cached
+            = CachedEntries(
+                compilations,
+                planCache);
+
         Parallel
             .For(
                 0,
@@ -91,18 +103,65 @@ internal static class WholeSetReorderPlanBuilder
                 collectOptions,
                 index =>
                     planners[index]
-                        = CollectCandidatesFor(
-                            compilations[index],
-                            isGenerated));
+                        = cached[index]
+                            ?.Planner
+                            ?? CollectCandidatesFor(
+                                compilations[index],
+                                isGenerated));
+
+        var anyCandidate
+            = planners
+                .Any(planner => planner.HasCandidates);
+
+        // The names by which any candidate can be referenced anywhere in the set — built
+        // once, then read concurrently by every compilation's gate to skip binding
+        // references that cannot name a candidate. Workspace-wide because a compilation's
+        // gate must recognise references to candidates OTHER compilations own.
+        var candidateNames
+            = WorkspaceCandidateNames(
+                planners);
+
+        var namesFingerprint
+            = planCache is null
+                ? null
+                : candidateNames
+                    .Fingerprint();
+
+        // A cached plan was gated under the candidate names of its own run. Under other names
+        // (a candidate declared or removed since) the gate's pre-filter and its cross-
+        // compilation keys would differ, and a planner that has run its gate cannot run it
+        // again: every cached planner is replaced by a fresh collect, and the run gates
+        // everything, as a run without a cache does.
+        if (!CachedPlansApply(
+            cached,
+            namesFingerprint,
+            anyCandidate))
+        {
+            Parallel
+                .For(
+                    0,
+                    compilations.Count,
+                    collectOptions,
+                    index =>
+                        {
+                            if (cached[index] is not null)
+                            {
+                                planners[index]
+                                    = CollectCandidatesFor(
+                                        compilations[index],
+                                        isGenerated);
+                            }
+                        });
+
+            Array
+                .Clear(
+                    cached);
+        }
 
         WorkspacePhaseTimers
             .Add(
                 WorkspacePhase.ReorderCollect,
                 collectTimestamp);
-
-        var anyCandidate
-            = planners
-                .Any(planner => planner.HasCandidates);
 
         // A variant can only add the members of families real code roots (#308), so with no
         // candidate anywhere its candidates are never asked for.
@@ -112,14 +171,6 @@ internal static class WholeSetReorderPlanBuilder
                 isGenerated,
                 anyCandidate,
                 collectOptions);
-
-        // The names by which any candidate can be referenced anywhere in the set — built
-        // once, then read concurrently by every compilation's gate to skip binding
-        // references that cannot name a candidate. Workspace-wide because a compilation's
-        // gate must recognise references to candidates OTHER compilations own.
-        var candidateNames
-            = WorkspaceCandidateNames(
-                planners);
 
         // #300: force every candidate's signature types to materialize HERE, single-
         // threaded, before the gate's parallel walks bind call sites against them from
@@ -148,10 +199,12 @@ internal static class WholeSetReorderPlanBuilder
                 gateOptions,
                 index =>
                     perCompilationPlans[index]
-                        = planners[index]
-                            .CompletePlan(
-                                candidateNames,
-                                anyCandidate));
+                        = cached[index]
+                            ?.Plan
+                            ?? planners[index]
+                                .CompletePlan(
+                                    candidateNames,
+                                    anyCandidate));
 
         Parallel
             .For(
@@ -169,6 +222,15 @@ internal static class WholeSetReorderPlanBuilder
             .Add(
                 WorkspacePhase.ReorderGate,
                 gateTimestamp);
+
+        StorePlans(
+            anyCandidate,
+            cached,
+            compilations,
+            namesFingerprint,
+            perCompilationPlans,
+            planCache,
+            planners);
 
         AddUnboundReferences(
             unboundReferences,
@@ -261,6 +323,33 @@ internal static class WholeSetReorderPlanBuilder
                 reorderSafeProjectPaths);
     }
 
+    // The cache's entry for each compilation instance, or null: for every one without a cache.
+    private static ReorderPlanCache.Entry?[] CachedEntries(
+        IReadOnlyList<ProjectCompilation> compilations,
+        ReorderPlanCache? planCache)
+    {
+        var cached
+            = new ReorderPlanCache.Entry?[compilations.Count];
+
+        if (planCache is null)
+        {
+            return cached;
+        }
+
+        for (
+            int index = 0;
+            index < compilations.Count;
+            index++)
+        {
+            cached[index]
+                = planCache
+                    .Lookup(
+                        compilations[index].Compilation);
+        }
+
+        return cached;
+    }
+
     private static ReorderPlanner CollectCandidatesFor(
         ProjectCompilation projectCompilation,
         Func<SyntaxTree, bool> isGenerated)
@@ -291,6 +380,70 @@ internal static class WholeSetReorderPlanBuilder
         }
 
         return reorderCandidateNames;
+    }
+
+    // True when every cached plan was gated under this run's candidate names and
+    // any-candidate flag, so each stands for what its gate would produce now.
+    private static bool CachedPlansApply(
+        ReorderPlanCache.Entry?[] cached,
+        string? namesFingerprint,
+        bool anyCandidate)
+        => cached
+            .All(
+                entry =>
+                    entry is null
+                    || entry.RanGate == anyCandidate
+                        && string
+                            .Equals(
+                                entry.NamesFingerprint,
+                                namesFingerprint,
+                                StringComparison.Ordinal));
+
+    // Stores the plan of every compilation gated in this run, and the run's counts.
+    private static void StorePlans(
+        bool anyCandidate,
+        ReorderPlanCache.Entry?[] cached,
+        IReadOnlyList<ProjectCompilation> compilations,
+        string? namesFingerprint,
+        ReorderPlan[] perCompilationPlans,
+        ReorderPlanCache? planCache,
+        ReorderPlanner[] planners)
+    {
+        if (planCache is null
+            || namesFingerprint is null)
+        {
+            return;
+        }
+
+        var reusedCount
+            = 0;
+
+        for (
+            int index = 0;
+            index < compilations.Count;
+            index++)
+        {
+            if (cached[index] is not null)
+            {
+                reusedCount++;
+
+                continue;
+            }
+
+            planCache
+                .Store(
+                    compilations[index].Compilation,
+                    new ReorderPlanCache.Entry(
+                        namesFingerprint,
+                        perCompilationPlans[index],
+                        planners[index],
+                        anyCandidate));
+        }
+
+        planCache
+            .Record(
+                compilations.Count - reusedCount,
+                reusedCount);
     }
 
     private static bool IsPlanVerificationRequested()

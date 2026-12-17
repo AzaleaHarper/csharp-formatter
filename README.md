@@ -157,9 +157,12 @@ one-line summary. Vim-style key bindings:
   `global.json`, assets and lock files, `.editorconfig`, those above the
   project folders included), a source file added or removed, a changed
   environment or project set loads the workspace again. The run's own writes
-  are seen by the next run. A run over an unchanged workspace, the same files
-  and the same reorder switches also gets the earlier run's reorder plan back
-  instead of planning again. `.editorconfig` is still read by every run.
+  are seen by the next run. The session also keeps the parameter-reorder
+  analysis made over its workspace: a run over an unchanged workspace gets it
+  back whatever files it formats, and a run after a source edit plans again
+  only the compilations the edit rebuilt (the file's projects and those that
+  reference them), unless the edit added or removed a reorder candidate, when
+  everything is planned again. `.editorconfig` is still read by every run.
   `csf daemon --add-workspace <root>` loads the session a run over the folder
   would use; `--status` shows the server's managed memory, which is mostly the
   sessions' compilations.
