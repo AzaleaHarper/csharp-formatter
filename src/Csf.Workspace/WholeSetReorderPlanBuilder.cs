@@ -902,8 +902,9 @@ internal static class WholeSetReorderPlanBuilder
     // prefix with.
     private static void DiagLine(
         string message)
-        => Console.Error.WriteLine(
-            $"[reorder-diag] (intersection): {message}");
+        => Console.Error
+            .WriteLine(
+                $"[reorder-diag] (intersection): {message}");
 
     // Every compilation that considered the family must have kept it, with one permutation.
     private static bool TryConsensusPermutation(

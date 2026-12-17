@@ -302,8 +302,9 @@ public static class ProjectLoader
         if (RunScope.NotYetSaid(
             key))
         {
-            Console.Error.WriteLine(
-                message);
+            Console.Error
+                .WriteLine(
+                    message);
         }
     }
 
@@ -351,8 +352,9 @@ public static class ProjectLoader
             exception))
         {
             // The last net under the whole load.
-            Console.Error.WriteLine(
-                $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
+            Console.Error
+                .WriteLine(
+                    $"csf: the workspace could not be loaded ({exception.Message}); files are formatted without type information");
 
             return LoadResult.FileOnly;
         }
@@ -560,9 +562,10 @@ public static class ProjectLoader
     private static void SayRestoreFailed(
         string targetPath,
         RestoreResult restoreResult)
-        => Console.Error.WriteLine(
-            $"csf: dotnet restore of {Path.GetFileName(
-                targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
+        => Console.Error
+            .WriteLine(
+                $"csf: dotnet restore of {Path.GetFileName(
+                    targetPath)} failed (exit {restoreResult.ExitCode}): {restoreResult.FirstError ?? "no output"}");
 
     // A project without assets is Failed, with its parsed project, so that the version gates
     // still read its declared C# version; a project that does not parse contributes nothing,
@@ -587,9 +590,10 @@ public static class ProjectLoader
             or UnauthorizedAccessException
             or NotSupportedException)
         {
-            Console.Error.WriteLine(
-                $"csf: {Path.GetFileName(
-                    projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
+            Console.Error
+                .WriteLine(
+                    $"csf: {Path.GetFileName(
+                        projectPath)} could not be read ({exception.Message}); its files are formatted without type information");
 
             return;
         }
@@ -684,9 +688,10 @@ public static class ProjectLoader
 
         if (evaluationResult.Evaluation is not { } projectEvaluation)
         {
-            Console.Error.WriteLine(
-                $"csf: msbuild evaluation of {Path.GetFileName(
-                    projectPath)} failed ({evaluationResult.FailureReason}); using the shallow project parse for this run");
+            Console.Error
+                .WriteLine(
+                    $"csf: msbuild evaluation of {Path.GetFileName(
+                        projectPath)} failed ({evaluationResult.FailureReason}); using the shallow project parse for this run");
 
             return shallowProjectFile;
         }
@@ -1567,11 +1572,12 @@ public static class ProjectLoader
             return;
         }
 
-        Console.Error.WriteLine(
-            $"[refs] {Path.GetFileName(
-                loadedProject
-                    .Project
-                    .ProjectFilePath)} ({targetFramework.Moniker}): unresolved {reference}");
+        Console.Error
+            .WriteLine(
+                $"[refs] {Path.GetFileName(
+                    loadedProject
+                        .Project
+                        .ProjectFilePath)} ({targetFramework.Moniker}): unresolved {reference}");
     }
 
     // MSBuild flows a referenced project's own references on to its dependents, so a call

@@ -90,7 +90,8 @@ public sealed class DaemonAutoSpawnTests
             = new(
                 socketPath: socketPath,
                 workspaceRoot: _tempDir,
-                identity: FormatBuildIdentity.Current.ToString());
+                identity: FormatBuildIdentity.Current
+                    .ToString());
 
         var task
             = daemonServer

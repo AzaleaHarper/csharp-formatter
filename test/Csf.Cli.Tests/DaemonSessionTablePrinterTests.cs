@@ -290,8 +290,9 @@ public sealed class DaemonSessionTablePrinterTests
                 "IDLE",
                 "MARKED",
             ],
-            DaemonSessionTablePrinter.Header.Split(
-                ' ',
-                StringSplitOptions.RemoveEmptyEntries));
+            DaemonSessionTablePrinter.Header
+                .Split(
+                    ' ',
+                    StringSplitOptions.RemoveEmptyEntries));
     }
 }

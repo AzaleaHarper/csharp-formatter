@@ -576,9 +576,10 @@ public static class ParameterReorder
                         TopmostOverridden(
                             root)));
 
-            if (SymbolEqualityComparer.Default.Equals(
-                lifted,
-                root))
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    lifted,
+                    root))
             {
                 return root;
             }
@@ -640,11 +641,12 @@ public static class ParameterReorder
                     .GetMembers()
                     .OfType<IMethodSymbol>())
             .FirstOrDefault(
-                interfaceMethod => SymbolEqualityComparer.Default.Equals(
-                    implementingType
-                        .FindImplementationForInterfaceMember(
-                            interfaceMethod),
-                    methodSymbol));
+                interfaceMethod => SymbolEqualityComparer.Default
+                    .Equals(
+                        implementingType
+                            .FindImplementationForInterfaceMember(
+                                interfaceMethod),
+                        methodSymbol));
 
     private static IMethodSymbol TopmostOverridden(
         IMethodSymbol methodSymbol)
@@ -787,9 +789,10 @@ public static class ParameterReorder
     {
         if (roots
             .Any(
-                existing => SymbolEqualityComparer.Default.Equals(
-                    existing.OriginalDefinition,
-                    root.OriginalDefinition)))
+                existing => SymbolEqualityComparer.Default
+                    .Equals(
+                        existing.OriginalDefinition,
+                        root.OriginalDefinition)))
         {
             return;
         }
@@ -940,13 +943,14 @@ public static class ParameterReorder
                     .Length;
             index++)
         {
-            if (!SymbolEqualityComparer.Default.Equals(
-                method
-                    .Parameters[index]
-                    .Type,
-                baseMethod
-                    .Parameters[index]
-                    .Type))
+            if (!SymbolEqualityComparer.Default
+                .Equals(
+                    method
+                        .Parameters[index]
+                        .Type,
+                    baseMethod
+                        .Parameters[index]
+                        .Type))
             {
                 return false;
             }

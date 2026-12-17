@@ -45,9 +45,10 @@ public static class DaemonAutoSpawn
         }
         catch (InvalidOperationException exception)
         {
-            await Console.Error.WriteLineAsync(
-                $"csf: daemon unavailable: {exception.Message}",
-                cancellationToken);
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf: daemon unavailable: {exception.Message}",
+                    cancellationToken);
 
             return null;
         }
@@ -224,7 +225,8 @@ public static class DaemonAutoSpawn
         string? daemonIdentity)
         => string.Equals(
             daemonIdentity,
-            FormatBuildIdentity.Current.ToString(),
+            FormatBuildIdentity.Current
+                .ToString(),
             StringComparison.Ordinal);
 
     // Waits for the endpoint to stop listening so the spawn does not race the dying process;
@@ -329,9 +331,10 @@ public static class DaemonAutoSpawn
     private static Task<bool> EndpointListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => DaemonTransport.Default.IsListeningAsync(
-            endpoint,
-            cancellationToken);
+        => DaemonTransport.Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
 
     private static async Task<PingResult> PingAsync(
         DaemonClient daemonClient,

@@ -51,7 +51,8 @@ public sealed class ReorderRoundTripFailureProcessTests
             path,
             Money);
 
-        RoundTripCheck.ForcedFailureReasonForTesting.Value
+        RoundTripCheck.ForcedFailureReasonForTesting
+            .Value
             = ForcedReason;
 
         CliRun run;
@@ -64,7 +65,8 @@ public sealed class ReorderRoundTripFailureProcessTests
         }
         finally
         {
-            RoundTripCheck.ForcedFailureReasonForTesting.Value
+            RoundTripCheck.ForcedFailureReasonForTesting
+                .Value
                 = null;
         }
 

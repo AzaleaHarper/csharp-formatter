@@ -109,7 +109,8 @@ public sealed class ProjectFileTests
 
             Assert.Equal(
                 expectNewest
-                    ? LanguageVersion.Latest.MapSpecifiedToEffectiveVersion()
+                    ? LanguageVersion.Latest
+                        .MapSpecifiedToEffectiveVersion()
                     : LanguageVersion.CSharp13,
                 ProjectFile.Parse(
                     projectPath)

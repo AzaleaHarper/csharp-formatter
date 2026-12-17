@@ -204,8 +204,9 @@ public sealed class FormatRunner
                 = useWorkspace
                 && SemanticModelProvider.LanguageVersionFor(
                     path) is { } languageVersion
-                ? CSharpParseOptions.Default.WithLanguageVersion(
-                    languageVersion)
+                ? CSharpParseOptions.Default
+                    .WithLanguageVersion(
+                        languageVersion)
                 : null;
 
             var syntaxTree
@@ -799,8 +800,9 @@ public sealed class FormatRunner
                 // At Roslyn's newest version: a branch pass binds nothing, and a branch
                 // can hold code only a newer target compiles.
                 var parseOptions
-                    = CSharpParseOptions.Default.WithPreprocessorSymbols(
-                        symbols);
+                    = CSharpParseOptions.Default
+                        .WithPreprocessorSymbols(
+                            symbols);
 
                 var shown
                     = string.Join(

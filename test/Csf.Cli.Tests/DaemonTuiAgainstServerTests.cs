@@ -154,8 +154,9 @@ public sealed class DaemonTuiAgainstServerTests
                     return new WorkspaceSessionInfo(
                         LastAcquiredAt: null,
                         LeaseCount: 0,
-                        LoadedAt: DateTimeOffset.UtcNow.ToString(
-                            "o"),
+                        LoadedAt: DateTimeOffset.UtcNow
+                            .ToString(
+                                "o"),
                         MarkedForEviction: false,
                         TrackedFileCount: 0,
                         WorkspaceRoot: workspaceRoot);

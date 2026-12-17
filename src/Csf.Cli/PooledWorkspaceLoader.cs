@@ -191,14 +191,16 @@ internal sealed class PooledWorkspaceLoader(
                 .Length
                 > 0)
         {
-            Console.Error.Write(
-                loadNotes.Text);
+            Console.Error
+                .Write(
+                    loadNotes.Text);
         }
 
-        RunConsole.DaemonError.WriteLine(
-            Describe(
-                key,
-                warmWorkspace));
+        RunConsole.DaemonError
+            .WriteLine(
+                Describe(
+                    key,
+                    warmWorkspace));
 
         return warmWorkspace;
     }
@@ -280,8 +282,9 @@ internal sealed class PooledWorkspaceLoader(
                 [
                     root,
                 ],
-                warning => Console.Error.WriteLine(
-                    warning))
+                warning => Console.Error
+                    .WriteLine(
+                        warning))
                 .Select(
                     Path.GetFullPath)
                 .ToList();

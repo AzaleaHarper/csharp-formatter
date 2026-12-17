@@ -205,9 +205,10 @@ internal static class ChangedFiles
     {
         if (scopeIsFile)
         {
-            return FileDiscovery.PathComparer.Equals(
-                file,
-                scope);
+            return FileDiscovery.PathComparer
+                .Equals(
+                    file,
+                    scope);
         }
 
         var folder

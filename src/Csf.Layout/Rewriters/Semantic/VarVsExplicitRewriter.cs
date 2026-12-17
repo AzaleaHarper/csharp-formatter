@@ -171,9 +171,10 @@ public sealed class VarVsExplicitRewriter
         // IncludeNullability: `var` infers the initializer's nullable annotation, so a
         // declared type that differs only in annotation (`T?[] xs = nonNullable`) must stay
         // explicit or a later `xs[i] = null` stops compiling.
-        return SymbolEqualityComparer.IncludeNullability.Equals(
-            declaredType,
-            initializerType);
+        return SymbolEqualityComparer.IncludeNullability
+            .Equals(
+                declaredType,
+                initializerType);
     }
 
     private static bool IsInferableType(

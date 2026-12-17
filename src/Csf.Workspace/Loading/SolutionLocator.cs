@@ -323,9 +323,10 @@ public static class SolutionLocator
                 or NotSupportedException)
             {
                 // Said here, where each project is met once.
-                Console.Error.WriteLine(
-                    $"csf: {Path.GetFileName(
-                        projectPath)} could not be read ({exception.Message}); the project is left out and its files are formatted without type information");
+                Console.Error
+                    .WriteLine(
+                        $"csf: {Path.GetFileName(
+                            projectPath)} could not be read ({exception.Message}); the project is left out and its files are formatted without type information");
 
                 continue;
             }

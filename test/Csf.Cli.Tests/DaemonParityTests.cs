@@ -782,8 +782,9 @@ public sealed class DaemonParityTests
                 "global.sock");
 
         var deadline
-            = DateTime.UtcNow.AddSeconds(
-                30);
+            = DateTime.UtcNow
+                .AddSeconds(
+                    30);
 
         while (!File.Exists(
             socketPath))
@@ -1070,8 +1071,9 @@ public sealed class DaemonParityTests
         string text)
     {
         var deadline
-            = DateTime.UtcNow.AddSeconds(
-                5);
+            = DateTime.UtcNow
+                .AddSeconds(
+                    5);
 
         while (DaemonLogCount(
             text)
