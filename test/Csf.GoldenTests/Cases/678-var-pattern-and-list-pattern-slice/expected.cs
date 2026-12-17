@@ -23,8 +23,7 @@
     public static int Score(
         object item)
     {
-        if (item is var anything
-            && anything is int n)
+        if (item is var anything && anything is int n)
         {
             return n;
         }

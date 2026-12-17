@@ -20,8 +20,7 @@ public class C
     public bool B(
         object value)
     {
-        return value is int
-            or long;
+        return value is int or long;
     }
 
     public int Compute(
@@ -37,29 +36,25 @@ public class C
         int x)
     {
         var matched
-            = x is > 0
-            and < 100;
+            = x is > 0 and < 100;
 
         Use(
             matched);
 
-        if (x is 1
-            or 2)
+        if (x is 1 or 2)
         {
             Use(
                 flag);
         }
 
         if (flag
-            && x is 1
-                or 2)
+            && x is 1 or 2)
         {
             Use(
                 flag);
         }
 
-        while (x is > 0
-            and < 10)
+        while (x is > 0 and < 10)
         {
             x--;
         }
@@ -67,8 +62,7 @@ public class C
         var label
             = x switch
             {
-                1
-                    or 2 => "low",
+                1 or 2 => "low",
                 _ => "other",
             };
 
@@ -77,27 +71,23 @@ public class C
 
         var tight
             = x is 1
-            or > 5
-                and < 10;
+            or > 5 and < 10;
 
         Use(
             tight);
 
         Use(
-            x is 1
-                or 2);
+            x is 1 or 2);
 
         var picked
-            = x is 1
-            or 2
+            = x is 1 or 2
             ? "a"
             : "b";
 
         Use(
             picked);
 
-        if (x is not (1
-            or 2))
+        if (x is not (1 or 2))
         {
             Use(
                 flag);
@@ -106,12 +96,11 @@ public class C
         var wrapped
             = x switch
             {
-                1
-                    or 2 => Compute(
-                        x,
-                        node.Kind,
-                        flag,
-                        "a long argument to make it wrap"),
+                1 or 2 => Compute(
+                    x,
+                    node.Kind,
+                    flag,
+                    "a long argument to make it wrap"),
                 _ => 0,
             };
 
@@ -119,14 +108,12 @@ public class C
             wrapped);
 
         var kind
-            = node.Kind is 1
-            or 2;
+            = node.Kind is 1 or 2;
 
         Use(
             kind);
 
-        if (node.Kind is 1
-            or 2)
+        if (node.Kind is 1 or 2)
         {
             Use(
                 kind);
@@ -134,8 +121,7 @@ public class C
 
         while (node
             .Parent
-            .Kind is 1
-            or 2)
+            .Kind is 1 or 2)
         {
             node
                 = node.Parent;
@@ -155,8 +141,7 @@ public class C
     {
         return node
             .Parent
-            .Kind is 1
-            or 2
+            .Kind is 1 or 2
             && node.IsStatic;
     }
 

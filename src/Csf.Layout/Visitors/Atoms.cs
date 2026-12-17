@@ -42,6 +42,7 @@ internal static class Atoms
                 or SizeOfExpressionSyntax
                 or ThisExpressionSyntax
                 or BaseExpressionSyntax
+                or FieldExpressionSyntax
                 or TypeSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsHead(
                 memberAccess.Expression),
@@ -85,12 +86,18 @@ internal static class Atoms
                 @ref.Expression),
             CheckedExpressionSyntax @checked => IsAtom(
                 @checked.Expression),
+            // `x is int[] [1, 2]` parses as an `is` with an array-type right operand; its
+            // elements chop, so it is the one type test with parts.
             BinaryExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.AsExpression,
+                RawKind: (int)SyntaxKind.AsExpression
+                    or (int)SyntaxKind.IsExpression,
                 Left: var tested,
+                Right: TypeSyntax type,
             } => IsAtom(
-                tested),
+                tested)
+                && !ArrayTypeListPatternVisitor.IsArrayTypeListPattern(
+                    type),
             IsPatternExpressionSyntax isPattern => IsAtom(
                 isPattern.Expression)
                 && IsAtomPattern(
@@ -98,21 +105,31 @@ internal static class Atoms
             _ => false,
         };
 
-    // The receiver of a single link: a name, `this`, `base` or a type; not a link itself, so
-    // `o.Id` is an atom and `o.Owner.Id` a chain of two. A dotted name that resolves to a
-    // type or a namespace (`System.Console`) is one name (spec § 4).
+    // The receiver of a single link: a name, `this`, `base`, `field` or a type, an index on
+    // one of those included (`grid[row].Length`: the index is glued to its receiver, spec § 3
+    // exception 3); not a link itself, so `o.Id` is an atom and `o.Owner.Id` a chain of two.
+    // A dotted name that resolves to a type or a namespace (`System.Console`) is one name
+    // (spec § 4).
     private static bool IsHead(
         ExpressionSyntax receiver)
-        => receiver is IdentifierNameSyntax
-        or ThisExpressionSyntax
-        or BaseExpressionSyntax
-        or PredefinedTypeSyntax
-        or QualifiedNameSyntax
-        or AliasQualifiedNameSyntax
-        or GenericNameSyntax
-        || receiver is MemberAccessExpressionSyntax
-            && IsTypeOrNamespace(
-                receiver);
+        => receiver switch
+        {
+            IdentifierNameSyntax
+                or ThisExpressionSyntax
+                or BaseExpressionSyntax
+                or FieldExpressionSyntax
+                or PredefinedTypeSyntax
+                or QualifiedNameSyntax
+                or AliasQualifiedNameSyntax
+                or GenericNameSyntax => true,
+            MemberAccessExpressionSyntax => IsTypeOrNamespace(
+                receiver),
+            ElementAccessExpressionSyntax elementAccess => IsHead(
+                elementAccess.Expression)
+                && EveryIndexIsAnAtom(
+                    elementAccess.ArgumentList),
+            _ => false,
+        };
 
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`) or an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes; a call, even argument-free, breaks
@@ -155,8 +172,11 @@ internal static class Atoms
         => !ReceiverClassifier.ReceiverChops(
             receiver);
 
-    // A pattern with no sub-pattern: `null`, `not null`, `> 0`, `int n`, `var x`, `_`, `T`.
-    private static bool IsAtomPattern(
+    /// <summary>
+    /// A pattern with no sub-pattern: <c>null</c>, <c>not null</c>, <c>&gt; 0</c>,
+    /// <c>int n</c>, <c>var x</c>, <c>_</c>, <c>T</c>.
+    /// </summary>
+    public static bool IsAtomPattern(
         PatternSyntax pattern)
         => pattern switch
         {

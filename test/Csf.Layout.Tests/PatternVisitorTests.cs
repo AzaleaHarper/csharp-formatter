@@ -116,38 +116,37 @@ public class PatternVisitorTests
                         patternSyntax)));
     }
 
-    [Fact]
-    public void Binary_And_Pattern_Wraps_Combinator_To_Continuation_Line()
+    [Theory]
+    [InlineData("> 0 and < 10")]
+    [InlineData("1 or 2")]
+    [InlineData("int or long")]
+    [InlineData("not null and not 0")]
+    public void A_Pair_Of_Atom_Patterns_Stays_Whole(
+        string pattern)
     {
-        // Plan 4 Task 24f gap 7: an `and` / `or` combinator wraps like a binary
-        // operator — the combinator leads a continuation line, one level deeper
-        // than the line the pattern starts on (ruling 2026-12-12: at the same
-        // indent it read like a new statement).
-        var patternSyntax
-            = ParsePattern(
-                "> 0 and < 10");
-
+        // Two atom patterns joined by one combinator are a pair (spec § 3), as two atoms
+        // joined by `&&` are.
         Assert.Equal(
-            "> 0\n    and < 10",
+            pattern,
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        patternSyntax)));
+                        ParsePattern(
+                            pattern))));
     }
 
     [Fact]
-    public void Binary_Or_Pattern_Wraps_Combinator_To_Continuation_Line()
+    public void A_Pair_On_The_Right_Stays_Whole_On_Its_Combinator_Line()
     {
-        var patternSyntax
-            = ParsePattern(
-                "1 or 2");
-
+        // `and` binds tighter than `or`: `1 or > 5 and < 10` is `1 or (> 5 and < 10)`, a
+        // chain of two whose right operand has parts; the pair inside it stays whole.
         Assert.Equal(
-            "1\n    or 2",
+            "1\n    or > 5 and < 10",
             _renderer
                 .Render(
                     PatternVisitor.Build(
-                        patternSyntax)));
+                        ParsePattern(
+                            "1 or > 5 and < 10"))));
     }
 
     [Fact]
@@ -183,21 +182,21 @@ public class PatternVisitorTests
                         continuationIndent: 0)));
 
         Assert.Equal(
-            "1\nor > 5\n    and < 10",
+            "1\nor > 5\n    and < 10\n    and not 7",
             _renderer
                 .Render(
                     PatternVisitor.Build(
                         ParsePattern(
-                            "1 or > 5 and < 10"),
+                            "1 or > 5 and < 10 and not 7"),
                         continuationIndent: 0)));
 
         Assert.Equal(
-            "not (1\nor 2)",
+            "not (1\nor 2\nor 3)",
             _renderer
                 .Render(
                     PatternVisitor.Build(
                         ParsePattern(
-                            "not (1 or 2)"),
+                            "not (1 or 2 or 3)"),
                         continuationIndent: 0)));
     }
 
@@ -394,14 +393,15 @@ public class PatternVisitorTests
     [Fact]
     public void Tighter_Combinator_On_The_Right_Indents_From_Its_Own_Line()
     {
-        // `and` binds tighter than `or`: `1 or > 5 and < 10` is `1 or (> 5 and < 10)`,
-        // so the `and` line is one level deeper than the `or` line it continues.
+        // `and` binds tighter than `or`: `1 or > 5 and < 10 and not 7` is
+        // `1 or (> 5 and < 10 and not 7)`, so the `and` lines are one level deeper than the
+        // `or` line they continue.
         var patternSyntax
             = ParsePattern(
-                "1 or > 5 and < 10");
+                "1 or > 5 and < 10 and not 7");
 
         Assert.Equal(
-            "1\n    or > 5\n        and < 10",
+            "1\n    or > 5\n        and < 10\n        and not 7",
             _renderer
                 .Render(
                     PatternVisitor.Build(

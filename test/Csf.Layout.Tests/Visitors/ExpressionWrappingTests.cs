@@ -5,10 +5,11 @@ namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
 /// Plan 4 / Task 24b — expression wrapping. Covers the four human-verified wrapping
-/// rules: binary operators always wrap with the operator at line start; member-access
-/// / invocation chains of 2+ links break with the dot at line start (a single access
-/// stays inline); a lambda whose body contains no 2+-link chain renders fully inline;
-/// and a <c>return</c> of a multi-line expression puts <c>return</c> alone on its line.
+/// rules: a binary chain breaks with the operator at line start unless it is a pair of two
+/// atoms (spec § 3); member-access / invocation chains of 2+ links break with the dot at
+/// line start (a single access stays inline); a lambda whose body contains no 2+-link chain
+/// renders fully inline; and a <c>return</c> of a multi-line expression puts <c>return</c>
+/// alone on its line.
 /// </summary>
 public sealed class ExpressionWrappingTests
 {

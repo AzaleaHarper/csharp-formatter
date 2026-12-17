@@ -21,7 +21,8 @@ public class SwitchStatementVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
-    // Her ruling 2026-12-13: a case label too long for its line breaks before `when`.
+    // A condition with parts (a call in an operand) is no pair: `when` starts the next line
+    // and the condition breaks from there (spec § 3).
     [Fact]
     public void A_Case_Label_With_A_Deeper_Condition_Puts_When_On_The_Next_Line()
     {
@@ -29,9 +30,10 @@ public class SwitchStatementVisitorTests
             "public class C\n{\n    public void M()\n    {\n"
                 + "        switch (state)\n        {\n"
                 + "            case ShipmentState.Delayed\n"
-                + "                when "
-                + "shipment.EstimatedArrivalAtTheDepot "
-                + "< today.AddDays(-3):\n"
+                + "                when shipment.EstimatedArrivalAtTheDepot\n"
+                + "                    < today\n"
+                + "                        .AddDays(\n"
+                + "                            -3):\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
                 + "    }\n}\n",
@@ -43,13 +45,12 @@ public class SwitchStatementVisitorTests
     }
 
     [Fact]
-    public void A_Logical_Condition_Starts_Below_Its_Case_Label()
+    public void A_Logical_Pair_Condition_Stays_On_Its_Case_Label()
     {
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n"
                 + "        switch (x)\n        {\n"
-                + "            case 1\n                when b\n"
-                + "                    && c:\n"
+                + "            case 1 when b && c:\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"
                 + "    }\n}\n",
@@ -64,9 +65,10 @@ public class SwitchStatementVisitorTests
             "public class C\n{\n    public void M()\n    {\n"
                 + "        switch (state)\n        {\n"
                 + "            case ShipmentState.Delayed\n"
-                + "                when "
-                + "shipment.EstimatedArrivalAtTheDepot "
-                + "< today.AddDays(-3)\n"
+                + "                when shipment.EstimatedArrivalAtTheDepot\n"
+                + "                    < today\n"
+                + "                        .AddDays(\n"
+                + "                            -3)\n"
                 + "                    && shipment.Priority > 2:\n"
                 + "            {\n                D();\n\n"
                 + "                break;\n            }\n        }\n"

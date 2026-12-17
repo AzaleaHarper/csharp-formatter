@@ -194,7 +194,8 @@ internal static class LambdaVisitor
                     " => "),
                 BodyDoc(
                     expression,
-                    BuildBody),
+                    static node => ExpressionVisitor.Build(
+                        (ExpressionSyntax)node)),
             ]);
     }
 
@@ -211,19 +212,6 @@ internal static class LambdaVisitor
                 build)
         : build(
             body);
-
-    // The body starts on the arrow's line and lays out as a `return` value does (spec § 3,
-    // exception 1); the one body the chop-always rule leaves whole is a binary of one
-    // operator with shallow operands (spec § 3).
-    private static Doc BuildBody(
-        SyntaxNode body)
-        => body is BinaryExpressionSyntax binary
-        && ExpressionWrapping.IsSmallLambdaBinary(
-            binary)
-        ? BinaryExpressionVisitor.BuildWhole(
-            binary)
-        : ExpressionVisitor.Build(
-            (ExpressionSyntax)body);
 
     private static NotImplementedException UnsupportedBody(
         LambdaExpressionSyntax lambda)

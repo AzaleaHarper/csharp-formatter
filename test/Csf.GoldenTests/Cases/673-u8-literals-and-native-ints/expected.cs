@@ -41,6 +41,9 @@ internal static class Native
             """u8;
 
         Console.WriteLine(
-            Add(pointerSized, unsigned) + raw.Length);
+            Add(
+                pointerSized,
+                unsigned)
+                + raw.Length);
     }
 }

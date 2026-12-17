@@ -35,6 +35,9 @@
                 n);
         }
 
-        return Outer(0) + Twice(values.Length);
+        return Outer(
+            0)
+            + Twice(
+                values.Length);
     }
 }

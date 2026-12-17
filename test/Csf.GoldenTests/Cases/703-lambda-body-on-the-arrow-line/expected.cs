@@ -17,7 +17,10 @@ public class Lambdas
             };
 
     public Func<Order, int> F4
-        = o => o.Check(1) + 1;
+        = o => o
+            .Check(
+                1)
+            + 1;
 
     public Func<int, int> L2
         = x => Add(

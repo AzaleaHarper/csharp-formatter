@@ -86,29 +86,28 @@ public class IfStatementVisitorTests
     }
 
     [Fact]
-    public void Compound_And_Two_Operands_Chops()
+    public void Compound_And_Pair_Stays_Whole()
     {
-        // Spec § 3: chop_always at TWO operands already. `&&` sits at line start,
-        // first operand stays on the `if (` line.
+        // Spec § 3: two atoms joined by one operator are a pair, whichever the operator.
         var source
             = "public class C { public void M() { if (a && b) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        if (a\n            && b)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        if (a && b)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
 
     [Fact]
-    public void Compound_Mixed_Precedence_Breaks_At_Every_Logical_Operator()
+    public void Compound_Mixed_Precedence_Keeps_The_Pair_And_Breaks_The_Outer_Operator()
     {
-        // `a && b || c` parses as `(a && b) || c`; both operators break at any width, so the
-        // inner chain's operand lines fall in with the outer chain's.
+        // `a && b || c` parses as `(a && b) || c`: the pair is the first operand and stays
+        // whole; the outer chain has an operand with parts and breaks.
         var source
             = """public class C { public void M() { if (a && b || c) { } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        if (a\n            && b\n            || c)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        if (a && b\n            || c)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }
@@ -172,14 +171,13 @@ public class IfStatementVisitorTests
     }
 
     [Fact]
-    public void Or_Two_Operands_Chops()
+    public void Or_Pair_Stays_Whole()
     {
-        // Same chop_always rule as `&&`, just with `||`.
         var source
             = "public class C { public void M() { if (a || b) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        if (a\n            || b)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        if (a || b)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

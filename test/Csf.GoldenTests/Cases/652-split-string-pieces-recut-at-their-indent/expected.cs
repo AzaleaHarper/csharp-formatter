@@ -17,8 +17,7 @@ public class Messages
         }
 
         Write(
-            "This one was cut by its author "
-                + "and both of its pieces still fit.");
+            "This one was cut by its author " + "and both of its pieces still fit.");
     }
 
     private static void Write(

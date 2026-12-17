@@ -12,8 +12,7 @@ public class Labels
             {
                 break;
             }
-            case 2
-                or 3:
+            case 2 or 3:
             {
                 break;
             }

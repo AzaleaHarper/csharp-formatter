@@ -8,110 +8,103 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="BinaryExpressionVisitor"/>: <see cref="BinaryExpressionVisitor.Build"/>
-/// breaks a chain of two or more operators, or of <c>&amp;&amp;</c>, <c>||</c> or <c>??</c>,
-/// one operand per line at a one-level (+4) indent with the operator at the START of every
-/// continuation line, and keeps any other chain whole while it fits
-/// (<see cref="BinaryExpressionVisitor.BuildWhole"/>).
+/// writes a pair (two atoms, one operator, whichever operator) whole, however long, and
+/// breaks any other chain one operand per line at a one-level (+4) indent with the operator
+/// at the START of every continuation line; a type test follows its operand's last line.
 /// </summary>
 public class BinaryExpressionVisitorTests
 {
     private readonly DocRenderer _renderer
         = new();
 
-    [Fact]
-    public void A_Single_Comparison_Stays_Whole()
+    [Theory]
+    [InlineData("a == b")]
+    [InlineData("1 + 2")]
+    [InlineData("a && b")]
+    [InlineData("a || b")]
+    [InlineData("name ?? \"none\"")]
+    [InlineData("x & Mask")]
+    [InlineData("o.Ok || c")]
+    [InlineData("firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName")]
+    public void A_Pair_Stays_Whole_Whatever_The_Operator_And_The_Width(
+        string expression)
     {
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """a == b""");
-
+        // Two atoms joined by one operator are a pair (spec § 3); the width plays no part.
         Assert.Equal(
-            "a == b",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
-    }
-
-    [Fact]
-    public void A_Single_Sum_Stays_Whole()
-    {
-        // One arithmetic operator: whole on its line (spec § 9).
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """1 + 2""");
-
-        Assert.Equal(
-            "1 + 2",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
-    }
-
-    [Fact]
-    public void BuildWhole_Keeps_A_Line_Of_Exactly_Eighty_Columns()
-    {
-        var expression
-            = "firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndIts";
-
-        var padded
-            = expression + new string ('x', 80 - expression.Length);
-
-        Assert.Equal(
-            padded,
-            RenderInline(
-                padded));
+            expression,
+            Render(
+                expression));
     }
 
     [Theory]
-    [InlineData("someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
-    [InlineData("someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
-    [InlineData("""firstQuantityValueFromTheOrder /* why */ * secondQuantityValueFromTheOrderAndIts""")]
-    public void BuildWhole_Keeps_A_Type_Test_Or_A_Binary_Holding_A_Comment_On_One_Line(
+    [InlineData(
+        "a + b > 0",
+        "a + b\n    > 0")]
+    [InlineData(
+        "a + b * c",
+        "a\n    + b * c")]
+    [InlineData(
+        "(a * b) * (c * d)",
+        "(a * b)\n    * (c * d)")]
+    [InlineData(
+        "a && b > 0",
+        "a\n    && b > 0")]
+    [InlineData(
+        "name ?? Fallback(1)",
+        "name\n    ?? Fallback(\n        1)")]
+    [InlineData(
+        "Make(1) + a",
+        "Make(\n    1)\n    + a")]
+    public void An_Operand_With_Parts_Breaks_The_Chain(
+        string expression,
+        string expected)
+    {
+        // A pair, a parenthesised expression or a call is not an atom, so the chain around
+        // it breaks with the pair itself kept whole (spec § 3).
+        Assert.Equal(
+            expected,
+            Render(
+                expression));
+    }
+
+    [Theory]
+    [InlineData(
+        "someLongValueFromTheRequestBody is SomeVeryLongTypeNameThatGoesPastEighty")]
+    [InlineData(
+        "someLongValueFromTheRequestBody as SomeVeryLongTypeNameThatGoesPastEighty")]
+    public void A_Type_Test_On_An_Atom_Stays_Whole(
         string expression)
     {
         Assert.Equal(
             expression,
-            RenderInline(
+            Render(
                 expression));
     }
 
     [Fact]
-    public void BuildWhole_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
+    public void A_Type_Test_Follows_Its_Operand_On_Its_Last_Line()
     {
-        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
-        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
-        // A concat chain containing one must render structurally so the string stays exact.
-        // expression == x" + @$"""{key}"":{val}," + "y  (escaped-quote literals around it).
-        var expression
-            = "\"x\" + @$\"\"\"{key}\"\":{val},\" + \"y\"";
-
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                expression);
-
+        // The operand breaks as it would anywhere; ` as T` is a postfix on its last line.
         Assert.Equal(
-            expression,
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.BuildWhole(
-                        binaryExpressionSyntax)));
+            "Weigh(\n    2,\n    1) as object",
+            Render(
+                "Weigh(2, 1) as object"));
     }
 
     [Fact]
-    public void BuildWhole_Renders_The_Whole_Expression_On_One_Line()
+    public void A_Pair_Preserves_Verbatim_Interpolated_String_With_Leading_Escaped_Quote()
     {
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """a + b + c""");
+        // Issue #238: NormalizeWhitespace() injects a space inside a verbatim interpolated
+        // string whose first content is an escaped quote — `@$"""{x}"` -> `@$" ""{x}"`.
+        // A pair holding one is built operand by operand so the string stays exact.
+        // expression == x" + @$"""{key}"":{val},"  (escaped-quote literals around it).
+        var expression
+            = "\"x\" + @$\"\"\"{key}\"\":{val},\"";
 
         Assert.Equal(
-            "a + b + c",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.BuildWhole(
-                        binaryExpressionSyntax)));
+            expression,
+            Render(
+                expression));
     }
 
     [Theory]
@@ -124,46 +117,38 @@ public class BinaryExpressionVisitorTests
     [InlineData(
         "a &&\n // after\n b",
         "a\n    // after\n    && b")]
-    public void BuildWhole_Wraps_A_Binary_Holding_A_Line_Comment_Its_Wrapped_Form_Places(
+    [InlineData(
+        "firstQuantity /* why */ * secondQuantity",
+        "firstQuantity /* why */\n    * secondQuantity")]
+    public void A_Pair_Holding_A_Comment_Only_The_Broken_Form_Places_Breaks(
         string expression,
         string expected)
     {
         // Audit RF3c (2026-12-16): the flat text of such a binary carries the comment's line
-        // break and whatever indentation the source had after it; the wrapped form puts the
+        // break and whatever indentation the source had after it; the broken form puts the
         // comment where it belongs and the operator one level in.
         Assert.Equal(
             expected,
-            RenderInline(
+            Render(
                 expression));
     }
 
     [Fact]
-    public void BuildWhole_Wraps_A_Binary_Whose_Operand_Holds_A_Line_Comment_Its_Own_Layout_Places()
+    public void A_Chain_Whose_Operand_Holds_A_Line_Comment_Its_Own_Layout_Places_Breaks()
     {
         // The comment sits inside the operand, after an argument's comma: the operand's own
-        // layout (the argument list) keeps it, and the chain wraps at its operator; the flat
-        // text would have carried the source's line break and indentation.
+        // layout (the argument list) keeps it, and the chain breaks at its operator.
         Assert.Equal(
             "Count(\n    x, // why\n    y)\n    > 1",
-            RenderInline(
+            Render(
                 "Count(x, // why\n y) > 1"));
     }
 
-    [Fact]
-    public void BuildWhole_Wraps_At_Its_Operator_When_The_Line_Does_Not_Fit()
-    {
-        // 84 columns on one line: the operator leads a continuation line one level in.
-        Assert.Equal(
-            "firstQuantityValueFromTheOrder\n    * secondQuantityValueFromTheOrderAndItsMuchLongerName",
-            RenderInline(
-                """firstQuantityValueFromTheOrder * secondQuantityValueFromTheOrderAndItsMuchLongerName"""));
-    }
-
-    private string RenderInline(
+    private string Render(
         string expression)
         => _renderer
             .Render(
-                BinaryExpressionVisitor.BuildWhole(
+                BinaryExpressionVisitor.Build(
                     (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
                         expression)));
 
@@ -241,29 +226,14 @@ public class BinaryExpressionVisitorTests
     public void Null_Coalesce_Parenthesized_Operand_Keeps_Author_Grouping()
     {
         // Explicit parens are a ParenthesizedExpressionSyntax — the flatten stops
-        // there, so the author's grouping survives as a single operand, which breaks
-        // inside its parentheses as a `??` chain does anywhere.
+        // there, so the author's grouping survives as a single operand with parts, which
+        // breaks the outer chain while the pair inside the parentheses stays whole.
         var binaryExpressionSyntax
             = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
                 """a ?? (b ?? c)""");
 
         Assert.Equal(
-            "a\n    ?? (b\n        ?? c)",
-            _renderer
-                .Render(
-                    BinaryExpressionVisitor.Build(
-                        binaryExpressionSyntax)));
-    }
-
-    [Fact]
-    public void Null_Coalesce_Wraps()
-    {
-        var binaryExpressionSyntax
-            = (BinaryExpressionSyntax)SyntaxFactory.ParseExpression(
-                """x ?? y""");
-
-        Assert.Equal(
-            "x\n    ?? y",
+            "a\n    ?? (b ?? c)",
             _renderer
                 .Render(
                     BinaryExpressionVisitor.Build(
