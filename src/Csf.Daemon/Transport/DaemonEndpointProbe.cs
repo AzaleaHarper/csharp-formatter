@@ -8,8 +8,8 @@
 /// reports with its pid, and no other daemon could bind in its place — so it reads as
 /// listening too; only a connect nobody takes (no daemon; a Unix socket file nobody answers
 /// on) reads as not listening. The ping is sent so the daemon sees a well-formed request: a
-/// probe that connected and dropped the connection left the daemon answering "malformed
-/// request" into a closed stream on every poll.
+/// probe that connected and dropped the connection would leave the daemon answering
+/// "malformed request" into a closed stream on every poll.
 /// </summary>
 public static class DaemonEndpointProbe
 {
