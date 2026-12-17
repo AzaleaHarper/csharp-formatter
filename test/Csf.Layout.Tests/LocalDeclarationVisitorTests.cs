@@ -23,11 +23,10 @@ public class LocalDeclarationVisitorTests
     {
         // The pieces do not give back the header's text, so the header stays as written,
         // its `=` line after it.
-        Assert
-            .Contains(
-                "        OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite\n            = Create();\n",
-                Render(
-                    "public class C { public void M() { OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite = Create(); } }"));
+        Assert.Contains(
+            "        OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite\n            = Create();\n",
+            Render(
+                "public class C { public void M() { OrchardHarvestPredictionComposite /* kind */ expectedOrchardHarvestPredictionComposite = Create(); } }"));
     }
 
     // Her ruling 2026-12-13: "Locals with long names yes, that = should be indented to the
@@ -62,15 +61,14 @@ public class LocalDeclarationVisitorTests
         string because,
         string statement,
         string expected)
-        => Assert
-            .True(
-                Render(
-                    "public class C { public async Task M() { "
-                        + statement
-                        + " } }")
-                    .Contains(
-                        expected),
-                because);
+        => Assert.True(
+            Render(
+                "public class C { public async Task M() { "
+                    + statement
+                    + " } }")
+                .Contains(
+                    expected),
+            because);
 
     [Fact]
     public void Collection_Expression_Initializer_Renders_Block_Form()
@@ -81,11 +79,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -97,11 +94,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { var x\n // note\n = 1; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            // note\n            = 1;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -111,11 +107,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { const int X = 1; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        const int X\n            = 1;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -124,11 +119,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int x; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int x;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -138,11 +132,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int x = 0; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int x\n            = 0;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -154,11 +147,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { int a, b; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        int a;\n\n        int b;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -168,23 +160,19 @@ public class LocalDeclarationVisitorTests
         // rewrite off; then the pieces of its first declarator never give it back, so it stays
         // as written, past 80 or not, and no name moves away from its siblings.
         var local
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class C { void M() { OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest; } }")
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest; } }")
                 .GetRoot()
                 .DescendantNodes()
                 .OfType<LocalDeclarationStatementSyntax>()
                 .Single();
 
-        Assert
-            .Equal(
-                "OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest;",
-                Assert
-                    .IsType<DocText>(
-                        LocalDeclarationVisitor
-                            .Build(
-                                local))
-                    .Value);
+        Assert.Equal(
+            "OrchardHarvestPredictionContainer firstOrchardHarvestPrediction, secondOrchardHarvest;",
+            Assert.IsType<DocText>(
+                LocalDeclarationVisitor.Build(
+                    local))
+                .Value);
     }
 
     [Fact]
@@ -194,11 +182,10 @@ public class LocalDeclarationVisitorTests
         var source
             = "public class C { public void M() { var x = 1; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        var x\n            = 1;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -210,18 +197,16 @@ public class LocalDeclarationVisitorTests
                 'x',
                 70);
 
-        Assert
-            .Contains(
-                $"        var {name}\n            = Create();\n",
-                Render(
-                    $"public class C {{ public void M() {{ var {name} = Create(); }} }}"));
+        Assert.Contains(
+            $"        var {name}\n            = Create();\n",
+            Render(
+                $"public class C {{ public void M() {{ var {name} = Create(); }} }}"));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

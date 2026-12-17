@@ -17,9 +17,7 @@ internal static class UnusedMemberSafety
     // A serializer reflecting over a type carrying one of these may populate any member of it.
     private static readonly IReadOnlySet<string> TypeLevelSerializationMarkers
         = new HashSet<string>(
-            System
-                .StringComparer
-                .Ordinal)
+            System.StringComparer.Ordinal)
         {
             "DataContract",
             "JsonSerializable",
@@ -46,14 +44,10 @@ internal static class UnusedMemberSafety
 
         bool TreeIsForeign(
             SyntaxTree syntaxTree)
-            => !string
-                .Equals(
-                    syntaxTree
-                        .FilePath,
-                    declaringFilePath,
-                    System
-                        .StringComparison
-                        .Ordinal);
+            => !string.Equals(
+                syntaxTree.FilePath,
+                declaringFilePath,
+                System.StringComparison.Ordinal);
 
         return !model
             .Compilation
@@ -62,8 +56,7 @@ internal static class UnusedMemberSafety
                 TreeIsForeign)
             .Any(
                 syntaxTree => TreeAssignsField(
-                    model
-                        .Compilation,
+                    model.Compilation,
                     field,
                     syntaxTree));
     }
@@ -99,8 +92,7 @@ internal static class UnusedMemberSafety
         bool AssignmentTargetsField(
             AssignmentExpressionSyntax assignment)
             => ExpressionBindsToField(
-                assignment
-                    .Left,
+                assignment.Left,
                 field,
                 semanticModel);
 
@@ -111,8 +103,7 @@ internal static class UnusedMemberSafety
                 .IsKind(
                     SyntaxKind.None)
                 && ExpressionBindsToField(
-                    argument
-                        .Expression,
+                    argument.Expression,
                     field,
                     semanticModel);
 
@@ -134,13 +125,9 @@ internal static class UnusedMemberSafety
             .GetSymbolInfo(
                 expression)
             .Symbol is IFieldSymbol boundField
-            && SymbolEqualityComparer
-                .Default
-                .Equals(
-                    boundField
-                        .OriginalDefinition,
-                    field
-                        .OriginalDefinition);
+            && SymbolEqualityComparer.Default.Equals(
+                boundField.OriginalDefinition,
+                field.OriginalDefinition);
 
     // Any error means csf's best-effort compilation diverges from the real build, so its
     // unused-member verdict cannot be trusted.
@@ -167,14 +154,12 @@ internal static class UnusedMemberSafety
         IMethodSymbol methodSymbol,
         SemanticModel? model)
         => model is { } semanticModel
-            && SymbolEqualityComparer
-                .Default
-                .Equals(
-                    methodSymbol,
-                    semanticModel
-                        .Compilation
-                        .GetEntryPoint(
-                            default));
+            && SymbolEqualityComparer.Default.Equals(
+                methodSymbol,
+                semanticModel
+                    .Compilation
+                    .GetEntryPoint(
+                        default));
 
     /// <summary>
     /// Returns true when an attribute may mark <paramref name="member"/> as used invisibly
@@ -192,8 +177,7 @@ internal static class UnusedMemberSafety
 
     private static bool ContainingTypeHasSerializationMarker(
         ISymbol member)
-        => member
-            .ContainingType is { } containingType
+        => member.ContainingType is { } containingType
             && containingType
                 .GetAttributes()
                 .Any(
@@ -208,9 +192,7 @@ internal static class UnusedMemberSafety
         IReadOnlySet<string> names)
     {
         var attributeName
-            = attributeData
-                .AttributeClass
-                ?.Name;
+            = attributeData.AttributeClass?.Name;
 
         if (attributeName is null)
         {
@@ -231,9 +213,7 @@ internal static class UnusedMemberSafety
         => attributeName
             .EndsWith(
                 "Attribute",
-                System
-                    .StringComparison
-                    .Ordinal)
+                System.StringComparison.Ordinal)
             ? attributeName[..^"Attribute".Length]
             : attributeName;
 
@@ -251,8 +231,7 @@ internal static class UnusedMemberSafety
         }
 
         // The usage index misses a simple-name call to an extension block's static member.
-        if (member
-                .ContainingType is
+        if (member.ContainingType is
             {
                 IsExtension: true
             })
@@ -274,23 +253,20 @@ internal static class UnusedMemberSafety
         IMethodSymbol methodSymbol,
         SemanticModel? model)
     {
-        if (methodSymbol
-                .MethodKind is MethodKind.Constructor
-                    or MethodKind.StaticConstructor
-                    or MethodKind.Destructor)
+        if (methodSymbol.MethodKind is MethodKind.Constructor
+            or MethodKind.StaticConstructor
+            or MethodKind.Destructor)
         {
             return false;
         }
 
-        if (methodSymbol
-                .MethodKind is MethodKind.UserDefinedOperator
-                    or MethodKind.Conversion)
+        if (methodSymbol.MethodKind is MethodKind.UserDefinedOperator
+            or MethodKind.Conversion)
         {
             return false;
         }
 
-        if (methodSymbol
-            .IsExtern
+        if (methodSymbol.IsExtern
             || IsAnyPartialMethodPart(
                 methodSymbol)
             || IsExplicitInterfaceImplementation(
@@ -309,20 +285,16 @@ internal static class UnusedMemberSafety
     // implementation a PartialImplementationPart. Removing a split partial is a cross-file edit.
     private static bool IsAnyPartialMethodPart(
         IMethodSymbol methodSymbol)
-        => methodSymbol
-            .IsPartialDefinition
-            || methodSymbol
-                .PartialDefinitionPart is not null
-            || methodSymbol
-                .PartialImplementationPart is not null;
+        => methodSymbol.IsPartialDefinition
+            || methodSymbol.PartialDefinitionPart is not null
+            || methodSymbol.PartialImplementationPart is not null;
 
     // An explicit implementation reports DeclaredAccessibility.Private, yet a caller binds to
     // the interface member, so reachability never anchors it and removing it breaks the contract
     // (CS0535).
     private static bool IsExplicitInterfaceImplementation(
         IMethodSymbol methodSymbol)
-        => methodSymbol
-            .MethodKind
+        => methodSymbol.MethodKind
             == MethodKind.ExplicitInterfaceImplementation;
 
     /// <summary>
@@ -344,9 +316,8 @@ internal static class UnusedMemberSafety
             LiteralExpressionSyntax => true,
             DefaultExpressionSyntax => true,
             ThisExpressionSyntax => true,
-            InvocationExpressionSyntax invocation => ExpressionShapes
-                .IsNameOf(
-                    invocation),
+            InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
+                invocation),
             IdentifierNameSyntax identifierName => IsPureSymbolReference(
                 model,
                 identifierName),
@@ -354,44 +325,34 @@ internal static class UnusedMemberSafety
                 memberAccess,
                 model),
             BinaryExpressionSyntax binary => IsSideEffectFree(
-                binary
-                    .Left,
+                binary.Left,
                 model)
                 && IsSideEffectFree(
-                    binary
-                        .Right,
+                    binary.Right,
                     model),
-            PrefixUnaryExpressionSyntax prefixUnary => ExpressionShapes
-                .IsPureUnaryOperator(
-                    prefixUnary
-                        .Kind())
+            PrefixUnaryExpressionSyntax prefixUnary => ExpressionShapes.IsPureUnaryOperator(
+                prefixUnary
+                    .Kind())
                 && IsSideEffectFree(
-                    prefixUnary
-                        .Operand,
+                    prefixUnary.Operand,
                     model),
             ParenthesizedExpressionSyntax parenthesized => IsSideEffectFree(
-                parenthesized
-                    .Expression,
+                parenthesized.Expression,
                 model),
             CastExpressionSyntax cast => IsSideEffectFree(
-                cast
-                    .Expression,
+                cast.Expression,
                 model),
             ConditionalExpressionSyntax conditional => IsSideEffectFree(
-                conditional
-                    .Condition,
+                conditional.Condition,
                 model)
                 && IsSideEffectFree(
-                    conditional
-                        .WhenTrue,
+                    conditional.WhenTrue,
                     model)
                 && IsSideEffectFree(
-                    conditional
-                        .WhenFalse,
+                    conditional.WhenFalse,
                     model),
             IsPatternExpressionSyntax isPattern => IsSideEffectFree(
-                isPattern
-                    .Expression,
+                isPattern.Expression,
                 model),
             _ => false,
         };
@@ -400,13 +361,11 @@ internal static class UnusedMemberSafety
         MemberAccessExpressionSyntax memberAccess,
         SemanticModel model)
         => IsSideEffectFree(
-            memberAccess
-                .Expression,
+            memberAccess.Expression,
             model)
             && IsPureSymbolReference(
                 model,
-                memberAccess
-                    .Name);
+                memberAccess.Name);
 
     private static bool IsPureSymbolReference(
         SemanticModel model,
@@ -422,18 +381,16 @@ internal static class UnusedMemberSafety
     // run nothing; a property is left out because its getter may.
     private static bool SymbolReferenceIsSideEffectFree(
         ISymbol symbol)
-        => symbol
-            .Kind is SymbolKind.Field
-                or SymbolKind.Local
-                or SymbolKind.Parameter
-                or SymbolKind.Method
-                or SymbolKind.NamedType
-                or SymbolKind.Namespace
-                or SymbolKind.TypeParameter;
+        => symbol.Kind is SymbolKind.Field
+            or SymbolKind.Local
+            or SymbolKind.Parameter
+            or SymbolKind.Method
+            or SymbolKind.NamedType
+            or SymbolKind.Namespace
+            or SymbolKind.TypeParameter;
 
     internal static bool IsStaticMain(
         IMethodSymbol method)
-        => method
-            .IsStatic
+        => method.IsStatic
             && method.Name == "Main";
 }

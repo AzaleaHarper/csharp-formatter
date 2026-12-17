@@ -28,20 +28,13 @@ public static class FormatBuildIdentity
     /// </summary>
     internal static IReadOnlyList<Assembly> FormattingAssemblies
         => [
-            typeof(Csf.Daemon.DaemonServer)
-                .Assembly,
-            typeof(Csf.Domain.Doc)
-                .Assembly,
-            typeof(Csf.Io.SourceFileReader)
-                .Assembly,
-            typeof(Csf.Layout.CSharpDocBuilder)
-                .Assembly,
-            typeof(Csf.Render.DocRenderer)
-                .Assembly,
-            typeof(Csf.Workspace.Loading.WorkspaceModel)
-                .Assembly,
-            typeof(FormatRunner)
-                .Assembly,
+            typeof(Csf.Daemon.DaemonServer).Assembly,
+            typeof(Csf.Domain.Doc).Assembly,
+            typeof(Csf.Io.SourceFileReader).Assembly,
+            typeof(Csf.Layout.CSharpDocBuilder).Assembly,
+            typeof(Csf.Render.DocRenderer).Assembly,
+            typeof(Csf.Workspace.Loading.WorkspaceModel).Assembly,
+            typeof(FormatRunner).Assembly,
         ];
 
     // Sorted, so the hash does not depend on the order the assemblies are listed in.
@@ -49,9 +42,8 @@ public static class FormatBuildIdentity
         IReadOnlyList<Assembly> formattingAssemblies)
     {
         using var incrementalHash
-            = IncrementalHash
-                .CreateHash(
-                    HashAlgorithmName.SHA1);
+            = IncrementalHash.CreateHash(
+                HashAlgorithmName.SHA1);
 
         foreach (var moduleVersionId in formattingAssemblies
             .Select(

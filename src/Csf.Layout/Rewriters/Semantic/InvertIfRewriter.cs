@@ -34,9 +34,8 @@ public sealed class InvertIfRewriter
     public InvertIfRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -60,8 +59,7 @@ public sealed class InvertIfRewriter
             blockSyntax,
             IsBooleanNot(
                 TrailingIf(
-                    node)!
-                    .Condition));
+                    node)!.Condition));
     }
 
     private bool IsInvertibleMethodBody(
@@ -85,26 +83,22 @@ public sealed class InvertIfRewriter
             return false;
         }
 
-        if (LiftedLocalScope
-            .LiftingCollides(
-                originalBlock,
-                trailingIf,
-                trailingIf
-                    .Statement))
+        if (LiftedLocalScope.LiftingCollides(
+            originalBlock,
+            trailingIf,
+            trailingIf.Statement))
         {
             return false;
         }
 
         return ReturnsVoid(
-            originalBlock
-                .Parent);
+            originalBlock.Parent);
     }
 
     private static bool IsMethodOrLocalFunctionBody(
         BlockSyntax block)
-        => block
-            .Parent is MethodDeclarationSyntax
-                or LocalFunctionStatementSyntax;
+        => block.Parent is MethodDeclarationSyntax
+            or LocalFunctionStatementSyntax;
 
     private static IfStatementSyntax? TrailingIf(
         BlockSyntax block)
@@ -112,13 +106,11 @@ public sealed class InvertIfRewriter
 
     private static bool IsInvertibleIf(
         IfStatementSyntax ifStatement)
-        => ifStatement
-            .Else is null
+        => ifStatement.Else is null
             && HasNonEmptyBlockBody(
                 ifStatement)
             && !ConditionHasSideEffects(
-                ifStatement
-                    .Condition)
+                ifStatement.Condition)
             && !DiscardsCommentOrDirective(
                 ifStatement);
 
@@ -126,8 +118,7 @@ public sealed class InvertIfRewriter
     // after it.
     private static bool HasNonEmptyBlockBody(
         IfStatementSyntax ifStatement)
-        => ifStatement
-            .Statement is BlockSyntax
+        => ifStatement.Statement is BlockSyntax
         {
             Statements.Count: > 0
         };
@@ -165,19 +156,14 @@ public sealed class InvertIfRewriter
         IfStatementSyntax ifStatement)
     {
         var block
-            = (BlockSyntax)ifStatement
-                .Statement;
+            = (BlockSyntax)ifStatement.Statement;
 
         SyntaxToken[] rebuiltTokens =
         [
-            ifStatement
-                .OpenParenToken,
-            ifStatement
-                .CloseParenToken,
-            block
-                .OpenBraceToken,
-            block
-                .CloseBraceToken,
+            ifStatement.OpenParenToken,
+            ifStatement.CloseParenToken,
+            block.OpenBraceToken,
+            block.CloseBraceToken,
         ];
 
         return ifStatement
@@ -231,12 +217,10 @@ public sealed class InvertIfRewriter
         bool conditionIsBooleanNot)
     {
         var trailingIf
-            = (IfStatementSyntax)block
-                .Statements[^1];
+            = (IfStatementSyntax)block.Statements[^1];
 
         var blockSyntax
-            = (BlockSyntax)trailingIf
-                .Statement;
+            = (BlockSyntax)trailingIf.Statement;
 
         var guard
             = BuildGuard(
@@ -244,8 +228,7 @@ public sealed class InvertIfRewriter
                 trailingIf);
 
         IEnumerable<StatementSyntax> liftedBody
-            = blockSyntax
-                .Statements;
+            = blockSyntax.Statements;
 
         var rewrittenStatements
             = block
@@ -270,13 +253,11 @@ public sealed class InvertIfRewriter
         // mis-spaces relational patterns (`is >` becomes `is>`).
         var expressionSyntax
             = conditionIsBooleanNot
-                && trailingIf
-                    .Condition is PrefixUnaryExpressionSyntax logicalNot
+                && trailingIf.Condition is PrefixUnaryExpressionSyntax logicalNot
                 ? WithoutNot(
                     logicalNot)
                 : Negate(
-                    trailingIf
-                        .Condition);
+                    trailingIf.Condition);
 
         var ifStatementSyntax
             = (IfStatementSyntax)ParseStatement(
@@ -295,14 +276,12 @@ public sealed class InvertIfRewriter
         PrefixUnaryExpressionSyntax logicalNot)
     {
         var operand
-            = logicalNot
-                .Operand;
+            = logicalNot.Operand;
 
         while (operand is ParenthesizedExpressionSyntax parenthesized)
         {
             operand
-                = parenthesized
-                    .Expression;
+                = parenthesized.Expression;
         }
 
         return operand
@@ -351,9 +330,7 @@ public sealed class InvertIfRewriter
                     SyntaxKind.LogicalNotExpression)
             && _model
                 .GetTypeInfo(
-                    logicalNot
-                        .Operand)
-                .Type
-                ?.SpecialType
+                    logicalNot.Operand)
+                .Type?.SpecialType
                 == SpecialType.System_Boolean;
 }

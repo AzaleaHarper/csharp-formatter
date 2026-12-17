@@ -16,20 +16,15 @@ public sealed class CaseBodyBraceRewriterTests
         get
         {
             var trustedPlatformAssemblies
-                = (string)AppContext
-                    .GetData(
-                        "TRUSTED_PLATFORM_ASSEMBLIES")!;
+                = (string)AppContext.GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
-                    System
-                        .IO
-                        .Path
-                        .PathSeparator)
+                    System.IO.Path.PathSeparator)
                 .Select(
-                    path => (MetadataReference)MetadataReference
-                        .CreateFromFile(
-                            path))
+                    path => (MetadataReference)MetadataReference.CreateFromFile(
+                        path))
                 .ToList();
         }
     }
@@ -225,10 +220,9 @@ public sealed class CaseBodyBraceRewriterTests
         bool clearedByBinding,
         string source)
     {
-        Assert
-            .True(
-                clearedByBinding,
-                shape);
+        Assert.True(
+            clearedByBinding,
+            shape);
 
         var rewritten
             = RewriteWithModel(
@@ -241,24 +235,18 @@ public sealed class CaseBodyBraceRewriterTests
                 .Single()
                 .Body!;
 
-        Assert
-            .IsType<LocalDeclarationStatementSyntax>(
-                methodBody
-                    .Statements[0]);
+        Assert.IsType<LocalDeclarationStatementSyntax>(
+            methodBody.Statements[0]);
 
-        Assert
-            .All(
-                methodBody
-                    .Statements
-                    .OfType<SwitchStatementSyntax>()
-                    .Single()
-                    .Sections,
-                section => Assert
-                    .IsType<BlockSyntax>(
-                        Assert
-                            .Single(
-                                section
-                                    .Statements)));
+        Assert.All(
+            methodBody
+                .Statements
+                .OfType<SwitchStatementSyntax>()
+                .Single()
+                .Sections,
+            section => Assert.IsType<BlockSyntax>(
+                Assert.Single(
+                    section.Statements)));
 
         AssertCompiles(
             rewritten);
@@ -304,16 +292,13 @@ public sealed class CaseBodyBraceRewriterTests
                 .Single();
 
         // Every section is now brace-wrapped.
-        foreach (SwitchSectionSyntax section in switchStatementSyntax
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
-            Assert
-                .True(
-                    section
-                        .Statements is [
-                        BlockSyntax
-                    ],
-                    "after hoisting, every section must be brace-wrapped");
+            Assert.True(
+                section.Statements is [
+                    BlockSyntax
+                ],
+                "after hoisting, every section must be brace-wrapped");
         }
 
         // `string msg;` was hoisted to a sibling immediately before the switch.
@@ -329,46 +314,39 @@ public sealed class CaseBodyBraceRewriterTests
                 .Body!
                 .Statements;
 
-        Assert
-            .Equal(
-                2,
-                bodyStatements
-                    .Count);
+        Assert.Equal(
+            2,
+            bodyStatements.Count);
 
         var localDeclarationStatementSyntax
-            = Assert
-                .IsType<LocalDeclarationStatementSyntax>(
-                    bodyStatements[0]);
+            = Assert.IsType<LocalDeclarationStatementSyntax>(
+                bodyStatements[0]);
 
-        Assert
-            .Equal(
-                "string",
-                localDeclarationStatementSyntax
-                    .Declaration
-                    .Type
-                    .ToString());
+        Assert.Equal(
+            "string",
+            localDeclarationStatementSyntax
+                .Declaration
+                .Type
+                .ToString());
 
-        Assert
-            .Equal(
-                "msg",
-                localDeclarationStatementSyntax
-                    .Declaration
-                    .Variables
-                    .Single()
-                    .Identifier
-                    .ValueText);
+        Assert.Equal(
+            "msg",
+            localDeclarationStatementSyntax
+                .Declaration
+                .Variables
+                .Single()
+                .Identifier
+                .ValueText);
 
-        Assert
-            .Null(
-                localDeclarationStatementSyntax
-                    .Declaration
-                    .Variables
-                    .Single()
-                    .Initializer);
+        Assert.Null(
+            localDeclarationStatementSyntax
+                .Declaration
+                .Variables
+                .Single()
+                .Initializer);
 
-        Assert
-            .IsType<SwitchStatementSyntax>(
-                bodyStatements[1]);
+        Assert.IsType<SwitchStatementSyntax>(
+            bodyStatements[1]);
 
         // The origin declaration became a plain assignment `msg = "one";`.
         var blockSyntax
@@ -377,15 +355,11 @@ public sealed class CaseBodyBraceRewriterTests
                 .Statements[0];
 
         var expressionStatementSyntax
-            = Assert
-                .IsType<ExpressionStatementSyntax>(
-                    blockSyntax
-                        .Statements[0]);
+            = Assert.IsType<ExpressionStatementSyntax>(
+                blockSyntax.Statements[0]);
 
-        Assert
-            .IsType<AssignmentExpressionSyntax>(
-                expressionStatementSyntax
-                    .Expression);
+        Assert.IsType<AssignmentExpressionSyntax>(
+            expressionStatementSyntax.Expression);
 
         AssertCompiles(
             syntaxNode);
@@ -411,12 +385,11 @@ public sealed class CaseBodyBraceRewriterTests
                 .OfType<SwitchStatementSyntax>()
                 .Single();
 
-        Assert
-            .True(
-                switchStatementSyntax
-                    .Sections[0]
-                    .Statements[0] is LocalDeclarationStatementSyntax,
-                shape);
+        Assert.True(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements[0] is LocalDeclarationStatementSyntax,
+            shape);
     }
 
     /// <summary>
@@ -427,30 +400,27 @@ public sealed class CaseBodyBraceRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = CSharpCompilation
-                .Create(
-                    "CaseBodyBraceBinding",
-                    [
-                        syntaxTree
-                    ],
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary))
+            = CSharpCompilation.Create(
+                "CaseBodyBraceBinding",
+                [
+                    syntaxTree
+                ],
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary))
                 .GetSemanticModel(
                     syntaxTree);
 
         return new CaseBodyBraceRewriter()
             .Visit(
-                CaseBodyBraceRewriter
-                    .MarkLocalsSafeToSplit(
-                        semanticModel,
-                        syntaxTree
-                            .GetRoot()));
+                CaseBodyBraceRewriter.MarkLocalsSafeToSplit(
+                    semanticModel,
+                    syntaxTree
+                        .GetRoot()));
     }
 
     [Fact]
@@ -477,17 +447,15 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        Assert
-            .Single(
-                switchStatementSyntax
-                    .Sections[0]
-                    .Statements);
+        Assert.Single(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements);
 
-        Assert
-            .IsType<BlockSyntax>(
-                switchStatementSyntax
-                    .Sections[0]
-                    .Statements[0]);
+        Assert.IsType<BlockSyntax>(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements[0]);
 
         // Not double-wrapped.
         var blockSyntax
@@ -495,10 +463,8 @@ public sealed class CaseBodyBraceRewriterTests
                 .Sections[0]
                 .Statements[0];
 
-        Assert
-            .IsType<BreakStatementSyntax>(
-                blockSyntax
-                    .Statements[0]);
+        Assert.IsType<BreakStatementSyntax>(
+            blockSyntax.Statements[0]);
     }
 
     [Fact]
@@ -531,11 +497,10 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        Assert
-            .IsType<LocalDeclarationStatementSyntax>(
-                switchStatementSyntax
-                    .Sections[0]
-                    .Statements[0]);
+        Assert.IsType<LocalDeclarationStatementSyntax>(
+            switchStatementSyntax
+                .Sections[0]
+                .Statements[0]);
     }
 
     [Fact]
@@ -576,16 +541,13 @@ public sealed class CaseBodyBraceRewriterTests
                 .Single();
 
         // No section was wrapped — every section keeps its bare statement list.
-        foreach (SwitchSectionSyntax section in switchStatementSyntax
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
-            Assert
-                .False(
-                    section
-                        .Statements is [
-                        BlockSyntax
-                    ],
-                    "shared var local is not hoistable — switch must stay bare");
+            Assert.False(
+                section.Statements is [
+                    BlockSyntax
+                ],
+                "shared var local is not hoistable — switch must stay bare");
         }
 
         // Nothing was hoisted above the switch.
@@ -596,17 +558,15 @@ public sealed class CaseBodyBraceRewriterTests
                 .First(
                     m => m.Identifier.ValueText == "F");
 
-        Assert
-            .Single(
-                methodDeclarationSyntax
-                    .Body!
-                    .Statements);
+        Assert.Single(
+            methodDeclarationSyntax
+                .Body!
+                .Statements);
 
-        Assert
-            .IsType<SwitchStatementSyntax>(
-                methodDeclarationSyntax
-                    .Body
-                    .Statements[0]);
+        Assert.IsType<SwitchStatementSyntax>(
+            methodDeclarationSyntax
+                .Body
+                .Statements[0]);
 
         AssertCompiles(
             syntaxNode);
@@ -623,14 +583,12 @@ public sealed class CaseBodyBraceRewriterTests
         string shape,
         string source)
     {
-        Assert
-            .NotEmpty(
-                shape);
+        Assert.NotEmpty(
+            shape);
 
         AssertCompiles(
-            CSharpSyntaxTree
-                .ParseText(
-                    source)
+            CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot());
 
         AssertCompiles(
@@ -647,19 +605,17 @@ public sealed class CaseBodyBraceRewriterTests
         SyntaxNode root)
     {
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    "CaseBodyBraceTests",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                root
-                                    .NormalizeWhitespace()
-                                    .ToFullString())
-                    ],
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "CaseBodyBraceTests",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        root
+                            .NormalizeWhitespace()
+                            .ToFullString())
+                ],
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation
@@ -668,17 +624,15 @@ public sealed class CaseBodyBraceRewriterTests
                     d => d.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
-        Assert
-            .True(
-                errors.Count == 0,
-                "rewritten code must compile; errors: "
-                    + string
-                        .Join(
-                            "; ",
-                            errors
-                                .Select(
-                                    d => d
-                                        .ToString())));
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: "
+                + string.Join(
+                    "; ",
+                    errors
+                        .Select(
+                            d => d
+                                .ToString())));
     }
 
     /// <summary>
@@ -691,20 +645,17 @@ public sealed class CaseBodyBraceRewriterTests
         string shape,
         string source)
     {
-        Assert
-            .NotEmpty(
-                shape);
+        Assert.NotEmpty(
+            shape);
 
-        Assert
-            .Equal(
-                RunProbe(
-                    CSharpSyntaxTree
-                        .ParseText(
-                            source)
-                        .GetRoot()),
-                RunProbe(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            RunProbe(
+                CSharpSyntaxTree.ParseText(
+                    source)
+                    .GetRoot()),
+            RunProbe(
+                Rewrite(
+                    source)));
     }
 
     /// <summary>
@@ -723,19 +674,17 @@ public sealed class CaseBodyBraceRewriterTests
         SyntaxNode root)
     {
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    "CaseBodyBraceProbe",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                root
-                                    .NormalizeWhitespace()
-                                    .ToFullString())
-                    ],
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "CaseBodyBraceProbe",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        root
+                            .NormalizeWhitespace()
+                            .ToFullString())
+                ],
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         using MemoryStream memoryStream
             = new();
@@ -745,17 +694,14 @@ public sealed class CaseBodyBraceRewriterTests
                 .Emit(
                     memoryStream);
 
-        Assert
-            .True(
+        Assert.True(
+            emitResult.Success,
+            string.Join(
+                "; ",
                 emitResult
-                    .Success,
-                string
-                    .Join(
-                        "; ",
-                        emitResult
-                            .Diagnostics
-                            .Where(
-                                d => d.Severity == DiagnosticSeverity.Error)));
+                    .Diagnostics
+                    .Where(
+                        d => d.Severity == DiagnosticSeverity.Error)));
 
         AssemblyLoadContext assemblyLoadContext
             = new(
@@ -764,8 +710,7 @@ public sealed class CaseBodyBraceRewriterTests
 
         try
         {
-            memoryStream
-                .Position
+            memoryStream.Position
                 = 0;
 
             return (string)assemblyLoadContext
@@ -1400,18 +1345,13 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        foreach (SwitchSectionSyntax section in switchStatementSyntax
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
-            Assert
-                .Single(
-                    section
-                        .Statements);
+            Assert.Single(
+                section.Statements);
 
-            Assert
-                .IsType<BlockSyntax>(
-                    section
-                        .Statements[0]);
+            Assert.IsType<BlockSyntax>(
+                section.Statements[0]);
         }
     }
 
@@ -1451,16 +1391,11 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        Assert
-            .All(
-                switchStatementSyntax
-                    .Sections,
-                section => Assert
-                    .IsType<BlockSyntax>(
-                        Assert
-                            .Single(
-                                section
-                                    .Statements)));
+        Assert.All(
+            switchStatementSyntax.Sections,
+            section => Assert.IsType<BlockSyntax>(
+                Assert.Single(
+                    section.Statements)));
     }
 
     [Fact]
@@ -1493,18 +1428,13 @@ public sealed class CaseBodyBraceRewriterTests
             = RewriteAndGetSwitch(
                 input);
 
-        foreach (SwitchSectionSyntax section in switchStatementSyntax
-            .Sections)
+        foreach (SwitchSectionSyntax section in switchStatementSyntax.Sections)
         {
-            Assert
-                .Single(
-                    section
-                        .Statements);
+            Assert.Single(
+                section.Statements);
 
-            Assert
-                .IsType<BlockSyntax>(
-                    section
-                        .Statements[0]);
+            Assert.IsType<BlockSyntax>(
+                section.Statements[0]);
         }
     }
 
@@ -1520,8 +1450,7 @@ public sealed class CaseBodyBraceRewriterTests
         string source)
         => new CaseBodyBraceRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot());
 }

@@ -29,8 +29,7 @@ public static class UnixSocketPathLimit
         }
 
         var byteCount
-            = Encoding
-                .UTF8
+            = Encoding.UTF8
                 .GetByteCount(
                     socketPath);
 

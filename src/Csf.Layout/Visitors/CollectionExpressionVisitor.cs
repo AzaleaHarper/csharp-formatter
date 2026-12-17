@@ -33,30 +33,24 @@ internal static class CollectionExpressionVisitor
         CollectionExpressionSyntax collection)
     {
         var doc
-            = CommentVisitor
-                .BuildLeading(
-                    collection
-                        .CloseBracketToken);
+            = CommentVisitor.BuildLeading(
+                collection.CloseBracketToken);
 
         if (doc is DocEmpty)
         {
-            return CommentVisitor
-                .TokenThen(
-                    "[",
-                    collection
-                        .OpenBracketToken,
-                    new DocText(
-                        "]"));
+            return CommentVisitor.TokenThen(
+                "[",
+                collection.OpenBracketToken,
+                new DocText(
+                    "]"));
         }
 
         return new DocConcat(
             [
                 new DocText(
                     "["),
-                CommentVisitor
-                    .SameLineTrailingComments(
-                        collection
-                            .OpenBracketToken),
+                CommentVisitor.SameLineTrailingComments(
+                    collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     new DocConcat(
@@ -76,10 +70,8 @@ internal static class CollectionExpressionVisitor
             [
                 new DocText(
                     "["),
-                CommentVisitor
-                    .SameLineTrailingComments(
-                        collection
-                            .OpenBracketToken),
+                CommentVisitor.SameLineTrailingComments(
+                    collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(
@@ -98,13 +90,11 @@ internal static class CollectionExpressionVisitor
     {
         if (collection.Elements.Count == 0)
         {
-            return CommentVisitor
-                .TokenThen(
-                    "[",
-                    collection
-                        .OpenBracketToken,
-                    new DocText(
-                        "]"));
+            return CommentVisitor.TokenThen(
+                "[",
+                collection.OpenBracketToken,
+                new DocText(
+                    "]"));
         }
 
         return new DocConcat(
@@ -112,10 +102,8 @@ internal static class CollectionExpressionVisitor
                 DocLine.Hard,
                 new DocText(
                     "["),
-                CommentVisitor
-                    .SameLineTrailingComments(
-                        collection
-                            .OpenBracketToken),
+                CommentVisitor.SameLineTrailingComments(
+                    collection.OpenBracketToken),
                 new DocIndent(
                     1,
                     BuildElementList(
@@ -130,8 +118,7 @@ internal static class CollectionExpressionVisitor
         CollectionExpressionSyntax collection)
     {
         var elements
-            = collection
-                .Elements;
+            = collection.Elements;
 
         var hasTrailingComma
             = elements
@@ -157,9 +144,8 @@ internal static class CollectionExpressionVisitor
 
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            elements[index]));
+                    CommentVisitor.BuildLeading(
+                        elements[index]));
 
             docList
                 .Add(
@@ -192,18 +178,14 @@ internal static class CollectionExpressionVisitor
         CollectionElementSyntax element)
         => element switch
         {
-            ExpressionElementSyntax expressionElement => ExpressionVisitor
-                .Build(
-                    expressionElement
-                        .Expression),
+            ExpressionElementSyntax expressionElement => ExpressionVisitor.Build(
+                expressionElement.Expression),
             SpreadElementSyntax spread => new DocConcat(
                 [
                     new DocText(
                         ".."),
-                    ExpressionVisitor
-                        .Build(
-                            spread
-                                .Expression)
+                    ExpressionVisitor.Build(
+                        spread.Expression)
                 ]),
             WithElementSyntax withElement => BuildWithElement(
                 withElement),
@@ -218,10 +200,8 @@ internal static class CollectionExpressionVisitor
             [
                 new DocText(
                     "with"),
-                ArgumentListVisitor
-                    .Build(
-                        withElement
-                            .ArgumentList),
+                ArgumentListVisitor.Build(
+                    withElement.ArgumentList),
             ]);
 
     private static Doc TrailingComment(
@@ -231,11 +211,10 @@ internal static class CollectionExpressionVisitor
         if (index < elements.SeparatorCount)
         {
             var doc
-                = CommentVisitor
-                    .BuildTrailing(
-                        elements
-                            .GetSeparator(
-                                index));
+                = CommentVisitor.BuildTrailing(
+                    elements
+                        .GetSeparator(
+                            index));
 
             if (doc is not DocEmpty)
             {
@@ -243,8 +222,7 @@ internal static class CollectionExpressionVisitor
             }
         }
 
-        return CommentVisitor
-            .BuildTrailing(
-                elements[index]);
+        return CommentVisitor.BuildTrailing(
+            elements[index]);
     }
 }

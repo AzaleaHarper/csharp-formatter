@@ -47,27 +47,24 @@ internal static class ReorderEditExtractor
 
         try
         {
-            Parallel
-                .ForEach(
-                    workspaceModel
-                        .Universe,
-                    filePath => TryAddRewrite(
+            Parallel.ForEach(
+                workspaceModel.Universe,
+                filePath => TryAddRewrite(
+                    filePath,
+                    rewrites,
+                    RewriteFile(
                         filePath,
-                        rewrites,
-                        RewriteFile(
+                        RealParsesOf(
                             filePath,
-                            RealParsesOf(
-                                filePath,
-                                indexOf,
-                                workspaceModel),
-                            variants
-                                ?? [],
-                            wholeSetReorderPlan,
-                            disagreeing)));
+                            indexOf,
+                            workspaceModel),
+                        variants
+                            ?? [],
+                        wholeSetReorderPlan,
+                        disagreeing)));
         }
         catch (AggregateException aggregateException)
-        when (aggregateException
-                .InnerException is ReorderConflictException reorderConflict)
+        when (aggregateException.InnerException is ReorderConflictException reorderConflict)
         {
             // Callers catch the conflict itself, not the wrapper Parallel.ForEach adds.
             throw reorderConflict;
@@ -75,8 +72,7 @@ internal static class ReorderEditExtractor
 
         disagreeingFamilies
             ?.UnionWith(
-                disagreeing
-                    .Keys);
+                disagreeing.Keys);
 
         return rewrites;
     }
@@ -115,8 +111,7 @@ internal static class ReorderEditExtractor
                     .Add(
                         new RealParse(
                             indexOf[projectCompilation],
-                            projectCompilation
-                                .Compilation,
+                            projectCompilation.Compilation,
                             syntaxTree));
             }
         }
@@ -142,15 +137,12 @@ internal static class ReorderEditExtractor
                 realParses,
                 variants)
                 .Where(
-                    parse => !SyntaxTreeErrors
-                        .HasError(
-                            parse
-                                .Tree))
+                    parse => !SyntaxTreeErrors.HasError(
+                        parse.Tree))
                 .ToList();
 
         if (parses.Count == 0
-            || wholeSetReorderPlan
-                .IsEmpty)
+            || wholeSetReorderPlan.IsEmpty)
         {
             return null;
         }
@@ -159,11 +151,9 @@ internal static class ReorderEditExtractor
             = parses
                 .Select(
                     parse => Rewrite(
-                        parse
-                            .Compilation,
+                        parse.Compilation,
                         filePath,
-                        parse
-                            .Tree,
+                        parse.Tree,
                         wholeSetReorderPlan))
                 .ToList();
 
@@ -181,14 +171,12 @@ internal static class ReorderEditExtractor
                 .GetText();
 
         var changes
-            = ReorderEdits
-                .Compose(
-                    filePath,
-                    sourceText,
-                    rewrites
-                        .Select(
-                            rewrite => rewrite
-                                .Edits));
+            = ReorderEdits.Compose(
+                filePath,
+                sourceText,
+                rewrites
+                    .Select(
+                        rewrite => rewrite.Edits));
 
         if (changes.Count == 0)
         {
@@ -201,12 +189,11 @@ internal static class ReorderEditExtractor
                     changes)
                 .ToString();
 
-        return string
-            .Equals(
-                rewritten,
-                sourceText
-                    .ToString(),
-                StringComparison.Ordinal)
+        return string.Equals(
+            rewritten,
+            sourceText
+                .ToString(),
+            StringComparison.Ordinal)
             ? null
             : rewritten;
     }
@@ -219,10 +206,8 @@ internal static class ReorderEditExtractor
         foreach (var realParse in realParses)
         {
             yield return (
-                realParse
-                    .Compilation,
-                realParse
-                    .Tree);
+                realParse.Compilation,
+                realParse.Tree);
         }
 
         foreach (var variant in variants)
@@ -232,12 +217,10 @@ internal static class ReorderEditExtractor
                 if (realParse.Index == variant.Base)
                 {
                     yield return (
-                        variant
-                            .Compilation,
+                        variant.Compilation,
                         variant
                             .VariantTreeOf(
-                                realParse
-                                    .Tree));
+                                realParse.Tree));
                 }
             }
         }
@@ -269,8 +252,7 @@ internal static class ReorderEditExtractor
                     root);
 
         var edits
-            = callSiteAndDeclarationRewriter
-                .Edits;
+            = callSiteAndDeclarationRewriter.Edits;
 
         var sourceText
             = syntaxTree
@@ -281,21 +263,19 @@ internal static class ReorderEditExtractor
                 rewrittenRoot,
                 root)
                 ? edits.Count == 0
-                : string
-                    .Equals(
-                        sourceText
-                            .WithChanges(
-                                ReorderEdits
-                                    .Compose(
-                                        filePath,
-                                        sourceText,
-                                        [
-                                            edits
-                                        ]))
-                            .ToString(),
-                        rewrittenRoot
-                            .ToFullString(),
-                        StringComparison.Ordinal);
+                : string.Equals(
+                    sourceText
+                        .WithChanges(
+                            ReorderEdits.Compose(
+                                filePath,
+                                sourceText,
+                                [
+                                    edits
+                                ]))
+                        .ToString(),
+                    rewrittenRoot
+                        .ToFullString(),
+                    StringComparison.Ordinal);
 
         if (!whole)
         {
@@ -305,9 +285,8 @@ internal static class ReorderEditExtractor
 
         return new Rewrite(
             edits,
-            UncompiledCode
-                .InactiveSpans(
-                    syntaxTree));
+            UncompiledCode.InactiveSpans(
+                syntaxTree));
     }
 
     // Records the family of each list two rewrites reorder apart in the code both compile.
@@ -354,14 +333,12 @@ internal static class ReorderEditExtractor
         var fromFirst
             = EditsBySpan(
                 first,
-                second
-                    .Inactive);
+                second.Inactive);
 
         var fromSecond
             = EditsBySpan(
                 second,
-                first
-                    .Inactive);
+                first.Inactive);
 
         return NotMadeAlike(
             fromFirst,
@@ -380,18 +357,15 @@ internal static class ReorderEditExtractor
         Dictionary<TextSpan, ReorderEdit> editsBySpan
             = new();
 
-        foreach (var edit in rewrite
-            .Edits)
+        foreach (var edit in rewrite.Edits)
         {
             if (!IsWithin(
-                edit
-                    .Span,
+                edit.Span,
                 otherInactive))
             {
                 editsBySpan
                     .TryAdd(
-                        edit
-                            .Span,
+                        edit.Span,
                         edit);
             }
         }
@@ -417,19 +391,14 @@ internal static class ReorderEditExtractor
             .Where(
                 edit => !otherEdits
                     .TryGetValue(
-                        edit
-                            .Span,
+                        edit.Span,
                         out var other)
-                    || !string
-                        .Equals(
-                            other
-                                .Text,
-                            edit
-                                .Text,
-                            StringComparison.Ordinal))
+                    || !string.Equals(
+                        other.Text,
+                        edit.Text,
+                        StringComparison.Ordinal))
             .Select(
-                edit => edit
-                    .FamilyKey);
+                edit => edit.FamilyKey);
 }
 
 /// <summary>A file's tree in one real compilation, and that compilation's index in the set.</summary>

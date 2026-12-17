@@ -10,14 +10,12 @@ public class FileDiscoveryTests
     public FileDiscoveryTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-test-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-test-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
     }
 
     // Symbolic links need no privileges on Linux and macOS; elsewhere these tests have
@@ -31,35 +29,29 @@ public class FileDiscoveryTests
     {
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "bin",
-                        "orchard",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "bin",
+                    "orchard",
+                    "Harvest.cs"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "bin",
-                                    "orchard")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "bin",
+                        "orchard")
+                ])
+                .ToList());
 
-        Assert
-            .Empty(
-                FileDiscovery
-                    .Discover(
-                        [
-                            _tempDir
-                        ]));
+        Assert.Empty(
+            FileDiscovery.Discover(
+                [
+                    _tempDir
+                ]));
     }
 
     [Fact]
@@ -72,36 +64,31 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "Orchard",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "Orchard",
+                    "Harvest.cs"));
 
         LinkDirectory(
             "orchard-link",
             "Orchard");
 
         var throughLink
-            = Path
-                .Combine(
-                    _tempDir,
-                    "orchard-link",
-                    "Harvest.cs");
+            = Path.Combine(
+                _tempDir,
+                "orchard-link",
+                "Harvest.cs");
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    throughLink)
+            ],
+            FileDiscovery.Discover(
                 [
-                    Path
-                        .GetFullPath(
-                            throughLink)
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            throughLink,
-                            real
-                        ])
-                    .ToList());
+                    throughLink,
+                    real
+                ])
+                .ToList());
     }
 
     [Fact]
@@ -110,45 +97,39 @@ public class FileDiscoveryTests
         // Audit DOC2 (2026-12-13): the help promised globs and csf answered "Path not found".
         var direct
             = WriteSource(
-                Path
-                    .Combine(
-                        "src",
-                        "Orchard.cs"));
+                Path.Combine(
+                    "src",
+                    "Orchard.cs"));
 
         var nested
             = WriteSource(
-                Path
-                    .Combine(
-                        "src",
-                        "Trees",
-                        "Apple.cs"));
+                Path.Combine(
+                    "src",
+                    "Trees",
+                    "Apple.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "test",
-                    "Harvest.cs"));
+            Path.Combine(
+                "test",
+                "Harvest.cs"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                direct,
+                nested
+            ],
+            FileDiscovery.Discover(
                 [
-                    direct,
-                    nested
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "src",
-                                    "**",
-                                    "*.cs")
-                        ])
-                    .OrderBy(
-                        path => path,
-                        StringComparer.Ordinal)
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "src",
+                        "**",
+                        "*.cs")
+                ])
+                .OrderBy(
+                    path => path,
+                    StringComparer.Ordinal)
+                .ToList());
     }
 
     [Fact]
@@ -156,79 +137,65 @@ public class FileDiscoveryTests
     {
         var direct
             = WriteSource(
-                Path
-                    .Combine(
-                        "src",
-                        "Orchard.cs"));
+                Path.Combine(
+                    "src",
+                    "Orchard.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "src",
-                    "Trees",
-                    "Apple.cs"));
+            Path.Combine(
+                "src",
+                "Trees",
+                "Apple.cs"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                direct
+            ],
+            FileDiscovery.Discover(
                 [
-                    direct
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "src",
-                                    "*.cs")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "src",
+                        "*.cs")
+                ])
+                .ToList());
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                direct
+            ],
+            FileDiscovery.Discover(
                 [
-                    direct
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "src",
-                                    "Orch?rd.cs")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "src",
+                        "Orch?rd.cs")
+                ])
+                .ToList());
     }
 
     [Fact]
     public void A_Glob_That_Matches_No_File_Throws()
     {
         WriteSource(
-            Path
-                .Combine(
-                    "src",
-                    "Orchard.cs"));
+            Path.Combine(
+                "src",
+                "Orchard.cs"));
 
         var exception
-            = Assert
-                .Throws<FileNotFoundException>(
-                    () => FileDiscovery
-                        .Discover(
-                            [
-                                Path
-                                    .Combine(
-                                        _tempDir,
-                                        "src",
-                                        "*.vb")
-                            ])
-                        .ToList());
+            = Assert.Throws<FileNotFoundException>(
+                () => FileDiscovery.Discover(
+                    [
+                        Path.Combine(
+                            _tempDir,
+                            "src",
+                            "*.vb")
+                    ])
+                    .ToList());
 
-        Assert
-            .StartsWith(
-                "No files match: ",
-                exception
-                    .Message);
+        Assert.StartsWith(
+            "No files match: ",
+            exception.Message);
     }
 
     [Fact]
@@ -236,39 +203,33 @@ public class FileDiscoveryTests
     {
         var source
             = WriteSource(
-                Path
-                    .Combine(
-                        "src",
-                        "Orchard.cs"));
+                Path.Combine(
+                    "src",
+                    "Orchard.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "src",
-                    "obj",
-                    "Generated.cs"));
+            Path.Combine(
+                "src",
+                "obj",
+                "Generated.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "src",
-                    "Notes.txt"));
+            Path.Combine(
+                "src",
+                "Notes.txt"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                source
+            ],
+            FileDiscovery.Discover(
                 [
-                    source
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "src",
-                                    "**")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "src",
+                        "**")
+                ])
+                .ToList());
     }
 
     [Fact]
@@ -281,29 +242,25 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "Orchard",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "Orchard",
+                    "Harvest.cs"));
 
         LinkDirectory(
-            Path
-                .Combine(
-                    "Orchard",
-                    "again"),
+            Path.Combine(
+                "Orchard",
+                "again"),
             ".");
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            _tempDir
-                        ])
-                    .ToList());
+                    _tempDir
+                ])
+                .ToList());
     }
 
     // csf writes a file in place, through a link, and the link stays a link.
@@ -319,29 +276,24 @@ public class FileDiscoveryTests
             "Harvest.cs");
 
         var link
-            = Path
-                .Combine(
-                    _tempDir,
-                    "HarvestAgain.cs");
+            = Path.Combine(
+                _tempDir,
+                "HarvestAgain.cs");
 
-        File
-            .CreateSymbolicLink(
-                link,
-                "Harvest.cs");
+        File.CreateSymbolicLink(
+            link,
+            "Harvest.cs");
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    link)
+            ],
+            FileDiscovery.Discover(
                 [
-                    Path
-                        .GetFullPath(
-                            link)
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            link
-                        ])
-                    .ToList());
+                    link
+                ])
+                .ToList());
     }
 
     [Fact]
@@ -354,11 +306,10 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "Orchard",
-                        "Rows",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "Orchard",
+                    "Rows",
+                    "Harvest.cs"));
 
         LinkDirectory(
             "grove",
@@ -366,32 +317,27 @@ public class FileDiscoveryTests
 
         LinkDirectory(
             "rows",
-            Path
-                .Combine(
-                    "grove",
-                    "Rows"));
+            Path.Combine(
+                "grove",
+                "Rows"));
 
         var throughLinks
-            = Path
-                .Combine(
-                    _tempDir,
-                    "rows",
-                    "Harvest.cs");
+            = Path.Combine(
+                _tempDir,
+                "rows",
+                "Harvest.cs");
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    throughLinks)
+            ],
+            FileDiscovery.Discover(
                 [
-                    Path
-                        .GetFullPath(
-                            throughLinks)
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            throughLinks,
-                            real
-                        ])
-                    .ToList());
+                    throughLinks,
+                    real
+                ])
+                .ToList());
     }
 
     // 2026-12-13: an npm workspace linked project folders into node_modules; the walk
@@ -407,33 +353,28 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "Orchard",
-                        "Services",
-                        "HarvestService.cs"));
+                Path.Combine(
+                    "Orchard",
+                    "Services",
+                    "HarvestService.cs"));
 
         LinkDirectory(
-            Path
-                .Combine(
-                    "links",
-                    "orchard"),
-            Path
-                .Combine(
-                    "..",
-                    "Orchard"));
+            Path.Combine(
+                "links",
+                "orchard"),
+            Path.Combine(
+                "..",
+                "Orchard"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            _tempDir
-                        ])
-                    .ToList());
+                    _tempDir
+                ])
+                .ToList());
     }
 
     // The two tests above would pass on a walk that follows links and drops the second
@@ -449,41 +390,34 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "tree",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "tree",
+                    "Harvest.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "shared",
-                    "Pruning.cs"));
+            Path.Combine(
+                "shared",
+                "Pruning.cs"));
 
         LinkDirectory(
-            Path
-                .Combine(
-                    "tree",
-                    "shared"),
-            Path
-                .Combine(
-                    "..",
-                    "shared"));
+            Path.Combine(
+                "tree",
+                "shared"),
+            Path.Combine(
+                "..",
+                "shared"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "tree")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "tree")
+                ])
+                .ToList());
     }
 
     private void LinkDirectory(
@@ -491,21 +425,17 @@ public class FileDiscoveryTests
         string target)
     {
         var link
-            = Path
-                .Combine(
-                    _tempDir,
-                    relativeLink);
+            = Path.Combine(
+                _tempDir,
+                relativeLink);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        link)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                link)!);
 
-        Directory
-            .CreateSymbolicLink(
-                link,
-                target);
+        Directory.CreateSymbolicLink(
+            link,
+            target);
     }
 
     [Fact]
@@ -520,25 +450,21 @@ public class FileDiscoveryTests
             = WriteSource(
                 "Harvest.cs");
 
-        File
-            .CreateSymbolicLink(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "HarvestAgain.cs"),
-                "Harvest.cs");
+        File.CreateSymbolicLink(
+            Path.Combine(
+                _tempDir,
+                "HarvestAgain.cs"),
+            "Harvest.cs");
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            _tempDir
-                        ])
-                    .ToList());
+                    _tempDir
+                ])
+                .ToList());
     }
 
     [Fact]
@@ -551,44 +477,36 @@ public class FileDiscoveryTests
 
         var real
             = WriteSource(
-                Path
-                    .Combine(
-                        "tree",
-                        "Harvest.cs"));
+                Path.Combine(
+                    "tree",
+                    "Harvest.cs"));
 
         WriteSource(
-            Path
-                .Combine(
-                    "shared",
-                    "Pruning.cs"));
+            Path.Combine(
+                "shared",
+                "Pruning.cs"));
 
-        File
-            .CreateSymbolicLink(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "tree",
-                        "Pruning.cs"),
-                Path
-                    .Combine(
-                        "..",
-                        "shared",
-                        "Pruning.cs"));
+        File.CreateSymbolicLink(
+            Path.Combine(
+                _tempDir,
+                "tree",
+                "Pruning.cs"),
+            Path.Combine(
+                "..",
+                "shared",
+                "Pruning.cs"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            Path
-                                .Combine(
-                                    _tempDir,
-                                    "tree")
-                        ])
-                    .ToList());
+                    Path.Combine(
+                        _tempDir,
+                        "tree")
+                ])
+                .ToList());
     }
 
     [Fact]
@@ -603,35 +521,30 @@ public class FileDiscoveryTests
                 "Pruning.CS");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        _tempDir
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    _tempDir
+                ])
                 .ToList();
 
         if (OperatingSystem.IsWindows()
             || OperatingSystem.IsMacOS())
         {
-            Assert
-                .Equal(
-                    2,
-                    result
-                        .Count);
+            Assert.Equal(
+                2,
+                result.Count);
 
-            Assert
-                .Contains(
-                    upper,
-                    result);
+            Assert.Contains(
+                upper,
+                result);
         }
         else
         {
-            Assert
-                .Equal(
-                    [
-                        lower
-                    ],
-                    result);
+            Assert.Equal(
+                [
+                    lower
+                ],
+                result);
         }
     }
 
@@ -643,23 +556,20 @@ public class FileDiscoveryTests
                 "Harvest.cs");
 
         WriteSource(
-            Path
-                .Combine(
-                    "node_modules",
-                    "orchard-tools",
-                    "Vendored.cs"));
+            Path.Combine(
+                "node_modules",
+                "orchard-tools",
+                "Vendored.cs"));
 
-        Assert
-            .Equal(
+        Assert.Equal(
+            [
+                real
+            ],
+            FileDiscovery.Discover(
                 [
-                    real
-                ],
-                FileDiscovery
-                    .Discover(
-                        [
-                            _tempDir
-                        ])
-                    .ToList());
+                    _tempDir
+                ])
+                .ToList());
     }
 
     // What the walk took before links were left out, kept: hidden entries, and the extension
@@ -669,38 +579,32 @@ public class FileDiscoveryTests
     {
         var inHiddenFolder
             = WriteSource(
-                Path
-                    .Combine(
-                        ".orchard",
-                        "Harvest.cs"));
+                Path.Combine(
+                    ".orchard",
+                    "Harvest.cs"));
 
         var hiddenFile
             = WriteSource(
                 ".Pruning.cs");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        _tempDir
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    _tempDir
+                ])
                 .ToList();
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .Count);
+        Assert.Equal(
+            2,
+            result.Count);
 
-        Assert
-            .Contains(
-                inHiddenFolder,
-                result);
+        Assert.Contains(
+            inHiddenFolder,
+            result);
 
-        Assert
-            .Contains(
-                hiddenFile,
-                result);
+        Assert.Contains(
+            hiddenFile,
+            result);
     }
 
     // Feature #150 read-only guard: csf reads pre-emitted source-generated files
@@ -711,163 +615,134 @@ public class FileDiscoveryTests
     public void Directory_Walk_Excludes_Source_Generated_Files_Under_Obj_Generated()
     {
         var generatedDirectory
-            = Path
-                .Combine(
-                    _tempDir,
-                    "obj",
-                    "Debug",
-                    "net9.0",
-                    "generated",
-                    "App.Generators",
-                    "App.Generators");
+            = Path.Combine(
+                _tempDir,
+                "obj",
+                "Debug",
+                "net9.0",
+                "generated",
+                "App.Generators",
+                "App.Generators");
 
-        Directory
-            .CreateDirectory(
-                generatedDirectory);
+        Directory.CreateDirectory(
+            generatedDirectory);
 
         var generatedFile
-            = Path
-                .Combine(
-                    generatedDirectory,
-                    "Greeter.g.cs");
+            = Path.Combine(
+                generatedDirectory,
+                "Greeter.g.cs");
 
-        File
-            .WriteAllText(
-                generatedFile,
-                "namespace Generated; public static class Greeter { }");
+        File.WriteAllText(
+            generatedFile,
+            "namespace Generated; public static class Greeter { }");
 
         var handWrittenFile
-            = Path
-                .Combine(
-                    _tempDir,
-                    "Program.cs");
+            = Path.Combine(
+                _tempDir,
+                "Program.cs");
 
-        File
-            .WriteAllText(
-                handWrittenFile,
-                "namespace App; class Program { }");
+        File.WriteAllText(
+            handWrittenFile,
+            "namespace App; class Program { }");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        _tempDir
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    _tempDir
+                ])
                 .ToList();
 
         // Only the hand-written file is discovered; both obj/ and the generated/ file
         // are excluded.
-        Assert
-            .Equal(
-                [
-                    Path
-                        .GetFullPath(
-                            handWrittenFile)
-                ],
-                result);
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    handWrittenFile)
+            ],
+            result);
 
-        Assert
-            .DoesNotContain(
-                Path
-                    .GetFullPath(
-                        generatedFile),
-                result);
+        Assert.DoesNotContain(
+            Path.GetFullPath(
+                generatedFile),
+            result);
     }
 
     [Fact]
     public void Directory_Walked_Recursively()
     {
         var sub
-            = Path
-                .Combine(
-                    _tempDir,
-                    "sub",
-                    "deep");
+            = Path.Combine(
+                _tempDir,
+                "sub",
+                "deep");
 
-        Directory
-            .CreateDirectory(
-                sub);
+        Directory.CreateDirectory(
+            sub);
 
         var a
-            = Path
-                .Combine(
-                    _tempDir,
-                    "A.cs");
+            = Path.Combine(
+                _tempDir,
+                "A.cs");
 
         var b
-            = Path
-                .Combine(
-                    sub,
-                    "B.cs");
+            = Path.Combine(
+                sub,
+                "B.cs");
 
-        File
-            .WriteAllText(
-                a,
-                "");
+        File.WriteAllText(
+            a,
+            "");
 
-        File
-            .WriteAllText(
-                b,
-                "");
+        File.WriteAllText(
+            b,
+            "");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        _tempDir
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    _tempDir
+                ])
                 .ToList();
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .Count);
+        Assert.Equal(
+            2,
+            result.Count);
 
-        Assert
-            .Contains(
-                Path
-                    .GetFullPath(
-                        a),
-                result);
+        Assert.Contains(
+            Path.GetFullPath(
+                a),
+            result);
 
-        Assert
-            .Contains(
-                Path
-                    .GetFullPath(
-                        b),
-                result);
+        Assert.Contains(
+            Path.GetFullPath(
+                b),
+            result);
     }
 
     public void Dispose()
     {
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
 
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
     }
 
     [Fact]
     public void Empty_Path_List_Yields_Nothing()
     {
         var result
-            = FileDiscovery
-                .Discover(
-                    [])
+            = FileDiscovery.Discover(
+                [])
                 .ToList();
 
-        Assert
-            .Empty(
-                result);
+        Assert.Empty(
+            result);
     }
 
     [Fact]
@@ -877,12 +752,10 @@ public class FileDiscoveryTests
             = WriteSource(
                 "harvest.cs");
 
-        if (File
-            .Exists(
-                Path
-                    .Combine(
-                        _tempDir,
-                        "HARVEST.cs")))
+        if (File.Exists(
+            Path.Combine(
+                _tempDir,
+                "HARVEST.cs")))
         {
             // A file system that ignores case: these are one file.
             return;
@@ -893,68 +766,57 @@ public class FileDiscoveryTests
                 "Harvest.cs");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        _tempDir
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    _tempDir
+                ])
                 .ToList();
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .Count);
+        Assert.Equal(
+            2,
+            result.Count);
 
-        Assert
-            .Contains(
-                lower,
-                result);
+        Assert.Contains(
+            lower,
+            result);
 
-        Assert
-            .Contains(
-                upper,
-                result);
+        Assert.Contains(
+            upper,
+            result);
     }
 
     [Fact]
     public void Missing_Path_Throws()
     {
-        Assert
-            .Throws<FileNotFoundException>(
-                () => FileDiscovery
-                    .Discover(
-                        [
-                            "/nonexistent/path"
-                        ])
-                    .ToList());
+        Assert.Throws<FileNotFoundException>(
+            () => FileDiscovery.Discover(
+                [
+                    "/nonexistent/path"
+                ])
+                .ToList());
     }
 
     [Fact]
     public void Non_Cs_File_Is_Skipped()
     {
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    "X.txt");
+            = Path.Combine(
+                _tempDir,
+                "X.txt");
 
-        File
-            .WriteAllText(
-                path,
-                "");
+        File.WriteAllText(
+            path,
+            "");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        path
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    path
+                ])
                 .ToList();
 
-        Assert
-            .Empty(
-                result);
+        Assert.Empty(
+            result);
     }
 
     [Fact]
@@ -966,97 +828,79 @@ public class FileDiscoveryTests
 
         var inner
             = WriteSource(
-                Path
-                    .Combine(
-                        "Orchard",
-                        "Pruning.cs"));
+                Path.Combine(
+                    "Orchard",
+                    "Pruning.cs"));
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
+            = FileDiscovery.Discover(
+                [
+                    _tempDir,
+                    Path.Combine(
                         _tempDir,
-                        Path
-                            .Combine(
-                                _tempDir,
-                                "Orchard"),
-                        inner
-                    ])
+                        "Orchard"),
+                    inner
+                ])
                 .ToList();
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .Count);
+        Assert.Equal(
+            2,
+            result.Count);
 
-        Assert
-            .Contains(
-                outer,
-                result);
+        Assert.Contains(
+            outer,
+            result);
 
-        Assert
-            .Contains(
-                inner,
-                result);
+        Assert.Contains(
+            inner,
+            result);
     }
 
     private string WriteSource(
         string relativePath)
     {
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    relativePath);
+            = Path.Combine(
+                _tempDir,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                "class C { }");
+        File.WriteAllText(
+            path,
+            "class C { }");
 
-        return Path
-            .GetFullPath(
-                path);
+        return Path.GetFullPath(
+            path);
     }
 
     [Fact]
     public void Single_Cs_File_Returned()
     {
         var path
-            = Path
-                .Combine(
-                    _tempDir,
-                    "X.cs");
+            = Path.Combine(
+                _tempDir,
+                "X.cs");
 
-        File
-            .WriteAllText(
-                path,
-                "");
+        File.WriteAllText(
+            path,
+            "");
 
         var result
-            = FileDiscovery
-                .Discover(
-                    [
-                        path
-                    ])
+            = FileDiscovery.Discover(
+                [
+                    path
+                ])
                 .ToList();
 
-        Assert
-            .Single(
-                result);
+        Assert.Single(
+            result);
 
-        Assert
-            .Equal(
-                Path
-                    .GetFullPath(
-                        path),
-                result[0]);
+        Assert.Equal(
+            Path.GetFullPath(
+                path),
+            result[0]);
     }
 }

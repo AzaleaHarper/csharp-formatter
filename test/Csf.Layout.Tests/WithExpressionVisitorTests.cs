@@ -21,35 +21,29 @@ public class WithExpressionVisitorTests
     public void With_Expression_Aligns_Initializer_Braces_With_Caller()
     {
         var withExpressionSyntax
-            = (WithExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """source with { X = 1, Y = 2 }""");
+            = (WithExpressionSyntax)SyntaxFactory.ParseExpression(
+                """source with { X = 1, Y = 2 }""");
 
-        Assert
-            .Equal(
-                "source with\n{\n    X = 1,\n    Y = 2\n}",
-                _renderer
-                    .Render(
-                        WithExpressionVisitor
-                            .Build(
-                                withExpressionSyntax)));
+        Assert.Equal(
+            "source with\n{\n    X = 1,\n    Y = 2\n}",
+            _renderer
+                .Render(
+                    WithExpressionVisitor.Build(
+                        withExpressionSyntax)));
     }
 
     [Fact]
     public void With_Expression_Empty_Initializer_Renders_Inline_Braces()
     {
         var withExpressionSyntax
-            = (WithExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """source with { }""");
+            = (WithExpressionSyntax)SyntaxFactory.ParseExpression(
+                """source with { }""");
 
-        Assert
-            .Equal(
-                "source with { }",
-                _renderer
-                    .Render(
-                        WithExpressionVisitor
-                            .Build(
-                                withExpressionSyntax)));
+        Assert.Equal(
+            "source with { }",
+            _renderer
+                .Render(
+                    WithExpressionVisitor.Build(
+                        withExpressionSyntax)));
     }
 }

@@ -39,18 +39,15 @@ internal static class UncommonStatementVisitor
                     @checked
                         .Keyword
                         .ValueText),
-                BlockVisitor
-                    .Build(
-                        @checked
-                            .Block),
+                BlockVisitor.Build(
+                    @checked.Block),
             ]);
 
     private static DocText BuildGoto(
         GotoStatementSyntax @goto)
         => new DocText(
-            NormalizedText
-                .SafeFlatText(
-                    @goto));
+            NormalizedText.SafeFlatText(
+                @goto));
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)
@@ -65,17 +62,14 @@ internal static class UncommonStatementVisitor
                     ? DocEmpty.Instance
                     : LayoutConstants.BlankLine(),
                 DocLine.Hard,
-                BlockVisitor
-                    .BuildTopLevelStatement(
-                        labeled
-                            .Statement),
+                BlockVisitor.BuildTopLevelStatement(
+                    labeled.Statement),
             ]);
 
     // A label on a loop or switch is the name `break`/`continue` address, so it hugs it.
     private static bool NamesItsStatement(
         LabeledStatementSyntax labeled)
-        => labeled
-            .Statement switch
+        => labeled.Statement switch
         {
             LabeledStatementSyntax innerLabeled => NamesItsStatement(
                 innerLabeled),

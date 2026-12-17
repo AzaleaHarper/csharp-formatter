@@ -16,29 +16,21 @@ internal static class ConstructorVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        constructor),
-                AttributeVisitor
-                    .Build(
-                        constructor
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    constructor),
+                AttributeVisitor.Build(
+                    constructor.AttributeLists),
                 new DocText(
                     HeaderText(
                         constructor)),
-                ParameterListVisitor
-                    .Build(
-                        constructor
-                            .ParameterList),
+                ParameterListVisitor.Build(
+                    constructor.ParameterList),
                 BuildInitializer(
-                    constructor
-                        .Initializer),
-                MethodBodyDoc
-                    .Build(
-                        constructor),
-                CommentVisitor
-                    .BuildTrailing(
-                        constructor),
+                    constructor.Initializer),
+                MethodBodyDoc.Build(
+                    constructor),
+                CommentVisitor.BuildTrailing(
+                    constructor),
             ]);
     }
 
@@ -48,14 +40,12 @@ internal static class ConstructorVisitor
         var modifiers
             = constructor.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        constructor
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    constructor
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         var identifier
@@ -86,10 +76,8 @@ internal static class ConstructorVisitor
                     DocLine.Hard,
                     new DocText(
                         $": {keyword}"),
-                    ArgumentListVisitor
-                        .Build(
-                            initializer
-                                .ArgumentList),
+                    ArgumentListVisitor.Build(
+                        initializer.ArgumentList),
                 ]));
     }
 }

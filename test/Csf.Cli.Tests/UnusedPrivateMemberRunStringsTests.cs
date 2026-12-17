@@ -32,9 +32,8 @@ public sealed class UnusedPrivateMemberRunStringsTests
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
         ClearWorkspace();
     }
@@ -46,15 +45,13 @@ public sealed class UnusedPrivateMemberRunStringsTests
             = await FormatLibBesideAsync(
                 "namespace App; public static class Program { public static object? Find() => System.Type.GetType(\"Lib.Plugin, Lib\")?.GetMethod(\"Secret\", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); }\n");
 
-        Assert
-            .Contains(
-                "string Secret()",
-                formatted);
+        Assert.Contains(
+            "string Secret()",
+            formatted);
 
-        Assert
-            .Contains(
-                "string Helper()",
-                formatted);
+        Assert.Contains(
+            "string Helper()",
+            formatted);
     }
 
     [Fact]
@@ -65,15 +62,13 @@ public sealed class UnusedPrivateMemberRunStringsTests
             = await FormatLibBesideAsync(
                 "namespace App; public static class Program { public static string Find() => \"Other\"; }\n");
 
-        Assert
-            .DoesNotContain(
-                "Secret",
-                formatted);
+        Assert.DoesNotContain(
+            "Secret",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "Helper",
-                formatted);
+        Assert.DoesNotContain(
+            "Helper",
+            formatted);
     }
 
     // Writes Lib/Plugin.cs and App/Program.cs under a temp repo, publishes a fully sound workspace
@@ -82,85 +77,71 @@ public sealed class UnusedPrivateMemberRunStringsTests
         string appSource)
     {
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-upm-run-strings-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-upm-run-strings-");
 
         try
         {
-            Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            ".git"));
+            Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    ".git"));
 
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            ".editorconfig"),
-                    "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    ".editorconfig"),
+                "root = true\n[*.cs]\ncsf_rule_unused_private_member = true\n");
 
             var libFile
                 = WriteProjectFile(
                     "Plugin.cs",
                     "Lib",
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     LibSource);
 
             var appFile
                 = WriteProjectFile(
                     "Program.cs",
                     "App",
-                    directoryInfo
-                        .FullName,
+                    directoryInfo.FullName,
                     appSource);
 
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    new WorkspaceModel(
-                        Compilations: [
-                            ProjectCompilationFor(
-                                libFile,
-                                LibSource),
-                            ProjectCompilationFor(
-                                appFile,
-                                appSource),
-                        ],
-                        FormattingScope: [
-                            libFile
-                        ],
-                        Universe: [
+            SemanticModelProvider.SetActiveWorkspace(
+                new WorkspaceModel(
+                    Compilations: [
+                        ProjectCompilationFor(
                             libFile,
-                            appFile
-                        ]),
-                    isFullySound: true);
+                            LibSource),
+                        ProjectCompilationFor(
+                            appFile,
+                            appSource),
+                    ],
+                    FormattingScope: [
+                        libFile
+                    ],
+                    Universe: [
+                        libFile,
+                        appFile
+                    ]),
+                isFullySound: true);
 
             var formatResult
                 = await new FormatRunner(
-                    resolver: CsfConfigResolver
-                        .ForScope(
-                            [
-                                libFile
-                            ]))
+                    resolver: CsfConfigResolver.ForScope(
+                        [
+                            libFile
+                        ]))
                     .FormatAsync(
                         captureText: true,
                         checkOnly: false,
                         path: libFile,
                         useWorkspace: true);
 
-            Assert
-                .NotNull(
-                    formatResult
-                        .FormattedText);
+            Assert.NotNull(
+                formatResult.FormattedText);
 
-            return formatResult
-                .FormattedText;
+            return formatResult.FormattedText;
         }
         finally
         {
@@ -179,24 +160,19 @@ public sealed class UnusedPrivateMemberRunStringsTests
         string source)
     {
         var projectDirectory
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            root,
-                            project));
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    root,
+                    project));
 
         var file
-            = Path
-                .Combine(
-                    projectDirectory
-                        .FullName,
-                    name);
+            = Path.Combine(
+                projectDirectory.FullName,
+                name);
 
-        File
-            .WriteAllText(
-                file,
-                source);
+        File.WriteAllText(
+            file,
+            source);
 
         return file;
     }
@@ -207,14 +183,12 @@ public sealed class UnusedPrivateMemberRunStringsTests
         string file,
         string source)
         => new(
-            FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source,
-                                path: file)
-                    ]),
+            FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source,
+                        path: file)
+                ]),
             new ProjectFile(
                 CompileFiles: [
                     file
@@ -225,17 +199,10 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 InternalsVisibleToAssemblies: [],
                 LangVersions: new Dictionary<TargetFramework, string>(),
                 NullableContextOptions: NullableContextOptions.Enable,
-                ProjectFilePath: Path
-                    .Combine(
-                        Path
-                            .GetDirectoryName(
-                                file)!,
-                        Path
-                            .GetFileName(
-                                Path
-                                    .GetDirectoryName(
-                                        file))
-                            + ".csproj"),
+                ProjectFilePath: Path.Combine(
+                    Path.GetDirectoryName(
+                        file)!,
+                    Path.GetFileName(Path.GetDirectoryName(file)) + ".csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(
@@ -245,7 +212,6 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 "net11.0"));
 
     private static void ClearWorkspace()
-        => SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        => SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 }

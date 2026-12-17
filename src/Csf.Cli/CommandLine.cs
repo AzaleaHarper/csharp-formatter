@@ -117,9 +117,8 @@ public sealed record CommandLineOptions(
         // an hour unless --session-idle says otherwise, and `--session-idle 0` turns the
         // eviction off (Program.ResolvePoolSessionIdle reads zero as none).
         var sessionIdle
-            = TimeSpan
-                .FromHours(
-                    1);
+            = TimeSpan.FromHours(
+                1);
 
         var showHelp
             = false;
@@ -478,10 +477,9 @@ public sealed record CommandLineOptions(
         if (adminVerbs.Count > 1)
         {
             throw new ArgumentException(
-                $"Admin verbs are mutually exclusive; got: {string
-                    .Join(
-                        ", ",
-                        adminVerbs)}");
+                $"Admin verbs are mutually exclusive; got: {string.Join(
+                    ", ",
+                    adminVerbs)}");
         }
 
         RequireOneSourceSelection(
@@ -568,8 +566,7 @@ public sealed record CommandLineOptions(
         List<string> argList,
         int currentIndex)
         => currentIndex + 1
-            < argList
-                .Count
+            < argList.Count
             && !argList[currentIndex + 1]
                 .StartsWith(
                     '-');
@@ -582,9 +579,8 @@ public sealed record CommandLineOptions(
         string flagName,
         string raw)
     {
-        if (string
-            .IsNullOrEmpty(
-                raw))
+        if (string.IsNullOrEmpty(
+            raw))
         {
             throw InvalidDuration(
                 flagName,
@@ -598,18 +594,11 @@ public sealed record CommandLineOptions(
             = raw[..^1];
 
         // Zero too: the daemon's watchdog would fire on its first tick.
-        if (!double
-            .TryParse(
-                numericPart,
-                System
-                    .Globalization
-                    .NumberStyles
-                    .Float,
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture,
-                out var numericValue)
+        if (!double.TryParse(
+            numericPart,
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var numericValue)
             || numericValue <= 0)
         {
             throw InvalidDuration(
@@ -619,15 +608,12 @@ public sealed record CommandLineOptions(
 
         return unitChar switch
         {
-            'h' => TimeSpan
-                .FromHours(
-                    numericValue),
-            'm' => TimeSpan
-                .FromMinutes(
-                    numericValue),
-            's' => TimeSpan
-                .FromSeconds(
-                    numericValue),
+            'h' => TimeSpan.FromHours(
+                numericValue),
+            'm' => TimeSpan.FromMinutes(
+                numericValue),
+            's' => TimeSpan.FromSeconds(
+                numericValue),
             _ => throw InvalidDuration(
                 flagName,
                 raw),
@@ -644,18 +630,11 @@ public sealed record CommandLineOptions(
     private static int ParseMaxSessions(
         string raw)
     {
-        if (!int
-            .TryParse(
-                raw,
-                System
-                    .Globalization
-                    .NumberStyles
-                    .Integer,
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture,
-                out var maxSessions)
+        if (!int.TryParse(
+            raw,
+            System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var maxSessions)
             || maxSessions < 0)
         {
             throw InvalidMaxSessions(
@@ -673,26 +652,22 @@ public sealed record CommandLineOptions(
     // `0`, `0s`, `0m` or `0h`: eviction off.
     private static bool IsSessionIdleDisableToken(
         string raw)
-        => string
-            .Equals(
+        => string.Equals(
+            raw,
+            "0",
+            StringComparison.Ordinal)
+            || string.Equals(
                 raw,
-                "0",
+                "0s",
                 StringComparison.Ordinal)
-            || string
-                .Equals(
-                    raw,
-                    "0s",
-                    StringComparison.Ordinal)
-            || string
-                .Equals(
-                    raw,
-                    "0m",
-                    StringComparison.Ordinal)
-            || string
-                .Equals(
-                    raw,
-                    "0h",
-                    StringComparison.Ordinal);
+            || string.Equals(
+                raw,
+                "0m",
+                StringComparison.Ordinal)
+            || string.Equals(
+                raw,
+                "0h",
+                StringComparison.Ordinal);
 
     /// <summary>
     /// <c>--staged</c>, <c>--since</c> and <c>--stdin</c> each choose what a run formats, so
@@ -758,26 +733,22 @@ public sealed record CommandLineOptions(
     private static bool IsCsfNoDaemonEnvSet()
     {
         var csfNoDaemon
-            = Environment
-                .GetEnvironmentVariable(
-                    "CSF_NO_DAEMON");
+            = Environment.GetEnvironmentVariable(
+                "CSF_NO_DAEMON");
 
-        if (string
-            .IsNullOrEmpty(
-                csfNoDaemon))
+        if (string.IsNullOrEmpty(
+            csfNoDaemon))
         {
             return false;
         }
 
-        return !string
-            .Equals(
+        return !string.Equals(
+            csfNoDaemon,
+            "0",
+            StringComparison.Ordinal)
+            && !string.Equals(
                 csfNoDaemon,
-                "0",
-                StringComparison.Ordinal)
-            && !string
-                .Equals(
-                    csfNoDaemon,
-                    "false",
-                    StringComparison.OrdinalIgnoreCase);
+                "false",
+                StringComparison.OrdinalIgnoreCase);
     }
 }

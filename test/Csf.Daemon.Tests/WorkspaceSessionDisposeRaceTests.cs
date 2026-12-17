@@ -50,8 +50,7 @@ public class WorkspaceSessionDisposeRaceTests
                                 everyoneRunning
                                     .SignalAndWait();
 
-                                while (!session
-                                    .IsDisposedForTesting)
+                                while (!session.IsDisposedForTesting)
                                 {
                                     try
                                     {
@@ -59,8 +58,7 @@ public class WorkspaceSessionDisposeRaceTests
                                             .Invalidate();
 
                                         _
-                                            = session
-                                                .LastSnapshotOrNull;
+                                            = session.LastSnapshotOrNull;
                                     }
                                     catch (ObjectDisposedException)
                                     {
@@ -77,15 +75,12 @@ public class WorkspaceSessionDisposeRaceTests
             everyoneRunning
                 .SignalAndWait();
 
-            Thread
-                .SpinWait(
-                    round * 50);
+            Thread.SpinWait(
+                round * 50);
 
             var disposing
-                = Record
-                    .Exception(
-                        session
-                            .Dispose);
+                = Record.Exception(
+                    session.Dispose);
 
             foreach (var reader in readers)
             {
@@ -93,9 +88,8 @@ public class WorkspaceSessionDisposeRaceTests
                     .Join();
             }
 
-            Assert
-                .Null(
-                    disposing);
+            Assert.Null(
+                disposing);
         }
     }
 }

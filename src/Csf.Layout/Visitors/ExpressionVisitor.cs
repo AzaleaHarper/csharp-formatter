@@ -26,9 +26,8 @@ internal static class ExpressionVisitor
     private static Doc WithOwnedTrailingComment(
         ExpressionSyntax expression,
         Doc layout)
-        => CommentVisitor
-            .OwnedTrailingComment(
-                expression) is DocConcat comment
+        => CommentVisitor.OwnedTrailingComment(
+            expression) is DocConcat comment
             ? new DocConcat(
                 [
                     layout,
@@ -41,90 +40,62 @@ internal static class ExpressionVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            AnonymousMethodExpressionSyntax anonymousMethod => AnonymousMethodVisitor
-                .Build(
-                    anonymousMethod),
-            AnonymousObjectCreationExpressionSyntax anonymousObject => AnonymousObjectVisitor
-                .Build(
-                    anonymousObject),
-            ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor
-                .Build(
-                    arrayCreation),
-            AssignmentExpressionSyntax assignment => AssignmentVisitor
-                .Build(
-                    assignment),
-            AwaitExpressionSyntax @await => AwaitVisitor
-                .Build(
-                    @await),
-            BaseExpressionSyntax @base => BaseExpressionVisitor
-                .Build(
-                    @base),
-            BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor
-                .Build(
-                    creation),
-            BinaryExpressionSyntax binary => BinaryExpressionVisitor
-                .Build(
-                    binary),
-            CastExpressionSyntax cast => CastVisitor
-                .Build(
-                    cast),
-            CheckedExpressionSyntax @checked => CheckedExpressionVisitor
-                .Build(
-                    @checked),
-            CollectionExpressionSyntax collection => CollectionExpressionVisitor
-                .Build(
-                    collection),
-            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor
-                .Build(
-                    conditionalAccess),
-            ConditionalExpressionSyntax ternary => TernaryVisitor
-                .Build(
-                    ternary),
-            DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor
-                .Build(
-                    declaration),
-            ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor
-                .Build(
-                    elementAccess),
-            IdentifierNameSyntax identifier => IdentifierVisitor
-                .Build(
-                    identifier),
-            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor
-                .Build(
-                    implicitArrayCreation),
-            InitializerExpressionSyntax initializer => InitializerVisitor
-                .Build(
-                    initializer),
-            InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor
-                .Build(
-                    interpolatedString),
-            InvocationExpressionSyntax invocation => InvocationVisitor
-                .Build(
-                    invocation),
-            IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor
-                .Build(
-                    isPattern),
-            LambdaExpressionSyntax lambda => LambdaVisitor
-                .Build(
-                    lambda),
-            LiteralExpressionSyntax literal => LiteralVisitor
-                .Build(
-                    literal),
-            MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor
-                .Build(
-                    memberAccess),
-            ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor
-                .Build(
-                    parenthesized),
-            PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor
-                .Build(
-                    postfix),
-            PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor
-                .Build(
-                    prefix),
-            RangeExpressionSyntax range => RangeExpressionVisitor
-                .Build(
-                    range),
+            AnonymousMethodExpressionSyntax anonymousMethod => AnonymousMethodVisitor.Build(
+                anonymousMethod),
+            AnonymousObjectCreationExpressionSyntax anonymousObject => AnonymousObjectVisitor.Build(
+                anonymousObject),
+            ArrayCreationExpressionSyntax arrayCreation => ArrayCreationVisitor.Build(
+                arrayCreation),
+            AssignmentExpressionSyntax assignment => AssignmentVisitor.Build(
+                assignment),
+            AwaitExpressionSyntax @await => AwaitVisitor.Build(
+                @await),
+            BaseExpressionSyntax @base => BaseExpressionVisitor.Build(
+                @base),
+            BaseObjectCreationExpressionSyntax creation => ObjectCreationVisitor.Build(
+                creation),
+            BinaryExpressionSyntax binary => BinaryExpressionVisitor.Build(
+                binary),
+            CastExpressionSyntax cast => CastVisitor.Build(
+                cast),
+            CheckedExpressionSyntax @checked => CheckedExpressionVisitor.Build(
+                @checked),
+            CollectionExpressionSyntax collection => CollectionExpressionVisitor.Build(
+                collection),
+            ConditionalAccessExpressionSyntax conditionalAccess => ConditionalAccessVisitor.Build(
+                conditionalAccess),
+            ConditionalExpressionSyntax ternary => TernaryVisitor.Build(
+                ternary),
+            DeclarationExpressionSyntax declaration => DeclarationExpressionVisitor.Build(
+                declaration),
+            ElementAccessExpressionSyntax elementAccess => ElementAccessVisitor.Build(
+                elementAccess),
+            IdentifierNameSyntax identifier => IdentifierVisitor.Build(
+                identifier),
+            ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(
+                implicitArrayCreation),
+            InitializerExpressionSyntax initializer => InitializerVisitor.Build(
+                initializer),
+            InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(
+                interpolatedString),
+            InvocationExpressionSyntax invocation => InvocationVisitor.Build(
+                invocation),
+            IsPatternExpressionSyntax isPattern => IsPatternExpressionVisitor.Build(
+                isPattern),
+            LambdaExpressionSyntax lambda => LambdaVisitor.Build(
+                lambda),
+            LiteralExpressionSyntax literal => LiteralVisitor.Build(
+                literal),
+            MemberAccessExpressionSyntax memberAccess => MemberAccessVisitor.Build(
+                memberAccess),
+            ParenthesizedExpressionSyntax parenthesized => ParenthesizedExpressionVisitor.Build(
+                parenthesized),
+            PostfixUnaryExpressionSyntax postfix => UnaryExpressionVisitor.Build(
+                postfix),
+            PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(
+                prefix),
+            RangeExpressionSyntax range => RangeExpressionVisitor.Build(
+                range),
             // `ref` and `throw` have no visitor of their own: the keyword, then the operand
             // as it is laid out anywhere.
             RefExpressionSyntax @ref => new DocConcat(
@@ -132,29 +103,23 @@ internal static class ExpressionVisitor
                     new DocText(
                         "ref "),
                     Build(
-                        @ref
-                            .Expression),
+                        @ref.Expression),
                 ]),
-            SwitchExpressionSyntax @switch => SwitchExpressionVisitor
-                .Build(
-                    @switch),
-            ThisExpressionSyntax @this => ThisExpressionVisitor
-                .Build(
-                    @this),
+            SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(
+                @switch),
+            ThisExpressionSyntax @this => ThisExpressionVisitor.Build(
+                @this),
             ThrowExpressionSyntax @throw => new DocConcat(
                 [
                     new DocText(
                         "throw "),
                     Build(
-                        @throw
-                            .Expression),
+                        @throw.Expression),
                 ]),
-            TupleExpressionSyntax tuple => TupleExpressionVisitor
-                .Build(
-                    tuple),
-            WithExpressionSyntax with => WithExpressionVisitor
-                .Build(
-                    with),
+            TupleExpressionSyntax tuple => TupleExpressionVisitor.Build(
+                tuple),
+            WithExpressionSyntax with => WithExpressionVisitor.Build(
+                with),
             _ => FlatText(
                 expression),
         };
@@ -162,7 +127,6 @@ internal static class ExpressionVisitor
     private static DocText FlatText(
         ExpressionSyntax expression)
         => new(
-            NormalizedText
-                .FlatText(
-                    expression));
+            NormalizedText.FlatText(
+                expression));
 }

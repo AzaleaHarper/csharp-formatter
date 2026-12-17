@@ -23,9 +23,8 @@ public sealed class ThisQualifierStripRewriter
     public ThisQualifierStripRewriter(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -97,8 +96,7 @@ public sealed class ThisQualifierStripRewriter
         var bareNameSymbols
             = _model
                 .LookupSymbols(
-                    memberAccessExpression
-                        .SpanStart,
+                    memberAccessExpression.SpanStart,
                     name: memberName);
 
         if (bareNameSymbols.Length != 1)
@@ -106,11 +104,9 @@ public sealed class ThisQualifierStripRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .Default
-            .Equals(
-                iSymbol,
-                bareNameSymbols[0]);
+        return SymbolEqualityComparer.Default.Equals(
+            iSymbol,
+            bareNameSymbols[0]);
     }
 
     private static SimpleNameSyntax StripQualifier(

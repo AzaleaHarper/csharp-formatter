@@ -27,31 +27,26 @@ public sealed class WorkspaceSessionAnalysisCacheTests
     public WorkspaceSessionAnalysisCacheTests()
     {
         _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-session-analyses-")
+            = Directory.CreateTempSubdirectory(
+                "csf-session-analyses-")
                 .FullName;
 
         _projectFolder
-            = Path
-                .Combine(
-                    _root,
-                    "App");
+            = Path.Combine(
+                _root,
+                "App");
 
-        Directory
-            .CreateDirectory(
-                _projectFolder);
+        Directory.CreateDirectory(
+            _projectFolder);
 
         _projectPath
-            = Path
-                .Combine(
-                    _projectFolder,
-                    "App.csproj");
+            = Path.Combine(
+                _projectFolder,
+                "App.csproj");
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>""");
 
         Write(
             "A.cs",
@@ -61,10 +56,9 @@ public sealed class WorkspaceSessionAnalysisCacheTests
             = new WorkspaceSession(
                 _projectPath,
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ]);
     }
 
@@ -81,31 +75,26 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         var warmWorkspace
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Refreshed,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Refreshed,
+            warmWorkspace.Use);
 
         AnalysisThrough(
             warmWorkspace);
 
-        Assert
-            .Equal(
-                2,
-                _analyses);
+        Assert.Equal(
+            2,
+            _analyses);
     }
 
     private void Write(
         string name,
         string text)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _projectFolder,
-                        name),
-                text);
+        => File.WriteAllText(
+            Path.Combine(
+                _projectFolder,
+                name),
+            text);
 
     [Fact]
     public void A_Load_Drops_The_Kept_Analysis()
@@ -113,27 +102,23 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         AnalysisThrough(
             Use());
 
-        File
-            .WriteAllText(
-                _projectPath,
-                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>""");
+        File.WriteAllText(
+            _projectPath,
+            """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>""");
 
         var warmWorkspace
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Loaded,
-                warmWorkspace
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Loaded,
+            warmWorkspace.Use);
 
         AnalysisThrough(
             warmWorkspace);
 
-        Assert
-            .Equal(
-                2,
-                _analyses);
+        Assert.Equal(
+            2,
+            _analyses);
     }
 
     public void Dispose()
@@ -141,10 +126,9 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         _session
             .Dispose();
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
@@ -166,21 +150,19 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 Analysis(
                     model));
 
-        Assert
-            .Null(
-                warmWorkspace
-                    .Analyses
-                    .ReorderAnalysisOf(
-                        model,
-                        parameterReorderEnabled: false));
+        Assert.Null(
+            warmWorkspace
+                .Analyses
+                .ReorderAnalysisOf(
+                    model,
+                    parameterReorderEnabled: false));
 
-        Assert
-            .NotNull(
-                warmWorkspace
-                    .Analyses
-                    .ReorderAnalysisOf(
-                        model,
-                        parameterReorderEnabled: true));
+        Assert.NotNull(
+            warmWorkspace
+                .Analyses
+                .ReorderAnalysisOf(
+                    model,
+                    parameterReorderEnabled: true));
     }
 
     [Fact]
@@ -196,39 +178,31 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         var second
             = Use();
 
-        Assert
-            .Equal(
-                WorkspaceUse.Reused,
-                second
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Reused,
+            second.Use);
 
-        Assert
-            .Same(
-                first
-                    .Analyses,
-                second
-                    .Analyses);
+        Assert.Same(
+            first.Analyses,
+            second.Analyses);
 
-        Assert
-            .Same(
-                firstAnalysis,
-                AnalysisThrough(
-                    second));
+        Assert.Same(
+            firstAnalysis,
+            AnalysisThrough(
+                second));
 
-        Assert
-            .Equal(
-                1,
-                _analyses);
+        Assert.Equal(
+            1,
+            _analyses);
     }
 
     private WarmWorkspace Use()
         => _session
             .Use(
                 [
-                    Path
-                        .Combine(
-                            _projectFolder,
-                            "A.cs")
+                    Path.Combine(
+                        _projectFolder,
+                        "A.cs")
                 ],
                 FakeLoad,
                 new SolutionScope(
@@ -241,11 +215,10 @@ public sealed class WorkspaceSessionAnalysisCacheTests
         IReadOnlyList<string> formattingScope)
     {
         var files
-            = Directory
-                .EnumerateFiles(
-                    _projectFolder,
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                _projectFolder,
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();
@@ -270,17 +243,14 @@ public sealed class WorkspaceSessionAnalysisCacheTests
                 ]);
 
         var compilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    files
-                        .Select(
-                            file => CSharpSyntaxTree
-                                .ParseText(
-                                    File
-                                        .ReadAllText(
-                                            file),
-                                    path: file)));
+            = CSharpCompilation.Create(
+                "App",
+                files
+                    .Select(
+                        file => CSharpSyntaxTree.ParseText(
+                            File.ReadAllText(
+                                file),
+                            path: file)));
 
         return new LoadResult(
             new WorkspaceModel(

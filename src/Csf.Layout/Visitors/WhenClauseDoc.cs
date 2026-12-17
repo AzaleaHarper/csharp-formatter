@@ -25,16 +25,12 @@ internal static class WhenClauseDoc
             new DocConcat(
                 [
                     DocLine.Hard,
-                    CommentVisitor
-                        .BuildLeading(
-                            whenClause
-                                .WhenKeyword),
+                    CommentVisitor.BuildLeading(
+                        whenClause.WhenKeyword),
                     new DocText(
                         "when "),
-                    ExpressionVisitor
-                        .Build(
-                            whenClause
-                                .Condition),
+                    ExpressionVisitor.Build(
+                        whenClause.Condition),
                     tail,
                 ]));
 
@@ -45,44 +41,30 @@ internal static class WhenClauseDoc
             [
                 new DocText(
                     " when "),
-                Atoms
-                    .IsAtom(
-                        whenClause
-                            .Condition)
-                    ? Atoms
-                        .Text(
-                            whenClause
-                                .Condition)
-                    : ExpressionVisitor
-                        .Build(
-                            whenClause
-                                .Condition),
+                Atoms.IsAtom(
+                    whenClause.Condition)
+                    ? Atoms.Text(
+                        whenClause.Condition)
+                    : ExpressionVisitor.Build(
+                        whenClause.Condition),
             ]);
 
     public static bool StaysOnThePatternLine(
         WhenClauseSyntax whenClause)
-        => Atoms
-            .IsAtom(
-                whenClause
-                    .Condition)
+        => Atoms.IsAtom(
+            whenClause.Condition)
             || IsPairOfAtoms(
-                whenClause
-                    .Condition);
+                whenClause.Condition);
 
     // A deeper binary (`a < b.Days(1)`) on the pattern line would break inside an operand
     // where the pattern leaves it no room of its own; a pair reads as one condition.
     private static bool IsPairOfAtoms(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
-            && !ExpressionWrapping
-                .Breaks(
-                    binary)
-            && Atoms
-                .IsAtom(
-                    binary
-                        .Left)
-            && Atoms
-                .IsAtom(
-                    binary
-                        .Right);
+            && !ExpressionWrapping.Breaks(
+                binary)
+            && Atoms.IsAtom(
+                binary.Left)
+            && Atoms.IsAtom(
+                binary.Right);
 }

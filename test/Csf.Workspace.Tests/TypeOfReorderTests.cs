@@ -43,10 +43,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Point(int y, int x)",
-                output[0]);
+        Assert.Contains(
+            "Point(int y, int x)",
+            output[0]);
     }
 
     [Fact]
@@ -73,10 +72,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(object input, string format)",
-                output[0]);
+        Assert.Contains(
+            "Format(object input, string format)",
+            output[0]);
     }
 
     [Fact]
@@ -94,42 +92,37 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(object input, string format)",
-                output[0]);
+        Assert.Contains(
+            "Format(object input, string format)",
+            output[0]);
     }
 
     [Fact]
     public void A_Type_Another_Project_Does_Not_Name_By_Typeof_Is_Reordered()
     {
-        Assert
-            .False(
-                PlanAcrossProjects(
-                    """
+        Assert.False(
+            PlanAcrossProjects(
+                """
                     public class Templates
                     {
                         public string Use() => Filters.Format(1, "x");
                     }
-                    """)
-                    .IsEmpty,
-                "Filters.Format must be reordered");
+                    """).IsEmpty,
+            "Filters.Format must be reordered");
     }
 
     [Fact]
     public void A_Type_Another_Project_Names_By_Typeof_Keeps_Its_Order()
     {
-        Assert
-            .True(
-                PlanAcrossProjects(
-                    """
+        Assert.True(
+            PlanAcrossProjects(
+                """
                     public class Templates
                     {
                         public System.Type[] Registered() => [typeof(Filters)];
                     }
-                    """)
-                    .IsEmpty,
-                "Filters.Format must keep its order");
+                    """).IsEmpty,
+            "Filters.Format must keep its order");
     }
 
     // Lib declares the filter type; App, which references Lib, is the other project.
@@ -137,64 +130,55 @@ public sealed class TypeOfReorderTests
         string appSource)
     {
         var libCompilation
-            = CSharpCompilation
-                .Create(
-                    "Lib",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                """
+            = CSharpCompilation.Create(
+                "Lib",
+                [
+                    CSharpSyntaxTree.ParseText(
+                        """
                                 public static class Filters
                                 {
                                     public static string Format(object input, string format) => input + format;
                                 }
                                 """,
-                                path: "/repo/Lib/Filters.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+                        path: "/repo/Lib/Filters.cs")
+                ],
+                FileSetCompilation.Create(
+                    [])
+                    .References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var appCompilation
-            = CSharpCompilation
-                .Create(
-                    "App",
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                appSource,
-                                path: "/repo/App/Templates.cs")
-                    ],
-                    FileSetCompilation
-                        .Create(
-                            [])
-                        .References
-                        .Append(
-                            libCompilation
-                                .ToMetadataReference()),
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
-
-        return WholeSetReorderPlanBuilder
-            .Build(
+            = CSharpCompilation.Create(
+                "App",
                 [
-                    ProjectCompilationFactory
-                        .Of(
-                            libCompilation,
-                            "/repo/Lib/Lib.csproj",
-                            new TargetFramework(
-                                "net9.0")),
-                    ProjectCompilationFactory
-                        .Of(
-                            appCompilation,
-                            "/repo/App/App.csproj",
-                            new TargetFramework(
-                                "net9.0"))
+                    CSharpSyntaxTree.ParseText(
+                        appSource,
+                        path: "/repo/App/Templates.cs")
                 ],
-                []);
+                FileSetCompilation.Create(
+                    [])
+                    .References
+                    .Append(
+                        libCompilation
+                            .ToMetadataReference()),
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
+
+        return WholeSetReorderPlanBuilder.Build(
+            [
+                ProjectCompilationFactory.Of(
+                    libCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    appCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0"))
+            ],
+            []);
     }
 
     [Fact]
@@ -217,10 +201,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(object input, string format)",
-                output[0]);
+        Assert.Contains(
+            "Format(object input, string format)",
+            output[0]);
     }
 
     [Fact]
@@ -240,10 +223,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(object input, string format)",
-                output[0]);
+        Assert.Contains(
+            "Format(object input, string format)",
+            output[0]);
     }
 
     [Fact]
@@ -262,10 +244,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(object input, string format)",
-                output[0]);
+        Assert.Contains(
+            "Format(object input, string format)",
+            output[0]);
     }
 
     [Fact]
@@ -284,10 +265,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(string format, object input)",
-                output[0]);
+        Assert.Contains(
+            "Format(string format, object input)",
+            output[0]);
     }
 
     [Fact]
@@ -307,10 +287,9 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Format(string format, object input)",
-                output[0]);
+        Assert.Contains(
+            "Format(string format, object input)",
+            output[0]);
     }
 
     [Fact]
@@ -333,27 +312,24 @@ public sealed class TypeOfReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "this[int y, int x]",
-                output[0]);
+        Assert.Contains(
+            "this[int y, int x]",
+            output[0]);
     }
 
     private static string[] Reordered(
         string first,
         string second)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        first),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ])
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ])
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 }

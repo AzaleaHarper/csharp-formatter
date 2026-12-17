@@ -29,18 +29,15 @@ public class LiteralVisitorTests
         string source)
     {
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                _renderer
-                    .Render(
-                        LiteralVisitor
-                            .Build(
-                                literalExpressionSyntax)));
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                        literalExpressionSyntax)));
     }
 
     [Fact]
@@ -50,18 +47,15 @@ public class LiteralVisitorTests
             = "\"\"\"\n    line one\n        indented\n    line three\n    \"\"\"";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                _renderer
-                    .Render(
-                        LiteralVisitor
-                            .Build(
-                                literalExpressionSyntax)));
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                        literalExpressionSyntax)));
     }
 
     // Raw string literals (""""...""""") flow through this visitor as a single
@@ -75,18 +69,15 @@ public class LiteralVisitorTests
             = "\"\"\"hello world\"\"\"";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                _renderer
-                    .Render(
-                        LiteralVisitor
-                            .Build(
-                                literalExpressionSyntax)));
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                        literalExpressionSyntax)));
     }
 
     [Fact]
@@ -111,23 +102,20 @@ public class LiteralVisitorTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Equal(
-                RawStringValue(
-                    source),
-                RawStringValue(
-                    formatted));
+        Assert.Equal(
+            RawStringValue(
+                source),
+            RawStringValue(
+                formatted));
     }
 
     private static string RawStringValue(
         string source)
-        => CSharpSyntaxTree
-            .ParseText(
-                source)
+        => CSharpSyntaxTree.ParseText(
+            source)
             .GetRoot()
             .DescendantTokens()
             .Single(
@@ -143,17 +131,14 @@ public class LiteralVisitorTests
             = "\"hello\"u8";
 
         var literalExpressionSyntax
-            = (LiteralExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    source);
+            = (LiteralExpressionSyntax)SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                _renderer
-                    .Render(
-                        LiteralVisitor
-                            .Build(
-                                literalExpressionSyntax)));
+        Assert.Equal(
+            source,
+            _renderer
+                .Render(
+                    LiteralVisitor.Build(
+                        literalExpressionSyntax)));
     }
 }

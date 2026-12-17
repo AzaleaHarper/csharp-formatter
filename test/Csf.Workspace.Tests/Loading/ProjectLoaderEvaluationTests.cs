@@ -48,50 +48,42 @@ public sealed class ProjectLoaderEvaluationTests
                     "ModernOnly.cs");
 
         var loadResult
-            = ProjectLoader
-                .Load(
-                    [
-                        gatedPath
-                    ]);
+            = ProjectLoader.Load(
+                [
+                    gatedPath
+                ]);
 
-        Assert
-            .NotNull(
-                loadResult
-                    .Model);
+        Assert.NotNull(
+            loadResult.Model);
 
         var workspaceModel
-            = loadResult
-                .Model;
+            = loadResult.Model;
 
-        Assert
-            .Equal(
-                2,
-                workspaceModel
-                    .Compilations
-                    .Count);
+        Assert.Equal(
+            2,
+            workspaceModel
+                .Compilations
+                .Count);
 
         // The net9.0 compilation: NET9_0 is defined, so the #if region compiles and the
         // type exists.
-        Assert
-            .NotEqual(
-                TypeKind.Error,
-                CompilationFor(
-                    "net9.0",
-                    workspaceModel)
-                    .GetTypeByMetadataName(
-                        "App.ModernOnly")
-                    ?.TypeKind
-                    ?? TypeKind.Error);
+        Assert.NotEqual(
+            TypeKind.Error,
+            CompilationFor(
+                "net9.0",
+                workspaceModel)
+                .GetTypeByMetadataName(
+                    "App.ModernOnly")?.TypeKind
+                ?? TypeKind.Error);
 
         // The netstandard2.0 compilation: NET9_0 is NOT defined, so the #if region is
         // inactive and the type is absent — proof the per-TFM DefineConstants differ.
-        Assert
-            .Null(
-                CompilationFor(
-                    "netstandard2.0",
-                    workspaceModel)
-                    .GetTypeByMetadataName(
-                        "App.ModernOnly"));
+        Assert.Null(
+            CompilationFor(
+                "netstandard2.0",
+                workspaceModel)
+                .GetTypeByMetadataName(
+                    "App.ModernOnly"));
     }
 
     [Fact]
@@ -129,40 +121,32 @@ public sealed class ProjectLoaderEvaluationTests
                     "Program.cs");
 
         var loadResult
-            = ProjectLoader
-                .Load(
-                    [
-                        sourcePath
-                    ]);
+            = ProjectLoader.Load(
+                [
+                    sourcePath
+                ]);
 
         // The model is still built (from the shallow parse) — no crash, no null model.
-        Assert
-            .NotNull(
-                loadResult
-                    .Model);
+        Assert.NotNull(
+            loadResult.Model);
 
         var workspaceModel
-            = loadResult
-                .Model;
+            = loadResult.Model;
 
         // The shallow parse resolved net9.0 and compiled the source file.
-        Assert
-            .Equal(
-                [
-                    new TargetFramework(
-                        "net9.0")
-                ],
-                workspaceModel
-                    .Compilations
-                    .Select(
-                        projectCompilation => projectCompilation
-                            .TargetFramework));
+        Assert.Equal(
+            [
+                new TargetFramework(
+                    "net9.0")
+            ],
+            workspaceModel
+                .Compilations
+                .Select(
+                    projectCompilation => projectCompilation.TargetFramework));
 
-        Assert
-            .Contains(
-                sourcePath,
-                workspaceModel
-                    .Universe);
+        Assert.Contains(
+            sourcePath,
+            workspaceModel.Universe);
     }
 
     [Fact]
@@ -209,30 +193,24 @@ public sealed class ProjectLoaderEvaluationTests
                     "Imported.cs");
 
         var loadResult
-            = ProjectLoader
-                .Load(
-                    [
-                        sourcePath
-                    ]);
+            = ProjectLoader.Load(
+                [
+                    sourcePath
+                ]);
 
-        Assert
-            .NotNull(
-                loadResult
-                    .Model);
+        Assert.NotNull(
+            loadResult.Model);
 
         // IMPORTED_FLAG is defined (the import + expansion resolved), so the #if region
         // compiles and the type exists. The shallow parser leaves it undefined → null type.
-        Assert
-            .NotEqual(
-                TypeKind.Error,
-                CompilationFor(
-                    "net9.0",
-                    loadResult
-                        .Model)
-                    .GetTypeByMetadataName(
-                        "App.Imported")
-                    ?.TypeKind
-                    ?? TypeKind.Error);
+        Assert.NotEqual(
+            TypeKind.Error,
+            CompilationFor(
+                "net9.0",
+                loadResult.Model)
+                .GetTypeByMetadataName(
+                    "App.Imported")?.TypeKind
+                ?? TypeKind.Error);
     }
 
     // The compilation for one TFM of the (single, multi-target) loaded project.
@@ -255,16 +233,13 @@ public sealed class ProjectLoaderEvaluationTests
         : System.IDisposable
     {
         private readonly DirectoryInfo directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-loader-eval-");
+            = Directory.CreateTempSubdirectory(
+                "csf-loader-eval-");
 
         public string ProjectPath
-            => Path
-                .Combine(
-                    directoryInfo
-                        .FullName,
-                    "Fixture.csproj");
+            => Path.Combine(
+                directoryInfo.FullName,
+                "Fixture.csproj");
 
         public void Dispose()
             => directoryInfo
@@ -276,20 +251,16 @@ public sealed class ProjectLoaderEvaluationTests
             string fileName)
         {
             var path
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        fileName);
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    fileName);
 
-            File
-                .WriteAllText(
-                    path,
-                    content);
+            File.WriteAllText(
+                path,
+                content);
 
-            return Path
-                .GetFullPath(
-                    path);
+            return Path.GetFullPath(
+                path);
         }
 
         // Writes a non-stale obj/project.assets.json (newer than the .csproj) so the loader
@@ -298,41 +269,33 @@ public sealed class ProjectLoaderEvaluationTests
             string content)
         {
             var objDirectoryPath
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "obj"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "obj"))
                     .FullName;
 
             var assetsPath
-                = Path
-                    .Combine(
-                        objDirectoryPath,
-                        "project.assets.json");
+                = Path.Combine(
+                    objDirectoryPath,
+                    "project.assets.json");
 
-            File
-                .WriteAllText(
-                    assetsPath,
-                    content);
+            File.WriteAllText(
+                assetsPath,
+                content);
 
-            File
-                .SetLastWriteTimeUtc(
-                    assetsPath,
-                    File
-                        .GetLastWriteTimeUtc(
-                            ProjectPath)
-                        .AddMinutes(
-                            1));
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File.GetLastWriteTimeUtc(
+                    ProjectPath)
+                    .AddMinutes(
+                        1));
         }
 
         public void WriteProject(
             string content)
-            => File
-                .WriteAllText(
-                    ProjectPath,
-                    content);
+            => File.WriteAllText(
+                ProjectPath,
+                content);
     }
 }

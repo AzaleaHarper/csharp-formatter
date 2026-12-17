@@ -103,9 +103,8 @@ public static class GitProcess
         try
         {
             process
-                = Process
-                    .Start(
-                        processStartInfo);
+                = Process.Start(
+                    processStartInfo);
         }
         catch (Win32Exception)
         {
@@ -155,25 +154,21 @@ public static class GitProcess
 
             // The streams end once git has exited; a child of git still holding them open
             // gets what is left of the time limit.
-            if (!Task
-                .WaitAll(
-                    [
-                        standardOutput,
-                        standardError,
-                        written
-                    ],
-                    timeout))
+            if (!Task.WaitAll(
+                [
+                    standardOutput,
+                    standardError,
+                    written
+                ],
+                timeout))
             {
                 return GitResult.Unfinished;
             }
 
             return new GitResult(
-                process
-                    .ExitCode,
-                standardError
-                    .Result,
-                standardOutput
-                    .Result);
+                process.ExitCode,
+                standardError.Result,
+                standardOutput.Result);
         }
     }
 

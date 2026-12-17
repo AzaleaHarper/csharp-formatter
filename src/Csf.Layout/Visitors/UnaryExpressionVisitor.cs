@@ -13,10 +13,8 @@ internal static class UnaryExpressionVisitor
         PostfixUnaryExpressionSyntax postfix)
         => new DocConcat(
             [
-                ExpressionVisitor
-                    .Build(
-                        postfix
-                            .Operand),
+                ExpressionVisitor.Build(
+                    postfix.Operand),
                 new DocText(
                     postfix
                         .OperatorToken
@@ -27,16 +25,12 @@ internal static class UnaryExpressionVisitor
         PrefixUnaryExpressionSyntax prefix)
         => new DocConcat(
             [
-                CommentVisitor
-                    .TokenThen(
-                        prefix
-                            .OperatorToken
-                            .Text,
-                        prefix
-                            .OperatorToken,
-                        ExpressionVisitor
-                            .Build(
-                                prefix
-                                    .Operand)),
+                CommentVisitor.TokenThen(
+                    prefix
+                        .OperatorToken
+                        .Text,
+                    prefix.OperatorToken,
+                    ExpressionVisitor.Build(
+                        prefix.Operand)),
             ]);
 }

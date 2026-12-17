@@ -25,9 +25,8 @@ public static class FormatSkipMarker
             .Contains(
                 Marker,
                 StringComparison.Ordinal)
-            && SyntaxFactory
-                .ParseLeadingTrivia(
-                    text)
+            && SyntaxFactory.ParseLeadingTrivia(
+                text)
                 .Any(
                     IsMarkerComment);
 
@@ -70,11 +69,9 @@ public static class FormatSkipMarker
         var rest
             = body[Marker.Length..];
 
-        return rest
-            .IsEmpty
-            || !(char
-                .IsLetterOrDigit(
-                    rest[0])
+        return rest.IsEmpty
+            || !(char.IsLetterOrDigit(
+                rest[0])
                 || rest[0] is '-'
                     or '_');
     }

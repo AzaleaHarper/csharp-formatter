@@ -24,9 +24,8 @@ public sealed class GitIgnoredWalkHookTests
     public GitIgnoredWalkHookTests()
     {
         _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-git-hook-")
+            = Directory.CreateTempSubdirectory(
+                "csf-git-hook-")
                 .FullName;
     }
 
@@ -34,16 +33,14 @@ public sealed class GitIgnoredWalkHookTests
     public void A_Hooks_Repository_Variables_Do_Not_Turn_The_Walk_To_Another_Repository()
     {
         var orchard
-            = Path
-                .Combine(
-                    _root,
-                    "orchard");
+            = Path.Combine(
+                _root,
+                "orchard");
 
         var hooked
-            = Path
-                .Combine(
-                    _root,
-                    "hooked");
+            = Path.Combine(
+                _root,
+                "hooked");
 
         foreach (var repository in new[]
             {
@@ -51,55 +48,45 @@ public sealed class GitIgnoredWalkHookTests
                 hooked,
             })
         {
-            Directory
-                .CreateDirectory(
-                    repository);
+            Directory.CreateDirectory(
+                repository);
 
-            GitIgnoredWalkTests
-                .Git(
-                    repository,
-                    "init",
-                    "--quiet");
+            GitIgnoredWalkTests.Git(
+                repository,
+                "init",
+                "--quiet");
         }
 
         // A rule only this repository's own store holds: read through another repository,
         // it is not there.
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        orchard,
-                        ".git",
-                        "info",
-                        "exclude"),
-                "scratch/\n");
+        File.WriteAllText(
+            Path.Combine(
+                orchard,
+                ".git",
+                "info",
+                "exclude"),
+            "scratch/\n");
 
         var harvest
-            = Path
-                .Combine(
-                    orchard,
-                    "Harvest.cs");
+            = Path.Combine(
+                orchard,
+                "Harvest.cs");
 
-        File
-            .WriteAllText(
-                harvest,
-                "namespace Orchard;\n");
+        File.WriteAllText(
+            harvest,
+            "namespace Orchard;\n");
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        orchard,
-                        "scratch"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                orchard,
+                "scratch"));
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        orchard,
-                        "scratch",
-                        "Draft.cs"),
-                "namespace Orchard;\n");
+        File.WriteAllText(
+            Path.Combine(
+                orchard,
+                "scratch",
+                "Draft.cs"),
+            "namespace Orchard;\n");
 
         var saved
             = HookVariables
@@ -114,78 +101,65 @@ public sealed class GitIgnoredWalkHookTests
 
         try
         {
-            Environment
-                .SetEnvironmentVariable(
-                    "GIT_DIR",
-                    Path
-                        .Combine(
-                            hooked,
-                            ".git"));
+            Environment.SetEnvironmentVariable(
+                "GIT_DIR",
+                Path.Combine(
+                    hooked,
+                    ".git"));
 
-            Environment
-                .SetEnvironmentVariable(
-                    "GIT_INDEX_FILE",
-                    Path
-                        .Combine(
-                            hooked,
-                            ".git",
-                            "index"));
+            Environment.SetEnvironmentVariable(
+                "GIT_INDEX_FILE",
+                Path.Combine(
+                    hooked,
+                    ".git",
+                    "index"));
 
-            Environment
-                .SetEnvironmentVariable(
-                    "GIT_WORK_TREE",
-                    hooked);
+            Environment.SetEnvironmentVariable(
+                "GIT_WORK_TREE",
+                hooked);
 
             found
-                = FileDiscovery
-                    .Discover(
-                        [
-                            orchard
-                        ],
-                        warnings
-                            .Add)
+                = FileDiscovery.Discover(
+                    [
+                        orchard
+                    ],
+                    warnings.Add)
                     .ToList();
         }
         finally
         {
             foreach (var (variable, value) in saved)
             {
-                Environment
-                    .SetEnvironmentVariable(
-                        variable,
-                        value);
+                Environment.SetEnvironmentVariable(
+                    variable,
+                    value);
             }
         }
 
-        Assert
-            .Equal(
-                [
-                    harvest
-                ],
-                found);
+        Assert.Equal(
+            [
+                harvest
+            ],
+            found);
 
-        Assert
-            .Empty(
-                warnings);
+        Assert.Empty(
+            warnings);
     }
 
     public void Dispose()
     {
-        foreach (var file in Directory
-            .EnumerateFiles(
-                _root,
-                "*",
-                SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(
+            _root,
+            "*",
+            SearchOption.AllDirectories))
         {
-            File
-                .SetAttributes(
-                    file,
-                    FileAttributes.Normal);
+            File.SetAttributes(
+                file,
+                FileAttributes.Normal);
         }
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 }

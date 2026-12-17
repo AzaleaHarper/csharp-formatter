@@ -17,11 +17,10 @@ public class EnumVisitorTests
     // the next line, laid out as an initialized declaration's value is.
     [Fact]
     public void A_Long_Member_Value_Goes_Below_Its_Name_And_Chops()
-        => Assert
-            .Equal(
-                "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering\n        = Sprinkle\n            | DripEmitters\n            | SubsurfaceSoaking\n            | FloodFurrows\n            | HandWatering,\n    [Description(\"A long flags member with an attribute\")]\n    SprinkleSubsurfaceSoakingFloodFurrows\n        = Sprinkle\n            | SubsurfaceSoaking\n            | FloodFurrows,\n}\n",
-                Render(
-                    """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
+        => Assert.Equal(
+            "public enum Methods\n{\n    SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering\n        = Sprinkle\n            | DripEmitters\n            | SubsurfaceSoaking\n            | FloodFurrows\n            | HandWatering,\n    [Description(\"A long flags member with an attribute\")]\n    SprinkleSubsurfaceSoakingFloodFurrows\n        = Sprinkle\n            | SubsurfaceSoaking\n            | FloodFurrows,\n}\n",
+            Render(
+                """public enum Methods { SprinkleDripEmittersSubsurfaceSoakingFloodFurrowsHandWatering = Sprinkle | DripEmitters | SubsurfaceSoaking | FloodFurrows | HandWatering, [Description("A long flags member with an attribute")] SprinkleSubsurfaceSoakingFloodFurrows = Sprinkle | SubsurfaceSoaking | FloodFurrows, }"""));
 
     [Theory]
     [InlineData(
@@ -36,18 +35,16 @@ public class EnumVisitorTests
         string because,
         string source,
         string expected)
-        => Assert
-            .True(
-                expected == Render(source),
-                because);
+        => Assert.True(
+            expected == Render(source),
+            because);
 
     [Fact]
     public void A_Member_Value_With_Parts_Splits_At_Its_Equals()
-        => Assert
-            .Equal(
-                "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
-                Render(
-                    "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
+        => Assert.Equal(
+            "public enum E\n{\n    R = 1,\n    W = 2,\n    X = 4,\n    RWX\n        = R\n            | W\n            | X,\n}\n",
+            Render(
+                "public enum E { R = 1, W = 2, X = 4, RWX = R | W | X, }"));
 
     [Fact]
     public void Empty_Enum_Renders_Inline_Braces()
@@ -55,11 +52,10 @@ public class EnumVisitorTests
         var source
             = "public enum Color { }";
 
-        Assert
-            .Equal(
-                "public enum Color { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Color { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -68,11 +64,10 @@ public class EnumVisitorTests
         var source
             = "public enum Status { Idle = 0, Running = 1, }";
 
-        Assert
-            .Equal(
-                "public enum Status\n{\n    Idle = 0,\n    Running = 1,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Status\n{\n    Idle = 0,\n    Running = 1,\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -82,11 +77,10 @@ public class EnumVisitorTests
         var source
             = "public enum Color { Red, Green, Blue }";
 
-        Assert
-            .Equal(
-                "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -95,11 +89,10 @@ public class EnumVisitorTests
         var source
             = "public enum Color { Red, Green, Blue, }";
 
-        Assert
-            .Equal(
-                "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Color\n{\n    Red,\n    Green,\n    Blue,\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -108,11 +101,10 @@ public class EnumVisitorTests
         var source
             = "public enum Flags : uint { None = 0, A = 1, }";
 
-        Assert
-            .Equal(
-                "public enum Flags : uint\n{\n    None = 0,\n    A = 1,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Flags : uint\n{\n    None = 0,\n    A = 1,\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -121,11 +113,10 @@ public class EnumVisitorTests
         var source
             = "public enum Status { [Obsolete] Idle, Running, }";
 
-        Assert
-            .Equal(
-                "public enum Status\n{\n    [Obsolete]\n    Idle,\n    Running,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public enum Status\n{\n    [Obsolete]\n    Idle,\n    Running,\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -135,18 +126,16 @@ public class EnumVisitorTests
         var source
             = "public unsafe enum X { A, }";
 
-        Assert
-            .Equal(
-                "public unsafe enum X\n{\n    A,\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public unsafe enum X\n{\n    A,\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

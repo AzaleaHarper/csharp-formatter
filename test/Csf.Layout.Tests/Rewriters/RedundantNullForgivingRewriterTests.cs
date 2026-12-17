@@ -17,15 +17,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
 
-        Assert
-            .Contains(
-                "return s.Length;",
-                output);
+        Assert.Contains(
+            "return s.Length;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "s!",
-                output);
+        Assert.DoesNotContain(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -37,15 +35,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 "class C { void M() { int count = 0; int y = count!; } }");
 
-        Assert
-            .Contains(
-                "int y = count;",
-                output);
+        Assert.Contains(
+            "int y = count;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "count!",
-                output);
+        Assert.DoesNotContain(
+            "count!",
+            output);
     }
 
     [Fact]
@@ -59,15 +55,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """class B { protected B(string value) { } } class C : B { public C() : base("x"!) { } }""");
 
-        Assert
-            .Contains(
-                """base("x")""",
-                output);
+        Assert.Contains(
+            """base("x")""",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "\"x\"!",
-                output);
+        Assert.DoesNotContain(
+            "\"x\"!",
+            output);
     }
 
     [Fact]
@@ -80,15 +74,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """class C { string s = "x"!; }""");
 
-        Assert
-            .Contains(
-                """string s = "x";""",
-                output);
+        Assert.Contains(
+            """string s = "x";""",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "\"x\"!",
-                output);
+        Assert.DoesNotContain(
+            "\"x\"!",
+            output);
     }
 
     [Fact]
@@ -101,15 +93,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """class C { int M() { string s = "x"; return s!.Length; } int N(string t) => t.Length; }""");
 
-        Assert
-            .Contains(
-                "return s.Length;",
-                output);
+        Assert.Contains(
+            "return s.Length;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "s!",
-                output);
+        Assert.DoesNotContain(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -123,15 +113,13 @@ public sealed class RedundantNullForgivingRewriterTests
             = RewriteNullableDisabled(
                 "class C { void M() { int count = 0; int y = count!; } }");
 
-        Assert
-            .Contains(
-                "int y = count;",
-                output);
+        Assert.Contains(
+            "int y = count;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "count!",
-                output);
+        Assert.DoesNotContain(
+            "count!",
+            output);
     }
 
     [Fact]
@@ -154,10 +142,9 @@ public sealed class RedundantNullForgivingRewriterTests
                 newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
                 olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string value) { } }");
 
-        Assert
-            .Contains(
-                "key!",
-                output);
+        Assert.Contains(
+            "key!",
+            output);
     }
 
     [Fact]
@@ -171,10 +158,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """class B { protected B(string value) { } } class C : B { public C(string? p) : base(p!) { } }""");
 
-        Assert
-            .Contains(
-                "p!",
-                output);
+        Assert.Contains(
+            "p!",
+            output);
     }
 
     [Fact]
@@ -187,10 +173,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 "class C { string s = N()!; static string? N() => null; }");
 
-        Assert
-            .Contains(
-                "N()!",
-                output);
+        Assert.Contains(
+            "N()!",
+            output);
     }
 
     [Fact]
@@ -214,10 +199,9 @@ public sealed class RedundantNullForgivingRewriterTests
                 newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(int n, string value) { } }",
                 olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(int n, string value) { } }");
 
-        Assert
-            .Contains(
-                "key!",
-                output);
+        Assert.Contains(
+            "key!",
+            output);
     }
 
     [Fact]
@@ -229,10 +213,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 "class C { int M(string? p) { string? s = p; return s!.Length; } }");
 
-        Assert
-            .Contains(
-                "s!",
-                output);
+        Assert.Contains(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -244,10 +227,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 "class C { string N(string? s) => s!; }");
 
-        Assert
-            .Contains(
-                "s!",
-                output);
+        Assert.Contains(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -271,10 +253,9 @@ public sealed class RedundantNullForgivingRewriterTests
                 olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
                 referencesAreApproximate: true);
 
-        Assert
-            .Contains(
-                "key!",
-                output);
+        Assert.Contains(
+            "key!",
+            output);
     }
 
     [Fact]
@@ -287,10 +268,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = RewriteNullableDisabled(
                 """class C { int M() { string s = "x"; return s!.Length; } }""");
 
-        Assert
-            .Contains(
-                "s!",
-                output);
+        Assert.Contains(
+            "s!",
+            output);
     }
 
     private static string RewriteNullableDisabled(
@@ -312,10 +292,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 """struct S { public static implicit operator string?(S s) => null; } class C { void M(S s) { N(s!); } void N(string x) { } }""");
 
-        Assert
-            .Contains(
-                "s!",
-                output);
+        Assert.Contains(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -327,10 +306,9 @@ public sealed class RedundantNullForgivingRewriterTests
             = Rewrite(
                 "class C { void M() { var y = undefined!; } }");
 
-        Assert
-            .Contains(
-                "undefined!",
-                output);
+        Assert.Contains(
+            "undefined!",
+            output);
     }
 
     [Fact]
@@ -340,15 +318,13 @@ public sealed class RedundantNullForgivingRewriterTests
         // the single-model path: a genuinely-redundant `!` is still stripped. Built through the
         // explicit IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """class C { int M() { string s = "x"; return s!.Length; } }""");
+            = CSharpSyntaxTree.ParseText(
+                """class C { int M() { string s = "x"; return s!.Length; } }""");
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    NullableContextOptions.Enable,
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
 
         var output
             = new RedundantNullForgivingRewriter(
@@ -361,15 +337,13 @@ public sealed class RedundantNullForgivingRewriterTests
                         .GetRoot())
                 .ToFullString();
 
-        Assert
-            .Contains(
-                "return s.Length;",
-                output);
+        Assert.Contains(
+            "return s.Length;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "s!",
-                output);
+        Assert.DoesNotContain(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -380,15 +354,13 @@ public sealed class RedundantNullForgivingRewriterTests
         // because csf cannot prove redundancy under the unmodelable references. This is ≈ today's
         // behaviour — shallow-parse saw such a file Nullable=disabled and the rule never fired.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """class C { int M() { string s = "x"; return s!.Length; } }""");
+            = CSharpSyntaxTree.ParseText(
+                """class C { int M() { string s = "x"; return s!.Length; } }""");
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    NullableContextOptions.Enable,
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
 
         var output
             = new RedundantNullForgivingRewriter(
@@ -402,10 +374,9 @@ public sealed class RedundantNullForgivingRewriterTests
                         .GetRoot())
                 .ToFullString();
 
-        Assert
-            .Contains(
-                "s!",
-                output);
+        Assert.Contains(
+            "s!",
+            output);
     }
 
     [Fact]
@@ -424,20 +395,17 @@ public sealed class RedundantNullForgivingRewriterTests
                 System.Console.WriteLine(q + s!.Length);
                 """);
 
-        Assert
-            .Contains(
-                "p!",
-                output);
+        Assert.Contains(
+            "p!",
+            output);
 
-        Assert
-            .Contains(
-                "s.Length",
-                output);
+        Assert.Contains(
+            "s.Length",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "s!",
-                output);
+        Assert.DoesNotContain(
+            "s!",
+            output);
     }
 
     // Binds the source as TOP-LEVEL STATEMENTS: a ConsoleApplication compilation is required —
@@ -447,17 +415,15 @@ public sealed class RedundantNullForgivingRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    NullableContextOptions.Enable,
-                    [
-                        syntaxTree
-                    ])
+            = FileSetCompilation.Create(
+                NullableContextOptions.Enable,
+                [
+                    syntaxTree
+                ])
                 .WithOptions(
                     new CSharpCompilationOptions(
                         OutputKind.ConsoleApplication,
@@ -491,20 +457,17 @@ public sealed class RedundantNullForgivingRewriterTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "return s.Length;",
-                output);
+        Assert.Contains(
+            "return s.Length;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "s!",
-                output);
+        Assert.DoesNotContain(
+            "s!",
+            output);
 
-        Assert
-            .Contains(
-                "r!",
-                output);
+        Assert.Contains(
+            "r!",
+            output);
     }
 
     // Binds against a NULLABLE-ENABLED compilation (the production BCL-only fallback is
@@ -521,15 +484,13 @@ public sealed class RedundantNullForgivingRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    nullableContextOptions,
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                nullableContextOptions,
+                syntaxTree);
 
         return new RedundantNullForgivingRewriter(
             semanticModel)
@@ -555,15 +516,13 @@ public sealed class RedundantNullForgivingRewriterTests
                 newestTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }",
                 olderTfmTargetSource: "#nullable enable\nclass Target { public static void Accept(string? value) { } }");
 
-        Assert
-            .Contains(
-                "Target.Accept(key);",
-                output);
+        Assert.Contains(
+            "Target.Accept(key);",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "key!",
-                output);
+        Assert.DoesNotContain(
+            "key!",
+            output);
     }
 
     // Builds two nullable-aware compilations that SHARE the bound tree (the file under format)
@@ -578,10 +537,9 @@ public sealed class RedundantNullForgivingRewriterTests
         bool referencesAreApproximate = false)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    boundSource,
-                    path: "C.cs");
+            = CSharpSyntaxTree.ParseText(
+                boundSource,
+                path: "C.cs");
 
         var newestModel
             = ModelForBoundTree(
@@ -613,19 +571,17 @@ public sealed class RedundantNullForgivingRewriterTests
         string targetSource)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    targetSource,
-                    path: "Target.cs");
+            = CSharpSyntaxTree.ParseText(
+                targetSource,
+                path: "Target.cs");
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    NullableContextOptions.Enable,
-                    [
-                        boundTree,
-                        syntaxTree
-                    ]);
+            = FileSetCompilation.Create(
+                NullableContextOptions.Enable,
+                [
+                    boundTree,
+                    syntaxTree
+                ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -640,15 +596,13 @@ public sealed class RedundantNullForgivingRewriterTests
         // host-fallback TFM, never on accurate ones. A non-nullable value type is the strongest
         // such case (nullable-independent), so it must still fold when references are accurate.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class C { void M() { int count = 0; int y = count!; } }");
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { int count = 0; int y = count!; } }");
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    NullableContextOptions.Enable,
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
 
         var output
             = new RedundantNullForgivingRewriter(
@@ -662,15 +616,13 @@ public sealed class RedundantNullForgivingRewriterTests
                         .GetRoot())
                 .ToFullString();
 
-        Assert
-            .Contains(
-                "int y = count;",
-                output);
+        Assert.Contains(
+            "int y = count;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "count!",
-                output);
+        Assert.DoesNotContain(
+            "count!",
+            output);
     }
 
     [Fact]
@@ -682,15 +634,13 @@ public sealed class RedundantNullForgivingRewriterTests
         // reference-type strip-diff is gated by the approximate references. A non-nullable value
         // type converted to a value type folds even with the floor engaged.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class C { void M() { int count = 0; int y = count!; } }");
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M() { int count = 0; int y = count!; } }");
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    NullableContextOptions.Enable,
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                NullableContextOptions.Enable,
+                syntaxTree);
 
         var output
             = new RedundantNullForgivingRewriter(
@@ -704,14 +654,12 @@ public sealed class RedundantNullForgivingRewriterTests
                         .GetRoot())
                 .ToFullString();
 
-        Assert
-            .Contains(
-                "int y = count;",
-                output);
+        Assert.Contains(
+            "int y = count;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "count!",
-                output);
+        Assert.DoesNotContain(
+            "count!",
+            output);
     }
 }

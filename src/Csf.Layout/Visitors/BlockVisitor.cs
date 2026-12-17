@@ -26,10 +26,8 @@ internal static class BlockVisitor
         => new DocConcat(
             [
                 DocLine.Hard,
-                CommentVisitor
-                    .BuildLeading(
-                        block
-                            .OpenBraceToken),
+                CommentVisitor.BuildLeading(
+                    block.OpenBraceToken),
                 BuildBraced(
                     block)
             ]);
@@ -69,10 +67,8 @@ internal static class BlockVisitor
                 [
                     new DocText(
                         " {"),
-                    CommentVisitor
-                        .TrailingCommentsBeforeCloser(
-                            block
-                                .OpenBraceToken),
+                    CommentVisitor.TrailingCommentsBeforeCloser(
+                        block.OpenBraceToken),
                     new DocText(
                         " }"),
                 ]);
@@ -87,23 +83,16 @@ internal static class BlockVisitor
     private static bool IsCollapsibleEmptyBody(
         BlockSyntax block)
         => block.Statements.Count == 0
-            && !CommentVisitor
-                .HasLeadingCommentOrDirective(
-                    block
-                        .CloseBraceToken)
-            && !CommentVisitor
-                .HasLeadingCommentOrDirective(
-                    block
-                        .OpenBraceToken)
-            && !CommentVisitor
-                .HasSameLineTrailingLineComment(
-                    block
-                        .OpenBraceToken)
-            && !CommentVisitor
-                .EndsWithLineComment(
-                    block
-                        .OpenBraceToken
-                        .GetPreviousToken());
+            && !CommentVisitor.HasLeadingCommentOrDirective(
+                block.CloseBraceToken)
+            && !CommentVisitor.HasLeadingCommentOrDirective(
+                block.OpenBraceToken)
+            && !CommentVisitor.HasSameLineTrailingLineComment(
+                block.OpenBraceToken)
+            && !CommentVisitor.EndsWithLineComment(
+                block
+                    .OpenBraceToken
+                    .GetPreviousToken());
 
     /// <summary>
     /// Renders a top-level statement at the current indent, with no braces or surrounding
@@ -162,9 +151,8 @@ internal static class BlockVisitor
         StatementSyntax statement)
         => IsBlockStatement(
             statement)
-            || JumpStatementVisitor
-                .IsJumpStatement(
-                    statement);
+            || JumpStatementVisitor.IsJumpStatement(
+                statement);
 
     private static bool IsBlockStatement(
         StatementSyntax statement)
@@ -173,34 +161,29 @@ internal static class BlockVisitor
             or TryStatementSyntax
             or UsingStatementSyntax
             or CheckedStatementSyntax
-            || LockFixedUnsafeStatementVisitor
-                .IsLockFixedUnsafe(
-                    statement)
-            || LoopStatementVisitor
-                .IsLoop(
-                    statement);
+            || LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
+                statement)
+            || LoopStatementVisitor.IsLoop(
+                statement);
 
     private static bool IsMultiLineLocalDeclaration(
         StatementSyntax statement,
         Doc statementDoc)
         => statement is LocalDeclarationStatementSyntax
             or LocalFunctionStatementSyntax
-            && DocShape
-                .IsMultiLine(
-                    statementDoc);
+            && DocShape.IsMultiLine(
+                statementDoc);
 
     private static DocConcat BuildStatement(
         StatementSyntax statement)
         => new(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        statement),
+                CommentVisitor.BuildLeading(
+                    statement),
                 BuildStatementBody(
                     statement),
-                CommentVisitor
-                    .BuildTrailing(
-                        statement),
+                CommentVisitor.BuildTrailing(
+                    statement),
             ]);
 
     private static Doc BuildStatementBody(
@@ -211,52 +194,38 @@ internal static class BlockVisitor
                 block),
             ExpressionStatementSyntax expressionStatement => BuildExpressionStatement(
                 expressionStatement),
-            IfStatementSyntax @if => IfStatementVisitor
-                .Build(
-                    @if),
-            LocalDeclarationStatementSyntax local => LocalDeclarationVisitor
-                .Build(
-                    local),
-            LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor
-                .Build(
-                    localFunction),
-            SwitchStatementSyntax @switch => SwitchStatementVisitor
-                .Build(
-                    @switch),
-            TryStatementSyntax @try => TryStatementVisitor
-                .Build(
-                    @try),
-            UsingStatementSyntax @using => UsingStatementVisitor
-                .Build(
-                    @using),
+            IfStatementSyntax @if => IfStatementVisitor.Build(
+                @if),
+            LocalDeclarationStatementSyntax local => LocalDeclarationVisitor.Build(
+                local),
+            LocalFunctionStatementSyntax localFunction => LocalFunctionVisitor.Build(
+                localFunction),
+            SwitchStatementSyntax @switch => SwitchStatementVisitor.Build(
+                @switch),
+            TryStatementSyntax @try => TryStatementVisitor.Build(
+                @try),
+            UsingStatementSyntax @using => UsingStatementVisitor.Build(
+                @using),
             _
-                when JumpStatementVisitor
-                    .IsJumpStatement(
-                        statement)
-                => JumpStatementVisitor
-                    .Build(
-                        statement),
+                when JumpStatementVisitor.IsJumpStatement(
+                    statement)
+                => JumpStatementVisitor.Build(
+                    statement),
             _
-                when LockFixedUnsafeStatementVisitor
-                    .IsLockFixedUnsafe(
-                        statement)
-                => LockFixedUnsafeStatementVisitor
-                    .Build(
-                        statement),
+                when LockFixedUnsafeStatementVisitor.IsLockFixedUnsafe(
+                    statement)
+                => LockFixedUnsafeStatementVisitor.Build(
+                    statement),
             _
-                when LoopStatementVisitor
-                    .IsLoop(
-                        statement)
-                => LoopStatementVisitor
-                    .Build(
-                        statement),
+                when LoopStatementVisitor.IsLoop(
+                    statement)
+                => LoopStatementVisitor.Build(
+                    statement),
             _
-                when UncommonStatementVisitor
-                    .IsUncommon(
-                        statement)
-                => UncommonStatementVisitor
-                    .Build(
-                        statement),
+                when UncommonStatementVisitor.IsUncommon(
+                    statement)
+                => UncommonStatementVisitor.Build(
+                    statement),
             _ => throw new NotImplementedException(
                 $"statement kind {statement.GetType().Name} has no dispatch arm"),
         };
@@ -284,16 +253,12 @@ internal static class BlockVisitor
         // Comments inside empty braces sit on the `{`'s line or in the `}`'s leading trivia;
         // the `}` follows the last one directly, with no blank line.
         var openBraceComment
-            = CommentVisitor
-                .BuildTrailing(
-                    block
-                        .OpenBraceToken);
+            = CommentVisitor.BuildTrailing(
+                block.OpenBraceToken);
 
         var doc
-            = CommentVisitor
-                .BuildLeadingAsPreceding(
-                    block
-                        .CloseBraceToken);
+            = CommentVisitor.BuildLeadingAsPreceding(
+                block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -328,10 +293,8 @@ internal static class BlockVisitor
             [
                 new DocText(
                     "{"),
-                CommentVisitor
-                    .BuildTrailing(
-                        block
-                            .OpenBraceToken),
+                CommentVisitor.BuildTrailing(
+                    block.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildInnerBody(
@@ -348,14 +311,11 @@ internal static class BlockVisitor
     {
         var docConcat
             = BuildStatementList(
-                block
-                    .Statements);
+                block.Statements);
 
         var doc
-            = CommentVisitor
-                .BuildLeadingAsPreceding(
-                    block
-                        .CloseBraceToken);
+            = CommentVisitor.BuildLeadingAsPreceding(
+                block.CloseBraceToken);
 
         if (doc is DocEmpty)
         {
@@ -432,8 +392,7 @@ internal static class BlockVisitor
         => new DocConcat(
             [
                 BuildExpression(
-                    expressionStatement
-                        .Expression),
+                    expressionStatement.Expression),
                 new DocText(
                     ";"),
             ]);
@@ -442,11 +401,9 @@ internal static class BlockVisitor
         ExpressionSyntax expression)
         => expression switch
         {
-            AssignmentExpressionSyntax assignment => AssignmentVisitor
-                .BuildStatement(
-                    assignment),
-            _ => ExpressionVisitor
-                .Build(
-                    expression),
+            AssignmentExpressionSyntax assignment => AssignmentVisitor.BuildStatement(
+                assignment),
+            _ => ExpressionVisitor.Build(
+                expression),
         };
 }

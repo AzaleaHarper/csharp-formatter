@@ -28,9 +28,8 @@ public static class WholeSetParameterReorder
         IReadOnlyList<FileText> files,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                files);
+        ArgumentNullException.ThrowIfNull(
+            files);
 
         if (files.Count == 0)
         {
@@ -46,10 +45,8 @@ public static class WholeSetParameterReorder
             index++)
         {
             trees[index]
-                = CSharpSyntaxTree
-                    .ParseText(
-                        files[index]
-                            .Source);
+                = CSharpSyntaxTree.ParseText(
+                    files[index].Source);
         }
 
         // A file with parse errors is never rewritten (RewriteFile returns it untouched),
@@ -63,33 +60,28 @@ public static class WholeSetParameterReorder
         }
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    trees);
+            = FileSetCompilation.Create(
+                trees);
 
         var inactiveCode
-            = InactiveCodeVariants
-                .For(
-                    [
-                        cSharpCompilation
-                    ]);
+            = InactiveCodeVariants.For(
+                [
+                    cSharpCompilation
+                ]);
 
         var variants
-            = inactiveCode
-                .Variants;
+            = inactiveCode.Variants;
 
         List<UnboundReference> unboundReferences
             = new();
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder
-                .BuildFromSingleCompilation(
-                    cSharpCompilation,
-                    inactiveCode,
-                    unboundReferences);
+            = WholeSetReorderPlanBuilder.BuildFromSingleCompilation(
+                cSharpCompilation,
+                inactiveCode,
+                unboundReferences);
 
-        while (!wholeSetReorderPlan
-            .IsEmpty)
+        while (!wholeSetReorderPlan.IsEmpty)
         {
             ConcurrentDictionary<string, byte> disagreeing
                 = new(
@@ -106,29 +98,25 @@ public static class WholeSetParameterReorder
                 rewritten[index]
                     = WithSource(
                         files[index],
-                        ReorderEditExtractor
-                            .RewriteFile(
-                                files[index]
-                                    .Path,
-                                [
-                                    new RealParse(
-                                        0,
-                                        cSharpCompilation,
-                                        trees[index])
-                                ],
-                                variants,
-                                wholeSetReorderPlan,
-                                disagreeing));
+                        ReorderEditExtractor.RewriteFile(
+                            files[index].Path,
+                            [
+                                new RealParse(
+                                    0,
+                                    cSharpCompilation,
+                                    trees[index])
+                            ],
+                            variants,
+                            wholeSetReorderPlan,
+                            disagreeing));
             }
 
-            if (disagreeing
-                .IsEmpty)
+            if (disagreeing.IsEmpty)
             {
                 AddWarnings(
                     warnings,
                     unboundReferences,
-                    inactiveCode
-                        .Uncombined,
+                    inactiveCode.Uncombined,
                     wholeSetReorderPlan,
                     PathsOf(
                         files,
@@ -183,14 +171,14 @@ public static class WholeSetParameterReorder
             index++)
         {
             paths[trees[index]]
-                = files[index]
-                    .Path;
+                = files[index].Path;
 
             foreach (var variant in variants)
             {
-                paths[variant.VariantTreeOf(trees[index])]
-                    = files[index]
-                        .Path;
+                paths[variant
+                    .VariantTreeOf(
+                        trees[index])]
+                    = files[index].Path;
             }
         }
 
@@ -213,41 +201,32 @@ public static class WholeSetParameterReorder
         WorkspaceAnalysisCache? analysisCache = null,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                workspaceModel);
+        ArgumentNullException.ThrowIfNull(
+            workspaceModel);
 
         var inactiveCode
-            = InactiveCodeVariants
-                .For(
-                    workspaceModel
-                        .Compilations
-                        .Select(
-                            projectCompilation => projectCompilation
-                                .Compilation)
-                        .ToList());
+            = InactiveCodeVariants.For(
+                workspaceModel
+                    .Compilations
+                    .Select(
+                        projectCompilation => projectCompilation.Compilation)
+                    .ToList());
 
         var variants
-            = inactiveCode
-                .Variants;
+            = inactiveCode.Variants;
 
         List<UnboundReference> unboundReferences
             = new();
 
         var wholeSetReorderPlan
-            = WholeSetReorderPlanBuilder
-                .Build(
-                    workspaceModel
-                        .Compilations,
-                    workspaceModel
-                        .Outcomes,
-                    inactiveCode,
-                    unboundReferences,
-                    analysisCache
-                        ?.Plans);
+            = WholeSetReorderPlanBuilder.Build(
+                workspaceModel.Compilations,
+                workspaceModel.Outcomes,
+                inactiveCode,
+                unboundReferences,
+                analysisCache?.Plans);
 
-        if (wholeSetReorderPlan
-            .IsEmpty)
+        if (wholeSetReorderPlan.IsEmpty)
         {
             return EmptyRewrites;
         }
@@ -264,23 +243,20 @@ public static class WholeSetParameterReorder
                         StringComparer.Ordinal);
 
                 var rewrites
-                    = ReorderEditExtractor
-                        .Extract(
-                            wholeSetReorderPlan,
-                            workspaceModel,
-                            disagreeing,
-                            variants);
+                    = ReorderEditExtractor.Extract(
+                        wholeSetReorderPlan,
+                        workspaceModel,
+                        disagreeing,
+                        variants);
 
                 if (disagreeing.Count == 0)
                 {
                     AddWarnings(
                         warnings,
                         unboundReferences,
-                        inactiveCode
-                            .Uncombined,
+                        inactiveCode.Uncombined,
                         wholeSetReorderPlan,
-                        tree => tree
-                            .FilePath);
+                        tree => tree.FilePath);
 
                     return rewrites;
                 }
@@ -292,8 +268,7 @@ public static class WholeSetParameterReorder
                         .Without(
                             disagreeing);
 
-                if (wholeSetReorderPlan
-                    .IsEmpty)
+                if (wholeSetReorderPlan.IsEmpty)
                 {
                     return EmptyRewrites;
                 }
@@ -301,10 +276,9 @@ public static class WholeSetParameterReorder
         }
         finally
         {
-            WorkspacePhaseTimers
-                .Add(
-                    WorkspacePhase.ReorderExtract,
-                    extractTimestamp);
+            WorkspacePhaseTimers.Add(
+                WorkspacePhase.ReorderExtract,
+                extractTimestamp);
         }
     }
 
@@ -319,16 +293,14 @@ public static class WholeSetParameterReorder
         Func<SyntaxTree, string> pathOf)
     {
         if (warnings is null
-            || wholeSetReorderPlan
-                .IsEmpty)
+            || wholeSetReorderPlan.IsEmpty)
         {
             return;
         }
 
         HashSet<string> reordered
             = new(
-                wholeSetReorderPlan
-                    .FamilyKeys,
+                wholeSetReorderPlan.FamilyKeys,
                 StringComparer.Ordinal);
 
         var found
@@ -337,15 +309,12 @@ public static class WholeSetParameterReorder
                     unboundReference => unboundReference
                         .FamilyKeys
                         .Any(
-                            reordered
-                                .Contains))
+                            reordered.Contains))
                 .Select(
                     unboundReference => Warning(
                         pathOf,
-                        unboundReference
-                            .Tree,
-                        unboundReference
-                            .Position,
+                        unboundReference.Tree,
+                        unboundReference.Position,
                         UnboundMessage(
                             unboundReference)))
                 .Concat(
@@ -353,19 +322,15 @@ public static class WholeSetParameterReorder
                         .Select(
                             symbols => Warning(
                                 pathOf,
-                                symbols
-                                    .Tree,
-                                symbols
-                                    .Position,
+                                symbols.Tree,
+                                symbols.Position,
                                 $"this code can be built with {symbols.Symbols.Count} #if symbols ({string.Join(", ", symbols.Symbols)}), more than the {InactiveCodeVariants.CombinedSymbolLimit} csf builds in every combination: it switches each alone, so check the calls two of them together could send to another overload")))
                 .Distinct()
                 .OrderBy(
-                    warning => warning
-                        .Path,
+                    warning => warning.Path,
                     StringComparer.Ordinal)
                 .ThenBy(
-                    warning => warning
-                        .Line);
+                    warning => warning.Line);
 
         foreach (var warning in found)
         {
@@ -395,8 +360,7 @@ public static class WholeSetParameterReorder
 
     private static string UnboundMessage(
         UnboundReference unboundReference)
-        => unboundReference
-            .Kind switch
+        => unboundReference.Kind switch
         {
             UnboundReferenceKind.Call => $"inactive #if code calls '{unboundReference.Name}', which binds to nothing even with its symbols defined, and csf reorders the parameters of a method or constructor of that name: check its arguments",
             UnboundReferenceKind.ReflectedType => $"inactive #if code hands '{unboundReference.Name}' to typeof or to a call that binds to nothing even with its symbols defined, and csf reorders the parameters of members of '{unboundReference.Name}': check whatever reflects over them",

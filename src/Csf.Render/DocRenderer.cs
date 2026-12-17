@@ -55,10 +55,9 @@ public sealed class DocRenderer
         int level)
     {
         var clampedLevel
-            = Math
-                .Max(
-                    0,
-                    level);
+            = Math.Max(
+                0,
+                level);
 
         EnsureIndentCacheCovers(
             clampedLevel);
@@ -82,19 +81,16 @@ public sealed class DocRenderer
         int requiredCount)
     {
         var oldCount
-            = _indentCache
-                .Length;
+            = _indentCache.Length;
 
         var newCount
-            = Math
-                .Max(
-                    requiredCount,
-                    oldCount * 2);
+            = Math.Max(
+                requiredCount,
+                oldCount * 2);
 
-        Array
-            .Resize(
-                ref _indentCache,
-                newCount);
+        Array.Resize(
+            ref _indentCache,
+            newCount);
 
         for (
             var i = oldCount;
@@ -132,8 +128,7 @@ public sealed class DocRenderer
             renderState
                 .Output
                 .ToString(),
-            renderState
-                .VerbatimNewlines);
+            renderState.VerbatimNewlines);
     }
 
     private void Walk(
@@ -165,8 +160,7 @@ public sealed class DocRenderer
             {
                 EmitText(
                     renderState,
-                    docText
-                        .Value);
+                    docText.Value);
 
                 return;
             }
@@ -174,8 +168,7 @@ public sealed class DocRenderer
             {
                 EmitLine(
                     isFlat,
-                    docLine
-                        .Mode,
+                    docLine.Mode,
                     renderState);
 
                 return;
@@ -184,8 +177,7 @@ public sealed class DocRenderer
             {
                 // Keep the items still to come visible to a group's fit test.
                 var items
-                    = docConcat
-                        .Items;
+                    = docConcat.Items;
 
                 var frame
                     = renderState
@@ -204,10 +196,8 @@ public sealed class DocRenderer
                     index < items.Count;
                     index++)
                 {
-                    CollectionsMarshal
-                        .AsSpan(
-                            renderState
-                                .Rest)[frame]
+                    CollectionsMarshal.AsSpan(
+                        renderState.Rest)[frame]
                         .Next
                         = index + 1;
 
@@ -226,41 +216,31 @@ public sealed class DocRenderer
             }
             case DocIndent docIndent:
             {
-                renderState
-                    .CurrentIndentLevel
-                    += docIndent
-                        .Levels;
+                renderState.CurrentIndentLevel
+                    += docIndent.Levels;
 
                 Walk(
-                    docIndent
-                        .Inner,
+                    docIndent.Inner,
                     isFlat,
                     renderState);
 
-                renderState
-                    .CurrentIndentLevel
-                    -= docIndent
-                        .Levels;
+                renderState.CurrentIndentLevel
+                    -= docIndent.Levels;
 
                 return;
             }
             case DocOutdent docOutdent:
             {
-                renderState
-                    .CurrentIndentLevel
-                    -= docOutdent
-                        .Levels;
+                renderState.CurrentIndentLevel
+                    -= docOutdent.Levels;
 
                 Walk(
-                    docOutdent
-                        .Inner,
+                    docOutdent.Inner,
                     isFlat,
                     renderState);
 
-                renderState
-                    .CurrentIndentLevel
-                    += docOutdent
-                        .Levels;
+                renderState.CurrentIndentLevel
+                    += docOutdent.Levels;
 
                 return;
             }
@@ -269,8 +249,7 @@ public sealed class DocRenderer
                 Walk(
                     ChosenBranch(
                         docIfBreak,
-                        renderState
-                            .GroupIsFlat,
+                        renderState.GroupIsFlat,
                         isFlat),
                     isFlat,
                     renderState);
@@ -313,8 +292,7 @@ public sealed class DocRenderer
             .Append(
                 '\n');
 
-        renderState
-            .CurrentColumn
+        renderState.CurrentColumn
             = 0;
     }
 
@@ -396,12 +374,10 @@ public sealed class DocRenderer
                 .LastIndexOf(
                     '\n');
 
-        renderState
-            .CurrentColumn
+        renderState.CurrentColumn
             = lastNewline < 0
                 ? renderState.CurrentColumn + text.Length
-                : text
-                    .Length
+                : text.Length
                     - lastNewline
                     - 1;
     }
@@ -421,8 +397,7 @@ public sealed class DocRenderer
                     .Append(
                         ' ');
 
-                renderState
-                    .CurrentColumn++;
+                renderState.CurrentColumn++;
             }
 
             return;
@@ -435,18 +410,15 @@ public sealed class DocRenderer
 
         var indentString
             = IndentStringFor(
-                renderState
-                    .CurrentIndentLevel);
+                renderState.CurrentIndentLevel);
 
         renderState
             .Output
             .Append(
                 indentString);
 
-        renderState
-            .CurrentColumn
-            = indentString
-                .Length;
+        renderState.CurrentColumn
+            = indentString.Length;
     }
 
     private void EmitGroup(
@@ -455,25 +427,20 @@ public sealed class DocRenderer
         RenderState renderState)
     {
         var isFlat
-            = !docGroup
-                .ShouldBreak
+            = !docGroup.ShouldBreak
                 && (parentIsFlat
                     || FitsFlat(
-                        docGroup
-                            .Inner,
+                        docGroup.Inner,
                         renderState));
 
-        if (docGroup
-                .Id is { } id)
+        if (docGroup.Id is { } id)
         {
-            renderState
-                .GroupIsFlat[id]
+            renderState.GroupIsFlat[id]
                 = isFlat;
         }
 
         Walk(
-            doc: docGroup
-                .Inner,
+            doc: docGroup.Inner,
             isFlat: isFlat,
             renderState: renderState);
     }
@@ -495,8 +462,7 @@ public sealed class DocRenderer
         if (!MeasureFlat(
             ref budget,
             doc,
-            renderState
-                .GroupIsFlat))
+            renderState.GroupIsFlat))
         {
             return false;
         }
@@ -560,8 +526,7 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat
-                    .Items)
+                foreach (var item in docConcat.Items)
                 {
                     if (!MeasureFlat(
                         ref budget,
@@ -578,16 +543,14 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    docIndent
-                        .Inner,
+                    docIndent.Inner,
                     groupIsFlat);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
                     ref budget,
-                    docOutdent
-                        .Inner,
+                    docOutdent.Inner,
                     groupIsFlat);
             }
             case DocIfBreak docIfBreak:
@@ -604,8 +567,7 @@ public sealed class DocRenderer
             {
                 if (!MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail
-                        .Head,
+                    docBreakBeforeTail.Head,
                     groupIsFlat))
                 {
                     return false;
@@ -616,18 +578,15 @@ public sealed class DocRenderer
 
                 return MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail
-                        .Tail,
+                    docBreakBeforeTail.Tail,
                     groupIsFlat);
             }
             case DocGroup docGroup:
             {
-                return !docGroup
-                    .ShouldBreak
+                return !docGroup.ShouldBreak
                     && MeasureFlat(
                         ref budget,
-                        docGroup
-                            .Inner,
+                        docGroup.Inner,
                         groupIsFlat);
             }
             default:
@@ -654,11 +613,9 @@ public sealed class DocRenderer
         DocConcat oneLine
             = new(
                 [
-                    docBreakBeforeTail
-                        .Head,
+                    docBreakBeforeTail.Head,
                     DocText.Space,
-                    docBreakBeforeTail
-                        .Tail,
+                    docBreakBeforeTail.Tail,
                 ]);
 
         if (isFlat
@@ -674,8 +631,7 @@ public sealed class DocRenderer
             return;
         }
 
-        if (docBreakBeforeTail
-            .TailStays)
+        if (docBreakBeforeTail.TailStays)
         {
             WalkTailBesideHead(
                 docBreakBeforeTail,
@@ -687,13 +643,12 @@ public sealed class DocRenderer
 
         var tailColumn
             = IndentStringFor(
-                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels)
-                .Length;
+                renderState.CurrentIndentLevel
+                    + docBreakBeforeTail.Levels).Length;
 
         if (FitsFirstLineFrom(
             tailColumn,
-            docBreakBeforeTail
-                .Tail,
+            docBreakBeforeTail.Tail,
             renderState))
         {
             WalkTailBelowHead(
@@ -719,8 +674,7 @@ public sealed class DocRenderer
 
         if (FitsFirstLineFrom(
             tailColumn,
-            docBreakBeforeTail
-                .Tail,
+            docBreakBeforeTail.Tail,
             renderState,
             isFlat: false))
         {
@@ -735,8 +689,7 @@ public sealed class DocRenderer
         // The tail's line would be too long even on a line of its own (a test method's long
         // name): breaking gains nothing, so the line stays whole, its head flat.
         Walk(
-            docBreakBeforeTail
-                .Head,
+            docBreakBeforeTail.Head,
             isFlat: true,
             renderState);
 
@@ -746,8 +699,7 @@ public sealed class DocRenderer
             renderState);
 
         Walk(
-            docBreakBeforeTail
-                .Tail,
+            docBreakBeforeTail.Tail,
             isFlat,
             renderState);
     }
@@ -765,8 +717,7 @@ public sealed class DocRenderer
         RenderState renderState,
         bool isFlat = true)
         => FitsFirstLineFrom(
-            renderState
-                .CurrentColumn,
+            renderState.CurrentColumn,
             doc,
             renderState,
             isFlat);
@@ -792,8 +743,7 @@ public sealed class DocRenderer
         return MeasureRest(
             ref budget,
             doc,
-            renderState
-                .GroupIsFlat,
+            renderState.GroupIsFlat,
             isFlat: isFlat,
             ref pendingSpaces) switch
         {
@@ -814,8 +764,7 @@ public sealed class DocRenderer
         RenderState renderState)
     {
         var rest
-            = renderState
-                .Rest;
+            = renderState.Rest;
 
         for (
             var frame
@@ -828,19 +777,15 @@ public sealed class DocRenderer
 
             for (
                 var index
-                    = restFrame
-                        .Next;
+                    = restFrame.Next;
                 index < restFrame.Items.Count;
                 index++)
             {
                 switch (MeasureRest(
                     ref budget,
-                    restFrame
-                        .Items[index],
-                    renderState
-                        .GroupIsFlat,
-                    restFrame
-                        .IsFlat,
+                    restFrame.Items[index],
+                    renderState.GroupIsFlat,
+                    restFrame.IsFlat,
                     ref pendingSpaces))
                 {
                     case RestMeasure.LineEnds:
@@ -894,8 +839,7 @@ public sealed class DocRenderer
             case DocText docText:
             {
                 var text
-                    = docText
-                        .Value;
+                    = docText.Value;
 
                 if (text
                     .StartsWith(
@@ -965,8 +909,7 @@ public sealed class DocRenderer
             }
             case DocConcat docConcat:
             {
-                foreach (var item in docConcat
-                    .Items)
+                foreach (var item in docConcat.Items)
                 {
                     var measure
                         = MeasureRest(
@@ -988,8 +931,7 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docIndent
-                        .Inner,
+                    docIndent.Inner,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -998,8 +940,7 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docOutdent
-                        .Inner,
+                    docOutdent.Inner,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -1023,8 +964,7 @@ public sealed class DocRenderer
                 var headMeasure
                     = MeasureRest(
                         ref budget,
-                        docBreakBeforeTail
-                            .Head,
+                        docBreakBeforeTail.Head,
                         groupIsFlat,
                         isFlat,
                         ref pendingSpaces);
@@ -1035,8 +975,7 @@ public sealed class DocRenderer
                 }
 
                 if (!isFlat
-                    && !docBreakBeforeTail
-                        .TailStays)
+                    && !docBreakBeforeTail.TailStays)
                 {
                     return RestMeasure.LineEnds;
                 }
@@ -1046,8 +985,7 @@ public sealed class DocRenderer
 
                 return MeasureRest(
                     ref budget,
-                    docBreakBeforeTail
-                        .Tail,
+                    docBreakBeforeTail.Tail,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
@@ -1056,12 +994,10 @@ public sealed class DocRenderer
             {
                 return MeasureRest(
                     ref budget,
-                    docGroup
-                        .Inner,
+                    docGroup.Inner,
                     groupIsFlat,
                     isFlat
-                        && !docGroup
-                            .ShouldBreak,
+                        && !docGroup.ShouldBreak,
                     ref pendingSpaces);
             }
             default:
@@ -1079,8 +1015,7 @@ public sealed class DocRenderer
     {
         if (newline < 0)
         {
-            return text
-                .Length;
+            return text.Length;
         }
 
         return newline > 0
@@ -1097,10 +1032,8 @@ public sealed class DocRenderer
             docIfBreak,
             groupIsFlat,
             isFlat)
-            ? docIfBreak
-                .WhenFlat
-            : docIfBreak
-                .WhenBroken;
+            ? docIfBreak.WhenFlat
+            : docIfBreak.WhenBroken;
 
     /// <summary>
     /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
@@ -1111,8 +1044,7 @@ public sealed class DocRenderer
         DocIfBreak docIfBreak,
         IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
         bool isFlat)
-        => docIfBreak
-            .GroupId is { } id
+        => docIfBreak.GroupId is { } id
             ? !groupIsFlat
                 .TryGetValue(
                     id,
@@ -1136,8 +1068,7 @@ public sealed class DocRenderer
         RenderState renderState)
     {
         WalkHeadSeeingLineEndAfter(
-            docBreakBeforeTail
-                .Head,
+            docBreakBeforeTail.Head,
             isFlat,
             renderState);
 
@@ -1145,8 +1076,7 @@ public sealed class DocRenderer
             new DocConcat(
                 [
                     DocText.Space,
-                    docBreakBeforeTail
-                        .Tail,
+                    docBreakBeforeTail.Tail,
                 ]),
             isFlat,
             renderState);
@@ -1197,16 +1127,14 @@ public sealed class DocRenderer
                 .Length;
 
         WalkHeadSeeingLineEndAfter(
-            docBreakBeforeTail
-                .Head,
+            docBreakBeforeTail.Head,
             isFlat,
             renderState);
 
         // A head that broke (a type chopped inside its <...>) has its items one level
         // in: the tail goes one level deeper still, so it does not read as one more item.
         var levels
-            = docBreakBeforeTail
-                .Levels
+            = docBreakBeforeTail.Levels
                 + (HasLineBreakFrom(
                     renderState,
                     headStart)
@@ -1219,8 +1147,7 @@ public sealed class DocRenderer
                 new DocConcat(
                     [
                         DocLine.Hard,
-                        docBreakBeforeTail
-                            .Tail,
+                        docBreakBeforeTail.Tail,
                     ])),
             isFlat,
             renderState);
@@ -1351,8 +1278,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         for (
             var k = 0;
@@ -1373,10 +1299,8 @@ public sealed class DocRenderer
                 .Append(
                     span
                         .Slice(
-                            line
-                                .Start,
-                            line
-                                .Length));
+                            line.Start,
+                            line.Length));
 
             if (k
                 < lines.Count - 1)
@@ -1425,14 +1349,11 @@ public sealed class DocRenderer
 
         if (lineIndex == 0)
         {
-            return lines[1]
-                .IsDirective;
+            return lines[1].IsDirective;
         }
 
-        return lines[lineIndex - 1]
-            .IsDirective
-            || lines[lineIndex + 1]
-                .IsDirective;
+        return lines[lineIndex - 1].IsDirective
+            || lines[lineIndex + 1].IsDirective;
     }
 
     private static string CollapseExcessBlankLines(
@@ -1451,8 +1372,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         var consecutiveNewlines
             = 0;
@@ -1501,8 +1421,7 @@ public sealed class DocRenderer
 
         System.Text.StringBuilder stringBuilder
             = new(
-                source
-                    .Length);
+                source.Length);
 
         var lineStart
             = 0;

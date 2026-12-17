@@ -35,21 +35,17 @@ internal sealed class CleanFileGate(
         ParameterReorderPrePass.PrePassResult prePassResult,
         CsfConfigResolver resolver)
     {
-        if (prePassResult
-            .Analyses is not { } analyses
-            || prePassResult
-                .WorkspaceModel is not { } workspaceModel)
+        if (prePassResult.Analyses is not { } analyses
+            || prePassResult.WorkspaceModel is not { } workspaceModel)
         {
             return null;
         }
 
         return new CleanFileGate(
             FormatBuildIdentity.Current,
-            prePassResult
-                .DeadCandidateFiles,
+            prePassResult.DeadCandidateFiles,
             memberReorderEnabled,
-            analyses
-                .CleanFiles,
+            analyses.CleanFiles,
             resolver,
             workspaceModel);
     }
@@ -96,9 +92,8 @@ internal sealed class CleanFileGate(
                 key,
                 out var warnings))
         {
-            Interlocked
-                .Increment(
-                    ref _skippedCount);
+            Interlocked.Increment(
+                ref _skippedCount);
 
             return new FormatResult(
                 path,
@@ -116,23 +111,20 @@ internal sealed class CleanFileGate(
                     useWorkspace: useWorkspace);
 
         if (formatResult.Status == FormatStatus.NoChange
-            && CleanFileMemo
-                .Covers(
-                    deadCandidateFiles
-                        ?.Contains(
-                            path)
-                        ?? false))
+            && CleanFileMemo.Covers(
+                deadCandidateFiles
+                    ?.Contains(
+                        path)
+                    ?? false))
         {
             memo
                 .Record(
                     path,
                     key,
-                    formatResult
-                        .Warnings);
+                    formatResult.Warnings);
 
-            Interlocked
-                .Increment(
-                    ref _recordedCount);
+            Interlocked.Increment(
+                ref _recordedCount);
         }
 
         return formatResult;
@@ -145,10 +137,9 @@ internal sealed class CleanFileGate(
     {
         try
         {
-            return await SourceFileReader
-                .ReadAsync(
-                    path,
-                    cancellationToken);
+            return await SourceFileReader.ReadAsync(
+                path,
+                cancellationToken);
         }
         catch (Exception exception)
         when (exception is IOException
@@ -169,19 +160,16 @@ internal sealed class CleanFileGate(
                     workspaceModel
                         .ProjectCompilationsContaining(
                             path)),
-            ContentHash: CleanFileMemo
-                .ContentHashOf(
-                    sourceFile
-                        .InputEncoding
-                        .ToString(),
-                    sourceFile
-                        .Text),
-            SettingsFingerprint: CleanFileMemo
-                .SettingsFingerprintOf(
-                    resolver
-                        .For(
-                            path),
-                    memberReorderEnabled));
+            ContentHash: CleanFileMemo.ContentHashOf(
+                sourceFile
+                    .InputEncoding
+                    .ToString(),
+                sourceFile.Text),
+            SettingsFingerprint: CleanFileMemo.SettingsFingerprintOf(
+                resolver
+                    .For(
+                        path),
+                memberReorderEnabled));
 
     /// <summary>
     /// Tells the daemon's log what the run did with the memo, and the memo itself (its
@@ -195,9 +183,7 @@ internal sealed class CleanFileGate(
                 _recordedCount,
                 _skippedCount);
 
-        RunConsole
-            .DaemonError
-            .WriteLine(
-                $"csf daemon: known clean: {_skippedCount} of {fileCount} file(s) skipped, {_recordedCount} recorded");
+        RunConsole.DaemonError.WriteLine(
+            $"csf daemon: known clean: {_skippedCount} of {fileCount} file(s) skipped, {_recordedCount} recorded");
     }
 }

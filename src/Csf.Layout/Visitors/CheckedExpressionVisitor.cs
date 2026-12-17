@@ -13,22 +13,16 @@ internal static class CheckedExpressionVisitor
         CheckedExpressionSyntax checkedExpression)
         => new DocConcat(
             [
-                CommentVisitor
-                    .TokenThen(
-                        checkedExpression
-                            .Keyword
-                            .Text,
-                        checkedExpression
-                            .Keyword,
-                        CommentVisitor
-                            .TokenThen(
-                                "(",
-                                checkedExpression
-                                    .OpenParenToken,
-                                ExpressionVisitor
-                                    .Build(
-                                        checkedExpression
-                                            .Expression))),
+                CommentVisitor.TokenThen(
+                    checkedExpression
+                        .Keyword
+                        .Text,
+                    checkedExpression.Keyword,
+                    CommentVisitor.TokenThen(
+                        "(",
+                        checkedExpression.OpenParenToken,
+                        ExpressionVisitor.Build(
+                            checkedExpression.Expression))),
                 new DocText(
                     ")"),
             ]);

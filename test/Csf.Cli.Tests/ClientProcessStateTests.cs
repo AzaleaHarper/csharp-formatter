@@ -22,26 +22,20 @@ public sealed class ClientProcessStateTests
         client["CSF_TEST_NEVER_SET"]
             = "client";
 
-        Assert
-            .ThrowsAny<IOException>(
-                () => ClientProcessState
-                    .Apply(
-                        client,
-                        Path
-                            .Combine(
-                                Path.GetTempPath(),
-                                $"csf-gone-{Guid.NewGuid():N}")));
+        Assert.ThrowsAny<IOException>(
+            () => ClientProcessState.Apply(
+                client,
+                Path.Combine(
+                    Path.GetTempPath(),
+                    $"csf-gone-{Guid.NewGuid():N}")));
 
-        Assert
-            .Null(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_TEST_NEVER_SET"));
+        Assert.Null(
+            Environment.GetEnvironmentVariable(
+                "CSF_TEST_NEVER_SET"));
 
-        Assert
-            .Equal(
-                daemonFolder,
-                Directory.GetCurrentDirectory());
+        Assert.Equal(
+            daemonFolder,
+            Directory.GetCurrentDirectory());
     }
 
     [Fact]
@@ -54,18 +48,16 @@ public sealed class ClientProcessStateTests
             = $"CSF_TEST_CLIENT_{Guid.NewGuid():N}";
 
         var folder
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-client-")
+            = Directory.CreateTempSubdirectory(
+                "csf-client-")
                 .FullName;
 
         var daemonFolder
             = Directory.GetCurrentDirectory();
 
-        Environment
-            .SetEnvironmentVariable(
-                daemonOnly,
-                "daemon");
+        Environment.SetEnvironmentVariable(
+            daemonOnly,
+            "daemon");
 
         try
         {
@@ -79,62 +71,47 @@ public sealed class ClientProcessStateTests
             client[clientOnly]
                 = "client";
 
-            using (ClientProcessState
-                .Apply(
-                    client,
-                    folder))
+            using (ClientProcessState.Apply(
+                client,
+                folder))
             {
-                Assert
-                    .Null(
-                        Environment
-                            .GetEnvironmentVariable(
-                                daemonOnly));
+                Assert.Null(
+                    Environment.GetEnvironmentVariable(
+                        daemonOnly));
 
-                Assert
-                    .Equal(
-                        "client",
-                        Environment
-                            .GetEnvironmentVariable(
-                                clientOnly));
+                Assert.Equal(
+                    "client",
+                    Environment.GetEnvironmentVariable(
+                        clientOnly));
 
-                Assert
-                    .Equal(
-                        Path
-                            .GetFullPath(
-                                folder),
-                        Path
-                            .GetFullPath(
-                                Directory.GetCurrentDirectory()));
+                Assert.Equal(
+                    Path.GetFullPath(
+                        folder),
+                    Path.GetFullPath(
+                        Directory.GetCurrentDirectory()));
             }
 
-            Assert
-                .Equal(
-                    "daemon",
-                    Environment
-                        .GetEnvironmentVariable(
-                            daemonOnly));
+            Assert.Equal(
+                "daemon",
+                Environment.GetEnvironmentVariable(
+                    daemonOnly));
 
-            Assert
-                .Null(
-                    Environment
-                        .GetEnvironmentVariable(
-                            clientOnly));
+            Assert.Null(
+                Environment.GetEnvironmentVariable(
+                    clientOnly));
 
-            Assert
-                .Equal(
-                    daemonFolder,
-                    Directory.GetCurrentDirectory());
+            Assert.Equal(
+                daemonFolder,
+                Directory.GetCurrentDirectory());
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    daemonOnly,
-                    null);
+            Environment.SetEnvironmentVariable(
+                daemonOnly,
+                null);
 
-            Directory
-                .Delete(
-                    folder);
+            Directory.Delete(
+                folder);
         }
     }
 }

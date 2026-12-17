@@ -13,10 +13,9 @@ public static class DaemonPidFile
     {
         try
         {
-            File
-                .Delete(
-                    PathFor(
-                        endpoint));
+            File.Delete(
+                PathFor(
+                    endpoint));
         }
         catch (IOException)
         {
@@ -29,14 +28,12 @@ public static class DaemonPidFile
     /// <summary>The pid file's path for <paramref name="endpoint"/>.</summary>
     public static string PathFor(
         string endpoint)
-        => Path
-            .IsPathRooted(
-                endpoint)
+        => Path.IsPathRooted(
+            endpoint)
             ? $"{endpoint}.pid"
-            : Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-{endpoint}.pid");
+            : Path.Combine(
+                Path.GetTempPath(),
+                $"csf-{endpoint}.pid");
 
     /// <summary>The process id recorded for <paramref name="endpoint"/>, or null when there is none.</summary>
     public static int? Read(
@@ -44,14 +41,12 @@ public static class DaemonPidFile
     {
         try
         {
-            return int
-                .TryParse(
-                    File
-                        .ReadAllText(
-                            PathFor(
-                                endpoint))
-                        .Trim(),
-                    out var pid)
+            return int.TryParse(
+                File.ReadAllText(
+                    PathFor(
+                        endpoint))
+                    .Trim(),
+                out var pid)
                 ? pid
                 : null;
         }
@@ -68,15 +63,10 @@ public static class DaemonPidFile
     /// <summary>Records this process as the daemon of <paramref name="endpoint"/>.</summary>
     public static void Write(
         string endpoint)
-        => File
-            .WriteAllText(
-                PathFor(
-                    endpoint),
-                Environment
-                    .ProcessId
-                    .ToString(
-                        System
-                            .Globalization
-                            .CultureInfo
-                            .InvariantCulture));
+        => File.WriteAllText(
+            PathFor(
+                endpoint),
+            Environment.ProcessId
+                .ToString(
+                    System.Globalization.CultureInfo.InvariantCulture));
 }

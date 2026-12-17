@@ -74,10 +74,8 @@ public sealed class RedundantEmptyStatementRewriter
                     node)!;
 
         return IsStrayBodySemicolon(
-            namespaceDeclarationSyntax
-                .OpenBraceToken,
-            namespaceDeclarationSyntax
-                .SemicolonToken)
+            namespaceDeclarationSyntax.OpenBraceToken,
+            namespaceDeclarationSyntax.SemicolonToken)
             ? namespaceDeclarationSyntax
                 .WithSemicolonToken(
                     default)
@@ -102,10 +100,8 @@ public sealed class RedundantEmptyStatementRewriter
         TNode node)
         where TNode : BaseTypeDeclarationSyntax
         => IsStrayBodySemicolon(
-            node
-                .OpenBraceToken,
-            node
-                .SemicolonToken)
+            node.OpenBraceToken,
+            node.SemicolonToken)
             ? (TNode)node
                 .WithSemicolonToken(
                     default)
@@ -119,13 +115,11 @@ public sealed class RedundantEmptyStatementRewriter
         => openBrace
             .IsKind(
                 SyntaxKind.OpenBraceToken)
-            && !openBrace
-                .IsMissing
+            && !openBrace.IsMissing
             && semicolon
                 .IsKind(
                     SyntaxKind.SemicolonToken)
-            && !semicolon
-                .IsMissing
+            && !semicolon.IsMissing
             && !semicolon
                 .LeadingTrivia
                 .Any(

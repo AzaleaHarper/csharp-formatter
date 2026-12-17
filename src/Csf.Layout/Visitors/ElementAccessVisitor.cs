@@ -15,13 +15,10 @@ internal static class ElementAccessVisitor
         ElementAccessExpressionSyntax elementAccess)
         => new DocConcat(
             [
-                ExpressionVisitor
-                    .Build(
-                        elementAccess
-                            .Expression),
+                ExpressionVisitor.Build(
+                    elementAccess.Expression),
                 BuildBrackets(
-                    elementAccess
-                        .ArgumentList),
+                    elementAccess.ArgumentList),
             ]);
 
     /// <summary>
@@ -35,9 +32,8 @@ internal static class ElementAccessVisitor
             argumentList))
         {
             return new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        argumentList));
+                NormalizedText.SafeFlatText(
+                    argumentList));
         }
 
         List<Doc> docList
@@ -64,9 +60,8 @@ internal static class ElementAccessVisitor
 
             docList
                 .Add(
-                    ArgumentListVisitor
-                        .RenderArgument(
-                            argumentList.Arguments[index]));
+                    ArgumentListVisitor.RenderArgument(
+                        argumentList.Arguments[index]));
         }
 
         docList
@@ -98,11 +93,9 @@ internal static class ElementAccessVisitor
     // (spec § 3); a hole below C# 11 must stay on one physical line (CS8967).
     private static bool StaysText(
         BracketedArgumentListSyntax argumentList)
-        => Atoms
-            .EveryIndexIsAnAtom(
-                argumentList)
+        => Atoms.EveryIndexIsAnAtom(
+            argumentList)
             || SemanticContext.InFlatInterpolationHole
-            || !CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    argumentList);
+            || !CommentVisitor.HasNothingButWhitespaceInside(
+                argumentList);
 }

@@ -11,34 +11,29 @@ public sealed partial class DaemonLogFileTests
     : IDisposable
 {
     private readonly string _folder
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-log-")
+        = Directory.CreateTempSubdirectory(
+            "csf-log-")
             .FullName;
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _folder,
-                recursive: true);
+        => Directory.Delete(
+            _folder,
+            recursive: true);
 
     [Fact]
     public void Open_Truncates_The_File_And_Stamps_Each_Line()
     {
         var path
-            = Path
-                .Combine(
-                    _folder,
-                    "csf-daemon.log");
+            = Path.Combine(
+                _folder,
+                "csf-daemon.log");
 
-        File
-            .WriteAllText(
-                path,
-                "from the daemon before this one\n");
+        File.WriteAllText(
+            path,
+            "from the daemon before this one\n");
 
-        using (var log = DaemonLogFile
-            .Open(
-                path))
+        using (var log = DaemonLogFile.Open(
+            path))
         {
             log
                 .WriteLine(
@@ -54,41 +49,33 @@ public sealed partial class DaemonLogFileTests
         }
 
         var lines
-            = File
-                .ReadAllLines(
-                    path);
+            = File.ReadAllLines(
+                path);
 
-        Assert
-            .Equal(
-                3,
-                lines
-                    .Length);
+        Assert.Equal(
+            3,
+            lines.Length);
 
-        Assert
-            .All(
-                lines,
-                line => Assert
-                    .Matches(
-                        StampedLine(),
-                        line));
+        Assert.All(
+            lines,
+            line => Assert.Matches(
+                StampedLine(),
+                line));
 
-        Assert
-            .EndsWith(
-                "csf daemon: socket=/run/csf/global.sock",
-                lines[0],
-                StringComparison.Ordinal);
+        Assert.EndsWith(
+            "csf daemon: socket=/run/csf/global.sock",
+            lines[0],
+            StringComparison.Ordinal);
 
-        Assert
-            .EndsWith(
-                "csf daemon: a run failed: boom",
-                lines[1],
-                StringComparison.Ordinal);
+        Assert.EndsWith(
+            "csf daemon: a run failed: boom",
+            lines[1],
+            StringComparison.Ordinal);
 
-        Assert
-            .EndsWith(
-                "   at Program.Main()",
-                lines[2],
-                StringComparison.Ordinal);
+        Assert.EndsWith(
+            "   at Program.Main()",
+            lines[2],
+            StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z csf daemon: |^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z    at ")]
@@ -96,28 +83,21 @@ public sealed partial class DaemonLogFileTests
 
     [Fact]
     public void PathFor_A_Pipe_Name_Is_In_The_Temp_Folder()
-        => Assert
-            .Equal(
-                Path
-                    .Combine(
-                        Path.GetTempPath(),
-                        "csf-csf-abc-global.log"),
-                DaemonLogFile
-                    .PathFor(
-                        "csf-abc-global"));
+        => Assert.Equal(
+            Path.Combine(
+                Path.GetTempPath(),
+                "csf-csf-abc-global.log"),
+            DaemonLogFile.PathFor(
+                "csf-abc-global"));
 
     [Fact]
     public void PathFor_A_Socket_Path_Is_Beside_It()
-        => Assert
-            .Equal(
-                Path
-                    .Combine(
-                        _folder,
-                        "csf-daemon.log"),
-                DaemonLogFile
-                    .PathFor(
-                        Path
-                            .Combine(
-                                _folder,
-                                "global.sock")));
+        => Assert.Equal(
+            Path.Combine(
+                _folder,
+                "csf-daemon.log"),
+            DaemonLogFile.PathFor(
+                Path.Combine(
+                    _folder,
+                    "global.sock")));
 }

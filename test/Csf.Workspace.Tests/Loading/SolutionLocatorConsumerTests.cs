@@ -14,20 +14,17 @@ public sealed class SolutionLocatorConsumerTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-locator-consumers-")
+        = Directory.CreateTempSubdirectory(
+            "csf-locator-consumers-")
             .FullName;
 
     [Fact]
     public void A_Consumer_No_Solution_Lists_Is_Found_In_The_Repository()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _root,
-                        ".git"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                ".git"));
 
         var lib
             = Project(
@@ -39,32 +36,25 @@ public sealed class SolutionLocatorConsumerTests
                 "../lib/Lib.csproj");
 
         var scope
-            = SolutionLocator
-                .Locate(
-                    [
-                        Source(
-                            "lib/Calc.cs")
-                    ]);
-
-        Assert
-            .Contains(
-                lib,
-                scope
-                    .ProjectPaths);
-
-        Assert
-            .Contains(
-                app,
-                scope
-                    .ProjectPaths);
-
-        Assert
-            .Equal(
+            = SolutionLocator.Locate(
                 [
-                    app
-                ],
-                scope
-                    .AddedByRepositoryScan);
+                    Source(
+                        "lib/Calc.cs")
+                ]);
+
+        Assert.Contains(
+            lib,
+            scope.ProjectPaths);
+
+        Assert.Contains(
+            app,
+            scope.ProjectPaths);
+
+        Assert.Equal(
+            [
+                app
+            ],
+            scope.AddedByRepositoryScan);
     }
 
     [Fact]
@@ -84,21 +74,18 @@ public sealed class SolutionLocatorConsumerTests
             "lib/Lib.csproj");
 
         var scope
-            = SolutionLocator
-                .Locate(
-                    [
-                        Source(
-                            "lib/Calc.cs")
-                    ]);
-
-        Assert
-            .Equal(
+            = SolutionLocator.Locate(
                 [
-                    lib,
-                    tool
-                ],
-                scope
-                    .ProjectPaths);
+                    Source(
+                        "lib/Calc.cs")
+                ]);
+
+        Assert.Equal(
+            [
+                lib,
+                tool
+            ],
+            scope.ProjectPaths);
     }
 
     [Fact]
@@ -110,12 +97,10 @@ public sealed class SolutionLocatorConsumerTests
             return;
         }
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _root,
-                        ".git"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                ".git"));
 
         var lib
             = Project(
@@ -126,52 +111,42 @@ public sealed class SolutionLocatorConsumerTests
                 "app/App.csproj",
                 "../lib/Lib.csproj");
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _root,
-                        "linked"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                "linked"));
 
-        Directory
-            .CreateSymbolicLink(
-                Path
-                    .Combine(
-                        _root,
-                        "linked",
-                        "app"),
-                Path
-                    .Combine(
-                        "..",
-                        "app"));
+        Directory.CreateSymbolicLink(
+            Path.Combine(
+                _root,
+                "linked",
+                "app"),
+            Path.Combine(
+                "..",
+                "app"));
 
         var scope
-            = SolutionLocator
-                .Locate(
-                    [
-                        Source(
-                            "lib/Calc.cs")
-                    ]);
-
-        Assert
-            .Equal(
+            = SolutionLocator.Locate(
                 [
-                    lib,
-                    app
-                ],
-                scope
-                    .ProjectPaths);
+                    Source(
+                        "lib/Calc.cs")
+                ]);
+
+        Assert.Equal(
+            [
+                lib,
+                app
+            ],
+            scope.ProjectPaths);
     }
 
     [Fact]
     public void A_Project_With_No_Path_To_The_Scope_Stays_Out()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        _root,
-                        ".git"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                _root,
+                ".git"));
 
         var lib
             = Project(
@@ -189,20 +164,17 @@ public sealed class SolutionLocatorConsumerTests
             "../lib/Lib.csproj");
 
         var scope
-            = SolutionLocator
-                .Locate(
-                    [
-                        Source(
-                            "lib/Calc.cs")
-                    ]);
-
-        Assert
-            .Equal(
+            = SolutionLocator.Locate(
                 [
-                    lib
-                ],
-                scope
-                    .ProjectPaths);
+                    Source(
+                        "lib/Calc.cs")
+                ]);
+
+        Assert.Equal(
+            [
+                lib
+            ],
+            scope.ProjectPaths);
     }
 
     [Fact]
@@ -227,32 +199,27 @@ public sealed class SolutionLocatorConsumerTests
             "Lib.csproj");
 
         var scope
-            = SolutionLocator
-                .Locate(
-                    [
-                        Source(
-                            "lib/Calc.cs")
-                    ]);
-
-        Assert
-            .Equal(
-                Path
-                    .Combine(
-                        _root,
-                        "All.slnx"),
-                scope
-                    .SolutionPath);
-
-        Assert
-            .Equal(
+            = SolutionLocator.Locate(
                 [
-                    app,
-                    lib
-                ],
-                scope
-                    .ProjectPaths
-                    .Order(
-                        StringComparer.Ordinal));
+                    Source(
+                        "lib/Calc.cs")
+                ]);
+
+        Assert.Equal(
+            Path.Combine(
+                _root,
+                "All.slnx"),
+            scope.SolutionPath);
+
+        Assert.Equal(
+            [
+                app,
+                lib
+            ],
+            scope
+                .ProjectPaths
+                .Order(
+                    StringComparer.Ordinal));
     }
 
     private string Project(
@@ -260,28 +227,23 @@ public sealed class SolutionLocatorConsumerTests
         params string[] references)
     {
         var path
-            = Path
-                .Combine(
-                    _root,
-                    relativePath);
+            = Path.Combine(
+                _root,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                $"""
+        File.WriteAllText(
+            path,
+            $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <ItemGroup>
-                {string
-                    .Concat(
-                        references
-                            .Select(
-                                reference => $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
+                {string.Concat(
+                references
+                    .Select(
+                        reference => $"""    <ProjectReference Include="{reference}" />{"\n"}"""))}  </ItemGroup>
                 </Project>
                 """);
 
@@ -291,41 +253,35 @@ public sealed class SolutionLocatorConsumerTests
     private void Solution(
         string relativePath,
         params string[] projects)
-        => File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        relativePath),
-                $"""
+        => File.WriteAllText(
+            Path.Combine(
+                _root,
+                relativePath),
+            $"""
                 <Solution>
-                {string
-                    .Concat(
-                        projects
-                            .Select(
-                                project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
+                {string.Concat(
+                projects
+                    .Select(
+                        project => $"""  <Project Path="{project}" />{"\n"}"""))}</Solution>
                 """);
 
     private string Source(
         string relativePath)
     {
         var path
-            = Path
-                .Combine(
-                    _root,
-                    relativePath);
+            = Path.Combine(
+                _root,
+                relativePath);
 
-        File
-            .WriteAllText(
-                path,
-                "class Calc { }");
+        File.WriteAllText(
+            path,
+            "class Calc { }");
 
         return path;
     }
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 }

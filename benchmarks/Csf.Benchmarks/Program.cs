@@ -18,25 +18,22 @@ internal static class Program
         string[] args)
     {
         var assembly
-            = typeof(Program)
-                .Assembly;
+            = typeof(Program).Assembly;
 
         if (args.Length > 0
             && args[0] == "--ci")
         {
-            BenchmarkRunner
-                .Run(
-                    assembly,
-                    new CiConfig(),
-                    args[1..]);
+            BenchmarkRunner.Run(
+                assembly,
+                new CiConfig(),
+                args[1..]);
 
             return;
         }
 
-        BenchmarkRunner
-            .Run(
-                assembly,
-                new LocalConfig(),
-                args);
+        BenchmarkRunner.Run(
+            assembly,
+            new LocalConfig(),
+            args);
     }
 }

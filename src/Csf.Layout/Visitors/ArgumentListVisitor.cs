@@ -51,22 +51,17 @@ internal static class ArgumentListVisitor
         if (SemanticContext.InFlatInterpolationHole)
         {
             return BuildInlineArguments(
-                argumentList
-                    .Arguments);
+                argumentList.Arguments);
         }
 
         return BuildChopped(
             argumentDocs: RenderArguments(
                 argumentList),
             brackets: RoundBrackets,
-            comments: ListComments
-                .Of(
-                    close: argumentList
-                        .CloseParenToken,
-                    items: argumentList
-                        .Arguments,
-                    open: argumentList
-                        .OpenParenToken),
+            comments: ListComments.Of(
+                close: argumentList.CloseParenToken,
+                items: argumentList.Arguments,
+                open: argumentList.OpenParenToken),
             linePrefix: linePrefix);
     }
 
@@ -113,50 +108,9 @@ internal static class ArgumentListVisitor
     private static List<Doc> RenderArguments(
         ArgumentListSyntax argumentList)
         => RenderArguments(
-            argumentList
-                .Arguments,
-            argumentList
-                .OpenParenToken,
+            argumentList.Arguments,
+            argumentList.OpenParenToken,
             RenderArgument);
-
-    /// <summary>
-    /// One argument as it lays out anywhere: its name-colon and ref kind, then its
-    /// expression; <see cref="ElementAccessVisitor"/> renders an index with it.
-    /// </summary>
-    internal static Doc RenderArgument(
-        ArgumentSyntax argument)
-        => RenderWithPrefix(
-            argument,
-            argument
-                .Expression,
-            ArgumentPrefix(
-                argument));
-
-    private static string ArgumentPrefix(
-        ArgumentSyntax argument)
-    {
-        // C# writes `name: out value`: the name-colon must precede the ref kind or the
-        // output stops parsing.
-        var nameColon
-            = argument
-                .NameColon is null
-                ? ""
-                : NameColonPrefix(
-                    argument
-                        .NameColon);
-
-        var refKind
-            = argument
-                .RefKindKeyword
-                .IsKind(
-                    SyntaxKind.None)
-                ? ""
-                : $"{argument
-                    .RefKindKeyword
-                    .ValueText} ";
-
-        return $"{nameColon}{refKind}";
-    }
 
     public static Doc Build(
         AttributeArgumentListSyntax argumentList)
@@ -173,15 +127,12 @@ internal static class ArgumentListVisitor
             return new DocConcat(
                 [
                     new DocText(
-                        $"({NormalizedText
-                            .SafeFlatText(
-                                argumentList
-                                    .Arguments[0])}"),
-                    CommentVisitor
-                        .TrailingCommentsBeforeCloser(
-                            argumentList
-                                .Arguments[0]
-                                .GetLastToken()),
+                        $"({NormalizedText.SafeFlatText(
+                            argumentList.Arguments[0])}"),
+                    CommentVisitor.TrailingCommentsBeforeCloser(
+                        argumentList
+                            .Arguments[0]
+                            .GetLastToken()),
                     new DocText(
                         ")"),
                 ]);
@@ -189,20 +140,14 @@ internal static class ArgumentListVisitor
 
         return BuildChopped(
             argumentDocs: RenderArguments(
-                argumentList
-                    .Arguments,
-                argumentList
-                    .OpenParenToken,
+                argumentList.Arguments,
+                argumentList.OpenParenToken,
                 RenderAttributeArgument),
             brackets: RoundBrackets,
-            comments: ListComments
-                .Of(
-                    close: argumentList
-                        .CloseParenToken,
-                    items: argumentList
-                        .Arguments,
-                    open: argumentList
-                        .OpenParenToken),
+            comments: ListComments.Of(
+                close: argumentList.CloseParenToken,
+                items: argumentList.Arguments,
+                open: argumentList.OpenParenToken),
             linePrefix: "");
     }
 
@@ -210,57 +155,15 @@ internal static class ArgumentListVisitor
         AttributeArgumentSyntax argument)
         => RenderWithPrefix(
             argument,
-            argument
-                .Expression,
+            argument.Expression,
             AttributeArgumentPrefix(
                 argument));
-
-    // Every argument lays out as the same expression does anywhere (spec § 3).
-    private static DocConcat RenderWithPrefix(
-        SyntaxNode argument,
-        ExpressionSyntax expression,
-        string prefix)
-        => RenderWithPrefix(
-            argument,
-            ExpressionVisitor
-                .Build(
-                    expression),
-            prefix);
-
-    private static DocConcat RenderWithPrefix(
-        SyntaxNode argument,
-        Doc expressionDoc,
-        string prefix)
-    {
-        var leadingComment
-            = CommentVisitor
-                .BuildArgumentLeading(
-                    argument);
-
-        if (prefix.Length == 0)
-        {
-            return new DocConcat(
-                [
-                    leadingComment,
-                    expressionDoc
-                ]);
-        }
-
-        return new DocConcat(
-            [
-                leadingComment,
-                new DocText(
-                    prefix),
-                expressionDoc
-            ]);
-    }
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)
     {
         // The grammar gives an attribute argument a `NameColon` or a `NameEquals`, never both.
-        if (argument
-                .NameEquals is not null)
+        if (argument.NameEquals is not null)
         {
             return $"{argument
                 .NameEquals
@@ -269,22 +172,14 @@ internal static class ArgumentListVisitor
                 .Text} = ";
         }
 
-        if (argument
-                .NameColon is not null)
+        if (argument.NameColon is not null)
         {
             return NameColonPrefix(
-                argument
-                    .NameColon);
+                argument.NameColon);
         }
 
         return "";
     }
-
-    // `name: ` — `.Text` rather than `.ValueText` keeps a leading `@` on an identifier that
-    // collides with a keyword (`@implicit: value`).
-    private static string NameColonPrefix(
-        NameColonSyntax nameColon)
-        => $"{nameColon.Name.Identifier.Text}: ";
 
     /// <summary>
     /// <see cref="BuildChopped(List{Doc}, ValueTuple{string, string}, Doc, string, Doc, IReadOnlyList{Doc})"/>
@@ -298,13 +193,10 @@ internal static class ArgumentListVisitor
         => BuildChopped(
             argumentDocs: argumentDocs,
             brackets: brackets,
-            closeLeading: comments
-                .CloseLeading,
+            closeLeading: comments.CloseLeading,
             linePrefix: linePrefix,
-            openParenTrailing: comments
-                .OpenTrailing,
-            separatorComments: comments
-                .Separators);
+            openParenTrailing: comments.OpenTrailing,
+            separatorComments: comments.Separators);
 
     /// <summary>
     /// Chops a bracketed, comma-separated list one item per line. Shared by argument lists
@@ -326,15 +218,13 @@ internal static class ArgumentListVisitor
                     + 2)
             {
                 new DocText(
-                    brackets
-                        .Open),
+                    brackets.Open),
                 openParenTrailing,
                 new DocIndent(
                     1,
                     BuildChoppedItems(
                         argumentDocs,
-                        brackets
-                            .Close,
+                        brackets.Close,
                         closeLeading,
                         linePrefix,
                         separatorComments)),
@@ -455,8 +345,7 @@ internal static class ArgumentListVisitor
                     linePrefix: "",
                     openParenTrailing: DocEmpty.Instance,
                     separatorComments: NoSeparatorComments(
-                        itemDocs
-                            .Count)),
+                        itemDocs.Count)),
                 WhenFlat: new DocText(
                     flatText)));
 
@@ -466,10 +355,9 @@ internal static class ArgumentListVisitor
         var none
             = new Doc[count];
 
-        Array
-            .Fill(
-                none,
-                DocEmpty.Instance);
+        Array.Fill(
+            none,
+            DocEmpty.Instance);
 
         return none;
     }
@@ -479,9 +367,8 @@ internal static class ArgumentListVisitor
     /// </summary>
     internal static Doc CloseLeading(
         SyntaxToken closeBracketToken)
-        => CommentVisitor
-            .BuildLeading(
-                closeBracketToken);
+        => CommentVisitor.BuildLeading(
+            closeBracketToken);
 
     /// <summary>
     /// True when an argument carries a same-line block-comment label
@@ -495,16 +382,13 @@ internal static class ArgumentListVisitor
     /// </remarks>
     public static bool HasInlineCommentLabeledArguments(
         ArgumentListSyntax argumentList)
-        => CommentVisitor
-            .HasInlineTrailingBlockComment(
-                argumentList
-                    .OpenParenToken)
+        => CommentVisitor.HasInlineTrailingBlockComment(
+            argumentList.OpenParenToken)
             || argumentList
                 .Arguments
                 .Any(
-                    static argument => CommentVisitor
-                        .HasInlineLeadingBlockComment(
-                            argument));
+                    static argument => CommentVisitor.HasInlineLeadingBlockComment(
+                        argument));
 
     /// <summary>
     /// Gets the comment emitted after the open bracket. A block-comment label for the first
@@ -513,13 +397,91 @@ internal static class ArgumentListVisitor
     /// </summary>
     internal static Doc OpenParenTrailing(
         SyntaxToken openParenToken)
-        => CommentVisitor
-            .HasInlineTrailingBlockComment(
-                openParenToken)
+        => CommentVisitor.HasInlineTrailingBlockComment(
+            openParenToken)
             ? DocEmpty.Instance
-            : CommentVisitor
-                .BuildTrailing(
-                    openParenToken);
+            : CommentVisitor.BuildTrailing(
+                openParenToken);
+
+    /// <summary>
+    /// One argument as it lays out anywhere: its name-colon and ref kind, then its
+    /// expression; <see cref="ElementAccessVisitor"/> renders an index with it.
+    /// </summary>
+    internal static Doc RenderArgument(
+        ArgumentSyntax argument)
+        => RenderWithPrefix(
+            argument,
+            argument.Expression,
+            ArgumentPrefix(
+                argument));
+
+    // Every argument lays out as the same expression does anywhere (spec § 3).
+    private static DocConcat RenderWithPrefix(
+        SyntaxNode argument,
+        ExpressionSyntax expression,
+        string prefix)
+        => RenderWithPrefix(
+            argument,
+            ExpressionVisitor.Build(
+                expression),
+            prefix);
+
+    private static DocConcat RenderWithPrefix(
+        SyntaxNode argument,
+        Doc expressionDoc,
+        string prefix)
+    {
+        var leadingComment
+            = CommentVisitor.BuildArgumentLeading(
+                argument);
+
+        if (prefix.Length == 0)
+        {
+            return new DocConcat(
+                [
+                    leadingComment,
+                    expressionDoc
+                ]);
+        }
+
+        return new DocConcat(
+            [
+                leadingComment,
+                new DocText(
+                    prefix),
+                expressionDoc
+            ]);
+    }
+
+    private static string ArgumentPrefix(
+        ArgumentSyntax argument)
+    {
+        // C# writes `name: out value`: the name-colon must precede the ref kind or the
+        // output stops parsing.
+        var nameColon
+            = argument.NameColon is null
+                ? ""
+                : NameColonPrefix(
+                    argument.NameColon);
+
+        var refKind
+            = argument
+                .RefKindKeyword
+                .IsKind(
+                    SyntaxKind.None)
+                ? ""
+                : $"{argument
+                    .RefKindKeyword
+                    .ValueText} ";
+
+        return $"{nameColon}{refKind}";
+    }
+
+    // `name: ` — `.Text` rather than `.ValueText` keeps a leading `@` on an identifier that
+    // collides with a keyword (`@implicit: value`).
+    private static string NameColonPrefix(
+        NameColonSyntax nameColon)
+        => $"{nameColon.Name.Identifier.Text}: ";
 
     /// <summary>
     /// Renders each argument with its same-line block-comment label in front. Roslyn
@@ -534,8 +496,7 @@ internal static class ArgumentListVisitor
     {
         List<Doc> argumentDocs
             = new(
-                arguments
-                    .Count);
+                arguments.Count);
 
         for (
             var index = 0;
@@ -561,9 +522,8 @@ internal static class ArgumentListVisitor
         SyntaxToken precedingToken)
     {
         var doc
-            = CommentVisitor
-                .BuildInlineLabelFromTrailing(
-                    precedingToken);
+            = CommentVisitor.BuildInlineLabelFromTrailing(
+                precedingToken);
 
         if (doc is DocEmpty)
         {
@@ -613,18 +573,15 @@ internal static class ArgumentListVisitor
                 = index < nodes.SeparatorCount
                     ? new DocConcat(
                         [
-                            CommentVisitor
-                                .BuildTrailing(
-                                    nodes[index]),
-                            CommentVisitor
-                                .BuildTrailingExcludingInlineBlock(
-                                    nodes
-                                        .GetSeparator(
-                                            index)),
+                            CommentVisitor.BuildTrailing(
+                                nodes[index]),
+                            CommentVisitor.BuildTrailingExcludingInlineBlock(
+                                nodes
+                                    .GetSeparator(
+                                        index)),
                         ])
-                    : CommentVisitor
-                        .BuildTrailing(
-                            nodes[index]);
+                    : CommentVisitor.BuildTrailing(
+                        nodes[index]);
         }
 
         return comments;
@@ -648,14 +605,11 @@ internal static class ArgumentListVisitor
             SyntaxToken open)
             where TNode : SyntaxNode
             => new(
-                CloseLeading: ArgumentListVisitor
-                    .CloseLeading(
-                        close),
-                OpenTrailing: ArgumentListVisitor
-                    .OpenParenTrailing(
-                        open),
-                Separators: ArgumentListVisitor
-                    .SeparatorComments(
-                        items));
+                CloseLeading: ArgumentListVisitor.CloseLeading(
+                    close),
+                OpenTrailing: ArgumentListVisitor.OpenParenTrailing(
+                    open),
+                Separators: ArgumentListVisitor.SeparatorComments(
+                    items));
     }
 }

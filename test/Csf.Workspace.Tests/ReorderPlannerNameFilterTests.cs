@@ -25,15 +25,11 @@ public sealed class ReorderPlannerNameFilterTests
             = PlanFor(
                 "class C { public C(int b, int a) { } void Use() { var c = new C(1, 2, 3); } }");
 
-        Assert
-            .Single(
-                reorderPlan
-                    .ConsideredFamilyKeys);
+        Assert.Single(
+            reorderPlan.ConsideredFamilyKeys);
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -46,15 +42,11 @@ public sealed class ReorderPlannerNameFilterTests
             = PlanFor(
                 """class C { public C(int b, int a) { } C Use() { C c = new(1, 2, 3); return c; } }""");
 
-        Assert
-            .Single(
-                reorderPlan
-                    .ConsideredFamilyKeys);
+        Assert.Single(
+            reorderPlan.ConsideredFamilyKeys);
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -80,26 +72,20 @@ public sealed class ReorderPlannerNameFilterTests
                 }
                 """);
 
-        Assert
-            .Single(
-                reorderPlan
-                    .ConsideredFamilyKeys);
+        Assert.Single(
+            reorderPlan.ConsideredFamilyKeys);
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     private static ReorderPlan PlanFor(
         string source)
         => new ReorderPlanner(
-            FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source)
-                    ]))
+            FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source)
+                ]))
             .BuildPlan();
 }

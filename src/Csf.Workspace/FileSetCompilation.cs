@@ -43,15 +43,13 @@ public static class FileSetCompilation
     public static CSharpCompilation Create(
         NullableContextOptions nullableContextOptions,
         IEnumerable<SyntaxTree> syntaxTrees)
-        => CSharpCompilation
-            .Create(
-                assemblyName: AssemblyName,
-                options: new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary,
-                    nullableContextOptions: nullableContextOptions),
-                references: PlatformReferences
-                    .Value,
-                syntaxTrees: syntaxTrees);
+        => CSharpCompilation.Create(
+            assemblyName: AssemblyName,
+            options: new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: nullableContextOptions),
+            references: PlatformReferences.Value,
+            syntaxTrees: syntaxTrees);
 
     /// <summary>
     /// A compilation with the platform references and no trees, for callers that swap one
@@ -65,17 +63,14 @@ public static class FileSetCompilation
     private static ImmutableArray<MetadataReference> LoadPlatformReferences()
     {
         var paths
-            = Loading
-                .FrameworkReferences
-                .HostBclRefAssemblies(
-                    out _);
+            = Loading.FrameworkReferences.HostBclRefAssemblies(
+                out _);
 
         if (paths.Count == 0)
         {
             // A NativeAOT binary on a machine without a .NET SDK: say so, rather than bind
             // nothing in silence.
-            Console
-                .Error
+            Console.Error
                 .WriteLine(
                     "csf: no .NET reference assemblies were found (set DOTNET_ROOT, or put dotnet on PATH): files outside a project are formatted without type information");
         }
@@ -98,18 +93,15 @@ public static class FileSetCompilation
         string path,
         ImmutableArray<MetadataReference>.Builder references)
     {
-        if (!File
-            .Exists(
-                path))
+        if (!File.Exists(
+            path))
         {
             return;
         }
 
         references
             .Add(
-                Loading
-                    .MetadataReferenceCache
-                    .Get(
-                        path));
+                Loading.MetadataReferenceCache.Get(
+                    path));
     }
 }

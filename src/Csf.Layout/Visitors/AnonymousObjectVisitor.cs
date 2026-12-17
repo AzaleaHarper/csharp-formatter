@@ -43,8 +43,7 @@ internal static class AnonymousObjectVisitor
         AnonymousObjectCreationExpressionSyntax anonymousObject)
     {
         var members
-            = anonymousObject
-                .Initializers;
+            = anonymousObject.Initializers;
 
         var hasTrailingComma
             = members
@@ -93,21 +92,14 @@ internal static class AnonymousObjectVisitor
         // line, anything deeper splits at `=`, a collection keeps `Name = [` on one line
         // (spec § 3).
         var doc
-            = Atoms
-                .IsAtom(
-                    member
-                        .Expression)
-                ? Atoms
-                    .Text(
-                        member
-                            .Expression)
-                : ExpressionVisitor
-                    .Build(
-                        member
-                            .Expression);
+            = Atoms.IsAtom(
+                member.Expression)
+                ? Atoms.Text(
+                    member.Expression)
+                : ExpressionVisitor.Build(
+                    member.Expression);
 
-        if (member
-                .NameEquals is null)
+        if (member.NameEquals is null)
         {
             return doc;
         }
@@ -120,37 +112,30 @@ internal static class AnonymousObjectVisitor
                     .Identifier
                     .Text);
 
-        if (Atoms
-            .IsAtom(
-                member
-                    .Expression))
+        if (Atoms.IsAtom(
+            member.Expression))
         {
-            return EqualsClauseDoc
-                .BuildInline(
-                    "=",
-                    name,
-                    doc);
+            return EqualsClauseDoc.BuildInline(
+                "=",
+                name,
+                doc);
         }
 
-        if (member
-                .Expression is CollectionExpressionSyntax
+        if (member.Expression is CollectionExpressionSyntax
             {
                 Elements.Count: > 0
             } collectionExpression)
         {
-            return EqualsClauseDoc
-                .BuildInline(
-                    "=",
-                    name,
-                    CollectionExpressionVisitor
-                        .BuildBlock(
-                            collectionExpression));
-        }
-
-        return EqualsClauseDoc
-            .BuildWrapped(
+            return EqualsClauseDoc.BuildInline(
                 "=",
                 name,
-                doc);
+                CollectionExpressionVisitor.BuildBlock(
+                    collectionExpression));
+        }
+
+        return EqualsClauseDoc.BuildWrapped(
+            "=",
+            name,
+            doc);
     }
 }

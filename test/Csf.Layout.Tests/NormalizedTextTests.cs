@@ -29,14 +29,11 @@ public class NormalizedTextTests
     public void SafeNormalizedText_Hugs_Collection_Argument_With_Keyword(
         string source,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                NormalizedText
-                    .SafeNormalizedText(
-                        SyntaxFactory
-                            .ParseStatement(
-                                source)));
+        => Assert.Equal(
+            expected,
+            NormalizedText.SafeNormalizedText(
+                SyntaxFactory.ParseStatement(
+                    source)));
 
     [Fact]
     public void SafeNormalizedText_Identical_To_Plain_For_Node_With_No_Interpolation()
@@ -69,9 +66,8 @@ public class NormalizedTextTests
         string source)
     {
         var statementSyntax
-            = SyntaxFactory
-                .ParseStatement(
-                    source);
+            = SyntaxFactory.ParseStatement(
+                source);
 
         var plain
             = statementSyntax
@@ -79,12 +75,10 @@ public class NormalizedTextTests
                 .NormalizeWhitespace()
                 .ToFullString();
 
-        Assert
-            .Equal(
-                plain,
-                NormalizedText
-                    .SafeNormalizedText(
-                        statementSyntax));
+        Assert.Equal(
+            plain,
+            NormalizedText.SafeNormalizedText(
+                statementSyntax));
     }
 
     [Fact]
@@ -99,36 +93,31 @@ public class NormalizedTextTests
         // Asserting each original substring is present isolates the restoration from the
         // array's whitespace reflow (which NormalizeWhitespace performs and is not under test).
         var corruptingStrings
-            = Enumerable
-                .Range(
-                    0,
-                    11)
+            = Enumerable.Range(
+                0,
+                11)
                 .Select(
                     i => $"@$\"\"\"{{h{i}}}\"\":v{i},\"")
                 .ToList();
 
         var source
-            = $"new[] {{ {string
-                .Join(
-                    ", ",
-                    corruptingStrings)} }}";
+            = $"new[] {{ {string.Join(
+                ", ",
+                corruptingStrings)} }}";
 
         var expressionSyntax
-            = SyntaxFactory
-                .ParseExpression(
-                    source);
+            = SyntaxFactory.ParseExpression(
+                source);
 
         var safeNormalizedText
-            = NormalizedText
-                .SafeNormalizedText(
-                    expressionSyntax);
+            = NormalizedText.SafeNormalizedText(
+                expressionSyntax);
 
         foreach (var corruptingString in corruptingStrings)
         {
-            Assert
-                .Contains(
-                    corruptingString,
-                    safeNormalizedText);
+            Assert.Contains(
+                corruptingString,
+                safeNormalizedText);
         }
     }
 
@@ -141,17 +130,14 @@ public class NormalizedTextTests
             = "(@$\"\"\"{a}\"\"\", @$\"\"\"{b}\"\"\")";
 
         var expressionSyntax
-            = SyntaxFactory
-                .ParseExpression(
-                    source);
+            = SyntaxFactory.ParseExpression(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                NormalizedText
-                    .SafeNormalizedText(
-                        expressionSyntax)
-                    .Trim());
+        Assert.Equal(
+            source,
+            NormalizedText.SafeNormalizedText(
+                expressionSyntax)
+                .Trim());
     }
 
     [Fact]
@@ -164,17 +150,14 @@ public class NormalizedTextTests
             = "return @$\"\"\"{key}\"\":{val},\";";
 
         var statementSyntax
-            = SyntaxFactory
-                .ParseStatement(
-                    source);
+            = SyntaxFactory.ParseStatement(
+                source);
 
-        Assert
-            .Equal(
-                source,
-                NormalizedText
-                    .SafeNormalizedText(
-                        statementSyntax)
-                    .Trim());
+        Assert.Equal(
+            source,
+            NormalizedText.SafeNormalizedText(
+                statementSyntax)
+                .Trim());
     }
 
     [Theory]
@@ -193,12 +176,9 @@ public class NormalizedTextTests
     public void SafeNormalizedText_Spaces_A_Collection_Expression_From_Its_Keyword(
         string source,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                NormalizedText
-                    .SafeNormalizedText(
-                        SyntaxFactory
-                            .ParseStatement(
-                                source)));
+        => Assert.Equal(
+            expected,
+            NormalizedText.SafeNormalizedText(
+                SyntaxFactory.ParseStatement(
+                    source)));
 }

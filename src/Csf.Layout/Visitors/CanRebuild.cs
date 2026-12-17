@@ -15,7 +15,6 @@ internal static class CanRebuild
     public static bool FromParts(
         SyntaxNode node)
         => !SemanticContext.InFlatInterpolationHole
-            && CommentVisitor
-                .HasNothingButWhitespaceInside(
-                    node);
+            && CommentVisitor.HasNothingButWhitespaceInside(
+                node);
 }

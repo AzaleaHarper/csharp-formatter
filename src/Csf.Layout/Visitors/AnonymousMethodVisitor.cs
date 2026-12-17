@@ -20,10 +20,8 @@ internal static class AnonymousMethodVisitor
         return new DocConcat(
             [
                 header,
-                BlockVisitor
-                    .BuildFunctionBody(
-                        anonymousMethod
-                            .Block),
+                BlockVisitor.BuildFunctionBody(
+                    anonymousMethod.Block),
             ]);
     }
 
@@ -34,8 +32,7 @@ internal static class AnonymousMethodVisitor
             = anonymousMethod
                 .Modifiers
                 .Select(
-                    modifier => modifier
-                        .Text);
+                    modifier => modifier.Text);
 
         var keyword
             = anonymousMethod
@@ -43,22 +40,20 @@ internal static class AnonymousMethodVisitor
                 .Text;
 
         var parameterList
-            = anonymousMethod
-                .ParameterList is { } parameters
+            = anonymousMethod.ParameterList is { } parameters
                 ? parameters
                     .NormalizeSpacing()
                     .ToFullString()
                     .Trim()
                 : null;
 
-        return string
-            .Join(
-                " ",
-                modifiers
-                    .Append(
-                        keyword)
-                    .Append(
-                        parameterList)
-                    .OfType<string>());
+        return string.Join(
+            " ",
+            modifiers
+                .Append(
+                    keyword)
+                .Append(
+                    parameterList)
+                .OfType<string>());
     }
 }

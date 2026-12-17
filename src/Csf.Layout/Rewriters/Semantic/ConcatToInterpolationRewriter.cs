@@ -39,9 +39,8 @@ public sealed class ConcatToInterpolationRewriter
         SemanticModel model,
         ConcatMergeLedger? ledger = null)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         _model
             = model;
@@ -104,8 +103,7 @@ public sealed class ConcatToInterpolationRewriter
         => binaryExpression
             .IsKind(
                 SyntaxKind.AddExpression)
-            && binaryExpression
-                .Parent is BinaryExpressionSyntax
+            && binaryExpression.Parent is BinaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.AddExpression
             };
@@ -182,11 +180,9 @@ public sealed class ConcatToInterpolationRewriter
         }
 
         return AllOperatorsAndOperandsAreSafe(
-            addExpression
-                .Left)
+            addExpression.Left)
             && AllOperatorsAndOperandsAreSafe(
-                addExpression
-                    .Right);
+                addExpression.Right);
     }
 
     // A hole is written on one line, so an operand with a comment or directive between its
@@ -197,9 +193,8 @@ public sealed class ConcatToInterpolationRewriter
             operand)
             || IsSimpleReference(
                 operand)
-                && CommentVisitor
-                    .HasNothingButWhitespaceInside(
-                        operand);
+                && CommentVisitor.HasNothingButWhitespaceInside(
+                    operand);
 
     private static bool IsSimpleReference(
         ExpressionSyntax operand)
@@ -208,8 +203,7 @@ public sealed class ConcatToInterpolationRewriter
             IdentifierNameSyntax => true,
             LiteralExpressionSyntax => true,
             MemberAccessExpressionSyntax memberAccess => IsSimpleReference(
-                memberAccess
-                    .Expression),
+                memberAccess.Expression),
             ThisExpressionSyntax => true,
             BaseExpressionSyntax => true,
             _ => false,
@@ -226,8 +220,7 @@ public sealed class ConcatToInterpolationRewriter
             {
                 OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
             } nullable => FormatsTheSameInAHole(
-                nullable
-                    .TypeArguments[0]),
+                nullable.TypeArguments[0]),
 
             {
                 TypeKind: TypeKind.Enum
@@ -268,10 +261,8 @@ public sealed class ConcatToInterpolationRewriter
             {
                 TypeKind: TypeKind.Struct
                     or TypeKind.Class
-            } namedType => (namedType
-                .IsValueType
-                || namedType
-                    .IsSealed)
+            } namedType => (namedType.IsValueType
+                || namedType.IsSealed)
                 && !namedType
                     .AllInterfaces
                     .Any(
@@ -288,8 +279,7 @@ public sealed class ConcatToInterpolationRewriter
 
     private static bool IsInTheSystemNamespace(
         INamedTypeSymbol type)
-        => type
-            .ContainingNamespace is
+        => type.ContainingNamespace is
         {
             Name: "System",
             ContainingNamespace.IsGlobalNamespace: true
@@ -331,11 +321,9 @@ public sealed class ConcatToInterpolationRewriter
             RawKind: (int)SyntaxKind.AddExpression
         } addExpression
             ? AnyLiteralHoldsABrace(
-                addExpression
-                    .Left)
+                addExpression.Left)
                 || AnyLiteralHoldsABrace(
-                    addExpression
-                        .Right)
+                    addExpression.Right)
             : expression is LiteralExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.StringLiteralExpression
@@ -351,11 +339,9 @@ public sealed class ConcatToInterpolationRewriter
             } addExpression)
         {
             return HasNonLiteralOperand(
-                addExpression
-                    .Left)
+                addExpression.Left)
                 || HasNonLiteralOperand(
-                    addExpression
-                        .Right);
+                    addExpression.Right);
         }
 
         return !IsStringLiteral(
@@ -398,13 +384,11 @@ public sealed class ConcatToInterpolationRewriter
         {
             AppendChain(
                 contents,
-                addExpression
-                    .Left);
+                addExpression.Left);
 
             AppendChain(
                 contents,
-                addExpression
-                    .Right);
+                addExpression.Right);
 
             return;
         }
@@ -505,8 +489,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         StringBuilder stringBuilder
             = new(
-                value
-                    .Length);
+                value.Length);
 
         foreach (char character in value)
         {
@@ -545,9 +528,8 @@ public sealed class ConcatToInterpolationRewriter
     // C# version reads.
     private static bool IsUnwritable(
         char character)
-        => char
-            .IsControl(
-                character)
+        => char.IsControl(
+            character)
             || character is '\u2028'
                 or '\u2029';
 
@@ -577,8 +559,7 @@ public sealed class ConcatToInterpolationRewriter
             .Expression
             .IsKind(
                 SyntaxKind.AddExpression)
-            || visited
-                .Expression is not InterpolatedStringExpressionSyntax interpolated)
+            || visited.Expression is not InterpolatedStringExpressionSyntax interpolated)
         {
             return visited;
         }

@@ -19,11 +19,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { public int X { get; set; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int X { get; set; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int X { get; set; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -32,11 +31,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { public int X { get; init; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int X { get; init; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int X { get; init; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -45,11 +43,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { public int X { get; set; } = 42; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int X { get; set; }\n        = 42;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int X { get; set; }\n        = 42;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -61,11 +58,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { private Guid Id => Guid.Empty; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    private Guid Id\n        => Guid.Empty;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    private Guid Id\n        => Guid.Empty;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -75,11 +71,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { public Guid Id => Guid.Empty; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public Guid Id\n        => Guid.Empty;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public Guid Id\n        => Guid.Empty;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -88,11 +83,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { private int X { get; set; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    private int X { get; set; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    private int X { get; set; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -101,11 +95,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { [Required] public int X { get; set; } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    [Required]\n    public int X { get; set; }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    [Required]\n    public int X { get; set; }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -115,11 +108,10 @@ public class PropertyVisitorTests
         var source
             = "public class C { public int Foo { get { } } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int Foo\n    {\n        get\n        {\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -129,11 +121,10 @@ public class PropertyVisitorTests
         var source
             = """public class C { public int Foo { get => 0; set => _ = value; } }""";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int Foo\n    {\n        get\n            => 0;\n        set\n            => _ = value;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get\n            => 0;\n        set\n            => _ = value;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -145,18 +136,16 @@ public class PropertyVisitorTests
         var source
             = "public class C { public int Foo { get { return 0; } } }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public int Foo\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class C\n{\n    public int Foo\n    {\n        get\n        {\n            return 0;\n        }\n    }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

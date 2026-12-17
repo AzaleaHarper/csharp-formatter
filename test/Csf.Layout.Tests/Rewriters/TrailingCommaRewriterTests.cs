@@ -19,10 +19,9 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Equal(
-                "enum E { A, }",
-                output);
+        Assert.Equal(
+            "enum E { A, }",
+            output);
     }
 
     [Fact]
@@ -35,10 +34,9 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "C,",
-                output);
+        Assert.Contains(
+            "C,",
+            output);
     }
 
     [Fact]
@@ -51,10 +49,9 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "B = 2,",
-                output);
+        Assert.Contains(
+            "B = 2,",
+            output);
     }
 
     [Fact]
@@ -72,10 +69,9 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "_ => 0,",
-                output);
+        Assert.Contains(
+            "_ => 0,",
+            output);
     }
 
     [Fact]
@@ -88,15 +84,13 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .DoesNotContain(
-                "int b,)",
-                output);
+        Assert.DoesNotContain(
+            "int b,)",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "2,)",
-                output);
+        Assert.DoesNotContain(
+            "2,)",
+            output);
     }
 
     [Fact]
@@ -109,19 +103,17 @@ public sealed class TrailingCommaRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .DoesNotContain(
-                "A = 1,",
-                output);
+        Assert.DoesNotContain(
+            "A = 1,",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         return new TrailingCommaRewriter()

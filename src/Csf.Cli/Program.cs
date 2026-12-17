@@ -24,8 +24,7 @@ internal static class Program
     private static string Version
         => typeof(Program)
             .Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? "0.0.1";
 
     // The daemon's start line about its lifetime: how long without a run it stays up, or
@@ -57,104 +56,79 @@ internal static class Program
         try
         {
             commandLineOptions
-                = CommandLineOptions
-                    .Parse(
-                        args);
+                = CommandLineOptions.Parse(
+                    args);
         }
         catch (ArgumentException ex)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    ex
-                        .Message);
+            await Console.Error.WriteLineAsync(
+                ex.Message);
 
             return 3;
         }
 
-        if (commandLineOptions
-            .ShowHelp)
+        if (commandLineOptions.ShowHelp)
         {
-            Console
-                .WriteLine(
-                    CommandLineOptions.HelpText);
+            Console.WriteLine(
+                CommandLineOptions.HelpText);
 
             return 0;
         }
 
-        if (commandLineOptions
-            .ShowVersion)
+        if (commandLineOptions.ShowVersion)
         {
-            Console
-                .WriteLine(
-                    $"csf {Version}");
+            Console.WriteLine(
+                $"csf {Version}");
 
             return 0;
         }
 
         // --status and --stop are clients of a running daemon, so they go before
         // RunDaemonServerAsync, which would bind the endpoint itself.
-        if (commandLineOptions
-            .DaemonServer
-            && commandLineOptions
-                .DaemonStatus)
+        if (commandLineOptions.DaemonServer
+            && commandLineOptions.DaemonStatus)
         {
-            return await DaemonStatusCommand
-                .RunAsync(
-                    cancellationToken: CancellationToken.None,
-                    emitJson: commandLineOptions
-                        .EmitJson);
+            return await DaemonStatusCommand.RunAsync(
+                cancellationToken: CancellationToken.None,
+                emitJson: commandLineOptions.EmitJson);
         }
 
-        if (commandLineOptions
-            .DaemonServer
-            && commandLineOptions
-                .DaemonStop)
+        if (commandLineOptions.DaemonServer
+            && commandLineOptions.DaemonStop)
         {
-            return await DaemonStopCommand
-                .RunAsync(
-                    CancellationToken.None);
+            return await DaemonStopCommand.RunAsync(
+                CancellationToken.None);
         }
 
-        if (commandLineOptions
-                .DaemonAddWorkspace is { } addRoot)
+        if (commandLineOptions.DaemonAddWorkspace is { } addRoot)
         {
-            return await DaemonAdminCommand
-                .AddWorkspaceAsync(
-                    commandLineOptions
-                        .EmitJson,
-                    addRoot,
-                    CancellationToken.None);
+            return await DaemonAdminCommand.AddWorkspaceAsync(
+                commandLineOptions.EmitJson,
+                addRoot,
+                CancellationToken.None);
         }
 
-        if (commandLineOptions
-                .DaemonRemoveWorkspace is { } removeRoot)
+        if (commandLineOptions.DaemonRemoveWorkspace is { } removeRoot)
         {
-            return await DaemonAdminCommand
-                .RemoveWorkspaceAsync(
-                    commandLineOptions
-                        .EmitJson,
-                    removeRoot,
-                    CancellationToken.None);
+            return await DaemonAdminCommand.RemoveWorkspaceAsync(
+                commandLineOptions.EmitJson,
+                removeRoot,
+                CancellationToken.None);
         }
 
-        if (commandLineOptions
-            .ShowTui)
+        if (commandLineOptions.ShowTui)
         {
-            return await DaemonTuiCommand
-                .RunAsync(
-                    CancellationToken.None);
+            return await DaemonTuiCommand.RunAsync(
+                CancellationToken.None);
         }
 
-        if (commandLineOptions
-            .DaemonServer)
+        if (commandLineOptions.DaemonServer)
         {
             return await RunDaemonServerAsync(
                 commandLineOptions);
         }
 
-        if (commandLineOptions
-            .Stdin)
+        if (commandLineOptions.Stdin)
         {
             return await RunStandardInputAsync(
                 args,
@@ -171,11 +145,8 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    ex
-                        .Message);
+            await Console.Error.WriteLineAsync(
+                ex.Message);
 
             return 3;
         }
@@ -184,13 +155,10 @@ internal static class Program
         {
             // Most commits change no C# file: a run over git's changes that finds none has
             // nothing to say, so that a hook stays silent on success.
-            if (!commandLineOptions
-                .ChangedFilesMode)
+            if (!commandLineOptions.ChangedFilesMode)
             {
-                await Console
-                    .Error
-                    .WriteLineAsync(
-                        "no files found");
+                await Console.Error.WriteLineAsync(
+                    "no files found");
             }
 
             return 0;
@@ -230,59 +198,44 @@ internal static class Program
         // auto-started daemon's, beside its socket). Opened before the first line, and before
         // RunConsole takes the console, so that a run's writes still go to its client.
         using var daemonLog
-            = DaemonLog
-                .Begin(
-                    commandLineOptions
-                        .DaemonLogPath);
+            = DaemonLog.Begin(
+                commandLineOptions.DaemonLogPath);
 
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon: socket={globalSocketPath}");
+        await Console.Error.WriteLineAsync(
+            $"csf daemon: socket={globalSocketPath}");
 
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf daemon: pid={Environment.ProcessId}");
+        await Console.Error.WriteLineAsync(
+            $"csf daemon: pid={Environment.ProcessId}");
 
         // The lifetime is in the log so that nobody has to guess it: the auto-started daemon
         // is given no idle timeout and runs until it is stopped.
-        await Console
-            .Error
-            .WriteLineAsync(
-                DescribeIdleTimeout(
-                    commandLineOptions
-                        .IdleTimeout));
+        await Console.Error.WriteLineAsync(
+            DescribeIdleTimeout(
+                commandLineOptions.IdleTimeout));
 
         using WorkspaceSessionPool workspaceSessionPool
             = new(
-                maxSessions: commandLineOptions
-                    .MaxSessions,
+                maxSessions: commandLineOptions.MaxSessions,
                 onEvict: WriteEvictionToStderr,
                 sessionIdle: ResolvePoolSessionIdle(
-                    commandLineOptions
-                        .SessionIdle));
+                    commandLineOptions.SessionIdle));
 
         PooledWorkspaceLoader pooledWorkspaceLoader
             = new(
                 workspaceSessionPool);
 
-        foreach (var root in commandLineOptions
-            .WorkspaceRoots)
+        foreach (var root in commandLineOptions.WorkspaceRoots)
         {
             var absoluteRoot
-                = Path
-                    .GetFullPath(
-                        root);
+                = Path.GetFullPath(
+                    root);
 
-            await Console
-                .Error
-                .WriteLineAsync(
-                    pooledWorkspaceLoader
-                        .Reserve(
-                            absoluteRoot) is { } key
-                        ? $"csf daemon: prewarm={key}"
-                        : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
+            await Console.Error.WriteLineAsync(
+                pooledWorkspaceLoader
+                    .Reserve(
+                        absoluteRoot) is { } key
+                    ? $"csf daemon: prewarm={key}"
+                    : $"csf daemon: no project under {absoluteRoot}; nothing to prewarm");
         }
 
         // Each run writes to its own client's streams, and stands in its client's working
@@ -290,21 +243,16 @@ internal static class Program
         // started from could go away, and on Windows it could not, while the daemon stood in it.
         RunConsole.Install();
 
-        Directory
-            .SetCurrentDirectory(
-                Path
-                    .GetPathRoot(
-                        Path.GetTempPath())
-                    ?? "/");
+        Directory.SetCurrentDirectory(
+            Path.GetPathRoot(
+                Path.GetTempPath())
+                ?? "/");
 
         using DaemonServer daemonServer
             = new(
                 globalSocketPath: globalSocketPath,
-                identity: FormatBuildIdentity
-                    .Current
-                    .ToString(),
-                idleTimeout: commandLineOptions
-                    .IdleTimeout,
+                identity: FormatBuildIdentity.Current.ToString(),
+                idleTimeout: commandLineOptions.IdleTimeout,
                 runHandler: (
                     error,
                     output,
@@ -317,12 +265,10 @@ internal static class Program
                     started,
                     pooledWorkspaceLoader,
                     cancellationToken),
-                sessionAddEager: pooledWorkspaceLoader
-                    .AddEagerly,
+                sessionAddEager: pooledWorkspaceLoader.AddEagerly,
                 sessionInfo: () => workspaceSessionPool
                     .Snapshot(),
-                sessionInvalidate: workspaceSessionPool
-                    .InvalidateAll,
+                sessionInvalidate: workspaceSessionPool.InvalidateAll,
                 sessionInvalidateOne: keyOrRoot => workspaceSessionPool
                     .Invalidate(
                         pooledWorkspaceLoader
@@ -346,8 +292,7 @@ internal static class Program
         Console.CancelKeyPress
             += (_, e) =>
                 {
-                    e
-                        .Cancel
+                    e.Cancel
                         = true;
 
                     cancellationTokenSource
@@ -358,26 +303,19 @@ internal static class Program
         {
             await daemonServer
                 .RunAsync(
-                    cancellationTokenSource
-                        .Token);
+                    cancellationTokenSource.Token);
 
-            await Console
-                .Error
-                .WriteLineAsync(
-                    DescribeStop(
-                        daemonServer
-                            .StopReason,
-                        commandLineOptions
-                            .IdleTimeout));
+            await Console.Error.WriteLineAsync(
+                DescribeStop(
+                    daemonServer.StopReason,
+                    commandLineOptions.IdleTimeout));
         }
         catch (DaemonEndpointInUseException daemonEndpointInUseException)
         {
             // A second daemon started for the same endpoint, by two clients of a concurrent
             // first use: the one that answers on it serves them all, and this one leaves.
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
+            await Console.Error.WriteLineAsync(
+                $"csf daemon: {daemonEndpointInUseException.Message}; this one exits");
         }
 
         return 0;
@@ -387,13 +325,11 @@ internal static class Program
     // loaded, and why.
     private static void WriteEvictionToStderr(
         EvictionEvent evictionEvent)
-        => Console
-            .Error
-            .WriteLine(
-                $"csf daemon: evicted "
-                    + $"workspace={evictionEvent.WorkspaceRoot} "
-                    + $"loadedAt={evictionEvent.LoadedAt} "
-                    + $"reason={evictionEvent.Reason}");
+        => Console.Error.WriteLine(
+            $"csf daemon: evicted "
+                + $"workspace={evictionEvent.WorkspaceRoot} "
+                + $"loadedAt={evictionEvent.LoadedAt} "
+                + $"reason={evictionEvent.Reason}");
 
     // Serves a client's run in the daemon: the same RunInProcessAsync the client would run
     // itself, with its arguments, files, working directory and environment, and writing to
@@ -410,38 +346,30 @@ internal static class Program
         // A client folder the daemon cannot stand in fails the run before it begins: the
         // client is told nothing was written, and formats in its own process instead.
         using var clientProcessState
-            = ClientProcessState
-                .Apply(
-                    daemonRequest
-                        .EnvironmentVariables
-                        ?? new Dictionary<string, string>(),
-                    daemonRequest
-                        .WorkingDirectory
-                        ?? Directory.GetCurrentDirectory());
+            = ClientProcessState.Apply(
+                daemonRequest.EnvironmentVariables
+                    ?? new Dictionary<string, string>(),
+                daemonRequest.WorkingDirectory
+                    ?? Directory.GetCurrentDirectory());
 
         started();
 
         using var runConsole
-            = RunConsole
-                .Use(
-                    error,
-                    output);
+            = RunConsole.Use(
+                error,
+                output);
 
         return await RunInProcessAsync(
-            CommandLineOptions
-                .Parse(
-                    [
-                        ..daemonRequest
-                            .Arguments
-                            ?? []
-                    ]),
+            CommandLineOptions.Parse(
+                [
+                    ..daemonRequest.Arguments
+                        ?? []
+                ]),
             [
-                ..daemonRequest
-                    .Files
+                ..daemonRequest.Files
                     ?? []
             ],
-            daemonRequest
-                .Source,
+            daemonRequest.Source,
             workspaceLoader);
     }
 
@@ -454,16 +382,11 @@ internal static class Program
                 .LastAcquiredAt
                 .ToString(
                     "o"),
-            LeaseCount: workspaceSessionSnapshot
-                .LeaseCount,
-            LoadedAt: workspaceSessionSnapshot
-                .LoadedAt,
-            MarkedForEviction: workspaceSessionSnapshot
-                .MarkedForEviction,
-            TrackedFileCount: workspaceSessionSnapshot
-                .TrackedFileCount,
-            WorkspaceRoot: workspaceSessionSnapshot
-                .WorkspaceRoot);
+            LeaseCount: workspaceSessionSnapshot.LeaseCount,
+            LoadedAt: workspaceSessionSnapshot.LoadedAt,
+            MarkedForEviction: workspaceSessionSnapshot.MarkedForEviction,
+            TrackedFileCount: workspaceSessionSnapshot.TrackedFileCount,
+            WorkspaceRoot: workspaceSessionSnapshot.WorkspaceRoot);
 
     /// <summary>
     /// <c>csf --stdin &lt;path&gt;</c>: formats standard input as the content of the path and
@@ -484,20 +407,16 @@ internal static class Program
         }
         catch (DecoderFallbackException)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    "error: standard input is not valid UTF-8");
+            await Console.Error.WriteLineAsync(
+                "error: standard input is not valid UTF-8");
 
             return 2;
         }
 
         List<string> files =
         [
-            Path
-                .GetFullPath(
-                    commandLineOptions
-                        .Paths[0])
+            Path.GetFullPath(
+                commandLineOptions.Paths[0])
         ];
 
         if (ShouldUseDaemon(
@@ -539,9 +458,8 @@ internal static class Program
         var environment
             = ClientProcessState.Current();
 
-        if (DiagnosticsVariables
-            .AnySet(
-                environment))
+        if (DiagnosticsVariables.AnySet(
+            environment))
         {
             return await RunInProcessAsync(
                 commandLineOptions,
@@ -554,17 +472,15 @@ internal static class Program
         try
         {
             daemonClient
-                = await DaemonAutoSpawn
-                    .TryConnectOrSpawnAsync(
-                        DaemonSpawnTarget.Self());
+                = await DaemonAutoSpawn.TryConnectOrSpawnAsync(
+                    DaemonSpawnTarget.Self());
         }
         catch (InvalidOperationException invalidOperationException)
         {
             return await RunInProcessInsteadAsync(
                 commandLineOptions,
                 files,
-                invalidOperationException
-                    .Message,
+                invalidOperationException.Message,
                 source);
         }
 
@@ -584,17 +500,14 @@ internal static class Program
                     Console.Error,
                     Console.Out);
 
-        switch (daemonRunResult
-            .Outcome)
+        switch (daemonRunResult.Outcome)
         {
             case DaemonRunOutcome.Busy:
             {
                 // The slowest path, taken exactly when the machine is already busy: say why
                 // this run takes the cold start, so that it is not read as csf being slow.
-                await Console
-                    .Error
-                    .WriteLineAsync(
-                        BusyFallbackMessage);
+                await Console.Error.WriteLineAsync(
+                    BusyFallbackMessage);
 
                 return await RunInProcessAsync(
                     commandLineOptions,
@@ -603,16 +516,12 @@ internal static class Program
             }
             case DaemonRunOutcome.Completed:
             {
-                return daemonRunResult
-                    .ExitCode;
+                return daemonRunResult.ExitCode;
             }
             case DaemonRunOutcome.Interrupted:
             {
-                await Console
-                    .Error
-                    .WriteLineAsync(
-                        $"csf: the run in the daemon did not finish ({daemonRunResult
-                            .Error}); some files may be written");
+                await Console.Error.WriteLineAsync(
+                    $"csf: the run in the daemon did not finish ({daemonRunResult.Error}); some files may be written");
 
                 return 2;
             }
@@ -621,8 +530,7 @@ internal static class Program
                 return await RunInProcessInsteadAsync(
                     commandLineOptions,
                     files,
-                    daemonRunResult
-                        .Error,
+                    daemonRunResult.Error,
                     source);
             }
         }
@@ -634,10 +542,8 @@ internal static class Program
         string? reason,
         string? source)
     {
-        await Console
-            .Error
-            .WriteLineAsync(
-                $"csf: daemon unavailable ({reason}); formatting in-process");
+        await Console.Error.WriteLineAsync(
+            $"csf: daemon unavailable ({reason}); formatting in-process");
 
         return await RunInProcessAsync(
             commandLineOptions,
@@ -648,28 +554,20 @@ internal static class Program
     private static List<string> DiscoverFiles(
         CommandLineOptions commandLineOptions)
     {
-        if (commandLineOptions
-            .ChangedFilesMode)
+        if (commandLineOptions.ChangedFilesMode)
         {
-            return ChangedFiles
-                .Discover(
-                    commandLineOptions.Paths.Count > 0
-                        ? commandLineOptions
-                            .Paths[0]
-                        : null,
-                    commandLineOptions
-                        .Since)
+            return ChangedFiles.Discover(
+                commandLineOptions.Paths.Count > 0
+                    ? commandLineOptions.Paths[0]
+                    : null,
+                commandLineOptions.Since)
                 .ToList();
         }
 
-        return FileDiscovery
-            .Discover(
-                commandLineOptions
-                    .Paths,
-                warning => Console
-                    .Error
-                    .WriteLine(
-                        warning))
+        return FileDiscovery.Discover(
+            commandLineOptions.Paths,
+            warning => Console.Error.WriteLine(
+                warning))
             .ToList();
     }
 
@@ -697,21 +595,14 @@ internal static class Program
         // What the run reads from disk is kept for the run alone: a daemon serves the next run
         // from the same process, and it must see the projects as they are then.
         using var runScope
-            = Csf
-                .Workspace
-                .Loading
-                .RunScope
-                .Begin();
+            = Csf.Workspace.Loading.RunScope.Begin();
 
         var csfConfigResolver
-            = Csf
-                .Workspace
-                .CsfConfigResolver
-                .ForScope(
-                    files
-                        .Select(
-                            Path.GetFullPath)
-                        .ToList());
+            = Csf.Workspace.CsfConfigResolver.ForScope(
+                files
+                    .Select(
+                        Path.GetFullPath)
+                    .ToList());
 
         // A reorder is on for the run only when every in-scope file leaves it on. For is
         // memoized, so resolving each file here also warms the per-file loop's cache.
@@ -720,9 +611,8 @@ internal static class Program
                 .All(
                     file => csfConfigResolver
                         .For(
-                            Path
-                                .GetFullPath(
-                                    file))
+                            Path.GetFullPath(
+                                file))
                         .ReorderMembers);
 
         var parameterReorderEnabled
@@ -730,9 +620,8 @@ internal static class Program
                 .All(
                     file => csfConfigResolver
                         .For(
-                            Path
-                                .GetFullPath(
-                                    file))
+                            Path.GetFullPath(
+                                file))
                         .ReorderParameters);
 
         FormatRunner formatRunner
@@ -747,26 +636,20 @@ internal static class Program
             = 0;
 
         var phaseTimings
-            = string
-                .Equals(
-                    Environment
-                        .GetEnvironmentVariable(
-                            "CSF_PHASE_TIMINGS"),
-                    "1",
-                    StringComparison.Ordinal);
+            = string.Equals(
+                Environment.GetEnvironmentVariable(
+                    "CSF_PHASE_TIMINGS"),
+                "1",
+                StringComparison.Ordinal);
 
         var prePassStopwatch
             = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
         var prePassResult
             = await PrePassAsync(
-                commandLineOptions
-                    .UseWorkspace,
+                commandLineOptions.UseWorkspace,
                 files,
                 memberReorderEnabled,
                 parameterReorderEnabled,
@@ -776,170 +659,136 @@ internal static class Program
         // Published here, after the await, not by the pre-pass: a write to the AsyncLocal
         // inside an awaited callee does not reach the awaiter, and the format loop's tasks
         // inherit this method's context.
-        if (prePassResult
-                .WorkspaceModel is not null)
+        if (prePassResult.WorkspaceModel is not null)
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    prePassResult
-                        .WorkspaceModel,
-                    prePassResult
-                        .DeadCandidateFiles,
-                    prePassResult
-                        .WorkspaceModel
-                        ?.IsFullySound
-                        ?? false);
+            SemanticModelProvider.SetActiveWorkspace(
+                prePassResult.WorkspaceModel,
+                prePassResult.DeadCandidateFiles,
+                prePassResult.WorkspaceModel?.IsFullySound
+                    ?? false);
         }
 
         if (prePassStopwatch is not null)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"[phase] pre-pass: {prePassStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s");
+            await Console.Error.WriteLineAsync(
+                $"[phase] pre-pass: {prePassStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s");
         }
 
-        if (prePassResult
-                .ReorderDisabledReason is not null)
+        if (prePassResult.ReorderDisabledReason is not null)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"csf: {prePassResult
-                        .ReorderDisabledReason}");
+            await Console.Error.WriteLineAsync(
+                $"csf: {prePassResult.ReorderDisabledReason}");
         }
 
         var reorderedSources
-            = prePassResult
-                .InScope;
+            = prePassResult.InScope;
 
         // Null in a run of its own, which formats every file.
         var cleanFileGate
-            = CleanFileGate
-                .For(
-                    memberReorderEnabled,
-                    prePassResult,
-                    csfConfigResolver);
+            = CleanFileGate.For(
+                memberReorderEnabled,
+                prePassResult,
+                csfConfigResolver);
 
         var perFileStopwatch
             = phaseTimings
-                ? System
-                    .Diagnostics
-                    .Stopwatch
-                    .StartNew()
+                ? System.Diagnostics.Stopwatch.StartNew()
                 : null;
 
-        await Parallel
-            .ForEachAsync(
-                files,
-                new ParallelOptions
+        await Parallel.ForEachAsync(
+            files,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            },
+            async (file, ct) =>
                 {
-                    MaxDegreeOfParallelism = Environment.ProcessorCount
-                },
-                async (file, ct) =>
+                    reorderedSources
+                        .TryGetValue(
+                            file,
+                            out string? reorderedSource);
+
+                    var formatResult
+                        // A run over standard input formats bytes that are not the file's,
+                        // so the clean-file memo must neither answer for it nor learn from
+                        // it: it goes past the gate.
+                        = cleanFileGate is null
+                            || source is not null
+                            ? await formatRunner
+                                .FormatAsync(
+                                    cancellationToken: ct,
+                                    captureText: source is not null,
+                                    checkOnly: commandLineOptions.CheckOnly,
+                                    path: file,
+                                    presuppliedSource: reorderedSource,
+                                    sourceText: source,
+                                    useWorkspace: commandLineOptions.UseWorkspace)
+                            : await cleanFileGate
+                                .FormatAsync(
+                                    cancellationToken: ct,
+                                    checkOnly: commandLineOptions.CheckOnly,
+                                    formatRunner: formatRunner,
+                                    path: file,
+                                    presuppliedSource: reorderedSource,
+                                    useWorkspace: commandLineOptions.UseWorkspace);
+
+                    switch (formatResult.Status)
                     {
-                        reorderedSources
-                            .TryGetValue(
-                                file,
-                                out string? reorderedSource);
-
-                        var formatResult
-                            // A run over standard input formats bytes that are not the file's,
-                            // so the clean-file memo must neither answer for it nor learn from
-                            // it: it goes past the gate.
-                            = cleanFileGate is null
-                                || source is not null
-                                ? await formatRunner
-                                    .FormatAsync(
-                                        cancellationToken: ct,
-                                        captureText: source is not null,
-                                        checkOnly: commandLineOptions
-                                            .CheckOnly,
-                                        path: file,
-                                        presuppliedSource: reorderedSource,
-                                        sourceText: source,
-                                        useWorkspace: commandLineOptions
-                                            .UseWorkspace)
-                                : await cleanFileGate
-                                    .FormatAsync(
-                                        cancellationToken: ct,
-                                        checkOnly: commandLineOptions
-                                            .CheckOnly,
-                                        formatRunner: formatRunner,
-                                        path: file,
-                                        presuppliedSource: reorderedSource,
-                                        useWorkspace: commandLineOptions
-                                            .UseWorkspace);
-
-                        switch (formatResult
-                            .Status)
+                        case FormatStatus.Changed:
                         {
-                            case FormatStatus.Changed:
-                            {
-                                Interlocked
-                                    .Increment(
-                                        ref changedCount);
+                            Interlocked.Increment(
+                                ref changedCount);
 
-                                await ReportChangedAsync(
-                                    commandLineOptions
-                                        .CheckOnly,
-                                    formatResult,
-                                    source);
+                            await ReportChangedAsync(
+                                commandLineOptions.CheckOnly,
+                                formatResult,
+                                source);
 
-                                break;
-                            }
-                            case FormatStatus.Errored:
-                            {
-                                Interlocked
-                                    .Increment(
-                                        ref erroredCount);
-
-                                await ReportErroredAsync(
-                                    formatResult);
-
-                                break;
-                            }
-                            case FormatStatus.NoChange:
-                            {
-                                await ReportUnchangedAsync(
-                                    commandLineOptions
-                                        .CheckOnly,
-                                    formatResult,
-                                    source);
-
-                                break;
-                            }
+                            break;
                         }
+                        case FormatStatus.Errored:
+                        {
+                            Interlocked.Increment(
+                                ref erroredCount);
 
-                        // Warnings are said for every file that did not error, reformatted or not.
-                        await ReportWarningsAsync(
-                            formatResult);
-                    });
+                            await ReportErroredAsync(
+                                formatResult);
+
+                            break;
+                        }
+                        case FormatStatus.NoChange:
+                        {
+                            await ReportUnchangedAsync(
+                                commandLineOptions.CheckOnly,
+                                formatResult,
+                                source);
+
+                            break;
+                        }
+                    }
+
+                    // Warnings are said for every file that did not error, reformatted or not.
+                    await ReportWarningsAsync(
+                        formatResult);
+                });
 
         if (perFileStopwatch is not null)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"[phase] per-file format: {perFileStopwatch
-                        .Elapsed
-                        .TotalSeconds:F2}s over {files
-                        .Count} files");
+            await Console.Error.WriteLineAsync(
+                $"[phase] per-file format: {perFileStopwatch
+                    .Elapsed
+                    .TotalSeconds:F2}s over {files.Count} files");
         }
 
         cleanFileGate
             ?.SayWhatItDid(
-                files
-                    .Count);
+                files.Count);
 
         // A no-op unless CSF_FINE_TIMINGS=1, on its own, not only beside CSF_PHASE_TIMINGS.
-        Csf
-            .Domain
-            .PerfTimers
-            .Report(
-                Console.Error);
+        Csf.Domain.PerfTimers.Report(
+            Console.Error);
 
         // The callers outside the formatting scope belong to the reorders already written
         // in scope, so they are written even when some file errored: a file the reorder
@@ -947,10 +796,8 @@ internal static class Program
         // says nothing about these.
         var outOfScopeCount
             = await ApplyOutOfScopeRewritesAsync(
-                commandLineOptions
-                    .CheckOnly,
-                prePassResult
-                    .OutOfScope);
+                commandLineOptions.CheckOnly,
+                prePassResult.OutOfScope);
 
         if (erroredCount > 0)
         {
@@ -959,8 +806,7 @@ internal static class Program
 
         if (CheckModeFoundChanges(
             changedCount + outOfScopeCount,
-            commandLineOptions
-                .CheckOnly))
+            commandLineOptions.CheckOnly))
         {
             return 1;
         }
@@ -983,20 +829,18 @@ internal static class Program
 
         if (source is not null)
         {
-            return ParameterReorderPrePass
-                .RunForText(
-                    memberReorderEnabled,
-                    files[0],
-                    source,
-                    workspaceLoader);
+            return ParameterReorderPrePass.RunForText(
+                memberReorderEnabled,
+                files[0],
+                source,
+                workspaceLoader);
         }
 
-        return await ParameterReorderPrePass
-            .RunAsync(
-                files,
-                memberReorderEnabled,
-                parameterReorderEnabled,
-                workspaceLoader);
+        return await ParameterReorderPrePass.RunAsync(
+            files,
+            memberReorderEnabled,
+            parameterReorderEnabled,
+            workspaceLoader);
     }
 
     private static async Task ReportChangedAsync(
@@ -1008,21 +852,16 @@ internal static class Program
         {
             if (!checkOnly)
             {
-                await Console
-                    .Out
-                    .WriteAsync(
-                        result
-                            .FormattedText);
+                await Console.Out.WriteAsync(
+                    result.FormattedText);
             }
 
             return;
         }
 
-        Console
-            .WriteLine(
-                $"{FormatActionVerb(
-                    checkOnly)}: {result
-                    .Path}");
+        Console.WriteLine(
+            $"{FormatActionVerb(
+                checkOnly)}: {result.Path}");
     }
 
     private static string FormatActionVerb(
@@ -1033,12 +872,8 @@ internal static class Program
 
     private static Task ReportErroredAsync(
         FormatResult result)
-        => Console
-            .Error
-            .WriteLineAsync(
-                $"error: {result
-                    .Path}: {result
-                    .ErrorMessage}");
+        => Console.Error.WriteLineAsync(
+            $"error: {result.Path}: {result.ErrorMessage}");
 
     // An editor takes stdout as the buffer whatever csf found, so an unchanged input goes
     // back too; a file left alone (a skip marker, generated code) has no formatted text, and
@@ -1054,26 +889,19 @@ internal static class Program
             return;
         }
 
-        await Console
-            .Out
-            .WriteAsync(
-                result
-                    .FormattedText
-                    ?? source);
+        await Console.Out.WriteAsync(
+            result.FormattedText
+                ?? source);
     }
 
     // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.
     private static async Task ReportWarningsAsync(
         FormatResult result)
     {
-        foreach (string warning in result
-            .Warnings)
+        foreach (string warning in result.Warnings)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"warning: {result
-                        .Path}: {warning}");
+            await Console.Error.WriteLineAsync(
+                $"warning: {result.Path}: {warning}");
         }
     }
 
@@ -1091,8 +919,7 @@ internal static class Program
                 text);
         }
 
-        return outOfScope
-            .Count;
+        return outOfScope.Count;
     }
 
     private static async Task ApplyOutOfScopeRewriteAsync(
@@ -1102,27 +929,21 @@ internal static class Program
     {
         if (checkOnly)
         {
-            await Console
-                .Error
-                .WriteLineAsync(
-                    $"would rewrite caller: {path}");
+            await Console.Error.WriteLineAsync(
+                $"would rewrite caller: {path}");
 
             return;
         }
 
         // Verbatim, so the caller keeps its own line endings: the reorder edited only the
         // calls in it, and csf does not format a file outside the scope it was given.
-        await Csf
-            .Io
-            .SourceFileWriter
-            .WriteFinalizedAsync(
-                text,
-                path,
-                utf8Bom: false);
+        await Csf.Io.SourceFileWriter.WriteFinalizedAsync(
+            text,
+            path,
+            utf8Bom: false);
 
-        Console
-            .WriteLine(
-                $"rewrote caller: {path}");
+        Console.WriteLine(
+            $"rewrote caller: {path}");
     }
 
     private static bool CheckModeFoundChanges(
@@ -1135,6 +956,5 @@ internal static class Program
     // the parser) opt out.
     internal static bool ShouldUseDaemon(
         CommandLineOptions commandLineOptions)
-        => !commandLineOptions
-            .NoDaemon;
+        => !commandLineOptions.NoDaemon;
 }

@@ -33,23 +33,19 @@ public class DaemonTuiUnitTests
                 .Snapshot()
                 .EventLog;
 
-        Assert
-            .Equal(
-                TuiEventLog.Capacity,
-                entries
-                    .Count);
+        Assert.Equal(
+            TuiEventLog.Capacity,
+            entries.Count);
 
         // The first-added entry should have been dropped.
-        Assert
-            .DoesNotContain(
-                entries,
-                entry => entry.Summary == "i=0");
+        Assert.DoesNotContain(
+            entries,
+            entry => entry.Summary == "i=0");
 
         // The last-added entry should be present.
-        Assert
-            .Contains(
-                entries,
-                entry => entry.Summary == $"i={TuiEventLog.Capacity}");
+        Assert.Contains(
+            entries,
+            entry => entry.Summary == $"i={TuiEventLog.Capacity}");
     }
 
     [Fact]
@@ -80,9 +76,8 @@ public class DaemonTuiUnitTests
 
         TuiKeyHandler tuiKeyHandler
             = new(
-                DaemonClient
-                    .FromExplicitPath(
-                        "/nonexistent/csf-unit-test.sock"),
+                DaemonClient.FromExplicitPath(
+                    "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
                     {
@@ -104,20 +99,15 @@ public class DaemonTuiUnitTests
             = tuiState
                 .Snapshot();
 
-        Assert
-            .True(
-                shouldContinue);
+        Assert.True(
+            shouldContinue);
 
-        Assert
-            .False(
-                snapshot
-                    .AddModalVisible);
+        Assert.False(
+            snapshot.AddModalVisible);
 
-        Assert
-            .Equal(
-                1,
-                snapshot
-                    .SelectionIndex);
+        Assert.Equal(
+            1,
+            snapshot.SelectionIndex);
     }
 
     private static WorkspaceSessionInfo Session(
@@ -153,9 +143,8 @@ public class DaemonTuiUnitTests
 
         TuiKeyHandler tuiKeyHandler
             = new(
-                DaemonClient
-                    .FromExplicitPath(
-                        "/nonexistent/csf-unit-test.sock"),
+                DaemonClient.FromExplicitPath(
+                    "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
                     {
@@ -177,19 +166,14 @@ public class DaemonTuiUnitTests
             = tuiState
                 .Snapshot();
 
-        Assert
-            .False(
-                shouldContinue);
+        Assert.False(
+            shouldContinue);
 
-        Assert
-            .False(
-                snapshot
-                    .AddModalVisible);
+        Assert.False(
+            snapshot.AddModalVisible);
 
-        Assert
-            .Empty(
-                snapshot
-                    .EventLog);
+        Assert.Empty(
+            snapshot.EventLog);
     }
 
     // The queued IKeyReader double the IKeyReader seam was introduced for:
@@ -201,9 +185,8 @@ public class DaemonTuiUnitTests
         // Escape quits, so the pair quits (it used to fall through and do nothing).
         TuiKeyHandler tuiKeyHandler
             = new(
-                DaemonClient
-                    .FromExplicitPath(
-                        "/nonexistent/csf-unit-test.sock"),
+                DaemonClient.FromExplicitPath(
+                    "/nonexistent/csf-unit-test.sock"),
                 new QueuedKeyReader(),
                 () =>
                     {
@@ -221,9 +204,8 @@ public class DaemonTuiUnitTests
                         shift: false),
                     CancellationToken.None);
 
-        Assert
-            .False(
-                shouldContinue);
+        Assert.False(
+            shouldContinue);
     }
 
     // In-process coverage for the add-workspace modal's character-capture loop
@@ -255,9 +237,8 @@ public class DaemonTuiUnitTests
 
         TuiKeyHandler tuiKeyHandler
             = new(
-                DaemonClient
-                    .FromExplicitPath(
-                        "/nonexistent/csf-unit-test.sock"),
+                DaemonClient.FromExplicitPath(
+                    "/nonexistent/csf-unit-test.sock"),
                 queuedKeyReader,
                 () =>
                     {
@@ -274,11 +255,10 @@ public class DaemonTuiUnitTests
                     shift: false),
                 CancellationToken.None);
 
-        Assert
-            .Equal(
-                "/ws",
-                tuiState
-                    .GetAddModalInput());
+        Assert.Equal(
+            "/ws",
+            tuiState
+                .GetAddModalInput());
     }
 
     // A printable keystroke as the *nix PTY path delivers it: Key unmapped
@@ -313,33 +293,28 @@ public class DaemonTuiUnitTests
                 Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
-            = TuiRenderer
-                .BuildLayout(
-                    tuiSnapshot,
-                    height: 40);
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot,
+                height: 40);
 
         testConsole
             .Write(
                 layout);
 
         var output
-            = testConsole
-                .Output;
+            = testConsole.Output;
 
-        Assert
-            .Contains(
-                "Add workspace",
-                output);
+        Assert.Contains(
+            "Add workspace",
+            output);
 
-        Assert
-            .Contains(
-                "/tmp/ws",
-                output);
+        Assert.Contains(
+            "/tmp/ws",
+            output);
 
-        Assert
-            .Contains(
-                "Workspace root",
-                output);
+        Assert.Contains(
+            "Workspace root",
+            output);
     }
 
     [Fact]
@@ -362,20 +337,17 @@ public class DaemonTuiUnitTests
                 Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
-            = TuiRenderer
-                .BuildLayout(
-                    tuiSnapshot,
-                    height: 40);
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot,
+                height: 40);
 
         testConsole
             .Write(
                 layout);
 
-        Assert
-            .Contains(
-                "DISCONNECTED",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "DISCONNECTED",
+            testConsole.Output);
     }
 
     [Fact]
@@ -413,24 +385,21 @@ public class DaemonTuiUnitTests
                 Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
-            = TuiRenderer
-                .BuildLayout(
-                    tuiSnapshot,
-                    height: 40);
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot,
+                height: 40);
 
         testConsole
             .Write(
                 layout);
 
         // Tokyo Night error red is #f7768e → ANSI true-color RGB 247;118;142.
-        Assert
-            .Contains(
-                AnsiForeground(
-                    0x8e,
-                    0x76,
-                    0xf7),
-                testConsole
-                    .Output);
+        Assert.Contains(
+            AnsiForeground(
+                0x8e,
+                0x76,
+                0xf7),
+            testConsole.Output);
     }
 
     [Fact]
@@ -453,28 +422,24 @@ public class DaemonTuiUnitTests
                 Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
-            = TuiRenderer
-                .BuildLayout(
-                    tuiSnapshot,
-                    height: 40);
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot,
+                height: 40);
 
         testConsole
             .Write(
                 layout);
 
         var output
-            = testConsole
-                .Output;
+            = testConsole.Output;
 
-        Assert
-            .Contains(
-                "no warm sessions",
-                output);
+        Assert.Contains(
+            "no warm sessions",
+            output);
 
-        Assert
-            .Contains(
-                "csf daemon",
-                output);
+        Assert.Contains(
+            "csf daemon",
+            output);
     }
 
     [Fact]
@@ -541,45 +506,40 @@ public class DaemonTuiUnitTests
                 Sessions: Array.Empty<WorkspaceSessionInfo>());
 
         var layout
-            = TuiRenderer
-                .BuildLayout(
-                    tuiSnapshot,
-                    height: 40);
+            = TuiRenderer.BuildLayout(
+                tuiSnapshot,
+                height: 40);
 
         testConsole
             .Write(
                 layout);
 
         var output
-            = testConsole
-                .Output;
+            = testConsole.Output;
 
         // Tokyo Night green #9ece6a → 158;206;106 — ok
-        Assert
-            .Contains(
-                AnsiForeground(
-                    0x6a,
-                    0xce,
-                    0x9e),
-                output);
+        Assert.Contains(
+            AnsiForeground(
+                0x6a,
+                0xce,
+                0x9e),
+            output);
 
         // Tokyo Night red #f7768e → 247;118;142 — errored
-        Assert
-            .Contains(
-                AnsiForeground(
-                    0x8e,
-                    0x76,
-                    0xf7),
-                output);
+        Assert.Contains(
+            AnsiForeground(
+                0x8e,
+                0x76,
+                0xf7),
+            output);
 
         // Tokyo Night yellow #e0af68 → 224;175;104 — skipped
-        Assert
-            .Contains(
-                AnsiForeground(
-                    0x68,
-                    0xaf,
-                    0xe0),
-                output);
+        Assert.Contains(
+            AnsiForeground(
+                0x68,
+                0xaf,
+                0xe0),
+            output);
     }
 
     private static string AnsiForeground(
@@ -601,22 +561,17 @@ public class DaemonTuiUnitTests
 
         testConsole
             .Write(
-                TuiRenderer
-                    .BuildLayout(
-                        EmptySnapshot(),
-                        height: 8));
+                TuiRenderer.BuildLayout(
+                    EmptySnapshot(),
+                    height: 8));
 
-        Assert
-            .Contains(
-                "the terminal has 8 rows, 11 are needed",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "the terminal has 8 rows, 11 are needed",
+            testConsole.Output);
 
-        Assert
-            .DoesNotContain(
-                "Workspace",
-                testConsole
-                    .Output);
+        Assert.DoesNotContain(
+            "Workspace",
+            testConsole.Output);
     }
 
     [Fact]
@@ -634,34 +589,25 @@ public class DaemonTuiUnitTests
 
         testConsole
             .Write(
-                TuiRenderer
-                    .BuildLayout(
-                        EmptySnapshot(),
-                        height: 14));
+                TuiRenderer.BuildLayout(
+                    EmptySnapshot(),
+                    height: 14));
 
-        Assert
-            .Contains(
-                "csf daemon",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "csf daemon",
+            testConsole.Output);
 
-        Assert
-            .Contains(
-                "Workspace",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "Workspace",
+            testConsole.Output);
 
-        Assert
-            .Contains(
-                "(no warm sessions)",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "(no warm sessions)",
+            testConsole.Output);
 
-        Assert
-            .Contains(
-                "Event log",
-                testConsole
-                    .Output);
+        Assert.Contains(
+            "Event log",
+            testConsole.Output);
     }
 
     private static TuiSnapshot EmptySnapshot()
@@ -707,26 +653,22 @@ public class DaemonTuiUnitTests
 
         testConsole
             .Write(
-                TuiRenderer
-                    .BuildLayout(
-                        tuiState
-                            .Snapshot(),
-                        height: 40));
+                TuiRenderer.BuildLayout(
+                    tuiState
+                        .Snapshot(),
+                    height: 40));
 
         // All 12 rows fit a 12-row log (10 lines inside the panel's frame at least).
-        Assert
-            .True(
-                Enumerable
-                    .Range(
-                        2,
-                        10)
-                    .All(
-                        i => testConsole
-                            .Output
-                            .Contains(
-                                $"reload /ws/{i}")),
-                testConsole
-                    .Output);
+        Assert.True(
+            Enumerable.Range(
+                2,
+                10)
+                .All(
+                    i => testConsole
+                        .Output
+                        .Contains(
+                            $"reload /ws/{i}")),
+            testConsole.Output);
     }
 
     [Fact]
@@ -746,16 +688,12 @@ public class DaemonTuiUnitTests
             = tuiState
                 .Snapshot();
 
-        Assert
-            .True(
-                tuiSnapshot
-                    .AddModalVisible);
+        Assert.True(
+            tuiSnapshot.AddModalVisible);
 
-        Assert
-            .Equal(
-                "",
-                tuiSnapshot
-                    .AddModalInput);
+        Assert.Equal(
+            "",
+            tuiSnapshot.AddModalInput);
     }
 
     [Fact]
@@ -778,12 +716,11 @@ public class DaemonTuiUnitTests
         tuiState
             .SelectLast();
 
-        Assert
-            .Equal(
-                2,
-                tuiState
-                    .Snapshot()
-                    .SelectionIndex);
+        Assert.Equal(
+            2,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
 
         // Sessions shrink to 1; selection should clamp.
         tuiState
@@ -793,12 +730,11 @@ public class DaemonTuiUnitTests
                         "a"),
                 ]);
 
-        Assert
-            .Equal(
-                0,
-                tuiState
-                    .Snapshot()
-                    .SelectionIndex);
+        Assert.Equal(
+            0,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
     }
 
     [Fact]
@@ -824,33 +760,30 @@ public class DaemonTuiUnitTests
         tuiState
             .SelectDown();
 
-        Assert
-            .Equal(
-                2,
-                tuiState
-                    .Snapshot()
-                    .SelectionIndex);
+        Assert.Equal(
+            2,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
 
         tuiState
             .SelectDown();
 
         // Clamped at sessions.Count - 1.
-        Assert
-            .Equal(
-                2,
-                tuiState
-                    .Snapshot()
-                    .SelectionIndex);
+        Assert.Equal(
+            2,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
 
         tuiState
             .SelectUp();
 
-        Assert
-            .Equal(
-                1,
-                tuiState
-                    .Snapshot()
-                    .SelectionIndex);
+        Assert.Equal(
+            1,
+            tuiState
+                .Snapshot()
+                .SelectionIndex);
     }
 
     private static WorkspaceSessionInfo MakeInfo(
@@ -880,16 +813,12 @@ public class DaemonTuiUnitTests
             = tuiState
                 .Snapshot();
 
-        Assert
-            .Equal(
-                "/tmp/ws",
-                tuiSnapshot
-                    .AddModalInput);
+        Assert.Equal(
+            "/tmp/ws",
+            tuiSnapshot.AddModalInput);
 
-        Assert
-            .True(
-                tuiSnapshot
-                    .AddModalVisible);
+        Assert.True(
+            tuiSnapshot.AddModalVisible);
     }
 
     [Fact]
@@ -920,23 +849,17 @@ public class DaemonTuiUnitTests
             = tuiState
                 .Snapshot();
 
-        Assert
-            .Equal(
-                42,
-                tuiSnapshot
-                    .Evictions);
+        Assert.Equal(
+            42,
+            tuiSnapshot.Evictions);
 
-        Assert
-            .Equal(
-                16,
-                tuiSnapshot
-                    .MaxSessions);
+        Assert.Equal(
+            16,
+            tuiSnapshot.MaxSessions);
 
-        Assert
-            .Equal(
-                "2026-05-31T00:00:00+00:00",
-                tuiSnapshot
-                    .OldestLoadedAt);
+        Assert.Equal(
+            "2026-05-31T00:00:00+00:00",
+            tuiSnapshot.OldestLoadedAt);
     }
 
     private sealed class QueuedKeyReader
@@ -952,9 +875,8 @@ public class DaemonTuiUnitTests
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
-            => Task
-                .FromResult(
-                    _keys
-                        .Dequeue());
+            => Task.FromResult(
+                _keys
+                    .Dequeue());
     }
 }

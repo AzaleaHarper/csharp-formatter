@@ -18,10 +18,9 @@ public sealed class RedundantBaseQualifierRewriterTests
                     + " class Derived : Base { public new int Value = 2;"
                     + " public int Read() { return base.Value; } }");
 
-        Assert
-            .Contains(
-                "base.Value",
-                output);
+        Assert.Contains(
+            "base.Value",
+            output);
     }
 
     [Fact]
@@ -82,11 +81,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             "says generic",
             source);
 
-        Assert
-            .Contains(
-                "base.Sound()",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "base.Sound()",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -119,10 +117,9 @@ public sealed class RedundantBaseQualifierRewriterTests
                     + " class Derived : Base { public override void M() { }"
                     + " public void Call() { base.M(); } }");
 
-        Assert
-            .Contains(
-                "base.M()",
-                output);
+        Assert.Contains(
+            "base.M()",
+            output);
     }
 
     [Fact]
@@ -158,10 +155,9 @@ public sealed class RedundantBaseQualifierRewriterTests
                     + " class Derived : Base { public "
                     + "override void M() { base.M(); } }");
 
-        Assert
-            .Contains(
-                "base.M()",
-                output);
+        Assert.Contains(
+            "base.M()",
+            output);
     }
 
     [Fact]
@@ -175,15 +171,13 @@ public sealed class RedundantBaseQualifierRewriterTests
                     + " class Derived : Base { public "
                     + "int Read() { return base.Prop; } }");
 
-        Assert
-            .Contains(
-                "return Prop;",
-                output);
+        Assert.Contains(
+            "return Prop;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "base.Prop",
-                output);
+        Assert.DoesNotContain(
+            "base.Prop",
+            output);
     }
 
     [Fact]
@@ -205,11 +199,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             "woof",
             source);
 
-        Assert
-            .Contains(
-                "=> Sound();",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "=> Sound();",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -230,11 +223,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             "generic",
             source);
 
-        Assert
-            .Contains(
-                "=> Sound();",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "=> Sound();",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -254,11 +246,10 @@ public sealed class RedundantBaseQualifierRewriterTests
             "Point",
             source);
 
-        Assert
-            .Contains(
-                "=> ToString();",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "=> ToString();",
+            Rewrite(
+                source));
     }
 
     // The probe computes `expected`, and so does the rewritten probe.
@@ -266,20 +257,16 @@ public sealed class RedundantBaseQualifierRewriterTests
         string expected,
         string source)
     {
-        Assert
-            .Equal(
-                expected,
-                Executed
-                    .Run(
-                        source));
+        Assert.Equal(
+            expected,
+            Executed.Run(
+                source));
 
-        Assert
-            .Equal(
-                expected,
-                Executed
-                    .Run(
-                        Rewrite(
-                            source)));
+        Assert.Equal(
+            expected,
+            Executed.Run(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -293,29 +280,25 @@ public sealed class RedundantBaseQualifierRewriterTests
                     + " class Derived : Base { public "
                     + "void Call() { base.M(); } }");
 
-        Assert
-            .Contains(
-                "M();",
-                output);
+        Assert.Contains(
+            "M();",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "base.M()",
-                output);
+        Assert.DoesNotContain(
+            "base.M()",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new RedundantBaseQualifierRewriter(
             semanticModel)

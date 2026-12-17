@@ -14,63 +14,54 @@ public sealed class WorkspaceLoaderSeamTests
     public async Task A_Run_Asks_The_Loader_It_Is_Given_For_The_Files_It_Formats()
     {
         var folder
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-loader-seam-")
+            = Directory.CreateTempSubdirectory(
+                "csf-loader-seam-")
                 .FullName;
 
         try
         {
             var file
-                = Path
-                    .Combine(
-                        folder,
-                        "A.cs");
+                = Path.Combine(
+                    folder,
+                    "A.cs");
 
-            await File
-                .WriteAllTextAsync(
-                    file,
-                    "public class A{public void M(){}}");
+            await File.WriteAllTextAsync(
+                file,
+                "public class A{public void M(){}}");
 
             RecordingLoader recordingLoader
                 = new();
 
             var exitCode
-                = await Program
-                    .RunInProcessAsync(
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--no-daemon",
-                                    "--check",
-                                    "A.cs"
-                                ]),
+                = await Program.RunInProcessAsync(
+                    CommandLineOptions.Parse(
                         [
-                            file
-                        ],
-                        workspaceLoader: recordingLoader);
-
-            Assert
-                .Equal(
-                    1,
-                    exitCode);
-
-            Assert
-                .Equal(
+                            "--no-daemon",
+                            "--check",
+                            "A.cs"
+                        ]),
                     [
-                        [
-                            file
-                        ]
+                        file
                     ],
-                    recordingLoader
-                        .Scopes);
+                    workspaceLoader: recordingLoader);
+
+            Assert.Equal(
+                1,
+                exitCode);
+
+            Assert.Equal(
+                [
+                    [
+                        file
+                    ]
+                ],
+                recordingLoader.Scopes);
         }
         finally
         {
-            Directory
-                .Delete(
-                    folder,
-                    recursive: true);
+            Directory.Delete(
+                folder,
+                recursive: true);
         }
     }
 
@@ -78,46 +69,39 @@ public sealed class WorkspaceLoaderSeamTests
     public async Task A_Run_Without_The_Workspace_Loads_Nothing()
     {
         var file
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-loader-seam-{Guid.NewGuid():N}.cs");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-loader-seam-{Guid.NewGuid():N}.cs");
 
-        await File
-            .WriteAllTextAsync(
-                file,
-                "public class A\n{\n}\n");
+        await File.WriteAllTextAsync(
+            file,
+            "public class A\n{\n}\n");
 
         try
         {
             RecordingLoader recordingLoader
                 = new();
 
-            await Program
-                .RunInProcessAsync(
-                    CommandLineOptions
-                        .Parse(
-                            [
-                                "--no-daemon",
-                                "--no-workspace",
-                                "--check",
-                                file
-                            ]),
+            await Program.RunInProcessAsync(
+                CommandLineOptions.Parse(
                     [
+                        "--no-daemon",
+                        "--no-workspace",
+                        "--check",
                         file
-                    ],
-                    workspaceLoader: recordingLoader);
+                    ]),
+                [
+                    file
+                ],
+                workspaceLoader: recordingLoader);
 
-            Assert
-                .Empty(
-                    recordingLoader
-                        .Scopes);
+            Assert.Empty(
+                recordingLoader.Scopes);
         }
         finally
         {
-            File
-                .Delete(
-                    file);
+            File.Delete(
+                file);
         }
     }
 

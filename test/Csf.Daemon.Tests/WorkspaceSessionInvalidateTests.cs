@@ -18,14 +18,12 @@ public class WorkspaceSessionInvalidateTests
     public WorkspaceSessionInvalidateTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-session-invalidate-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-session-invalidate-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
 
         _session
             = new WorkspaceSession(
@@ -34,21 +32,18 @@ public class WorkspaceSessionInvalidateTests
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
         _session
             .Dispose();
 
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
     }
 
@@ -61,10 +56,8 @@ public class WorkspaceSessionInvalidateTests
         _session
             .Dispose();
 
-        Assert
-            .Throws<ObjectDisposedException>(
-                _session
-                    .Invalidate);
+        Assert.Throws<ObjectDisposedException>(
+            _session.Invalidate);
     }
 
     [Fact]
@@ -78,18 +71,14 @@ public class WorkspaceSessionInvalidateTests
         _session
             .Snapshot();
 
-        Assert
-            .NotNull(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.NotNull(
+            _session.LastLoadedAtOrNull);
 
         _session
             .Invalidate();
 
-        Assert
-            .Null(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.Null(
+            _session.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -102,9 +91,7 @@ public class WorkspaceSessionInvalidateTests
         _session
             .Invalidate();
 
-        Assert
-            .Null(
-                _session
-                    .LastLoadedAtOrNull);
+        Assert.Null(
+            _session.LastLoadedAtOrNull);
     }
 }

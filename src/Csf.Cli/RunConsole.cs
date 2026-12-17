@@ -30,12 +30,10 @@ internal sealed class RunConsole(
         = Console.Out;
 
     public override Encoding Encoding
-        => Target
-            .Encoding;
+        => Target.Encoding;
 
     private TextWriter Target
-        => Streams
-            .Value is { } streams
+        => Streams.Value is { } streams
             ? StreamOf(
                 streams)
             : daemonConsole;
@@ -55,17 +53,15 @@ internal sealed class RunConsole(
         DaemonOutput
             = Console.Out;
 
-        Console
-            .SetError(
-                new RunConsole(
-                    Console.Error,
-                    isError: true));
+        Console.SetError(
+            new RunConsole(
+                Console.Error,
+                isError: true));
 
-        Console
-            .SetOut(
-                new RunConsole(
-                    Console.Out,
-                    isError: false));
+        Console.SetOut(
+            new RunConsole(
+                Console.Out,
+                isError: false));
     }
 
     /// <summary>
@@ -76,23 +72,18 @@ internal sealed class RunConsole(
     public static Recording RecordError()
     {
         var previous
-            = Streams
-                .Value;
+            = Streams.Value;
 
         Recording recording
             = new(
                 previous,
-                previous
-                    ?.Error
+                previous?.Error
                     ?? DaemonError);
 
-        Streams
-            .Value
+        Streams.Value
             = new RunStreams(
-                recording
-                    .Tee,
-                previous
-                    ?.Output
+                recording.Tee,
+                previous?.Output
                     ?? DaemonOutput);
 
         return recording;
@@ -107,11 +98,9 @@ internal sealed class RunConsole(
         TextWriter output)
     {
         var previous
-            = Streams
-                .Value;
+            = Streams.Value;
 
-        Streams
-            .Value
+        Streams.Value
             = new RunStreams(
                 error,
                 output);
@@ -167,10 +156,8 @@ internal sealed class RunConsole(
     private TextWriter StreamOf(
         RunStreams streams)
         => isError
-            ? streams
-                .Error
-            : streams
-                .Output;
+            ? streams.Error
+            : streams.Output;
 
     /// <summary>What a flow wrote to the error stream while this was in place.</summary>
     public sealed class Recording
@@ -210,8 +197,7 @@ internal sealed class RunConsole(
         }
 
         public void Dispose()
-            => Streams
-                .Value = _previous;
+            => Streams.Value = _previous;
     }
 
     private sealed class Restore(
@@ -219,8 +205,7 @@ internal sealed class RunConsole(
         : IDisposable
     {
         public void Dispose()
-            => Streams
-                .Value = previous;
+            => Streams.Value = previous;
     }
 
     internal sealed record RunStreams(
@@ -235,8 +220,7 @@ internal sealed class RunConsole(
         : TextWriter
     {
         public override Encoding Encoding
-            => target
-                .Encoding;
+            => target.Encoding;
 
         public override void Flush()
             => target

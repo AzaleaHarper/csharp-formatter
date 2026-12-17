@@ -33,8 +33,7 @@ public sealed class AlphabetizeUsingsRewriter(
             return 2;
         }
 
-        if (usingDirective
-                .Alias is not null)
+        if (usingDirective.Alias is not null)
         {
             return 3;
         }
@@ -49,8 +48,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitFileScopedNamespaceDeclaration(
         FileScopedNamespaceDeclarationSyntax node)
@@ -59,8 +57,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     public override SyntaxNode? VisitNamespaceDeclaration(
         NamespaceDeclarationSyntax node)
@@ -69,8 +66,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 node
                     .WithUsings(
                         SortUsings(
-                            node
-                                .Usings)));
+                            node.Usings)));
 
     private SyntaxList<UsingDirectiveSyntax> SortUsings(
         SyntaxList<UsingDirectiveSyntax> usings)
@@ -91,8 +87,7 @@ public sealed class AlphabetizeUsingsRewriter(
                 .GroupBy(
                     BlockKindOf)
                 .OrderBy(
-                    group => group
-                        .Key)
+                    group => group.Key)
                 .SelectMany(
                     SortBlock)
                 .ToArray();
@@ -104,10 +99,9 @@ public sealed class AlphabetizeUsingsRewriter(
             usings[0]))
         {
             var oldFirstIndex
-                = Array
-                    .IndexOf(
-                        sorted,
-                        usings[0]);
+                = Array.IndexOf(
+                    sorted,
+                    usings[0]);
 
             var syntaxTriviaList
                 = usings[0]
@@ -125,9 +119,8 @@ public sealed class AlphabetizeUsingsRewriter(
                         syntaxTriviaList);
         }
 
-        return SyntaxFactory
-            .List(
-                sorted);
+        return SyntaxFactory.List(
+            sorted);
     }
 
     // Conditional directives ride along as trivia on the using nodes, so sorting would
@@ -136,8 +129,7 @@ public sealed class AlphabetizeUsingsRewriter(
         SyntaxList<UsingDirectiveSyntax> usings)
         => usings
             .Any(
-                usingDirective => usingDirective
-                    .ContainsDirectives
+                usingDirective => usingDirective.ContainsDirectives
                     && usingDirective
                         .GetLeadingTrivia()
                         .Concat(
@@ -153,9 +145,8 @@ public sealed class AlphabetizeUsingsRewriter(
         // blocks stay purely alphabetical.
         var hoistSystem
             = sortSystemDirectivesFirst
-                && block
-                    .Key is 0
-                        or 1;
+                && block.Key is 0
+                    or 1;
 
         return block
             .OrderByDescending(
@@ -171,8 +162,7 @@ public sealed class AlphabetizeUsingsRewriter(
         UsingDirectiveSyntax usingDirective)
     {
         var name
-            = usingDirective
-                .Name
+            = usingDirective.Name
                 ?.ToString()
                 ?? string.Empty;
 
@@ -190,21 +180,17 @@ public sealed class AlphabetizeUsingsRewriter(
         UsingDirectiveSyntax usingDirective)
     {
         var name
-            = usingDirective
-                .Alias
+            = usingDirective.Alias
                 ?.Name
                 .ToString()
-                ?? usingDirective
-                    .Name
+                ?? usingDirective.Name
                     ?.ToString()
                 ?? string.Empty;
 
-        return string
-            .Concat(
-                name
-                    .Where(
-                        character => !char
-                            .IsWhiteSpace(
-                                character)));
+        return string.Concat(
+            name
+                .Where(
+                    character => !char.IsWhiteSpace(
+                        character)));
     }
 }

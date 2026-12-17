@@ -16,34 +16,26 @@ public sealed class ParameterReorderPrePassReuseTests
     public async Task A_Second_Run_Over_Another_Scope_Reuses_The_Analysis_And_Splits_For_Its_Own_Scope()
     {
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-prepass-reuse-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-prepass-reuse-");
 
         try
         {
             var callerPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "A.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "A.cs");
 
             var siblingPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "B.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "B.cs");
 
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Tiny.csproj"),
-                    """
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Tiny.csproj"),
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -51,108 +43,91 @@ public sealed class ParameterReorderPrePassReuseTests
                 </Project>
                 """);
 
-            File
-                .WriteAllText(
-                    callerPath,
-                    """namespace Tiny { class A { void M() { B.Accept("x", 1); } } }""");
+            File.WriteAllText(
+                callerPath,
+                """namespace Tiny { class A { void M() { B.Accept("x", 1); } } }""");
 
-            File
-                .WriteAllText(
-                    siblingPath,
-                    """namespace Tiny { public class B { public static void Accept(string value, int n) { } } }""");
+            File.WriteAllText(
+                siblingPath,
+                """namespace Tiny { public class B { public static void Accept(string value, int n) { } } }""");
 
             CachingLoader cachingLoader
                 = new();
 
             var first
-                = await ParameterReorderPrePass
-                    .RunAsync(
-                        [
-                            callerPath
-                        ],
-                        memberReorderEnabled: true,
-                        parameterReorderEnabled: true,
-                        cachingLoader);
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        callerPath
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true,
+                    cachingLoader);
 
             var second
-                = await ParameterReorderPrePass
-                    .RunAsync(
-                        [
-                            siblingPath
-                        ],
-                        memberReorderEnabled: true,
-                        parameterReorderEnabled: true,
-                        cachingLoader);
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        siblingPath
+                    ],
+                    memberReorderEnabled: true,
+                    parameterReorderEnabled: true,
+                    cachingLoader);
 
-            Assert
-                .Equal(
-                    2,
-                    cachingLoader
-                        .Loads);
+            Assert.Equal(
+                2,
+                cachingLoader.Loads);
 
-            Assert
-                .NotNull(
-                    cachingLoader
-                        .Analyses
-                        .ReorderAnalysisOf(
-                            cachingLoader
-                                .Loaded!
-                                .LoadResult
-                                .Model!,
-                            parameterReorderEnabled: true));
+            Assert.NotNull(
+                cachingLoader
+                    .Analyses
+                    .ReorderAnalysisOf(
+                        cachingLoader
+                            .Loaded!
+                            .LoadResult
+                            .Model!,
+                        parameterReorderEnabled: true));
 
             // The published model is the kept analysis's: one instance for both runs.
-            Assert
-                .Same(
-                    first
-                        .WorkspaceModel,
-                    second
-                        .WorkspaceModel);
+            Assert.Same(
+                first.WorkspaceModel,
+                second.WorkspaceModel);
 
             // Both files are rewritten (the declaration and its call); each run puts them on
             // the side its own scope says.
-            Assert
-                .Equal(
-                    [
-                        callerPath
-                    ],
-                    first
-                        .InScope
-                        .Keys);
+            Assert.Equal(
+                [
+                    callerPath
+                ],
+                first
+                    .InScope
+                    .Keys);
 
-            Assert
-                .Equal(
-                    [
-                        siblingPath
-                    ],
-                    first
-                        .OutOfScope
-                        .Keys);
+            Assert.Equal(
+                [
+                    siblingPath
+                ],
+                first
+                    .OutOfScope
+                    .Keys);
 
-            Assert
-                .Equal(
-                    [
-                        siblingPath
-                    ],
-                    second
-                        .InScope
-                        .Keys);
+            Assert.Equal(
+                [
+                    siblingPath
+                ],
+                second
+                    .InScope
+                    .Keys);
 
-            Assert
-                .Equal(
-                    [
-                        callerPath
-                    ],
-                    second
-                        .OutOfScope
-                        .Keys);
+            Assert.Equal(
+                [
+                    callerPath
+                ],
+                second
+                    .OutOfScope
+                    .Keys);
 
-            Assert
-                .Equal(
-                    first
-                        .OutOfScope[siblingPath],
-                    second
-                        .InScope[siblingPath]);
+            Assert.Equal(
+                first.OutOfScope[siblingPath],
+                second.InScope[siblingPath]);
         }
         finally
         {
@@ -182,9 +157,8 @@ public sealed class ParameterReorderPrePassReuseTests
             return Loaded
                 ??= new LoadedWorkspace(
                     Analyses,
-                    ProjectLoader
-                        .Load(
-                            formattingScope));
+                    ProjectLoader.Load(
+                        formattingScope));
         }
     }
 }

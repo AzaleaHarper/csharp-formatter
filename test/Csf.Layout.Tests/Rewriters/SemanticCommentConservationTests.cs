@@ -24,62 +24,52 @@ public sealed class SemanticCommentConservationTests
                 new CommentDroppingRewriter(),
                 "unused_private_member");
 
-        Assert
-            .DoesNotContain(
-                "keep me",
-                rewritten
-                    .ToFullString());
+        Assert.DoesNotContain(
+            "keep me",
+            rewritten
+                .ToFullString());
     }
 
     [Fact]
     public void Run_Refuses_A_Code_Removing_Rule_That_Copies_A_Comment()
     {
         var exception
-            = Assert
-                .Throws<InvalidOperationException>(
-                    () => Run(
-                        new CommentCopyingRewriter(),
-                        "unused_using"));
+            = Assert.Throws<InvalidOperationException>(
+                () => Run(
+                    new CommentCopyingRewriter(),
+                    "unused_using"));
 
-        Assert
-            .Contains(
-                "the unused_using rewrite would duplicate 1 ('// keep me')",
-                exception
-                    .Message);
+        Assert.Contains(
+            "the unused_using rewrite would duplicate 1 ('// keep me')",
+            exception.Message);
     }
 
     [Fact]
     public void Run_Refuses_A_Rule_That_Copies_A_Comment()
     {
         var exception
-            = Assert
-                .Throws<InvalidOperationException>(
-                    () => Run(
-                        new CommentCopyingRewriter(),
-                        "comment_copier"));
+            = Assert.Throws<InvalidOperationException>(
+                () => Run(
+                    new CommentCopyingRewriter(),
+                    "comment_copier"));
 
-        Assert
-            .Contains(
-                "the comment_copier rewrite would duplicate 1 ('// keep me')",
-                exception
-                    .Message);
+        Assert.Contains(
+            "the comment_copier rewrite would duplicate 1 ('// keep me')",
+            exception.Message);
     }
 
     [Fact]
     public void Run_Refuses_A_Rule_That_Drops_A_Comment()
     {
         var exception
-            = Assert
-                .Throws<InvalidOperationException>(
-                    () => Run(
-                        new CommentDroppingRewriter(),
-                        "comment_dropper"));
+            = Assert.Throws<InvalidOperationException>(
+                () => Run(
+                    new CommentDroppingRewriter(),
+                    "comment_dropper"));
 
-        Assert
-            .Contains(
-                "the comment_dropper rewrite would drop 1 ('// keep me')",
-                exception
-                    .Message);
+        Assert.Contains(
+            "the comment_dropper rewrite would drop 1 ('// keep me')",
+            exception.Message);
     }
 
     private static CompilationUnitSyntax Run(
@@ -87,17 +77,15 @@ public sealed class SemanticCommentConservationTests
         string ruleId)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    Source);
+            = CSharpSyntaxTree.ParseText(
+                Source);
 
         var compilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "SemanticCommentConservationTests",
-                    syntaxTrees: [
-                        syntaxTree,
-                    ]);
+            = CSharpCompilation.Create(
+                assemblyName: "SemanticCommentConservationTests",
+                syntaxTrees: [
+                    syntaxTree,
+                ]);
 
         SemanticRewriterPipeline pipeline
             = new(
@@ -131,8 +119,7 @@ public sealed class SemanticCommentConservationTests
                         token
                             .LeadingTrivia
                             .AddRange(
-                                token
-                                    .LeadingTrivia))
+                                token.LeadingTrivia))
                 : token;
     }
 

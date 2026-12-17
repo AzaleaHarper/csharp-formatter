@@ -36,9 +36,8 @@ public sealed record DaemonSpawnTarget(
 
         return IsDotnetHost(
             processPath)
-            && !string
-                .IsNullOrEmpty(
-                    entryAssemblyLocation)
+            && !string.IsNullOrEmpty(
+                entryAssemblyLocation)
             ? new DaemonSpawnTarget(
                 processPath,
                 [
@@ -65,11 +64,10 @@ public sealed record DaemonSpawnTarget(
                 = fileName[..^4];
         }
 
-        return string
-            .Equals(
-                fileName,
-                "dotnet",
-                StringComparison.OrdinalIgnoreCase);
+        return string.Equals(
+            fileName,
+            "dotnet",
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The target that starts this very csf again.</summary>
@@ -91,18 +89,16 @@ public sealed record DaemonSpawnTarget(
                 .EndsWith(
                     ".dll",
                     StringComparison.OrdinalIgnoreCase)
-            ? Path
-                .GetFullPath(
-                    commandLine[0])
+            ? Path.GetFullPath(
+                commandLine[0])
             : null;
     }
 
     /// <summary>The command as a shell would show it, for messages.</summary>
     public override string ToString()
-        => string
-            .Join(
-                ' ',
-                LeadingArguments
-                    .Prepend(
-                        FileName));
+        => string.Join(
+            ' ',
+            LeadingArguments
+                .Prepend(
+                    FileName));
 }

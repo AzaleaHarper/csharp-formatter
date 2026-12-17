@@ -47,8 +47,7 @@ public static class ParameterReorder
         }
 
         var count
-            = elements
-                .Count;
+            = elements.Count;
 
         var endOfLine
             = EndOfLineIn(
@@ -100,8 +99,7 @@ public static class ParameterReorder
                     .GetLeadingTrivia();
 
             var indentStart
-                = leading
-                    .Count;
+                = leading.Count;
 
             while (indentStart > 0
                 && leading[indentStart - 1]
@@ -180,8 +178,7 @@ public static class ParameterReorder
         }
 
         var separatorCount
-            = elements
-                .SeparatorCount;
+            = elements.SeparatorCount;
 
         var separators
             = new SyntaxToken[separatorCount];
@@ -200,8 +197,7 @@ public static class ParameterReorder
                         index);
 
             var trailing
-                = separator
-                    .TrailingTrivia;
+                = separator.TrailingTrivia;
 
             List<SyntaxTrivia> comments =
             [
@@ -232,11 +228,10 @@ public static class ParameterReorder
                 bareTrailing
                     = comments.Count == 0
                         ? trailing
-                        : SyntaxFactory
-                            .TriviaList(
-                                trailing
-                                    .Where(
-                                        IsEndOfLine));
+                        : SyntaxFactory.TriviaList(
+                            trailing
+                                .Where(
+                                    IsEndOfLine));
             }
             else if (index + 1
                 < count)
@@ -259,8 +254,7 @@ public static class ParameterReorder
                 = separator
                     .WithLeadingTrivia(
                         WithoutCommentLines(
-                            separator
-                                .LeadingTrivia))
+                            separator.LeadingTrivia))
                     .WithTrailingTrivia(
                         bareTrailing);
         }
@@ -385,9 +379,8 @@ public static class ParameterReorder
             }
         }
 
-        return SyntaxFactory
-            .SeparatedList<T>(
-                rebuilt);
+        return SyntaxFactory.SeparatedList<T>(
+            rebuilt);
     }
 
     private static SyntaxTrivia EndOfLineIn<T>(
@@ -428,9 +421,8 @@ public static class ParameterReorder
 
         foreach (var item in trivia)
         {
-            if (CommentTrivia
-                .IsPlain(
-                    item)
+            if (CommentTrivia.IsPlain(
+                item)
                 || item
                     .IsKind(
                         SyntaxKind.WhitespaceTrivia)
@@ -447,9 +439,8 @@ public static class ParameterReorder
                     item);
         }
 
-        return SyntaxFactory
-            .TriviaList(
-                kept);
+        return SyntaxFactory.TriviaList(
+            kept);
     }
 
     // Leading trivia always starts a line.
@@ -464,9 +455,8 @@ public static class ParameterReorder
             index < trivia.Count;
             index++)
         {
-            if (!CommentTrivia
-                .IsPlain(
-                    trivia[index]))
+            if (!CommentTrivia.IsPlain(
+                trivia[index]))
             {
                 kept
                     .Add(
@@ -489,8 +479,7 @@ public static class ParameterReorder
                 || IsEndOfLine(
                     kept[^1]))
                 && index + 1
-                    < trivia
-                        .Count
+                    < trivia.Count
                 && IsEndOfLine(
                     trivia[index + 1]))
             {
@@ -498,9 +487,8 @@ public static class ParameterReorder
             }
         }
 
-        return SyntaxFactory
-            .TriviaList(
-                kept);
+        return SyntaxFactory.TriviaList(
+            kept);
     }
 
     private static SyntaxToken WithLineComments(
@@ -588,11 +576,9 @@ public static class ParameterReorder
                         TopmostOverridden(
                             root)));
 
-            if (SymbolEqualityComparer
-                .Default
-                .Equals(
-                    lifted,
-                    root))
+            if (SymbolEqualityComparer.Default.Equals(
+                lifted,
+                root))
             {
                 return root;
             }
@@ -607,8 +593,7 @@ public static class ParameterReorder
     private static IMethodSymbol InterfaceMemberOf(
         IMethodSymbol methodSymbol)
     {
-        if (methodSymbol
-                .ExplicitInterfaceImplementations is [
+        if (methodSymbol.ExplicitInterfaceImplementations is [
                 { } explicitTarget
             ])
         {
@@ -625,8 +610,7 @@ public static class ParameterReorder
 
         for (
             INamedTypeSymbol? type
-                = methodSymbol
-                    .ContainingType;
+                = methodSymbol.ContainingType;
             type is not null;
             type = type.BaseType)
         {
@@ -654,13 +638,11 @@ public static class ParameterReorder
                     .GetMembers()
                     .OfType<IMethodSymbol>())
             .FirstOrDefault(
-                interfaceMethod => SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        implementingType
-                            .FindImplementationForInterfaceMember(
-                                interfaceMethod),
-                        methodSymbol));
+                interfaceMethod => SymbolEqualityComparer.Default.Equals(
+                    implementingType
+                        .FindImplementationForInterfaceMember(
+                            interfaceMethod),
+                    methodSymbol));
 
     private static IMethodSymbol TopmostOverridden(
         IMethodSymbol methodSymbol)
@@ -669,8 +651,7 @@ public static class ParameterReorder
             = DefinitionPartOf(
                 methodSymbol);
 
-        while (iMethodSymbol
-                .OverriddenMethod is { } overridden)
+        while (iMethodSymbol.OverriddenMethod is { } overridden)
         {
             iMethodSymbol
                 = DefinitionPartOf(
@@ -690,15 +671,12 @@ public static class ParameterReorder
     {
         // A partial indexer's halves are distinct symbols, as a partial method's are.
         var canonicalIndexer
-            = indexer
-                .PartialDefinitionPart
+            = indexer.PartialDefinitionPart
                 ?? indexer;
 
         var iMethodSymbol
-            = canonicalIndexer
-                .GetMethod
-                ?? canonicalIndexer
-                    .SetMethod;
+            = canonicalIndexer.GetMethod
+                ?? canonicalIndexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -719,8 +697,7 @@ public static class ParameterReorder
     {
         for (
             INamedTypeSymbol? baseType
-                = type
-                    .BaseType;
+                = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
@@ -763,8 +740,7 @@ public static class ParameterReorder
         => symbol
             .Locations
             .Any(
-                location => location
-                    .IsInSource);
+                location => location.IsInSource);
 
     /// <summary>
     /// Every distinct family root <paramref name="methodSymbol"/> is linked to: its own root,
@@ -811,13 +787,9 @@ public static class ParameterReorder
     {
         if (roots
             .Any(
-                existing => SymbolEqualityComparer
-                    .Default
-                    .Equals(
-                        existing
-                            .OriginalDefinition,
-                        root
-                            .OriginalDefinition)))
+                existing => SymbolEqualityComparer.Default.Equals(
+                    existing.OriginalDefinition,
+                    root.OriginalDefinition)))
         {
             return;
         }
@@ -833,15 +805,13 @@ public static class ParameterReorder
     private static IEnumerable<IMethodSymbol> ImplementedInterfaceMembersOf(
         IMethodSymbol method)
     {
-        foreach (var explicitTarget in method
-            .ExplicitInterfaceImplementations)
+        foreach (var explicitTarget in method.ExplicitInterfaceImplementations)
         {
             yield return explicitTarget;
         }
 
         var containingType
-            = method
-                .ContainingType;
+            = method.ContainingType;
 
         if (containingType is null
             || containingType.TypeKind == TypeKind.Interface)
@@ -865,8 +835,7 @@ public static class ParameterReorder
                     interfaceMethod) is IMethodSymbol implementation
                 && overrideChain
                     .Contains(
-                        implementation
-                            .OriginalDefinition))
+                        implementation.OriginalDefinition))
             {
                 yield return interfaceMethod;
             }
@@ -890,20 +859,16 @@ public static class ParameterReorder
         {
             overrideChain
                 .Add(
-                    chainMember
-                        .OriginalDefinition);
+                    chainMember.OriginalDefinition);
 
-            if (chainMember
-                    .PartialImplementationPart is { } implementationPart)
+            if (chainMember.PartialImplementationPart is { } implementationPart)
             {
                 overrideChain
                     .Add(
-                        implementationPart
-                            .OriginalDefinition);
+                        implementationPart.OriginalDefinition);
             }
 
-            if (chainMember
-                    .OverriddenMethod is not { } overridden)
+            if (chainMember.OverriddenMethod is not { } overridden)
             {
                 return overrideChain;
             }
@@ -916,8 +881,7 @@ public static class ParameterReorder
 
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
-        => method
-            .PartialDefinitionPart
+        => method.PartialDefinitionPart
             ?? method;
 
     // A hider and the member it hides must stay positionally aligned: when one reorders alone the
@@ -927,8 +891,7 @@ public static class ParameterReorder
     private static IEnumerable<IMethodSymbol> HiddenBaseMethodsOf(
         IMethodSymbol method)
     {
-        if (method
-            .IsOverride
+        if (method.IsOverride
             || method.MethodKind != MethodKind.Ordinary)
         {
             yield break;
@@ -936,16 +899,13 @@ public static class ParameterReorder
 
         for (
             INamedTypeSymbol? baseType
-                = method
-                    .ContainingType
-                    ?.BaseType;
+                = method.ContainingType?.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
             foreach (var baseMethod in baseType
                 .GetMembers(
-                    method
-                        .Name)
+                    method.Name)
                 .OfType<IMethodSymbol>())
             {
                 if (HidesBaseMethod(
@@ -973,15 +933,13 @@ public static class ParameterReorder
             index < method.Parameters.Length;
             index++)
         {
-            if (!SymbolEqualityComparer
-                .Default
-                .Equals(
-                    method
-                        .Parameters[index]
-                        .Type,
-                    baseMethod
-                        .Parameters[index]
-                        .Type))
+            if (!SymbolEqualityComparer.Default.Equals(
+                method
+                    .Parameters[index]
+                    .Type,
+                baseMethod
+                    .Parameters[index]
+                    .Type))
             {
                 return false;
             }
@@ -1033,14 +991,12 @@ public static class ParameterReorder
         }
 
         var orderedOldIndices
-            = Enumerable
-                .Range(
-                    start,
-                    end - start)
+            = Enumerable.Range(
+                start,
+                end - start)
                 .OrderBy(
                     oldIndex => GroupRank(
-                        rootMethod
-                            .Parameters[oldIndex]))
+                        rootMethod.Parameters[oldIndex]))
                 .ThenBy(
                     oldIndex => rootMethod
                         .Parameters[oldIndex]
@@ -1064,8 +1020,7 @@ public static class ParameterReorder
         IMethodSymbol method)
     {
         var start
-            = method
-                .IsExtensionMethod
+            = method.IsExtensionMethod
                 ? 1
                 : 0;
 
@@ -1094,10 +1049,8 @@ public static class ParameterReorder
         IParameterSymbol parameter)
     {
         var isOptional
-            = parameter
-                .IsOptional
-                || parameter
-                    .HasExplicitDefaultValue;
+            = parameter.IsOptional
+                || parameter.HasExplicitDefaultValue;
 
         if (IsCancellationToken(
             parameter))

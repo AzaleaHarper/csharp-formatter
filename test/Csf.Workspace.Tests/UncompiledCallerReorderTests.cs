@@ -38,10 +38,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int minuend, int amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int minuend, int amount)",
+            output[0]);
     }
 
     [Fact]
@@ -57,10 +56,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int minuend, int amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int minuend, int amount)",
+            output[0]);
     }
 
     [Fact]
@@ -80,15 +78,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            output[1]);
     }
 
     [Fact]
@@ -99,10 +95,9 @@ public sealed class UncompiledCallerReorderTests
                 Calc,
                 "class Use\r\n{\r\n    int Run() => Calc.Sub(10, 3);\n}\n");
 
-        Assert
-            .Contains(
-                "Sub(int minuend, int amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int minuend, int amount)",
+            output[0]);
     }
 
     [Fact]
@@ -126,15 +121,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Box(int depth, int width)",
-                output[0]);
+        Assert.Contains(
+            "Box(int depth, int width)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "new(4, 3)",
-                output[1]);
+        Assert.Contains(
+            "new(4, 3)",
+            output[1]);
     }
 
     [Fact]
@@ -154,15 +147,13 @@ public sealed class UncompiledCallerReorderTests
                 """,
                 "class Use { }");
 
-        Assert
-            .Contains(
-                "this[int x, int y]",
-                output[0]);
+        Assert.Contains(
+            "this[int x, int y]",
+            output[0]);
 
-        Assert
-            .Contains(
-                "this[4, 3]",
-                output[0]);
+        Assert.Contains(
+            "this[4, 3]",
+            output[0]);
     }
 
     [Fact]
@@ -180,15 +171,13 @@ public sealed class UncompiledCallerReorderTests
                 """,
                 "class Use { }");
 
-        Assert
-            .Contains(
-                "this[int x, int y]",
-                output[0]);
+        Assert.Contains(
+            "this[int x, int y]",
+            output[0]);
 
-        Assert
-            .Contains(
-                "this[2, 1]",
-                output[0]);
+        Assert.Contains(
+            "this[2, 1]",
+            output[0]);
     }
 
     [Fact]
@@ -213,10 +202,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Add(int second, int first)",
-                output[0]);
+        Assert.Contains(
+            "Add(int second, int first)",
+            output[0]);
     }
 
     [Fact]
@@ -237,15 +225,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            output[1]);
     }
 
     [Fact]
@@ -263,15 +249,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                output[1]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            output[1]);
     }
 
     [Fact]
@@ -290,20 +274,17 @@ public sealed class UncompiledCallerReorderTests
             """;
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TwoTargetModel(
-                        use));
+            = WholeSetParameterReorder.Run(
+                TwoTargetModel(
+                    use));
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                rewrites[CalcPath]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            rewrites[CalcPath]);
 
-        Assert
-            .Contains(
-                "Calc.Sub(3, 10)",
-                rewrites[UsePath]);
+        Assert.Contains(
+            "Calc.Sub(3, 10)",
+            rewrites[UsePath]);
     }
 
     [Fact]
@@ -323,20 +304,17 @@ public sealed class UncompiledCallerReorderTests
             """;
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    TwoTargetModel(
-                        use));
+            = WholeSetParameterReorder.Run(
+                TwoTargetModel(
+                    use));
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                rewrites[CalcPath]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            rewrites[CalcPath]);
 
-        Assert
-            .Equal(
-                2,
-                rewrites[UsePath].Split("Calc.Sub(3, 10)").Length - 1);
+        Assert.Equal(
+            2,
+            rewrites[UsePath].Split("Calc.Sub(3, 10)").Length - 1);
     }
 
     [Fact]
@@ -363,15 +341,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "SizeAttribute(int depth, int width)",
-                output[0]);
+        Assert.Contains(
+            "SizeAttribute(int depth, int width)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "[Size(4, 3)]",
-                output[1]);
+        Assert.Contains(
+            "[Size(4, 3)]",
+            output[1]);
     }
 
     [Fact]
@@ -393,15 +369,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "SizeAttribute(int depth, int width)",
-                output[0]);
+        Assert.Contains(
+            "SizeAttribute(int depth, int width)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "[Size(2, 1)]",
-                output[1]);
+        Assert.Contains(
+            "[Size(2, 1)]",
+            output[1]);
     }
 
     [Fact]
@@ -428,15 +402,13 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Box(int depth, int width)",
-                output[0]);
+        Assert.Contains(
+            "Box(int depth, int width)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "new B(4, 3)",
-                output[1]);
+        Assert.Contains(
+            "new B(4, 3)",
+            output[1]);
     }
 
     [Fact]
@@ -470,10 +442,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
     }
 
     [Fact]
@@ -494,10 +465,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int minuend, int amount)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int minuend, int amount)",
+            output[0]);
     }
 
     [Fact]
@@ -518,10 +488,9 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount, int minuend)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount, int minuend)",
+            output[0]);
     }
 
     [Fact]
@@ -546,46 +515,40 @@ public sealed class UncompiledCallerReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "Sub(int amount = 3, int minuend = 10)",
-                output[0]);
+        Assert.Contains(
+            "Sub(int amount = 3, int minuend = 10)",
+            output[0]);
     }
 
     private static readonly string Root
-        = Path
-            .Combine(
-                Path.GetTempPath(),
-                "csf-uncompiled-caller");
+        = Path.Combine(
+            Path.GetTempPath(),
+            "csf-uncompiled-caller");
 
     private static readonly string CalcPath
-        = Path
-            .Combine(
-                Root,
-                "Calc.cs");
+        = Path.Combine(
+            Root,
+            "Calc.cs");
 
     private static readonly string UsePath
-        = Path
-            .Combine(
-                Root,
-                "Use.cs");
+        = Path.Combine(
+            Root,
+            "Use.cs");
 
     private static string[] Reordered(
         string first,
         string second)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        first),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ])
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    first),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ])
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 
     // One project with two target frameworks: net9.0 defines NET9, netstandard2.0 does not.
@@ -616,26 +579,22 @@ public sealed class UncompiledCallerReorderTests
         params string[] symbols)
     {
         var parseOptions
-            = CSharpParseOptions
-                .Default
+            = CSharpParseOptions.Default
                 .WithPreprocessorSymbols(
                     symbols);
 
         return new ProjectCompilation(
-            FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                Calc,
-                                parseOptions,
-                                CalcPath),
-                        CSharpSyntaxTree
-                            .ParseText(
-                                use,
-                                parseOptions,
-                                UsePath),
-                    ]),
+            FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        Calc,
+                        parseOptions,
+                        CalcPath),
+                    CSharpSyntaxTree.ParseText(
+                        use,
+                        parseOptions,
+                        UsePath),
+                ]),
             new ProjectFile(
                 CompileFiles: [
                     CalcPath,
@@ -647,10 +606,9 @@ public sealed class UncompiledCallerReorderTests
                 InternalsVisibleToAssemblies: [],
                 LangVersions: new Dictionary<TargetFramework, string>(),
                 NullableContextOptions: NullableContextOptions.Disable,
-                ProjectFilePath: Path
-                    .Combine(
-                        Root,
-                        "P.csproj"),
+                ProjectFilePath: Path.Combine(
+                    Root,
+                    "P.csproj"),
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(

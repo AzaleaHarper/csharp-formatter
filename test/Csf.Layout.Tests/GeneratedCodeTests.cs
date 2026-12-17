@@ -21,19 +21,15 @@ public sealed class GeneratedCodeTests
     public void A_Generated_Name_Marks_The_File(
         string path)
     {
-        Assert
-            .True(
-                GeneratedCode
-                    .HasGeneratedName(
-                        path));
+        Assert.True(
+            GeneratedCode.HasGeneratedName(
+                path));
 
-        Assert
-            .True(
-                GeneratedCode
-                    .IsGenerated(
-                        editorConfig: null,
-                        path: path,
-                        text: "class C { }"));
+        Assert.True(
+            GeneratedCode.IsGenerated(
+                editorConfig: null,
+                path: path,
+                text: "class C { }"));
     }
 
     [Theory]
@@ -47,20 +43,15 @@ public sealed class GeneratedCodeTests
     public void A_Header_Comment_Marks_The_File(
         string source)
     {
-        Assert
-            .True(
-                GeneratedCode
-                    .HasGeneratedHeader(
-                        source));
+        Assert.True(
+            GeneratedCode.HasGeneratedHeader(
+                source));
 
-        Assert
-            .True(
-                GeneratedCode
-                    .IsGenerated(
-                        editorConfig: null,
-                        tree: CSharpSyntaxTree
-                            .ParseText(
-                                source)));
+        Assert.True(
+            GeneratedCode.IsGenerated(
+                editorConfig: null,
+                tree: CSharpSyntaxTree.ParseText(
+                    source)));
     }
 
     [Theory]
@@ -72,20 +63,15 @@ public sealed class GeneratedCodeTests
     public void Any_Other_Comment_Or_Place_Does_Not(
         string source)
     {
-        Assert
-            .False(
-                GeneratedCode
-                    .HasGeneratedHeader(
-                        source));
+        Assert.False(
+            GeneratedCode.HasGeneratedHeader(
+                source));
 
-        Assert
-            .False(
-                GeneratedCode
-                    .IsGenerated(
-                        editorConfig: null,
-                        tree: CSharpSyntaxTree
-                            .ParseText(
-                                source)));
+        Assert.False(
+            GeneratedCode.IsGenerated(
+                editorConfig: null,
+                tree: CSharpSyntaxTree.ParseText(
+                    source)));
     }
 
     [Theory]
@@ -99,11 +85,9 @@ public sealed class GeneratedCodeTests
     public void Any_Other_Name_Does_Not(
         string path)
     {
-        Assert
-            .False(
-                GeneratedCode
-                    .HasGeneratedName(
-                        path));
+        Assert.False(
+            GeneratedCode.HasGeneratedName(
+                path));
     }
 
     [Fact]
@@ -115,51 +99,41 @@ public sealed class GeneratedCodeTests
         const string plain
             = "class C { }";
 
-        Assert
-            .True(
-                GeneratedCode
-                    .IsGenerated(
-                        Keys(
-                            "true"),
-                        "Hand.cs",
-                        plain));
+        Assert.True(
+            GeneratedCode.IsGenerated(
+                Keys(
+                    "true"),
+                "Hand.cs",
+                plain));
 
-        Assert
-            .True(
-                GeneratedCode
-                    .IsGenerated(
-                        Keys(
-                            "True"),
-                        "Hand.cs",
-                        plain));
+        Assert.True(
+            GeneratedCode.IsGenerated(
+                Keys(
+                    "True"),
+                "Hand.cs",
+                plain));
 
-        Assert
-            .False(
-                GeneratedCode
-                    .IsGenerated(
-                        Keys(
-                            "false"),
-                        "Model.g.cs",
-                        header));
+        Assert.False(
+            GeneratedCode.IsGenerated(
+                Keys(
+                    "false"),
+                "Model.g.cs",
+                header));
 
         // A value that is not a boolean is ignored, so the name and header decide.
-        Assert
-            .True(
-                GeneratedCode
-                    .IsGenerated(
-                        Keys(
-                            "yes"),
-                        "Model.g.cs",
-                        plain));
+        Assert.True(
+            GeneratedCode.IsGenerated(
+                Keys(
+                    "yes"),
+                "Model.g.cs",
+                plain));
 
-        Assert
-            .False(
-                GeneratedCode
-                    .IsGenerated(
-                        Keys(
-                            "yes"),
-                        "Hand.cs",
-                        plain));
+        Assert.False(
+            GeneratedCode.IsGenerated(
+                Keys(
+                    "yes"),
+                "Hand.cs",
+                plain));
     }
 
     private static Dictionary<string, string> Keys(

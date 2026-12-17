@@ -16,16 +16,15 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "Alpha",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
-                        "Alpha",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            """Zed""",
-                            StringComparison.Ordinal));
+                        """Zed""",
+                        StringComparison.Ordinal));
     }
 
     [Fact]
@@ -43,29 +42,27 @@ public sealed class AlphabetizeUsingsRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .True(
-                output
-                    .IndexOf(
-                        "Apple",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            "Banana",
-                            StringComparison.Ordinal),
-                "Apple must sort before Banana");
-
-        Assert
-            .True(
-                output
+        Assert.True(
+            output
+                .IndexOf(
+                    "Apple",
+                    StringComparison.Ordinal)
+                < output
                     .IndexOf(
                         "Banana",
-                        StringComparison.Ordinal)
-                    < output
-                        .IndexOf(
-                            "Cherry",
-                            StringComparison.Ordinal),
-                "Banana must sort before the line-wrapped Cherry");
+                        StringComparison.Ordinal),
+            "Apple must sort before Banana");
+
+        Assert.True(
+            output
+                .IndexOf(
+                    "Banana",
+                    StringComparison.Ordinal)
+                < output
+                    .IndexOf(
+                        "Cherry",
+                        StringComparison.Ordinal),
+            "Banana must sort before the line-wrapped Cherry");
     }
 
     [Fact]
@@ -96,22 +93,19 @@ public sealed class AlphabetizeUsingsRewriterTests
                     "using Foo;",
                     StringComparison.Ordinal);
 
-        Assert
-            .True(
-                idxSystem < idxSystemText);
+        Assert.True(
+            idxSystem < idxSystemText);
 
-        Assert
-            .True(
-                idxSystemText < idxFoo);
+        Assert.True(
+            idxSystemText < idxFoo);
     }
 
     private static string Rewrite(
         string source)
         => new AlphabetizeUsingsRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot())
             .ToFullString();
 }

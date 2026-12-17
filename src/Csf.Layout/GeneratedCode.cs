@@ -45,10 +45,9 @@ public static class GeneratedCode
                 .TryGetValue(
                     EditorConfigKey,
                     out var value)
-            && bool
-                .TryParse(
-                    value,
-                    out var generated)
+            && bool.TryParse(
+                value,
+                out var generated)
             ? generated
             : null;
 
@@ -61,9 +60,8 @@ public static class GeneratedCode
                     .Contains(
                         marker,
                         StringComparison.OrdinalIgnoreCase))
-            && SyntaxFactory
-                .ParseLeadingTrivia(
-                    text)
+            && SyntaxFactory.ParseLeadingTrivia(
+                text)
                 .Any(
                     IsHeaderComment);
 
@@ -71,17 +69,15 @@ public static class GeneratedCode
     public static bool HasGeneratedName(
         string? path)
     {
-        if (string
-            .IsNullOrEmpty(
-                path))
+        if (string.IsNullOrEmpty(
+            path))
         {
             return false;
         }
 
         var fileName
-            = Path
-                .GetFileName(
-                    path);
+            = Path.GetFileName(
+                path);
 
         if (fileName
             .StartsWith(
@@ -91,17 +87,15 @@ public static class GeneratedCode
             return true;
         }
 
-        if (!Path
-            .HasExtension(
-                fileName))
+        if (!Path.HasExtension(
+            fileName))
         {
             return false;
         }
 
         var stem
-            = Path
-                .GetFileNameWithoutExtension(
-                    fileName);
+            = Path.GetFileNameWithoutExtension(
+                fileName);
 
         return GeneratedNameEndings
             .Any(
@@ -137,8 +131,7 @@ public static class GeneratedCode
         => FromEditorConfig(
             editorConfig)
             ?? HasGeneratedName(
-                tree
-                    .FilePath)
+                tree.FilePath)
                 || tree
                     .GetRoot()
                     .GetFirstToken(
@@ -149,9 +142,8 @@ public static class GeneratedCode
 
     private static bool IsHeaderComment(
         SyntaxTrivia trivia)
-        => CommentTrivia
-            .IsAny(
-                trivia)
+        => CommentTrivia.IsAny(
+            trivia)
             && HeaderMarkers
                 .Any(
                     marker => trivia

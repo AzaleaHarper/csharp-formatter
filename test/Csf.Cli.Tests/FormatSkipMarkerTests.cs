@@ -86,51 +86,41 @@ public sealed class FormatSkipMarkerTests
             = "// @csformat-skip\nnamespace Foo { public class Bar { public int Value=1; void M( { } } }\n";
 
         var directory
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-skip")
+            = Directory.CreateTempSubdirectory(
+                "csf-skip")
                 .FullName;
 
         var file
-            = Path
-                .Combine(
-                    directory,
-                    "Skipped.cs");
+            = Path.Combine(
+                directory,
+                "Skipped.cs");
 
-        await File
-            .WriteAllTextAsync(
-                file,
-                source);
+        await File.WriteAllTextAsync(
+            file,
+            source);
 
         var result
             = await new FormatRunner(
-                resolver: CsfConfigResolver
-                    .ForScope(
-                        [
-                            file,
-                        ]))
+                resolver: CsfConfigResolver.ForScope(
+                    [
+                        file,
+                    ]))
                 .FormatAsync(
                     checkOnly: false,
                     path: file,
                     useWorkspace: false);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                result
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            result.Status);
 
-        Assert
-            .Empty(
-                result
-                    .Warnings);
+        Assert.Empty(
+            result.Warnings);
 
-        Assert
-            .Equal(
-                source,
-                await File
-                    .ReadAllTextAsync(
-                        file));
+        Assert.Equal(
+            source,
+            await File.ReadAllTextAsync(
+                file));
     }
 
     [Theory]
@@ -144,11 +134,9 @@ public sealed class FormatSkipMarkerTests
     public void Any_Other_Comment_Or_Place_Does_Not(
         string source)
     {
-        Assert
-            .False(
-                FormatSkipMarker
-                    .IsPresent(
-                        source));
+        Assert.False(
+            FormatSkipMarker.IsPresent(
+                source));
     }
 
     [Theory]
@@ -160,11 +148,9 @@ public sealed class FormatSkipMarkerTests
     public void The_Marker_Before_The_First_Token_Switches_The_File_Off(
         string source)
     {
-        Assert
-            .True(
-                FormatSkipMarker
-                    .IsPresent(
-                        source));
+        Assert.True(
+            FormatSkipMarker.IsPresent(
+                source));
     }
 
     [Fact]
@@ -176,43 +162,35 @@ public sealed class FormatSkipMarkerTests
             = await RunPrePassAsync(
                 skipped: true);
 
-        Assert
-            .Empty(
-                prePassResult
-                    .OutOfScope);
+        Assert.Empty(
+            prePassResult.OutOfScope);
 
-        foreach (var (path, text) in prePassResult
-            .InScope)
+        foreach (var (path, text) in prePassResult.InScope)
         {
             for (
                 var k = 1;
                 k <= 14;
                 k++)
             {
-                Assert
-                    .DoesNotContain(
-                        $"int n{k}, string value{k}",
-                        text);
+                Assert.DoesNotContain(
+                    $"int n{k}, string value{k}",
+                    text);
             }
 
-            Assert
-                .DoesNotContain(
-                    "Take(14,",
-                    text);
+            Assert.DoesNotContain(
+                "Take(14,",
+                text);
 
-            Assert
-                .DoesNotContain(
-                    "n14:",
-                    text);
+            Assert.DoesNotContain(
+                "n14:",
+                text);
         }
 
-        Assert
-            .False(
-                prePassResult
-                    .InScope
-                    .ContainsKey(
-                        paths
-                            .UseOfSkippedDecl));
+        Assert.False(
+            prePassResult
+                .InScope
+                .ContainsKey(
+                    paths.UseOfSkippedDecl));
     }
 
     [Fact]
@@ -227,16 +205,13 @@ public sealed class FormatSkipMarkerTests
                 skipped: false);
 
         var reordered
-            = prePassResult
-                .InScope[paths.Decl]
-                + prePassResult
-                    .InScope[paths.SkippedDecl];
+            = prePassResult.InScope[paths.Decl]
+                + prePassResult.InScope[paths.SkippedDecl];
 
         var notReordered
-            = Enumerable
-                .Range(
-                    1,
-                    14)
+            = Enumerable.Range(
+                1,
+                14)
                 .Where(
                     k => !reordered
                         .Contains(
@@ -244,30 +219,25 @@ public sealed class FormatSkipMarkerTests
                             StringComparison.Ordinal))
                 .ToList();
 
-        Assert
-            .Equal(
-                [],
-                notReordered);
+        Assert.Equal(
+            [],
+            notReordered);
     }
 
     private static async Task<(ParameterReorderPrePass.PrePassResult PrePassResult, (string Decl, string SkippedDecl, string UseOfSkippedDecl) Paths)> RunPrePassAsync(
         bool skipped)
     {
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    prefix: "csf-skip-reorder-");
+            = Directory.CreateTempSubdirectory(
+                prefix: "csf-skip-reorder-");
 
         try
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Tiny.csproj"),
-                    """
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Tiny.csproj"),
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -288,16 +258,13 @@ public sealed class FormatSkipMarkerTests
                 string text)
             {
                 var path
-                    = Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            name);
+                    = Path.Combine(
+                        directoryInfo.FullName,
+                        name);
 
-                File
-                    .WriteAllText(
-                        path,
-                        text);
+                File.WriteAllText(
+                    path,
+                    text);
 
                 return path;
             }
@@ -323,16 +290,15 @@ public sealed class FormatSkipMarkerTests
                     UseOfSkippedDeclSource);
 
             var prePassResult
-                = await ParameterReorderPrePass
-                    .RunAsync(
-                        [
-                            decl,
-                            use,
-                            skippedDecl,
-                            useOfSkippedDecl,
-                        ],
-                        memberReorderEnabled: false,
-                        parameterReorderEnabled: true);
+                = await ParameterReorderPrePass.RunAsync(
+                    [
+                        decl,
+                        use,
+                        skippedDecl,
+                        useOfSkippedDecl,
+                    ],
+                    memberReorderEnabled: false,
+                    parameterReorderEnabled: true);
 
             return (
                 prePassResult,

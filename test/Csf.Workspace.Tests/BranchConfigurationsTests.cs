@@ -23,9 +23,8 @@ public sealed class BranchConfigurationsTests
                     "NET9"
                 ]);
 
-        Assert
-            .Empty(
-                sets);
+        Assert.Empty(
+            sets);
     }
 
     [Fact]
@@ -38,11 +37,9 @@ public sealed class BranchConfigurationsTests
                     "DEBUG"
                 ]);
 
-        Assert
-            .Empty(
-                Assert
-                    .Single(
-                        sets));
+        Assert.Empty(
+            Assert.Single(
+                sets));
     }
 
     [Fact]
@@ -56,33 +53,29 @@ public sealed class BranchConfigurationsTests
                     "TRACE"
                 ]);
 
-        Assert
-            .Equal(
-                [
-                    "DEBUG",
-                    "QA",
-                    "TRACE"
-                ],
-                Assert
-                    .Single(
-                        sets));
+        Assert.Equal(
+            [
+                "DEBUG",
+                "QA",
+                "TRACE"
+            ],
+            Assert.Single(
+                sets));
     }
 
     private static IReadOnlyList<IReadOnlyList<string>> SetsFor(
         string source,
         params string[][] compiledUnder)
-        => BranchConfigurations
-            .For(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
-                    .GetRoot(),
-                compiledUnder
-                    .Select(
-                        symbols => (IReadOnlySet<string>)new HashSet<string>(
-                            symbols,
-                            StringComparer.Ordinal))
-                    .ToList());
+        => BranchConfigurations.For(
+            CSharpSyntaxTree.ParseText(
+                source)
+                .GetRoot(),
+            compiledUnder
+                .Select(
+                    symbols => (IReadOnlySet<string>)new HashSet<string>(
+                        symbols,
+                        StringComparer.Ordinal))
+                .ToList());
 
     [Theory]
     [InlineData(
@@ -126,24 +119,19 @@ public sealed class BranchConfigurationsTests
         string expected)
     {
         var sets
-            = BranchConfigurations
-                .For(
-                    CSharpSyntaxTree
-                        .ParseText(
-                            source)
-                        .GetRoot());
+            = BranchConfigurations.For(
+                CSharpSyntaxTree.ParseText(
+                    source)
+                    .GetRoot());
 
-        Assert
-            .Equal(
-                expected,
-                string
-                    .Join(
-                        " | ",
-                        sets
-                            .Select(
-                                set => string
-                                    .Join(
-                                        ",",
-                                        set))));
+        Assert.Equal(
+            expected,
+            string.Join(
+                " | ",
+                sets
+                    .Select(
+                        set => string.Join(
+                            ",",
+                            set))));
     }
 }

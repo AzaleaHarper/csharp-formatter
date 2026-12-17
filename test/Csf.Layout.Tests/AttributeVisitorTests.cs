@@ -23,11 +23,10 @@ public class AttributeVisitorTests
         var source
             = """[Test("input", Reason = "y", Skip = "x")] public class Foo { }""";
 
-        Assert
-            .Equal(
-                "[Test(\n    \"input\",\n    Reason = \"y\",\n    Skip = \"x\")]\npublic class Foo { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Test(\n    \"input\",\n    Reason = \"y\",\n    Skip = \"x\")]\npublic class Foo { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -36,11 +35,10 @@ public class AttributeVisitorTests
         var source
             = "[Fact, Trait(\"a\", \"b\")] public class FooTests { }";
 
-        Assert
-            .Equal(
-                "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -49,11 +47,10 @@ public class AttributeVisitorTests
         var source
             = "[Fact][Trait(\"a\", \"b\")] public class FooTests { }";
 
-        Assert
-            .Equal(
-                "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Fact]\n[Trait(\n    \"a\",\n    \"b\")]\npublic class FooTests { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -62,11 +59,10 @@ public class AttributeVisitorTests
         var source
             = "[Serializable] public class Foo { }";
 
-        Assert
-            .Equal(
-                "[Serializable]\npublic class Foo { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[Serializable]\npublic class Foo { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -78,11 +74,10 @@ public class AttributeVisitorTests
         var source
             = "[type: Serializable, Obsolete] public class Foo { }";
 
-        Assert
-            .Equal(
-                "[type: Serializable]\n[type: Obsolete]\npublic class Foo { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "[type: Serializable]\n[type: Obsolete]\npublic class Foo { }\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -91,18 +86,16 @@ public class AttributeVisitorTests
         var source
             = "public class Foo { }";
 
-        Assert
-            .Equal(
-                "public class Foo { }\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class Foo { }\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

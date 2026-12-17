@@ -18,39 +18,29 @@ internal static class AssignmentVisitor
         // collection value keeps `Member = [` on one line so the three tokens do not strand
         // on three lines (spec § 3).
         var target
-            = ExpressionVisitor
-                .Build(
-                    assignment
-                        .Left);
+            = ExpressionVisitor.Build(
+                assignment.Left);
 
         var operatorComment
             = OperatorComment(
                 assignment);
 
         if (operatorComment is DocEmpty
-            && Atoms
-                .IsAtom(
-                    assignment
-                        .Right))
+            && Atoms.IsAtom(
+                assignment.Right))
         {
-            return EqualsClauseDoc
-                .BuildInline(
-                    assignment
-                        .OperatorToken
-                        .Text,
-                    assignment
-                        .OperatorToken,
-                    target,
-                    Atoms
-                        .Text(
-                            assignment
-                                .Right),
-                    assignment
-                        .Right);
+            return EqualsClauseDoc.BuildInline(
+                assignment
+                    .OperatorToken
+                    .Text,
+                assignment.OperatorToken,
+                target,
+                Atoms.Text(
+                    assignment.Right),
+                assignment.Right);
         }
 
-        if (assignment
-                .Right is CollectionExpressionSyntax
+        if (assignment.Right is CollectionExpressionSyntax
             {
                 Elements.Count: > 0
             } collectionExpression)
@@ -58,26 +48,20 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                assignment
-                    .OperatorToken,
+                assignment.OperatorToken,
                 target);
         }
 
-        return EqualsClauseDoc
-            .BuildWrapped(
-                operatorComment,
-                assignment
-                    .OperatorToken
-                    .Text,
-                assignment
-                    .OperatorToken,
-                target,
-                ExpressionVisitor
-                    .Build(
-                        assignment
-                            .Right),
-                assignment
-                    .Right);
+        return EqualsClauseDoc.BuildWrapped(
+            operatorComment,
+            assignment
+                .OperatorToken
+                .Text,
+            assignment.OperatorToken,
+            target,
+            ExpressionVisitor.Build(
+                assignment.Right),
+            assignment.Right);
     }
 
     /// <summary>
@@ -88,10 +72,8 @@ internal static class AssignmentVisitor
         AssignmentExpressionSyntax assignment)
     {
         var target
-            = ExpressionVisitor
-                .Build(
-                    assignment
-                        .Left);
+            = ExpressionVisitor.Build(
+                assignment.Left);
 
         var operatorText
             = OperatorText(
@@ -103,8 +85,7 @@ internal static class AssignmentVisitor
 
         // A collection-expression value keeps `=` on the statement's line and opens `[`
         // below (spec § 3).
-        if (assignment
-                .Right is CollectionExpressionSyntax
+        if (assignment.Right is CollectionExpressionSyntax
             {
                 Elements.Count: > 0
             } collectionExpression)
@@ -112,27 +93,21 @@ internal static class AssignmentVisitor
             return BuildCollectionValue(
                 collectionExpression,
                 operatorComment,
-                assignment
-                    .OperatorToken,
+                assignment.OperatorToken,
                 target);
         }
 
         var wrappedValue
-            = ExpressionVisitor
-                .Build(
-                    assignment
-                        .Right);
+            = ExpressionVisitor.Build(
+                assignment.Right);
 
-        return EqualsClauseDoc
-            .BuildWrapped(
-                operatorComment,
-                operatorText,
-                assignment
-                    .OperatorToken,
-                target,
-                wrappedValue,
-                assignment
-                    .Right);
+        return EqualsClauseDoc.BuildWrapped(
+            operatorComment,
+            operatorText,
+            assignment.OperatorToken,
+            target,
+            wrappedValue,
+            assignment.Right);
     }
 
     private static string OperatorText(
@@ -145,10 +120,8 @@ internal static class AssignmentVisitor
     // leading trivia and must keep that line, as it does above a declaration's `=`.
     private static Doc OperatorComment(
         AssignmentExpressionSyntax assignment)
-        => CommentVisitor
-            .BuildLeading(
-                assignment
-                    .OperatorToken);
+        => CommentVisitor.BuildLeading(
+            assignment.OperatorToken);
 
     // A comment that keeps its own line above the operator forces the wrapped shape, as it
     // does for a declaration.
@@ -161,33 +134,27 @@ internal static class AssignmentVisitor
         DocConcat collectionBlock
             = new(
                 [
-                    CollectionExpressionVisitor
-                        .BuildBlock(
-                            collectionExpression),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            collectionExpression),
+                    CollectionExpressionVisitor.BuildBlock(
+                        collectionExpression),
+                    CommentVisitor.OwnedTrailingComment(
+                        collectionExpression),
                 ]);
 
         return operatorComment is DocEmpty
-            ? EqualsClauseDoc
-                .BuildInline(
-                    operatorText: operatorToken
-                        .Text,
-                    operatorToken: operatorToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true)
-            : EqualsClauseDoc
-                .BuildWrapped(
-                    leadingComment: operatorComment,
-                    operatorText: operatorToken
-                        .Text,
-                    operatorToken: operatorToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true);
+            ? EqualsClauseDoc.BuildInline(
+                operatorText: operatorToken.Text,
+                operatorToken: operatorToken,
+                target: target,
+                value: collectionBlock,
+                valueNode: collectionExpression,
+                valueOpensItsOwnLine: true)
+            : EqualsClauseDoc.BuildWrapped(
+                leadingComment: operatorComment,
+                operatorText: operatorToken.Text,
+                operatorToken: operatorToken,
+                target: target,
+                value: collectionBlock,
+                valueNode: collectionExpression,
+                valueOpensItsOwnLine: true);
     }
 }

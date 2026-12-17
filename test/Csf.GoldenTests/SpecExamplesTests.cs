@@ -30,26 +30,21 @@ public sealed class SpecExamplesTests
         string id)
     {
         var example
-            = SpecExamples
-                .Parse(
-                    await File
-                        .ReadAllTextAsync(
-                            SpecExamples.BuiltDocumentPath))
+            = SpecExamples.Parse(
+                await File.ReadAllTextAsync(
+                    SpecExamples.BuiltDocumentPath))
                 .Single(
                     candidate => candidate.Id == id);
 
         var actual
             = WithoutTrailingNewlines(
-                await CliRun
-                    .FormatTextAsync(
-                        inProject: example
-                            .NeedsWorkspace,
-                        source: $"{example.Before}\n"));
+                await CliRun.FormatTextAsync(
+                    inProject: example.NeedsWorkspace,
+                    source: $"{example.Before}\n"));
 
         var expected
             = WithoutTrailingNewlines(
-                example
-                    .After);
+                example.After);
 
         if (expected == actual)
         {
@@ -58,31 +53,26 @@ public sealed class SpecExamplesTests
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) != "1")
         {
-            Assert
-                .Equal(
-                    expected,
-                    actual);
+            Assert.Equal(
+                expected,
+                actual);
 
             return;
         }
 
         lock (RewriteLock)
         {
-            File
-                .WriteAllText(
-                    SpecExamples.RepositoryDocumentPath,
-                    SpecExamples
-                        .WithAfter(
-                            actual,
-                            File
-                                .ReadAllText(
-                                    SpecExamples.RepositoryDocumentPath),
-                            id));
+            File.WriteAllText(
+                SpecExamples.RepositoryDocumentPath,
+                SpecExamples.WithAfter(
+                    actual,
+                    File.ReadAllText(
+                        SpecExamples.RepositoryDocumentPath),
+                    id));
         }
 
-        Assert
-            .Fail(
-                $"rewrote the after block of example {id} in {SpecExamples.RepositoryDocumentPath}; review the change and run again without {UpdateVariable}");
+        Assert.Fail(
+            $"rewrote the after block of example {id} in {SpecExamples.RepositoryDocumentPath}; review the change and run again without {UpdateVariable}");
     }
 
     private static string WithoutTrailingNewlines(
@@ -95,38 +85,30 @@ public sealed class SpecExamplesTests
     public async Task DocumentPairsEveryExample()
     {
         var examples
-            = SpecExamples
-                .Parse(
-                    await File
-                        .ReadAllTextAsync(
-                            SpecExamples.BuiltDocumentPath));
+            = SpecExamples.Parse(
+                await File.ReadAllTextAsync(
+                    SpecExamples.BuiltDocumentPath));
 
-        Assert
-            .NotEmpty(
-                examples);
+        Assert.NotEmpty(
+            examples);
     }
 
     public static IEnumerable<object[]> EnumerateExamples()
     {
-        if (!File
-            .Exists(
-                SpecExamples.BuiltDocumentPath))
+        if (!File.Exists(
+            SpecExamples.BuiltDocumentPath))
         {
             yield break;
         }
 
-        foreach (var example in SpecExamples
-            .Parse(
-                File
-                    .ReadAllText(
-                        SpecExamples.BuiltDocumentPath)))
+        foreach (var example in SpecExamples.Parse(
+            File.ReadAllText(
+                SpecExamples.BuiltDocumentPath)))
         {
-            if (!example
-                .IsManual)
+            if (!example.IsManual)
             {
                 yield return [
-                    example
-                        .Id
+                    example.Id
                 ];
             }
         }

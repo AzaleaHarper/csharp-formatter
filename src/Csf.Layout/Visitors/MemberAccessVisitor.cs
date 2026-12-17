@@ -16,9 +16,8 @@ internal static class MemberAccessVisitor
 {
     public static Doc Build(
         MemberAccessExpressionSyntax memberAccess)
-        => ChainChop
-            .TryBuild(
-                memberAccess)
+        => ChainChop.TryBuild(
+            memberAccess)
             ?? BuildInline(
                 memberAccess);
 
@@ -26,25 +25,18 @@ internal static class MemberAccessVisitor
         MemberAccessExpressionSyntax memberAccess)
         => new DocConcat(
             [
-                ExpressionVisitor
-                    .Build(
-                        memberAccess
-                            .Expression),
+                ExpressionVisitor.Build(
+                    memberAccess.Expression),
                 DotComment(
+                    memberAccess.OperatorToken),
+                CommentVisitor.TokenThen(
                     memberAccess
-                        .OperatorToken),
-                CommentVisitor
-                    .TokenThen(
-                        memberAccess
-                            .OperatorToken
-                            .Text,
-                        memberAccess
-                            .OperatorToken,
-                        new DocText(
-                            SimpleNameRendering
-                                .TextWithoutTrivia(
-                                    memberAccess
-                                        .Name))),
+                        .OperatorToken
+                        .Text,
+                    memberAccess.OperatorToken,
+                    new DocText(
+                        SimpleNameRendering.TextWithoutTrivia(
+                            memberAccess.Name))),
             ]);
 
     /// <summary>
@@ -56,9 +48,8 @@ internal static class MemberAccessVisitor
         SyntaxToken operatorToken)
     {
         var doc
-            = CommentVisitor
-                .BuildLeading(
-                    operatorToken);
+            = CommentVisitor.BuildLeading(
+                operatorToken);
 
         if (doc is DocEmpty)
         {

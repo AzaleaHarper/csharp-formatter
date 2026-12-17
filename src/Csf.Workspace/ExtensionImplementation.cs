@@ -16,10 +16,8 @@ internal static class ExtensionImplementation
     public static IMethodSymbol? DeclaredMemberOf(
         IMethodSymbol method)
     {
-        if (!method
-            .IsImplicitlyDeclared
-            || method
-                .ContainingType is not { } containingType)
+        if (!method.IsImplicitlyDeclared
+            || method.ContainingType is not { } containingType)
         {
             return null;
         }
@@ -27,22 +25,17 @@ internal static class ExtensionImplementation
         return containingType
             .GetTypeMembers()
             .Where(
-                type => type
-                    .IsExtension)
+                type => type.IsExtension)
             .SelectMany(
                 extensionBlock => extensionBlock
                     .GetMembers())
             .SelectMany(
                 MethodsOf)
             .FirstOrDefault(
-                declared => SymbolEqualityComparer
-                    .Default
+                declared => SymbolEqualityComparer.Default
                     .Equals(
-                        declared
-                            .AssociatedExtensionImplementation
-                            ?.OriginalDefinition,
-                        method
-                            .OriginalDefinition));
+                        declared.AssociatedExtensionImplementation?.OriginalDefinition,
+                        method.OriginalDefinition));
     }
 
     private static IEnumerable<IMethodSymbol> MethodsOf(
@@ -54,10 +47,8 @@ internal static class ExtensionImplementation
             ],
             IPropertySymbol property => new[]
             {
-                property
-                    .GetMethod,
-                property
-                    .SetMethod,
+                property.GetMethod,
+                property.SetMethod,
             }
                 .OfType<IMethodSymbol>(),
             _ => [],

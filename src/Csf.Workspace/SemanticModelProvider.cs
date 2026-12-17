@@ -51,8 +51,7 @@ public static class SemanticModelProvider
     /// runs its full per-file path.
     /// </summary>
     public static IReadOnlySet<string>? CurrentWorkspaceDeadCandidateFiles
-        => ActiveWorkspaceDeadCandidateFiles
-            .Value;
+        => ActiveWorkspaceDeadCandidateFiles.Value;
 
     /// <summary>
     /// Whether the active workspace loaded fully sound (<see cref="WorkspaceModel.IsFullySound"/>);
@@ -60,8 +59,7 @@ public static class SemanticModelProvider
     /// only on a complete picture, since an unloaded project could reference it.
     /// </summary>
     public static bool CurrentWorkspaceIsFullySound
-        => ActiveWorkspaceIsFullySound
-            .Value;
+        => ActiveWorkspaceIsFullySound.Value;
 
     /// <summary>
     /// The value of every string literal in every compilation of the currently-active workspace
@@ -72,20 +70,18 @@ public static class SemanticModelProvider
     /// <c>GetMethod("Secret")</c>) uses it by name.
     /// </summary>
     public static IReadOnlySet<string>? CurrentWorkspaceStringValues
-        => ActiveWorkspace
-            .Value is { } workspace
+        => ActiveWorkspace.Value is { } workspace
             ? WorkspaceStringValues
                 .GetValue(
                     workspace,
                     workspaceModel => new Lazy<IReadOnlySet<string>>(
-                        () => StringLiteralValues
-                            .In(
-                                workspaceModel
-                                    .Compilations
-                                    .SelectMany(
-                                        projectCompilation => projectCompilation
-                                            .Compilation
-                                            .SyntaxTrees))))
+                        () => StringLiteralValues.In(
+                            workspaceModel
+                                .Compilations
+                                .SelectMany(
+                                    projectCompilation => projectCompilation
+                                        .Compilation
+                                        .SyntaxTrees))))
                 .Value
             : null;
 
@@ -117,8 +113,7 @@ public static class SemanticModelProvider
 
         List<SemanticModel> models
             = new(
-                projectCompilations
-                    .Count);
+                projectCompilations.Count);
 
         foreach (ProjectCompilation projectCompilation in projectCompilations)
         {
@@ -166,8 +161,7 @@ public static class SemanticModelProvider
         string filePath)
     {
         var workspaceModel
-            = ActiveWorkspace
-                .Value;
+            = ActiveWorkspace.Value;
 
         return workspaceModel is null
             || workspaceModel
@@ -235,8 +229,7 @@ public static class SemanticModelProvider
         var syntaxTree
             = projectCompilation
                 .SyntaxTreeFor(
-                    tree
-                        .FilePath);
+                    tree.FilePath);
 
         if (syntaxTree is null)
         {
@@ -251,12 +244,10 @@ public static class SemanticModelProvider
                     tree);
         }
 
-        return CompilationVersion
-            .ModelFor(
-                projectCompilation
-                    .Compilation,
-                syntaxTree,
-                tree);
+        return CompilationVersion.ModelFor(
+            projectCompilation.Compilation,
+            syntaxTree,
+            tree);
     }
 
     /// <summary>
@@ -269,12 +260,11 @@ public static class SemanticModelProvider
         SyntaxTree tree)
     {
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    nullableContextOptions,
-                    [
-                        tree
-                    ]);
+            = FileSetCompilation.Create(
+                nullableContextOptions,
+                [
+                    tree
+                ]);
 
         return cSharpCompilation
             .GetSemanticModel(
@@ -295,8 +285,7 @@ public static class SemanticModelProvider
             ?[0]
             .SyntaxTreeFor(
                 filePath)
-            ?.Options as CSharpParseOptions)
-            ?.LanguageVersion;
+            ?.Options as CSharpParseOptions)?.LanguageVersion;
 
     /// <summary>
     /// Whether any compilation of the file's project has
@@ -314,32 +303,28 @@ public static class SemanticModelProvider
         return projectCompilations is not null
             && projectCompilations
                 .Any(
-                    projectCompilation => projectCompilation
-                        .ReferencesAreApproximate);
+                    projectCompilation => projectCompilation.ReferencesAreApproximate);
     }
 
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
         SyntaxTree tree)
         => WorkspaceCompilationsContaining(
-            tree
-                .FilePath);
+            tree.FilePath);
 
     // Null rather than empty when nothing holds the file, so callers fall back in one test.
     private static IReadOnlyList<ProjectCompilation>? WorkspaceCompilationsContaining(
         string? filePath)
     {
         var workspaceModel
-            = ActiveWorkspace
-                .Value;
+            = ActiveWorkspace.Value;
 
         if (workspaceModel is null)
         {
             return null;
         }
 
-        if (string
-            .IsNullOrEmpty(
-                filePath))
+        if (string.IsNullOrEmpty(
+            filePath))
         {
             return null;
         }
@@ -364,16 +349,13 @@ public static class SemanticModelProvider
         IReadOnlySet<string>? deadCandidateFiles = null,
         bool isFullySound = false)
     {
-        ActiveWorkspace
-            .Value
+        ActiveWorkspace.Value
             = workspace;
 
-        ActiveWorkspaceIsFullySound
-            .Value
+        ActiveWorkspaceIsFullySound.Value
             = isFullySound;
 
-        ActiveWorkspaceDeadCandidateFiles
-            .Value
+        ActiveWorkspaceDeadCandidateFiles.Value
             = deadCandidateFiles;
     }
 }

@@ -60,9 +60,8 @@ public sealed class BuildCheckScriptTests
         = $"net{Environment.Version.Major}.0";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-build-check-")
+        = Directory.CreateTempSubdirectory(
+            "csf-build-check-")
             .FullName;
 
     [LinuxFact]
@@ -82,23 +81,17 @@ public sealed class BuildCheckScriptTests
                 },
                 script: "corpus-build-check.sh");
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            2,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "CANNOT JUDGE",
-                result
-                    .Error);
+        Assert.Contains(
+            "CANNOT JUDGE",
+            result.Error);
 
-        Assert
-            .DoesNotContain(
-                "PASS",
-                result
-                    .Output);
+        Assert.DoesNotContain(
+            "PASS",
+            result.Output);
     }
 
     [LinuxFact]
@@ -115,67 +108,56 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: ChangeNothing,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            2,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "CANNOT JUDGE [repo]",
-                result
-                    .Error);
+        Assert.Contains(
+            "CANNOT JUDGE [repo]",
+            result.Error);
 
-        Assert
-            .DoesNotContain(
-                "PASS",
-                result
-                    .Output);
+        Assert.DoesNotContain(
+            "PASS",
+            result.Output);
     }
 
     [LinuxFact]
     public async Task A_Csf_Crash_Fails_The_Batch()
     {
         var remotes
-            = Path
-                .Combine(
-                    _root,
-                    "remotes");
+            = Path.Combine(
+                _root,
+                "remotes");
 
         var remote
             = OneProjectRepo(
-                Path
-                    .Combine(
-                        "remotes",
-                        "owner",
-                        "lib.git"));
+                Path.Combine(
+                    "remotes",
+                    "owner",
+                    "lib.git"));
 
-        GitIgnoredWalkTests
-            .Git(
-                remote,
-                "init",
-                "-q");
+        GitIgnoredWalkTests.Git(
+            remote,
+            "init",
+            "-q");
 
-        GitIgnoredWalkTests
-            .Git(
-                remote,
-                "add",
-                "-A");
+        GitIgnoredWalkTests.Git(
+            remote,
+            "add",
+            "-A");
 
-        GitIgnoredWalkTests
-            .Git(
-                remote,
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=jane.doe@example.com",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-q",
-                "-m",
-                "lib");
+        GitIgnoredWalkTests.Git(
+            remote,
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=jane.doe@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "-m",
+            "lib");
 
         var result
             = await RunAsync(
@@ -189,23 +171,17 @@ public sealed class BuildCheckScriptTests
                 list: "owner/lib",
                 script: "run-batch.sh");
 
-        Assert
-            .Equal(
-                1,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            1,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "SUMMARY: 0/1 PASSED.",
-                result
-                    .Output);
+        Assert.Contains(
+            "SUMMARY: 0/1 PASSED.",
+            result.Output);
 
-        Assert
-            .Contains(
-                "  - owner/lib",
-                result
-                    .Output);
+        Assert.Contains(
+            "  - owner/lib",
+            result.Output);
     }
 
     [LinuxFact]
@@ -224,23 +200,17 @@ public sealed class BuildCheckScriptTests
                 },
                 script: "corpus-build-check.sh");
 
-        Assert
-            .Equal(
-                1,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            1,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "FAIL: csf exited 134",
-                result
-                    .Error);
+        Assert.Contains(
+            "FAIL: csf exited 134",
+            result.Error);
 
-        Assert
-            .DoesNotContain(
-                "PASS",
-                result
-                    .Output);
+        Assert.DoesNotContain(
+            "PASS",
+            result.Output);
     }
 
     [LinuxFact]
@@ -256,23 +226,17 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: Crash,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                1,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            1,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "FAIL [repo]: csf exited 134",
-                result
-                    .Error);
+        Assert.Contains(
+            "FAIL [repo]: csf exited 134",
+            result.Error);
 
-        Assert
-            .DoesNotContain(
-                "PASS",
-                result
-                    .Output);
+        Assert.DoesNotContain(
+            "PASS",
+            result.Output);
     }
 
     [LinuxFact]
@@ -288,23 +252,17 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: BreakTheBuild,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                1,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            1,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "csf introduced 1 new compile error(s)",
-                result
-                    .Error);
+        Assert.Contains(
+            "csf introduced 1 new compile error(s)",
+            result.Error);
 
-        Assert
-            .Contains(
-                "error CS0103",
-                result
-                    .Error);
+        Assert.Contains(
+            "error CS0103",
+            result.Error);
     }
 
     [LinuxFact]
@@ -320,23 +278,17 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: ChangeNothing,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                0,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            0,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "PASS [repo]: csf added 0 net-new errors",
-                result
-                    .Output);
+        Assert.Contains(
+            "PASS [repo]: csf added 0 net-new errors",
+            result.Output);
 
-        Assert
-            .Contains(
-                "projects built: 1",
-                result
-                    .Output);
+        Assert.Contains(
+            "projects built: 1",
+            result.Output);
     }
 
     [LinuxFact]
@@ -344,15 +296,13 @@ public sealed class BuildCheckScriptTests
     {
         var repo
             = OneProjectRepo(
-                Path
-                    .Combine(
-                        "repo",
-                        "Lib"));
+                Path.Combine(
+                    "repo",
+                    "Lib"));
 
         var root
-            = Path
-                .GetDirectoryName(
-                    repo)!;
+            = Path.GetDirectoryName(
+                repo)!;
 
         foreach (var name in new[]
             {
@@ -360,13 +310,11 @@ public sealed class BuildCheckScriptTests
                 "two.slnx",
             })
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            root,
-                            name),
-                    """<Solution><Project Path="Lib/Lib.csproj" /></Solution>""");
+            File.WriteAllText(
+                Path.Combine(
+                    root,
+                    name),
+                """<Solution><Project Path="Lib/Lib.csproj" /></Solution>""");
         }
 
         var result
@@ -375,32 +323,25 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: ChangeNothing,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                2,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            2,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                "CANNOT JUDGE [repo]",
-                result
-                    .Error);
+        Assert.Contains(
+            "CANNOT JUDGE [repo]",
+            result.Error);
 
         // The build's own words, which every SDK uses: the code differs (MSB1011 up to
         // .NET 9, MSB1050 since).
-        Assert
-            .Contains(
-                "more than one project or solution file",
-                result
-                    .Error);
+        Assert.Contains(
+            "more than one project or solution file",
+            result.Error);
     }
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     [LinuxFact]
     public async Task Files_Csf_Leaves_Alone_Are_Named_When_The_Repo_Check_Passes()
@@ -415,23 +356,17 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: LeaveAFileAlone,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                0,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            0,
+            result.ExitCode);
 
-        Assert
-            .Contains(
-                $"error: {repo}/A.cs: stand-in error",
-                result
-                    .Output);
+        Assert.Contains(
+            $"error: {repo}/A.cs: stand-in error",
+            result.Output);
 
-        Assert
-            .Contains(
-                "csf exit 2",
-                result
-                    .Output);
+        Assert.Contains(
+            "csf exit 2",
+            result.Output);
     }
 
     [LinuxFact]
@@ -447,23 +382,18 @@ public sealed class BuildCheckScriptTests
                 csfBehaviour: ChangeNothing,
                 script: "repo-build-check.sh");
 
-        Assert
-            .Equal(
-                0,
-                result
-                    .ExitCode);
+        Assert.Equal(
+            0,
+            result.ExitCode);
 
         // mktemp names its files and directories tmp.XXXXXXXXXX; the builds' own
         // scratch (MSBuild's and NuGet's) is not the script's to remove.
-        Assert
-            .Empty(
-                Directory
-                    .EnumerateFileSystemEntries(
-                        Path
-                            .Combine(
-                                _root,
-                                "tmp"),
-                        "tmp.*"));
+        Assert.Empty(
+            Directory.EnumerateFileSystemEntries(
+                Path.Combine(
+                    _root,
+                    "tmp"),
+                "tmp.*"));
     }
 
     // A repo with one project and one source file; stopBeforeCompiling adds a target
@@ -473,35 +403,29 @@ public sealed class BuildCheckScriptTests
         bool stopBeforeCompiling = false)
     {
         var directory
-            = Path
-                .Combine(
-                    _root,
-                    relativePath);
+            = Path.Combine(
+                _root,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                directory);
+        Directory.CreateDirectory(
+            directory);
 
         var stop
             = stopBeforeCompiling
                 ? """<Target Name="StopBeforeTheCompiler" BeforeTargets="CoreCompile"><Error Text="this build stops before the compiler runs" /></Target>"""
                 : "";
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directory,
-                        "Lib.csproj"),
-                $"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>{TargetFramework}</TargetFramework></PropertyGroup>{stop}</Project>""");
+        File.WriteAllText(
+            Path.Combine(
+                directory,
+                "Lib.csproj"),
+            $"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>{TargetFramework}</TargetFramework></PropertyGroup>{stop}</Project>""");
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directory,
-                        "A.cs"),
-                "namespace Lib; public class A { public int F() => 1; }\n");
+        File.WriteAllText(
+            Path.Combine(
+                directory,
+                "A.cs"),
+            "namespace Lib; public class A { public int F() => 1; }\n");
 
         return directory;
     }
@@ -516,20 +440,17 @@ public sealed class BuildCheckScriptTests
         string? list = null)
     {
         var csfRoot
-            = Path
-                .Combine(
-                    _root,
-                    "csf");
+            = Path.Combine(
+                _root,
+                "csf");
 
         var scripts
-            = Path
-                .Combine(
-                    csfRoot,
-                    "scripts");
+            = Path.Combine(
+                csfRoot,
+                "scripts");
 
-        Directory
-            .CreateDirectory(
-                scripts);
+        Directory.CreateDirectory(
+            scripts);
 
         foreach (var name in new[]
             {
@@ -538,97 +459,79 @@ public sealed class BuildCheckScriptTests
                 "run-batch.sh",
             })
         {
-            File
-                .Copy(
-                    Path
-                        .Combine(
-                            ScriptsDirectory(),
-                            name),
-                    Path
-                        .Combine(
-                            scripts,
-                            name),
-                    overwrite: true);
+            File.Copy(
+                Path.Combine(
+                    ScriptsDirectory(),
+                    name),
+                Path.Combine(
+                    scripts,
+                    name),
+                overwrite: true);
         }
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        scripts,
-                        "external-repos.list"),
-                $"{list}\n");
+        File.WriteAllText(
+            Path.Combine(
+                scripts,
+                "external-repos.list"),
+            $"{list}\n");
 
         var csfDll
-            = Path
-                .Combine(
-                    csfRoot,
-                    "src",
-                    "Csf.Cli",
-                    "bin",
-                    "Release",
-                    "net11.0",
-                    "csf.dll");
+            = Path.Combine(
+                csfRoot,
+                "src",
+                "Csf.Cli",
+                "bin",
+                "Release",
+                "net11.0",
+                "csf.dll");
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        csfDll)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                csfDll)!);
 
-        File
-            .WriteAllText(
-                csfDll,
-                "");
+        File.WriteAllText(
+            csfDll,
+            "");
 
         var bin
-            = Path
-                .Combine(
-                    _root,
-                    "bin");
+            = Path.Combine(
+                _root,
+                "bin");
 
-        Directory
-            .CreateDirectory(
-                bin);
+        Directory.CreateDirectory(
+            bin);
 
         var dotnet
-            = Path
-                .Combine(
-                    bin,
-                    "dotnet");
+            = Path.Combine(
+                bin,
+                "dotnet");
 
-        File
-            .WriteAllText(
-                dotnet,
-                $"{StandInDotnet}\n");
+        File.WriteAllText(
+            dotnet,
+            $"{StandInDotnet}\n");
 
-        File
-            .SetUnixFileMode(
-                dotnet,
-                UnixFileMode.UserRead
-                    | UnixFileMode.UserWrite
-                    | UnixFileMode.UserExecute);
+        File.SetUnixFileMode(
+            dotnet,
+            UnixFileMode.UserRead
+                | UnixFileMode.UserWrite
+                | UnixFileMode.UserExecute);
 
         var standIn
-            = Path
-                .Combine(
-                    _root,
-                    "csf-stand-in.sh");
+            = Path.Combine(
+                _root,
+                "csf-stand-in.sh");
 
-        File
-            .WriteAllText(
-                standIn,
-                $"{csfBehaviour}\n");
+        File.WriteAllText(
+            standIn,
+            $"{csfBehaviour}\n");
 
         var temporary
-            = Path
-                .Combine(
-                    _root,
-                    "tmp");
+            = Path.Combine(
+                _root,
+                "tmp");
 
-        Directory
-            .CreateDirectory(
-                temporary);
+        Directory.CreateDirectory(
+            temporary);
 
         ProcessStartInfo startInfo
             = new(
@@ -642,10 +545,9 @@ public sealed class BuildCheckScriptTests
         startInfo
             .ArgumentList
             .Add(
-                Path
-                    .Combine(
-                        scripts,
-                        script));
+                Path.Combine(
+                    scripts,
+                    script));
 
         if (argument is not null)
         {
@@ -655,47 +557,38 @@ public sealed class BuildCheckScriptTests
                     argument);
         }
 
-        startInfo
-            .Environment["CSF_STAND_IN"]
+        startInfo.Environment["CSF_STAND_IN"]
             = standIn;
 
-        startInfo
-            .Environment["DOTNET_CLI_TELEMETRY_OPTOUT"]
+        startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"]
             = "1";
 
-        startInfo
-            .Environment["DOTNET_NOLOGO"]
+        startInfo.Environment["DOTNET_NOLOGO"]
             = "1";
 
-        startInfo
-            .Environment["MSBUILDDISABLENODEREUSE"]
+        startInfo.Environment["MSBUILDDISABLENODEREUSE"]
             = "1";
 
-        startInfo
-            .Environment["PATH"]
+        startInfo.Environment["PATH"]
             = $"{bin}:{Environment.GetEnvironmentVariable("PATH")}";
 
-        startInfo
-            .Environment["TMPDIR"]
+        startInfo.Environment["TMPDIR"]
             = temporary;
 
         // No compiler server outlives the test.
-        startInfo
-            .Environment["UseSharedCompilation"]
+        startInfo.Environment["UseSharedCompilation"]
             = "false";
 
         foreach (var (key, value) in environment
             ?? new Dictionary<string, string>())
         {
-            startInfo
-                .Environment[key]
+            startInfo.Environment[key]
                 = value;
         }
 
         using var process
-            = Process
-                .Start(
-                    startInfo)!;
+            = Process.Start(
+                startInfo)!;
 
         var output
             = process
@@ -709,16 +602,14 @@ public sealed class BuildCheckScriptTests
 
         using CancellationTokenSource timeout
             = new(
-                TimeSpan
-                    .FromMinutes(
-                        5));
+                TimeSpan.FromMinutes(
+                    5));
 
         try
         {
             await process
                 .WaitForExitAsync(
-                    timeout
-                        .Token);
+                    timeout.Token);
         }
         catch (OperationCanceledException)
         {
@@ -730,8 +621,7 @@ public sealed class BuildCheckScriptTests
         }
 
         return (
-            process
-                .ExitCode,
+            process.ExitCode,
             await output,
             await error);
     }
@@ -746,18 +636,14 @@ public sealed class BuildCheckScriptTests
             directory = directory.Parent)
         {
             var scripts
-                = Path
-                    .Combine(
-                        directory
-                            .FullName,
-                        "scripts");
+                = Path.Combine(
+                    directory.FullName,
+                    "scripts");
 
-            if (File
-                .Exists(
-                    Path
-                        .Combine(
-                            scripts,
-                            "repo-build-check.sh")))
+            if (File.Exists(
+                Path.Combine(
+                    scripts,
+                    "repo-build-check.sh")))
             {
                 return scripts;
             }

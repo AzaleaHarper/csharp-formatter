@@ -16,14 +16,12 @@ public sealed class GlobalStatementVisitorTests
     {
         // The `=` goes with the name (her ruling 2026-12-13); the local still reads as
         // multi-line, so the blank line after it stays.
-        Assert
-            .Equal(
-                "OrchardHarvestPredictionCompositeContainer\n    expectedOrchardHarvestPredictionCompositeContainer\n        = Create();\n\ncount++;\n",
-                new DocRenderer()
-                    .Render(
-                        CSharpDocBuilder
-                            .BuildFromSource(
-                                "OrchardHarvestPredictionCompositeContainer expectedOrchardHarvestPredictionCompositeContainer = Create();\ncount++;")));
+        Assert.Equal(
+            "OrchardHarvestPredictionCompositeContainer\n    expectedOrchardHarvestPredictionCompositeContainer\n        = Create();\n\ncount++;\n",
+            new DocRenderer()
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                        "OrchardHarvestPredictionCompositeContainer expectedOrchardHarvestPredictionCompositeContainer = Create();\ncount++;")));
     }
 
     [Fact]
@@ -35,14 +33,12 @@ public sealed class GlobalStatementVisitorTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            "Run();"));
+                    CSharpDocBuilder.BuildFromSource(
+                        "Run();"));
 
-        Assert
-            .Equal(
-                "Run();\n",
-                formatted);
+        Assert.Equal(
+            "Run();\n",
+            formatted);
     }
 
     [Fact]
@@ -62,19 +58,16 @@ public sealed class GlobalStatementVisitorTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "var greeter\n    = new Greeter();",
-                formatted);
+        Assert.Contains(
+            "var greeter\n    = new Greeter();",
+            formatted);
 
-        Assert
-            .Contains(
-                "internal class Greeter",
-                formatted);
+        Assert.Contains(
+            "internal class Greeter",
+            formatted);
     }
 
     [Fact]
@@ -92,17 +85,15 @@ public sealed class GlobalStatementVisitorTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
         var commentCount
             = formatted.Split("// greet the world").Length - 1;
 
-        Assert
-            .Equal(
-                1,
-                commentCount);
+        Assert.Equal(
+            1,
+            commentCount);
     }
 
     [Fact]
@@ -117,15 +108,13 @@ public sealed class GlobalStatementVisitorTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
         // The declaration's `=` breaks, making it multi-line — which earns a trailing
         // blank line before the next statement.
-        Assert
-            .Equal(
-                "int total\n    = 0;\n\ntotal++;\n",
-                formatted);
+        Assert.Equal(
+            "int total\n    = 0;\n\ntotal++;\n",
+            formatted);
     }
 }

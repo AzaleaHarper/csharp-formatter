@@ -119,18 +119,15 @@ public sealed class InitializerProofTests
     public void Binds_Only_An_Initializer_Whose_Syntax_A_Proof_Could_Accept(
         string initializer,
         bool mayBeProvable)
-        => Assert
-            .Equal(
-                mayBeProvable,
-                InitializerProof
-                    .MayBeProvable(
-                        CSharpSyntaxTree
-                            .ParseText(
-                                $"class C {{ object f = {initializer}; }}")
-                            .GetRoot()
-                            .DescendantNodes()
-                            .OfType<FieldDeclarationSyntax>()
-                            .Single()));
+        => Assert.Equal(
+            mayBeProvable,
+            InitializerProof.MayBeProvable(
+                CSharpSyntaxTree.ParseText(
+                    $"class C {{ object f = {initializer}; }}")
+                    .GetRoot()
+                    .DescendantNodes()
+                    .OfType<FieldDeclarationSyntax>()
+                    .Single()));
 
     // A user-defined conversion, a read of another type's static field (which can run its
     // static constructor), a method group, a constructor, a collection expression, a call,
@@ -147,10 +144,9 @@ public sealed class InitializerProofTests
     [InlineData("unresolved")]
     public void Does_Not_Prove_An_Initializer_That_May_Run_Code(
         string member)
-        => Assert
-            .False(
-                Proves(
-                    member));
+        => Assert.False(
+            Proves(
+                member));
 
     [Theory]
     [InlineData("nullIntoClass")]
@@ -171,10 +167,9 @@ public sealed class InitializerProofTests
     [InlineData("fromInt")]
     public void Proves_An_Initializer_That_Runs_No_Code(
         string member)
-        => Assert
-            .True(
-                Proves(
-                    member));
+        => Assert.True(
+            Proves(
+                member));
 
     private static bool Proves(
         string member)
@@ -207,59 +202,52 @@ public sealed class InitializerProofTests
                         _ => false,
                     });
 
-        return InitializerProof
-            .RunsNoCode(
-                compilation
-                    .GetSemanticModel(
-                        tree),
-                declaration);
+        return InitializerProof.RunsNoCode(
+            compilation
+                .GetSemanticModel(
+                    tree),
+            declaration);
     }
 
     // The cases are what they claim: the probe compiles but for the type it leaves
     // unresolved on purpose.
     [Fact]
     public void The_Probe_Compiles_But_For_Its_Unresolved_Type()
-        => Assert
-            .Equal(
-                [
-                    "CS0246"
-                ],
-                Compilation()
-                    .Compilation
-                    .GetDiagnostics()
-                    .Where(
-                        diagnostic => diagnostic
-                            .Severity
-                            == DiagnosticSeverity.Error)
-                    .Select(
-                        diagnostic => diagnostic
-                            .Id)
-                    .ToArray());
+        => Assert.Equal(
+            [
+                "CS0246"
+            ],
+            Compilation()
+                .Compilation
+                .GetDiagnostics()
+                .Where(
+                    diagnostic => diagnostic.Severity
+                        == DiagnosticSeverity.Error)
+                .Select(
+                    diagnostic => diagnostic.Id)
+                .ToArray());
 
     private static (CSharpCompilation Compilation, SyntaxTree Tree) Compilation()
     {
         var tree
-            = CSharpSyntaxTree
-                .ParseText(
-                    Source);
+            = CSharpSyntaxTree.ParseText(
+                Source);
 
         return (
-            CSharpCompilation
-                .Create(
-                    assemblyName: "InitializerProofProbe",
-                    syntaxTrees: [
-                        tree
-                    ],
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary,
-                        nullableContextOptions: NullableContextOptions.Enable)),
+            CSharpCompilation.Create(
+                assemblyName: "InitializerProofProbe",
+                syntaxTrees: [
+                    tree
+                ],
+                references: [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: NullableContextOptions.Enable)),
             tree);
     }
 }

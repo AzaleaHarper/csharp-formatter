@@ -20,9 +20,8 @@ internal static class TypeParameterVisitor
     {
         if (list is null
             || list.Parameters.Count < 2
-            || !CanRebuild
-                .FromParts(
-                    list))
+            || !CanRebuild.FromParts(
+                list))
         {
             return new DocText(
                 Render(
@@ -34,24 +33,21 @@ internal static class TypeParameterVisitor
                 .Parameters
                 .Select(
                     parameter => (Doc)new DocText(
-                        NormalizedText
-                            .FlatText(
-                                parameter)))
+                        NormalizedText.FlatText(
+                            parameter)))
                 .ToList();
 
-        return ArgumentListVisitor
-            .ChoppedOrFlat(
-                parameterDocs,
-                ArgumentListVisitor.AngleBrackets,
-                Render(
-                    list));
+        return ArgumentListVisitor.ChoppedOrFlat(
+            parameterDocs,
+            ArgumentListVisitor.AngleBrackets,
+            Render(
+                list));
     }
 
     public static string Render(
         TypeParameterListSyntax? list)
         => list is null
             ? ""
-            : NormalizedText
-                .FlatText(
-                    list);
+            : NormalizedText.FlatText(
+                list);
 }

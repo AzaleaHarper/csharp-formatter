@@ -26,9 +26,8 @@ public sealed class ReorderRoundTripFailureProcessTests
             + "}\n";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-reorder-round-trip-")
+        = Directory.CreateTempSubdirectory(
+            "csf-reorder-round-trip-")
             .FullName;
 
     static ReorderRoundTripFailureProcessTests()
@@ -37,28 +36,22 @@ public sealed class ReorderRoundTripFailureProcessTests
     [Fact]
     public async Task A_Round_Trip_Failure_After_A_Reorder_Writes_The_Reorder_And_Exits_2()
     {
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        ".editorconfig"),
-                "root = true\n");
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                ".editorconfig"),
+            "root = true\n");
 
         var path
-            = Path
-                .Combine(
-                    _root,
-                    "Money.cs");
+            = Path.Combine(
+                _root,
+                "Money.cs");
 
-        File
-            .WriteAllText(
-                path,
-                Money);
+        File.WriteAllText(
+            path,
+            Money);
 
-        RoundTripCheck
-            .ForcedFailureReasonForTesting
-            .Value
+        RoundTripCheck.ForcedFailureReasonForTesting.Value
             = ForcedReason;
 
         CliRun run;
@@ -71,66 +64,50 @@ public sealed class ReorderRoundTripFailureProcessTests
         }
         finally
         {
-            RoundTripCheck
-                .ForcedFailureReasonForTesting
-                .Value
+            RoundTripCheck.ForcedFailureReasonForTesting.Value
                 = null;
         }
 
-        Assert
-            .Equal(
-                2,
-                run
-                    .ExitCode);
+        Assert.Equal(
+            2,
+            run.ExitCode);
 
-        Assert
-            .Contains(
-                $"error: {path}: round-trip check failed: {ForcedReason}; wrote the reorder output only, the file could not be formatted\n",
-                run
-                    .Error);
+        Assert.Contains(
+            $"error: {path}: round-trip check failed: {ForcedReason}; wrote the reorder output only, the file could not be formatted\n",
+            run.Error);
 
-        Assert
-            .DoesNotContain(
-                "warning:",
-                run
-                    .Error);
+        Assert.DoesNotContain(
+            "warning:",
+            run.Error);
 
-        Assert
-            .DoesNotContain(
-                "formatted:",
-                run
-                    .Output);
+        Assert.DoesNotContain(
+            "formatted:",
+            run.Output);
 
         // The reorder landed (constructor above the property) and the layout did not (the
         // one-line members are as written).
-        Assert
-            .Equal(
-                "readonly struct Money\n"
-                    + "{\n"
-                    + "    public Money(long cents) => Cents = cents;\n"
-                    + "    public long Cents { get; }\n"
-                    + "}\n",
-                File
-                    .ReadAllText(
-                        path)
-                    .TrimStart(
-                        '\uFEFF'));
+        Assert.Equal(
+            "readonly struct Money\n"
+                + "{\n"
+                + "    public Money(long cents) => Cents = cents;\n"
+                + "    public long Cents { get; }\n"
+                + "}\n",
+            File.ReadAllText(
+                path)
+                .TrimStart(
+                    '\uFEFF'));
 
         // With the seam off the same file formats cleanly and then passes --check.
-        Assert
-            .Equal(
-                0,
-                (await RunAsync(
-                    path))
-                    .ExitCode);
+        Assert.Equal(
+            0,
+            (await RunAsync(
+                path)).ExitCode);
 
-        Assert
-            .Equal(
-                0,
-                (await RunAsync(
-                    path,
-                    "--check"))
-                    .ExitCode);
+        Assert.Equal(
+            0,
+            (await RunAsync(
+                path,
+                "--check")).ExitCode);
     }
 
     private static async Task<CliRun> RunAsync(
@@ -145,24 +122,21 @@ public sealed class ReorderRoundTripFailureProcessTests
 
         int exitCode;
 
-        using (RunConsole
-            .Use(
-                error,
-                output))
+        using (RunConsole.Use(
+            error,
+            output))
         {
             exitCode
-                = await Program
-                    .RunInProcessAsync(
-                        CommandLineOptions
-                            .Parse(
-                                [
-                                    "--no-daemon",
-                                    ..options,
-                                    path
-                                ]),
+                = await Program.RunInProcessAsync(
+                    CommandLineOptions.Parse(
                         [
+                            "--no-daemon",
+                            ..options,
                             path
-                        ]);
+                        ]),
+                    [
+                        path
+                    ]);
         }
 
         return new CliRun(
@@ -174,10 +148,9 @@ public sealed class ReorderRoundTripFailureProcessTests
     }
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     private sealed record CliRun(
         string Error,

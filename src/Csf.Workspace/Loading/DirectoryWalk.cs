@@ -16,9 +16,8 @@ internal static class DirectoryWalk
             yield return directory;
 
             directory
-                = Path
-                    .GetDirectoryName(
-                        directory);
+                = Path.GetDirectoryName(
+                    directory);
         }
     }
 }

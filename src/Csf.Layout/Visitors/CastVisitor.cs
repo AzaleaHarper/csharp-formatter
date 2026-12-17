@@ -13,29 +13,20 @@ internal static class CastVisitor
         CastExpressionSyntax cast)
         => new DocConcat(
             [
-                CommentVisitor
-                    .TokenThen(
-                        "(",
-                        cast
-                            .OpenParenToken,
-                        new DocText(
-                            TypeReferenceVisitor
-                                .Render(
-                                    cast
-                                        .Type))),
-                CommentVisitor
-                    .TrailingCommentsBeforeCloser(
-                        cast
-                            .Type
-                            .GetLastToken()),
-                CommentVisitor
-                    .TokenThen(
-                        ")",
-                        cast
-                            .CloseParenToken,
-                        ExpressionVisitor
-                            .Build(
-                                cast
-                                    .Expression)),
+                CommentVisitor.TokenThen(
+                    "(",
+                    cast.OpenParenToken,
+                    new DocText(
+                        TypeReferenceVisitor.Render(
+                            cast.Type))),
+                CommentVisitor.TrailingCommentsBeforeCloser(
+                    cast
+                        .Type
+                        .GetLastToken()),
+                CommentVisitor.TokenThen(
+                    ")",
+                    cast.CloseParenToken,
+                    ExpressionVisitor.Build(
+                        cast.Expression)),
             ]);
 }

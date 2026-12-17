@@ -26,16 +26,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Helper",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -55,16 +54,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Run",
-                    "Helper",
-                    "Other"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Run",
+                "Helper",
+                "Other"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -82,16 +80,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Second",
-                    "First"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Second",
+                "First"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Ping and Pong use each other and nothing reaches them: no method is dropped, they
@@ -109,16 +106,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Zed",
-                    "Ping",
-                    "Pong"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Zed",
+                "Ping",
+                "Pong"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Only exposed callers place a helper (spec § 7): Format stays under Run although
@@ -137,17 +133,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Run",
-                    "Format",
-                    "Zed",
-                    "Unused"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Run",
+                "Format",
+                "Zed",
+                "Unused"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // An argument whose type does not resolve leaves the call to an overloaded helper unbound:
@@ -167,17 +162,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Log",
-                    "Log",
-                    "Abc",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Log",
+                "Log",
+                "Abc",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Walk calls itself and Check: calling itself does not make it used by another, so it
@@ -195,15 +189,14 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Walk",
-                    "Check"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Walk",
+                "Check"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // A helper only a kept helper reaches is kept too: ordering Inner by its reachers would
@@ -223,18 +216,17 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Inner",
-                    "Log",
-                    "Log",
-                    "Abc",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Inner",
+                "Log",
+                "Log",
+                "Abc",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -254,17 +246,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "B",
-                    "Helper",
-                    "Compute"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "B",
+                "Helper",
+                "Compute"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // nameof names a method without using it: the helper stays with the orphans.
@@ -281,16 +272,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "Zed",
-                    "Helper"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "Zed",
+                "Helper"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // With Node declared in the file, as a project load sees it, each WithInner call binds to
@@ -325,16 +315,15 @@ public sealed class NewspaperOrderRewriterTests
             = Rewrite(
                 $"{declaredTypes}{type}");
 
-        Assert
-            .Equal(
-                [
-                    "Normalize",
-                    "WithInner",
-                    "Fix",
-                    "WithInner"
-                ],
-                MethodOrder(
-                    orderedWithTheProject));
+        Assert.Equal(
+            [
+                "Normalize",
+                "WithInner",
+                "Fix",
+                "WithInner"
+            ],
+            MethodOrder(
+                orderedWithTheProject));
 
         var orderedWithTheProjectAlone
             = orderedWithTheProject
@@ -342,11 +331,10 @@ public sealed class NewspaperOrderRewriterTests
                     declaredTypes,
                     string.Empty);
 
-        Assert
-            .Equal(
-                orderedWithTheProjectAlone,
-                Rewrite(
-                    orderedWithTheProjectAlone));
+        Assert.Equal(
+            orderedWithTheProjectAlone,
+            Rewrite(
+                orderedWithTheProjectAlone));
     }
 
     // The order is the same whether the interface a method implements resolves or not:
@@ -369,17 +357,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "Dispose",
-                    "Release",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "Dispose",
+                "Release",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
@@ -398,17 +385,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "ToString",
-                    "Describe",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "ToString",
+                "Describe",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Ca and Cb form a cycle that calls into the cycle of Aping and Bpong: only the first
@@ -427,17 +413,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Ca",
-                    "Cb",
-                    "Aping",
-                    "Bpong"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Ca",
+                "Cb",
+                "Aping",
+                "Bpong"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Ping and Pong call each other and nothing else reaches them: Ping, the first, is the
@@ -457,17 +442,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Zed",
-                    "Ping",
-                    "Aid",
-                    "Pong"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Zed",
+                "Ping",
+                "Aid",
+                "Pong"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // A generic helper is used whatever type arguments the use gives it, written or inferred.
@@ -487,16 +471,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "First",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "First",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Ping and Pong call each other and both use Aid: neither waits for the other, and Aid
@@ -516,18 +499,17 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Run",
-                    "Ping",
-                    "Pong",
-                    "Aid",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Run",
+                "Ping",
+                "Pong",
+                "Aid",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Check uses Format before Load does: Format still follows Load, which uses it too.
@@ -545,17 +527,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Run",
-                    "Check",
-                    "Load",
-                    "Format"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Run",
+                "Check",
+                "Load",
+                "Format"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // A calls Shared, B reaches it through Helper: both go under B, Helper before the Shared
@@ -574,17 +555,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "B",
-                    "Helper",
-                    "Shared"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "B",
+                "Helper",
+                "Shared"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // A helper passed as a method group is used by the method that passes it, whether the
@@ -606,16 +586,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "IsEven",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "IsEven",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // A reaches Shared through First, B calls it: Shared goes under B, the last to reach it,
@@ -634,17 +613,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "First",
-                    "B",
-                    "Shared"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "First",
+                "B",
+                "Shared"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // First and Second both use Shared: it waits for Second, the last of them, rather
@@ -663,17 +641,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Run",
-                    "First",
-                    "Second",
-                    "Shared"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Run",
+                "First",
+                "Second",
+                "Shared"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Two orphans share Shared: it goes after the last of them, as with entry points.
@@ -691,16 +668,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Apply",
-                    "Build",
-                    "Shared"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Apply",
+                "Build",
+                "Shared"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Helper is called by both A and B: it goes after the last of them, so both sit above it
@@ -718,16 +694,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "B",
-                    "Helper"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "B",
+                "Helper"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -743,16 +718,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "B"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Helper",
+                "B"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -769,16 +743,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "OnTicked",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "OnTicked",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -797,16 +770,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "B"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Helper",
+                "B"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     // Rules is used only by the constructor, so it is an orphan; Check, which Rules uses,
@@ -825,16 +797,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Zed",
-                    "Rules",
-                    "Check"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Zed",
+                "Rules",
+                "Check"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -850,16 +821,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Alpha",
-                    "Zeta"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Alpha",
+                "Zeta"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -877,16 +847,15 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "Helper",
-                    "B"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "Helper",
+                "B"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -903,17 +872,16 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "A",
-                    "First",
-                    "Second",
-                    "B"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "A",
+                "First",
+                "Second",
+                "B"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -933,16 +901,15 @@ public sealed class NewspaperOrderRewriterTests
 
         // Bar and Zed are both entry points; alphabetical => Bar before Zed.
         // (The leading "Bar" is the interface's own declaration.)
-        Assert
-            .Equal(
-                [
-                    "Bar",
-                    "Bar",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Bar",
+                "Bar",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -960,25 +927,23 @@ public sealed class NewspaperOrderRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                [
-                    "Abc",
-                    "Helper",
-                    "Zed"
-                ],
-                MethodOrder(
-                    Rewrite(
-                        source)));
+        Assert.Equal(
+            [
+                "Abc",
+                "Helper",
+                "Zed"
+            ],
+            MethodOrder(
+                Rewrite(
+                    source)));
     }
 
     private static string[] MethodOrder(
         string output)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    output);
+            = CSharpSyntaxTree.ParseText(
+                output);
 
         return syntaxTree
             .GetRoot()
@@ -995,14 +960,12 @@ public sealed class NewspaperOrderRewriterTests
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new NewspaperOrderRewriter(
             semanticModel)

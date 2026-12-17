@@ -10,17 +10,15 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
     public void Rewrite_With_Sort_System_First_Disabled_Does_Not_Hoist_System()
     {
         var root
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    "using Zebra;\nusing System;\nusing Apple;\nclass C { }\n")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "using Zebra;\nusing System;\nusing Apple;\nclass C { }\n")
                 .GetRoot();
 
         var rewritten
-            = CSharpDocBuilder
-                .Rewrite(
-                    root,
-                    model: null,
-                    sortSystemDirectivesFirst: false);
+            = CSharpDocBuilder.Rewrite(
+                root,
+                model: null,
+                sortSystemDirectivesFirst: false);
 
         var names
             = rewritten
@@ -31,13 +29,12 @@ public sealed class CSharpDocBuilderRewriteUsingsTests
                         .ToString())
                 .ToArray();
 
-        Assert
-            .Equal(
-                [
-                    "Apple",
-                    "System",
-                    "Zebra"
-                ],
-                names);
+        Assert.Equal(
+            [
+                "Apple",
+                "System",
+                "Zebra"
+            ],
+            names);
     }
 }

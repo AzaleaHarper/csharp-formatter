@@ -14,8 +14,7 @@ internal static class InterpolatedStringVisitor
         InterpolatedStringExpressionSyntax interpolatedString)
     {
         var contents
-            = interpolatedString
-                .Contents;
+            = interpolatedString.Contents;
 
         var startTokenText
             = interpolatedString
@@ -73,21 +72,17 @@ internal static class InterpolatedStringVisitor
         => new(
             [
                 // `{/* why */ value}` keeps its comment; a hole on one line cannot hold a `//`.
-                CommentVisitor
-                    .TokenThen(
-                        new string(
-                            '{',
-                            braceCount),
-                        interpolation
-                            .OpenBraceToken,
-                        HoleExpression(
-                            interpolation)),
+                CommentVisitor.TokenThen(
+                    new string(
+                        '{',
+                        braceCount),
+                    interpolation.OpenBraceToken,
+                    HoleExpression(
+                        interpolation)),
                 Clause(
-                    interpolation
-                        .AlignmentClause),
+                    interpolation.AlignmentClause),
                 Clause(
-                    interpolation
-                        .FormatClause),
+                    interpolation.FormatClause),
                 new DocText(
                     new string(
                         '}',
@@ -106,10 +101,8 @@ internal static class InterpolatedStringVisitor
                 .Contains(
                     '\n'))
         {
-            return ExpressionVisitor
-                .Build(
-                    interpolation
-                        .Expression);
+            return ExpressionVisitor.Build(
+                interpolation.Expression);
         }
 
         // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
@@ -118,10 +111,8 @@ internal static class InterpolatedStringVisitor
             = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
-            ExpressionVisitor
-                .Build(
-                    interpolation
-                        .Expression));
+            ExpressionVisitor.Build(
+                interpolation.Expression));
     }
 
     /// <summary>
@@ -142,16 +133,12 @@ internal static class InterpolatedStringVisitor
                         Flatten)
                     .ToArray()),
             DocGroup docGroup => Flatten(
-                docGroup
-                    .Inner),
+                docGroup.Inner),
             DocIfBreak docIfBreak => Flatten(
-                docIfBreak
-                    .WhenFlat),
+                docIfBreak.WhenFlat),
             DocIndent docIndent => Flatten(
-                docIndent
-                    .Inner),
-            DocLine docLine => docLine
-                .Mode switch
+                docIndent.Inner),
+            DocLine docLine => docLine.Mode switch
             {
                 // SoftLine is zero-width when flat; Soft and Hard collapse to a single
                 // space so adjacent tokens stay separated on the one-line result.
@@ -162,8 +149,7 @@ internal static class InterpolatedStringVisitor
                     $"Unknown line mode: {docLine.Mode}"),
             },
             DocOutdent docOutdent => Flatten(
-                docOutdent
-                    .Inner),
+                docOutdent.Inner),
             _ => doc,
         };
 

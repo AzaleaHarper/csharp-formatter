@@ -180,8 +180,7 @@ internal static class NormalizedText
 
         Dictionary<string, string> substitutions
             = new(
-                corrupting
-                    .Count);
+                corrupting.Count);
 
         var counter
             = 0;
@@ -211,10 +210,8 @@ internal static class NormalizedText
             text
                 = text
                     .Replace(
-                        substitution
-                            .Key,
-                        substitution
-                            .Value);
+                        substitution.Key,
+                        substitution.Value);
         }
 
         return text;
@@ -259,9 +256,8 @@ internal static class NormalizedText
                 .WithoutTrivia()
                 .ToFullString();
 
-        return SyntaxFactory
-            .IdentifierName(
-                placeholder)
+        return SyntaxFactory.IdentifierName(
+            placeholder)
             .WithTriviaFrom(
                 original);
     }

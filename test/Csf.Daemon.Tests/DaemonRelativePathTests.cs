@@ -14,9 +14,8 @@ public sealed class DaemonRelativePathTests
         = [];
 
     private readonly string _folder
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-relative-")
+        = Directory.CreateTempSubdirectory(
+            "csf-relative-")
             .FullName;
 
     private DaemonServer? _server;
@@ -40,30 +39,25 @@ public sealed class DaemonRelativePathTests
                         Op: op,
                         Workspace: "proj"));
 
-        Assert
-            .Equal(
-                (
-                    DaemonStatus.Errored,
-                    "the daemon takes absolute paths only, not 'proj'"),
-                (
-                    response
-                        .Status,
-                    response
-                        .Error));
+        Assert.Equal(
+            (
+                DaemonStatus.Errored,
+                "the daemon takes absolute paths only, not 'proj'"),
+            (
+                response.Status,
+                response.Error));
 
-        Assert
-            .Empty(
-                _calls);
+        Assert.Empty(
+            _calls);
     }
 
     [Fact]
     public async Task An_Absolute_Workspace_Reaches_Its_Session()
     {
         var root
-            = Path
-                .Combine(
-                    _folder,
-                    "proj");
+            = Path.Combine(
+                _folder,
+                "proj");
 
         var response
             = await Client()
@@ -72,28 +66,24 @@ public sealed class DaemonRelativePathTests
                         Op: DaemonOp.AddWorkspace,
                         Workspace: root));
 
-        Assert
-            .Equal(
-                DaemonStatus.Ok,
-                response
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Ok,
+            response.Status);
 
-        Assert
-            .Equal(
-                [
-                    $"add {root}"
-                ],
-                _calls);
+        Assert.Equal(
+            [
+                $"add {root}"
+            ],
+            _calls);
     }
 
     // A daemon whose sessions only record what reaches them.
     private DaemonClient Client()
     {
         var socketPath
-            = Path
-                .Combine(
-                    _folder,
-                    "global.sock");
+            = Path.Combine(
+                _folder,
+                "global.sock");
 
         _server
             = new DaemonServer(
@@ -151,12 +141,10 @@ public sealed class DaemonRelativePathTests
         _serving
             = _server
                 .RunAsync(
-                    _stop
-                        .Token);
+                    _stop.Token);
 
-        return DaemonClient
-            .FromExplicitPath(
-                socketPath);
+        return DaemonClient.FromExplicitPath(
+            socketPath);
     }
 
     public async ValueTask DisposeAsync()
@@ -170,9 +158,8 @@ public sealed class DaemonRelativePathTests
             {
                 await _serving
                     .WaitAsync(
-                        TimeSpan
-                            .FromSeconds(
-                                30));
+                        TimeSpan.FromSeconds(
+                            30));
             }
             catch (OperationCanceledException)
             {
@@ -186,9 +173,8 @@ public sealed class DaemonRelativePathTests
         _stop
             .Dispose();
 
-        Directory
-            .Delete(
-                _folder,
-                recursive: true);
+        Directory.Delete(
+            _folder,
+            recursive: true);
     }
 }

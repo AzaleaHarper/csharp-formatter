@@ -40,9 +40,8 @@ internal sealed class ClientProcessState
                 Current(),
                 Directory.GetCurrentDirectory());
 
-        Directory
-            .SetCurrentDirectory(
-                workingDirectory);
+        Directory.SetCurrentDirectory(
+            workingDirectory);
 
         Replace(
             environment);
@@ -54,14 +53,11 @@ internal sealed class ClientProcessState
     /// Every environment variable of this process.
     /// </summary>
     public static Dictionary<string, string> Current()
-        => Environment
-            .GetEnvironmentVariables()
+        => Environment.GetEnvironmentVariables()
             .Cast<DictionaryEntry>()
             .ToDictionary(
-                entry => (string)entry
-                    .Key,
-                entry => (string?)entry
-                    .Value
+                entry => (string)entry.Key,
+                entry => (string?)entry.Value
                     ?? "");
 
     public void Dispose()
@@ -69,9 +65,8 @@ internal sealed class ClientProcessState
         Replace(
             _daemonEnvironment);
 
-        Directory
-            .SetCurrentDirectory(
-                _daemonWorkingDirectory);
+        Directory.SetCurrentDirectory(
+            _daemonWorkingDirectory);
     }
 
     private static void Replace(
@@ -84,18 +79,16 @@ internal sealed class ClientProcessState
                     .ContainsKey(
                         name)))
         {
-            Environment
-                .SetEnvironmentVariable(
-                    name,
-                    null);
+            Environment.SetEnvironmentVariable(
+                name,
+                null);
         }
 
         foreach (var (name, value) in environment)
         {
-            Environment
-                .SetEnvironmentVariable(
-                    name,
-                    value);
+            Environment.SetEnvironmentVariable(
+                name,
+                value);
         }
     }
 }

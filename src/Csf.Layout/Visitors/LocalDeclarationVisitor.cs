@@ -25,9 +25,8 @@ internal static class LocalDeclarationVisitor
         }
 
         var declarationText
-            = NormalizedText
-                .SafeFlatText(
-                    local);
+            = NormalizedText.SafeFlatText(
+                local);
 
         // Without an initializer the name goes below a long type only when the pieces of the
         // single declarator give back the text exactly, which several declarators never do.
@@ -72,10 +71,8 @@ internal static class LocalDeclarationVisitor
                 .Declaration
                 .Variables[0];
 
-        if (variableDeclaratorSyntax
-            .Initializer is null
-            || variableDeclaratorSyntax
-                .ArgumentList is not null)
+        if (variableDeclaratorSyntax.Initializer is null
+            || variableDeclaratorSyntax.ArgumentList is not null)
         {
             return null;
         }
@@ -84,12 +81,10 @@ internal static class LocalDeclarationVisitor
         // deeper (spec § 6).
         var doc
             = HeadDoc(
-                afterName: EqualsClauseDoc
-                    .BuildClause(
-                        variableDeclaratorSyntax
-                            .Initializer,
-                        "=",
-                        DocEmpty.Instance),
+                afterName: EqualsClauseDoc.BuildClause(
+                    variableDeclaratorSyntax.Initializer,
+                    "=",
+                    DocEmpty.Instance),
                 declarator: variableDeclaratorSyntax,
                 headerText: HeaderText(
                     variableDeclaratorSyntax,
@@ -114,35 +109,29 @@ internal static class LocalDeclarationVisitor
         VariableDeclaratorSyntax declarator,
         string headerText,
         LocalDeclarationStatementSyntax local)
-        => DeclarationHeadDoc
-            .BuildWhenItIsTheText(
-                afterName: afterName,
-                headerText: headerText,
-                name: declarator
-                    .Identifier
-                    .IdentifierText(),
-                prefix: string
-                    .Concat(
-                        new[]
-                        {
-                            local
-                                .AwaitKeyword,
-                            local
-                                .UsingKeyword,
-                        }
-                            .Where(
-                                keyword => !keyword
-                                    .IsKind(
-                                        SyntaxKind.None))
-                            .Select(
-                                keyword => $"{keyword.ValueText} "))
-                    + DeclarationHeadDoc
-                        .ModifiersText(
-                            local
-                                .Modifiers),
-                type: local
-                    .Declaration
-                    .Type);
+        => DeclarationHeadDoc.BuildWhenItIsTheText(
+            afterName: afterName,
+            headerText: headerText,
+            name: declarator
+                .Identifier
+                .IdentifierText(),
+            prefix: string.Concat(
+                new[]
+                {
+                    local.AwaitKeyword,
+                    local.UsingKeyword,
+                }
+                    .Where(
+                        keyword => !keyword
+                            .IsKind(
+                                SyntaxKind.None))
+                    .Select(
+                        keyword => $"{keyword.ValueText} "))
+                + DeclarationHeadDoc.ModifiersText(
+                    local.Modifiers),
+            type: local
+                .Declaration
+                .Type);
 
     private static string HeaderText(
         VariableDeclaratorSyntax declarator,
@@ -152,18 +141,15 @@ internal static class LocalDeclarationVisitor
         // component (await, using, modifiers, generic types) without a builder per component;
         // the `;` it appends is dropped.
         var variableDeclaratorSyntax
-            = SyntaxFactory
-                .VariableDeclarator(
-                    declarator
-                        .Identifier);
+            = SyntaxFactory.VariableDeclarator(
+                declarator.Identifier);
 
         var variableDeclarationSyntax
             = local
                 .Declaration
                 .WithVariables(
-                    SyntaxFactory
-                        .SingletonSeparatedList(
-                            variableDeclaratorSyntax));
+                    SyntaxFactory.SingletonSeparatedList(
+                        variableDeclaratorSyntax));
 
         var localDeclarationStatementSyntax
             = local
@@ -172,9 +158,8 @@ internal static class LocalDeclarationVisitor
                 .WithoutTrivia();
 
         var withoutInitializer
-            = NormalizedText
-                .FlatText(
-                    localDeclarationStatementSyntax);
+            = NormalizedText.FlatText(
+                localDeclarationStatementSyntax);
 
         return withoutInitializer
             .EndsWith(

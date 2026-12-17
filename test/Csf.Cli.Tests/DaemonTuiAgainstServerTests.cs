@@ -27,15 +27,13 @@ public sealed class DaemonTuiAgainstServerTests
     public DaemonTuiAgainstServerTests()
     {
         _runtimeDir
-            = PtyTuiTestHelpers
-                .CreateShortRuntimeDir(
-                    "csf-tui-sv");
+            = PtyTuiTestHelpers.CreateShortRuntimeDir(
+                "csf-tui-sv");
 
         _socketPath
-            = Path
-                .Combine(
-                    _runtimeDir,
-                    "d.sock");
+            = Path.Combine(
+                _runtimeDir,
+                "d.sock");
     }
 
     [Fact]
@@ -56,24 +54,20 @@ public sealed class DaemonTuiAgainstServerTests
                 KeyA(),
                 CancellationToken.None);
 
-        Assert
-            .Equal(
-                [
-                    Path
-                        .GetFullPath(
-                            "rel/ws")
-                ],
-                _receivedRoots);
+        Assert.Equal(
+            [
+                Path.GetFullPath(
+                    "rel/ws")
+            ],
+            _receivedRoots);
 
-        Assert
-            .Equal(
-                DaemonStatus.Ok,
-                Assert
-                    .Single(
-                        tuiState
-                            .Snapshot()
-                            .EventLog)
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Ok,
+            Assert.Single(
+                tuiState
+                    .Snapshot()
+                    .EventLog)
+                .Status);
     }
 
     [Fact]
@@ -109,44 +103,34 @@ public sealed class DaemonTuiAgainstServerTests
 
             tuiState
                 .UpdateFromList(
-                    listResponse
-                        .Sessions);
+                    listResponse.Sessions);
         }
 
         var snapshot
             = tuiState
                 .Snapshot();
 
-        Assert
-            .Equal(
-                2,
-                snapshot
-                    .EventLog
-                    .Count);
+        Assert.Equal(
+            2,
+            snapshot
+                .EventLog
+                .Count);
 
-        Assert
-            .All(
-                snapshot
-                    .EventLog,
-                entry =>
-                    {
-                        Assert
-                            .Equal(
-                                DaemonStatus.Errored,
-                                entry
-                                    .Status);
+        Assert.All(
+            snapshot.EventLog,
+            entry =>
+                {
+                    Assert.Equal(
+                        DaemonStatus.Errored,
+                        entry.Status);
 
-                        Assert
-                            .Contains(
-                                "no project here",
-                                entry
-                                    .Summary);
-                    });
+                    Assert.Contains(
+                        "no project here",
+                        entry.Summary);
+                });
 
-        Assert
-            .Empty(
-                snapshot
-                    .Sessions);
+        Assert.Empty(
+            snapshot.Sessions);
     }
 
     private async Task<DaemonClient> StartServerAsync(
@@ -170,10 +154,8 @@ public sealed class DaemonTuiAgainstServerTests
                         return new WorkspaceSessionInfo(
                             LastAcquiredAt: null,
                             LeaseCount: 0,
-                            LoadedAt: DateTimeOffset
-                                .UtcNow
-                                .ToString(
-                                    "o"),
+                            LoadedAt: DateTimeOffset.UtcNow.ToString(
+                                "o"),
                             MarkedForEviction: false,
                             TrackedFileCount: 0,
                             WorkspaceRoot: workspaceRoot);
@@ -192,13 +174,11 @@ public sealed class DaemonTuiAgainstServerTests
         _serverTask
             = daemonServer
                 .RunAsync(
-                    _cancellationTokenSource
-                        .Token);
+                    _cancellationTokenSource.Token);
 
         var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    _socketPath);
+            = DaemonClient.FromExplicitPath(
+                _socketPath);
 
         for (
             var i = 0;
@@ -217,9 +197,8 @@ public sealed class DaemonTuiAgainstServerTests
                 return daemonClient;
             }
 
-            await Task
-                .Delay(
-                    25);
+            await Task.Delay(
+                25);
         }
 
         throw new InvalidOperationException(
@@ -272,10 +251,9 @@ public sealed class DaemonTuiAgainstServerTests
 
         try
         {
-            Directory
-                .Delete(
-                    _runtimeDir,
-                    recursive: true);
+            Directory.Delete(
+                _runtimeDir,
+                recursive: true);
         }
         catch
         {
@@ -318,9 +296,8 @@ public sealed class DaemonTuiAgainstServerTests
 
         public Task<ConsoleKeyInfo> ReadKeyAsync(
             CancellationToken cancellationToken)
-            => Task
-                .FromResult(
-                    _keys
-                        .Dequeue());
+            => Task.FromResult(
+                _keys
+                    .Dequeue());
     }
 }

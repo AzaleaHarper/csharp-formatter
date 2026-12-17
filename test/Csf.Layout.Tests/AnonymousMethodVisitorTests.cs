@@ -24,39 +24,34 @@ public class AnonymousMethodVisitorTests
         var source
             = "public class C { public System.Action Noop => delegate { /* nothing yet */ }; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public System.Action Noop\n        => delegate { /* nothing yet */ };\n}\n",
-                _renderer
-                    .Render(
-                        CSharpDocBuilder
-                            .BuildFromSource(
-                                source)));
+        Assert.Equal(
+            "public class C\n{\n    public System.Action Noop\n        => delegate { /* nothing yet */ };\n}\n",
+            _renderer
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                        source)));
     }
 
     [Fact]
     public void A_Populated_Body_Keeps_The_Allman_Shape()
-        => Assert
-            .Equal(
-                "delegate (int x)\n{\n    x++;\n}",
-                Render(
-                    "delegate (int x) { x++; }"));
+        => Assert.Equal(
+            "delegate (int x)\n{\n    x++;\n}",
+            Render(
+                "delegate (int x) { x++; }"));
 
     [Fact]
     public void An_Empty_Body_Collapses_Onto_The_Keyword()
-        => Assert
-            .Equal(
-                "delegate { }",
-                Render(
-                    "delegate { }"));
+        => Assert.Equal(
+            "delegate { }",
+            Render(
+                "delegate { }"));
 
     [Fact]
     public void An_Empty_Body_With_A_Parameter_List_Collapses_Too()
-        => Assert
-            .Equal(
-                "delegate (int x) { }",
-                Render(
-                    "delegate (int x) { }"));
+        => Assert.Equal(
+            "delegate (int x) { }",
+            Render(
+                "delegate (int x) { }"));
 
     [Fact]
     public void An_Expression_Bodied_Members_Empty_Delegate_Stays_On_The_Arrows_Line()
@@ -67,31 +62,26 @@ public class AnonymousMethodVisitorTests
         var source
             = "public class C { public System.Action Noop => delegate { }; }";
 
-        Assert
-            .Equal(
-                "public class C\n{\n    public System.Action Noop\n        => delegate { };\n}\n",
-                _renderer
-                    .Render(
-                        CSharpDocBuilder
-                            .BuildFromSource(
-                                source)));
+        Assert.Equal(
+            "public class C\n{\n    public System.Action Noop\n        => delegate { };\n}\n",
+            _renderer
+                .Render(
+                    CSharpDocBuilder.BuildFromSource(
+                        source)));
     }
 
     [Fact]
     public void The_Modifiers_Lead_The_Keyword()
-        => Assert
-            .Equal(
-                "async delegate\n{\n    await Run();\n}",
-                Render(
-                    "async delegate { await Run(); }"));
+        => Assert.Equal(
+            "async delegate\n{\n    await Run();\n}",
+            Render(
+                "async delegate { await Run(); }"));
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                AnonymousMethodVisitor
-                    .Build(
-                        (AnonymousMethodExpressionSyntax)SyntaxFactory
-                            .ParseExpression(
-                                source)));
+                AnonymousMethodVisitor.Build(
+                    (AnonymousMethodExpressionSyntax)SyntaxFactory.ParseExpression(
+                        source)));
 }

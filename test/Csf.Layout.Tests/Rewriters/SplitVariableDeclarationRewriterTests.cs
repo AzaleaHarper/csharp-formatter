@@ -21,20 +21,18 @@ public sealed class SplitVariableDeclarationRewriterTests
                 "// in pixels",
             })
         {
-            Assert
-                .Equal(
-                    1,
-                    Occurrences(
-                        output,
-                        comment));
-        }
-
-        Assert
-            .Equal(
-                2,
+            Assert.Equal(
+                1,
                 Occurrences(
                     output,
-                    "[A]"));
+                    comment));
+        }
+
+        Assert.Equal(
+            2,
+            Occurrences(
+                output,
+                "[A]"));
     }
 
     [Fact]
@@ -54,19 +52,17 @@ public sealed class SplitVariableDeclarationRewriterTests
                 "// d note",
             })
         {
-            Assert
-                .Equal(
-                    1,
-                    Occurrences(
-                        output,
-                        comment));
+            Assert.Equal(
+                1,
+                Occurrences(
+                    output,
+                    comment));
         }
 
         // Each comment stays with its own variable, in order.
-        Assert
-            .Matches(
-                @"// above\s+int a = 1;\s+/\* mid \*/ int b = 2; // after\s+int c = 3; // c note\s+// about d\s+int d = 4; // d note",
-                output);
+        Assert.Matches(
+            @"// above\s+int a = 1;\s+/\* mid \*/ int b = 2; // after\s+int c = 3; // c note\s+// about d\s+int d = 4; // d note",
+            output);
     }
 
     private static int Occurrences(
@@ -84,20 +80,17 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "int x = 10;",
-                output);
+        Assert.Contains(
+            "int x = 10;",
+            output);
 
-        Assert
-            .Contains(
-                "int y;",
-                output);
+        Assert.Contains(
+            "int y;",
+            output);
 
-        Assert
-            .Contains(
-                "int z = 30;",
-                output);
+        Assert.Contains(
+            "int z = 30;",
+            output);
     }
 
     [Fact]
@@ -110,10 +103,9 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "private int _x;",
-                output);
+        Assert.Contains(
+            "private int _x;",
+            output);
     }
 
     [Fact]
@@ -126,15 +118,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "int a = 1;",
-                output);
+        Assert.Contains(
+            "int a = 1;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                ",",
-                output);
+        Assert.DoesNotContain(
+            ",",
+            output);
     }
 
     [Fact]
@@ -148,22 +138,19 @@ public sealed class SplitVariableDeclarationRewriterTests
                 input);
 
         // Each split field keeps its own [Obsolete] attribute list.
-        Assert
-            .Equal(
-                2,
-                CountOccurrences(
-                    output,
-                    "[Obsolete]"));
+        Assert.Equal(
+            2,
+            CountOccurrences(
+                output,
+                "[Obsolete]"));
 
-        Assert
-            .Contains(
-                "private int _x;",
-                output);
+        Assert.Contains(
+            "private int _x;",
+            output);
 
-        Assert
-            .Contains(
-                "private int _y;",
-                output);
+        Assert.Contains(
+            "private int _y;",
+            output);
     }
 
     private static int CountOccurrences(
@@ -181,16 +168,13 @@ public sealed class SplitVariableDeclarationRewriterTests
                 .IndexOf(
                     needle,
                     index,
-                    System
-                        .StringComparison
-                        .Ordinal))
+                    System.StringComparison.Ordinal))
             >= 0)
         {
             count++;
 
             index
-                += needle
-                    .Length;
+                += needle.Length;
         }
 
         return count;
@@ -206,15 +190,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "private static readonly int _a = 1;",
-                output);
+        Assert.Contains(
+            "private static readonly int _a = 1;",
+            output);
 
-        Assert
-            .Contains(
-                "private static readonly int _b = 2;",
-                output);
+        Assert.Contains(
+            "private static readonly int _b = 2;",
+            output);
     }
 
     [Fact]
@@ -227,15 +209,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "const int a = 1;",
-                output);
+        Assert.Contains(
+            "const int a = 1;",
+            output);
 
-        Assert
-            .Contains(
-                "const int b = 2;",
-                output);
+        Assert.Contains(
+            "const int b = 2;",
+            output);
     }
 
     [Fact]
@@ -248,15 +228,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "int a = 1;",
-                output);
+        Assert.Contains(
+            "int a = 1;",
+            output);
 
-        Assert
-            .Contains(
-                "int b = 2;",
-                output);
+        Assert.Contains(
+            "int b = 2;",
+            output);
     }
 
     [Fact]
@@ -269,15 +247,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "public event System.Action A;",
-                output);
+        Assert.Contains(
+            "public event System.Action A;",
+            output);
 
-        Assert
-            .Contains(
-                "public event System.Action B;",
-                output);
+        Assert.Contains(
+            "public event System.Action B;",
+            output);
     }
 
     [Fact]
@@ -290,25 +266,21 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "private int _x;",
-                output);
+        Assert.Contains(
+            "private int _x;",
+            output);
 
-        Assert
-            .Contains(
-                "private int _y;",
-                output);
+        Assert.Contains(
+            "private int _y;",
+            output);
 
-        Assert
-            .Contains(
-                "private int _z;",
-                output);
+        Assert.Contains(
+            "private int _z;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                ",",
-                output);
+        Assert.DoesNotContain(
+            ",",
+            output);
     }
 
     [Fact]
@@ -319,24 +291,21 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 "union Pet(Dog, Cat) { static int a, b; }");
 
-        Assert
-            .Contains(
-                "static int a;",
-                output);
+        Assert.Contains(
+            "static int a;",
+            output);
 
-        Assert
-            .Contains(
-                "static int b;",
-                output);
+        Assert.Contains(
+            "static int b;",
+            output);
 
-        Assert
-            .Equal(
-                Rewrite(
-                    "class Pet { static int a, b; }")
-                    .Replace(
-                        "class Pet",
-                        "union Pet(Dog, Cat)"),
-                output);
+        Assert.Equal(
+            Rewrite(
+                "class Pet { static int a, b; }")
+                .Replace(
+                    "class Pet",
+                    "union Pet(Dog, Cat)"),
+            output);
     }
 
     [Fact]
@@ -349,15 +318,13 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "private int _a = 1;",
-                output);
+        Assert.Contains(
+            "private int _a = 1;",
+            output);
 
-        Assert
-            .Contains(
-                "private int _b = 2;",
-                output);
+        Assert.Contains(
+            "private int _b = 2;",
+            output);
     }
 
     [Fact]
@@ -370,34 +337,29 @@ public sealed class SplitVariableDeclarationRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "int a = 1;",
-                output);
+        Assert.Contains(
+            "int a = 1;",
+            output);
 
-        Assert
-            .Contains(
-                "int b = 2;",
-                output);
+        Assert.Contains(
+            "int b = 2;",
+            output);
 
-        Assert
-            .Contains(
-                "int c = 3;",
-                output);
+        Assert.Contains(
+            "int c = 3;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                ",",
-                output);
+        Assert.DoesNotContain(
+            ",",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         return new SplitVariableDeclarationRewriter()

@@ -20,12 +20,10 @@ internal static class LockFixedUnsafeStatementVisitor
         => statement switch
         {
             FixedStatementSyntax @fixed => BuildHeaderedBody(
-                @fixed
-                    .Statement,
+                @fixed.Statement,
                 @fixed),
             LockStatementSyntax @lock => BuildHeaderedBody(
-                @lock
-                    .Statement,
+                @lock.Statement,
                 @lock),
             UnsafeStatementSyntax @unsafe => BuildUnsafe(
                 @unsafe),
@@ -53,12 +51,9 @@ internal static class LockFixedUnsafeStatementVisitor
                 [
                     new DocText(
                         "lock "),
-                    ConditionDoc
-                        .Build(
-                            @lock
-                                .OpenParenToken,
-                            @lock
-                                .Expression),
+                    ConditionDoc.Build(
+                        @lock.OpenParenToken,
+                        @lock.Expression),
                 ]),
             FixedStatementSyntax
             {
@@ -73,9 +68,8 @@ internal static class LockFixedUnsafeStatementVisitor
                 [
                     new DocText(
                         $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)}"),
-                    CommentVisitor
-                        .OwnedTrailingComment(
-                            lastValue),
+                    CommentVisitor.OwnedTrailingComment(
+                        lastValue),
                     new DocText(
                         ")"),
                 ]),
@@ -87,9 +81,8 @@ internal static class LockFixedUnsafeStatementVisitor
     private static Doc BuildBracedBody(
         StatementSyntax body)
     {
-        return EmbeddedStatementDoc
-            .Build(
-                body);
+        return EmbeddedStatementDoc.Build(
+            body);
     }
 
     private static DocConcat BuildUnsafe(
@@ -98,10 +91,8 @@ internal static class LockFixedUnsafeStatementVisitor
             [
                 new DocText(
                     "unsafe"),
-                BlockVisitor
-                    .Build(
-                        @unsafe
-                            .Block)
+                BlockVisitor.Build(
+                    @unsafe.Block)
             ]);
 
     /// <summary>

@@ -19,9 +19,8 @@ namespace Csf.Cli;
 internal static class GitIgnoredFiles
 {
     private static readonly TimeSpan Timeout
-        = TimeSpan
-            .FromMinutes(
-                2);
+        = TimeSpan.FromMinutes(
+            2);
 
     /// <summary>
     /// Of <paramref name="files"/>, full paths a walk from <paramref name="start"/> found, those
@@ -45,11 +44,9 @@ internal static class GitIgnoredFiles
             = new();
 
         var startDirectory
-            = Path
-                .TrimEndingDirectorySeparator(
-                    Path
-                        .GetFullPath(
-                            start));
+            = Path.TrimEndingDirectorySeparator(
+                Path.GetFullPath(
+                    start));
 
         // Each repository's files, by the nearest repository at or above each file; a file in
         // no repository is taken.
@@ -61,9 +58,8 @@ internal static class GitIgnoredFiles
         {
             if (workTrees
                     .RootOf(
-                        Path
-                            .GetDirectoryName(
-                                file)!) is { } root)
+                        Path.GetDirectoryName(
+                            file)!) is { } root)
             {
                 Collection(
                     filesByRoot,
@@ -103,8 +99,7 @@ internal static class GitIgnoredFiles
 
         Queue<string> nested
             = new(
-                filesByRoot
-                    .Keys);
+                filesByRoot.Keys);
 
         while (nested
             .TryDequeue(
@@ -123,9 +118,8 @@ internal static class GitIgnoredFiles
             var parentRoot
                 = workTrees
                     .RootOf(
-                        Path
-                            .GetDirectoryName(
-                                root)!);
+                        Path.GetDirectoryName(
+                            root)!);
 
             parentRoots[root]
                 = parentRoot;
@@ -153,11 +147,9 @@ internal static class GitIgnoredFiles
 
         var startQuestion
             = enclosingRoot is null
-                || FileDiscovery
-                    .PathComparer
-                    .Equals(
-                        enclosingRoot,
-                        startDirectory)
+                || FileDiscovery.PathComparer.Equals(
+                    enclosingRoot,
+                    startDirectory)
                 ? null
                 : Relative(
                     startDirectory,
@@ -252,10 +244,9 @@ internal static class GitIgnoredFiles
         string directory)
     {
         var relative
-            = Path
-                .GetRelativePath(
-                    ancestor,
-                    directory);
+            = Path.GetRelativePath(
+                ancestor,
+                directory);
 
         return relative != "."
             && relative != ".."
@@ -263,9 +254,8 @@ internal static class GitIgnoredFiles
                 .StartsWith(
                     $"..{Path.DirectorySeparatorChar}",
                     StringComparison.Ordinal)
-            && !Path
-                .IsPathRooted(
-                    relative);
+            && !Path.IsPathRooted(
+                relative);
     }
 
     // The paths of `paths` git ignores in the repository at `root`, or null when it could not
@@ -276,18 +266,16 @@ internal static class GitIgnoredFiles
         Action<string>? warn)
     {
         var result
-            = GitProcess
-                .Run(
-                    string
-                        .Concat(
-                            paths
-                                .Select(
-                                    path => $"{path}\0")),
-                    Timeout,
-                    root,
-                    "check-ignore",
-                    "-z",
-                    "--stdin");
+            = GitProcess.Run(
+                string.Concat(
+                    paths
+                        .Select(
+                            path => $"{path}\0")),
+                Timeout,
+                root,
+                "check-ignore",
+                "-z",
+                "--stdin");
 
         var reason
             = result switch
@@ -303,8 +291,7 @@ internal static class GitIgnoredFiles
                         or 1
                 } => null,
                 _ => FirstLine(
-                    result
-                        .StandardError)
+                    result.StandardError)
                     ?? $"git exited with code {result.ExitCode}",
             };
 
@@ -372,10 +359,9 @@ internal static class GitIgnoredFiles
         string root)
     {
         var relative
-            = Path
-                .GetRelativePath(
-                    root,
-                    path);
+            = Path.GetRelativePath(
+                root,
+                path);
 
         return Path.DirectorySeparatorChar == '\\'
             ? relative
@@ -407,9 +393,8 @@ internal static class GitIgnoredFiles
                 string? current = directory;
                 current is not null;
                 current
-                    = Path
-                        .GetDirectoryName(
-                            current))
+                    = Path.GetDirectoryName(
+                        current))
             {
                 if (_roots
                     .TryGetValue(
@@ -427,17 +412,14 @@ internal static class GitIgnoredFiles
                         current);
 
                 var git
-                    = Path
-                        .Combine(
-                            current,
-                            ".git");
+                    = Path.Combine(
+                        current,
+                        ".git");
 
-                if (Directory
-                    .Exists(
-                        git)
-                    || File
-                        .Exists(
-                            git))
+                if (Directory.Exists(
+                    git)
+                    || File.Exists(
+                        git))
                 {
                     root
                         = current;

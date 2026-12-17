@@ -22,8 +22,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithInitializers(
                 EnsureTrailingComma(
-                    node
-                        .Initializers));
+                    node.Initializers));
     }
 
     public override SyntaxNode? VisitEnumDeclaration(
@@ -40,8 +39,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithMembers(
                 EnsureTrailingComma(
-                    node
-                        .Members,
+                    node.Members,
                     minimumCount: 1));
     }
 
@@ -65,8 +63,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithExpressions(
                 EnsureTrailingComma(
-                    node
-                        .Expressions));
+                    node.Expressions));
     }
 
     public override SyntaxNode? VisitSwitchExpression(
@@ -80,8 +77,7 @@ public sealed class TrailingCommaRewriter
         return node
             .WithArms(
                 EnsureTrailingComma(
-                    node
-                        .Arms));
+                    node.Arms));
     }
 
     private static SeparatedSyntaxList<T> EnsureTrailingComma<T>(
@@ -104,9 +100,8 @@ public sealed class TrailingCommaRewriter
             = list[^1];
 
         var syntaxToken
-            = SyntaxFactory
-                .Token(
-                    SyntaxKind.CommaToken)
+            = SyntaxFactory.Token(
+                SyntaxKind.CommaToken)
                 .WithTrailingTrivia(
                     lastElement
                         .GetTrailingTrivia());
@@ -121,8 +116,7 @@ public sealed class TrailingCommaRewriter
                 .Add(
                     syntaxToken);
 
-        return SyntaxFactory
-            .SeparatedList<T>(
-                syntaxNodeOrTokenList);
+        return SyntaxFactory.SeparatedList<T>(
+            syntaxNodeOrTokenList);
     }
 }

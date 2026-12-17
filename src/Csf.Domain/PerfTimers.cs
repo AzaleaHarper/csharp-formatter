@@ -71,10 +71,9 @@ public static class PerfTimers
             return;
         }
 
-        Interlocked
-            .Add(
-                ref PhaseTicks[(int)phase],
-                Stopwatch.GetTimestamp() - startTimestamp);
+        Interlocked.Add(
+            ref PhaseTicks[(int)phase],
+            Stopwatch.GetTimestamp() - startTimestamp);
     }
 
     /// <summary>Accumulates the elapsed ticks since <paramref name="startTimestamp"/> onto a semantic-rule id.</summary>
@@ -113,10 +112,9 @@ public static class PerfTimers
             phase < PhaseTicks.Length;
             phase++)
         {
-            Interlocked
-                .Exchange(
-                    ref PhaseTicks[phase],
-                    0L);
+            Interlocked.Exchange(
+                ref PhaseTicks[phase],
+                0L);
         }
 
         RuleTicks
@@ -133,13 +131,11 @@ public static class PerfTimers
             : 0L;
 
     private static bool EnvironmentSaysOn()
-        => string
-            .Equals(
-                Environment
-                    .GetEnvironmentVariable(
-                        "CSF_FINE_TIMINGS"),
-                "1",
-                StringComparison.Ordinal);
+        => string.Equals(
+            Environment.GetEnvironmentVariable(
+                "CSF_FINE_TIMINGS"),
+            "1",
+            StringComparison.Ordinal);
 
     /// <summary>
     /// Writes the accumulated breakdown to <paramref name="writer"/> (the per-file seams, the
@@ -176,32 +172,25 @@ public static class PerfTimers
 
         foreach (var entry in RuleTicks
             .OrderByDescending(
-                entry => entry
-                    .Value))
+                entry => entry.Value))
         {
             writer
                 .WriteLine(
-                    $"[perf-rule]   {entry
-                        .Key,-28} {Seconds(
-                        entry
-                            .Value),7}s");
+                    $"[perf-rule]   {entry.Key,-28} {Seconds(
+                        entry.Value),7}s");
         }
     }
 
     private static string Seconds(
         PerfPhase phase)
         => Seconds(
-            Interlocked
-                .Read(
-                    ref PhaseTicks[(int)phase]));
+            Interlocked.Read(
+                ref PhaseTicks[(int)phase]));
 
     private static string Seconds(
         long ticks)
         => (ticks / (double)Stopwatch.Frequency)
             .ToString(
                 "F1",
-                System
-                    .Globalization
-                    .CultureInfo
-                    .InvariantCulture);
+                System.Globalization.CultureInfo.InvariantCulture);
 }

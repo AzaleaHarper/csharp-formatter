@@ -34,10 +34,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "return await HasRolesAsync(\n            requirement)\n            && await CanActAsync(\n                resource);",
-                formatted);
+        Assert.Contains(
+            "return await HasRolesAsync(\n            requirement)\n            && await CanActAsync(\n                resource);",
+            formatted);
     }
 
     [Fact]
@@ -64,10 +63,9 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         // `Fallback` is a type receiver, so its chain link stays inline.
-        Assert
-            .Contains(
-                "Mode\n                = w.Mode\n                    ?? Fallback.Mode,",
-                formatted);
+        Assert.Contains(
+            "Mode\n                = w.Mode\n                    ?? Fallback.Mode,",
+            formatted);
     }
 
     [Fact]
@@ -92,15 +90,13 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .DoesNotContain(
-                "Create(Helper.RandomEmail(), new Item(1), [2])",
-                formatted);
+        Assert.DoesNotContain(
+            "Create(Helper.RandomEmail(), new Item(1), [2])",
+            formatted);
 
-        Assert
-            .Contains(
-                "Helper.RandomEmail(),",
-                formatted);
+        Assert.Contains(
+            "Helper.RandomEmail(),",
+            formatted);
     }
 
     [Fact]
@@ -123,15 +119,13 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .DoesNotContain(
-                "Create(Helper.RandomEmail(), new Item(1), [2])",
-                formatted);
+        Assert.DoesNotContain(
+            "Create(Helper.RandomEmail(), new Item(1), [2])",
+            formatted);
 
-        Assert
-            .Contains(
-                "Helper.RandomEmail(),",
-                formatted);
+        Assert.Contains(
+            "Helper.RandomEmail(),",
+            formatted);
     }
 
     [Fact]
@@ -155,10 +149,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "next\n            ?.Field!\n            .Value\n            = 3;",
-                formatted);
+        Assert.Contains(
+            "next\n            ?.Field!\n            .Value\n            = 3;",
+            formatted);
     }
 
     [Fact]
@@ -179,10 +172,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "return incoming\n            ?.Next\n            ?.Value;",
-                formatted);
+        Assert.Contains(
+            "return incoming\n            ?.Next\n            ?.Value;",
+            formatted);
     }
 
     [Fact]
@@ -205,10 +197,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x => x.Parent.Id == id",
-                formatted);
+        Assert.Contains(
+            "x => x.Parent.Id == id",
+            formatted);
     }
 
     [Fact]
@@ -235,10 +226,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "for (\n            j\n                = Seed(\n                    n);\n            j < n;\n            j++)",
-                formatted);
+        Assert.Contains(
+            "for (\n            j\n                = Seed(\n                    n);\n            j < n;\n            j++)",
+            formatted);
     }
 
     [Fact]
@@ -264,10 +254,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "for (\n            int a = 0, b = 1;",
-                formatted);
+        Assert.Contains(
+            "for (\n            int a = 0, b = 1;",
+            formatted);
     }
 
     [Fact]
@@ -290,15 +279,13 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x.Id == id\n",
-                formatted);
+        Assert.Contains(
+            "x.Id == id\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "&& x.Type == t",
-                formatted);
+        Assert.Contains(
+            "&& x.Type == t",
+            formatted);
     }
 
     [Fact]
@@ -324,20 +311,17 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "(!(required",
-                formatted);
+        Assert.Contains(
+            "(!(required",
+            formatted);
 
-        Assert
-            .Contains(
-                "&& !has))",
-                formatted);
+        Assert.Contains(
+            "&& !has))",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "required && !has",
-                formatted);
+        Assert.DoesNotContain(
+            "required && !has",
+            formatted);
     }
 
     [Fact]
@@ -363,15 +347,13 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "|| x",
-                formatted);
+        Assert.Contains(
+            "|| x",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "IsProd || x",
-                formatted);
+        Assert.DoesNotContain(
+            "IsProd || x",
+            formatted);
     }
 
     [Fact]
@@ -392,10 +374,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "= Factory.Create(\n            1,\n            2,\n            Guid.NewGuid());",
-                formatted);
+        Assert.Contains(
+            "= Factory.Create(\n            1,\n            2,\n            Guid.NewGuid());",
+            formatted);
     }
 
     [Fact]
@@ -418,10 +399,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "return a + b;",
-                formatted);
+        Assert.Contains(
+            "return a + b;",
+            formatted);
     }
 
     [Fact]
@@ -443,10 +423,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "var value\n            = name\n                ?? fallback;",
-                formatted);
+        Assert.Contains(
+            "var value\n            = name\n                ?? fallback;",
+            formatted);
     }
 
     [Fact]
@@ -468,10 +447,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "return a\n            && b;",
-                formatted);
+        Assert.Contains(
+            "return a\n            && b;",
+            formatted);
     }
 
     [Fact]
@@ -496,10 +474,9 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x => x.A && x.B",
-                formatted);
+        Assert.Contains(
+            "x => x.A && x.B",
+            formatted);
     }
 
     [Fact]
@@ -524,20 +501,17 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "&& c",
-                formatted);
+        Assert.Contains(
+            "&& c",
+            formatted);
 
-        Assert
-            .Contains(
-                "? 1",
-                formatted);
+        Assert.Contains(
+            "? 1",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "c && c.Ready ?",
-                formatted);
+        Assert.DoesNotContain(
+            "c && c.Ready ?",
+            formatted);
     }
 
     [Fact]
@@ -563,17 +537,15 @@ public sealed class ChopAlwaysParityTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "for (\n            var i = 0;",
-                formatted);
+        Assert.Contains(
+            "for (\n            var i = 0;",
+            formatted);
     }
 
     private static string Format(
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

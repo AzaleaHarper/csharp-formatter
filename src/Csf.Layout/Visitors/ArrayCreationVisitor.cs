@@ -25,15 +25,12 @@ internal static class ArrayCreationVisitor
         ArrayCreationExpressionSyntax explicitCreation)
     {
         var headerText
-            = $"new {NormalizedText
-                .FlatText(
-                    explicitCreation
-                        .Type)}";
+            = $"new {NormalizedText.FlatText(
+                explicitCreation.Type)}";
 
         return BuildWithHeader(
             headerText,
-            explicitCreation
-                .Initializer);
+            explicitCreation.Initializer);
     }
 
     private static Doc BuildImplicit(
@@ -48,8 +45,7 @@ internal static class ArrayCreationVisitor
 
         return BuildWithHeader(
             headerText,
-            implicitCreation
-                .Initializer);
+            implicitCreation.Initializer);
     }
 
     private static Doc BuildWithHeader(
@@ -66,9 +62,8 @@ internal static class ArrayCreationVisitor
             [
                 new DocText(
                     headerText),
-                InitializerVisitor
-                    .Build(
-                        initializer),
+                InitializerVisitor.Build(
+                    initializer),
             ]);
     }
 }

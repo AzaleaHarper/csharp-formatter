@@ -14,9 +14,8 @@ public sealed class ReorderPlannerDefenseInDepthTests
         // is reordered alone and the interface decl is left at (b, a). With the
         // pass, the whole family is dropped — plan is empty.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
             namespace N;
 
             public interface IConsumer
@@ -37,21 +36,18 @@ public sealed class ReorderPlannerDefenseInDepthTests
             """);
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        syntaxTree
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]);
 
         var reorderPlan
             = new ReorderPlanner(
                 cSharpCompilation)
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -62,9 +58,8 @@ public sealed class ReorderPlannerDefenseInDepthTests
         // fully resolved, so the existing inheritance-resolved gate does not catch
         // this case. The new IsOverride-OverriddenMethod-null gate must.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
             namespace N;
             public class C
             {
@@ -73,20 +68,17 @@ public sealed class ReorderPlannerDefenseInDepthTests
             """);
 
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        syntaxTree
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    syntaxTree
+                ]);
 
         var reorderPlan
             = new ReorderPlanner(
                 cSharpCompilation)
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 }

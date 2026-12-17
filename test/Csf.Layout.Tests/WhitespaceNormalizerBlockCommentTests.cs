@@ -22,14 +22,11 @@ public class WhitespaceNormalizerBlockCommentTests
     public void An_Inline_Block_Comment_Keeps_Its_Spacing(
         string expression)
     {
-        Assert
-            .Equal(
-                expression,
-                NormalizedText
-                    .SafeNormalizedText(
-                        SyntaxFactory
-                            .ParseExpression(
-                                expression)));
+        Assert.Equal(
+            expression,
+            NormalizedText.SafeNormalizedText(
+                SyntaxFactory.ParseExpression(
+                    expression)));
     }
 
     [Theory]
@@ -43,13 +40,10 @@ public class WhitespaceNormalizerBlockCommentTests
         string expression,
         string expected)
     {
-        Assert
-            .Equal(
-                expected,
-                NormalizedText
-                    .SafeNormalizedText(
-                        SyntaxFactory
-                            .ParseExpression(
-                                expression)));
+        Assert.Equal(
+            expected,
+            NormalizedText.SafeNormalizedText(
+                SyntaxFactory.ParseExpression(
+                    expression)));
     }
 }
