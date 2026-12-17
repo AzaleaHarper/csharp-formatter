@@ -36,7 +36,6 @@ public sealed class StyleKeyAliasesTests
                     "dotnet_style_require_accessibility_modifiers",
                     "never:none")));
 
-    // D5 — dotnet_style_require_accessibility_modifiers → explicit_access
     [Fact]
     public void Accessibility_Modifiers_Never_With_Warning_Disables_Explicit_Access()
         => Assert.Contains(
@@ -206,7 +205,6 @@ public sealed class StyleKeyAliasesTests
                     "dotnet_diagnostic.ide0005.severity",
                     "warning")));
 
-    // D3 — dotnet_diagnostic.ide0074.severity folded into Diagnostic_Severity_None/Silent_Disables_The_Mapped_Rule theories above
     [Fact]
     public void Ide0074_Severity_Warning_Does_Not_Disable_Compound_Assignment()
         => Assert.DoesNotContain(
@@ -293,7 +291,6 @@ public sealed class StyleKeyAliasesTests
                     "csharp_preferred_modifier_order",
                     """public,internal,protected,private,virtual,extern,override,abstract,new,static,async,sealed,unsafe,volatile,readonly,file,required""")));
 
-    // D4 — csharp_preferred_modifier_order → modifier_order
     [Fact]
     public void Modifier_Order_Default_Order_With_Warning_Keeps_Rule_Enabled()
         => Assert.DoesNotContain(
@@ -380,7 +377,6 @@ public sealed class StyleKeyAliasesTests
                     key,
                     "always_for_clarity:silent")));
 
-    // D1 — dotnet_style_parentheses_in_* (enum-valued) → strip_redundant_parens
     [Theory]
     [InlineData("dotnet_style_parentheses_in_arithmetic_binary_operators")]
     [InlineData("dotnet_style_parentheses_in_other_binary_operators")]
@@ -423,7 +419,6 @@ public sealed class StyleKeyAliasesTests
                     key,
                     "never_if_unnecessary:warning")));
 
-    // D2 — csharp_style_prefer_pattern_matching (boolean) → null_check_to_pattern
     [Fact]
     public void Pattern_Matching_Key_False_Disables_Null_Check_To_Pattern()
         => Assert.Contains(
@@ -486,7 +481,7 @@ public sealed class StyleKeyAliasesTests
                 SuppressedDiagnostics(
                     "IDE0005")));
 
-    // FIX 3 — DisabledRulesFromSuppressedDiagnostics maps the bare suppressed-diagnostic ids the
+    // DisabledRulesFromSuppressedDiagnostics maps the bare suppressed-diagnostic ids the
     // resolver pulls from Roslyn's TreeOptions (where dotnet_diagnostic.<id>.severity = none/silent
     // actually lands) through the SAME alias map to rule ids.
     [Fact]
