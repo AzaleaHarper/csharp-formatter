@@ -5,10 +5,12 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Workspace;
 
 /// <summary>
-/// What a warm workspace session keeps of the parameter-reorder pre-pass between runs, so
+/// What a warm workspace session keeps between runs: of the parameter-reorder pre-pass, so
 /// that a run over an unchanged workspace plans nothing and a run after a source edit plans
-/// only the compilations the edit rebuilt. One per session; a run in its own process has
-/// none and plans everything, as it always did.
+/// only the compilations the edit rebuilt; and the files found clean
+/// (<see cref="CleanFiles"/>), so that a run skips a file none of whose inputs changed. One
+/// per session; a run in its own process has none and plans and formats everything, as it
+/// always did.
 /// <list type="bullet">
 ///   <item>The workspace-wide analysis (<see cref="WorkspaceReorderAnalysis"/>) per
 ///   <see cref="WorkspaceModel"/> instance and reorder switch. A load or a refresh makes a
@@ -17,12 +19,18 @@ namespace Csf.Workspace;
 ///   <item>The per-compilation plans (<see cref="Plans"/>), per <see cref="CSharpCompilation"/>
 ///   instance. A refresh rebuilds only the reverse cone of the changed files and keeps every
 ///   other compilation instance, whose plan is reused.</item>
+///   <item>The clean files (<see cref="CleanFileMemo"/>), per path, each under the key of the
+///   inputs its format read; the session clears them when it loads the workspace anew.</item>
 /// </list>
-/// Entries are held weakly by their key and die with it.
+/// The pre-pass entries are held weakly by their key and die with it.
 /// </summary>
 public sealed class WorkspaceAnalysisCache
 {
     private readonly ConditionalWeakTable<WorkspaceModel, ModelEntry> _byModel
+        = new();
+
+    /// <summary>The files a run found clean, with the inputs it read them under.</summary>
+    public CleanFileMemo CleanFiles { get; }
         = new();
 
     /// <summary>How many compilations the last plan built here gated afresh.</summary>

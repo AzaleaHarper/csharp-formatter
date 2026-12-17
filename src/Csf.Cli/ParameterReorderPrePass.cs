@@ -177,7 +177,8 @@ internal static class ParameterReorderPrePass
             reorderDisabledReason,
             workspaceModel,
             deadCandidateFiles,
-            inactiveCodeWarnings);
+            inactiveCodeWarnings,
+            loadedWorkspace.Analyses);
     }
 
     private static LoadedWorkspace Load(
@@ -661,11 +662,16 @@ internal static class ParameterReorderPrePass
     /// The calls in inactive <c>#if</c> code the reorder could not rewrite (#308), said on
     /// stderr by the run; kept with the result so a run that reuses it says them too.
     /// </param>
+    /// <param name="Analyses">
+    /// The warm session's cache the workspace came from, whose <see cref="WorkspaceAnalysisCache.CleanFiles"/>
+    /// the per-file loop consults; null for a load of the run's own.
+    /// </param>
     public sealed record PrePassResult(
         IReadOnlyDictionary<string, string> InScope,
         IReadOnlyDictionary<string, string> OutOfScope,
         string? ReorderDisabledReason,
         WorkspaceModel? WorkspaceModel,
         IReadOnlySet<string>? DeadCandidateFiles = null,
-        IReadOnlyList<InactiveCodeWarning>? InactiveCodeWarnings = null);
+        IReadOnlyList<InactiveCodeWarning>? InactiveCodeWarnings = null,
+        WorkspaceAnalysisCache? Analyses = null);
 }
