@@ -53,7 +53,7 @@ public sealed class ProgramRoutingTests
                         "--check",
                         file),
                     [
-                        file
+                        file,
                     ]);
 
             // --check exits 1 when changes WOULD be made, and the file is untouched.
@@ -88,7 +88,7 @@ public sealed class ProgramRoutingTests
                         "--no-daemon",
                         file),
                     [
-                        file
+                        file,
                     ]);
 
             Assert.Equal(

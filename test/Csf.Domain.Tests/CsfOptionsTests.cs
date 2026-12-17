@@ -88,8 +88,8 @@ public sealed class CsfOptionsTests
                 DisabledRuleIds
                     = new HashSet<string>
                     {
-                        "unused_using"
-                    }
+                        "unused_using",
+                    },
             };
 
         Assert.False(

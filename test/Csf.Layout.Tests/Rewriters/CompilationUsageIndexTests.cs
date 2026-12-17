@@ -729,7 +729,7 @@ public sealed class CompilationUsageIndexTests
                 MetadataReference.CreateFromFile(
                     typeof(object)
                         .Assembly
-                        .Location)
+                        .Location),
             ],
             syntaxTrees: syntaxTrees);
 }

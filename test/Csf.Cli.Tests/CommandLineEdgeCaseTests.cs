@@ -161,7 +161,7 @@ public class CommandLineEdgeCaseTests
 
         Assert.Equal(
             [
-                "file.cs"
+                "file.cs",
             ],
             commandLineOptions.Paths);
     }
@@ -357,7 +357,7 @@ public class CommandLineEdgeCaseTests
 
         Assert.Equal(
             [
-                "file.cs"
+                "file.cs",
             ],
             commandLineOptions.Paths);
     }
@@ -423,7 +423,7 @@ public class CommandLineEdgeCaseTests
         Assert.Equal(
             [
                 "/one",
-                "file.cs"
+                "file.cs",
             ],
             commandLineOptions.Paths);
     }

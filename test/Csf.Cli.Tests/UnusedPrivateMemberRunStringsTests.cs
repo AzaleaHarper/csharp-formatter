@@ -118,11 +118,11 @@ public sealed class UnusedPrivateMemberRunStringsTests
                             appSource),
                     ],
                     FormattingScope: [
-                        libFile
+                        libFile,
                     ],
                     Universe: [
                         libFile,
-                        appFile
+                        appFile,
                     ]),
                 isFullySound: true);
 
@@ -130,7 +130,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 = await new FormatRunner(
                     resolver: CsfConfigResolver.ForScope(
                         [
-                            libFile
+                            libFile,
                         ]))
                     .FormatAsync(
                         captureText: true,
@@ -187,11 +187,11 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 [
                     CSharpSyntaxTree.ParseText(
                         source,
-                        path: file)
+                        path: file),
                 ]),
             new ProjectFile(
                 CompileFiles: [
-                    file
+                    file,
                 ],
                 ConditionalDefineConstants: [],
                 DefineConstants: [],
@@ -206,7 +206,7 @@ public sealed class UnusedPrivateMemberRunStringsTests
                 ProjectReferences: [],
                 TargetFrameworks: [
                     new TargetFramework(
-                        "net11.0")
+                        "net11.0"),
                 ]),
             new TargetFramework(
                 "net11.0"));

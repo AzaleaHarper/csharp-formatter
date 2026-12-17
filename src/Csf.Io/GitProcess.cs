@@ -158,7 +158,7 @@ public static class GitProcess
                 [
                     standardOutput,
                     standardError,
-                    written
+                    written,
                 ],
                 timeout))
             {

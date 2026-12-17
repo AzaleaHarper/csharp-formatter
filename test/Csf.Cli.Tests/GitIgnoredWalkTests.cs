@@ -51,7 +51,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                harvest
+                harvest,
             ],
             Walk(
                 orchard));
@@ -76,7 +76,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                scratch
+                scratch,
             ],
             Walk(
                 scratch));
@@ -293,7 +293,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                harvest
+                harvest,
             ],
             Walk(
                 orchard));
@@ -324,7 +324,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                pruning
+                pruning,
             ],
             Walk(
                 clone));
@@ -392,7 +392,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                harvest
+                harvest,
             ],
             Walk(
                 Path.Combine(
@@ -423,7 +423,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                harvest
+                harvest,
             ],
             Walk(
                 orchard));
@@ -461,7 +461,7 @@ public sealed class GitIgnoredWalkTests
 
         Assert.Equal(
             [
-                tracked
+                tracked,
             ],
             Walk(
                 orchard));
@@ -513,7 +513,7 @@ public sealed class GitIgnoredWalkTests
         string path)
         => FileDiscovery.Discover(
             [
-                path
+                path,
             ],
             _warnings.Add)
             .ToList();

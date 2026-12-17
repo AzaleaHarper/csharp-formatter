@@ -42,7 +42,7 @@ internal static class AssignmentVisitor
 
         if (assignment.Right is CollectionExpressionSyntax
             {
-                Elements.Count: > 0
+                Elements.Count: > 0,
             } collectionExpression)
         {
             return BuildCollectionValue(
@@ -88,7 +88,7 @@ internal static class AssignmentVisitor
         // below (spec § 3).
         if (assignment.Right is CollectionExpressionSyntax
             {
-                Elements.Count: > 0
+                Elements.Count: > 0,
             } collectionExpression)
         {
             return BuildCollectionValue(

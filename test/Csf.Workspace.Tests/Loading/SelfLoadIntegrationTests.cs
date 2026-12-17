@@ -28,7 +28,7 @@ public sealed class SelfLoadIntegrationTests
         var loadResult
             = ProjectLoader.Load(
                 [
-                    aFormattedFile
+                    aFormattedFile,
                 ]);
 
         Assert.NotNull(

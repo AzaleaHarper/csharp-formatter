@@ -9,8 +9,11 @@ namespace Csf.Layout.Visitors;
 /// stays inline.
 /// </summary>
 /// <remarks>
-/// The doc starts with a hard line so the caller can leave <c>new Type</c> on the
-/// line above the brace. The trailing comma (spec § 6) changes the parsed tree, so
+/// After a header (<c>new Type</c>, <c>new[]</c>, <c>with</c>, a declaration's <c>=</c>) the
+/// doc starts with a hard line so the header keeps the line above the brace; an initializer
+/// that is itself an element of another (<c>{ 1, "a" }</c> in a dictionary, a row of a
+/// multi-dimensional array) already stands on its own line and opens <c>{</c> there. The
+/// trailing comma (spec § 12) changes the parsed tree, so
 /// <see cref="Rewriters.TrailingCommaRewriter"/> adds it before layout and this visitor
 /// emits only the commas the tree holds.
 /// </remarks>
@@ -19,31 +22,48 @@ internal static class InitializerVisitor
     public static Doc Build(
         InitializerExpressionSyntax initializer)
     {
+        var isAnElement
+            = initializer.Parent is InitializerExpressionSyntax;
+
         if (initializer.Expressions.Count == 0)
         {
             return BuildEmpty(
-                initializer);
+                initializer,
+                followsAHeader: !isAnElement
+                    && initializer.Parent is not EqualsValueClauseSyntax);
         }
 
-        return BuildPopulated(
-            initializer);
+        var block
+            = BuildPopulated(
+                initializer);
+
+        return isAnElement
+            ? block
+            : new DocConcat(
+                [
+                    DocLine.Hard,
+                    block,
+                ]);
     }
 
     private static DocConcat BuildEmpty(
-        InitializerExpressionSyntax initializer)
+        InitializerExpressionSyntax initializer,
+        bool followsAHeader)
         // After a `//` comment inside the braces the `}` goes below, or the comment
         // would swallow it.
         => new DocConcat(
             [
                 new DocText(
-                    " {"),
+                    followsAHeader
+                        ? " {"
+                        : "{"),
                 CommentVisitor.TrailingCommentsBeforeCloser(
                     initializer.OpenBraceToken),
                 new DocText(
                     CommentVisitor.HasSameLineTrailingLineComment(
                         initializer.OpenBraceToken)
                         ? "}"
-                        : " }")
+                        : " }"),
             ]);
 
     private static DocConcat BuildPopulated(
@@ -56,7 +76,6 @@ internal static class InitializerVisitor
 
         return new DocConcat(
             [
-                DocLine.Hard,
                 new DocText(
                     "{"),
                 CommentVisitor.SameLineTrailingComments(

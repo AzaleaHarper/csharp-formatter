@@ -34,31 +34,31 @@ public static class StyleKeyAliases
     [
         new(
             Keys: [
-                "dotnet_style_prefer_compound_assignment"
+                "dotnet_style_prefer_compound_assignment",
             ],
             RuleId: "compound_assignment",
             TransformValue: true),
         new(
             Keys: [
-                "csharp_style_prefer_pattern_matching"
+                "csharp_style_prefer_pattern_matching",
             ],
             RuleId: "null_check_to_pattern",
             TransformValue: true),
         new(
             Keys: [
-                "csharp_style_prefer_switch_expression"
+                "csharp_style_prefer_switch_expression",
             ],
             RuleId: "switch_to_expression",
             TransformValue: true),
         new(
             Keys: [
-                "csharp_prefer_simple_default_expression"
+                "csharp_prefer_simple_default_expression",
             ],
             RuleId: "target_typed_default",
             TransformValue: true),
         new(
             Keys: [
-                "csharp_style_implicit_object_creation_when_type_is_apparent"
+                "csharp_style_implicit_object_creation_when_type_is_apparent",
             ],
             RuleId: "target_typed_new",
             TransformValue: true),

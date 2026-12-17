@@ -32,7 +32,7 @@ public sealed class CommandLineChangedFilesTests
         => Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [
-                    "--since"
+                    "--since",
                 ]));
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class CommandLineChangedFilesTests
                     "--check",
                     "--since",
                     "main",
-                    "src"
+                    "src",
                 ]);
 
         Assert.Equal(
@@ -56,7 +56,7 @@ public sealed class CommandLineChangedFilesTests
 
         Assert.Equal(
             [
-                "src"
+                "src",
             ],
             options.Paths);
     }
@@ -67,7 +67,7 @@ public sealed class CommandLineChangedFilesTests
         Assert.True(
             CommandLineOptions.Parse(
                 [
-                    "--staged"
+                    "--staged",
                 ])
                 .Staged);
 
@@ -76,7 +76,7 @@ public sealed class CommandLineChangedFilesTests
                 [
                     "--staged",
                     "a",
-                    "b"
+                    "b",
                 ]));
     }
 
@@ -87,7 +87,7 @@ public sealed class CommandLineChangedFilesTests
             = CommandLineOptions.Parse(
                 [
                     "--stdin",
-                    "a.cs"
+                    "a.cs",
                 ]);
 
         Assert.True(
@@ -99,7 +99,7 @@ public sealed class CommandLineChangedFilesTests
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [
-                    "--stdin"
+                    "--stdin",
                 ]));
 
         Assert.Throws<ArgumentException>(
@@ -107,7 +107,7 @@ public sealed class CommandLineChangedFilesTests
                 [
                     "--stdin",
                     "a.cs",
-                    "b.cs"
+                    "b.cs",
                 ]));
     }
 

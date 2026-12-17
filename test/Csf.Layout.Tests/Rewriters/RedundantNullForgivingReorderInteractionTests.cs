@@ -169,13 +169,13 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                     ProjectFilePath: "/repo/P.csproj",
                     ProjectReferences: [],
                     TargetFrameworks: [
-                        targetFramework
+                        targetFramework,
                     ]),
                 targetFramework);
 
         return new WorkspaceModel(
             Compilations: [
-                projectCompilation
+                projectCompilation,
             ],
             FormattingScope: [],
             Universe: []);

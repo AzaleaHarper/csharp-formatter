@@ -61,7 +61,7 @@ public static class FileDiscovery
 
     private static readonly string[] SupportedExtensions =
     [
-        ".cs"
+        ".cs",
     ];
 
     // As the SearchOption overload walked: hidden entries included, an inaccessible directory

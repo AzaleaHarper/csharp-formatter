@@ -63,7 +63,7 @@ public class Shapes
     public bool IsPoint()
         => GetValue() is Point
         {
-            X: > 0
+            X: > 0,
         };
 
     private static object? GetValue()
@@ -72,6 +72,6 @@ public class Shapes
     public int[] Numbers()
         => [
             1,
-            2
+            2,
         ];
 }

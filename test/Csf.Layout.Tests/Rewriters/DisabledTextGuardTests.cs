@@ -361,7 +361,7 @@ public sealed class DisabledTextGuardTests
                             #endif
                                 }
                             }
-                            """)
+                            """),
                 ]);
 
         Assert.True(
@@ -379,7 +379,7 @@ public sealed class DisabledTextGuardTests
                     Parse(
                         "class A { }"),
                     Parse(
-                        "class B { }")
+                        "class B { }"),
                 ]);
 
         Assert.Same(

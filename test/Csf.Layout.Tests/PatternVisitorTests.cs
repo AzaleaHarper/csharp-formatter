@@ -17,6 +17,53 @@ public class PatternVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
+    [Theory]
+    [InlineData("Point(1)")]
+    [InlineData("Point(1) p")]
+    [InlineData("Point(1) { }")]
+    [InlineData("{ } x")]
+    [InlineData("Foo { } f")]
+    public void A_Pattern_With_No_Items_To_Chop_Stays_Inline(
+        string pattern)
+    {
+        Assert.Equal(
+            pattern,
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        ParsePattern(
+                            pattern))));
+    }
+
+    [Theory]
+    [InlineData(
+        "(1, 2)",
+        "(\n    1,\n    2)")]
+    [InlineData(
+        "Point(1, 2) p",
+        "Point(\n    1,\n    2) p")]
+    [InlineData(
+        "Point(1, 2) { }",
+        "Point(\n    1,\n    2) { }")]
+    [InlineData(
+        "((1, 2), 3)",
+        "(\n    (\n        1,\n        2),\n    3)")]
+    [InlineData(
+        "Point(1, 2) { X: 3 }",
+        "Point(\n    1,\n    2)\n{\n    X: 3\n}")]
+    public void A_Positional_Pattern_Of_Two_Or_More_Items_Chops(
+        string pattern,
+        string expected)
+    {
+        Assert.Equal(
+            expected,
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        ParsePattern(
+                            pattern))));
+    }
+
     [Fact]
     public void A_Property_Pattern_Holding_A_Line_Comment_Is_Known_To_Chop()
     {

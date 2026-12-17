@@ -206,7 +206,7 @@ internal static class WholeSetReorderPlanBuilder
         IReadOnlyList<ReorderPlan> everyPlan =
         [
             ..perCompilationPlans,
-            ..variantPlans
+            ..variantPlans,
         ];
 
         AddUnreachedReferences(
@@ -541,7 +541,7 @@ internal static class WholeSetReorderPlanBuilder
                     variantPlanner => variantPlanner
                         .CompletePlan(
                             candidateNames,
-                            planner.HasCandidates))
+                            planner.HasCandidates)),
         ];
 
         AddUnboundReferences(
@@ -673,7 +673,7 @@ internal static class WholeSetReorderPlanBuilder
                                     .ToDisplayString(
                                         SymbolDisplayFormat.CSharpShortErrorMessageFormat),
                                 [
-                                    familyKey
+                                    familyKey,
                                 ]));
                 }
             }

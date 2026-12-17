@@ -17,7 +17,7 @@ public class CommandLineStopTests
             () => CommandLineOptions.Parse(
                 [
                     "foo.cs",
-                    "--stop"
+                    "--stop",
                 ]));
 
     [Fact]
@@ -27,7 +27,7 @@ public class CommandLineStopTests
             = CommandLineOptions.Parse(
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ]);
 
         Assert.True(
@@ -44,7 +44,7 @@ public class CommandLineStopTests
                         "daemon",
                         "--stop",
                         "--add-workspace",
-                        "/some/path"
+                        "/some/path",
                     ]));
 
         Assert.Contains(
@@ -61,7 +61,7 @@ public class CommandLineStopTests
                     [
                         "daemon",
                         "--stop",
-                        "--status"
+                        "--status",
                     ]));
 
         Assert.Contains(

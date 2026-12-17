@@ -36,21 +36,21 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
                         "bin",
-                        "orchard")
+                        "orchard"),
                 ])
                 .ToList());
 
         Assert.Empty(
             FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ]));
     }
 
@@ -81,12 +81,12 @@ public class FileDiscoveryTests
         Assert.Equal(
             [
                 Path.GetFullPath(
-                    throughLink)
+                    throughLink),
             ],
             FileDiscovery.Discover(
                 [
                     throughLink,
-                    real
+                    real,
                 ])
                 .ToList());
     }
@@ -116,7 +116,7 @@ public class FileDiscoveryTests
         Assert.Equal(
             [
                 direct,
-                nested
+                nested,
             ],
             FileDiscovery.Discover(
                 [
@@ -124,7 +124,7 @@ public class FileDiscoveryTests
                         _tempDir,
                         "src",
                         "**",
-                        "*.cs")
+                        "*.cs"),
                 ])
                 .OrderBy(
                     path => path,
@@ -149,27 +149,27 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                direct
+                direct,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
                         "src",
-                        "*.cs")
+                        "*.cs"),
                 ])
                 .ToList());
 
         Assert.Equal(
             [
-                direct
+                direct,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
                         "src",
-                        "Orch?rd.cs")
+                        "Orch?rd.cs"),
                 ])
                 .ToList());
     }
@@ -189,7 +189,7 @@ public class FileDiscoveryTests
                         Path.Combine(
                             _tempDir,
                             "src",
-                            "*.vb")
+                            "*.vb"),
                     ])
                     .ToList());
 
@@ -220,14 +220,14 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                source
+                source,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
                         "src",
-                        "**")
+                        "**"),
                 ])
                 .ToList());
     }
@@ -254,11 +254,11 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList());
     }
@@ -287,11 +287,11 @@ public class FileDiscoveryTests
         Assert.Equal(
             [
                 Path.GetFullPath(
-                    link)
+                    link),
             ],
             FileDiscovery.Discover(
                 [
-                    link
+                    link,
                 ])
                 .ToList());
     }
@@ -330,12 +330,12 @@ public class FileDiscoveryTests
         Assert.Equal(
             [
                 Path.GetFullPath(
-                    throughLinks)
+                    throughLinks),
             ],
             FileDiscovery.Discover(
                 [
                     throughLinks,
-                    real
+                    real,
                 ])
                 .ToList());
     }
@@ -368,11 +368,11 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList());
     }
@@ -409,13 +409,13 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
-                        "tree")
+                        "tree"),
                 ])
                 .ToList());
     }
@@ -458,11 +458,11 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList());
     }
@@ -498,13 +498,13 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
                     Path.Combine(
                         _tempDir,
-                        "tree")
+                        "tree"),
                 ])
                 .ToList());
     }
@@ -523,7 +523,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList();
 
@@ -542,7 +542,7 @@ public class FileDiscoveryTests
         {
             Assert.Equal(
                 [
-                    lower
+                    lower,
                 ],
                 result);
         }
@@ -563,11 +563,11 @@ public class FileDiscoveryTests
 
         Assert.Equal(
             [
-                real
+                real,
             ],
             FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList());
     }
@@ -590,7 +590,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList();
 
@@ -648,7 +648,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList();
 
@@ -657,7 +657,7 @@ public class FileDiscoveryTests
         Assert.Equal(
             [
                 Path.GetFullPath(
-                    handWrittenFile)
+                    handWrittenFile),
             ],
             result);
 
@@ -700,7 +700,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList();
 
@@ -768,7 +768,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    _tempDir
+                    _tempDir,
                 ])
                 .ToList();
 
@@ -791,7 +791,7 @@ public class FileDiscoveryTests
         Assert.Throws<FileNotFoundException>(
             () => FileDiscovery.Discover(
                 [
-                    "/nonexistent/path"
+                    "/nonexistent/path",
                 ])
                 .ToList());
     }
@@ -811,7 +811,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    path
+                    path,
                 ])
                 .ToList();
 
@@ -839,7 +839,7 @@ public class FileDiscoveryTests
                     Path.Combine(
                         _tempDir,
                         "Orchard"),
-                    inner
+                    inner,
                 ])
                 .ToList();
 
@@ -891,7 +891,7 @@ public class FileDiscoveryTests
         var result
             = FileDiscovery.Discover(
                 [
-                    path
+                    path,
                 ])
                 .ToList();
 

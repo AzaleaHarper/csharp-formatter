@@ -74,7 +74,7 @@ public sealed class ProjectLoaderAssemblyNameTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(

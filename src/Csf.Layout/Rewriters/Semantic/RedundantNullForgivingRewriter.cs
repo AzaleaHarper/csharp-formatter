@@ -51,7 +51,7 @@ public sealed class RedundantNullForgivingRewriter
         SemanticModel model)
         : this(
             [
-                model
+                model,
             ]) { }
 
     /// <param name="models">
@@ -167,7 +167,7 @@ public sealed class RedundantNullForgivingRewriter
         ITypeSymbol type)
         => type is INamedTypeSymbol
         {
-            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+            OriginalDefinition.SpecialType: SpecialType.System_Nullable_T,
         };
 
     // The converted type, not the operand's own: a value type that converts to a reference type
@@ -180,7 +180,7 @@ public sealed class RedundantNullForgivingRewriter
                 node)
             .ConvertedType is
         {
-            IsValueType: true
+            IsValueType: true,
         };
 
     // A nullable-disabled compilation reports reference types as None and emits no nullable

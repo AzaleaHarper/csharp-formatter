@@ -330,7 +330,7 @@ public sealed class RedundantNullForgivingRewriterTests
             = new RedundantNullForgivingRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 })
                 .Visit(
                     syntaxTree
@@ -366,7 +366,7 @@ public sealed class RedundantNullForgivingRewriterTests
             = new RedundantNullForgivingRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 },
                 referencesAreApproximate: true)
                 .Visit(
@@ -422,7 +422,7 @@ public sealed class RedundantNullForgivingRewriterTests
             = FileSetCompilation.Create(
                 NullableContextOptions.Enable,
                 [
-                    syntaxTree
+                    syntaxTree,
                 ])
                 .WithOptions(
                     new CSharpCompilationOptions(
@@ -580,7 +580,7 @@ public sealed class RedundantNullForgivingRewriterTests
                 NullableContextOptions.Enable,
                 [
                     boundTree,
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         return cSharpCompilation
@@ -608,7 +608,7 @@ public sealed class RedundantNullForgivingRewriterTests
             = new RedundantNullForgivingRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 },
                 referencesAreApproximate: false)
                 .Visit(
@@ -646,7 +646,7 @@ public sealed class RedundantNullForgivingRewriterTests
             = new RedundantNullForgivingRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 },
                 referencesAreApproximate: true)
                 .Visit(

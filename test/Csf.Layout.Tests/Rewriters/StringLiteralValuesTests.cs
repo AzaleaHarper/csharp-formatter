@@ -170,7 +170,7 @@ public sealed class StringLiteralValuesTests
         => StringLiteralValues.In(
             [
                 Parse(
-                    source)
+                    source),
             ]);
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class StringLiteralValuesTests
                     Parse(
                         """class A { string S = "First"; }"""),
                     Parse(
-                        """class B { string S = "Second"; }""")
+                        """class B { string S = "Second"; }"""),
                 ]);
 
         Assert.Contains(

@@ -55,7 +55,7 @@ public sealed class DaemonSpawnProcessTests
                 [
                     "--check",
                     WriteSource(
-                        "F.cs")
+                        "F.cs"),
                 ],
                 RuntimeDirectory);
 
@@ -82,7 +82,7 @@ public sealed class DaemonSpawnProcessTests
                 Work,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
 
@@ -110,7 +110,7 @@ public sealed class DaemonSpawnProcessTests
                 _root,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
         }
@@ -151,7 +151,7 @@ public sealed class DaemonSpawnProcessTests
                             Work,
                             [
                                 "--check",
-                                file
+                                file,
                             ],
                             RuntimeDirectory)));
 
@@ -182,7 +182,7 @@ public sealed class DaemonSpawnProcessTests
                 Work,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
 

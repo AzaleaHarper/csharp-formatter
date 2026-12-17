@@ -71,11 +71,11 @@ public sealed class ReorderEditTests
                         swappedCalls,
                         Edit(
                             FirstList,
-                            "y,x")
+                            "y,x"),
                     ],
                     [
-                        swappedCalls
-                    ]
+                        swappedCalls,
+                    ],
                 ]);
 
         Assert.Equal(
@@ -97,13 +97,13 @@ public sealed class ReorderEditTests
                         [
                             Edit(
                                 FirstList,
-                                "y,x")
+                                "y,x"),
                         ],
                         [
                             Edit(
                                 FirstList,
-                                "y, x")
-                        ]
+                                "y, x"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -135,8 +135,8 @@ public sealed class ReorderEditTests
                                     7)),
                             Edit(
                                 FirstList,
-                                "y,x")
-                        ]
+                                "y,x"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -165,8 +165,8 @@ public sealed class ReorderEditTests
                                     7)),
                             Edit(
                                 SecondList,
-                                "q,p")
-                        ]
+                                "q,p"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -196,8 +196,8 @@ public sealed class ReorderEditTests
                                     0)),
                             Edit(
                                 FirstList,
-                                "y,x")
-                        ]
+                                "y,x"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -223,8 +223,8 @@ public sealed class ReorderEditTests
                                 new TextSpan(
                                     3,
                                     7),
-                                "y,x)CD(q")
-                        ]
+                                "y,x)CD(q"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -262,8 +262,8 @@ public sealed class ReorderEditTests
                                 "y,x"),
                             Edit(
                                 SecondList,
-                                "y,x")
-                        ]
+                                "y,x"),
+                        ],
                     ]));
 
         Assert.Contains(
@@ -283,13 +283,13 @@ public sealed class ReorderEditTests
                     [
                         Edit(
                             FirstList,
-                            "y,x")
+                            "y,x"),
                     ],
                     [
                         Edit(
                             FirstList,
-                            "y,x")
-                    ]
+                            "y,x"),
+                    ],
                 ]);
 
         Assert.Equal(
@@ -310,13 +310,13 @@ public sealed class ReorderEditTests
                     [
                         Edit(
                             FirstList,
-                            "y,x")
+                            "y,x"),
                     ],
                     [
                         Edit(
                             SecondList,
-                            "q,p")
-                    ]
+                            "q,p"),
+                    ],
                 ]);
 
         Assert.Equal(

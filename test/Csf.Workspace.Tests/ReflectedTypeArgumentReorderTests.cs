@@ -295,7 +295,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         Gate,
-                        path: "/repo/Lib/Gate.cs")
+                        path: "/repo/Lib/Gate.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -309,7 +309,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         appSource,
-                        path: "/repo/App/Startup.cs")
+                        path: "/repo/App/Startup.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -331,7 +331,7 @@ public sealed class ReflectedTypeArgumentReorderTests
                     appCompilation,
                     "/repo/App/App.csproj",
                     new TargetFramework(
-                        "net9.0"))
+                        "net9.0")),
             ],
             []);
     }

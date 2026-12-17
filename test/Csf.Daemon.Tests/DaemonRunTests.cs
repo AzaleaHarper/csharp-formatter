@@ -249,7 +249,7 @@ public sealed class DaemonRunTests
 
         Assert.Equal(
             [
-                "stdout:class A{}\n"
+                "stdout:class A{}\n",
             ],
             writes);
     }
@@ -305,7 +305,7 @@ public sealed class DaemonRunTests
             [
                 "out:1",
                 $"err:2{Environment.NewLine}",
-                $"out:/a.cs,/b.cs{Environment.NewLine}"
+                $"out:/a.cs,/b.cs{Environment.NewLine}",
             ],
             writes);
     }
@@ -426,13 +426,13 @@ public sealed class DaemonRunTests
             Arguments =
             [
                 "a.cs",
-                "b.cs"
+                "b.cs",
             ],
             EnvironmentVariables = new Dictionary<string, string>(),
             Files =
             [
                 "/a.cs",
-                "/b.cs"
+                "/b.cs",
             ],
             WorkingDirectory = "/",
         };

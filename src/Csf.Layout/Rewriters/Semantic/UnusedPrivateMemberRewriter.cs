@@ -87,7 +87,7 @@ internal sealed class UnusedPrivateMemberRewriter
         bool workspaceFullySound)
         : this(
             [
-                model
+                model,
             ],
             workspaceFullySound) { }
 
@@ -181,7 +181,7 @@ internal sealed class UnusedPrivateMemberRewriter
             var reducedUnit
                 = new UnusedPrivateMemberRewriter(
                     [
-                        semanticModel
+                        semanticModel,
                     ],
                     workspaceFullySound,
                     stringValuesOfTheRun: stringValuesOfTheRun)
@@ -460,7 +460,7 @@ internal sealed class UnusedPrivateMemberRewriter
         AssignmentExpressionSyntax assignment)
         => assignment.Parent is ExpressionStatementSyntax
         {
-            Parent: BlockSyntax
+            Parent: BlockSyntax,
         }
         && UnusedMemberSafety.IsSideEffectFree(
             assignment.Right,
@@ -543,7 +543,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
             if (parameter.ContainingSymbol is not IMethodSymbol
             {
-                MethodKind: MethodKind.Constructor
+                MethodKind: MethodKind.Constructor,
             })
             {
                 continue;

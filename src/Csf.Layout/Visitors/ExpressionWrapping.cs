@@ -104,7 +104,7 @@ internal static class ExpressionWrapping
             MemberAccessExpressionSyntax
             {
                 Expression: IdentifierNameSyntax
-                    or ThisExpressionSyntax
+                    or ThisExpressionSyntax,
             } => true,
             _ => false,
         };

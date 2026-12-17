@@ -148,7 +148,7 @@ internal static class InactiveCodeVariants
             return symbols
                 .Select(
                     symbol => (IReadOnlyList<string>)[
-                        symbol
+                        symbol,
                     ]);
         }
 
@@ -340,7 +340,7 @@ internal static class InactiveCodeVariants
         }
 
         return [
-            ..parsesByFile.Values
+            ..parsesByFile.Values,
         ];
     }
 
@@ -566,7 +566,7 @@ internal static class InactiveCodeVariants
                     [
                         ..compiled
                             .Select(
-                                parse => parse.Tree)
+                                parse => parse.Tree),
                     ]);
 
             if (inactive.Count > 0)
@@ -577,7 +577,7 @@ internal static class InactiveCodeVariants
                             [
                                 ..compiled
                                     .Select(
-                                        parse => parse.Tree)
+                                        parse => parse.Tree),
                             ],
                             inactive));
 
@@ -726,7 +726,7 @@ internal static class InactiveCodeVariants
             Queue<int> pending
                 = new(
                     [
-                        index
+                        index,
                     ]);
 
             while (pending
@@ -824,7 +824,7 @@ internal static class InactiveCodeVariants
                         UncompiledCode.InactiveSpans(
                             variantTree)) is
                     {
-                        Count: > 0
+                        Count: > 0,
                     } spans)
                 {
                     onlyHere[variantTree]

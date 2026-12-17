@@ -55,7 +55,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -173,7 +173,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -244,7 +244,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -325,7 +325,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -412,7 +412,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -485,7 +485,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -550,7 +550,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(
@@ -629,7 +629,7 @@ public sealed class GeneratedSourceTreesTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        sourcePath
+                        sourcePath,
                     ]);
 
             Assert.NotNull(

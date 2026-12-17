@@ -57,7 +57,7 @@ public sealed class GreenhouseClimate
             expectedOrchardHarvestPredictions =
             [
                 one,
-                two
+                two,
             ];
 
         var someVeryLongLocalVariableNameThatGoesOnAndOnAndOnAndOnForeverAndEver

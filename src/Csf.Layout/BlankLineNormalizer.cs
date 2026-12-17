@@ -142,7 +142,7 @@ public static class BlankLineNormalizer
             ? docGroup
             : docGroup with
             {
-                Inner = doc
+                Inner = doc,
             };
     }
 
@@ -188,7 +188,7 @@ public static class BlankLineNormalizer
             ? docIndent
             : docIndent with
             {
-                Inner = doc
+                Inner = doc,
             };
     }
 
@@ -206,7 +206,7 @@ public static class BlankLineNormalizer
             ? docOutdent
             : docOutdent with
             {
-                Inner = doc
+                Inner = doc,
             };
     }
 }

@@ -54,7 +54,7 @@ internal static class PropertyVisitor
                 ]);
     }
 
-    private static DocConcat BuildBody(
+    private static Doc BuildBody(
         PropertyDeclarationSyntax property)
     {
         if (HasExpressionBody(
@@ -72,63 +72,47 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
         => property.ExpressionBody is not null;
 
-    private static DocConcat BuildExpressionBody(
+    private static Doc BuildExpressionBody(
         PropertyDeclarationSyntax property)
     {
-        return new DocConcat(
-            [
-                ExpressionBodyDoc.IndentedArrowLine(
-                    property.ExpressionBody!),
-                BuildInitializerSuffix(
-                    property),
-            ]);
+        return WithInitializer(
+            ExpressionBodyDoc.IndentedArrowLine(
+                property.ExpressionBody!),
+            property);
     }
 
-    private static DocConcat BuildAccessorListBody(
+    private static Doc BuildAccessorListBody(
         PropertyDeclarationSyntax property)
     {
         var accessorListSyntax
             = property.AccessorList!;
 
-        var doc
-            = AccessorListVisitor.Build(
-                accessorListSyntax);
-
-        return new DocConcat(
-            [
-                doc,
-                BuildInitializerSuffix(
-                    property)
-            ]);
+        return WithInitializer(
+            AccessorListVisitor.Build(
+                accessorListSyntax),
+            property);
     }
 
-    // The `=` starts its own continuation line whatever the value, and the value lays out
-    // as a declaration's does (spec § 3).
-    private static Doc BuildInitializerSuffix(
+    // The `= value` clause lays out as a field's does (spec § 3): the `=` on a continuation
+    // line, or on the body's line with `[` below it for a collection value.
+    private static Doc WithInitializer(
+        Doc body,
         PropertyDeclarationSyntax property)
     {
         if (property.Initializer is not { } initializer)
         {
-            return DocEmpty.Instance;
+            return body;
         }
 
-        return new DocIndent(
-            1,
-            new DocConcat(
-                [
-                    DocLine.Hard,
-                    CommentVisitor.BuildLeading(
-                        initializer.EqualsToken),
-                    CommentVisitor.OperatorThen(
-                        "=",
-                        initializer.EqualsToken,
-                        initializer.Value,
-                        ExpressionVisitor.BuildValueAfter(
-                            initializer.EqualsToken,
-                            initializer.Value)),
-                    new DocText(
-                        ";"),
-                ]));
+        return new DocConcat(
+            [
+                EqualsClauseDoc.BuildClause(
+                    initializer,
+                    "=",
+                    body),
+                new DocText(
+                    ";"),
+            ]);
     }
 
     private static Doc HeadDoc(

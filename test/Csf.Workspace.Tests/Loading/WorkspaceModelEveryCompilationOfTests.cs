@@ -68,7 +68,7 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                             [
                                 CSharpSyntaxTree.ParseText(
                                     "class Holder { }",
-                                    path: HolderPath)
+                                    path: HolderPath),
                             ]),
                         project,
                         new TargetFramework(
@@ -77,14 +77,14 @@ public sealed class WorkspaceModelEveryCompilationOfTests
             FormattingScope: [],
             Universe: [],
             DeclaredProjects: [
-                project
+                project,
             ]);
 
     private static ProjectFile Project(
         params string[] frameworks)
         => new(
             CompileFiles: [
-                HolderPath
+                HolderPath,
             ],
             ConditionalDefineConstants: [],
             DefineConstants: [],

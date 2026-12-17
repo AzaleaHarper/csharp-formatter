@@ -80,7 +80,7 @@ public class LocalDeclarationVisitorTests
             = "public class C { public void M() { int[] x = [1, 2, 3]; } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3\n        ];\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        int[] x =\n        [\n            1,\n            2,\n            3,\n        ];\n    }\n}\n",
             Render(
                 source));
     }

@@ -39,7 +39,7 @@ public sealed class SolutionLocatorConsumerTests
             = SolutionLocator.Locate(
                 [
                     Source(
-                        "lib/Calc.cs")
+                        "lib/Calc.cs"),
                 ]);
 
         Assert.Contains(
@@ -52,7 +52,7 @@ public sealed class SolutionLocatorConsumerTests
 
         Assert.Equal(
             [
-                app
+                app,
             ],
             scope.AddedByRepositoryScan);
     }
@@ -77,13 +77,13 @@ public sealed class SolutionLocatorConsumerTests
             = SolutionLocator.Locate(
                 [
                     Source(
-                        "lib/Calc.cs")
+                        "lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
             [
                 lib,
-                tool
+                tool,
             ],
             scope.ProjectPaths);
     }
@@ -129,13 +129,13 @@ public sealed class SolutionLocatorConsumerTests
             = SolutionLocator.Locate(
                 [
                     Source(
-                        "lib/Calc.cs")
+                        "lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
             [
                 lib,
-                app
+                app,
             ],
             scope.ProjectPaths);
     }
@@ -167,12 +167,12 @@ public sealed class SolutionLocatorConsumerTests
             = SolutionLocator.Locate(
                 [
                     Source(
-                        "lib/Calc.cs")
+                        "lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
             [
-                lib
+                lib,
             ],
             scope.ProjectPaths);
     }
@@ -202,7 +202,7 @@ public sealed class SolutionLocatorConsumerTests
             = SolutionLocator.Locate(
                 [
                     Source(
-                        "lib/Calc.cs")
+                        "lib/Calc.cs"),
                 ]);
 
         Assert.Equal(
@@ -214,7 +214,7 @@ public sealed class SolutionLocatorConsumerTests
         Assert.Equal(
             [
                 app,
-                lib
+                lib,
             ],
             scope
                 .ProjectPaths

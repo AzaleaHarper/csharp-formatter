@@ -73,7 +73,7 @@ public sealed class ProjectLoaderRestoreFallbackTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        appFilePath
+                        appFilePath,
                     ]);
 
             Assert.True(

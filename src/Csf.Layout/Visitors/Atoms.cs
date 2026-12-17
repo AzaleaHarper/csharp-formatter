@@ -56,13 +56,13 @@ internal static class Atoms
                 ArgumentList: null
                     or
                     {
-                        Arguments.Count: 0
+                        Arguments.Count: 0,
                     },
-                Initializer: null
+                Initializer: null,
             } => true,
             CollectionExpressionSyntax
             {
-                Elements.Count: 0
+                Elements.Count: 0,
             } => true,
             ElementAccessExpressionSyntax elementAccess => IsAtom(
                 elementAccess.Expression)
@@ -71,7 +71,7 @@ internal static class Atoms
             DeclarationExpressionSyntax
             {
                 Designation: SingleVariableDesignationSyntax
-                    or DiscardDesignationSyntax
+                    or DiscardDesignationSyntax,
             } => true,
             PrefixUnaryExpressionSyntax prefix => IsAtom(
                 prefix.Operand),
@@ -88,7 +88,7 @@ internal static class Atoms
             BinaryExpressionSyntax
             {
                 RawKind: (int)SyntaxKind.AsExpression,
-                Left: var tested
+                Left: var tested,
             } => IsAtom(
                 tested),
             IsPatternExpressionSyntax isPattern => IsAtom(
@@ -127,7 +127,7 @@ internal static class Atoms
             ElementAccessExpressionSyntax
             {
                 Expression: MemberBindingExpressionSyntax,
-                ArgumentList: var indexes
+                ArgumentList: var indexes,
             } => EveryIndexIsAnAtom(
                 indexes),
             _ => false,
@@ -172,7 +172,7 @@ internal static class Atoms
             VarPatternSyntax
             {
                 Designation: SingleVariableDesignationSyntax
-                    or DiscardDesignationSyntax
+                    or DiscardDesignationSyntax,
             } => true,
             _ => false,
         };

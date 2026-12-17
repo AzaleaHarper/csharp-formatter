@@ -69,7 +69,7 @@ public sealed class DaemonLogProcessTests
                 Work,
                 [
                     "--check",
-                    file
+                    file,
                 ],
                 RuntimeDirectory);
 
@@ -107,7 +107,7 @@ public sealed class DaemonLogProcessTests
                 Work,
                 [
                     "daemon",
-                    "--status"
+                    "--status",
                 ],
                 RuntimeDirectory);
 
@@ -130,7 +130,7 @@ public sealed class DaemonLogProcessTests
                 Work,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
 

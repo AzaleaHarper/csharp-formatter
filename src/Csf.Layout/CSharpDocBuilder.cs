@@ -206,6 +206,7 @@ public static class CSharpDocBuilder
     /// </remarks>
     public static CompilationUnitSyntax Rewrite(
         CompilationUnitSyntax compilationUnit,
+        bool collectionExpressionsAllowed = true,
         bool fileScopedNamespacesAllowed = true,
         SemanticModel? model = null,
         bool notPatternAllowed = true,
@@ -215,6 +216,7 @@ public static class CSharpDocBuilder
         bool targetTypedDefaultAllowed = true,
         bool targetTypedNewAllowed = true)
         => Rewrite(
+            collectionExpressionsAllowed: collectionExpressionsAllowed,
             compilationUnit: compilationUnit,
             disabledRuleIds: FrozenSet<string>.Empty,
             fileScopedNamespacesAllowed: fileScopedNamespacesAllowed,
@@ -237,6 +239,7 @@ public static class CSharpDocBuilder
     /// null in file-only mode. It describes the returned tree only when the syntactic
     /// pipeline changed nothing (<c>finalModel.SyntaxTree == result.SyntaxTree</c>).</param>
     /// <param name="warnings">Empty in file-only mode.</param>
+    /// <param name="collectionExpressionsAllowed">False below C# 12.</param>
     /// <param name="fileScopedNamespacesAllowed">False below C# 10.</param>
     /// <param name="memberReorderAllowed">A run-level flag, not the per-file option: it turns
     /// off both the syntactic member reorder and the semantic newspaper order together.</param>
@@ -250,6 +253,7 @@ public static class CSharpDocBuilder
         SemanticModel? model,
         out IReadOnlyList<string> warnings,
         bool codeMovesAllowed = true,
+        bool collectionExpressionsAllowed = true,
         ConcatMergeLedger? concatMergeLedger = null,
         IReadOnlyList<SemanticModel>? extraTfmModels = null,
         bool fileHasDeadMemberCandidates = true,
@@ -269,6 +273,7 @@ public static class CSharpDocBuilder
             = RewriterPipeline.For(
                 fileScopedNamespacesAllowed,
                 codeMovesAllowed: codeMovesAllowed,
+                collectionExpressionsAllowed: collectionExpressionsAllowed,
                 disabledRuleIds: disabledRuleIds,
                 memberReorderAllowed: memberReorderAllowed,
                 sortSystemDirectivesFirst: sortSystemDirectivesFirst);

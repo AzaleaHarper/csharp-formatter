@@ -270,7 +270,7 @@ internal static class ReorderEditExtractor
                             filePath,
                             sourceText,
                             [
-                                edits
+                                edits,
                             ]))
                     .ToString(),
                 rewrittenRoot

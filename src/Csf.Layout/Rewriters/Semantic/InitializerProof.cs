@@ -90,7 +90,7 @@ internal static class InitializerProof
                             initializer,
                             cancellationToken) is ISymbolInitializerOperation
                     {
-                        Value: { } value
+                        Value: { } value,
                     }
                         && RunsNoCode(
                             value));
@@ -108,9 +108,9 @@ internal static class InitializerProof
                 .OfType<EqualsValueClauseSyntax>(),
             PropertyDeclarationSyntax
             {
-                Initializer: { } initializer
+                Initializer: { } initializer,
             } => [
-                initializer
+                initializer,
             ],
             _ => [],
         };
@@ -120,7 +120,7 @@ internal static class InitializerProof
     {
         if (operation.Type is
             {
-                TypeKind: TypeKind.Error
+                TypeKind: TypeKind.Error,
             })
         {
             return false;
@@ -154,7 +154,7 @@ internal static class InitializerProof
             // Making a delegate from a lambda runs none of its body.
             IDelegateCreationOperation
             {
-                Target: IAnonymousFunctionOperation
+                Target: IAnonymousFunctionOperation,
             } => true,
             IConversionOperation languageConversion => RunsNoCode(
                 languageConversion.Operand),
@@ -168,7 +168,7 @@ internal static class InitializerProof
                     binary.RightOperand),
             IConditionalOperation
             {
-                WhenFalse: { } whenFalse
+                WhenFalse: { } whenFalse,
             } conditional => RunsNoCode(
                 conditional.Condition)
                 && RunsNoCode(
@@ -191,7 +191,7 @@ internal static class InitializerProof
             // type is the runtime's own.
             IFieldReferenceOperation
             {
-                Instance: null
+                Instance: null,
             } field => IsBuiltIn(
                 field
                     .Field

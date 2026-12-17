@@ -278,6 +278,12 @@ public sealed class WhitespaceNormalizerTests
     [InlineData(
         "int[, ] a = null;",
         "int[,] a = null;")]
+    [InlineData(
+        "int[] a = [1, 2, ];",
+        "int[] a = [1, 2,];")]
+    [InlineData(
+        "var a = x is [1, .., ];",
+        "var a = x is [1, ..,];")]
     public void Leaves_Correct_Spacing_Alone(
         string statement,
         string? expected = null)

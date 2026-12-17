@@ -30,7 +30,7 @@ public sealed class CommandLineNoDaemonEnvTests
             () => Assert.False(
                 CommandLineOptions.Parse(
                     [
-                        "x.cs"
+                        "x.cs",
                     ])
                     .NoDaemon),
             value);
@@ -41,7 +41,7 @@ public sealed class CommandLineNoDaemonEnvTests
             () => Assert.True(
                 CommandLineOptions.Parse(
                     [
-                        "x.cs"
+                        "x.cs",
                     ])
                     .NoDaemon),
             "1");
@@ -52,7 +52,7 @@ public sealed class CommandLineNoDaemonEnvTests
             () => Assert.True(
                 CommandLineOptions.Parse(
                     [
-                        "x.cs"
+                        "x.cs",
                     ])
                     .NoDaemon),
             "yes");
@@ -67,7 +67,7 @@ public sealed class CommandLineNoDaemonEnvTests
             () => Assert.False(
                 CommandLineOptions.Parse(
                     [
-                        "x.cs"
+                        "x.cs",
                     ])
                     .NoDaemon),
             null);
@@ -81,7 +81,7 @@ public sealed class CommandLineNoDaemonEnvTests
                 CommandLineOptions.Parse(
                     [
                         "--no-daemon",
-                        "x.cs"
+                        "x.cs",
                     ])
                     .NoDaemon),
             null);

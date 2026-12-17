@@ -13,7 +13,7 @@ public class CommandLineTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    flag
+                    flag,
                 ]);
 
         Assert.True(
@@ -29,7 +29,7 @@ public class CommandLineTests
             () => CommandLineOptions.Parse(
                 [
                     """--daemon""",
-                    "x.cs"
+                    "x.cs",
                 ]));
     }
 
@@ -63,7 +63,7 @@ public class CommandLineTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    flag
+                    flag,
                 ]);
 
         Assert.True(
@@ -78,7 +78,7 @@ public class CommandLineTests
                 [
                     "a.cs",
                     "--check",
-                    "b.cs"
+                    "b.cs",
                 ]);
 
         Assert.True(
@@ -87,7 +87,7 @@ public class CommandLineTests
         Assert.Equal(
             [
                 "a.cs",
-                "b.cs"
+                "b.cs",
             ],
             commandLineOptions.Paths);
     }
@@ -99,7 +99,7 @@ public class CommandLineTests
             CommandLineOptions.Parse(
                 [
                     "--no-daemon",
-                    "x.cs"
+                    "x.cs",
                 ])
                 .NoDaemon);
     }
@@ -112,14 +112,14 @@ public class CommandLineTests
                 [
                     "a.cs",
                     "b.cs",
-                    "src/"
+                    "src/",
                 ]);
 
         Assert.Equal(
             [
                 "a.cs",
                 "b.cs",
-                "src/"
+                "src/",
             ],
             commandLineOptions.Paths);
     }
@@ -130,7 +130,7 @@ public class CommandLineTests
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [
-                    """--bogus"""
+                    """--bogus""",
                 ]));
     }
 
@@ -143,7 +143,7 @@ public class CommandLineTests
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
-                    flag
+                    flag,
                 ]);
 
         Assert.True(

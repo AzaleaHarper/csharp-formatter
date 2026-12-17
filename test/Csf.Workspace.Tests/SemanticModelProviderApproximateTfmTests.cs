@@ -69,7 +69,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
         var cSharpCompilation
             = FileSetCompilation.Create(
                 [
-                    BoundTree()
+                    BoundTree(),
                 ]);
 
         var projectCompilation
@@ -83,7 +83,7 @@ public sealed class SemanticModelProviderApproximateTfmTests
         WorkspaceModel workspaceModel
             = new(
                 Compilations: [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 FormattingScope: [],
                 Universe: []);

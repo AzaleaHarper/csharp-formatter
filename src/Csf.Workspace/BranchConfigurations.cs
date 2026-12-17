@@ -37,7 +37,7 @@ internal static class BranchConfigurations
             root,
             [
                 new HashSet<string>(
-                    StringComparer.Ordinal)
+                    StringComparer.Ordinal),
             ]);
 
     /// <summary>
@@ -171,7 +171,7 @@ internal static class BranchConfigurations
                         .Push(
                             (
                                 [
-                                    ifDirective.Condition
+                                    ifDirective.Condition,
                                 ],
                                 current));
 
@@ -203,7 +203,7 @@ internal static class BranchConfigurations
                             elifDirective.Condition,
                             elifChain.Parent,
                             [
-                                ..elifChain.Conditions
+                                ..elifChain.Conditions,
                             ]);
 
                     elifChain
@@ -233,7 +233,7 @@ internal static class BranchConfigurations
                             null,
                             elseChain.Parent,
                             [
-                                ..elseChain.Conditions
+                                ..elseChain.Conditions,
                             ]);
 
                     branches
@@ -310,7 +310,7 @@ internal static class BranchConfigurations
             {
                 yield return [
                     symbols[index],
-                    ..rest
+                    ..rest,
                 ];
             }
         }
@@ -358,7 +358,7 @@ internal static class BranchConfigurations
                     .Push(
                         (
                             [
-                                condition!
+                                condition!,
                             ],
                             directive
                                 .FullSpan

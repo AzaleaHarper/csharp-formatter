@@ -107,7 +107,7 @@ public sealed class LiftedLocalScopeTests
                 "outVar",
                 "declared",
                 "first",
-                "second"
+                "second",
             ],
             LiftedLocalScope.DeclaredLocalNames(
                 block));

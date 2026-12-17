@@ -448,7 +448,7 @@ public sealed class InactiveCodeReorderTests
                     (
                         "net11.0",
                         [
-                            "NET11_0_OR_GREATER"
+                            "NET11_0_OR_GREATER",
                         ])));
 
         Assert.Empty(
@@ -483,7 +483,7 @@ public sealed class InactiveCodeReorderTests
                     (
                         "net11.0",
                         [
-                            "NET11_0_OR_GREATER"
+                            "NET11_0_OR_GREATER",
                         ])));
 
         Assert.Contains(
@@ -507,7 +507,7 @@ public sealed class InactiveCodeReorderTests
         string[] before =
         [
             Extensions,
-            ExtensionProbe
+            ExtensionProbe,
         ];
 
         var output
@@ -550,14 +550,14 @@ public sealed class InactiveCodeReorderTests
                 .GetValueOrDefault(
                     CalcPath)
                 ?? Extensions,
-            rewrites[UsePath]
+            rewrites[UsePath],
         ];
 
         Assert.Equal(
             Executed.Run(
                 [
                     Extensions,
-                    ExtensionProbe
+                    ExtensionProbe,
                 ],
                 "FOO"),
             Executed.Run(
@@ -611,7 +611,7 @@ public sealed class InactiveCodeReorderTests
                     }
                 }
             }
-            """
+            """,
         ];
 
         var output
@@ -648,7 +648,7 @@ public sealed class InactiveCodeReorderTests
             {
                 public static string Run() => Calc.Mul(Calc.Sub(10, 3), 2).ToString();
             }
-            """
+            """,
         ];
 
         var output
@@ -700,7 +700,7 @@ public sealed class InactiveCodeReorderTests
                 public static string Run() => Calc.Sub(10, 3).ToString();
             #endif
             }
-            """
+            """,
         ];
 
         var rewrites
@@ -721,7 +721,7 @@ public sealed class InactiveCodeReorderTests
             rewrites
                 .GetValueOrDefault(
                     UsePath)
-                ?? before[1]
+                ?? before[1],
         ];
 
         Assert.Equal(
@@ -813,7 +813,7 @@ public sealed class InactiveCodeReorderTests
                     return sub(10, 3).ToString();
                 }
             }
-            """
+            """,
         ];
 
         var output
@@ -910,12 +910,12 @@ public sealed class InactiveCodeReorderTests
             = InactiveCodeVariants.For(
                 [
                     lib,
-                    app
+                    app,
                 ]);
 
         Assert.Equal(
             [
-                0
+                0,
             ],
             inactiveCode
                 .Variants
@@ -937,7 +937,7 @@ public sealed class InactiveCodeReorderTests
             #endif
             }
             """,
-            AppProbe
+            AppProbe,
         ];
 
         var rewrites
@@ -948,7 +948,7 @@ public sealed class InactiveCodeReorderTests
                     (
                         "net10.0",
                         [
-                            "DEBUG"
+                            "DEBUG",
                         ])));
 
         string[] after =
@@ -960,7 +960,7 @@ public sealed class InactiveCodeReorderTests
             rewrites
                 .GetValueOrDefault(
                     UsePath)
-                ?? before[1]
+                ?? before[1],
         ];
 
         AssertSameResults(
@@ -1002,7 +1002,7 @@ public sealed class InactiveCodeReorderTests
             #endif
                 }, 2).ToString();
             }
-            """
+            """,
         ];
 
         var output
@@ -1065,7 +1065,7 @@ public sealed class InactiveCodeReorderTests
             {
                 public static string Run() => $"{Calc.Sub(10, 3)} {Calc.Div(12, 4)}";
             }
-            """
+            """,
         ];
 
         List<InactiveCodeWarning> warnings
@@ -1093,7 +1093,7 @@ public sealed class InactiveCodeReorderTests
             rewrites
                 .GetValueOrDefault(
                     UsePath)
-                ?? before[1]
+                ?? before[1],
         ];
 
         Assert.Equal(
@@ -1185,7 +1185,7 @@ public sealed class InactiveCodeReorderTests
         string[] before =
         [
             lib,
-            AppProbe
+            AppProbe,
         ];
 
         string[] after =
@@ -1197,7 +1197,7 @@ public sealed class InactiveCodeReorderTests
             rewrites
                 .GetValueOrDefault(
                     AppPath)
-                ?? AppProbe
+                ?? AppProbe,
         ];
 
         AssertSameResults(
@@ -1256,7 +1256,7 @@ public sealed class InactiveCodeReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         lib,
-                        path: LibPath)
+                        path: LibPath),
                 ],
                 references,
                 new CSharpCompilationOptions(
@@ -1269,12 +1269,12 @@ public sealed class InactiveCodeReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         AppProbe,
-                        path: AppPath)
+                        path: AppPath),
                 ],
                 [
                     ..references,
                     libCompilation
-                        .ToMetadataReference()
+                        .ToMetadataReference(),
                 ],
                 new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary)));
@@ -1306,15 +1306,15 @@ public sealed class InactiveCodeReorderTests
                         "App",
                         "App.csproj"),
                     new TargetFramework(
-                        "net10.0"))
+                        "net10.0")),
             ],
             FormattingScope: [
                 LibPath,
-                AppPath
+                AppPath,
             ],
             Universe: [
                 LibPath,
-                AppPath
+                AppPath,
             ]);
     }
 
@@ -1365,7 +1365,7 @@ public sealed class InactiveCodeReorderTests
             = new(
                 CompileFiles: [
                     CalcPath,
-                    UsePath
+                    UsePath,
                 ],
                 ConditionalDefineConstants: [],
                 DefineConstants: [],
@@ -1381,7 +1381,7 @@ public sealed class InactiveCodeReorderTests
                     ..targets
                         .Select(
                             target => new TargetFramework(
-                                target.Framework))
+                                target.Framework)),
                 ]);
 
         return new(
@@ -1410,15 +1410,15 @@ public sealed class InactiveCodeReorderTests
                                     projectFile,
                                     new TargetFramework(
                                         target.Framework));
-                            })
+                            }),
             ],
             FormattingScope: [
                 CalcPath,
-                UsePath
+                UsePath,
             ],
             Universe: [
                 CalcPath,
-                UsePath
+                UsePath,
             ]);
     }
 }

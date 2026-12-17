@@ -243,27 +243,27 @@ public sealed class NewspaperOrderRewriter
             EventDeclarationSyntax @event => [
                 @event
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             PropertyDeclarationSyntax property => [
                 property
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             MethodDeclarationSyntax method => [
                 method
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             BaseTypeDeclarationSyntax type => [
                 type
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             DelegateDeclarationSyntax @delegate => [
                 @delegate
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             _ => [],
         };
@@ -283,11 +283,11 @@ public sealed class NewspaperOrderRewriter
                         .Value),
             PropertyDeclarationSyntax
             {
-                Initializer: not null
+                Initializer: not null,
             } property => [
                 property
                     .Initializer
-                    .Value
+                    .Value,
             ],
             _ => [],
         };
@@ -639,7 +639,7 @@ public sealed class NewspaperOrderRewriter
                     MemberReorderRewriter.WrittenMethodSlotKind)
                 .FirstOrDefault() is not
             {
-                Data: { } data
+                Data: { } data,
             }
                 || !int.TryParse(
                     data,

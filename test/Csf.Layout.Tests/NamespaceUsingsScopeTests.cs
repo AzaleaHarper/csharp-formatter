@@ -151,7 +151,7 @@ public sealed class NamespaceUsingsScopeTests
                 CSharpDocBuilder.Build(
                     CSharpDocBuilder.Rewrite(
                         compilationUnitSyntax,
-                        fileScopedNamespacesAllowed)));
+                        fileScopedNamespacesAllowed: fileScopedNamespacesAllowed)));
     }
 
     private static int NamespaceIndex(

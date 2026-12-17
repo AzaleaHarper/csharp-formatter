@@ -377,7 +377,7 @@ public sealed class LanguageVersionMatrixTests
                 CSharpSyntaxTree.ParseText(
                     text,
                     CSharpParseOptions.Default.WithLanguageVersion(
-                        version))
+                        version)),
             ],
             PlatformReferences,
             new CSharpCompilationOptions(
@@ -399,7 +399,7 @@ public sealed class LanguageVersionMatrixTests
         var prePassResult
             = await ParameterReorderPrePass.RunAsync(
                 [
-                    sourcePath
+                    sourcePath,
                 ],
                 memberReorderEnabled: true,
                 parameterReorderEnabled: true);
@@ -418,7 +418,7 @@ public sealed class LanguageVersionMatrixTests
             = await new FormatRunner(
                 resolver: CsfConfigResolver.ForScope(
                     [
-                        sourcePath
+                        sourcePath,
                     ]))
                 .FormatAsync(
                     captureText: true,

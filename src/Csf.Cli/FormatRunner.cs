@@ -427,7 +427,7 @@ public sealed class FormatRunner
                 warnings =
                 [
                     ..warnings,
-                    $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format"
+                    $"{path}: formatter did not reach a fixed point in {MaxFixpointPasses} passes; output may differ on re-format",
                 ];
             }
 
@@ -597,7 +597,7 @@ public sealed class FormatRunner
         {
             Members.Count: 0,
             Usings.Count: 0,
-            AttributeLists.Count: 0
+            AttributeLists.Count: 0,
         } root
         && root
             .DescendantTrivia(
@@ -738,6 +738,8 @@ public sealed class FormatRunner
                 path);
 
         return new LanguageGates(
+            CollectionExpressions: Allows(
+                LanguageFeature.CollectionExpressions),
             FileScopedNamespaces: Allows(
                 LanguageFeature.FileScopedNamespaces),
             NewlinesInInterpolations: Allows(
@@ -870,7 +872,7 @@ public sealed class FormatRunner
                     current,
                     [
                         ..defaultWarnings,
-                        ..skipped
+                        ..skipped,
                     ]);
             }
         }
@@ -879,7 +881,7 @@ public sealed class FormatRunner
             defaultFormatted,
             [
                 ..defaultWarnings,
-                """left the #if branches that are off with no symbols defined as written: formatting them did not settle"""
+                """left the #if branches that are off with no symbols defined as written: formatting them did not settle""",
             ]);
     }
 
@@ -1069,6 +1071,9 @@ public sealed class FormatRunner
         var passRewrittenRoot
             = CSharpDocBuilder.Rewrite(
                 codeMovesAllowed: !branchPass,
+                collectionExpressionsAllowed: inputs
+                    .LanguageGates
+                    .CollectionExpressions,
                 compilationUnit: passRoot,
                 concatMergeLedger: concatMergeLedger,
                 disabledRuleIds: inputs
@@ -1434,6 +1439,7 @@ public sealed class FormatRunner
     /// (see <see cref="LanguageGatesFor"/>); every gate is true in single-file mode.
     /// </summary>
     private readonly record struct LanguageGates(
+        bool CollectionExpressions,
         bool FileScopedNamespaces,
         bool NewlinesInInterpolations,
         bool NotPattern,
