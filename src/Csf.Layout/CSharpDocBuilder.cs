@@ -317,9 +317,11 @@ public static class CSharpDocBuilder
             finalModel
                 = null;
 
-            return rewriterPipeline
-                .Run(
-                    compilationUnit);
+            return InTheInputsTree(
+                compilationUnit,
+                rewriterPipeline
+                    .Run(
+                        compilationUnit));
         }
 
         // Idempotency: VarVsExplicitRewriter skips a multi-variable declaration, and the
@@ -431,7 +433,9 @@ public static class CSharpDocBuilder
             finalModel
                 = semanticModel;
 
-            return settledVarVsExplicit;
+            return InTheInputsTree(
+                compilationUnit,
+                settledVarVsExplicit);
         }
 
         var tsNewspaper
@@ -456,8 +460,22 @@ public static class CSharpDocBuilder
         finalModel
             = semanticModel;
 
-        return newspaperOrdered;
+        return InTheInputsTree(
+            compilationUnit,
+            newspaperOrdered);
     }
+
+    // A rewriter that returns a new root leaves it in a tree with no path, by which the
+    // workspace finds the file's compilation: the chain layout's model would then bind
+    // against the BCL alone and read the project's own types by their casing (spec § 4).
+    // The same root comes back when its tree already carries the input's path and options,
+    // so a model bound to the last tree a pass emitted still describes the result.
+    private static CompilationUnitSyntax InTheInputsTree(
+        CompilationUnitSyntax compilationUnit,
+        CompilationUnitSyntax rewritten)
+        => TreeOrigin.Restore(
+            compilationUnit.SyntaxTree,
+            rewritten);
 
     private static bool VarVsExplicitSettlePassEnabled(
         IReadOnlySet<string> disabledRuleIds)
