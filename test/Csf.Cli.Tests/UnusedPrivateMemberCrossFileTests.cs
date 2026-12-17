@@ -5,14 +5,13 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// The #150 payoff and the #181 CrossFile integration test for csf's first
-/// cross-file rule, <c>unused_private_member</c>. With the rule ENABLED
-/// (<c>csf_rule_unused_private_member = true</c>) and the workspace published fully sound,
-/// the whole <see cref="FormatRunner"/> pipeline must:
+/// <c>unused_private_member</c>, csf's first cross-file rule, through the whole
+/// <see cref="FormatRunner"/> pipeline with the rule on
+/// (<c>csf_rule_unused_private_member = true</c>) and the workspace published fully sound. It
+/// must:
 /// <list type="bullet">
-/// <item>KEEP a private field used only by an SDK-pre-emitted GENERATED partial (#150) — and,
-/// to prove the test is non-vacuous and the rule is live, REMOVE the same field when no
-/// generated partial uses it.</item>
+/// <item>KEEP a private field used only by an SDK-pre-emitted GENERATED partial, and REMOVE the
+/// same field when no generated partial uses it, so the keep is non-vacuous.</item>
 /// <item>KEEP a private field used only by a hand-written SIBLING partial.</item>
 /// <item>NOT remove on a DEGRADED workspace (the soundness floor).</item>
 /// </list>
@@ -23,38 +22,36 @@ namespace Csf.Cli.Tests;
 /// generated file at the real SDK layout, the real <see cref="ProjectLoader"/>, and the
 /// load → publish-in-this-context → FormatRunner thread (the AsyncLocal workspace write does
 /// not flow out of the awaited loader, so publishing is synchronous here). An <c>.editorconfig</c>
-/// with <c>csf_rule_unused_private_member = true</c> turns the default-off rule on, consumed
-/// via a <see cref="CsfConfigResolver"/> handed to the runner.
+/// with <c>csf_rule_unused_private_member = true</c> turns the rule on whatever its default,
+/// read through a <see cref="CsfConfigResolver"/> handed to the runner.
 /// </remarks>
 [Collection("ActiveWorkspace")]
 public sealed class UnusedPrivateMemberCrossFileTests
 {
-    // The generated partial CALLS the private method Helper across the partial boundary — a use
-    // visible only over the whole compilation (#150), so the live rule keeps Helper.
+    // The generated partial CALLS the private method Helper across the partial boundary, a use
+    // visible only over the whole compilation, so the rule keeps Helper.
     private const string GeneratedPartialCallingHelper
         = "namespace N; public partial class C { public void G(){ Helper(); } }";
 
     private const string GeneratedPartialUsingSeed
         = "namespace N; public partial class C { public int Read() => _seed; }";
 
-    // Declares a private method Helper with no in-file caller. Whether Helper survives depends
-    // entirely on a cross-file (sibling/generated) caller — the Slice 3 method-reachability path.
+    // Declares a private method Helper with no in-file caller: whether Helper survives depends
+    // entirely on a cross-file (sibling or generated) caller.
     private const string HandWrittenWithHelper
         = """namespace N; public partial class C { private void Helper(){} public int Pub() => 0; }""";
 
-    // _seed is UNINITIALIZED (no `= 1`): with no reader it is never read NOR written -> CS0169
-    // (the Slice 1 path). An initialized `= 1` would instead be CS0414 (assigned-but-unread,
-    // Slice 2), which this slice does not remove — so the field must be bare here.
+    // _seed is UNINITIALIZED (no `= 1`), so with no reader it is never read NOR written and the
+    // compiler reports CS0169.
     private const string HandWrittenWithSeed
         = """namespace N; public partial class C { private int _seed; public int Pub() => 0; }""";
 
     [Fact]
     public async Task A_Dead_Method_And_The_Private_Field_It_Read_Only_Are_Both_Removed_In_One_Run()
     {
-        // EDGE A through the FULL pipeline: a dead private method reads a private field read ONLY by
-        // it, both in the SAME file. The rewriter's fixed-point loop must remove BOTH in one run, so
-        // a single `csf` invocation converges and a second run is a byte-identical no-op (--check
-        // stable). Pins same-file cascade convergence end-to-end, not just at the unit level.
+        // Through the full pipeline: a dead private method reads a private field read ONLY by it,
+        // both in the SAME file. The rewriter's fixed-point loop must remove BOTH in one run, so a
+        // single `csf` invocation converges and a second run is a no-op (--check stable).
         SemanticModelProvider.SetActiveWorkspace(
             workspace: null);
 
@@ -86,8 +83,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 "_x",
                 firstRun);
 
-            // Persist the one-run output, then re-load + re-format: the second run is byte-identical
-            // (nothing left to remove) — the same-file cascade reached a fixed point in run one.
+            // The second run over the first run's output is byte-identical: nothing is left to remove.
             File.WriteAllText(
                 handWrittenPath,
                 firstRun);
@@ -274,9 +270,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
                 = await FormatViaFullPipelineAsync(
                     handWrittenPath);
 
-            // The #150 payoff: CS0169 is computed over the whole compilation INCLUDING the
-            // generated tree, so _seed is seen as used and KEPT — an actual removal-vs-keep
-            // decision now that the rule is live, not just symbol resolution.
+            // CS0169 is computed over the whole compilation INCLUDING the generated tree, so _seed is seen
+            // as used and KEPT.
             Assert.Contains(
                 "_seed",
                 formattedText);
@@ -395,8 +390,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
                     projectDirectory: directoryInfo.FullName,
                     source: HandWrittenWithHelper);
 
-            // The #150 payoff for methods: the only caller is in the generated tree, seen by the
-            // whole-compilation reachability, so Helper is anchored live and KEPT.
+            // The only caller is in the generated tree, which the whole-compilation reachability sees, so
+            // Helper is KEPT.
             Assert.Contains(
                 "Helper",
                 await FormatViaFullPipelineAsync(
@@ -477,9 +472,9 @@ public sealed class UnusedPrivateMemberCrossFileTests
         }
     }
 
-    // A restored project (non-stale obj/project.assets.json) plus an .editorconfig that
-    // turns the default-off rule ON. <paramref name="danglingProjectReference"/> Degrades the
-    // project (the reference resolves to nothing) so IsFullySound is false.
+    // A restored project (non-stale obj/project.assets.json) plus an .editorconfig that turns
+    // the rule ON. <paramref name="danglingProjectReference"/> Degrades the project (the reference
+    // resolves to nothing) so IsFullySound is false.
     private static void WriteRestoredProject(
         string projectDirectory,
         bool danglingProjectReference = false)
@@ -583,8 +578,8 @@ public sealed class UnusedPrivateMemberCrossFileTests
         return formatResult.FormattedText;
     }
 
-    // Publishes the loaded workspace (model + IS-FULLY-SOUND)
-    // the way Program.cs does post-await. The soundness flag is what authorises the rule to remove.
+    // Publishes the loaded workspace and its soundness, as the CLI does after the load: the
+    // soundness flag is what lets the rule remove.
     private static void Publish(
         ParameterReorderPrePass.PrePassResult prePassResult)
         => SemanticModelProvider.SetActiveWorkspace(

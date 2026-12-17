@@ -37,12 +37,10 @@ public class DaemonTuiUnitTests
             TuiEventLog.Capacity,
             entries.Count);
 
-        // The first-added entry should have been dropped.
         Assert.DoesNotContain(
             entries,
             entry => entry.Summary == "i=0");
 
-        // The last-added entry should be present.
         Assert.Contains(
             entries,
             entry => entry.Summary == $"i={TuiEventLog.Capacity}");
@@ -122,8 +120,8 @@ public class DaemonTuiUnitTests
     [Fact]
     public async Task TuiKeyHandler_EscapeAndQTogether_InTheAddDialog_CancelsAndQuits()
     {
-        // In the dialog the pair used to type a `q` into the path. It cancels the dialog and
-        // quits, as the two keys pressed apart do; no add request is made.
+        // In the dialog the pair cancels the dialog and quits, as the two keys pressed apart do: no
+        // `q` lands in the path and no add request is made.
         TuiState tuiState
             = new();
 
@@ -174,13 +172,11 @@ public class DaemonTuiUnitTests
             snapshot.EventLog);
     }
 
-    // The queued IKeyReader double the IKeyReader seam was introduced for:
-    // hands the input loop a scripted sequence of keystrokes with no PTY.
     [Fact]
     public async Task TuiKeyHandler_EscapeAndQTogether_InTheMainView_Quits()
     {
         // Escape followed at once by `q` reaches the console as Alt+q; in the main view
-        // Escape quits, so the pair quits (it used to fall through and do nothing).
+        // Escape quits, so the pair quits.
         TuiKeyHandler tuiKeyHandler
             = new(
                 DaemonClient.FromExplicitPath(
@@ -206,12 +202,10 @@ public class DaemonTuiUnitTests
             shouldContinue);
     }
 
-    // In-process coverage for the add-workspace modal's character-capture loop
-    // (TuiKeyHandler.HandleAddAsync), driven through the IKeyReader seam instead
-    // of a real PTY. Isolates the modal STATE MACHINE from console/PTY reading:
-    // if this passes while the PTY integration test fails, the bug is in the
-    // console layer, not the modal logic. Esc (not Enter) ends the loop so no
-    // DaemonClient round-trip is needed.
+    // The add-workspace modal's capture loop (TuiKeyHandler.HandleAddAsync) through the
+    // IKeyReader seam, without a PTY: if this passes while the PTY test fails, the bug is in the
+    // console layer, not the modal logic. Esc (not Enter) ends the loop, so no DaemonClient
+    // round-trip is needed.
     [Fact]
     public async Task TuiKeyHandler_TypePrintableChars_CapturesModalInput()
     {
@@ -573,8 +567,8 @@ public class DaemonTuiUnitTests
     [Fact]
     public void TuiRenderer_FourteenRows_KeepsHeaderAndTable()
     {
-        // The fixed 12-row event log used to leave a 14-row terminal with no header and no
-        // table; the log shrinks first, down to 3 rows.
+        // A fixed 12-row event log would leave a 14-row terminal with no header and no table; the
+        // log shrinks first, down to 3 rows.
         TestConsole testConsole
             = new();
 
@@ -847,6 +841,7 @@ public class DaemonTuiUnitTests
             tuiSnapshot.OldestLoadedAt);
     }
 
+    // Hands the input loop a scripted sequence of keystrokes, with no PTY.
     private sealed class QueuedKeyReader
         : IKeyReader
     {

@@ -8,13 +8,10 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// PTY-driven smoke tests for <c>csf tui</c>. Spawns the real csf
-/// binary inside <c>script(1)</c>, which allocates a pseudo-terminal — the
-/// only way to exercise the <see cref="Spectre.Console.LiveDisplay"/> +
-/// <see cref="Console.ReadKey"/> + exclusivity-mode path. Unit tests via
-/// <c>TestConsole</c> bypass <c>LiveDisplay.StartAsync</c> entirely and
-/// would not have caught e.g. the <c>AnsiConsole.Ask</c> regression on
-/// pressing <c>a</c>.
+/// PTY-driven smoke tests for <c>csf tui</c>. The real csf binary runs inside
+/// <c>script(1)</c>, which allocates a pseudo-terminal: the only way to exercise the
+/// <see cref="Spectre.Console.LiveDisplay"/> + <see cref="Console.ReadKey"/> + exclusivity-mode
+/// path, which unit tests through <c>TestConsole</c> bypass entirely.
 /// Linux-only: <c>script(1)</c> is util-linux. Other platforms early-return.
 /// </summary>
 [Collection("Pty")]
@@ -64,9 +61,7 @@ public sealed class DaemonTuiPtyTests
                 stringBuilder,
                 process);
 
-            // Type a wrong prefix, then erase it with backspaces, then type the
-            // real workspace path. The Enter-confirmed result must reflect the
-            // backspace edits.
+            // A wrong prefix erased with backspaces: the confirmed path must reflect the edits.
             await PtyTuiTestHelpers.TypeStringAsync(
                 "wrong",
                 process);
@@ -403,9 +398,8 @@ public sealed class DaemonTuiPtyTests
                 (byte)'\r',
                 process);
 
-            // The event log shows "add-workspace <path>". Status (ok / errored)
-            // depends on whether the daemon can actually load the fake .sln —
-            // we don't assert on status, only on the op showing up.
+            // Whether the daemon can load the fake .sln decides the status (ok / errored), so only the
+            // op showing up is asserted.
             await PtyTuiTestHelpers.WaitForOutputAsync(
                 expectedSubstring: $"add-workspace {workspaceDir}",
                 normalizeVisibleText: true,
@@ -569,7 +563,6 @@ public sealed class DaemonTuiPtyTests
                 stringBuilder,
                 process);
 
-            // Press '?' once → expanded help line appears.
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'?',
                 process);
@@ -579,9 +572,8 @@ public sealed class DaemonTuiPtyTests
                 stringBuilder,
                 process);
 
-            // Press '?' again → toggles off. We can't reliably detect the
-            // re-collapsed state in scrollback (the new compact line is
-            // identical to the boot-time one), so we only assert no crash.
+            // The collapsed help line is identical to the boot-time one, so scrollback cannot show the
+            // toggle back: only the absence of a crash is asserted.
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'?',
                 process);
@@ -726,8 +718,8 @@ public sealed class DaemonTuiNoSessionsPtyTests
                 stringBuilder,
                 process);
 
-            // With zero sessions, SelectDown() clamps to 0 — nothing renders
-            // differently. We're checking that the input loop does not throw.
+            // With zero sessions the selection clamps at 0 and nothing renders differently: this checks
+            // only that the input loop does not throw.
             await PtyTuiTestHelpers.WriteKeyAsync(
                 (byte)'j',
                 process);
@@ -952,8 +944,8 @@ public sealed class DaemonTuiAutoSpawnPtyTests
 
         try
         {
-            // Auto-spawn has higher startup cost (daemon process + socket bind +
-            // first ping) so allow 12s for the header to land.
+            // The header waits on an auto-spawn first (daemon process, socket bind, first ping), which
+            // the read deadline allows for.
             await PtyTuiTestHelpers.WaitForOutputAsync(
                 expectedSubstring: "csf daemon",
                 stdoutBuffer: stringBuilder,
@@ -1007,19 +999,14 @@ public sealed class DaemonTuiAutoSpawnPtyTests
 }
 
 /// <summary>
-/// Shared helpers for the PTY-based TUI integration tests. Encapsulates the
-/// <c>script(1)</c> spawn dance, raw-byte writes to the PTY master, and
-/// substring-based output polling. All members are static so both
-/// <see cref="DaemonTuiPtyTests"/> and <see cref="DaemonTuiAutoSpawnPtyTests"/>
-/// share one implementation.
+/// Shared helpers for the PTY-based TUI tests: the <c>script(1)</c> spawn, raw-byte writes to
+/// the PTY master, and substring-based output polling.
 /// </summary>
 internal static class PtyTuiTestHelpers
 {
     // A deadline, not a budget: a passing test returns as soon as the text lands, so a
     // long deadline costs nothing when the TUI is quick and only matters when it is slow.
-    // 8 s failed on the CI runner under two concurrent runs (the header had not been
-    // drawn: only the cursor-hide escape had arrived), so the deadline allows for a
-    // loaded machine.
+    // A CI runner under two concurrent runs can take more than 8 s to draw the header.
     public const int ReadDeadlineMs
         = 30000;
 
@@ -1034,12 +1021,11 @@ internal static class PtyTuiTestHelpers
         = TimeSpan.FromMilliseconds(
             30);
 
-    // One reader per TUI process, started with it (StartTuiInPty): the terminal output is
-    // drained from the first byte to the process's exit, whatever the test is doing in
-    // between. Every test used to read only while it waited for a substring; once it had
-    // sent `q` it waited for the exit without reading, the pipe from script(1) filled (the
-    // final redraw and the alternate-screen exit are several KiB), script(1) blocked on its
-    // write and never exited, and all 13 tests failed on "did not exit within 8000ms".
+    // One reader per TUI process, started with it (StartTuiInPty), drains the terminal output
+    // from the first byte to the process's exit, whatever the test is doing in between. A test
+    // that stopped reading once it had sent `q` would let the pipe from script(1) fill (the final
+    // redraw and the alternate-screen exit are several KiB), and script(1) would block on its
+    // write and never exit.
     private static readonly ConditionalWeakTable<Process, PtyOutput> Outputs
         = new();
 
@@ -1218,8 +1204,8 @@ internal static class PtyTuiTestHelpers
     /// <summary>
     /// True when the host can run PTY tests: Linux with <c>script(1)</c>. Another
     /// platform returns false and the tests return early (they are Linux-only by design).
-    /// Linux WITHOUT script(1) throws, so the suite fails and says why: returning false
-    /// there made all 13 tests pass without running anything.
+    /// Linux WITHOUT script(1) throws, so the suite fails and says why instead of passing
+    /// without running anything.
     /// </summary>
     public static bool IsPtyHostSupported()
     {
@@ -1240,10 +1226,9 @@ internal static class PtyTuiTestHelpers
     }
 
     /// <summary>
-    /// Best-effort cleanup for auto-spawned daemons. Walks <c>$XDG_RUNTIME_DIR/csf</c>
-    /// looking for pid files; if none exist, falls back to <c>pgrep -f</c> on the
-    /// runtime dir path so a daemon binding the exact socket is identified. Failing
-    /// silently is acceptable here — orphans are small and short-lived.
+    /// Best-effort kill of auto-spawned daemons: every <c>csf daemon</c> process <c>pgrep</c> finds
+    /// whose environment names <paramref name="xdgRuntimeDir"/>. Failing silently is acceptable
+    /// here: orphans are small and short-lived.
     /// </summary>
     public static void KillDetachedDaemons(
         string xdgRuntimeDir)
@@ -1304,9 +1289,8 @@ internal static class PtyTuiTestHelpers
     {
         try
         {
-            // Read /proc/<pid>/environ to confirm this csf daemon belongs to our
-            // test's XDG_RUNTIME_DIR before we kill it. Avoids stomping on a
-            // user's real daemon if they happen to be running one.
+            // Only a daemon whose environment names this test's XDG_RUNTIME_DIR is killed, never a
+            // user's own.
             var environPath
                 = $"/proc/{pid}/environ";
 

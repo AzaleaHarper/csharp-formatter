@@ -3,10 +3,9 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the parse contract for the <c>--status</c> daemon-only flag (#207 M3
-/// slice 3) and its <c>--json</c> companion. <c>--status</c> dispatches to
-/// <see cref="DaemonStatusCommand"/>; <c>--json</c> switches table output to raw
-/// JSON. Mirrors the shape of <see cref="CommandLineMaxSessionsTests"/>.
+/// The parse contract for the daemon-only <c>--status</c> flag, which dispatches to
+/// <see cref="DaemonStatusCommand"/>, and <c>--json</c>, which switches its table output to raw
+/// JSON.
 /// </summary>
 public class CommandLineStatusTests
 {

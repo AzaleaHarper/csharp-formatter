@@ -3,27 +3,19 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the parse contract for the <c>--session-idle &lt;duration&gt;</c> daemon-only
-/// flag (#207 M4 slice 2; default flipped to 1h in the daemon-default lifecycle slice).
-/// Per-session idle eviction: the pool drops a warm workspace after <c>duration</c> of
-/// inactivity, distinct from <c>--idle-timeout</c> (which shuts the whole daemon down).
-/// Reuses the shared <c>ParseDuration</c> helper, so non-zero duration grammar matches
-/// <see cref="CommandLineIdleTimeoutTests"/>.
-/// <para>
-/// The default is now 1h (workspaces are the timed accessories under the immortal
-/// daemon). <c>--session-idle 0</c> is the escape hatch that DISABLES eviction
-/// (parses to <see cref="TimeSpan.Zero"/>, which the composition root maps to a
-/// null pool idle = no eviction) — unlike <c>--idle-timeout</c>, where a unit-less
-/// zero is rejected.
-/// </para>
+/// The parse contract for the daemon-only <c>--session-idle &lt;duration&gt;</c> flag: the pool
+/// drops a warm workspace after that long unused, unlike <c>--idle-timeout</c>, which shuts the
+/// whole daemon down. Durations share <c>ParseDuration</c> with
+/// <see cref="CommandLineIdleTimeoutTests"/>; the default is 1h, and <c>--session-idle 0</c>
+/// disables eviction where <c>--idle-timeout</c> refuses a zero.
 /// </summary>
 public class CommandLineSessionIdleTests
 {
     [Fact]
     public void Default_SessionIdle_Is_One_Hour()
     {
-        // Unspecified --session-idle now yields 1h: the auto-spawned `csf daemon`
-        // (which passes no --session-idle) therefore evicts idle workspaces after 1h.
+        // An auto-spawned daemon passes no --session-idle, so this default decides when its
+        // workspaces are evicted.
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [
@@ -68,9 +60,8 @@ public class CommandLineSessionIdleTests
     [Fact]
     public void Parse_Rejects_SessionIdle_Outside_Daemon_Mode()
     {
-        // Without the 'daemon' subcommand on the front, --session-idle has no effect
-        // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
-        // parse time so the user sees an error instead of a silent no-op.
+        // Only the daemon's pool reads --session-idle, so a format run refuses the flag rather
+        // than ignoring it.
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [
@@ -83,9 +74,7 @@ public class CommandLineSessionIdleTests
     [Fact]
     public void Parse_Zero_Disables_Eviction()
     {
-        // The escape hatch: `--session-idle 0` parses to TimeSpan.Zero, which the
-        // composition root reads as "eviction off" (null pool idle). This keeps a
-        // warm workspace immortal alongside the daemon.
+        // TimeSpan.Zero is what the composition root reads as eviction off (no pool idle).
         var commandLineOptions
             = CommandLineOptions.Parse(
                 [

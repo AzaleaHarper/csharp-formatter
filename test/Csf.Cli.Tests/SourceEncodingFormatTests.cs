@@ -176,7 +176,6 @@ public sealed class SourceEncodingFormatTests
             "Use.cs");
     }
 
-    // The in-process run csf's command line takes, over what discovery finds in target.
     // The text without its whitespace: csf lays a parameter list out one parameter per line,
     // and these tests are about the order.
     private static string Compact(
@@ -296,6 +295,7 @@ public sealed class SourceEncodingFormatTests
         return path;
     }
 
+    // The in-process run csf's command line takes, over what discovery finds in target.
     private static async Task<int> FormatAsync(
         string target)
         => await Program.RunInProcessAsync(

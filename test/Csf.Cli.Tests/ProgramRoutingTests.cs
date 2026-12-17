@@ -13,14 +13,9 @@ namespace Csf.Cli.Tests;
 /// fallback target — exercised directly here so the in-process path is verified
 /// without standing up a daemon socket.
 /// <para>
-/// The warning-emitting catch block in <c>RunDaemonClientAsync</c> (which logs
-/// <c>csf: daemon unavailable …</c> then delegates to <see cref="Program.RunInProcessAsync"/>)
-/// is not unit-tested in isolation: it would need a seam to inject a failing spawn
-/// into the private client method, which the task scoped out as over-engineering.
-/// <see cref="Csf.Daemon.Tests"/>' <c>DaemonAutoSpawnTests</c> already pins that
-/// <c>TryConnectOrSpawnAsync</c> throws the <see cref="InvalidOperationException"/>
-/// the catch handles, and the two tests below pin that the fallback target formats
-/// correctly — together they cover the fallback shape end to end.
+/// The fallback itself (<c>csf: daemon unavailable …</c>, then the in-process run) is
+/// exercised through the csf process by <see cref="DaemonSilentProcessTests"/> and
+/// <see cref="DaemonBusyProcessTests"/>.
 /// </para>
 /// <para>
 /// In the same non-parallel <c>CommandLineEnv</c> collection as the env tests:

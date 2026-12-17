@@ -3,9 +3,8 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the parse contract for the <c>--max-sessions &lt;n&gt;</c> daemon-only flag
-/// (#207 M2, slice 7). Caps the multi-workspace LRU pool; <c>0</c> means unbounded.
-/// Mirrors the shape of <see cref="CommandLineIdleTimeoutTests"/>.
+/// The parse contract for the daemon-only <c>--max-sessions &lt;n&gt;</c> flag, which caps the
+/// multi-workspace LRU pool; <c>0</c> means unbounded.
 /// </summary>
 public class CommandLineMaxSessionsTests
 {
@@ -58,9 +57,8 @@ public class CommandLineMaxSessionsTests
     [Fact]
     public void Parse_Rejects_MaxSessions_Outside_Daemon_Mode()
     {
-        // Without the 'daemon' subcommand on the front, --max-sessions has no effect
-        // (only RunDaemonServerAsync's pool ctor consumes it). Surface the misuse at
-        // parse time so the user sees an error instead of a silent no-op.
+        // Only the daemon's pool reads --max-sessions, so a format run refuses the flag rather
+        // than ignoring it.
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [

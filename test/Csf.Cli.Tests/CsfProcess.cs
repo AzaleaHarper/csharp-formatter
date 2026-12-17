@@ -104,13 +104,11 @@ internal static class CsfProcess
     }
 
     /// <summary>
-    /// How to start csf in <paramref name="folder"/>: with its daemon socket in
-    /// <paramref name="runtimeDirectory"/>, without the <c>CSF_NO_DAEMON</c> the test run
-    /// sets, and with <paramref name="environment"/> added.
-    /// </summary>
-    /// <summary>
-    /// The start info of a csf run: the csf executable, or <paramref name="command"/> (a
-    /// file and the arguments before csf's own, such as <c>dotnet csf.dll</c>) when given.
+    /// How to start csf in <paramref name="folder"/>: the csf executable, or
+    /// <paramref name="command"/> (a file and the arguments before csf's own, such as
+    /// <c>dotnet csf.dll</c>) when given, with its daemon socket in
+    /// <paramref name="runtimeDirectory"/>, without the <c>CSF_NO_DAEMON</c> the test run sets, and
+    /// with <paramref name="environment"/> added.
     /// </summary>
     public static ProcessStartInfo StartInfo(
         string folder,

@@ -22,7 +22,6 @@ public sealed class BuildCheckScriptTests
           printf 'namespace Lib; public class Broken { public int F() => missing; }\n' > "${@: -1}/Broken.cs"
           """;
 
-    // Leaves the tree as it is and reports success.
     private const string ChangeNothing
         = "exit 0";
 

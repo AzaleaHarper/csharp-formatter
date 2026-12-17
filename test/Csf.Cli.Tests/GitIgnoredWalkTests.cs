@@ -4,9 +4,8 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// A directory walk skips the files git ignores (2026-12-13: a walk of a larger codebase
-/// formatted eleven untracked scratch files in an ignored folder, which git could not give
-/// back).
+/// A directory walk skips the files git ignores: untracked scratch files in an ignored folder
+/// are not csf's to format, and git could not give them back.
 /// </summary>
 public sealed class GitIgnoredWalkTests
     : IDisposable

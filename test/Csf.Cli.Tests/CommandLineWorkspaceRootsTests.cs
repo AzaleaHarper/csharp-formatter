@@ -3,11 +3,9 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Parser tests for the repeatable <c>--workspace &lt;root&gt;</c> flag on the
-/// <c>csf daemon</c> subcommand. Confirms that passing <c>--workspace</c> multiple
-/// times appends each root to <see cref="CommandLineOptions.WorkspaceRoots"/> in
-/// declaration order — the surface a multi-workspace daemon pre-warm relies on
-/// (#207 M1 §2.4).
+/// The repeatable <c>--workspace &lt;root&gt;</c> flag of <c>csf daemon</c>: each occurrence
+/// appends its root to <see cref="CommandLineOptions.WorkspaceRoots"/> in the order given, which
+/// is what a multi-workspace daemon pre-warms.
 /// </summary>
 public class CommandLineWorkspaceRootsTests
 {

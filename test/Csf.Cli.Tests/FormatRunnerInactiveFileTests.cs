@@ -7,10 +7,8 @@ namespace Csf.Cli.Tests;
 /// csf formats every <c>#if</c> branch (spec § 14): after the default configuration
 /// (no symbols defined) it formats the file once per symbol set that turns on a branch
 /// still off. A whole-file <c>#if SYMBOL</c> wrap, which parses as an EMPTY compilation
-/// unit plus disabled trivia, is formatted that way too; until 2026-12-12 it was left
-/// unformatted with a warning (#306: 23 files of one codebase under <c>#if FEATURE_X</c>). Only a body no
-/// symbol set can turn on, or one that does not parse when on, is left as written, and
-/// that is said.
+/// unit plus disabled trivia, is formatted that way too. Only a body no symbol set can turn
+/// on, or one that does not parse when on, is left as written, and that is said.
 /// </summary>
 public sealed class FormatRunnerInactiveFileTests
 {

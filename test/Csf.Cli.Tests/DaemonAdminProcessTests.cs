@@ -201,8 +201,6 @@ public sealed class DaemonAdminProcessTests
     [Fact]
     public async Task Removing_A_Folder_That_Was_Never_Added_Is_An_Error_That_Names_It()
     {
-        // Audit DM12 (2026-12-13): the daemon answered "removed workspace" for a folder it
-        // had never loaded.
         var neverAdded
             = Path.Combine(
                 _root,
