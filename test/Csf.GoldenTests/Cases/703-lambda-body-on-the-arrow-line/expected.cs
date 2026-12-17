@@ -9,12 +9,12 @@ public class Lambdas
 
     public Func<int, int> Dbl
         = x =>
-            {
-                var doubled
-                    = x * 2;
+        {
+            var doubled
+                = x * 2;
 
-                return doubled;
-            };
+            return doubled;
+        };
 
     public Func<Order, int> F4
         = o => o
@@ -65,9 +65,9 @@ public class Lambdas
 
         if (Check(
             x =>
-                {
-                    return x > 0;
-                }))
+            {
+                return x > 0;
+            }))
         {
         }
 

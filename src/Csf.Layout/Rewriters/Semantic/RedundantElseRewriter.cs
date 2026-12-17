@@ -56,7 +56,9 @@ public sealed class RedundantElseRewriter
             = node
                 .Statements
                 .SelectMany(
-                    (originalStatement, index) => FoldAt(
+                    (
+                        originalStatement,
+                        index) => FoldAt(
                         index,
                         node,
                         originalStatement,

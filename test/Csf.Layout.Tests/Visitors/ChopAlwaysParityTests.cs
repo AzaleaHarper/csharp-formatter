@@ -232,10 +232,8 @@ public sealed class ChopAlwaysParityTests
     }
 
     [Fact]
-    public void Multi_Declarator_For_Initializer_Keeps_Flat_Clause()
+    public void Multi_Declarator_For_Initializer_Puts_Later_Declarators_One_Level_In()
     {
-        // The structural layout diverts only shapes with a single owner; a
-        // multi-declarator initializer keeps the flat comma-joined clause.
         const string source
             = """
             class C
@@ -255,7 +253,7 @@ public sealed class ChopAlwaysParityTests
                 source);
 
         Assert.Contains(
-            "for (\n            int a = 0, b = 1;",
+            "for (\n            int a = 0,\n                b = 1;",
             formatted);
     }
 

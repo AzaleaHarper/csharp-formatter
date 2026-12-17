@@ -273,7 +273,9 @@ public static class StringPieceRecut
         [
             ..run
                 .Select(
-                    (literal, index) => new Piece(
+                    (
+                        literal,
+                        index) => new Piece(
                         Prefix: lines[index].Prefix,
                         Regular: IsRegular(
                             literal),
@@ -432,7 +434,9 @@ public static class StringPieceRecut
             string.Concat(
                 pieces
                     .Select(
-                        (piece, index) => index == 0
+                        (
+                            piece,
+                            index) => index == 0
                             ? piece.Literal
                             : $"\n{piece.Prefix}{piece.Literal}")));
     }

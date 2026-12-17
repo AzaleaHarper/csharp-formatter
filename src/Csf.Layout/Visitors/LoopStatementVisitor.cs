@@ -9,7 +9,7 @@ namespace Csf.Layout.Visitors;
 /// Builds Doc IR for <c>for</c>, <c>foreach</c>, <c>while</c> and <c>do</c>: Allman bodies
 /// with <c>while (cond);</c> on its own line after a <c>do</c> body (spec § 5), header
 /// expressions laid out through <see cref="ConditionDoc"/> (spec § 3), and a <c>for</c> header
-/// with one clause per line.
+/// with one clause per line, <c>for (;;)</c> apart.
 /// </summary>
 /// <remarks>
 /// A bare body reaches here only when it straddles a conditional directive
@@ -99,6 +99,21 @@ internal static class LoopStatementVisitor
         ForStatementSyntax @for)
         => new DocConcat(
             [
+                ForHeaderDoc(
+                    @for),
+                BuildBracedBody(
+                    @for.Statement),
+            ]);
+
+    // `for (;;)` has no clause to give a line to (spec § 3).
+    private static Doc ForHeaderDoc(
+        ForStatementSyntax @for)
+        => HasNoClause(
+            @for)
+        ? new DocText(
+            "for (;;)")
+        : new DocConcat(
+            [
                 new DocText(
                     "for ("),
                 new DocIndent(
@@ -107,15 +122,23 @@ internal static class LoopStatementVisitor
                         @for)),
                 new DocText(
                     ")"),
-                BuildBracedBody(
-                    @for.Statement),
             ]);
+
+    private static bool HasNoClause(
+        ForStatementSyntax @for)
+        => @for.Declaration is null
+        && @for
+            .Initializers
+            .Count
+            == 0
+        && @for.Condition is null
+        && @for
+            .Incrementors
+            .Count
+            == 0;
 
     private static DocConcat BuildForClauses(
         ForStatementSyntax @for)
-        // The clauses take the layout of their statement forms; a multi-declarator,
-        // multi-initializer or multi-incrementor clause has no structural owner and stays
-        // flat text.
         => new DocConcat(
             [
                 DocLine.Hard,
@@ -129,139 +152,164 @@ internal static class LoopStatementVisitor
                 new DocText(
                     ";"),
                 DocLine.Hard,
-                ForIncrementorDoc(
-                    @for),
+                ClauseListDoc(
+                    @for.Incrementors,
+                    ExpressionVisitor.Build),
             ]);
 
     private static Doc ForInitializerDoc(
         ForStatementSyntax @for)
-    {
-        // A trivial initializer stays on one line (spec § 3).
-        if (ForInitializerIsTrivial(
-            @for))
-        {
-            return ForInitializerTextDoc(
-                @for);
-        }
-
-        if (@for.Declaration is
-            {
-                Variables: [
-
-                    {
-                        Initializer: { } initializer,
-                    } declarator,
-                ],
-            } declaration
-            && declarator.ArgumentList is null)
-        {
-            var headerDeclaration
-                = declaration
-                    .WithVariables(
-                        SyntaxFactory.SingletonSeparatedList(
-                            SyntaxFactory.VariableDeclarator(
-                                declarator.Identifier)));
-
-            return EqualsClauseDoc.BuildClause(
-                initializer,
-                "=",
-                new DocText(
-                    NormalizedText.SafeFlatText(
-                        headerDeclaration)));
-        }
-
-        if (@for.Declaration is null
-            && @for.Initializers is [
-                AssignmentExpressionSyntax assignment,
-            ])
-        {
-            return AssignmentVisitor.BuildStatement(
-                assignment);
-        }
-
-        return ForInitializerTextDoc(
-            @for);
-    }
+        => @for.Declaration is { } declaration
+        ? HeaderDeclarationDoc.Build(
+            declaration)
+        : ClauseListDoc(
+            @for.Initializers,
+            ForInitializerExpressionDoc);
 
     /// <summary>
-    /// True when the initializer's value is a trivial atom — a literal, an
-    /// identifier, or a signed literal (<c>0</c>, <c>n</c>, <c>-1</c>) — for
-    /// either the declaration or the expression-initializer form.
+    /// The expressions of one <c>for</c> clause: the first on the clause's line, every later
+    /// one on a line of its own one level in (spec § 3). A comment between the items has no
+    /// place in that form, so the clause keeps its text (exception 7).
     /// </summary>
-    private static bool ForInitializerIsTrivial(
-        ForStatementSyntax @for)
+    private static Doc ClauseListDoc(
+        SeparatedSyntaxList<ExpressionSyntax> items,
+        Func<ExpressionSyntax, Doc> build)
     {
-        var value
-            = @for switch
-            {
+        if (items.Count == 0)
+        {
+            return DocEmpty.Instance;
+        }
 
-                {
-                    Declaration.Variables: [
+        if (!HasNothingButWhitespaceBetween(
+            items))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        ClauseTextWithComments(
+                            items)),
+                    CommentVisitor.OwnedTrailingCommentOfText(
+                        items
+                            .Last()),
+                ]);
+        }
 
-                        {
-                            Initializer.Value: { } declared,
-                        },
-                    ],
-                } => declared,
+        if (items.Count == 1)
+        {
+            return build(
+                items[0]);
+        }
 
-                {
-                    Declaration: null,
-                    Initializers: [
-                        AssignmentExpressionSyntax assigned,
-                    ],
-                } => assigned.Right,
-                _ => null,
-            };
+        List<Doc> later
+            = new(
+                (items.Count - 1)
+                    * 3);
 
-        return value is LiteralExpressionSyntax
-            or IdentifierNameSyntax
-            or PrefixUnaryExpressionSyntax
-            {
-                Operand: LiteralExpressionSyntax,
-            };
-    }
+        for (
+            var index = 1;
+            index < items.Count;
+            index++)
+        {
+            later
+                .Add(
+                    new DocText(
+                        ","));
 
-    private static DocConcat ForInitializerTextDoc(
-        ForStatementSyntax @for)
-    {
-        var lastValue
-            = @for.Declaration
-                ?.Variables
-                .LastOrDefault()
-                ?.Initializer
-                ?.Value
-            ?? @for
-                .Initializers
-                .LastOrDefault();
+            later
+                .Add(
+                    DocLine.Hard);
+
+            later
+                .Add(
+                    build(
+                        items[index]));
+        }
 
         return new DocConcat(
             [
-                new DocText(
-                    ForInitializerText(
-                        @for)),
-                lastValue is null
-                    ? DocEmpty.Instance
-                    : CommentVisitor.OwnedTrailingCommentOfText(
-                        lastValue),
+                build(
+                    items[0]),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        later)),
             ]);
     }
 
-    private static string ForInitializerText(
-        ForStatementSyntax @for)
+    // The trivia the items' own layouts do not place: around each separator and on the
+    // outer edges of every item but the clause's first and last token.
+    private static bool HasNothingButWhitespaceBetween(
+        SeparatedSyntaxList<ExpressionSyntax> items)
     {
-        if (@for.Declaration is { } declaration)
+        for (
+            var index = 0;
+            index < items.Count;
+            index++)
         {
-            return ForClauseText(
-                declaration);
+            if (index > 0
+                && CommentVisitor.HasLeadingCommentOrDirective(
+                    items[index])
+                || index
+                    < items.Count - 1
+                    && CommentVisitor.HasTrailingComment(
+                        items[index]))
+            {
+                return false;
+            }
         }
 
-        return string.Join(
-            ", ",
-            @for
-                .Initializers
-                .Select(
-                    ForClauseText));
+        foreach (var separator in items
+            .GetSeparators())
+        {
+            if (CommentVisitor.HasLeadingCommentOrDirective(
+                separator)
+                || CommentVisitor.HasTrailingComment(
+                    separator))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
+
+    // The list has no node of its own to normalize, so it is normalized as an argument list
+    // and unwrapped; the last item's trailing trivia is left to OwnedTrailingCommentOfText,
+    // whose line break keeps a `//` comment from swallowing the `;` or `)` that follows.
+    private static string ClauseTextWithComments(
+        SeparatedSyntaxList<ExpressionSyntax> items)
+    {
+        var last
+            = items
+                .Last();
+
+        var asArguments
+            = SyntaxFactory.ArgumentList(
+                SyntaxFactory.SeparatedList<ArgumentSyntax>(
+                    items
+                        .GetWithSeparators()
+                        .Select(
+                            nodeOrToken => nodeOrToken
+                                .AsNode() is ExpressionSyntax item
+                                ? SyntaxFactory.Argument(
+                                    item == last
+                                        ? item
+                                            .WithoutTrailingTrivia()
+                                        : item)
+                                : nodeOrToken)));
+
+        return NormalizedText.SafeFlatText(
+            asArguments)[1..^1]
+            .Trim();
+    }
+
+    private static Doc ForInitializerExpressionDoc(
+        ExpressionSyntax initializer)
+        => initializer is AssignmentExpressionSyntax assignment
+        ? HeaderDeclarationDoc.Assignment(
+            assignment)
+        : ExpressionVisitor.Build(
+            initializer);
 
     private static Doc ForConditionDoc(
         ForStatementSyntax @for)
@@ -269,42 +317,6 @@ internal static class LoopStatementVisitor
         ? ExpressionVisitor.Build(
             condition)
         : DocEmpty.Instance;
-
-    private static Doc ForIncrementorDoc(
-        ForStatementSyntax @for)
-        => @for.Incrementors is [
-            { } incrementor,
-        ]
-        ? ExpressionVisitor.Build(
-            incrementor)
-        : new DocConcat(
-            [
-                new DocText(
-                    ForIncrementorText(
-                        @for)),
-                @for
-                    .Incrementors
-                    .LastOrDefault() is { } last
-                    ? CommentVisitor.OwnedTrailingCommentOfText(
-                        last)
-                    : DocEmpty.Instance,
-            ]);
-
-    private static string ForIncrementorText(
-        ForStatementSyntax @for)
-        => string.Join(
-            ", ",
-            @for
-                .Incrementors
-                .Select(
-                    ForClauseText));
-
-    private static string ForClauseText(
-        SyntaxNode? clause)
-        => clause is null
-        ? ""
-        : NormalizedText.SafeFlatText(
-            clause);
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)

@@ -14,11 +14,11 @@ public static class Directives
             string debugCarrierCode,
 #endif
             CancellationToken cancellationToken) =>
-                {
-                    return Track(
-                        trackingNumber,
-                        cancellationToken);
-                };
+            {
+                return Track(
+                    trackingNumber,
+                    cancellationToken);
+            };
 
         var carriers
             = (IEnumerable<Shipment> shipments,

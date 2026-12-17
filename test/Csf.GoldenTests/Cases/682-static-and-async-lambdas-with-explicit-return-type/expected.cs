@@ -9,27 +9,33 @@ internal static class Lambdas
             = static x => x * 2;
 
         Func<int, int, int> add
-            = static (a, b) => a + b;
+            = static (
+                a,
+                b) => a + b;
 
         var typed
-            = int (string s) => s.Length;
+            = int (
+                string s) => s.Length;
 
         var nullable
-            = string? (bool flag) => flag
+            = string? (
+                bool flag) => flag
                 ? "yes"
                 : null;
 
         Func<int, Task<int>> fetch
-            = async (int id) =>
-                {
-                    await Task.Delay(
-                        id);
+            = async (
+                int id) =>
+            {
+                await Task.Delay(
+                    id);
 
-                    return id;
-                };
+                return id;
+            };
 
         var staticTyped
-            = static Task<string> (int id) => Task.FromResult(
+            = static Task<string> (
+                int id) => Task.FromResult(
                 id
                     .ToString());
 

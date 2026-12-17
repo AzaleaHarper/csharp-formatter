@@ -189,7 +189,9 @@ internal static class NormalizedText
             = node
                 .ReplaceNodes(
                     corrupting,
-                    (original, _) => Placeholder(
+                    (
+                        original,
+                        _) => Placeholder(
                         ref counter,
                         original,
                         placeholderBase,

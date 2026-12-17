@@ -28,11 +28,9 @@ internal static class StandardInputSource
     /// </summary>
     public static async Task<string> ReadAsync()
     {
-        await using var standardInput
-            = Console.OpenStandardInput();
+        await using var standardInput = Console.OpenStandardInput();
 
-        using MemoryStream buffer
-            = new();
+        using MemoryStream buffer = new();
 
         await standardInput
             .CopyToAsync(

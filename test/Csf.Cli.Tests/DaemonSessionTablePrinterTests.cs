@@ -70,8 +70,7 @@ public sealed class DaemonSessionTablePrinterTests
     [Fact]
     public void A_Table_Is_The_Header_Then_One_Row_Per_Session_In_Order()
     {
-        using StringWriter writer
-            = new();
+        using StringWriter writer = new();
 
         DaemonSessionTablePrinter.PrintTable(
             [
@@ -111,8 +110,7 @@ public sealed class DaemonSessionTablePrinterTests
     [Fact]
     public void An_Empty_Table_Says_So_Instead_Of_Printing_A_Header()
     {
-        using StringWriter writer
-            = new();
+        using StringWriter writer = new();
 
         DaemonSessionTablePrinter.PrintTable(
             [],
@@ -250,8 +248,7 @@ public sealed class DaemonSessionTablePrinterTests
     private static string PrintRow(
         WorkspaceSessionInfo session)
     {
-        using StringWriter writer
-            = new();
+        using StringWriter writer = new();
 
         DaemonSessionTablePrinter.PrintRow(
             writer,

@@ -316,7 +316,9 @@ public sealed class AlphabetizeCallSiteRewriter
 
         return order
             .Where(
-                (oldIndex, slot) => oldIndex != slot)
+                (
+                    oldIndex,
+                    slot) => oldIndex != slot)
             .Any()
             ? order
             : null;

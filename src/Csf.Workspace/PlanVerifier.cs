@@ -619,8 +619,7 @@ internal static class PlanVerifier
         }
 
         for (
-            INamedTypeSymbol? baseType
-                = type.BaseType;
+            INamedTypeSymbol? baseType = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {

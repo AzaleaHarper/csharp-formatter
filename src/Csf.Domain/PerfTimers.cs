@@ -93,7 +93,9 @@ public static class PerfTimers
             .AddOrUpdate(
                 ruleId,
                 elapsed,
-                (_, existing) => existing + elapsed);
+                (
+                    _,
+                    existing) => existing + elapsed);
     }
 
     /// <summary>

@@ -15,8 +15,7 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Malformed_Csproj_On_The_Graph_Walk_Path_Degrades_That_Project_Not_The_Whole_Run()
     {
-        using var degradationFixture
-            = DegradationFixture.WithMalformedGraphReference();
+        using var degradationFixture = DegradationFixture.WithMalformedGraphReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -41,8 +40,8 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Missing_Referenced_Project_Degrades_The_Referrer_But_Loads_The_Rest()
     {
-        using var degradationFixture
-            = DegradationFixture.WithMissingReference();
+        using var
+            degradationFixture = DegradationFixture.WithMissingReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -77,8 +76,7 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Project_Cycle_Degrades_Its_Members_And_Loads_The_Acyclic_Remainder()
     {
-        using var degradationFixture
-            = DegradationFixture.WithTwoProjectCycle();
+        using var degradationFixture = DegradationFixture.WithTwoProjectCycle();
 
         var loadResult
             = ProjectLoader.Load(
@@ -116,15 +114,15 @@ public sealed class ProjectLoaderDegradationTests
                         .ProjectFilePath
                         != degradationFixture.CProjectPath),
             outcome =>
-                {
-                    Assert.Equal(
-                        ProjectSoundness.Degraded,
-                        outcome.Soundness);
+            {
+                Assert.Equal(
+                    ProjectSoundness.Degraded,
+                    outcome.Soundness);
 
-                    Assert.Equal(
-                        "participates in a project reference cycle",
-                        outcome.Detail);
-                });
+                Assert.Equal(
+                    "participates in a project reference cycle",
+                    outcome.Detail);
+            });
     }
 
     // A project that references its own .csproj is a self-loop: the SCC algorithm
@@ -133,8 +131,7 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void A_Self_Referencing_Project_Is_Degraded_As_A_Cycle()
     {
-        using var degradationFixture
-            = DegradationFixture.WithSelfReferencingProject();
+        using var degradationFixture = DegradationFixture.WithSelfReferencingProject();
 
         var loadResult
             = ProjectLoader.Load(
@@ -170,8 +167,7 @@ public sealed class ProjectLoaderDegradationTests
     [Fact]
     public void An_Acyclic_Project_A_Cycle_Depends_On_Stays_Sound_While_The_Cycle_Is_Degraded()
     {
-        using var degradationFixture
-            = DegradationFixture.WithCycleDependingOnAcyclicProject();
+        using var degradationFixture = DegradationFixture.WithCycleDependingOnAcyclicProject();
 
         var loadResult
             = ProjectLoader.Load(
@@ -215,8 +211,8 @@ public sealed class ProjectLoaderDegradationTests
         // ReferenceOutputAssembly="false" (a build-only/analyzer edge, not a compile reference)
         // the loader skips it and App stays Sound. Without the fix this degraded App exactly like
         // WithMissingReference above.
-        using var degradationFixture
-            = DegradationFixture.WithAnalyzerReference();
+        using var
+            degradationFixture = DegradationFixture.WithAnalyzerReference();
 
         var loadResult
             = ProjectLoader.Load(
@@ -1000,8 +996,7 @@ public sealed class ProjectLoaderSoundWithFailedPeerTests
     [Fact]
     public void A_Sound_Projects_File_Binds_Against_Its_Project_Model_Despite_A_Failed_Peer()
     {
-        using var degradationFixture
-            = ProjectLoaderDegradationTests.DegradationFixture.WithOneSoundOneBroken();
+        using var degradationFixture = ProjectLoaderDegradationTests.DegradationFixture.WithOneSoundOneBroken();
 
         var loadResult
             = ProjectLoader.Load(

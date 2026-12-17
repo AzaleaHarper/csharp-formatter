@@ -305,8 +305,7 @@ internal static class ReorderEditExtractor
             first++)
         {
             for (
-                var second
-                    = first + 1;
+                var second = first + 1;
                 second < rewrites.Count;
                 second++)
             {

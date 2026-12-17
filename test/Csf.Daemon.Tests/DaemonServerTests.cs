@@ -138,8 +138,7 @@ public class DaemonServerTests
                     tempDirectory,
                     "ping.sock");
 
-            using CancellationTokenSource cts
-                = new();
+            using CancellationTokenSource cts = new();
 
             using DaemonServer daemonServer
                 = new(

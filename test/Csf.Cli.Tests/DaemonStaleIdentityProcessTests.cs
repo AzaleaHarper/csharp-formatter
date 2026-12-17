@@ -62,8 +62,7 @@ public sealed class DaemonStaleIdentityProcessTests
                 globalSocketPath: SocketPath,
                 identity: $"stale-build-{Guid.NewGuid():N}");
 
-        using CancellationTokenSource stop
-            = new();
+        using CancellationTokenSource stop = new();
 
         var serving
             = staleDaemon

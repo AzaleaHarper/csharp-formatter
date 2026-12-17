@@ -185,7 +185,9 @@ public sealed class ModifierOrderRewriter
 
         return order
             .Select(
-                (kind, index) => (
+                (
+                    kind,
+                    index) => (
                     kind,
                     index))
             .ToDictionary(
@@ -222,7 +224,9 @@ public sealed class ModifierOrderRewriter
         var sorted
             = modifiers
                 .Select(
-                    (token, index) => (
+                    (
+                        token,
+                        index) => (
                         token,
                         index))
                 .OrderBy(

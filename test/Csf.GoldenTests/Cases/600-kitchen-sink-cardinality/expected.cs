@@ -605,21 +605,24 @@ public sealed class FullSample
 
         // 2+ parameters, expression body
         Func<int, int, int> two
-            = (x, y) => x + y;
+            = (
+                x,
+                y) => x + y;
 
         // explicit parameter types
         Func<int, int> typed
-            = (int x) => x * 2;
+            = (
+                int x) => x * 2;
 
         // block-bodied lambda
         Func<int, int> block
             = x =>
-                {
-                    var doubled
-                        = x * 2;
+            {
+                var doubled
+                    = x * 2;
 
-                    return doubled;
-                };
+                return doubled;
+            };
 
         // lambda whose body is a chain
         Func<int, int> chained

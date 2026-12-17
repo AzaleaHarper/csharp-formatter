@@ -147,7 +147,9 @@ public static class CompilationVersion
                 static _ => new())
             .GetOrAdd(
                 languageVersion,
-                static (version, source) => CSharpSyntaxTree.ParseText(
+                static (
+                    version,
+                    source) => CSharpSyntaxTree.ParseText(
                     source
                         .GetText(),
                     ((CSharpParseOptions)source.Options)

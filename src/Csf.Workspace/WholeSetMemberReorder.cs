@@ -52,20 +52,20 @@ public static class WholeSetMemberReorder
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
-                {
-                    var syntaxTree
-                        = CSharpSyntaxTree.ParseText(
-                            files[index].Source);
+            {
+                var syntaxTree
+                    = CSharpSyntaxTree.ParseText(
+                        files[index].Source);
 
-                    originalTrees[index]
-                        = syntaxTree;
+                originalTrees[index]
+                    = syntaxTree;
 
-                    kindGroupedTrees[index]
-                        = KindGroupedTreeOrOriginal(
-                            syntaxTree,
-                            files[index],
-                            initializerProofs);
-                });
+                kindGroupedTrees[index]
+                    = KindGroupedTreeOrOriginal(
+                        syntaxTree,
+                        files[index],
+                        initializerProofs);
+            });
 
         var usableKindGroupedTrees
             = kindGroupedTrees
@@ -96,14 +96,14 @@ public static class WholeSetMemberReorder
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
-                {
-                    rewritten[index]
-                        = NewspaperRewriteFile(
-                            cSharpCompilation,
-                            kindGroupedTrees[index],
-                            files[index],
-                            originalTrees[index]);
-                });
+            {
+                rewritten[index]
+                    = NewspaperRewriteFile(
+                        cSharpCompilation,
+                        kindGroupedTrees[index],
+                        files[index],
+                        originalTrees[index]);
+            });
 
         return rewritten;
     }
@@ -209,7 +209,9 @@ public static class WholeSetMemberReorder
         => root
             .ReplaceNodes(
                 members,
-                (_, member) => member
+                (
+                    _,
+                    member) => member
                     .WithAdditionalAnnotations(
                         MemberReorderRewriter.ProvenToRunNoCode));
 

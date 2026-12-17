@@ -8,8 +8,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void A_Nested_Editorconfig_Overrides_The_Parent()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -42,8 +41,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Any_Config_Sets_A_Key_In_Any_Section()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -86,8 +84,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Csf_Rule_False_Disables_Unused_Private_Member()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // The per-file code-removal opt-out: csf_rule_unused_private_member = false records the
         // id in the resolved disabled set (and RuleEnabled is false), turning the now-default-on
@@ -124,8 +121,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Csf_Rule_True_Overrides_A_Diagnostic_Severity_None_Suppression()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // FIX 3 precedence: csf_rule_unused_using = true is the higher-precedence escape hatch and
         // must WIN over a dotnet_diagnostic.IDE0005.severity = none suppression — exactly as it
@@ -157,8 +153,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Csf_Rule_True_Reenables_A_Rule_A_Standard_Key_Disabled()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // A standard key disables var_vs_explicit; the bespoke csf_rule_ override re-enables it.
         tempTree
@@ -188,8 +183,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Diagnostic_Severity_None_Disables_Unused_Private_Member()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // FIX 3: dotnet_diagnostic.IDE0051.severity = none must disable unused_private_member
         // through the REAL AnalyzerConfigSet — which routes the key into TreeOptions, not the
@@ -222,8 +216,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Diagnostic_Severity_None_Disables_Unused_Using()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // FIX 3 (the discriminating case): unused_using is default-ON, so it is disabled ONLY if
         // dotnet_diagnostic.IDE0005.severity = none actually reaches the resolver. Roslyn routes
@@ -255,8 +248,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Diagnostic_Severity_Silent_Disables_Unused_Using()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // `silent` lands in TreeOptions as ide0005 -> Hidden (distinct from `none` -> Suppress);
         // both are non-enforcing, so both must disable, matching the named-key none/silent
@@ -286,8 +278,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Diagnostic_Severity_Warning_Keeps_Unused_Using_Enabled()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // A non-suppressing severity (warning -> Warn in TreeOptions) must NOT disable: the rule
         // is enforced, so csf keeps applying it. Guards the TreeOptions wiring against
@@ -317,8 +308,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Disabling_A_Rule_And_Reorder_Is_Reflected()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -353,8 +343,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Explicitly_Enabled_Rule_Is_Not_Disabled()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -388,8 +377,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Inverted_Qualification_Key_True_Disables_The_Strip_Rule()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -418,8 +406,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void No_Editorconfig_Yields_Default_Options()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         var file
             = tempTree
@@ -442,8 +429,7 @@ public sealed class CsfConfigResolverTests
     {
         // The nested config declares root = false, so discovery must keep ascending and pick up
         // the parent's keys too (verifies DeclaresRoot treats "root = false" as non-root).
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -488,8 +474,7 @@ public sealed class CsfConfigResolverTests
     {
         // Discovery looks at each directory once; a later path that reaches a directory an
         // earlier one walked must still see every config between it and the root.
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -548,8 +533,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Separate_Groups_Key_Maps()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -580,8 +564,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Sort_System_First_Key_Maps()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -612,8 +595,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Standard_Style_Key_Disables_The_Mapped_Rule()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -642,8 +624,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Unknown_Csf_Key_Is_Ignored_And_Bad_Value_Falls_Back()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(
@@ -678,8 +659,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Unused_Private_Member_Csf_Rule_True_Wins_Over_Ide0051_None()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // IDE0051 severity none disables the rule via the standard alias; csf_rule_ = true
         // is the higher-precedence escape hatch (re-enable wins, as for every other rule),
@@ -710,8 +690,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Unused_Private_Member_Is_Enabled_By_Csf_Rule_True()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // Explicit enable: csf_rule_unused_private_member = true keeps the (now default-on)
         // rule enabled — its id is not in the disabled set. (A no-op against the empty
@@ -743,8 +722,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Unused_Private_Member_Is_Enabled_With_No_Config()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         // No .editorconfig touches the rule: unused_private_member now ships ON, so its id is
         // NOT in the resolved disabled set (and RuleEnabled is true) by default.
@@ -780,8 +758,7 @@ public sealed class CsfConfigResolverTests
     [Fact]
     public void Whitespace_Keys_Are_Mapped()
     {
-        using TempTree tempTree
-            = new();
+        using TempTree tempTree = new();
 
         tempTree
             .Write(

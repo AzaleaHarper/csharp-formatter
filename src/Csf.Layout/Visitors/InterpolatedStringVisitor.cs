@@ -107,8 +107,7 @@ internal static class InterpolatedStringVisitor
 
         // The flat-hole scope makes the build-time breakers (chain chop, argument lists)
         // emit their inline form; Flatten then collapses any width-driven break left.
-        using var flatHoleScope
-            = SemanticContext.EnterFlatInterpolationHole();
+        using var flatHoleScope = SemanticContext.EnterFlatInterpolationHole();
 
         return Flatten(
             ExpressionVisitor.Build(

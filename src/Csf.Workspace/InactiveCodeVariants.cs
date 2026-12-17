@@ -159,7 +159,9 @@ internal static class InactiveCodeVariants
             .Select(
                 mask => (IReadOnlyList<string>)symbols
                     .Where(
-                        (_, position) => (mask
+                        (
+                            _,
+                            position) => (mask
                             & 1 << position)
                             != 0)
                     .ToList())
