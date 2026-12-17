@@ -402,8 +402,8 @@ internal static class CommentVisitor
 
         var lineCount
             = lines[^1].Length == 0
-                ? lines.Length - 1
-                : lines.Length;
+            ? lines.Length - 1
+            : lines.Length;
 
         if (lineCount > 0)
         {
@@ -440,9 +440,9 @@ internal static class CommentVisitor
         }
 
         if (concat.Items[^1] is not DocLine
-            {
-                Mode: LineMode.Hard
-            })
+        {
+            Mode: LineMode.Hard
+        })
         {
             return comments;
         }
@@ -714,11 +714,11 @@ internal static class CommentVisitor
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(
             trivia)
-            || IsDirective(
-                trivia)
-            || trivia
-                .IsKind(
-                    SyntaxKind.DisabledTextTrivia);
+        || IsDirective(
+            trivia)
+        || trivia
+            .IsKind(
+                SyntaxKind.DisabledTextTrivia);
 
     private static bool IsDirective(
         SyntaxTrivia trivia)
@@ -748,14 +748,14 @@ internal static class CommentVisitor
         SyntaxNode? except,
         SyntaxNode node)
         => except is null
-            ? HasNothingButWhitespaceInside(
-                node,
-                [])
-            : HasNothingButWhitespaceInside(
-                node,
-                [
-                    except
-                ]);
+        ? HasNothingButWhitespaceInside(
+            node,
+            [])
+        : HasNothingButWhitespaceInside(
+            node,
+            [
+                except
+            ]);
 
     /// <summary>
     /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
@@ -953,9 +953,9 @@ internal static class CommentVisitor
                 .GetLeadingTrivia()
                 .Any(
                     CommentTrivia.IsAny)
-                ? BuildLeading(
-                    value)
-                : DocEmpty.Instance;
+            ? BuildLeading(
+                value)
+            : DocEmpty.Instance;
 
         if (valueOpensItsOwnLine)
         {
@@ -986,41 +986,6 @@ internal static class CommentVisitor
 
         return new DocConcat(
             parts);
-    }
-
-    /// <summary>
-    /// True when <see cref="OperatorThen"/> puts <paramref name="value"/> on a line of its own
-    /// below <paramref name="operatorToken"/>: a <c>//</c> comment after the operator ends its
-    /// line, or a comment stands before the value and keeps its own line.
-    /// </summary>
-    public static bool ValueStartsItsOwnLine(
-        SyntaxToken operatorToken,
-        SyntaxNode value)
-        => LastTrailingCommentEndsTheLine(
-            operatorToken)
-            || value
-                .GetLeadingTrivia()
-                .Any(
-                    CommentTrivia.IsAny);
-
-    private static bool LastTrailingCommentEndsTheLine(
-        SyntaxToken token)
-    {
-        var endsTheLine
-            = false;
-
-        foreach (var trivia in token.TrailingTrivia)
-        {
-            if (CommentTrivia.IsAny(
-                trivia))
-            {
-                endsTheLine
-                    = CommentTrivia.EndsTheLine(
-                        trivia);
-            }
-        }
-
-        return endsTheLine;
     }
 
     /// <summary>
@@ -1304,15 +1269,50 @@ internal static class CommentVisitor
         SyntaxToken token)
         => SameLineTrailingComments(
             token) is DocConcat comments
-            ? new DocConcat(
-                [
-                    comments,
-                    HasSameLineTrailingLineComment(
-                        token)
-                        ? new DocIndent(
-                            1,
-                            DocLine.Hard)
-                        : DocEmpty.Instance,
-                ])
-            : DocEmpty.Instance;
+        ? new DocConcat(
+            [
+                comments,
+                HasSameLineTrailingLineComment(
+                    token)
+                    ? new DocIndent(
+                        1,
+                        DocLine.Hard)
+                    : DocEmpty.Instance,
+            ])
+        : DocEmpty.Instance;
+
+    /// <summary>
+    /// True when <see cref="OperatorThen"/> puts <paramref name="value"/> on a line of its own
+    /// below <paramref name="operatorToken"/>: a <c>//</c> comment after the operator ends its
+    /// line, or a comment stands before the value and keeps its own line.
+    /// </summary>
+    public static bool ValueStartsItsOwnLine(
+        SyntaxToken operatorToken,
+        SyntaxNode value)
+        => LastTrailingCommentEndsTheLine(
+            operatorToken)
+        || value
+            .GetLeadingTrivia()
+            .Any(
+                CommentTrivia.IsAny);
+
+    private static bool LastTrailingCommentEndsTheLine(
+        SyntaxToken token)
+    {
+        var endsTheLine
+            = false;
+
+        foreach (var trivia in token.TrailingTrivia)
+        {
+            if (CommentTrivia.IsAny(
+                trivia))
+            {
+                endsTheLine
+                    = CommentTrivia.EndsTheLine(
+                        trivia);
+            }
+        }
+
+        return endsTheLine;
+    }
 }

@@ -39,7 +39,7 @@ public sealed class EndpointLock
         while (true)
         {
             if (TryAcquire(
-                    lockPath) is { } endpointLock)
+                lockPath) is { } endpointLock)
             {
                 return endpointLock;
             }
@@ -81,10 +81,10 @@ public sealed class EndpointLock
         string kind)
         => Path.IsPathRooted(
             endpoint)
-            ? $"{endpoint}.{kind}.lock"
-            : Path.Combine(
-                Path.GetTempPath(),
-                $"csf-{endpoint}.{kind}.lock");
+        ? $"{endpoint}.{kind}.lock"
+        : Path.Combine(
+            Path.GetTempPath(),
+            $"csf-{endpoint}.{kind}.lock");
 
     /// <summary>
     /// Takes the lock at <paramref name="lockPath"/> if nobody holds it; null when another

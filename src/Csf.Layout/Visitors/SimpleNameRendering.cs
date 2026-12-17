@@ -15,9 +15,9 @@ internal static class SimpleNameRendering
     public static string TextWithoutTrivia(
         SimpleNameSyntax simpleName)
         => simpleName is IdentifierNameSyntax identifierName
-            ? identifierName
-                .Identifier
-                .Text
-            : NormalizedText.FlatText(
-                simpleName);
+        ? identifierName
+            .Identifier
+            .Text
+        : NormalizedText.FlatText(
+            simpleName);
 }

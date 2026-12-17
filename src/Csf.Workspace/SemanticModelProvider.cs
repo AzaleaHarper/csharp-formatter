@@ -71,19 +71,19 @@ public static class SemanticModelProvider
     /// </summary>
     public static IReadOnlySet<string>? CurrentWorkspaceStringValues
         => ActiveWorkspace.Value is { } workspace
-            ? WorkspaceStringValues
-                .GetValue(
-                    workspace,
-                    workspaceModel => new Lazy<IReadOnlySet<string>>(
-                        () => StringLiteralValues.In(
-                            workspaceModel
-                                .Compilations
-                                .SelectMany(
-                                    projectCompilation => projectCompilation
-                                        .Compilation
-                                        .SyntaxTrees))))
-                .Value
-            : null;
+        ? WorkspaceStringValues
+            .GetValue(
+                workspace,
+                workspaceModel => new Lazy<IReadOnlySet<string>>(
+                    () => StringLiteralValues.In(
+                        workspaceModel
+                            .Compilations
+                            .SelectMany(
+                                projectCompilation => projectCompilation
+                                    .Compilation
+                                    .SyntaxTrees))))
+            .Value
+        : null;
 
     /// <summary>
     /// The file's <see cref="SemanticModel"/> in every compilation of its project, element 0

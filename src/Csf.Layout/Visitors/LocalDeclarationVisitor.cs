@@ -19,7 +19,7 @@ internal static class LocalDeclarationVisitor
         LocalDeclarationStatementSyntax local)
     {
         if (TryBuildSingleInitializerDoc(
-                local) is { } singleInitializerDoc)
+            local) is { } singleInitializerDoc)
         {
             return singleInitializerDoc;
         }
@@ -37,14 +37,14 @@ internal static class LocalDeclarationVisitor
                 Initializer: null,
                 ArgumentList: null,
             } variable
-                && declarationText
-                    .EndsWith(
-                        ';')
-                && HeadDoc(
-                    afterName: DocEmpty.Instance,
-                    declarator: variable,
-                    headerText: declarationText[..^1],
-                    local: local) is DocBreakBeforeTail headDoc)
+            && declarationText
+                .EndsWith(
+                    ';')
+            && HeadDoc(
+                afterName: DocEmpty.Instance,
+                declarator: variable,
+                headerText: declarationText[..^1],
+                local: local) is DocBreakBeforeTail headDoc)
         {
             return new DocConcat(
                 [

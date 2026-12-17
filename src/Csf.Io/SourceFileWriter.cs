@@ -116,10 +116,10 @@ public static class SourceFileWriter
     {
         var sourceEncoding
             = utf8Bom
-                ? SourceEncoding.Utf8Bom
-                : SourceEncodingPolicy.CanonicalForExtension(
-                    Path.GetExtension(
-                        path));
+            ? SourceEncoding.Utf8Bom
+            : SourceEncodingPolicy.CanonicalForExtension(
+                Path.GetExtension(
+                    path));
 
         await File.WriteAllBytesAsync(
             path,

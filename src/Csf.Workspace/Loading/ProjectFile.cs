@@ -69,10 +69,10 @@ public sealed partial record ProjectFile(
     // or a LangVersion csf cannot read, is 0, which permits nothing.
     private int EffectiveCSharpMajor
         => TargetFrameworks.Count == 0
-            ? 0
-            : TargetFrameworks
-                .Min(
-                    CSharpMajorFor);
+        ? 0
+        : TargetFrameworks
+            .Min(
+                CSharpMajorFor);
 
     /// <summary>
     /// The C# version every target framework of the project allows, which gates each
@@ -274,8 +274,8 @@ public sealed partial record ProjectFile(
     private static int NotResolvableRank(
         TargetFramework targetFramework)
         => targetFramework.NetVersion is null
-            ? 1
-            : 0;
+        ? 1
+        : 0;
 
     // The union: the loader compiles every file under every framework.
     private static List<string> EvaluatedCompileFiles(
@@ -514,8 +514,8 @@ public sealed partial record ProjectFile(
         var langVersion
             = LangVersionValue(
                 xDocument)
-                ?? InheritedLangVersion(
-                    projectDirectory);
+            ?? InheritedLangVersion(
+                projectDirectory);
 
         return new ProjectFile(
             CompileFiles: CompileItems(
@@ -638,8 +638,8 @@ public sealed partial record ProjectFile(
             }
 
             if (LangVersionValue(
-                    XDocument.Load(
-                        propsPath)) is { } langVersion)
+                XDocument.Load(
+                    propsPath)) is { } langVersion)
             {
                 return langVersion;
             }
@@ -669,9 +669,9 @@ public sealed partial record ProjectFile(
         var compileFiles
             = DefaultCompileItemsEnabled(
                 xDocument)
-                ? DefaultCompileGlob(
-                    projectDirectory)
-                : [];
+            ? DefaultCompileGlob(
+                projectDirectory)
+            : [];
 
         foreach (var compileElement in ElementsNamed(
             "Compile",
@@ -812,9 +812,9 @@ public sealed partial record ProjectFile(
         => pattern
             .Contains(
                 '*')
-            || pattern
-                .Contains(
-                    '?');
+        || pattern
+            .Contains(
+                '?');
 
     // `**` spans directories, `*` a path segment, `?` one character but a separator.
     private static Regex GlobToRegex(
@@ -1164,9 +1164,9 @@ public sealed partial record ProjectFile(
             .Select(
                 element => element.Value)
             .FirstOrDefault()
-            ?? item
-                .Attribute(
-                    name)?.Value;
+        ?? item
+            .Attribute(
+                name)?.Value;
 
     private static IEnumerable<XElement> ElementsNamed(
         string localName,
@@ -1232,8 +1232,8 @@ public sealed partial record ProjectFile(
             .TryGetValue(
                 targetFramework,
                 out var langVersion)
-            ? LangVersionMajor(
-                langVersion)
-            : SdkDefaultCSharpMajor(
-                targetFramework);
+        ? LangVersionMajor(
+            langVersion)
+        : SdkDefaultCSharpMajor(
+            targetFramework);
 }

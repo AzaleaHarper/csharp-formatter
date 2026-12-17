@@ -67,11 +67,11 @@ public sealed class WorkspaceSessionPool
 
         _sessionIdle
             = sessionIdle
-                ?? TimeSpan.Zero;
+            ?? TimeSpan.Zero;
 
         _timeProvider
             = timeProvider
-                ?? TimeProvider.System;
+            ?? TimeProvider.System;
 
         if (_sessionIdle > TimeSpan.Zero)
         {
@@ -168,11 +168,11 @@ public sealed class WorkspaceSessionPool
                     LruNode = lruNode,
                     Session
                         = seedScope is null
-                            ? new WorkspaceSession(
-                                absoluteRoot)
-                            : new WorkspaceSession(
-                                absoluteRoot,
-                                seedScope),
+                        ? new WorkspaceSession(
+                            absoluteRoot)
+                        : new WorkspaceSession(
+                            absoluteRoot,
+                            seedScope),
                 };
 
             entry.LastAcquiredAt
@@ -235,7 +235,7 @@ public sealed class WorkspaceSessionPool
                         .LastLoadedAtOrNull
                         ?.ToString(
                             "o")
-                        ?? string.Empty;
+                    ?? string.Empty;
 
                 entry
                     .Session
@@ -467,7 +467,7 @@ public sealed class WorkspaceSessionPool
                     .LastLoadedAtOrNull
                     ?.ToString(
                         "o")
-                    ?? string.Empty;
+                ?? string.Empty;
 
             entry
                 .Session
@@ -554,7 +554,7 @@ public sealed class WorkspaceSessionPool
                         .LastLoadedAtOrNull
                         ?.ToString(
                             "o")
-                        ?? string.Empty;
+                    ?? string.Empty;
 
                 entry
                     .Session
@@ -796,7 +796,7 @@ public sealed class WorkspaceSessionPool
                         .LastLoadedAtOrNull
                         ?.ToString(
                             "o")
-                        ?? string.Empty;
+                    ?? string.Empty;
 
                 entry
                     .Session

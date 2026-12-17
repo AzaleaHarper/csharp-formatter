@@ -41,11 +41,11 @@ internal static class AnonymousMethodVisitor
 
         var parameterList
             = anonymousMethod.ParameterList is { } parameters
-                ? parameters
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Trim()
-                : null;
+            ? parameters
+                .NormalizeSpacing()
+                .ToFullString()
+                .Trim()
+            : null;
 
         return string.Join(
             " ",

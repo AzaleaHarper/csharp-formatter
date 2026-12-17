@@ -753,8 +753,8 @@ public sealed class DaemonParityTests
         _daemon
             = Process.Start(
                 startInfo)
-                ?? throw new InvalidOperationException(
-                    "csf daemon did not start");
+            ?? throw new InvalidOperationException(
+                "csf daemon did not start");
 
         // Drained as it comes: a daemon blocked on a full pipe would stop answering.
         _daemon.OutputDataReceived

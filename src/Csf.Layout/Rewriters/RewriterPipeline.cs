@@ -84,9 +84,9 @@ public sealed class RewriterPipeline
     private static bool AnySyntacticRuleDisabled(
         IReadOnlySet<string>? disabledRuleIds)
         => disabledRuleIds is not null
-            && SyntacticRuleIds
-                .Any(
-                    disabledRuleIds.Contains);
+        && SyntacticRuleIds
+            .Any(
+                disabledRuleIds.Contains);
 
     private static RewriterPipeline Build(
         bool fileScopedNamespacesAllowed,

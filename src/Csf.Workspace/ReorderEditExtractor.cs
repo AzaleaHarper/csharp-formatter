@@ -104,8 +104,8 @@ internal static class ReorderEditExtractor
                 filePath))
         {
             if (projectCompilation
-                    .SyntaxTreeFor(
-                        filePath) is { } syntaxTree)
+                .SyntaxTreeFor(
+                    filePath) is { } syntaxTree)
             {
                 parses
                     .Add(
@@ -262,20 +262,20 @@ internal static class ReorderEditExtractor
             = ReferenceEquals(
                 rewrittenRoot,
                 root)
-                ? edits.Count == 0
-                : string.Equals(
-                    sourceText
-                        .WithChanges(
-                            ReorderEdits.Compose(
-                                filePath,
-                                sourceText,
-                                [
-                                    edits
-                                ]))
-                        .ToString(),
-                    rewrittenRoot
-                        .ToFullString(),
-                    StringComparison.Ordinal);
+            ? edits.Count == 0
+            : string.Equals(
+                sourceText
+                    .WithChanges(
+                        ReorderEdits.Compose(
+                            filePath,
+                            sourceText,
+                            [
+                                edits
+                            ]))
+                    .ToString(),
+                rewrittenRoot
+                    .ToFullString(),
+                StringComparison.Ordinal);
 
         if (!whole)
         {

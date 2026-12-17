@@ -36,8 +36,8 @@ internal static class CsfProcess
         using var process
             = Process.Start(
                 startInfo)
-                ?? throw new InvalidOperationException(
-                    "csf did not start");
+            ?? throw new InvalidOperationException(
+                "csf did not start");
 
         if (standardInput is not null)
         {
@@ -121,9 +121,9 @@ internal static class CsfProcess
     {
         var effectiveCommand
             = command
-                ?? [
-                    CsfBinaryPath.Resolve()
-                ];
+            ?? [
+                CsfBinaryPath.Resolve()
+            ];
 
         ProcessStartInfo startInfo
             = new(

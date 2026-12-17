@@ -152,7 +152,7 @@ public sealed class CsfConfigResolver
     private static bool SeveritySuppresses(
         ReportDiagnostic reportDiagnostic)
         => reportDiagnostic is ReportDiagnostic.Suppress
-            or ReportDiagnostic.Hidden;
+        or ReportDiagnostic.Hidden;
 
     // The standard style keys and the severity suppressions disable; csf_rule_<id> then
     // overrides either way, so an explicit `csf_rule_x = true` re-enables a rule whatever
@@ -256,12 +256,12 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 "indent_size",
                 out var value)
-            && int.TryParse(
-                value,
-                out var indentSize)
-            && indentSize > 0
-            ? indentSize
-            : WhitespaceOptions.Default.IndentSize;
+        && int.TryParse(
+            value,
+            out var indentSize)
+        && indentSize > 0
+        ? indentSize
+        : WhitespaceOptions.Default.IndentSize;
 
     private static IndentStyle ResolvedIndentStyle(
         ImmutableDictionary<string, string> options)
@@ -301,10 +301,10 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 key,
                 out var value)
-            ? ParseBool(
-                value)
-                ?? fallback
-            : fallback;
+        ? ParseBool(
+            value)
+            ?? fallback
+        : fallback;
 
     // Null for a malformed value, so callers can tell it from an explicit one.
     private static bool? ParseBool(
@@ -371,10 +371,10 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 "charset",
                 out var value)
-            && value
-                .Equals(
-                    "utf-8-bom",
-                    StringComparison.OrdinalIgnoreCase);
+        && value
+            .Equals(
+                "utf-8-bom",
+                StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A resolver over every <c>.editorconfig</c> above <paramref name="scopePaths"/>, each

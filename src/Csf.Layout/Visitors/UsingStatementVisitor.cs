@@ -39,18 +39,18 @@ internal static class UsingStatementVisitor
                 .AwaitKeyword
                 .IsKind(
                     SyntaxKind.AwaitKeyword)
-                ? "await using"
-                : "using";
+            ? "await using"
+            : "using";
 
         var resource
             = (SyntaxNode?)@using.Declaration
-                ?? @using.Expression;
+            ?? @using.Expression;
 
         var resourceText
             = resource is null
-                ? ""
-                : NormalizedText.SafeFlatText(
-                    resource);
+            ? ""
+            : NormalizedText.SafeFlatText(
+                resource);
 
         // The comment after the resource's last token belongs to its last value and prints
         // before `)`.
@@ -60,7 +60,7 @@ internal static class UsingStatementVisitor
                 .LastOrDefault()
                 ?.Initializer
                 ?.Value
-                ?? @using.Expression;
+            ?? @using.Expression;
 
         DocConcat flat
             = new(

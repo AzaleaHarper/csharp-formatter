@@ -51,11 +51,11 @@ public sealed class DaemonClient
 
         daemonClient._transportFactory
             = transportFactory
-                ?? new UnixSocketDaemonTransportFactory();
+            ?? new UnixSocketDaemonTransportFactory();
 
         daemonClient._responseTimeout
             = responseTimeout
-                ?? DefaultResponseTimeout;
+            ?? DefaultResponseTimeout;
 
         return daemonClient;
     }
@@ -105,9 +105,9 @@ public sealed class DaemonClient
             // The first response is awaited for the response timeout; once the run has
             // begun, its output comes for as long as the run takes.
             while (await ReadResponseLineAsync(
-                    started,
-                    streamReader,
-                    cancellationToken) is { } line)
+                started,
+                streamReader,
+                cancellationToken) is { } line)
             {
                 var response
                     = DaemonSerializer.DeserializeResponse(
@@ -342,12 +342,12 @@ public sealed class DaemonClient
         StreamReader streamReader,
         CancellationToken cancellationToken)
         => started
-            ? await streamReader
-                .ReadLineAsync(
-                    cancellationToken)
-            : await ReadFirstLineAsync(
-                streamReader,
-                cancellationToken);
+        ? await streamReader
+            .ReadLineAsync(
+                cancellationToken)
+        : await ReadFirstLineAsync(
+            streamReader,
+            cancellationToken);
 
     // The client's own timeout, apart from a transport's TimeoutException (a named pipe
     // reports a missing pipe that way), which is a connect failure.
@@ -362,8 +362,8 @@ public sealed class DaemonClient
     private static string Describe(
         TimeSpan timeSpan)
         => timeSpan.TotalSeconds >= 1
-            ? $"{timeSpan.TotalSeconds:F0}s"
-            : $"{timeSpan.TotalMilliseconds:F0}ms";
+        ? $"{timeSpan.TotalSeconds:F0}s"
+        : $"{timeSpan.TotalMilliseconds:F0}ms";
 
     private static DaemonResponse MalformedResponseError(
         string? responseLine)

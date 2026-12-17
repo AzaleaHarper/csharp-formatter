@@ -141,14 +141,14 @@ internal static class AccessorListVisitor
     {
         var modifiers
             = accessor.Modifiers.Count == 0
-                ? ""
-                : string.Join(
-                    " ",
-                    accessor
-                        .Modifiers
-                        .Select(
-                            m => m.ValueText))
-                    + """ """;
+            ? ""
+            : string.Join(
+                " ",
+                accessor
+                    .Modifiers
+                    .Select(
+                        m => m.ValueText))
+                + """ """;
 
         return $"{modifiers}{accessor
             .Keyword
@@ -199,17 +199,17 @@ internal static class AccessorListVisitor
             .Accessors
             .All(
                 IsAutoAccessor)
-            && accessorList
-                .Accessors
-                .All(
-                    a => a.AttributeLists.Count == 0)
-            && !HasCommentOrDirectiveInside(
-                accessorList);
+        && accessorList
+            .Accessors
+            .All(
+                a => a.AttributeLists.Count == 0)
+        && !HasCommentOrDirectiveInside(
+            accessorList);
 
     private static bool IsAutoAccessor(
         AccessorDeclarationSyntax accessor)
         => accessor.Body is null
-            && accessor.ExpressionBody is null;
+        && accessor.ExpressionBody is null;
 
     // The braces' outer trivia belongs to the property, so only the inside is inspected.
     private static bool HasCommentOrDirectiveInside(
@@ -219,25 +219,25 @@ internal static class AccessorListVisitor
             .TrailingTrivia
             .Any(
                 IsCommentOrDirective)
-            || accessorList
-                .Accessors
-                .Any(
-                    accessor => accessor
-                        .DescendantTrivia()
-                        .Any(
-                            IsCommentOrDirective))
-            || accessorList
-                .CloseBraceToken
-                .LeadingTrivia
-                .Any(
-                    IsCommentOrDirective);
+        || accessorList
+            .Accessors
+            .Any(
+                accessor => accessor
+                    .DescendantTrivia()
+                    .Any(
+                        IsCommentOrDirective))
+        || accessorList
+            .CloseBraceToken
+            .LeadingTrivia
+            .Any(
+                IsCommentOrDirective);
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia trivia)
         => CommentTrivia.IsAny(
             trivia)
-            || trivia.IsDirective
-            || trivia
-                .IsKind(
-                    SyntaxKind.DisabledTextTrivia);
+        || trivia.IsDirective
+        || trivia
+            .IsKind(
+                SyntaxKind.DisabledTextTrivia);
 }

@@ -283,10 +283,10 @@ internal sealed class CompilationUsageIndex
     private static ImmutableArray<ISymbol> ResolvedSymbols(
         SymbolInfo symbolInfo)
         => symbolInfo.Symbol is { } resolved
-            ? [
-                resolved
-            ]
-            : symbolInfo.CandidateSymbols;
+        ? [
+            resolved
+        ]
+        : symbolInfo.CandidateSymbols;
 
     // Null means the reference anchors its target: anything not provably a removable private
     // method (a field initializer, an attribute, a top-level statement) is live code.
@@ -304,8 +304,8 @@ internal sealed class CompilationUsageIndex
         }
 
         if (semanticModel
-                .GetDeclaredSymbol(
-                    memberDeclarationSyntax) is not IMethodSymbol enclosingMethod)
+            .GetDeclaredSymbol(
+                memberDeclarationSyntax) is not IMethodSymbol enclosingMethod)
         {
             return null;
         }
@@ -335,8 +335,8 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol enclosingMethod)
         => IsRemovalCandidateMethod(
             enclosingMethod)
-            && !UnusedMemberSafety.IsProtectedByAttribute(
-                enclosingMethod);
+        && !UnusedMemberSafety.IsProtectedByAttribute(
+            enclosingMethod);
 
     private static void AnchorMethodsNamedOutsideTheCode(
         Compilation compilation,
@@ -416,11 +416,11 @@ internal sealed class CompilationUsageIndex
     {
         var iMethodSymbol
             = method.ReducedFrom
-                ?? method;
+            ?? method;
 
         iMethodSymbol
             = iMethodSymbol.PartialDefinitionPart
-                ?? iMethodSymbol;
+            ?? iMethodSymbol;
 
         return iMethodSymbol.OriginalDefinition;
     }
@@ -443,7 +443,7 @@ internal sealed class CompilationUsageIndex
         => stringValues
             .Contains(
                 name)
-            || stringValuesOfTheRun?.Contains(name) == true;
+        || stringValuesOfTheRun?.Contains(name) == true;
 
     /// <summary>
     /// Returns true when <paramref name="name"/> is a whole word of the inactive <c>#if</c> text of

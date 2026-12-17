@@ -138,10 +138,10 @@ public static class SourceFileReader
                         bytes,
                         start)
                     : null)
-                    ?? (
-                        start + decoderFallbackException.Index,
-                        decoderFallbackException.BytesUnknown
-                            ?? []);
+                ?? (
+                    start + decoderFallbackException.Index,
+                    decoderFallbackException.BytesUnknown
+                        ?? []);
 
             throw new SourceEncodingException(
                 decoderFallbackException,

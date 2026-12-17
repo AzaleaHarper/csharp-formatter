@@ -170,8 +170,8 @@ public sealed class DaemonAutoSpawnRecoveryTests
         using var daemonProcess
             = Process.Start(
                 processStartInfo)
-                ?? throw new InvalidOperationException(
-                    "csf daemon did not start");
+            ?? throw new InvalidOperationException(
+                "csf daemon did not start");
 
         daemonProcess
             .StandardInput
@@ -293,10 +293,10 @@ public sealed class DaemonAutoSpawnRecoveryTests
     {
         var socketPath
             = "/tmp/"
-                + new string(
-                    'x',
-                    110)
-                + "/csf.sock";
+            + new string(
+                'x',
+                110)
+            + "/csf.sock";
 
         var stopwatch
             = Stopwatch.StartNew();

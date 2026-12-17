@@ -60,7 +60,7 @@ internal static class AnonymousObjectVisitor
         {
             var isLast
                 = index
-                    == members.Count - 1;
+                == members.Count - 1;
 
             docList
                 .Add(

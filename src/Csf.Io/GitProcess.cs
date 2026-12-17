@@ -205,7 +205,7 @@ public sealed record GitResult(
     /// <summary>A run that finished with exit code 0.</summary>
     public bool Succeeded
         => !TimedOut
-            && ExitCode == 0;
+        && ExitCode == 0;
 
     internal static GitResult Unfinished { get; }
         = new(

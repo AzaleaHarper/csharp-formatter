@@ -115,7 +115,7 @@ internal static class InitializerVisitor
         {
             var isLast
                 = index
-                    == expressions.Count - 1;
+                == expressions.Count - 1;
 
             docList
                 .Add(

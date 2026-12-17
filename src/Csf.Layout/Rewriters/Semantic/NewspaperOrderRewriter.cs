@@ -400,7 +400,7 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax method in methods)
         {
             if (SymbolOf(
-                    method) is not { } methodSymbol)
+                method) is not { } methodSymbol)
             {
                 continue;
             }
@@ -523,13 +523,13 @@ public sealed class NewspaperOrderRewriter
 
             var possible
                 = candidates.Length == 0
-                    ? namesakes
-                    : candidates
-                        .OfType<IMethodSymbol>()
-                        .Select(
-                            DeclarationOf)
-                        .Where(
-                            privateBySymbol.ContainsKey);
+                ? namesakes
+                : candidates
+                    .OfType<IMethodSymbol>()
+                    .Select(
+                        DeclarationOf)
+                    .Where(
+                        privateBySymbol.ContainsKey);
 
             foreach (IMethodSymbol possibleCallee in possible)
             {
@@ -735,7 +735,7 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax method in methods)
         {
             if (SymbolOf(
-                    method) is { } symbol)
+                method) is { } symbol)
             {
                 index[symbol]
                     = method;
@@ -782,7 +782,7 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax method in unreached)
         {
             if (SymbolOf(
-                    method) is not { } symbol)
+                method) is not { } symbol)
             {
                 continue;
             }
@@ -837,8 +837,8 @@ public sealed class NewspaperOrderRewriter
                     .TryGetValue(
                         symbol,
                         out HashSet<IMethodSymbol>? found)
-                    ? found
-                    : [];
+                ? found
+                : [];
 
             // Reached from nothing, or only from inside its own cycle (every reacher reached back).
             if (!reachers
@@ -922,7 +922,7 @@ public sealed class NewspaperOrderRewriter
                     && reacher == entryPoint;
 
             if (SymbolOf(
-                    entryPoint) is { } entrySymbol)
+                entryPoint) is { } entrySymbol)
             {
                 emitted
                     .Add(
@@ -963,7 +963,7 @@ public sealed class NewspaperOrderRewriter
         foreach (MethodDeclarationSyntax entryPoint in entryPoints)
         {
             if (SymbolOf(
-                    entryPoint) is not { } entrySymbol)
+                entryPoint) is not { } entrySymbol)
             {
                 continue;
             }
@@ -1022,7 +1022,7 @@ public sealed class NewspaperOrderRewriter
         IReadOnlyDictionary<IMethodSymbol, MethodDeclarationSyntax> privateBySymbol)
     {
         if (SymbolOf(
-                caller) is not { } callerSymbol)
+            caller) is not { } callerSymbol)
         {
             return;
         }
@@ -1164,8 +1164,8 @@ public sealed class NewspaperOrderRewriter
             .TryGetValue(
                 caller,
                 out IReadOnlyList<IMethodSymbol>? callees)
-            ? callees
-            : [];
+        ? callees
+        : [];
 
     private static SyntaxList<MemberDeclarationSyntax> ApplyPermutation(
         SyntaxList<MemberDeclarationSyntax> members,

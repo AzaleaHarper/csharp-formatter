@@ -81,8 +81,8 @@ public sealed class LocalFunctionPlacementRewriter
         {
             var anchorSlot
                 = index < otherStatements.Count
-                    ? index
-                    : int.MaxValue;
+                ? index
+                : int.MaxValue;
 
             foreach (string name in GroupAt(
                 anchorSlot,
@@ -236,9 +236,9 @@ public sealed class LocalFunctionPlacementRewriter
                                         && remaining
                                             .Contains(
                                                 callee)))
-                    ?? group
-                        .First(
-                            remaining.Contains);
+                ?? group
+                    .First(
+                        remaining.Contains);
 
             ordered
                 .Add(

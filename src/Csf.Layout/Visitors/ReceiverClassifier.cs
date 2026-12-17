@@ -45,7 +45,7 @@ internal static class ReceiverClassifier
         }
 
         if (TrySemanticClassification(
-                receiver) is { } semanticResult)
+            receiver) is { } semanticResult)
         {
             return semanticResult;
         }
@@ -57,19 +57,19 @@ internal static class ReceiverClassifier
     private static bool ReceiverFormIsAlwaysValue(
         ExpressionSyntax receiver)
         => receiver is InvocationExpressionSyntax
-            or BaseObjectCreationExpressionSyntax
-            or LiteralExpressionSyntax
-            or InterpolatedStringExpressionSyntax
-            or ElementAccessExpressionSyntax
-            or ConditionalAccessExpressionSyntax
-            or ThisExpressionSyntax
-            or AwaitExpressionSyntax
-            or TypeOfExpressionSyntax
-            or TupleExpressionSyntax
-            or ArrayCreationExpressionSyntax
-            or ImplicitArrayCreationExpressionSyntax
-            or CollectionExpressionSyntax
-            or AnonymousObjectCreationExpressionSyntax;
+        or BaseObjectCreationExpressionSyntax
+        or LiteralExpressionSyntax
+        or InterpolatedStringExpressionSyntax
+        or ElementAccessExpressionSyntax
+        or ConditionalAccessExpressionSyntax
+        or ThisExpressionSyntax
+        or AwaitExpressionSyntax
+        or TypeOfExpressionSyntax
+        or TupleExpressionSyntax
+        or ArrayCreationExpressionSyntax
+        or ImplicitArrayCreationExpressionSyntax
+        or CollectionExpressionSyntax
+        or AnonymousObjectCreationExpressionSyntax;
 
     /// <summary>
     /// Null when there is no model or the symbol does not resolve; the caller then falls back
@@ -127,12 +127,12 @@ internal static class ReceiverClassifier
         ExpressionSyntax receiver,
         ISymbol symbol)
         => receiver is IdentifierNameSyntax identifierName
-            && TypeOf(
-                symbol) is
-            {
-                TypeKind: TypeKind.Error
-            } type
-            && type.Name == identifierName.Identifier.ValueText;
+        && TypeOf(
+            symbol) is
+        {
+            TypeKind: TypeKind.Error
+        } type
+        && type.Name == identifierName.Identifier.ValueText;
 
     private static ITypeSymbol? TypeOf(
         ISymbol symbol)
@@ -158,12 +158,12 @@ internal static class ReceiverClassifier
         ISymbol variable)
         => StandsWhereOnlyAConstantCan(
             receiver)
-            || IsAnInstanceVariableOutOfReach(
-                receiver,
-                variable)
-            || StandsInItsOwnInitializerOrGetter(
-                receiver,
-                variable);
+        || IsAnInstanceVariableOutOfReach(
+            receiver,
+            variable)
+        || StandsInItsOwnInitializerOrGetter(
+            receiver,
+            variable);
 
     private static bool StandsWhereOnlyAConstantCan(
         ExpressionSyntax receiver)
@@ -214,13 +214,13 @@ internal static class ReceiverClassifier
         ExpressionSyntax receiver,
         ISymbol variable)
         => variable is (IPropertySymbol
-            or IFieldSymbol)
-            and
-            {
-                IsStatic: false
-            }
-            && StandsWhereNoInstanceIsReachable(
-                receiver);
+        or IFieldSymbol)
+        and
+        {
+            IsStatic: false
+        }
+        && StandsWhereNoInstanceIsReachable(
+            receiver);
 
     private static bool StandsWhereNoInstanceIsReachable(
         ExpressionSyntax receiver)
@@ -263,7 +263,7 @@ internal static class ReceiverClassifier
     private static bool InitializesAFieldOrProperty(
         EqualsValueClauseSyntax initializer)
         => initializer.Parent is PropertyDeclarationSyntax
-            || initializer.Parent?.Parent?.Parent is BaseFieldDeclarationSyntax;
+        || initializer.Parent?.Parent?.Parent is BaseFieldDeclarationSyntax;
 
     /// <summary>
     /// The setter is not counted: a setter can read the getter.

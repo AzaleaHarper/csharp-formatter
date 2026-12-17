@@ -106,6 +106,6 @@ internal static class UsingsVisitor
         string? previousGroupKey,
         bool separateGroups)
         => separateGroups
-            && previousGroupKey is not null
-            && groupKey != previousGroupKey;
+        && previousGroupKey is not null
+        && groupKey != previousGroupKey;
 }

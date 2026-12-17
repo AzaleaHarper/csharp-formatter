@@ -35,7 +35,7 @@ internal sealed record InactiveCodeVariant(
         => ReparsedTrees
             .GetValueOrDefault(
                 baseTree)
-            ?? baseTree;
+        ?? baseTree;
 }
 
 /// <summary>
@@ -176,14 +176,14 @@ internal static class InactiveCodeVariants
     private static IEnumerable<ConditionalDirectiveTriviaSyntax> ConditionalDirectives(
         SyntaxNode root)
         => root.ContainsDirectives
-            ? root
-                .DescendantTrivia(
-                    descendIntoTrivia: true)
-                .Select(
-                    trivia => trivia
-                        .GetStructure())
-                .OfType<ConditionalDirectiveTriviaSyntax>()
-            : [];
+        ? root
+            .DescendantTrivia(
+                descendIntoTrivia: true)
+            .Select(
+                trivia => trivia
+                    .GetStructure())
+            .OfType<ConditionalDirectiveTriviaSyntax>()
+        : [];
 
     private static IEnumerable<string> ConditionSymbolsOf(
         ConditionalDirectiveTriviaSyntax directive)
@@ -316,8 +316,8 @@ internal static class InactiveCodeVariants
 
                 object file
                     = tree.FilePath.Length > 0
-                        ? tree.FilePath
-                        : tree;
+                    ? tree.FilePath
+                    : tree;
 
                 if (!parsesByFile
                     .TryGetValue(
@@ -743,13 +743,13 @@ internal static class InactiveCodeVariants
                 foreach (var tree in _compilations[next].SyntaxTrees)
                 {
                     if (ConditionalDirectives(
-                            tree
-                                .GetRoot())
-                            .FirstOrDefault(
-                                directive => ConditionSymbolsOf(
-                                    directive)
-                                    .Any(
-                                        symbols.Contains)) is { } directive)
+                        tree
+                            .GetRoot())
+                        .FirstOrDefault(
+                            directive => ConditionSymbolsOf(
+                                directive)
+                                .Any(
+                                    symbols.Contains)) is { } directive)
                     {
                         return directive;
                     }
@@ -800,8 +800,8 @@ internal static class InactiveCodeVariants
             foreach (var tree in compilation.SyntaxTrees)
             {
                 if (Reparsed(
-                        switched,
-                        tree) is not { } variantTree)
+                    switched,
+                    tree) is not { } variantTree)
                 {
                     continue;
                 }
@@ -871,14 +871,14 @@ internal static class InactiveCodeVariants
 
             var result
                 = reparsedTrees.Count == 0
-                    && !repointed
-                    ? null
-                    : new InactiveCodeVariant(
-                        variant,
-                        index,
-                        switched,
-                        onlyHere,
-                        reparsedTrees);
+                && !repointed
+                ? null
+                : new InactiveCodeVariant(
+                    variant,
+                    index,
+                    switched,
+                    onlyHere,
+                    reparsedTrees);
 
             _variants[key]
                 = result;

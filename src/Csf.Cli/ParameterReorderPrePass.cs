@@ -42,7 +42,7 @@ internal static class ParameterReorderPrePass
     {
         var loader
             = workspaceLoader
-                ?? ProjectWorkspaceLoader.Instance;
+            ?? ProjectWorkspaceLoader.Instance;
 
         var scope
             = files
@@ -74,8 +74,8 @@ internal static class ParameterReorderPrePass
 
         var readStopwatch
             = phaseTimings
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         var originalText
             = await ReadOriginalsAsync(
@@ -91,8 +91,8 @@ internal static class ParameterReorderPrePass
 
         var memberReorderStopwatch
             = phaseTimings
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         var inScope
             = MemberReorderInScope(
@@ -117,8 +117,8 @@ internal static class ParameterReorderPrePass
 
         var deadCandidateStopwatch
             = phaseTimings
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         var deadCandidateFiles
             = DeadCandidateFiles.For(
@@ -232,7 +232,7 @@ internal static class ParameterReorderPrePass
     {
         var loader
             = workspaceLoader
-                ?? ProjectWorkspaceLoader.Instance;
+            ?? ProjectWorkspaceLoader.Instance;
 
         var fullPath
             = Path.GetFullPath(
@@ -284,8 +284,8 @@ internal static class ParameterReorderPrePass
         bool parameterReorderEnabled)
     {
         if (loadedWorkspace
-                .LoadResult
-                .Model is not { } loadedModel)
+            .LoadResult
+            .Model is not { } loadedModel)
         {
             // True file-only mode: no project for the scope. No workspace model to publish;
             // per-file rules use the BCL fallback and reorder cannot run.
@@ -300,9 +300,9 @@ internal static class ParameterReorderPrePass
             = loadedWorkspace.Analyses;
 
         if (analyses
-                ?.ReorderAnalysisOf(
-                    loadedModel,
-                    parameterReorderEnabled) is { } keptAnalysis)
+            ?.ReorderAnalysisOf(
+                loadedModel,
+                parameterReorderEnabled) is { } keptAnalysis)
         {
             RunConsole.DaemonError.WriteLine(
                 "csf daemon: pre-pass reused");
@@ -366,8 +366,8 @@ internal static class ParameterReorderPrePass
     {
         var paramStopwatch
             = PhaseTimingsRequested()
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         try
         {
@@ -378,11 +378,11 @@ internal static class ParameterReorderPrePass
 
             var paramRewrites
                 = parameterReorderEnabled
-                    ? WholeSetParameterReorder.Run(
-                        workspaceModel,
-                        analyses,
-                        inactiveCodeWarnings)
-                    : EmptyRewrites;
+                ? WholeSetParameterReorder.Run(
+                    workspaceModel,
+                    analyses,
+                    inactiveCodeWarnings)
+                : EmptyRewrites;
 
             if (paramStopwatch is not null)
             {
@@ -396,7 +396,7 @@ internal static class ParameterReorderPrePass
             // reorder that reaches one is not made at all. Checked before the fold below,
             // so the published model stays the files as they are.
             if (UndecodableRewrite(
-                    paramRewrites) is { } undecodableRewrite)
+                paramRewrites) is { } undecodableRewrite)
             {
                 return new WorkspaceReorderAnalysis(
                     undecodableRewrite,
@@ -498,8 +498,8 @@ internal static class ParameterReorderPrePass
 
         var consequences
             = parameterReorderEnabled
-                ? "reorder limited to the sound set, unused_private_member off"
-                : "unused_private_member off";
+            ? "reorder limited to the sound set, unused_private_member off"
+            : "unused_private_member off";
 
         return $"{degraded.Count} project(s) degraded/failed; {consequences}: {names}";
     }
@@ -510,8 +510,8 @@ internal static class ParameterReorderPrePass
     {
         var loadStopwatch
             = PhaseTimingsRequested()
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         var loadedWorkspace
             = loader
@@ -560,13 +560,13 @@ internal static class ParameterReorderPrePass
 
         var afterMembers
             = memberReorderEnabled
-                ? WholeSetMemberReorder.Run(
-                    memberInputs,
-                    workspaceModel is null
-                        ? null
-                        : new InitializerProofs(
-                            workspaceModel))
-                : memberInputs;
+            ? WholeSetMemberReorder.Run(
+                memberInputs,
+                workspaceModel is null
+                    ? null
+                    : new InitializerProofs(
+                        workspaceModel))
+            : memberInputs;
 
         Dictionary<string, string> inScope
             = new(
@@ -595,8 +595,8 @@ internal static class ParameterReorderPrePass
             .TryGetValue(
                 file,
                 out string? rewritten)
-            ? rewritten
-            : originalText[file];
+        ? rewritten
+        : originalText[file];
 
     /// <summary>The split outcome of the whole-set pre-passes.</summary>
     /// <param name="InScope">Formatting-scope files whose text the pre-pass changed.</param>

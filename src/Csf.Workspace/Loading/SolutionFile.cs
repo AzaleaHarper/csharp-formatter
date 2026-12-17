@@ -55,8 +55,8 @@ public static partial class SolutionFile
                 element => element.Name.LocalName == "Project"))
         {
             if (projectElement
-                    .Attribute(
-                        "Path")?.Value is not { } relativePath)
+                .Attribute(
+                    "Path")?.Value is not { } relativePath)
             {
                 continue;
             }

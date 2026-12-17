@@ -44,20 +44,20 @@ public static class FileDiscovery
     // How the file system compares paths: case ignored on Windows and macOS.
     internal static readonly StringComparer PathComparer
         = OperatingSystem.IsWindows()
-            || OperatingSystem.IsMacOS()
-            ? StringComparer.OrdinalIgnoreCase
-            : StringComparer.Ordinal;
+        || OperatingSystem.IsMacOS()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
 
     // The platform's rule, as the walk's "*.cs" pattern applied it before: case ignored on
     // Windows and macOS, kept elsewhere (MSBuild's globs on Linux take no Foo.CS either).
     private static readonly bool PlatformIgnoresCase
         = OperatingSystem.IsWindows()
-            || OperatingSystem.IsMacOS();
+        || OperatingSystem.IsMacOS();
 
     internal static readonly StringComparison PathComparison
         = PlatformIgnoresCase
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
 
     private static readonly string[] SupportedExtensions =
     [
@@ -190,11 +190,11 @@ public static class FileDiscovery
     {
         var normalized
             = Path.DirectorySeparatorChar == '\\'
-                ? glob
-                    .Replace(
-                        '\\',
-                        '/')
-                : glob;
+            ? glob
+                .Replace(
+                    '\\',
+                    '/')
+            : glob;
 
         var firstWildcard
             = normalized
@@ -305,8 +305,8 @@ public static class FileDiscovery
             {
                 var crossesFolders
                     = index + 2
-                        < pattern.Length
-                        && pattern[index + 2] == '/';
+                    < pattern.Length
+                    && pattern[index + 2] == '/';
 
                 regex
                     .Append(
@@ -316,8 +316,8 @@ public static class FileDiscovery
 
                 index
                     += crossesFolders
-                        ? 2
-                        : 1;
+                    ? 2
+                    : 1;
             }
             else
             {
@@ -371,8 +371,8 @@ public static class FileDiscovery
     {
         var comparison
             = PlatformIgnoresCase
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
 
         foreach (var ext in SupportedExtensions)
         {
@@ -394,9 +394,9 @@ public static class FileDiscovery
     private static bool IsLink(
         ref FileSystemEntry entry)
         => (entry.Attributes & FileAttributes.ReparsePoint) != 0
-            && entry
-                .ToFileSystemInfo()
-                .LinkTarget is not null;
+        && entry
+            .ToFileSystemInfo()
+            .LinkTarget is not null;
 
     private static bool IsExcludedDirectoryName(
         ReadOnlySpan<char> name)
@@ -505,10 +505,10 @@ public static class FileDiscovery
                 FileSystemInfo info
                     = Directory.Exists(
                         path)
-                        ? new DirectoryInfo(
-                            path)
-                        : new FileInfo(
-                            path);
+                    ? new DirectoryInfo(
+                        path)
+                    : new FileInfo(
+                        path);
 
                 if (info.LinkTarget is null)
                 {

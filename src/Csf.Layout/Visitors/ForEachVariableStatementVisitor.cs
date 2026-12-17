@@ -19,8 +19,8 @@ internal static class ForEachVariableStatementVisitor
                 .AwaitKeyword
                 .IsKind(
                     SyntaxKind.AwaitKeyword)
-                ? "await "
-                : "";
+            ? "await "
+            : "";
 
         var variable
             = statement

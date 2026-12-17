@@ -187,13 +187,13 @@ internal static class ParameterListVisitor
 
         var tail
             = parameter.Default is null
-                ? parameter
-                    .Identifier
-                    .IdentifierText()
-                : $"{parameter
-                    .Identifier
-                    .IdentifierText()} {NormalizedText.FlatText(
-                    parameter.Default)}";
+            ? parameter
+                .Identifier
+                .IdentifierText()
+            : $"{parameter
+                .Identifier
+                .IdentifierText()} {NormalizedText.FlatText(
+                parameter.Default)}";
 
         var typeAndTail
             = $"{TypeReferenceVisitor.Render(
@@ -269,14 +269,14 @@ internal static class ParameterListVisitor
 
         var listDocs
             = parameter.AttributeLists.Count > 0
-                && prefix
-                    .EndsWith(
-                        modifiers,
-                        StringComparison.Ordinal)
-                ? ListDocs(
-                    attributesText: prefix[..^modifiers.Length],
-                    lists: parameter.AttributeLists)
-                : null;
+            && prefix
+                .EndsWith(
+                    modifiers,
+                    StringComparison.Ordinal)
+            ? ListDocs(
+                attributesText: prefix[..^modifiers.Length],
+                lists: parameter.AttributeLists)
+            : null;
 
         if (listDocs is null)
         {

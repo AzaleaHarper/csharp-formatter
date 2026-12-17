@@ -205,8 +205,8 @@ public sealed class RedundantCastRewriter
     private static bool IsUnprovable(
         ITypeSymbol type)
         => type.TypeKind is TypeKind.Error
-            or TypeKind.Dynamic
-            or TypeKind.Pointer;
+        or TypeKind.Dynamic
+        or TypeKind.Pointer;
 
     private bool IsReferenceTypeCast(
         CastExpressionSyntax node)

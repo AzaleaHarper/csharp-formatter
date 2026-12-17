@@ -363,12 +363,12 @@ public class CorpusTests
             // A disposable DETACHED checkout of master — detached so the format
             // commit below never moves the real `master` branch ref.
             if (RunGit(
-                    repoRoot,
-                    "worktree",
-                    "add",
-                    "--detach",
-                    worktree,
-                    "master") is null)
+                repoRoot,
+                "worktree",
+                "add",
+                "--detach",
+                worktree,
+                "master") is null)
             {
                 _output
                     .WriteLine(
@@ -416,7 +416,7 @@ public class CorpusTests
                     worktree,
                     "status",
                     "--porcelain")
-                    ?? "";
+                ?? "";
 
             Assert.True(
                 residualDiff.Length == 0,

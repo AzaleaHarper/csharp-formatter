@@ -146,14 +146,14 @@ public static class ParameterReorder
 
                 slotEnds[index]
                     = comments.Count == 0
-                        ? [
-                            ..trailing
-                        ]
-                        : [
-                            ..trailing
-                                .Where(
-                                    IsEndOfLine)
-                        ];
+                    ? [
+                        ..trailing
+                    ]
+                    : [
+                        ..trailing
+                            .Where(
+                                IsEndOfLine)
+                    ];
             }
             else
             {
@@ -163,10 +163,10 @@ public static class ParameterReorder
 
                 slotEnds[index]
                     = comments.Count == 0
-                        ? [
-                            ..trailing
-                        ]
-                        : [];
+                    ? [
+                        ..trailing
+                    ]
+                    : [];
             }
 
             cores[index]
@@ -227,11 +227,11 @@ public static class ParameterReorder
 
                 bareTrailing
                     = comments.Count == 0
-                        ? trailing
-                        : SyntaxFactory.TriviaList(
-                            trailing
-                                .Where(
-                                    IsEndOfLine));
+                    ? trailing
+                    : SyntaxFactory.TriviaList(
+                        trailing
+                            .Where(
+                                IsEndOfLine));
             }
             else if (index + 1
                 < count)
@@ -594,8 +594,8 @@ public static class ParameterReorder
         IMethodSymbol methodSymbol)
     {
         if (methodSymbol.ExplicitInterfaceImplementations is [
-                { } explicitTarget
-            ])
+            { } explicitTarget
+        ])
         {
             // Checked before the interface-container return below, which would otherwise
             // self-root an explicit reimplementation in a derived interface
@@ -672,11 +672,11 @@ public static class ParameterReorder
         // A partial indexer's halves are distinct symbols, as a partial method's are.
         var canonicalIndexer
             = indexer.PartialDefinitionPart
-                ?? indexer;
+            ?? indexer;
 
         var iMethodSymbol
             = canonicalIndexer.GetMethod
-                ?? canonicalIndexer.SetMethod;
+            ?? canonicalIndexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
@@ -882,7 +882,7 @@ public static class ParameterReorder
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
         => method.PartialDefinitionPart
-            ?? method;
+        ?? method;
 
     // A hider and the member it hides must stay positionally aligned: when one reorders alone the
     // hide relationship silently changes (CS0109 is only a warning, and base-typed call sites can
@@ -1021,8 +1021,8 @@ public static class ParameterReorder
     {
         var start
             = method.IsExtensionMethod
-                ? 1
-                : 0;
+            ? 1
+            : 0;
 
         var end
             = method
@@ -1050,7 +1050,7 @@ public static class ParameterReorder
     {
         var isOptional
             = parameter.IsOptional
-                || parameter.HasExplicitDefaultValue;
+            || parameter.HasExplicitDefaultValue;
 
         if (IsCancellationToken(
             parameter))

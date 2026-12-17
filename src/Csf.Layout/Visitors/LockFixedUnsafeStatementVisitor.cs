@@ -103,6 +103,6 @@ internal static class LockFixedUnsafeStatementVisitor
     public static bool IsLockFixedUnsafe(
         StatementSyntax statement)
         => statement is FixedStatementSyntax
-            or LockStatementSyntax
-            or UnsafeStatementSyntax;
+        or LockStatementSyntax
+        or UnsafeStatementSyntax;
 }

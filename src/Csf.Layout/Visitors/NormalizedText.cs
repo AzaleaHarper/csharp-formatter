@@ -40,11 +40,11 @@ internal static class NormalizedText
             .StringStartToken
             .IsKind(
                 SyntaxKind.InterpolatedVerbatimStringStartToken)
-            && interpolatedString
-                .Contents
-                .OfType<InterpolatedStringTextSyntax>()
-                .Any(
-                    HasEscapedQuote);
+        && interpolatedString
+            .Contents
+            .OfType<InterpolatedStringTextSyntax>()
+            .Any(
+                HasEscapedQuote);
 
     private static bool HasEscapedQuote(
         InterpolatedStringTextSyntax text)
@@ -131,18 +131,18 @@ internal static class NormalizedText
                     .Text
                     .Contains(
                         '\n'))
-            || node
-                .DescendantTrivia(
-                    descendIntoTrivia: true)
-                .Any(
-                    static trivia => trivia
-                        .Kind() is not (SyntaxKind.SingleLineCommentTrivia
-                            or SyntaxKind.EndOfLineTrivia
-                            or SyntaxKind.WhitespaceTrivia)
-                        && trivia
-                            .ToFullString()
-                            .Contains(
-                                '\n'));
+        || node
+            .DescendantTrivia(
+                descendIntoTrivia: true)
+            .Any(
+                static trivia => trivia
+                    .Kind() is not (SyntaxKind.SingleLineCommentTrivia
+                    or SyntaxKind.EndOfLineTrivia
+                    or SyntaxKind.WhitespaceTrivia)
+                    && trivia
+                        .ToFullString()
+                        .Contains(
+                            '\n'));
 
     /// <summary>
     /// <paramref name="node"/>'s normalized text, each corrupting verbatim interpolated string

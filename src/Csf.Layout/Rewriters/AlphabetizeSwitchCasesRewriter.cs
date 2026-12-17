@@ -35,16 +35,16 @@ public sealed class AlphabetizeSwitchCasesRewriter
     private static bool CanReorderArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
         => arms.Count >= 2
-            && arms
-                .All(
-                    arm => arm.WhenClause is null
-                        && arm.Pattern switch
-                        {
-                            ConstantPatternSyntax constantPattern => IsOrderIndependent(
-                                constantPattern.Expression),
-                            DiscardPatternSyntax => true,
-                            _ => false,
-                        });
+        && arms
+            .All(
+                arm => arm.WhenClause is null
+                    && arm.Pattern switch
+                    {
+                        ConstantPatternSyntax constantPattern => IsOrderIndependent(
+                            constantPattern.Expression),
+                        DiscardPatternSyntax => true,
+                        _ => false,
+                    });
 
     private static SeparatedSyntaxList<SwitchExpressionArmSyntax> SortArms(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms)
@@ -203,8 +203,8 @@ public sealed class AlphabetizeSwitchCasesRewriter
     private static string SectionSortKey(
         SwitchSectionSyntax section)
         => section.Labels[0] is CaseSwitchLabelSyntax caseLabel
-            ? caseLabel
-                .Value
-                .ToString()
-            : string.Empty;
+        ? caseLabel
+            .Value
+            .ToString()
+        : string.Empty;
 }

@@ -42,7 +42,7 @@ public static class DaemonAdminCommand
         CancellationToken cancellationToken)
     {
         if (await DaemonAutoSpawn.ConnectReportingAsync(
-                cancellationToken) is not { } daemonClient)
+            cancellationToken) is not { } daemonClient)
         {
             return 1;
         }
@@ -105,7 +105,7 @@ public static class DaemonAdminCommand
 
         var sessions
             = daemonResponse.Sessions
-                ?? Array.Empty<WorkspaceSessionInfo>();
+            ?? Array.Empty<WorkspaceSessionInfo>();
 
         if (sessions.Length == 0)
         {

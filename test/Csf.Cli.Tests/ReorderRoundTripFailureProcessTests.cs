@@ -20,10 +20,10 @@ public sealed class ReorderRoundTripFailureProcessTests
 
     private const string Money
         = "readonly struct Money\n"
-            + "{\n"
-            + "    public long Cents { get; }\n"
-            + "    public Money(long cents) => Cents = cents;\n"
-            + "}\n";
+        + "{\n"
+        + "    public long Cents { get; }\n"
+        + "    public Money(long cents) => Cents = cents;\n"
+        + "}\n";
 
     private readonly string _root
         = Directory.CreateTempSubdirectory(

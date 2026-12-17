@@ -567,9 +567,9 @@ public static class MSBuildEvaluator
                 // the group's own, or any directory with none above it.
                 var workingDirectory
                     = group.Key.Length == 0
-                        ? Path.GetDirectoryName(
-                            groupRequests[0].ProjectPath)!
-                        : group.Key;
+                    ? Path.GetDirectoryName(
+                        groupRequests[0].ProjectPath)!
+                    : group.Key;
 
                 processesStarted++;
 
@@ -1048,7 +1048,7 @@ public static class MSBuildEvaluator
     {
         var timeout
             = BatchTimeoutBase
-                + evaluationCount * BatchTimeoutPerEvaluation;
+            + evaluationCount * BatchTimeoutPerEvaluation;
 
         return timeout < BatchTimeoutCap
             ? timeout
@@ -1068,7 +1068,7 @@ public static class MSBuildEvaluator
             "*.tsv"))
         {
             if (BatchRow.Read(
-                    file) is { } row)
+                file) is { } row)
             {
                 if (!rowsByProject
                     .TryGetValue(
@@ -1241,8 +1241,8 @@ public static class MSBuildEvaluator
     {
         var properties
             = msBuildResult.Properties
-                ?? new Dictionary<string, string>(
-                    StringComparer.Ordinal);
+            ?? new Dictionary<string, string>(
+                StringComparer.Ordinal);
 
         return new TfmEvaluation(
             AssemblyName: PropertyOrNull(
@@ -1282,9 +1282,9 @@ public static class MSBuildEvaluator
             .TryGetValue(
                 name,
                 out var value)
-            && value.Length > 0
-            ? value
-            : null;
+        && value.Length > 0
+        ? value
+        : null;
 
     private static List<string> ItemFullPaths(
         string itemType,
@@ -1305,14 +1305,14 @@ public static class MSBuildEvaluator
     private static bool ImplicitUsingsEnabled(
         string? value)
         => value is not null
-            && (value
+        && (value
+            .Equals(
+                "enable",
+                StringComparison.OrdinalIgnoreCase)
+            || value
                 .Equals(
-                    "enable",
-                    StringComparison.OrdinalIgnoreCase)
-                || value
-                    .Equals(
-                        "true",
-                        StringComparison.OrdinalIgnoreCase));
+                    "true",
+                    StringComparison.OrdinalIgnoreCase));
 
     private static List<ProjectReferenceEntry> ProjectReferenceEntries(
         MSBuildResult msBuildResult)
@@ -1341,13 +1341,13 @@ public static class MSBuildEvaluator
         string itemType,
         MSBuildResult msBuildResult)
         => msBuildResult.Items is { } items
-            && items
-                .TryGetValue(
-                    itemType,
-                    out var typedItems)
-            && typedItems is not null
-            ? typedItems
-            : [];
+        && items
+            .TryGetValue(
+                itemType,
+                out var typedItems)
+        && typedItems is not null
+        ? typedItems
+        : [];
 
     private static void AddProjectReferenceEntry(
         List<ProjectReferenceEntry> entries,
@@ -1469,8 +1469,8 @@ public static class MSBuildEvaluator
                 .TryGetValue(
                     name,
                     out var value)
-                ? value
-                : null;
+            ? value
+            : null;
 
         // Null for a file that is not one the target wrote whole.
         public static BatchRow? Read(

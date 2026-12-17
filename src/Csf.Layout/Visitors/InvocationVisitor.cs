@@ -13,13 +13,13 @@ internal static class InvocationVisitor
         InvocationExpressionSyntax invocation)
         => IsCompileTimeOperator(
             invocation)
-            ? new DocText(
-                NormalizedText.SafeFlatText(
-                    invocation))
-            : ChainChop.TryBuild(
-                invocation)
-                ?? BuildSimple(
-                    invocation);
+        ? new DocText(
+            NormalizedText.SafeFlatText(
+                invocation))
+        : ChainChop.TryBuild(
+            invocation)
+            ?? BuildSimple(
+                invocation);
 
     private static DocConcat BuildSimple(
         InvocationExpressionSyntax invocation)

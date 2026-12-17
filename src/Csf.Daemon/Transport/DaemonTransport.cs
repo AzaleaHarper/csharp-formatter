@@ -10,6 +10,6 @@ public static class DaemonTransport
     /// <summary>The transport factory for the current OS.</summary>
     public static IDaemonTransportFactory Default
         => OperatingSystem.IsWindows()
-            ? new NamedPipeDaemonTransportFactory()
-            : new UnixSocketDaemonTransportFactory();
+        ? new NamedPipeDaemonTransportFactory()
+        : new UnixSocketDaemonTransportFactory();
 }

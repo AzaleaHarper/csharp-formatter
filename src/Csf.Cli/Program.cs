@@ -25,15 +25,15 @@ internal static class Program
         => typeof(Program)
             .Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? "0.0.1";
+        ?? "0.0.1";
 
     // The daemon's start line about its lifetime: how long without a run it stays up, or
     // that it stays up until stopped.
     internal static string DescribeIdleTimeout(
         TimeSpan? idleTimeout)
         => idleTimeout is { } configured
-            ? $"csf daemon: idle-timeout={(long)configured.TotalSeconds}s; stops after that long without a run"
-            : "csf daemon: idle-timeout=none; runs until stopped";
+        ? $"csf daemon: idle-timeout={(long)configured.TotalSeconds}s; stops after that long without a run"
+        : "csf daemon: idle-timeout=none; runs until stopped";
 
     // The daemon's last line says why it left, so that a log ending without it means the process
     // died rather than stopped.
@@ -575,8 +575,8 @@ internal static class Program
     internal static TimeSpan? ResolvePoolSessionIdle(
         TimeSpan sessionIdle)
         => sessionIdle == TimeSpan.Zero
-            ? null
-            : sessionIdle;
+        ? null
+        : sessionIdle;
 
     /// <summary>
     /// The whole of a csf run over <paramref name="files"/>: the config, the whole-set
@@ -644,8 +644,8 @@ internal static class Program
 
         var prePassStopwatch
             = phaseTimings
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         var prePassResult
             = await PrePassAsync(
@@ -694,8 +694,8 @@ internal static class Program
 
         var perFileStopwatch
             = phaseTimings
-                ? System.Diagnostics.Stopwatch.StartNew()
-                : null;
+            ? System.Diagnostics.Stopwatch.StartNew()
+            : null;
 
         await Parallel.ForEachAsync(
             files,
@@ -715,24 +715,24 @@ internal static class Program
                         // so the clean-file memo must neither answer for it nor learn from
                         // it: it goes past the gate.
                         = cleanFileGate is null
-                            || source is not null
-                            ? await formatRunner
-                                .FormatAsync(
-                                    cancellationToken: ct,
-                                    captureText: source is not null,
-                                    checkOnly: commandLineOptions.CheckOnly,
-                                    path: file,
-                                    presuppliedSource: reorderedSource,
-                                    sourceText: source,
-                                    useWorkspace: commandLineOptions.UseWorkspace)
-                            : await cleanFileGate
-                                .FormatAsync(
-                                    cancellationToken: ct,
-                                    checkOnly: commandLineOptions.CheckOnly,
-                                    formatRunner: formatRunner,
-                                    path: file,
-                                    presuppliedSource: reorderedSource,
-                                    useWorkspace: commandLineOptions.UseWorkspace);
+                        || source is not null
+                        ? await formatRunner
+                            .FormatAsync(
+                                cancellationToken: ct,
+                                captureText: source is not null,
+                                checkOnly: commandLineOptions.CheckOnly,
+                                path: file,
+                                presuppliedSource: reorderedSource,
+                                sourceText: source,
+                                useWorkspace: commandLineOptions.UseWorkspace)
+                        : await cleanFileGate
+                            .FormatAsync(
+                                cancellationToken: ct,
+                                checkOnly: commandLineOptions.CheckOnly,
+                                formatRunner: formatRunner,
+                                path: file,
+                                presuppliedSource: reorderedSource,
+                                useWorkspace: commandLineOptions.UseWorkspace);
 
                     switch (formatResult.Status)
                     {
@@ -867,8 +867,8 @@ internal static class Program
     private static string FormatActionVerb(
         bool checkOnly)
         => checkOnly
-            ? "would format"
-            : "formatted";
+        ? "would format"
+        : "formatted";
 
     private static Task ReportErroredAsync(
         FormatResult result)
@@ -950,7 +950,7 @@ internal static class Program
         int changedCount,
         bool checkOnly)
         => checkOnly
-            && changedCount > 0;
+        && changedCount > 0;
 
     // The daemon is the default; --no-daemon and CSF_NO_DAEMON (folded into NoDaemon by
     // the parser) opt out.

@@ -47,7 +47,7 @@ internal static class TypeParameterVisitor
     public static string Render(
         TypeParameterListSyntax? list)
         => list is null
-            ? ""
-            : NormalizedText.FlatText(
-                list);
+        ? ""
+        : NormalizedText.FlatText(
+            list);
 }

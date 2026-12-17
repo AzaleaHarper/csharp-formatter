@@ -101,10 +101,10 @@ public sealed class WholeSetMemberReorderTests
             .IndexOf(
                 first,
                 StringComparison.Ordinal)
-            < text
-                .IndexOf(
-                    second,
-                    StringComparison.Ordinal);
+        < text
+            .IndexOf(
+                second,
+                StringComparison.Ordinal);
 
     // ToString overrides System.Object.ToString, whose family lives in metadata: it orders
     // like any other exposed method, its helper after it.

@@ -197,13 +197,13 @@ public sealed class VarVsExplicitRewriter
         ExpressionSyntax initializer)
         => initializer
             .Kind() is SyntaxKind.CollectionExpression
-                or SyntaxKind.DefaultLiteralExpression
-                or SyntaxKind.ImplicitObjectCreationExpression
-                or SyntaxKind.ImplicitStackAllocArrayCreationExpression
-                or SyntaxKind.NullLiteralExpression
-                or SyntaxKind.ParenthesizedLambdaExpression
-                or SyntaxKind.SimpleLambdaExpression
-                or SyntaxKind.StackAllocArrayCreationExpression;
+        or SyntaxKind.DefaultLiteralExpression
+        or SyntaxKind.ImplicitObjectCreationExpression
+        or SyntaxKind.ImplicitStackAllocArrayCreationExpression
+        or SyntaxKind.NullLiteralExpression
+        or SyntaxKind.ParenthesizedLambdaExpression
+        or SyntaxKind.SimpleLambdaExpression
+        or SyntaxKind.StackAllocArrayCreationExpression;
 
     private static IdentifierNameSyntax BuildVarType(
         TypeSyntax existingType)

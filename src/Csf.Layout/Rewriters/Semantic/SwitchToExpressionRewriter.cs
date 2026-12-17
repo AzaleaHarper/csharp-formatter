@@ -42,13 +42,13 @@ public sealed class SwitchToExpressionRewriter
                     node)!;
 
         if (ConvertToReturn(
-                switchStatementSyntax) is ReturnStatementSyntax returnStatement)
+            switchStatementSyntax) is ReturnStatementSyntax returnStatement)
         {
             return returnStatement;
         }
 
         if (ConvertToAssignment(
-                switchStatementSyntax) is ExpressionStatementSyntax assignmentStatement)
+            switchStatementSyntax) is ExpressionStatementSyntax assignmentStatement)
         {
             return assignmentStatement;
         }
@@ -71,7 +71,7 @@ public sealed class SwitchToExpressionRewriter
         foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
             if (ReturnedExpression(
-                    section) is not ExpressionSyntax expression)
+                section) is not ExpressionSyntax expression)
             {
                 return null;
             }
@@ -102,10 +102,10 @@ public sealed class SwitchToExpressionRewriter
         SwitchSectionSyntax section)
     {
         if (SoleStatement(
-                section) is not ReturnStatementSyntax
-            {
-                Expression: { } expression
-            })
+            section) is not ReturnStatementSyntax
+        {
+            Expression: { } expression
+        })
         {
             return null;
         }
@@ -118,8 +118,8 @@ public sealed class SwitchToExpressionRewriter
         => section.Statements is [
             StatementSyntax statement
         ]
-            ? statement
-            : null;
+        ? statement
+        : null;
 
     private ExpressionStatementSyntax? ConvertToAssignment(
         SwitchStatementSyntax switchStatement)
@@ -139,7 +139,7 @@ public sealed class SwitchToExpressionRewriter
         foreach (SwitchSectionSyntax section in switchStatement.Sections)
         {
             if (AssignedValue(
-                    section) is not AssignmentExpressionSyntax assignment)
+                section) is not AssignmentExpressionSyntax assignment)
             {
                 return null;
             }
@@ -193,14 +193,14 @@ public sealed class SwitchToExpressionRewriter
     private bool IsConvertibleShell(
         SwitchStatementSyntax switchStatement)
         => switchStatement.Sections.Count > 0
-            && switchStatement
-                .Sections
-                .All(
-                    IsSingleLabelSection)
-            && !ContainsGotoCase(
-                switchStatement)
-            && IsExhaustive(
-                switchStatement);
+        && switchStatement
+            .Sections
+            .All(
+                IsSingleLabelSection)
+        && !ContainsGotoCase(
+            switchStatement)
+        && IsExhaustive(
+            switchStatement);
 
     private static bool IsSingleLabelSection(
         SwitchSectionSyntax section)
@@ -221,12 +221,12 @@ public sealed class SwitchToExpressionRewriter
     private static bool IsGotoCaseOrDefault(
         SyntaxNode node)
         => node is GotoStatementSyntax
-            && (node
+        && (node
+            .IsKind(
+                SyntaxKind.GotoCaseStatement)
+            || node
                 .IsKind(
-                    SyntaxKind.GotoCaseStatement)
-                || node
-                    .IsKind(
-                        SyntaxKind.GotoDefaultStatement));
+                    SyntaxKind.GotoDefaultStatement));
 
     private bool IsExhaustive(
         SwitchStatementSyntax switchStatement)
@@ -256,12 +256,12 @@ public sealed class SwitchToExpressionRewriter
         SwitchStatementSyntax switchStatement)
     {
         if (_model
-                .GetTypeInfo(
-                    switchStatement.Expression)
-                .Type is not INamedTypeSymbol
-            {
-                TypeKind: TypeKind.Enum
-            } enumType)
+            .GetTypeInfo(
+                switchStatement.Expression)
+            .Type is not INamedTypeSymbol
+        {
+            TypeKind: TypeKind.Enum
+        } enumType)
         {
             return false;
         }
@@ -281,9 +281,9 @@ public sealed class SwitchToExpressionRewriter
             switchStatement))
         {
             if (_model
-                    .GetSymbolInfo(
-                        label.Value)
-                    .Symbol is IFieldSymbol field)
+                .GetSymbolInfo(
+                    label.Value)
+                .Symbol is IFieldSymbol field)
             {
                 coveredMembers
                     .Add(
@@ -309,20 +309,20 @@ public sealed class SwitchToExpressionRewriter
     {
         // A C# 15 `break label;` may leave an enclosing loop, and no arm can carry the label.
         if (section.Statements is not [
-                ExpressionStatementSyntax expressionStatement,
-                BreakStatementSyntax
-                {
-                    Name: null
-                }
-            ])
+            ExpressionStatementSyntax expressionStatement,
+            BreakStatementSyntax
+            {
+                Name: null
+            }
+        ])
         {
             return null;
         }
 
         if (expressionStatement.Expression is not AssignmentExpressionSyntax
-            {
-                RawKind: (int)SyntaxKind.SimpleAssignmentExpression,
-            } assignment)
+        {
+            RawKind: (int)SyntaxKind.SimpleAssignmentExpression,
+        } assignment)
         {
             return null;
         }
@@ -395,7 +395,7 @@ public sealed class SwitchToExpressionRewriter
         {
             WhenClause: { } whenClause
         }
-            ? whenClause
-                .WithoutTrivia()
-            : null;
+        ? whenClause
+            .WithoutTrivia()
+        : null;
 }

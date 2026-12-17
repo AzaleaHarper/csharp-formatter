@@ -191,9 +191,9 @@ public static class WholeSetMemberReorder
         }
 
         if (initializerProofs
-                .For(
-                    file.Path,
-                    file.Source) is not { } fileProof)
+            .For(
+                file.Path,
+                file.Source) is not { } fileProof)
         {
             return [];
         }

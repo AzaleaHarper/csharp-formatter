@@ -167,6 +167,6 @@ internal static class CliRun
         => text
             .StartsWith(
                 '﻿')
-            ? text[1..]
-            : text;
+        ? text[1..]
+        : text;
 }

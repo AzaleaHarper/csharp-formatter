@@ -50,10 +50,10 @@ internal static class ChangedFiles
 
         var folder
             = scopeIsFile
-                ? Path.GetDirectoryName(
-                    scope)
-                    ?? scope
-                : scope;
+            ? Path.GetDirectoryName(
+                scope)
+                ?? scope
+            : scope;
 
         var root
             = RepositoryRoot(
@@ -124,23 +124,23 @@ internal static class ChangedFiles
     {
         var result
             = since is null
-                ? Ask(
-                    root,
-                    "diff",
-                    "--cached",
-                    "--name-only",
-                    "--diff-filter=ACMR",
-                    "-z",
-                    "--")
-                : Ask(
-                    root,
-                    "diff",
-                    "--name-only",
-                    "--diff-filter=ACMR",
-                    "-z",
-                    "--end-of-options",
-                    since,
-                    "--");
+            ? Ask(
+                root,
+                "diff",
+                "--cached",
+                "--name-only",
+                "--diff-filter=ACMR",
+                "-z",
+                "--")
+            : Ask(
+                root,
+                "diff",
+                "--name-only",
+                "--diff-filter=ACMR",
+                "-z",
+                "--end-of-options",
+                since,
+                "--");
 
         if (!result.Succeeded)
         {
@@ -216,8 +216,8 @@ internal static class ChangedFiles
             = scope
                 .EndsWith(
                     Path.DirectorySeparatorChar)
-                ? scope
-                : $"{scope}{Path.DirectorySeparatorChar}";
+            ? scope
+            : $"{scope}{Path.DirectorySeparatorChar}";
 
         return file
             .StartsWith(

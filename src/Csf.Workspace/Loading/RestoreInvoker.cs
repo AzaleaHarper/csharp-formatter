@@ -123,21 +123,21 @@ public static partial class RestoreInvoker
     private static DateTime? CachedLastWriteTimeUtc(
         string filePath)
         => RunScope.Active is { } runScope
-            ? runScope
-                .LastWriteTimes
-                .GetOrAdd(
-                    filePath,
-                    LastWriteTimeUtcOrNull)
-            : LastWriteTimeUtcOrNull(
-                filePath);
+        ? runScope
+            .LastWriteTimes
+            .GetOrAdd(
+                filePath,
+                LastWriteTimeUtcOrNull)
+        : LastWriteTimeUtcOrNull(
+            filePath);
 
     private static DateTime? LastWriteTimeUtcOrNull(
         string path)
         => File.Exists(
             path)
-            ? File.GetLastWriteTimeUtc(
-                path)
-            : null;
+        ? File.GetLastWriteTimeUtc(
+            path)
+        : null;
 
     private static IEnumerable<string> InputFiles(
         string fullProjectPath)
