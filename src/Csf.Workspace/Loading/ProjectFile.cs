@@ -782,7 +782,7 @@ public sealed partial record ProjectFile(
     }
 
     // `<Compile Remove="..." />` may be a glob (`Cases\**\*.cs`, a test project's fixtures);
-    // read as a literal path it matched nothing, and the reorder rewrote the fixtures.
+    // read as a literal path it would match nothing, and the reorder would rewrite the fixtures.
     private static void RemoveCompileItems(
         HashSet<string> compileFiles,
         string pattern,

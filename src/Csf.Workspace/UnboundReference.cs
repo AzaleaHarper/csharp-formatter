@@ -3,7 +3,7 @@
 namespace Csf.Workspace;
 
 /// <summary>
-/// A reference in inactive <c>#if</c> code that csf cannot rewrite (#308): it binds to nothing
+/// A reference in inactive <c>#if</c> code that csf cannot rewrite: it binds to nothing
 /// in the variant compilation that compiles it, or no variant compiles it at all. Its name could
 /// reach the families of <paramref name="FamilyKeys"/>, so the run reports it when it reorders
 /// one of them.

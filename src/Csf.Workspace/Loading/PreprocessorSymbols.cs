@@ -10,7 +10,7 @@ namespace Csf.Workspace.Loading;
 /// </summary>
 public static class PreprocessorSymbols
 {
-    // The first .NET (post-Core) major version that defines a NET{N}_0 symbol.
+    // The first .NET (post-Core) major version with a NET{N}_0_OR_GREATER symbol.
     private const int FirstNetMajor
         = 5;
 

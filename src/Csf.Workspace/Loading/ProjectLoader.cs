@@ -216,8 +216,8 @@ public static class ProjectLoader
 
     // Only the files of generators that run when the project builds. Another generator's
     // folder under generated/ is what a package the project no longer references left
-    // behind: declarations the build no longer has, which bound names for csf and let it
-    // remove a using the build needs. What is left out is said once per run and project.
+    // behind: declarations the build does not have, which would bind names for csf and let
+    // it remove a using the build needs. What is left out is said once per run and project.
     private static List<string> FromLiveGenerators(
         List<string> generatedFiles,
         IReadOnlySet<string> liveGenerators,
@@ -381,7 +381,7 @@ public static class ProjectLoader
 
         // One `dotnet msbuild` process per global.json group evaluates every project it can;
         // a project it leaves out is evaluated on its own below. The processes are the
-        // loader's cost: one per project before.
+        // loader's main cost.
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
                 solutionScope.ProjectPaths);
@@ -472,9 +472,9 @@ public static class ProjectLoader
         {
             // The target's restore reaches its own graph only: the projects a solution lists,
             // or the first project and its references. A second root with no solution above
-            // (a nested repository's project sorted first, and the outer project went without
-            // type information), or a consumer the repository scan found elsewhere, gets its
-            // own restore if it still needs one.
+            // (an outer project, when a nested repository's project sorts first), or a
+            // consumer the repository scan found elsewhere, gets its own restore if it still
+            // needs one.
             RestoreStaleProjectsIndividually(
                 solutionScope.ProjectPaths);
 
@@ -1233,8 +1233,8 @@ public static class ProjectLoader
 
         // Named as the build names the assembly, so that an [InternalsVisibleTo] grant in a
         // referenced project matches: the project's AssemblyName, else the assets file's
-        // project name (the PackageId when one is set, which once misnamed the compilation),
-        // else the file name, the SDK's default.
+        // project name (the PackageId when one is set, hence the AssemblyName first), else
+        // the file name, the SDK's default.
         var compilationCreateTimestamp
             = WorkspacePhaseTimers.Now();
 
