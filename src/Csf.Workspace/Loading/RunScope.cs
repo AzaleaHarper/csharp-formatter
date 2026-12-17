@@ -7,9 +7,10 @@ namespace Csf.Workspace.Loading;
 /// What one csf run keeps of what it reads from disk: each project's shallow parse, and the
 /// file times the restore check asks for again and again. A run holds a scope for as long as it
 /// lasts, and its async flow sees it; outside a scope nothing is kept. A daemon serves many runs
-/// from one process, so anything kept past its run shows a later run a file as it was: a project
-/// that came to reference the formatted one stayed hidden from the repository scan, and the
-/// calls it makes were left passing their arguments in the old order. What a run reads from its
+/// from one process, so anything kept past its run would show a later run a file as it was: a
+/// project that has since come to reference the formatted one would stay hidden from the
+/// repository scan, and its calls would keep passing their arguments in the old order. What a
+/// run reads from its
 /// environment is read when it begins, for the same reason: a daemon applies each client's
 /// environment to the run it serves, and a value read once per process would be the first
 /// client's for good. What a run says once, and what it counts for its diagnostics, is the

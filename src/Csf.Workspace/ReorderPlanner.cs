@@ -33,10 +33,10 @@ internal sealed class ReorderPlanner
 
     // How many fresh-model re-binds an empty symbol answer gets before it is trusted. An
     // empty answer on the gate's paths would skip a block, the direction that de-syncs a
-    // reordered declaration from a call site. The measured run-to-run flip was sticky
-    // shared-compilation state that a fresh model does not clear (the sequential collect
-    // phase in WholeSetReorderPlanBuilder.Build is what fixed it); the retries cover a
-    // transient and cost nothing on a resolved path.
+    // reordered declaration from a call site. Sticky shared-compilation state, which a fresh
+    // model does not clear, is kept away by the sequential collect phase in
+    // WholeSetReorderPlanBuilder.Build; the retries cover a transient and cost nothing on a
+    // resolved path.
     private const int TransientBindRetryCount
         = 2;
 
@@ -2625,7 +2625,7 @@ internal sealed class ReorderPlanner
 
         // A reference that names a candidate and binds to nothing cannot block by symbol:
         // in a compilation missing its metadata references (a run before restore) every call
-        // bound to nothing, and the declarations reordered while the callers stayed. It
+        // binds to nothing, and the declarations would reorder while the callers stayed. It
         // blocks every family its name could reach; a broken call costs at most a reorder.
         BlockAllFamiliesNamedBy(
             reference);
@@ -3292,7 +3292,7 @@ internal sealed class ReorderPlanner
         }
 
         // The root's key too: the plan keys a family by its root, and a method group of
-        // `Derived.M` in another project once left the family of `Base.M` to reorder.
+        // `Derived.M` in another project must block the family of `Base.M`.
         _unrewritableReferenceFamilyKeys
             .Add(
                 FamilyKey.Of(
@@ -3529,9 +3529,9 @@ internal sealed class ReorderPlanner
     /// <summary>
     /// Materialises every candidate's signature (parameter types, return type, defaults,
     /// constraints) on the caller's thread before the parallel gate reads them from every
-    /// referring compilation at once. The measured plan flip was in the collect phase,
-    /// which <see cref="WholeSetReorderPlanBuilder"/> serialises; this closes the gate's
-    /// own first-touch window for a few dozen property reads per candidate.
+    /// referring compilation at once. <see cref="WholeSetReorderPlanBuilder"/> serialises
+    /// the collect phase against concurrent first touches; this closes the gate's own
+    /// first-touch window for a few dozen property reads per candidate.
     /// </summary>
     public void PrewarmCandidateSignatures()
     {

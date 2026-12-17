@@ -2,7 +2,7 @@
 
 namespace Csf.Workspace;
 
-/// <summary>One list the parameter reorder rewrote in one parse of a file (#308).</summary>
+/// <summary>One list the parameter reorder rewrote in one parse of a file.</summary>
 /// <param name="Span">The list as written: its full span in the file.</param>
 /// <param name="FamilyKey">The family whose new order it follows.</param>
 /// <param name="Text">
@@ -28,7 +28,7 @@ internal readonly record struct MovedElement(
     int NewStart);
 
 /// <summary>
-/// Composes a file's changes from the lists each parse of it reordered (#308): a list reordered
+/// Composes a file's changes from the lists each parse of it reordered: a list reordered
 /// as written, with the lists inside it composed alike and placed where their element moved.
 /// A list one parse compiles can sit in a list every parse reorders (a call in an <c>#if</c>
 /// branch of a lambda passed as an argument), so no parse's text of the outer list is whole.

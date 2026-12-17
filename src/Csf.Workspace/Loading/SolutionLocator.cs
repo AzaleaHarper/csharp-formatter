@@ -74,8 +74,8 @@ public static class SolutionLocator
     }
 
     // The solutions above the formatted files that list the project owning one of them,
-    // outermost first, and the projects of all of them: the nearest such solution alone hid
-    // the consumers listed only in an outer one (a folder with its own narrow .slnx). Null
+    // outermost first, and the projects of all of them: the nearest such solution alone would
+    // hide the consumers listed only in an outer one (a folder with its own narrow .slnx). Null
     // when no solution above lists an owner.
     private static SolutionScope? SolutionsListingAnOwner(
         IReadOnlyList<string> directories,
@@ -159,7 +159,7 @@ public static class SolutionLocator
     }
 
     // A solution that lists no project (new, or emptied) does not stand for the projects
-    // below it: with it the scope was empty and every file formatted without type
+    // below it: with it the scope would be empty and every file would format without type
     // information, in silence; the reachable project graph answers instead.
     private static SolutionScope? NearestSolutionScope(
         FolderLookups folders,
@@ -683,7 +683,7 @@ public static class SolutionLocator
 
     // Each folder is listed once per Locate call: the walks up from every formatted file meet
     // in the same ancestors, and one can be a folder such as /tmp with tens of thousands of
-    // entries. Listed once per file, that took 17 s of project loading for a 300-file project;
+    // entries. Listed once per file, that costs a 300-file project 17 s of project loading;
     // once per call, 0.6 s.
     private sealed class FolderLookups
     {

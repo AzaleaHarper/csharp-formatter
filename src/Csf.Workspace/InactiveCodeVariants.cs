@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csf.Workspace;
 
 /// <summary>
-/// One real compilation built with some of the <c>#if</c> symbols its code names switched
-/// (#308): the parameter reorder binds and rewrites its code as that build would, the code no
+/// One real compilation built with some of the <c>#if</c> symbols its code names switched:
+/// the parameter reorder binds and rewrites its code as that build would, the code no
 /// real compilation compiles included.
 /// </summary>
 /// <param name="Compilation">
@@ -69,7 +69,7 @@ internal sealed record InactiveCode(
 
 /// <summary>
 /// Builds, per compilation, a variant for every combination of the <c>#if</c> symbols that can
-/// change what its code binds to (#308): those its own conditions name, and those of the
+/// change what its code binds to: those its own conditions name, and those of the
 /// conditions around declarations in the projects it references, whose overloads, types and
 /// <c>using</c>s its calls may bind to. A variant points those references at the referenced
 /// project's variant with the same symbols switched, as one build switches them for every
