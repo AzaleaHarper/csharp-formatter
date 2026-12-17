@@ -719,6 +719,14 @@ internal static class Program
             = prePassResult
                 .InScope;
 
+        // Null in a run of its own, which formats every file.
+        var cleanFileGate
+            = CleanFileGate
+                .For(
+                    memberReorderEnabled,
+                    prePassResult,
+                    csfConfigResolver);
+
         var perFileStopwatch
             = phaseTimings
                 ? System
@@ -742,13 +750,22 @@ internal static class Program
                                 out string? reorderedSource);
 
                         var formatResult
-                            = await formatRunner
-                                .FormatAsync(
-                                    cancellationToken: ct,
-                                    checkOnly: commandLineOptions.CheckOnly,
-                                    path: file,
-                                    presuppliedSource: reorderedSource,
-                                    useWorkspace: commandLineOptions.UseWorkspace);
+                            = cleanFileGate is null
+                                ? await formatRunner
+                                    .FormatAsync(
+                                        cancellationToken: ct,
+                                        checkOnly: commandLineOptions.CheckOnly,
+                                        path: file,
+                                        presuppliedSource: reorderedSource,
+                                        useWorkspace: commandLineOptions.UseWorkspace)
+                                : await cleanFileGate
+                                    .FormatAsync(
+                                        cancellationToken: ct,
+                                        checkOnly: commandLineOptions.CheckOnly,
+                                        formatRunner: formatRunner,
+                                        path: file,
+                                        presuppliedSource: reorderedSource,
+                                        useWorkspace: commandLineOptions.UseWorkspace);
 
                         // Each switch arm is 2 statements (Interlocked.Increment + console write).
                         // Extracting the Increment into the helper is blocked by ref-across-await
@@ -801,6 +818,10 @@ internal static class Program
                         .TotalSeconds:F2}s over {files
                         .Count} files");
         }
+
+        cleanFileGate
+            ?.SayWhatItDid(
+                files.Count);
 
         // A no-op unless CSF_FINE_TIMINGS=1; on its own, not only beside CSF_PHASE_TIMINGS
         // (audit CLI, 2026-12-13: the fine profile printed nothing without the phase one).
