@@ -4,33 +4,18 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the control-transfer "jump" statements (spec § 8 — these
-/// statements are surrounded by blank lines inside a block by
-/// <see cref="BlockVisitor"/>). One visitor handles all five kinds:
-/// <list type="bullet">
-///   <item><see cref="ReturnStatementSyntax"/> — <c>return;</c> / <c>return expr;</c>.</item>
-///   <item><see cref="BreakStatementSyntax"/> — <c>break;</c>.</item>
-///   <item><see cref="ContinueStatementSyntax"/> — <c>continue;</c>.</item>
-///   <item><see cref="ThrowStatementSyntax"/> — <c>throw;</c> / <c>throw expr;</c>.</item>
-///   <item><see cref="YieldStatementSyntax"/> — <c>yield return expr;</c> / <c>yield break;</c>.</item>
-/// </list>
+/// Builds Doc IR for the jump statements: <c>return</c>, <c>break</c>, <c>continue</c>,
+/// <c>throw</c> and <c>yield</c>.
 /// </summary>
 /// <remarks>
-/// A <c>return</c> or <c>throw</c> with an expression renders its keyword inline and the
-/// expression through <see cref="ExpressionVisitor"/>, so kind-specific layout fires —
-/// chiefly the ternary chop (spec § 3) on <c>return cond ? a : b;</c>; a
-/// <c>yield return</c> stays flat while its line fits. The other jump kinds render as
-/// flat normalized text. Surrounding
-/// blank lines are NOT added by this visitor — that is <see cref="BlockVisitor"/>'s
-/// responsibility (it sees the boundary between adjacent statements).
+/// The blank lines around a jump statement (spec § 8) are emitted by
+/// <see cref="BlockVisitor"/>, which sees the boundary between adjacent statements.
 /// </remarks>
 internal static class JumpStatementVisitor
 {
-    // The `return ` keyword always renders inline before the returned expression.
     private const string ReturnKeyword
         = "return ";
 
-    // The `throw ` keyword always renders inline before the thrown expression.
     private const string ThrowKeyword
         = "throw ";
 
@@ -64,8 +49,6 @@ internal static class JumpStatementVisitor
                     .FlatText(
                         statement));
 
-        // `yield return expr;` stays on one line while the line fits, and otherwise breaks
-        // as `return expr;` does (wrap to 80).
         return statement is YieldStatementSyntax
         {
             Expression: { } yielded
@@ -105,9 +88,6 @@ internal static class JumpStatementVisitor
     private static DocConcat BuildReturnWithExpression(
         ReturnStatementSyntax @return)
     {
-        // A `return` of a binary expression keeps the first
-        // operand on the `return` line; only the 2nd-and-later operators wrap below.
-        // Every other expression keeps the inline `return <expr>;` form.
         var expressionSyntax
             = @return
                 .Expression!;
@@ -130,9 +110,6 @@ internal static class JumpStatementVisitor
     private static DocConcat BuildThrowWithExpression(
         ThrowStatementSyntax @throw)
     {
-        // The thrown expression routes through the dispatcher
-        // so an object creation (`throw new X(args)`) chops its argument list and a
-        // binary expression keeps its first operand on the `throw` line.
         var expressionSyntax
             = @throw
                 .Expression!;

@@ -6,33 +6,19 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a binary expression: <c>left op right</c> for any of the binary
-/// operators (<c>+</c>, <c>-</c>, <c>*</c>, <c>/</c>, <c>%</c>, <c>==</c>, <c>!=</c>,
-/// <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c>, <c>&gt;=</c>, <c>&amp;&amp;</c>, <c>||</c>,
-/// <c>&amp;</c>, <c>|</c>, <c>^</c>, <c>&lt;&lt;</c>, <c>&gt;&gt;</c>, <c>??</c>).
+/// Builds the Doc IR for a binary expression: a wrapped chain puts the operator at the
+/// start of each continuation line, one level in (spec § 9); a <c>&amp;&amp;</c>,
+/// <c>||</c> or <c>??</c> chain in statement position wraps at any width (spec § 3).
 /// </summary>
 /// <remarks>
-/// Expression wrapping: a binary expression with 2+ operands
-/// ALWAYS wraps: each operand renders on its own line at a flat one-level (+4) indent,
-/// the operator at the START of every continuation line. The first operand sits on
-/// its own line too, so a body-level caller (<c>return</c>, expression body, condition)
-/// can emit its keyword on the line above and let the binary supply the break. Every
-/// continuation indent is a whole multiple of 4 — no operator-alignment half-step.
-/// <para>
-/// <see cref="Build"/> is the wrapping form. <see cref="BuildInline"/> renders the
-/// expression flat on a single line — used when a binary appears inside an inline
-/// lambda body, where the wrapping above is suppressed.
-/// </para>
-/// Sequences of the SAME operator (<c>a + b + c</c>) flatten to a single operand list
-/// so every operator aligns at the same column. Mixed operators are not flattened
-/// across the operator boundary. Recursion into operands uses <see cref="ExpressionVisitor"/>.
+/// A run of the same operator flattens to one operand list so every operator of the run
+/// sits at the same column; a differing operator ends the run.
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
     /// <summary>
-    /// Wrapping form: 2+ operands render one per line with the operator at line start,
-    /// every continuation line at a flat one-level (+4) indent. A single-operand
-    /// "binary" (never produced by Roslyn) would fall through to the flat form.
+    /// Wrapping form: every operand on its own line, the first included, so a caller can
+    /// put its keyword on the line above and let the chain supply the break.
     /// </summary>
     public static Doc Build(
         BinaryExpressionSyntax binary)
@@ -51,11 +37,6 @@ internal static class BinaryExpressionVisitor
     private static List<Doc> BuildWrappedDocs(
         List<Operand> operands)
     {
-        // Wrapped inside a DocIndent(1) by the caller: every line lands at a flat
-        // one-level (+4) indent. First operand: hard break then the operand. Each
-        // subsequent operand: hard break, operator at line start, then the operand.
-        // A block comment in an operand's trailing trivia is spliced inline
-        // immediately after that operand.
         List<Doc> docList
             = new(
                 operands.Count * 4)
@@ -88,13 +69,8 @@ internal static class BinaryExpressionVisitor
     }
 
     /// <summary>
-    /// Body-level form: the binary is the right-hand side of an
-    /// <c>=&gt;</c> / <c>=</c> / <c>return</c>. The FIRST operand renders inline — the
-    /// caller emits its keyword text (<c>"return "</c> / <c>"=&gt; "</c> / <c>"= "</c>)
-    /// and then this Doc, so the keyword and first operand share a line — and only the
-    /// 2nd-and-later operators wrap below. Each continuation operator line sits a flat
-    /// one-level (+4) indent past the keyword line, with the operator at line start, so
-    /// every continuation indent is a whole multiple of 4.
+    /// Body-level form: the first operand shares the caller's <c>return</c>, <c>=&gt;</c>
+    /// or <c>=</c> line and only the later operators wrap below it.
     /// </summary>
     public static Doc BuildBodyLevelInline(
         BinaryExpressionSyntax binary)
@@ -137,15 +113,9 @@ internal static class BinaryExpressionVisitor
             ]);
     }
 
-    /// <summary>
-    /// The operands of <paramref name="binary"/>'s same-operator chain for a wrapped form:
-    /// each prints the same-line comment after it but the last, whose comment is the one
-    /// after the chain's own last token. That one is printed once, by whoever owns it
-    /// (<see cref="CommentVisitor.OwnsTrailingComment"/>): a caller that splices it (an
-    /// argument list, an initializer, a switch arm, an enclosing binary, …), or else the
-    /// expression visitors, after this whole layout. Printed here too, it came out twice
-    /// whenever the chain wrapped under such a caller (its one-line form never printed it).
-    /// </summary>
+    // The last operand's trailing comment is the one after the chain's own last token,
+    // which its owner (see CommentVisitor.OwnsTrailingComment) prints; printed here too it
+    // came out twice.
     private static List<Operand> WrappedOperands(
         BinaryExpressionSyntax binary)
     {
@@ -184,9 +154,8 @@ internal static class BinaryExpressionVisitor
         => operands[^1]
             .EndsLine;
 
-    // A trailing `//` comment on the FINAL operand would swallow any same-line text
-    // the caller appends after the chain (`;`, `)`, …), so force the break here —
-    // the terminator lands on its own continuation line instead.
+    // A `//` comment on the final operand would swallow whatever the caller appends on
+    // the same line (`;`, `)`), so the terminator is forced onto the next line.
     private static void AppendTerminatorBreak(
         List<Doc> docList)
         => docList
@@ -194,11 +163,9 @@ internal static class BinaryExpressionVisitor
                 DocLine.Hard);
 
     /// <summary>
-    /// Flat form: the whole binary expression on one line. Used inside an inline lambda
-    /// body where wrapping is suppressed. A typed list pattern
-    /// (<c>value is int[] [1, 2, ..]</c>) is the one exception — Roslyn parses it as an
-    /// <c>is</c>-expression with an array-type right-hand side, and the list portion
-    /// chops one element per line.
+    /// Flat form, used where wrapping is suppressed (an inline lambda body). A typed list
+    /// pattern is the exception: Roslyn parses <c>value is int[] [1, 2, ..]</c> as an
+    /// <c>is</c> with an array-type right operand, and its elements chop.
     /// </summary>
     public static Doc BuildInline(
         BinaryExpressionSyntax binary)
@@ -225,15 +192,11 @@ internal static class BinaryExpressionVisitor
                 ]);
         }
 
-        // Roslyn's NormalizeWhitespace() mis-renders a VERBATIM interpolated string whose
-        // text contains an escaped quote — `@$"""{x}"` becomes `@$" ""{x}"`, injecting a
-        // space INSIDE the string (issue #238). Render only that exact construct
-        // structurally: each operand routes through its own visitor
-        // (InterpolatedStringVisitor reproduces the text verbatim) and the operators join
-        // on one flat line. The trigger is deliberately narrow — a NORMAL `$"..."` concat
-        // keeps the NormalizeWhitespace path so its interpolation holes are never chopped
-        // (the structural path recurses holes through ExpressionVisitor, which chops a
-        // member-access chain or ternary hole); only the corrupting verbatim case diverts.
+        // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated
+        // string that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`). Only
+        // that shape is rendered structurally: the structural path recurses into holes
+        // through ExpressionVisitor, which would chop a chain or ternary hole, so a normal
+        // `$"..."` concat must keep the NormalizeWhitespace path.
         if (ContainsCorruptingVerbatimInterpolatedString(binary))
         {
             return BuildInlineStructural(
@@ -248,13 +211,6 @@ internal static class BinaryExpressionVisitor
                         binary)));
     }
 
-    // The one shape NormalizeWhitespace corrupts (issue #238): a VERBATIM interpolated
-    // string (`@$"` / `$@"` — StringStartToken is InterpolatedVerbatimStringStartToken)
-    // whose text contains an escaped quote (`""`). A normal `$"..."` string, or a verbatim
-    // string with no escaped quote, renders correctly via NormalizeWhitespace and so stays
-    // on that path — keeping its interpolation holes inline. The per-string predicate is
-    // shared with NormalizedText (issue #241), which sweeps the same corruption across the
-    // many string-rendering leaf sites.
     private static bool ContainsCorruptingVerbatimInterpolatedString(
         BinaryExpressionSyntax binary)
         => binary
@@ -263,14 +219,8 @@ internal static class BinaryExpressionVisitor
             .Any(
                 NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
-    /// <summary>
-    /// Renders the same-operator chain flat — <c>operand op operand op operand</c> on one
-    /// line — by recursing each operand through <see cref="ExpressionVisitor.Build"/> and
-    /// joining with the operator surrounded by single spaces. Used only when the chain
-    /// contains an interpolated string (see <see cref="BuildInline"/>), so a verbatim
-    /// interpolated operand renders via <see cref="InterpolatedStringVisitor"/> rather than
-    /// the buggy <c>NormalizeWhitespace</c> path.
-    /// </summary>
+    // Each operand goes through its own visitor, so a verbatim interpolated string bypasses
+    // NormalizeWhitespace.
     private static DocConcat BuildInlineStructural(
         BinaryExpressionSyntax binary)
     {
@@ -306,10 +256,6 @@ internal static class BinaryExpressionVisitor
             docList);
     }
 
-    /// <summary>
-    /// The operands of <paramref name="binary"/>'s same-operator chain, in source order
-    /// (see <see cref="Joints"/>), each built for the wrapped form.
-    /// </summary>
     private static List<Operand> FlattenSameOperator(
         BinaryExpressionSyntax binary)
         => Joints(
@@ -320,13 +266,8 @@ internal static class BinaryExpressionVisitor
     private static Operand BuildOperand(
         ExpressionSyntax expression,
         SyntaxToken? operatorToken)
-        // A same-line comment in the operand's trailing trivia (`a /* x */ + b`,
-        // `a + b // c`) is spliced inline after the operand so it survives a
-        // round-trip; CommentVisitor.BuildSameLineTrailing returns DocEmpty when
-        // there is none. A `//` comment terminates its line, so EndsLine lets the
-        // chain force a break before any caller-appended same-line text. A comment
-        // before the operator — on the operator token, or at the start of the operand
-        // after it — goes on its own line(s) above the operator's line.
+        // A `//` comment after the operand ends its line, so EndsLine lets the chain force a
+        // break before anything the caller appends on that line.
         => new(
             Doc: ExpressionVisitor
                 .Build(
@@ -350,17 +291,11 @@ internal static class BinaryExpressionVisitor
                 .BuildSameLineTrailing(
                     expression.GetLastToken()));
 
-    /// <summary>
-    /// Wrap to 80 (spec § 2): a binary csf renders on one line stays
-    /// there while the line fits, and otherwise wraps as a chain of two operators always
-    /// does (<see cref="BuildBodyLevelInline"/>): the first operand where it is, each
-    /// operator leading a continuation line one level in. A type test (<c>is</c>, <c>as</c>)
-    /// breaks inside its left operand instead (family 5; until 2026-12-12 it kept its line
-    /// at any width). Kept on one line at any width: a binary holding a comment or
-    /// directive, which the wrapped form would not place, one whose text spans lines (a
-    /// verbatim string's line break, which no fit test passes), and one in an interpolation
-    /// hole.
-    /// </summary>
+    // Flat while the line fits, otherwise the operators lead continuation lines (spec § 9).
+    // A type test (`is`, `as`) breaks inside its left operand instead, the type staying
+    // after the operator. Kept flat at any width: a chain holding a comment or directive
+    // the wrapped form cannot place, one whose text spans lines (a verbatim string's break
+    // passes no fit test), and one in an interpolation hole.
     private static Doc FitsOrWraps(
         BinaryExpressionSyntax binary,
         DocText flat)
@@ -382,8 +317,6 @@ internal static class BinaryExpressionVisitor
             return flat;
         }
 
-        // A type test breaks inside its left operand, the type staying after the operator on
-        // that operand's last line: `Find(` / `    key) as Node`.
         if (binary
                 .IsKind(
                     SyntaxKind.IsExpression)
@@ -467,16 +400,10 @@ internal static class BinaryExpressionVisitor
                         token));
     }
 
-    /// <summary>
-    /// The chain's operands in source order, each with the operator token before it
-    /// (<see langword="null"/> for the first). <c>a + b + c</c> (parsed as
-    /// <c>(a + b) + c</c>) gives <c>[a, +b, +c]</c>; <c>a + b - c</c> stops at the
-    /// differing operator and gives <c>[(a + b), -c]</c>. The chain hangs off the LEFT
-    /// spine for every operator except right-associative <c>??</c>, whose chain hangs
-    /// off the RIGHT spine: <c>a ?? b ?? c</c> (parsed as <c>a ?? (b ?? c)</c>) gives
-    /// <c>[a, ??b, ??c]</c>, and an explicitly parenthesized operand stops the descent,
-    /// keeping the author's grouping.
-    /// </summary>
+    // The chain's operands in source order, each with the operator before it (null for the
+    // first). A differing operator ends the chain, as does a parenthesized operand, which
+    // keeps the author's grouping. The chain hangs off the left spine except for the
+    // right-associative `??`, where `a ?? b ?? c` parses as `a ?? (b ?? c)`.
     private static List<(SyntaxToken? Operator, ExpressionSyntax Operand)> Joints(
         BinaryExpressionSyntax binary)
     {
@@ -560,10 +487,8 @@ internal static class BinaryExpressionVisitor
         return joints;
     }
 
-    // `??` is the one right-associative operator among the binary kinds this visitor
-    // handles: `a ?? b ?? c` parses as `a ?? (b ?? c)`, so a left-spine walk sees a
-    // single operator and treats the whole nested chain as ONE flat operand — which
-    // left `return`/assignment `??` chains un-chopped past the line limit.
+    // `??` is the one right-associative binary operator; a left-spine walk would see a
+    // single operator and treat the nested chain as one operand.
     private static bool IsRightAssociative(
         SyntaxKind syntaxKind)
         => syntaxKind == SyntaxKind.CoalesceExpression;
@@ -576,12 +501,10 @@ internal static class BinaryExpressionVisitor
                 CommentTrivia.IsAny);
 
     /// <summary>
-    /// True when a <c>//</c> comment sits inside the chain where the wrapped form places it:
-    /// before an operator (above that operator's line) or after an operand (at the end of its
-    /// line), and no directive is inside. Such a chain never keeps its flat text: the text
-    /// carries the comment's line break and the source's indentation after it, so the
-    /// continuation landed wherever the source had put it (audit RF3c, 2026-12-16). A block
-    /// comment keeps the flat text, which stays on one line.
+    /// True when a <c>//</c> comment sits where the wrapped form places it (before an
+    /// operator or after an operand) and no directive is inside. Such a chain never keeps
+    /// its flat text: the text carries the comment's line break and the source's indentation
+    /// after it. A block comment leaves the flat text on one line.
     /// </summary>
     public static bool HoldsALineCommentTheWrappedFormPlaces(
         BinaryExpressionSyntax binary)

@@ -4,15 +4,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an element access expression: <c>receiver[arg, ...]</c>. Spec
-/// § 9 — no space between the receiver and the bracket, no space inside the
-/// brackets.
+/// Builds the Doc IR for an element access <c>receiver[args]</c>; the bracketed
+/// argument list never chops and takes no inner spaces (spec § 9).
 /// </summary>
-/// <remarks>
-/// Recurses into the receiver via <see cref="ExpressionVisitor"/>. The argument list
-/// (<c>BracketedArgumentListSyntax</c>) renders flat via
-/// <c>NormalizedText.SafeFlatText</c>; indexer arguments never chop.
-/// </remarks>
 internal static class ElementAccessVisitor
 {
     public static Doc Build(

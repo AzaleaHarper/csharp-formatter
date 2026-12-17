@@ -5,23 +5,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a <see cref="DeclarationExpressionSyntax"/> — the
-/// <c>var (a, b)</c> / <c>(int x, string y)</c> form that appears as the LHS of a
-/// tuple deconstruction assignment, or the <c>out var x</c> argument form.
-/// Spec § 3 — when the designation is a parenthesized list of ≥ 2 items the
-/// declaration chops_always, mirroring tuple literals.
+/// Builds the Doc IR for a declaration expression (<c>var (a, b)</c> as a
+/// deconstruction target, or <c>out var x</c>). A parenthesized designation with two
+/// or more items chops one per line like a tuple (spec § 3); every other designation
+/// renders inline.
 /// </summary>
-/// <remarks>
-/// Two designations are common here:
-/// <list type="bullet">
-///   <item><see cref="ParenthesizedVariableDesignationSyntax"/> —
-///     <c>var (a, b) = …</c>; chop when ≥ 2 designators.</item>
-///   <item><see cref="SingleVariableDesignationSyntax"/> —
-///     <c>out var x</c>; always inline.</item>
-/// </list>
-/// The discard form <c>out var _</c> is <see cref="DiscardDesignationSyntax"/>;
-/// it also renders inline.
-/// </remarks>
 internal static class DeclarationExpressionVisitor
 {
     public static Doc Build(
@@ -46,10 +34,6 @@ internal static class DeclarationExpressionVisitor
     private static DocConcat BuildChoppedDesignation(
         DeclarationExpressionSyntax declaration)
     {
-        // `<type> (\n    a,\n    b)` — type token (typically `var`) followed by
-        // a space, then the chopped paren block. Designators are simple
-        // identifiers (or nested parenthesized designations); we render each
-        // via NormalizeWhitespace which produces the trimmed name.
         var typeText
             = NormalizedText
                 .FlatText(

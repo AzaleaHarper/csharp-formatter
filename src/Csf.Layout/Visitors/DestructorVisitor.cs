@@ -5,14 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a destructor declaration (<c>~Foo()</c>). Spec § 5 (Allman
-/// braces), § 6 (block-bodied only). Destructors take no parameters and accept no
-/// modifiers other than <c>extern</c>; the parameter list always renders inline.
+/// Builds the Doc IR for a destructor declaration (<c>~Foo()</c>) with Allman braces
+/// (spec § 5).
 /// </summary>
-/// <remarks>
-/// The body renders through <see cref="MethodBodyDoc"/>: a block through
-/// <see cref="BlockVisitor"/>, an expression body as <c>=&gt; expr;</c>.
-/// </remarks>
 internal static class DestructorVisitor
 {
     public static Doc Build(
@@ -44,8 +39,6 @@ internal static class DestructorVisitor
     private static string HeaderText(
         DestructorDeclarationSyntax destructor)
     {
-        // Modifiers preserved in author order. The tilde sits between modifiers and
-        // the type-name identifier: `extern ~Foo`.
         var modifiers
             = destructor.Modifiers.Count == 0
                 ? ""

@@ -1,23 +1,16 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the uncommon statement kinds the common-path visitors do not
-/// cover: <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c> (including
-/// <c>goto case</c>/<c>goto default</c>), labeled statements, and the empty
-/// statement. Spec § 5 (Allman braces).
+/// Builds Doc IR for <c>checked</c>/<c>unchecked</c> blocks, <c>goto</c>, labeled statements
+/// and the empty statement.
 /// </summary>
 /// <remarks>
-/// The empty statement (a bare <c>;</c>) carries no behaviour, but it is still a node
-/// in the syntax tree: <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/> does NOT
-/// collapse an <see cref="EmptyStatementSyntax"/>. Dropping it would make the formatted
-/// output structurally differ from the input and fail the round-trip safety check, so
-/// it renders as a literal <c>;</c>. A <see cref="LabeledStatementSyntax"/> whose
-/// labeled statement is itself empty (<c>Label:;</c>) keeps both the label and the
-/// trailing <c>;</c>.
+/// An empty statement renders as <c>;</c>: dropping it would change the tree and fail the
+/// round-trip check (<see cref="Rewriters.RedundantEmptyStatementRewriter"/> removes the ones
+/// that can go, spec § 12).
 /// </remarks>
 internal static class UncommonStatementVisitor
 {
@@ -41,8 +34,6 @@ internal static class UncommonStatementVisitor
 
     private static DocConcat BuildChecked(
         CheckedStatementSyntax @checked)
-        // Keyword is `checked` or `unchecked`; the body is always a BlockSyntax for
-        // the statement form. Allman-braced body, same shape as `unsafe { ... }`.
         => new DocConcat(
             [
                 new DocText(
@@ -56,9 +47,6 @@ internal static class UncommonStatementVisitor
 
     private static DocText BuildGoto(
         GotoStatementSyntax @goto)
-        // Covers `goto label;`, `goto case X;`, and `goto default;` — a single line.
-        // `goto case` takes a constant expression that may be a verbatim escaped-quote
-        // interpolated string, which SafeNormalizedText keeps intact (issue #241).
         => new DocText(
             NormalizedText
                 .SafeFlatText(
@@ -66,8 +54,6 @@ internal static class UncommonStatementVisitor
 
     private static DocConcat BuildLabeled(
         LabeledStatementSyntax labeled)
-        // `Label:`, a blank line unless it names a loop/switch, then the statement.
-        // BlockVisitor.AppendStatementSeparator outdents the label.
         => new DocConcat(
             [
                 new DocText(

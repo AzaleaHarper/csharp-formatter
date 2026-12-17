@@ -4,20 +4,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// The <c>when</c> clause of a switch expression arm or of a <c>case</c> label (her ruling,
-/// 2026-12-13), placed as <see cref="DocBreakBeforeTail"/> places a tail after an empty head:
-/// on the line before it while that line fits through what follows the clause (a result's
-/// first line, <c>:</c>); else on the next line, one level in, while that line fits so; else
-/// on the line before it while that line fits up to <c> =&gt;</c>, the result going below;
-/// else on the next line so; else on the line before it with its condition broken there,
-/// since moving it would gain nothing. The
-/// condition stays on one line while it fits, as an if condition does. A compound
-/// <c>&amp;&amp;</c>/<c>||</c> chops by its shape (<see cref="ConditionDoc.IsCompound"/>), its
-/// operators one level in from the line <c>when</c> is on, the clause on the line before it
-/// while its first operand fits there; so does a condition holding a comment that the
-/// visitors chop, since its flat text cannot carry the comment. Until 2026-12-13 a condition
-/// the visitors chop by shape chopped at any width (<c>when item</c> above <c>.IsReady</c>),
-/// and a clause too long for its line broke inside its condition on the pattern's line.
+/// Places the <c>when</c> clause of a switch arm or <c>case</c> label as
+/// <see cref="DocBreakBeforeTail"/> places a tail after an empty head: on the line before it
+/// while that line fits through what follows the clause; else on the next line one level in
+/// while that fits; else on the line before it with the result below; else on the next line
+/// so; else on the line before it with its condition broken there, since moving it would gain
+/// nothing. A compound condition (<see cref="ConditionDoc.IsCompound"/>), or one holding a
+/// comment that the visitors chop, chops by its shape instead, since its flat text cannot
+/// carry the comment.
 /// </summary>
 internal static class WhenClauseLayout
 {

@@ -9,10 +9,9 @@ internal static class SyntaxTokenExtensions
 {
     /// <summary>
     /// <see cref="SyntaxToken.Text"/>, never <see cref="SyntaxToken.ValueText"/>, for a name that
-    /// is written out: the value text drops a verbatim prefix and decodes a unicode escape, and
-    /// a declaration rendered from it (<c>public int class { get; set; }</c> for a property
-    /// named <c>@class</c>) no longer parses, so the round-trip check refused the file (audit
-    /// RF1, 2026-12-13). The value text stays right for comparing a name with a symbol's.
+    /// is written out: the value text drops a verbatim <c>@</c> prefix and decodes a unicode
+    /// escape, so a declaration rendered from it (<c>int class { get; set; }</c>) no longer
+    /// parses. The value text is right for comparing a name with a symbol's.
     /// </summary>
     public static string IdentifierText(
         this SyntaxToken identifier)

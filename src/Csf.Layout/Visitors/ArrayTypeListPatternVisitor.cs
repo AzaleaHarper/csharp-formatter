@@ -5,26 +5,19 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a typed list pattern that Roslyn parses as an
-/// <see cref="ArrayTypeSyntax"/> — the <c>int[] [1, 2, ..]</c> shape of
-/// <c>value is int[] [1, 2, ..]</c>. Roslyn tolerates the construct by treating the
-/// element list as a second array-rank specifier carrying real size expressions
-/// rather than the omitted sizes of a plain <c>int[]</c>.
+/// Builds the Doc IR for a typed list pattern, <c>value is int[] [1, 2, ..]</c>, chopping
+/// the elements as <see cref="PatternVisitor"/> chops a list pattern.
 /// </summary>
 /// <remarks>
-/// The list portion chops one element per line, Allman-bracketed
-/// — identical to the standalone <see cref="ListPatternSyntax"/> chop in
-/// <see cref="PatternVisitor"/>. The element-type rank specifiers (the plain <c>[]</c>
-/// of <c>int[]</c>) stay inline on the header line; only the element-bearing rank
-/// specifier chops.
+/// Roslyn parses the construct as an <see cref="ArrayTypeSyntax"/> whose last rank
+/// specifier carries real size expressions in place of the omitted sizes of a plain
+/// <c>int[]</c>; the earlier rank specifiers belong to the element type.
 /// </remarks>
 internal static class ArrayTypeListPatternVisitor
 {
     public static Doc Build(
         ArrayTypeSyntax array)
     {
-        // The leading rank specifiers are the plain `[]` of the element type and stay
-        // inline; the final rank specifier carries the list-pattern elements and chops.
         var headerText
             = TypeReferenceVisitor
                 .Render(
@@ -104,8 +97,8 @@ internal static class ArrayTypeListPatternVisitor
     }
 
     /// <summary>
-    /// True when <paramref name="type"/> is an array type whose final rank specifier
-    /// carries real element expressions (a list pattern) rather than omitted sizes.
+    /// True when <paramref name="type"/> is an array type whose last rank specifier carries
+    /// real element expressions rather than omitted sizes.
     /// </summary>
     public static bool IsArrayTypeListPattern(
         TypeSyntax type)

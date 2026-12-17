@@ -1,29 +1,12 @@
 ﻿using Csf.Domain;
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for the two array-creation expressions:
-/// <list type="bullet">
-///   <item><see cref="ArrayCreationExpressionSyntax"/> — <c>new int[] { … }</c>.</item>
-///   <item><see cref="ImplicitArrayCreationExpressionSyntax"/> — <c>new[] { … }</c>.</item>
-/// </list>
-/// The header (<c>new int[]</c> / <c>new[]</c>) renders inline via
-/// <see cref="SyntaxNodeExtensions.NormalizeWhitespace"/>; the brace-delimited
-/// element list delegates to <see cref="InitializerVisitor"/> so its Allman
-/// brace block — <c>{</c> and <c>}</c> at the enclosing statement's indent,
-/// elements one level deeper — fires identically wherever an initializer appears.
+/// Builds the Doc IR for <c>new int[] { … }</c> and <c>new[] { … }</c>: the header stays
+/// inline and the element list takes the initializer brace block (spec § 3).
 /// </summary>
-/// <remarks>
-/// Without this visitor, array-creation expressions would fall through
-/// <see cref="ExpressionVisitor"/>'s <c>NormalizeWhitespace</c> fallback, which
-/// emits the initializer braces at column 0 (Roslyn's canonical layout uses a
-/// different indent model that the renderer never re-indents). Routing them
-/// through <see cref="InitializerVisitor"/> gives the array initializer the same
-/// statement-aligned brace block as object / collection initializers.
-/// </remarks>
 internal static class ArrayCreationVisitor
 {
     public static Doc Build(
@@ -43,9 +26,6 @@ internal static class ArrayCreationVisitor
     private static Doc BuildExplicit(
         ArrayCreationExpressionSyntax explicitCreation)
     {
-        // `new <ArrayType>` — the rank specifiers / element type render inline;
-        // the optional `{ … }` initializer delegates so its brace block aligns
-        // with the statement.
         var headerText
             = $"new {NormalizedText
                 .FlatText(
@@ -59,8 +39,6 @@ internal static class ArrayCreationVisitor
     private static Doc BuildImplicit(
         ImplicitArrayCreationExpressionSyntax implicitCreation)
     {
-        // `new[]` — or `new[,]` for a multi-rank implicit array, where each comma
-        // adds a rank. The implicit creation always carries an initializer.
         var headerText
             = $"new[{new string(
                 ',',

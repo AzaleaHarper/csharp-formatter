@@ -3,14 +3,14 @@
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Shared helpers for working with Roslyn's <see cref="SeparatedSyntaxList{TNode}"/>.
-/// Roslyn exposes one fewer separator than items when the input has no trailing
-/// comma; equal counts mean the author wrote a trailing <c>,</c>. Consolidating
-/// this across visitors avoids drift in the (minor but easy to typo) predicate
-/// logic.
+/// Helpers for <see cref="SeparatedSyntaxList{TNode}"/>.
 /// </summary>
 internal static class SeparatedListExtensions
 {
+    /// <summary>
+    /// True when the list ends in a trailing comma: Roslyn exposes one fewer separator than
+    /// items otherwise.
+    /// </summary>
     public static bool HasTrailingComma<T>(
         this SeparatedSyntaxList<T> list)
         where T : SyntaxNode

@@ -5,16 +5,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// The layout of code that its position keeps on one line while the line fits (spec § 3,
-/// flat-preferring positions): <paramref name="flat"/> when its first line fits in the width
-/// with the rest of its line, and otherwise <paramref name="wrapped"/>, the visitors' layout,
-/// which breaks the code where it can. Until 2026-12-12 these positions kept the flat text
-/// at any width (wrap to 80); a line that fits is unchanged.
+/// Lays out code whose position keeps it on one line while the line fits (spec § 3):
+/// <paramref name="flat"/> when its first line fits with the rest of its line, otherwise
+/// <paramref name="wrapped"/>, the visitors' layout.
 /// </summary>
 /// <remarks>
-/// The flat text is kept at any width inside an interpolation hole that must stay on one
-/// line, and when <paramref name="code"/> holds a comment or a directive, which the wrapped
-/// layout would not always place.
+/// The flat text is kept at any width inside an interpolation hole, which must stay on
+/// one line, and when <paramref name="code"/> holds a comment or a directive, which the
+/// wrapped layout would not always place.
 /// </remarks>
 internal static class FlatWhileItFits
 {

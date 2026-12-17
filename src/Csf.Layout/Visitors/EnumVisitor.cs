@@ -5,23 +5,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for an enum declaration. Spec § 5 (Allman braces around the
-/// member block), § 6 (one enum member per line; trailing comma required even
-/// on the final member). Empty enums collapse to <c>[modifiers] enum Name { }</c>
-/// inline; non-empty enums chop with each member on its own line.
+/// Builds the Doc IR for an enum declaration: Allman braces (spec § 5), one member
+/// per line with a trailing comma after the last (spec § 6); an empty enum stays
+/// inline as <c>{ }</c>.
 /// </summary>
-/// <remarks>
-/// Modifiers come in tree order (<see cref="Rewriters.ModifierOrderRewriter"/> has
-/// already sorted them). The
-/// optional <c>: int</c> base type appears immediately after the identifier with
-/// canonical spacing. Each member's optional <c>= value</c> initializer is
-/// preserved via <c>NormalizeWhitespace</c>; member-level attributes render on
-/// their own lines via <see cref="AttributeVisitor"/> per spec § 9.
-/// <see cref="Build"/> emits a trailing hard line for top-level use;
-/// <see cref="BuildAsMember"/> omits it for use as a nested-type member.
-/// </remarks>
 internal static class EnumVisitor
 {
+    /// <summary>
+    /// Builds a top-level enum, with the trailing hard line that
+    /// <see cref="BuildAsMember"/> leaves to the enclosing type.
+    /// </summary>
     public static Doc Build(
         EnumDeclarationSyntax @enum)
         => new DocConcat(
@@ -90,7 +83,6 @@ internal static class EnumVisitor
     private static string HeaderText(
         EnumDeclarationSyntax @enum)
     {
-        // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
             = @enum.Modifiers.Count == 0
                 ? ""
@@ -137,10 +129,9 @@ internal static class EnumVisitor
                     BuildMember(
                         members[index]));
 
-            // A comment between the member and its comma (`A = 1 // note` with the comma on
-            // the next line) is the member's own trailing trivia, and a `// note` after the
-            // comma (`Missing, // note`) the SEPARATOR's: both go after the emitted `,`, the
-            // member's first, as an argument list's do.
+            // A comment between the member and its comma is the member's trailing trivia;
+            // one after the comma is the separator's. Both go after the emitted `,`, the
+            // member's first.
             docList
                 .Add(
                     CommentVisitor
@@ -175,11 +166,9 @@ internal static class EnumVisitor
             ]);
 
     /// <summary>
-    /// The member's name and its <c>= value</c>, on one line while the line fits, as csf has
-    /// always written it; otherwise the value goes on the next line one level in and is laid out
-    /// as an initialized declaration's value is, so a long <c>A | B | C</c> chops (flat-island
-    /// parity, spec § 3, 2026-12-13). A member holding a comment keeps its one line
-    /// (<see cref="FlatWhileItFits"/>).
+    /// Keeps the member and its <c>= value</c> on one line while the line fits; otherwise
+    /// the value goes on the next line one level in and chops as an initialized
+    /// declaration's value does (spec § 3). A member holding a comment keeps its one line.
     /// </summary>
     private static Doc MemberDoc(
         EnumMemberDeclarationSyntax member)
@@ -215,9 +204,7 @@ internal static class EnumVisitor
     private static string MemberBodyText(
         EnumMemberDeclarationSyntax member)
     {
-        // Strip attribute lists from the rendered text — AttributeVisitor already
-        // emitted them on their own lines. Identifier optionally followed by
-        // `= value`; NormalizeWhitespace canonicalizes spacing around `=`.
+        // AttributeVisitor has already emitted the attribute lists on their own lines.
         var enumMemberDeclarationSyntax
             = member
                 .WithAttributeLists(

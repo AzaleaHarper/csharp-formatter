@@ -5,11 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for `where T : ...` constraint clauses on generic methods and types:
-/// each clause on its own line, indented +1 from the declaration header.
-/// Renders each clause via NormalizeWhitespace, but for a generic list in a type
-/// constraint, which fits or chops (spec § 3, 2026-12-12). Clauses keep the order
-/// and content the author wrote; no rewriter canonicalizes them.
+/// Builds the Doc IR for <c>where T : ...</c> constraint clauses, each on its own line one
+/// level in from the header (spec § 3), in the order written.
 /// </summary>
 internal static class ConstraintClauseVisitor
 {
@@ -27,15 +24,10 @@ internal static class ConstraintClauseVisitor
 
         foreach (var clause in clauses)
         {
-            // Constraint clauses are preserved as written via NormalizeWhitespace.
             docList
                 .Add(
                     DocLine.Hard);
 
-            // Comments stay where they were: own-line comments above a clause (its leading
-            // trivia) go on their own lines above it, a `// note` after it (its trailing
-            // trivia) ends its line, and a line comment inside it keeps the next line at
-            // the clause's indent.
             docList
                 .Add(
                     CommentVisitor
@@ -60,14 +52,10 @@ internal static class ConstraintClauseVisitor
                 docList));
     }
 
-    // A clause renders as written, normalized, unless its one type constraint holds a
-    // generic list that can chop: then that type renders through the central type builder,
-    // its list fitting or chopping (spec § 3), as a base list's types do
-    // (`where T : IStore<` / `    TKey,` / `    TValue>`), the clause's other constraints
-    // (`class`, `new()`) staying on its line. A clause with several type constraints keeps
-    // the old path: the list that ran the line long would chop, however short, mid-clause
-    // (`IEquatable<` / `    TValue>, IConvertible`), where a break between constraints
-    // is the natural one, a shape not chosen yet. So does a clause holding a comment.
+    // Only a clause with exactly one type constraint lets that type's generic list chop
+    // (spec § 3): with several, the list that ran the line long would chop mid-clause
+    // (`IEquatable<` / `    TValue>, IConvertible`) where a break between constraints is
+    // the natural one, a shape not chosen yet. A clause holding a comment stays as written.
     private static Doc ClauseDoc(
         TypeParameterConstraintClauseSyntax clause)
     {

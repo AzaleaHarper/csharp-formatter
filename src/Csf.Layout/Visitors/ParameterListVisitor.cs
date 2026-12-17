@@ -6,33 +6,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a method/ctor/op/indexer parameter list. Spec § 3 (chop_always):
-/// any non-empty list ALWAYS chops with one parameter per line; empty <c>()</c> stays
-/// inline. The closing token sits at the end of the last parameter's line, never on
-/// its own line — unless a comment ends that line. C# disallows trailing commas in
-/// parameter lists, so the spec's trailing-comma rule (§ line 146) does not apply here.
-/// <para>
-/// Comments stay where they were, exactly as in an argument list (the chopper is
-/// <see cref="ArgumentListVisitor.BuildChopped"/>): after the open bracket, on their own
-/// lines above a parameter, after a parameter's comma, after the last parameter, on their
-/// own lines before the closing bracket, and an inline <c>/* label */</c> before a
-/// parameter. A blank line before a comment is not kept, as in an argument list.
-/// </para>
+/// Builds Doc IR for a round or bracketed parameter list: a non-empty list always chops one
+/// parameter per line with the closing bracket on the last line (spec § 3), and comments
+/// keep their places as in an argument list (<see cref="ArgumentListVisitor.BuildChopped"/>).
 /// </summary>
-/// <remarks>
-/// Handles both <see cref="ParameterListSyntax"/> (round brackets — methods, ctors,
-/// operators, conversion operators) and <see cref="BracketedParameterListSyntax"/>
-/// (square brackets — indexers). The bracket pair is selected from the syntax kind;
-/// the chop rule is identical for both.
-/// </remarks>
 internal static class ParameterListVisitor
 {
     /// <summary>
-    /// The list, then a same-line comment after its closing bracket
-    /// (<c>void M() // note</c>). A line comment there makes the caller put an empty
-    /// body on the next line (<see cref="CommentVisitor.EndsWithLineComment"/>). Before
-    /// an expression body's <c>=&gt;</c> the comment is left to
-    /// <see cref="ExpressionBodyDoc"/>, which puts it on its own line above the arrow.
+    /// The list, then a same-line comment after its closing bracket. Before an expression
+    /// body's <c>=&gt;</c> that comment is left to <see cref="ExpressionBodyDoc"/>, which puts
+    /// it on its own line above the arrow.
     /// </summary>
     public static Doc Build(
         BaseParameterListSyntax parameterList)
@@ -64,12 +47,8 @@ internal static class ParameterListVisitor
             = BracketsFor(
                 parameterList);
 
-        // A parameter list with interleaved preprocessor directives — a parameter parked
-        // inside an `#if`/`#endif` (issue #238) — cannot be safely re-chopped: the
-        // per-parameter renderer drops the directive trivia and the disabled-text parameter
-        // it brackets, changing the token stream. Preserve the whole list verbatim so every
-        // directive and parameter survives, mirroring the "contains directives -> leave
-        // alone" guards in the rewriters.
+        // A list with a directive among its parameters is kept verbatim: the per-parameter
+        // renderer would drop the directive trivia and the disabled-text parameter it brackets.
         if (parameterList.ContainsDirectives)
         {
             return VerbatimDoc(
@@ -126,11 +105,8 @@ internal static class ParameterListVisitor
         };
 
     /// <summary>
-    /// Reproduces the parameter list's source text byte-for-byte: the opening bracket on
-    /// the current line, then every subsequent source line at column zero so a directive
-    /// (<c>#if</c> / <c>#endif</c>) lands flush-left per spec § 14 and a disabled-text
-    /// parameter keeps its baked-in indent. Used only when the list carries interleaved
-    /// directives; the structured chopper handles every other list.
+    /// The list's source text, every line after the first at column zero so a directive lands
+    /// at column 0 (spec § 14) and a disabled-text parameter keeps its indent.
     /// </summary>
     private static DocConcat VerbatimDoc(
         BaseParameterListSyntax parameterList)
@@ -192,15 +168,6 @@ internal static class ParameterListVisitor
                     $"parameter list kind {parameterList.GetType().Name} is not supported"),
         };
 
-    /// <summary>
-    /// One parameter: its own-line comments above it and an inline <c>/* label */</c>
-    /// before it (<see cref="CommentVisitor.BuildArgumentLeading"/>), then its canonical
-    /// text. NormalizeWhitespace gives canonical spacing inside attributes, modifiers,
-    /// type, identifier, and default-value clause; a constant verbatim escaped-quote
-    /// interpolated default value is kept intact (issue #241), and a line comment inside
-    /// the parameter (<c>[Attr] // note</c>) keeps the next line at the parameter's indent
-    /// (<see cref="NormalizedText.SafeNormalizedDoc"/>).
-    /// </summary>
     private static DocConcat RenderParameter(
         ParameterSyntax parameter)
         => new(
@@ -213,15 +180,10 @@ internal static class ParameterListVisitor
             ]);
 
     /// <summary>
-    /// A parameter's canonical text, its name always beside its type (her ruling, 2026-12-14:
-    /// names never wrap in parameter lists; <see cref="DeclarationHeadDoc"/>), the type broken
-    /// inside its <c>&lt;...&gt;</c> only when it is too long by itself, when the text is one
-    /// line that its pieces give back exactly: attributes and modifiers, the type, a space,
-    /// the name and default value. A
-    /// default value too long for its line goes on the next line, after <c>=</c>, and
-    /// attributes that push the parameter past its line go on a line of their own above it
-    /// (<see cref="WithAttributesAbove"/>). Anything else (no type, a comment inside, a
-    /// verbatim default) stays as it was.
+    /// A parameter's text: the name stays beside the type, and the type breaks inside its
+    /// <c>&lt;...&gt;</c> only when it is too long by itself (spec § 6). The head is rebuilt
+    /// from its pieces only when they give back the normalized text exactly; anything else
+    /// (no type, a comment inside, a verbatim default) stays as it was.
     /// </summary>
     private static Doc ParameterDoc(
         ParameterSyntax parameter)
@@ -282,10 +244,7 @@ internal static class ParameterListVisitor
                 prefix);
         }
 
-        // The default value on the name's line while it fits there, as before; otherwise on the
-        // next line one level in, laid out as an initialized declaration's value is (flat-island
-        // parity, 2026-12-13). Read flat, the tail is the text it was, so the type and name
-        // break where they did.
+        // Read flat, the tail is the text it was, so the type and name break where they did.
         return WithAttributesAbove(
             head: modifiers =>
                 DeclarationHeadDoc
@@ -314,17 +273,11 @@ internal static class ParameterListVisitor
     }
 
     /// <summary>
-    /// The parameter's head, given its modifiers, after its attribute lists: on one line while
-    /// the parameter fits there; otherwise the lists on a line of their own above the rest, at
-    /// the parameter's indent, one list per line if they are too long together (her ruling
-    /// 2026-12-13: an inline attribute that pushes a parameter past 80 goes on its own line
-    /// above it). When <paramref name="prefix"/> is not exactly the lists and the modifiers (a
-    /// comment between them, say), the head takes it all, as before.
-    /// <code>
-    /// public sealed class LabelPrinter(
-    ///     [FromKeyedServices("thermal-label-printer")]
-    ///     IPrinterConnection printerConnection)
-    /// </code>
+    /// The head after its attribute lists: on one line while the parameter fits there,
+    /// otherwise the lists on a line of their own above it at the parameter's indent
+    /// (spec § 6), one per line when they are too long together. When
+    /// <paramref name="prefix"/> is not exactly the lists and the modifiers (a comment between
+    /// them, say), the head takes it all.
     /// </summary>
     private static Doc WithAttributesAbove(
         Func<string, Doc> head,
@@ -366,9 +319,8 @@ internal static class ParameterListVisitor
                 ]));
     }
 
-    // The attribute lists as attributesText writes them, glued as Roslyn writes a parameter's
-    // (`[A][B]`), a space after the last: each list's text, and between two a line break that
-    // is nothing while they fit. Null when attributesText is anything else.
+    // Null unless attributesText is exactly the lists glued as Roslyn writes them (`[A][B]`)
+    // plus one space.
     private static List<Doc>? ListDocs(
         string attributesText,
         SyntaxList<AttributeListSyntax> lists)
