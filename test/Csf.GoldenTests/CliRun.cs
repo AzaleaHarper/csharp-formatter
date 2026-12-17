@@ -6,8 +6,7 @@ namespace Csf.GoldenTests;
 /// <summary>
 /// Formats a golden case's file as <c>csf &lt;file&gt;</c> does, in this process: the same
 /// in-process run the CLI makes, so a golden asserts what the CLI writes and nothing the CLI
-/// cannot write (audit GLD, 2026-12-13: a test-only reorder pre-pass made 18 goldens differ
-/// from the CLI's output for the same input).
+/// cannot write.
 /// </summary>
 /// <remarks>
 /// A case folder holding a <c>Case.csproj</c> is formatted inside that project, as a file of
