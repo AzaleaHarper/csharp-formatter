@@ -13,9 +13,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
     public void BuildPlan_Blocks_A_Reorder_Colliding_Across_An_Intermediate_Base()
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 public class B { public void M(int x, string y) { } }
                 public class Mid : B { }
                 public class D : Mid { public void M(string z, int a) { } }
@@ -23,43 +22,36 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
     public void BuildPlan_Blocks_A_Reorder_Colliding_With_An_Inherited_Interface_Signature()
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 public interface IBase { void M(int x, string y); }
                 public interface IDerived : IBase { void M(string z, int a); }
                 """);
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -69,9 +61,8 @@ public sealed class ReorderPlannerInheritedCollisionTests
         // — exactly B.M's signature. d.M(1, "s") calls that bound B.M would
         // silently start calling D.M.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 public class B { public void M(int x, string y) { } }
                 public class D : B { public void M(string z, int a) { } }
                 public class Use { void F(D d) => d.M("s", 1); }
@@ -79,17 +70,14 @@ public sealed class ReorderPlannerInheritedCollisionTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -98,26 +86,22 @@ public sealed class ReorderPlannerInheritedCollisionTests
         // Control: an inherited M with a DIFFERENT arity cannot be collided
         // into — the derived reorder must stay eligible.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 public class B { public void M(int x) { } }
                 public class D : B { public void M(string z, int a) { } }
                 """);
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Single(
-                reorderPlan
-                    .Permutations);
+        Assert.Single(
+            reorderPlan.Permutations);
     }
 
     [Fact]
@@ -126,25 +110,21 @@ public sealed class ReorderPlannerInheritedCollisionTests
         // Control: the walk covers the INHERITANCE chain only — a same-shape
         // method on an unrelated type is no collision.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 public class Other { public void M(int a, string z) { } }
                 public class D { public void M(string z, int a) { } }
                 """);
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Single(
-                reorderPlan
-                    .Permutations);
+        Assert.Single(
+            reorderPlan.Permutations);
     }
 }

@@ -13,29 +13,25 @@ public sealed class WhitespaceNormalizerTests
         var root
             = RepoRoot();
 
-        Assert
-            .NotNull(
-                root);
+        Assert.NotNull(
+            root);
 
         var offenders
-            = Directory
-                .EnumerateFiles(
-                    Path
-                        .Combine(
-                            root,
-                            "src",
-                            "Csf.Layout"),
-                    "*.cs",
-                    SearchOption.AllDirectories)
+            = Directory.EnumerateFiles(
+                Path.Combine(
+                    root,
+                    "src",
+                    "Csf.Layout"),
+                "*.cs",
+                SearchOption.AllDirectories)
                 .Where(
                     static path => !path
                         .EndsWith(
                             "WhitespaceNormalizer.cs",
                             StringComparison.Ordinal))
                 .SelectMany(
-                    static path => File
-                        .ReadLines(
-                            path)
+                    static path => File.ReadLines(
+                        path)
                         .Select(
                             (line, index) => (
                                 Path: path,
@@ -57,33 +53,28 @@ public sealed class WhitespaceNormalizerTests
                     static line => $"{Path.GetFileName(line.Path)}:{line.Line}")
                 .ToList();
 
-        Assert
-            .Empty(
-                offenders);
+        Assert.Empty(
+            offenders);
     }
 
     // Walks up from the test assembly looking for the repo's Csf.sln.
     private static string? RepoRoot()
     {
         var directory
-            = Path
-                .GetDirectoryName(
-                    typeof(WhitespaceNormalizerTests)
-                        .Assembly
-                        .Location);
+            = Path.GetDirectoryName(
+                typeof(WhitespaceNormalizerTests)
+                    .Assembly
+                    .Location);
 
         while (directory is not null
-            && !File
-                .Exists(
-                    Path
-                        .Combine(
-                            directory,
-                            "Csf.sln")))
+            && !File.Exists(
+                Path.Combine(
+                    directory,
+                    "Csf.sln")))
         {
             directory
-                = Path
-                    .GetDirectoryName(
-                        directory);
+                = Path.GetDirectoryName(
+                    directory);
         }
 
         return directory;
@@ -94,16 +85,14 @@ public sealed class WhitespaceNormalizerTests
     {
         // The omitted-size rule removes only whitespace after the comma.
         var normalized
-            = SyntaxFactory
-                .ParseStatement(
-                    "int[, /* rank */] a = null;")
+            = SyntaxFactory.ParseStatement(
+                "int[, /* rank */] a = null;")
                 .NormalizeSpacing()
                 .ToFullString();
 
-        Assert
-            .Matches(
-                @"\[,\s*/\* rank \*/\s*\]",
-                normalized);
+        Assert.Matches(
+            @"\[,\s*/\* rank \*/\s*\]",
+            normalized);
     }
 
     // Roslyn writes `new delegate*<int, int> [2]`, `delegate*<int, int> *` and
@@ -119,11 +108,10 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var inner = new delegate*<delegate*<int, int>, delegate*<int, int>>[2];")]
     public void Keeps_A_Function_Pointer_Type_Glued_To_What_Follows_It(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     [Theory]
     [InlineData("foreach (var (a, b) in xs) { }")]
@@ -131,11 +119,10 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("try { } catch (Exception) when (F()) { }")]
     public void Keeps_A_Keyword_Apart_After_A_Statement_Header(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     // Roslyn ends the line after a lambda's attribute list as after a declaration's; a lambda
     // is an expression, so its attributes stay on its line.
@@ -150,14 +137,12 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("F(x => [A] () => x);")]
     public void Keeps_A_Lambdas_Attributes_On_Its_Line(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                SyntaxFactory
-                    .ParseStatement(
-                        statement)
-                    .NormalizeSpacing()
-                    .ToFullString());
+        => Assert.Equal(
+            statement,
+            SyntaxFactory.ParseStatement(
+                statement)
+                .NormalizeSpacing()
+                .ToFullString());
 
     [Theory]
     [InlineData("object?[] items = null;")]
@@ -167,11 +152,10 @@ public sealed class WhitespaceNormalizerTests
     public void Keeps_A_Nullable_Element_Type_Glued_To_Its_Rank(
         string statement)
         // Roslyn writes `object? []`; csf rendered it so 1,100 times in one repo.
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     // Roslyn writes `(int? )x`; one repo holds about 750 of these.
     [Theory]
@@ -185,11 +169,10 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("Dictionary<int?, string?> map = null;")]
     public void Keeps_A_Nullable_Type_Glued_To_What_Closes_It(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     // Roslyn's NormalizeWhitespace glues each of these (`B()is null`, `var(a, b)`, ...).
     [Theory]
@@ -211,11 +194,10 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var q = from v in xs join w in xs on F(v) equals F(w) into g select g;")]
     public void Keeps_A_Word_Apart_From_The_Token_Before_It(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     // Where Roslyn starts a line with no attribute lists there (an initializer's element, after
     // `{` and after each comma), the attributed lambda keeps that line; only the breaks the
@@ -239,17 +221,15 @@ public sealed class WhitespaceNormalizerTests
     public void Keeps_The_Lines_Roslyn_Starts_Without_A_Lambdas_Attributes(
         string statement,
         string expected)
-        => Assert
-            .Equal(
-                expected,
-                SyntaxFactory
-                    .ParseStatement(
-                        statement)
-                    .NormalizeSpacing()
-                    .ToFullString()
-                    .Replace(
-                        "\r\n",
-                        "\n"));
+        => Assert.Equal(
+            expected,
+            SyntaxFactory.ParseStatement(
+                statement)
+                .NormalizeSpacing()
+                .ToFullString()
+                .Replace(
+                    "\r\n",
+                    "\n"));
 
     // The space after a nullable type stays where a word, an arrow or a conditional follows.
     [Theory]
@@ -260,11 +240,10 @@ public sealed class WhitespaceNormalizerTests
     [InlineData("var c = o is int? ? 1 : 2;")]
     public void Keeps_The_Space_After_A_Nullable_Type_Before_A_Word(
         string statement)
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     [Theory]
     [InlineData("var first = xs?[0];")]
@@ -273,11 +252,10 @@ public sealed class WhitespaceNormalizerTests
         string statement)
         // A null-conditional element access stays glued; a conditional's collection
         // keeps its space.
-        => Assert
-            .Equal(
-                statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            statement,
+            NormalizeStatement(
+                statement));
 
     // What Roslyn already spaces or glues correctly stays as it was.
     [Theory]
@@ -303,26 +281,23 @@ public sealed class WhitespaceNormalizerTests
     public void Leaves_Correct_Spacing_Alone(
         string statement,
         string? expected = null)
-        => Assert
-            .Equal(
-                expected
-                    ?? statement,
-                NormalizeStatement(
-                    statement));
+        => Assert.Equal(
+            expected
+                ?? statement,
+            NormalizeStatement(
+                statement));
 
     // Roslyn lays initializers, switch expressions and queries over several lines; the
     // spacing between tokens is what these tests check, so line breaks and indentation
     // collapse to one space (that cannot separate two glued tokens).
     private static string NormalizeStatement(
         string statement)
-        => Regex
-            .Replace(
-                SyntaxFactory
-                    .ParseStatement(
-                        statement)
-                    .NormalizeSpacing()
-                    .ToFullString(),
-                @"\s+",
-                " ")
+        => Regex.Replace(
+            SyntaxFactory.ParseStatement(
+                statement)
+                .NormalizeSpacing()
+                .ToFullString(),
+            @"\s+",
+            " ")
             .Trim();
 }

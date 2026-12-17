@@ -28,8 +28,7 @@ internal static class InitializerProof
             && initializers
                 .All(
                     initializer => IsProvableSyntax(
-                        initializer
-                            .Value));
+                        initializer.Value));
     }
 
     private static bool IsProvableSyntax(
@@ -64,13 +63,11 @@ internal static class InitializerProof
                     PostfixUnaryExpressionSyntax postfix => postfix
                         .IsKind(
                             SyntaxKind.SuppressNullableWarningExpression),
-                    PrefixUnaryExpressionSyntax prefix => ExpressionShapes
-                        .IsPureUnaryOperator(
-                            prefix
-                                .Kind()),
-                    InvocationExpressionSyntax invocation => ExpressionShapes
-                        .IsNameOf(
-                            invocation),
+                    PrefixUnaryExpressionSyntax prefix => ExpressionShapes.IsPureUnaryOperator(
+                        prefix
+                            .Kind()),
+                    InvocationExpressionSyntax invocation => ExpressionShapes.IsNameOf(
+                        invocation),
                     _ => false,
                 });
 
@@ -107,8 +104,7 @@ internal static class InitializerProof
                 .Declaration
                 .Variables
                 .Select(
-                    variable => variable
-                        .Initializer)
+                    variable => variable.Initializer)
                 .OfType<EqualsValueClauseSyntax>(),
             PropertyDeclarationSyntax
             {
@@ -122,8 +118,7 @@ internal static class InitializerProof
     private static bool RunsNoCode(
         IOperation operation)
     {
-        if (operation
-                .Type is
+        if (operation.Type is
             {
                 TypeKind: TypeKind.Error
             })
@@ -136,8 +131,7 @@ internal static class InitializerProof
             && (conversion
                 .Conversion
                 .IsUserDefined
-                || conversion
-                    .OperatorMethod is not null))
+                || conversion.OperatorMethod is not null))
         {
             return false;
         }
@@ -163,41 +157,31 @@ internal static class InitializerProof
                 Target: IAnonymousFunctionOperation
             } => true,
             IConversionOperation languageConversion => RunsNoCode(
-                languageConversion
-                    .Operand),
-            IUnaryOperation unary => unary
-                .OperatorMethod is null
+                languageConversion.Operand),
+            IUnaryOperation unary => unary.OperatorMethod is null
                 && RunsNoCode(
-                    unary
-                        .Operand),
-            IBinaryOperation binary => binary
-                .OperatorMethod is null
+                    unary.Operand),
+            IBinaryOperation binary => binary.OperatorMethod is null
                 && RunsNoCode(
-                    binary
-                        .LeftOperand)
+                    binary.LeftOperand)
                 && RunsNoCode(
-                    binary
-                        .RightOperand),
+                    binary.RightOperand),
             IConditionalOperation
             {
                 WhenFalse: { } whenFalse
             } conditional => RunsNoCode(
-                conditional
-                    .Condition)
+                conditional.Condition)
                 && RunsNoCode(
-                    conditional
-                        .WhenTrue)
+                    conditional.WhenTrue)
                 && RunsNoCode(
                     whenFalse),
             IArrayCreationOperation array => array
                 .DimensionSizes
                 .All(
                     RunsNoCode)
-                && (array
-                    .Initializer is null
+                && (array.Initializer is null
                     || RunsNoCode(
-                        array
-                            .Initializer)),
+                        array.Initializer)),
             IArrayInitializerOperation arrayInitializer => arrayInitializer
                 .ElementValues
                 .All(
@@ -218,22 +202,21 @@ internal static class InitializerProof
 
     private static bool IsBuiltIn(
         INamedTypeSymbol type)
-        => type
-            .SpecialType is SpecialType.System_Object
-                or SpecialType.System_Boolean
-                or SpecialType.System_Char
-                or SpecialType.System_SByte
-                or SpecialType.System_Byte
-                or SpecialType.System_Int16
-                or SpecialType.System_UInt16
-                or SpecialType.System_Int32
-                or SpecialType.System_UInt32
-                or SpecialType.System_Int64
-                or SpecialType.System_UInt64
-                or SpecialType.System_Decimal
-                or SpecialType.System_Single
-                or SpecialType.System_Double
-                or SpecialType.System_String
-                or SpecialType.System_IntPtr
-                or SpecialType.System_UIntPtr;
+        => type.SpecialType is SpecialType.System_Object
+            or SpecialType.System_Boolean
+            or SpecialType.System_Char
+            or SpecialType.System_SByte
+            or SpecialType.System_Byte
+            or SpecialType.System_Int16
+            or SpecialType.System_UInt16
+            or SpecialType.System_Int32
+            or SpecialType.System_UInt32
+            or SpecialType.System_Int64
+            or SpecialType.System_UInt64
+            or SpecialType.System_Decimal
+            or SpecialType.System_Single
+            or SpecialType.System_Double
+            or SpecialType.System_String
+            or SpecialType.System_IntPtr
+            or SpecialType.System_UIntPtr;
 }

@@ -49,9 +49,8 @@ internal sealed class DaemonRunStart(
 
             responses
                 .TryWrite(
-                    DaemonResponse
-                        .OfStatus(
-                            DaemonStatus.Started));
+                    DaemonResponse.OfStatus(
+                        DaemonStatus.Started));
         }
     }
 }

@@ -33,11 +33,10 @@ public sealed record ProjectCompilation(
         string filePath)
     {
         var treesByPath
-            = LazyInitializer
-                .EnsureInitialized(
-                    ref _treesByPath,
-                    () => BuildTreesByPath(
-                        Compilation));
+            = LazyInitializer.EnsureInitialized(
+                ref _treesByPath,
+                () => BuildTreesByPath(
+                    Compilation));
 
         return treesByPath
             .TryGetValue(
@@ -54,13 +53,11 @@ public sealed record ProjectCompilation(
             = new(
                 StringComparer.Ordinal);
 
-        foreach (SyntaxTree syntaxTree in compilation
-            .SyntaxTrees)
+        foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
         {
             treesByPath
                 .TryAdd(
-                    syntaxTree
-                        .FilePath,
+                    syntaxTree.FilePath,
                     syntaxTree);
         }
 

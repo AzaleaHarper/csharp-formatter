@@ -19,19 +19,16 @@ public class Initializers
                 Id: 1,
                 Name: "x"
             } order
-                && order
-                    .Ok)
+                && order.Ok)
         {
         }
 
         var picked
             = orders
                 .Where(
-                    x => x
-                        .Ok)
+                    x => x.Ok)
                 .OrderByDescending(
-                    x => x
-                        .Id)
+                    x => x.Id)
                 .Select(
                     x => new
                     {
@@ -39,8 +36,7 @@ public class Initializers
                         x.Name,
                     })
                 .Select(
-                    x => x
-                        .Id);
+                    x => x.Id);
 
         return orders
             .Select(

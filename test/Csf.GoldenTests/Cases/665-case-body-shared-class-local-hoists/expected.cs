@@ -18,24 +18,20 @@ public class Till
                 receipt
                     = new();
 
-                receipt
-                    .Text
+                receipt.Text
                     = "one";
 
-                return receipt
-                    .Text;
+                return receipt.Text;
             }
             case 2:
             {
                 receipt
                     = new Receipt();
 
-                receipt
-                    .Text
+                receipt.Text
                     = "two";
 
-                return receipt
-                    .Text;
+                return receipt.Text;
             }
             default:
             {

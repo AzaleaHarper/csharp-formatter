@@ -22,18 +22,15 @@ public sealed class AccessorAttributeTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "[System.Obsolete]\n        get;",
-                formatted);
+        Assert.Contains(
+            "[System.Obsolete]\n        get;",
+            formatted);
 
-        Assert
-            .Contains(
-                "set;",
-                formatted);
+        Assert.Contains(
+            "set;",
+            formatted);
     }
 }

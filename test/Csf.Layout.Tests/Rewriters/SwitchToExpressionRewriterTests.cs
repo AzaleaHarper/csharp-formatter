@@ -31,15 +31,13 @@ public sealed class SwitchToExpressionRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "=>",
-                output);
+        Assert.Contains(
+            "=>",
+            output);
 
-        Assert
-            .Contains(
-                "when",
-                output);
+        Assert.Contains(
+            "when",
+            output);
     }
 
     [Fact]
@@ -63,11 +61,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .DoesNotContain(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -93,11 +90,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -120,11 +116,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -151,11 +146,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .Equal(
-                source,
-                Rewrite(
-                    source));
+        Assert.Equal(
+            source,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -177,11 +171,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .DoesNotContain(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -204,11 +197,10 @@ public sealed class SwitchToExpressionRewriterTests
             """;
 
         // Multi-label sections are not a 1:1 arm; conservatively skip.
-        Assert
-            .DoesNotContain(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -230,11 +222,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .DoesNotContain(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -259,11 +250,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .DoesNotContain(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.DoesNotContain(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -287,11 +277,10 @@ public sealed class SwitchToExpressionRewriterTests
             }
             """;
 
-        Assert
-            .Contains(
-                "=>",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "=>",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -317,28 +306,24 @@ public sealed class SwitchToExpressionRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "switch",
-                output);
+        Assert.Contains(
+            "switch",
+            output);
 
-        Assert
-            .Contains(
-                "=>",
-                output);
+        Assert.Contains(
+            "=>",
+            output);
 
         // Structural assertions: the case-statement became a switch-expression
         // return, so `case` labels are gone. Inter-token spacing is the renderer's
         // job (SwitchExpressionVisitor), not the rewriter's, so we don't assert it.
-        Assert
-            .Contains(
-                "return",
-                output);
+        Assert.Contains(
+            "return",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "case",
-                output);
+        Assert.DoesNotContain(
+            "case",
+            output);
     }
 
     [Fact]
@@ -366,46 +351,39 @@ public sealed class SwitchToExpressionRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                "switch",
-                output);
+        Assert.Contains(
+            "switch",
+            output);
 
-        Assert
-            .Contains(
-                "=>",
-                output);
+        Assert.Contains(
+            "=>",
+            output);
 
         // Structural: the assignment-switch became `result = <switch expr>`, so the
         // `case`/`break` labels are gone. Spacing is re-applied by the renderer.
-        Assert
-            .Contains(
-                "result",
-                output);
+        Assert.Contains(
+            "result",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "case",
-                output);
+        Assert.DoesNotContain(
+            "case",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "break",
-                output);
+        Assert.DoesNotContain(
+            "break",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new SwitchToExpressionRewriter(
             semanticModel)
@@ -441,10 +419,9 @@ public sealed class SwitchToExpressionRewriterTests
                 switchExpressionAllowed: true);
 
         // The switch expression IS produced — `=>` appears in the output.
-        Assert
-            .Contains(
-                "=>",
-                rewrittenRoot);
+        Assert.Contains(
+            "=>",
+            rewrittenRoot);
     }
 
     [Fact]
@@ -474,16 +451,14 @@ public sealed class SwitchToExpressionRewriterTests
                 switchExpressionAllowed: false);
 
         // The switch statement must remain — no `=>` arm syntax.
-        Assert
-            .DoesNotContain(
-                "=>",
-                rewrittenRoot);
+        Assert.DoesNotContain(
+            "=>",
+            rewrittenRoot);
 
         // The `case` labels still present, confirming no conversion happened.
-        Assert
-            .Contains(
-                "case 1:",
-                rewrittenRoot);
+        Assert.Contains(
+            "case 1:",
+            rewrittenRoot);
     }
 
     private static string RewriteWithGate(
@@ -491,25 +466,21 @@ public sealed class SwitchToExpressionRewriterTests
         bool switchExpressionAllowed)
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    compilationUnitSyntax
-                        .SyntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                compilationUnitSyntax.SyntaxTree);
 
-        return CSharpDocBuilder
-            .Rewrite(
-                compilationUnit: compilationUnitSyntax,
-                disabledRuleIds: FrozenSet<string>.Empty,
-                finalModel: out _,
-                model: semanticModel,
-                switchExpressionAllowed: switchExpressionAllowed,
-                warnings: out _)
+        return CSharpDocBuilder.Rewrite(
+            compilationUnit: compilationUnitSyntax,
+            disabledRuleIds: FrozenSet<string>.Empty,
+            finalModel: out _,
+            model: semanticModel,
+            switchExpressionAllowed: switchExpressionAllowed,
+            warnings: out _)
             .ToFullString();
     }
 }

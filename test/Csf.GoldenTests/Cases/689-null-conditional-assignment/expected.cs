@@ -23,8 +23,7 @@ public static class Labeller
         string label,
         Parcel? parcel)
     {
-        parcel
-            ?.Label
+        parcel?.Label
             = label;
 
         parcel
@@ -46,19 +45,17 @@ public static class Labeller
         parcel
             ?.Tags
             ?["carrier"]
-            = defaults
-                ?["carrier"]
+            = defaults?["carrier"]
                 ?? "unknown";
 
         parcel
             ?.Next
             ?.Next
             ?.Label
-            = string
-                .Concat(
-                    label,
-                    " (forwarded twice through the depot network before delivery)",
-                    index
-                        .ToString());
+            = string.Concat(
+                label,
+                " (forwarded twice through the depot network before delivery)",
+                index
+                    .ToString());
     }
 }

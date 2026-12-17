@@ -18,33 +18,28 @@ public sealed class ProgramExitCodeProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-exit-")
+        = Directory.CreateTempSubdirectory(
+            "csf-exit-")
             .FullName;
 
     public ProgramExitCodeProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                RuntimeDirectory);
+        Directory.CreateDirectory(
+            RuntimeDirectory);
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Folder_With_No_Source_Files_Exits_0_And_Says_No_Files_Found()
@@ -54,24 +49,19 @@ public sealed class ProgramExitCodeProcessTests
                 "--no-daemon",
                 ".");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Contains(
-                "no files found",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "no files found",
+            run.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     [Fact]
@@ -82,18 +72,15 @@ public sealed class ProgramExitCodeProcessTests
                 "--no-daemon",
                 "Missing.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 3,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 3,
+            run
+                .ToString());
 
-        Assert
-            .Contains(
-                "Path not found: Missing.cs",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "Path not found: Missing.cs",
+            run.StandardError,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,38 +91,31 @@ public sealed class ProgramExitCodeProcessTests
                 "--bogus",
                 "File.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 3,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 3,
+            run
+                .ToString());
 
-        Assert
-            .Contains(
-                "Unknown option: --bogus",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "Unknown option: --bogus",
+            run.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                run
-                    .StandardOutput);
+        Assert.Empty(
+            run.StandardOutput);
     }
 
     [Fact]
     public async Task Check_Exits_1_On_Drift_Without_Writing_And_0_Once_Formatted()
     {
         var file
-            = Path
-                .Combine(
-                    Work,
-                    "File.cs");
+            = Path.Combine(
+                Work,
+                "File.cs");
 
-        await File
-            .WriteAllTextAsync(
-                file,
-                UnformattedSource);
+        await File.WriteAllTextAsync(
+            file,
+            UnformattedSource);
 
         var drift
             = await RunAsync(
@@ -144,18 +124,15 @@ public sealed class ProgramExitCodeProcessTests
                 "--check",
                 "File.cs");
 
-        Assert
-            .True(
-                drift.ExitCode == 1,
-                drift
-                    .ToString());
+        Assert.True(
+            drift.ExitCode == 1,
+            drift
+                .ToString());
 
-        Assert
-            .Equal(
-                UnformattedSource,
-                await File
-                    .ReadAllTextAsync(
-                        file));
+        Assert.Equal(
+            UnformattedSource,
+            await File.ReadAllTextAsync(
+                file));
 
         var format
             = await RunAsync(
@@ -163,18 +140,15 @@ public sealed class ProgramExitCodeProcessTests
                 "--no-workspace",
                 "File.cs");
 
-        Assert
-            .True(
-                format.ExitCode == 0,
-                format
-                    .ToString());
+        Assert.True(
+            format.ExitCode == 0,
+            format
+                .ToString());
 
-        Assert
-            .NotEqual(
-                UnformattedSource,
-                await File
-                    .ReadAllTextAsync(
-                        file));
+        Assert.NotEqual(
+            UnformattedSource,
+            await File.ReadAllTextAsync(
+                file));
 
         var clean
             = await RunAsync(
@@ -183,31 +157,25 @@ public sealed class ProgramExitCodeProcessTests
                 "--check",
                 "File.cs");
 
-        Assert
-            .True(
-                clean.ExitCode == 0,
-                clean
-                    .ToString());
+        Assert.True(
+            clean.ExitCode == 0,
+            clean
+                .ToString());
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     [Fact]
@@ -217,23 +185,18 @@ public sealed class ProgramExitCodeProcessTests
             = await RunAsync(
                 "--help");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Contains(
-                "USAGE:",
-                run
-                    .StandardOutput,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "USAGE:",
+            run.StandardOutput,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                run
-                    .StandardError);
+        Assert.Empty(
+            run.StandardError);
     }
 
     [Fact]
@@ -243,31 +206,25 @@ public sealed class ProgramExitCodeProcessTests
             = await RunAsync(
                 "--version");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
         // The build names itself 0.0.1 or, in a clone, 0.0.1+<commit>; either way one line
         // on stdout and nothing on stderr.
-        Assert
-            .Matches(
-                @"^csf 0\.0\.1(\+\S+)?\r?\n$",
-                run
-                    .StandardOutput);
+        Assert.Matches(
+            @"^csf 0\.0\.1(\+\S+)?\r?\n$",
+            run.StandardOutput);
 
-        Assert
-            .Empty(
-                run
-                    .StandardError);
+        Assert.Empty(
+            run.StandardError);
     }
 
     private Task<CsfRun> RunAsync(
         params string[] arguments)
-        => CsfProcess
-            .RunAsync(
-                Work,
-                arguments,
-                RuntimeDirectory);
+        => CsfProcess.RunAsync(
+            Work,
+            arguments,
+            RuntimeDirectory);
 }

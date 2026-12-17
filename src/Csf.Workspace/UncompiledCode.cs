@@ -38,11 +38,9 @@ internal static class UncompiledCode
                         or BaseNamespaceDeclarationSyntax)
                 .OfType<UsingDirectiveSyntax>())
             {
-                if (usingDirective
-                    .Alias is not { } alias
+                if (usingDirective.Alias is not { } alias
                     || ConstructedName(
-                        usingDirective
-                            .NamespaceOrType) is not { } constructedName)
+                        usingDirective.NamespaceOrType) is not { } constructedName)
                 {
                     continue;
                 }
@@ -59,7 +57,10 @@ internal static class UncompiledCode
                         = new(
                             StringComparer.Ordinal);
 
-                    aliasTargets[alias.Name.Identifier.ValueText]
+                    aliasTargets[alias
+                        .Name
+                        .Identifier
+                        .ValueText]
                         = targets;
                 }
 
@@ -79,11 +80,9 @@ internal static class UncompiledCode
         => type switch
         {
             QualifiedNameSyntax qualified => ConstructedName(
-                qualified
-                    .Right),
+                qualified.Right),
             AliasQualifiedNameSyntax aliasQualified => ConstructedName(
-                aliasQualified
-                    .Name),
+                aliasQualified.Name),
             SimpleNameSyntax simple => simple
                 .Identifier
                 .ValueText,
@@ -108,8 +107,7 @@ internal static class UncompiledCode
         foreach (var fileTrees in treeList
             .GroupBy(
                 tree => tree.FilePath.Length > 0
-                    ? tree
-                        .FilePath
+                    ? tree.FilePath
                     : (object)tree))
         {
             ReadFile(
@@ -132,9 +130,8 @@ internal static class UncompiledCode
     {
         if (fileTrees
             .Any(
-                tree => !SyntaxTreeErrors
-                    .HasError(
-                        tree)))
+                tree => !SyntaxTreeErrors.HasError(
+                    tree)))
         {
             return;
         }
@@ -182,9 +179,8 @@ internal static class UncompiledCode
         var compiled
             = fileTrees
                 .Where(
-                    tree => !SyntaxTreeErrors
-                        .HasError(
-                            tree))
+                    tree => !SyntaxTreeErrors.HasError(
+                        tree))
                 .ToList();
 
         if (compiled.Count == 0)
@@ -266,8 +262,7 @@ internal static class UncompiledCode
             = tree
                 .GetRoot();
 
-        if (!root
-            .ContainsDirectives)
+        if (!root.ContainsDirectives)
         {
             return [];
         }
@@ -279,8 +274,7 @@ internal static class UncompiledCode
                     .IsKind(
                         SyntaxKind.DisabledTextTrivia))
             .Select(
-                trivia => trivia
-                    .Span)
+                trivia => trivia.Span)
             .ToList();
     }
 }
@@ -380,10 +374,8 @@ internal sealed class UncompiledReferences
         IMethodSymbol method)
         => method
             .ExplicitInterfaceImplementations
-            .FirstOrDefault()
-            ?.Name
-            ?? method
-                .Name;
+            .FirstOrDefault()?.Name
+            ?? method.Name;
 
     // `{ a, b }` and `[a, b]` call Add with no token naming it.
     private bool CouldBeCalledByCollectionInitializer(
@@ -396,18 +388,15 @@ internal sealed class UncompiledReferences
     private bool CouldBeCalledByCollectionExpression(
         IMethodSymbol method)
         => _hasBracket
-            && ReorderCandidateNames
-                .IsCollectionBuilderShaped(
-                    method);
+            && ReorderCandidateNames.IsCollectionBuilderShaped(
+                method);
 
     private bool IsNamedForReflection(
         ISymbol member)
-        => member
-            .ContainingType is { } containingType
+        => member.ContainingType is { } containingType
             && _reflectedTypeNames
                 .Contains(
-                    containingType
-                        .Name);
+                    containingType.Name);
 
     /// <summary>
     /// Adds the targets of every alias an uncompiled identifier names, until no alias adds a
@@ -464,9 +453,8 @@ internal sealed class UncompiledReferences
         string text)
     {
         var tokens
-            = SyntaxFactory
-                .ParseTokens(
-                    text)
+            = SyntaxFactory.ParseTokens(
+                text)
                 .ToArray();
 
         for (
@@ -493,8 +481,7 @@ internal sealed class UncompiledReferences
                 {
                     _names
                         .Add(
-                            tokens[index]
-                                .ValueText);
+                            tokens[index].ValueText);
 
                     _names
                         .Add(
@@ -588,8 +575,7 @@ internal sealed class UncompiledReferences
         SyntaxToken[] tokens)
     {
         if (index + 1
-            >= tokens
-                .Length
+            >= tokens.Length
             || !tokens[index + 1]
                 .IsKind(
                     SyntaxKind.OpenParenToken))
@@ -640,8 +626,7 @@ internal sealed class UncompiledReferences
                 case SyntaxKind.IdentifierToken when angles == 0:
                 {
                     name
-                        = tokens[next]
-                            .ValueText;
+                        = tokens[next].ValueText;
 
                     break;
                 }
@@ -680,8 +665,7 @@ internal sealed class UncompiledReferences
                 {
                     names
                         .Add(
-                            tokens[next]
-                                .ValueText);
+                            tokens[next].ValueText);
 
                     break;
                 }
@@ -726,10 +710,9 @@ internal sealed class UncompiledReferences
                 }
                 default:
                 {
-                    if (!SyntaxFacts
-                        .IsPredefinedType(
-                            tokens[next]
-                                .Kind()))
+                    if (!SyntaxFacts.IsPredefinedType(
+                        tokens[next]
+                            .Kind()))
                     {
                         return null;
                     }
@@ -747,8 +730,7 @@ internal sealed class UncompiledReferences
         SyntaxKind kind,
         SyntaxToken[] tokens)
         => index + 1
-            < tokens
-                .Length
+            < tokens.Length
             && tokens[index + 1]
                 .IsKind(
                     kind);

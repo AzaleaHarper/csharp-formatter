@@ -16,33 +16,28 @@ public sealed class StandardInputProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-stdin-")
+        = Directory.CreateTempSubdirectory(
+            "csf-stdin-")
             .FullName;
 
     public StandardInputProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                RuntimeDirectory);
+        Directory.CreateDirectory(
+            RuntimeDirectory);
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Parse_Error_Goes_To_Stderr_And_Exits_2()
@@ -54,24 +49,19 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 2,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 2,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                "",
-                run
-                    .StandardOutput);
+        Assert.Equal(
+            "",
+            run.StandardOutput);
 
-        Assert
-            .Contains(
-                "error: <copy>/C.cs: parse error",
-                run
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "error: <copy>/C.cs: parse error",
+            run.StandardError,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,16 +75,14 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                "",
-                $"{run.StandardOutput}{run.StandardError}");
+        Assert.Equal(
+            "",
+            $"{run.StandardOutput}{run.StandardError}");
     }
 
     [Fact]
@@ -108,23 +96,20 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 1,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 1,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                "",
-                $"{run.StandardOutput}{run.StandardError}");
+        Assert.Equal(
+            "",
+            $"{run.StandardOutput}{run.StandardError}");
     }
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     [Fact]
     public async Task Formatted_Input_Comes_Back_As_It_Came()
@@ -136,17 +121,14 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                FormattedSource,
-                run
-                    .StandardOutput);
+        Assert.Equal(
+            FormattedSource,
+            run.StandardOutput);
     }
 
     [Fact]
@@ -159,44 +141,34 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                FormattedSource,
-                run
-                    .StandardOutput);
+        Assert.Equal(
+            FormattedSource,
+            run.StandardOutput);
 
-        Assert
-            .Equal(
-                "",
-                run
-                    .StandardError);
+        Assert.Equal(
+            "",
+            run.StandardError);
 
-        Assert
-            .False(
-                File
-                    .Exists(
-                        Path
-                            .Combine(
-                                Work,
-                                "C.cs")));
+        Assert.False(
+            File.Exists(
+                Path.Combine(
+                    Work,
+                    "C.cs")));
     }
 
     [Fact]
     public async Task The_Input_Stands_For_The_File_Whatever_The_File_Holds()
     {
-        await File
-            .WriteAllTextAsync(
-                Path
-                    .Combine(
-                        Work,
-                        "C.cs"),
-                "public class Other\n{\n}\n");
+        await File.WriteAllTextAsync(
+            Path.Combine(
+                Work,
+                "C.cs"),
+            "public class Other\n{\n}\n");
 
         var run
             = await RunAsync(
@@ -205,36 +177,29 @@ public sealed class StandardInputProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                run.ExitCode == 0,
-                run
-                    .ToString());
+        Assert.True(
+            run.ExitCode == 0,
+            run
+                .ToString());
 
-        Assert
-            .Equal(
-                FormattedSource,
-                run
-                    .StandardOutput);
+        Assert.Equal(
+            FormattedSource,
+            run.StandardOutput);
 
-        Assert
-            .Equal(
-                "public class Other\n{\n}\n",
-                await File
-                    .ReadAllTextAsync(
-                        Path
-                            .Combine(
-                                Work,
-                                "C.cs")));
+        Assert.Equal(
+            "public class Other\n{\n}\n",
+            await File.ReadAllTextAsync(
+                Path.Combine(
+                    Work,
+                    "C.cs")));
     }
 
     private Task<CsfRun> RunAsync(
         string standardInput,
         params string[] arguments)
-        => CsfProcess
-            .RunAsync(
-                Work,
-                arguments,
-                RuntimeDirectory,
-                standardInput: standardInput);
+        => CsfProcess.RunAsync(
+            Work,
+            arguments,
+            RuntimeDirectory,
+            standardInput: standardInput);
 }

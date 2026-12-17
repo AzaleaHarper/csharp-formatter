@@ -10,8 +10,7 @@ public class Page
 
     public string Html
         => "<html lang="
-            + _language
-                .Code
+            + _language.Code
             + "><body><ul><li>a long piece of text</li></ul></body></html>";
 
     public string Title

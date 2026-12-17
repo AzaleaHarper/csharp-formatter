@@ -43,16 +43,14 @@ public sealed class TargetTypedNewRewriter
         ObjectCreationExpressionSyntax value)
     {
         var argumentListSyntax
-            = value
-                .ArgumentList
+            = value.ArgumentList
                 ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
             Token(
                 SyntaxKind.NewKeyword),
             argumentListSyntax,
-            value
-                .Initializer)
+            value.Initializer)
             .WithTriviaFrom(
                 value);
     }
@@ -81,24 +79,21 @@ public sealed class TargetTypedNewRewriter
         }
 
         if (IsNullableLocalWrittenLater(
-            node
-                .Variables[0],
+            node.Variables[0],
             objectCreation))
         {
             return visitedDeclaration;
         }
 
         var variableDeclaratorSyntax
-            = visitedDeclaration
-                .Variables[0];
+            = visitedDeclaration.Variables[0];
 
         return visitedDeclaration
             .WithType(
                 objectCreation
                     .Type
                     .WithTriviaFrom(
-                        node
-                            .Type))
+                        node.Type))
             .WithVariables(
                 SingletonSeparatedList(
                     variableDeclaratorSyntax
@@ -152,8 +147,7 @@ public sealed class TargetTypedNewRewriter
                 identifier => identifier.Identifier.ValueText == local.Name
                     && IsWrittenTo(
                         identifier)
-                    && SymbolEqualityComparer
-                        .Default
+                    && SymbolEqualityComparer.Default
                         .Equals(
                             Model
                                 .GetSymbolInfo(
@@ -171,8 +165,7 @@ public sealed class TargetTypedNewRewriter
 
         while (true)
         {
-            switch (current
-                .Parent)
+            switch (current.Parent)
             {
                 case ParenthesizedExpressionSyntax parenthesized:
                 {
@@ -249,8 +242,7 @@ public sealed class TargetTypedNewRewriter
             return false;
         }
 
-        return SymbolEqualityComparer
-            .Default
+        return SymbolEqualityComparer.Default
             .Equals(
                 createdType,
                 declaredTypeSymbol);

@@ -49,20 +49,18 @@ public sealed class CanonicalTodoRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                expected,
-                compilationUnitSyntax
-                    .ToFullString());
+        Assert.Contains(
+            expected,
+            compilationUnitSyntax
+                .ToFullString());
 
-        Assert
-            .DoesNotContain(
-                input
-                    .Replace(
-                        expected,
-                        "DROP"),
-                compilationUnitSyntax
-                    .ToFullString());
+        Assert.DoesNotContain(
+            input
+                .Replace(
+                    expected,
+                    "DROP"),
+            compilationUnitSyntax
+                .ToFullString());
     }
 
     [Theory]
@@ -89,19 +87,17 @@ public sealed class CanonicalTodoRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .Contains(
-                expected,
-                compilationUnitSyntax
-                    .ToFullString());
+        Assert.Contains(
+            expected,
+            compilationUnitSyntax
+                .ToFullString());
     }
 
     private static CompilationUnitSyntax Rewrite(
         string source)
         => (CompilationUnitSyntax)new CanonicalTodoRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot());
 }

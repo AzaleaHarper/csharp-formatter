@@ -13,14 +13,12 @@ public static class WorkspaceResolver
         string filePath)
     {
         var fullPath
-            = Path
-                .GetFullPath(
-                    filePath);
+            = Path.GetFullPath(
+                filePath);
 
         var startDirectory
-            = Path
-                .GetDirectoryName(
-                    fullPath);
+            = Path.GetDirectoryName(
+                fullPath);
 
         if (startDirectory is null)
         {
@@ -59,9 +57,8 @@ public static class WorkspaceResolver
             string? directory = startDirectory;
             directory is not null;
             directory
-                = Path
-                    .GetDirectoryName(
-                        directory))
+                = Path.GetDirectoryName(
+                    directory))
         {
             if (DirectoryHasAny(
                 directory,
@@ -82,11 +79,10 @@ public static class WorkspaceResolver
         {
             foreach (var pattern in searchPatterns)
             {
-                if (Directory
-                    .EnumerateFiles(
-                        directory,
-                        pattern,
-                        SearchOption.TopDirectoryOnly)
+                if (Directory.EnumerateFiles(
+                    directory,
+                    pattern,
+                    SearchOption.TopDirectoryOnly)
                     .Any())
                 {
                     return true;

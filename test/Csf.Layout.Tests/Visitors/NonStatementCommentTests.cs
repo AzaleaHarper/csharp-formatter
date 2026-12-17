@@ -41,15 +41,13 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Matches(
-                @"// a note on the fallback\n\s*\?\?= new Node\(\);",
-                formatted);
+        Assert.Matches(
+            @"// a note on the fallback\n\s*\?\?= new Node\(\);",
+            formatted);
 
-        Assert
-            .Matches(
-                @"// a note on the plain assignment\n\s*= node;",
-                formatted);
+        Assert.Matches(
+            @"// a note on the plain assignment\n\s*= node;",
+            formatted);
     }
 
     // --- 2026-12-12: further positions the renderer dropped, each found refusing a
@@ -80,10 +78,9 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Contains(
-                "        if (ready)\n        // a note about the branch\n        // on two lines\n        {\n            Run();",
-                formatted);
+        Assert.Contains(
+            "        if (ready)\n        // a note about the branch\n        // on two lines\n        {\n            Run();",
+            formatted);
     }
 
     // --- Plan 4 / fix-comment-dropping: comments at six further token positions
@@ -106,19 +103,16 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// a note",
-                formatted);
+        Assert.Contains(
+            "// a note",
+            formatted);
 
-        Assert
-            .Contains(
-                "// and another",
-                formatted);
+        Assert.Contains(
+            "// and another",
+            formatted);
     }
 
     [Fact]
@@ -142,14 +136,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// the first arg",
-                formatted);
+        Assert.Contains(
+            "// the first arg",
+            formatted);
     }
 
     [Fact]
@@ -173,14 +165,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// why we do this",
-                formatted);
+        Assert.Contains(
+            "// why we do this",
+            formatted);
     }
 
     [Fact]
@@ -201,14 +191,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// the b",
-                formatted);
+        Assert.Contains(
+            "// the b",
+            formatted);
     }
 
     [Fact]
@@ -234,14 +222,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// the x",
-                formatted);
+        Assert.Contains(
+            "// the x",
+            formatted);
     }
 
     [Fact]
@@ -266,14 +252,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// skipped",
-                formatted);
+        Assert.Contains(
+            "// skipped",
+            formatted);
     }
 
     [Theory]
@@ -296,14 +280,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                expectedComment,
-                formatted);
+        Assert.Contains(
+            expectedComment,
+            formatted);
     }
 
     [Fact]
@@ -327,10 +309,9 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Contains(
-                "    Location.Source)] // a note on the second argument\n// more about the second\n",
-                formatted);
+        Assert.Contains(
+            "    Location.Source)] // a note on the second argument\n// more about the second\n",
+            formatted);
     }
 
     [Fact]
@@ -363,20 +344,17 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Matches(
-                @"> 10 when flag =>\n\s*// a note on the big case\n\s*Big\(",
-                formatted);
+        Assert.Matches(
+            @"> 10 when flag =>\n\s*// a note on the big case\n\s*Big\(",
+            formatted);
 
-        Assert
-            .Contains(
-                "> 5 => // same line",
-                formatted);
+        Assert.Contains(
+            "> 5 => // same line",
+            formatted);
 
-        Assert
-            .Contains(
-                "// before the arrow",
-                formatted);
+        Assert.Contains(
+            "// before the arrow",
+            formatted);
     }
 
     [Theory]
@@ -410,10 +388,9 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Matches(
-                @"\[System\.Obsolete\]\n#pragma warning restore CS0618\n\s*// between the attribute and the member\n",
-                formatted);
+        Assert.Matches(
+            @"\[System\.Obsolete\]\n#pragma warning restore CS0618\n\s*// between the attribute and the member\n",
+            formatted);
     }
 
     [Fact]
@@ -437,10 +414,9 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Matches(
-                @"\[System\.Obsolete\]\n\s*// between the attribute and the accessor\n\s*set",
-                formatted);
+        Assert.Matches(
+            @"\[System\.Obsolete\]\n\s*// between the attribute and the accessor\n\s*set",
+            formatted);
     }
 
     [Fact]
@@ -459,14 +435,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "// file header comment",
-                formatted);
+        Assert.Contains(
+            "// file header comment",
+            formatted);
     }
 
     [Fact]
@@ -481,14 +455,12 @@ public sealed class NonStatementCommentTests
         var formatted
             = new DocRenderer()
                 .Render(
-                    CSharpDocBuilder
-                        .BuildFromSource(
-                            source));
+                    CSharpDocBuilder.BuildFromSource(
+                        source));
 
-        Assert
-            .Contains(
-                "#pragma warning restore CS0168",
-                formatted);
+        Assert.Contains(
+            "#pragma warning restore CS0168",
+            formatted);
     }
 
     [Fact]
@@ -518,15 +490,13 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 source);
 
-        Assert
-            .Contains(
-                "    public void M()\n#pragma warning restore CA1822 // Mark members as static\n    {",
-                formatted);
+        Assert.Contains(
+            "    public void M()\n#pragma warning restore CA1822 // Mark members as static\n    {",
+            formatted);
 
-        Assert
-            .Contains(
-                "    public C()\n#pragma warning restore CS8618 // Non-nullable field\n    {\n    }",
-                formatted);
+        Assert.Contains(
+            "    public C()\n#pragma warning restore CS8618 // Non-nullable field\n    {\n    }",
+            formatted);
     }
 
     [Theory]
@@ -544,9 +514,8 @@ public sealed class NonStatementCommentTests
             = RenderKeepingEveryTokenAndComment(
                 declaration);
 
-        Assert
-            .Contains(
-                "};",
-                formatted);
+        Assert.Contains(
+            "};",
+            formatted);
     }
 }

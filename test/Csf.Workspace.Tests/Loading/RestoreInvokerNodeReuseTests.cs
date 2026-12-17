@@ -19,20 +19,17 @@ public sealed class RestoreInvokerNodeReuseTests
     public async Task Restoring_A_Solution_From_A_Build_Started_Process_Returns()
     {
         var root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-restore-node-reuse-")
+            = Directory.CreateTempSubdirectory(
+                "csf-restore-node-reuse-")
                 .FullName;
 
         var previous
-            = Environment
-                .GetEnvironmentVariable(
-                    Variable);
+            = Environment.GetEnvironmentVariable(
+                Variable);
 
-        Environment
-            .SetEnvironmentVariable(
-                Variable,
-                "1");
+        Environment.SetEnvironmentVariable(
+            Variable,
+            "1");
 
         try
         {
@@ -53,12 +50,10 @@ public sealed class RestoreInvokerNodeReuseTests
                     """<Solution><Project Path="lib/Lib.csproj" /><Project Path="app/App.csproj" /></Solution>""");
 
             var restore
-                = Task
-                    .Run(
-                        () => RestoreInvoker
-                            .Restore(
-                                solution)
-                            .Succeeded);
+                = Task.Run(
+                    () => RestoreInvoker.Restore(
+                        solution)
+                        .Succeeded);
 
             bool restored;
 
@@ -67,34 +62,29 @@ public sealed class RestoreInvokerNodeReuseTests
                 restored
                     = await restore
                         .WaitAsync(
-                            TimeSpan
-                                .FromSeconds(
-                                    90));
+                            TimeSpan.FromSeconds(
+                                90));
             }
             catch (TimeoutException)
             {
-                Assert
-                    .Fail(
-                        "the restore did not return within 90 seconds");
+                Assert.Fail(
+                    "the restore did not return within 90 seconds");
 
                 throw;
             }
 
-            Assert
-                .True(
-                    restored);
+            Assert.True(
+                restored);
         }
         finally
         {
-            Environment
-                .SetEnvironmentVariable(
-                    Variable,
-                    previous);
+            Environment.SetEnvironmentVariable(
+                Variable,
+                previous);
 
-            Directory
-                .Delete(
-                    root,
-                    recursive: true);
+            Directory.Delete(
+                root,
+                recursive: true);
         }
     }
 
@@ -104,21 +94,17 @@ public sealed class RestoreInvokerNodeReuseTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    root,
-                    relativePath);
+            = Path.Combine(
+                root,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }

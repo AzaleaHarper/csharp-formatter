@@ -41,42 +41,36 @@ public sealed class IdlePeriodsTests
         int maxMilliseconds)
     {
         var whole
-            = TimeSpan
-                .FromMilliseconds(
-                    wholeMilliseconds);
+            = TimeSpan.FromMilliseconds(
+                wholeMilliseconds);
 
         var min
-            = TimeSpan
-                .FromMilliseconds(
-                    minMilliseconds);
+            = TimeSpan.FromMilliseconds(
+                minMilliseconds);
 
         var max
-            = TimeSpan
-                .FromMilliseconds(
-                    maxMilliseconds);
+            = TimeSpan.FromMilliseconds(
+                maxMilliseconds);
 
         var actual
-            = IdlePeriods
-                .TenthClamped(
-                    max,
-                    min,
-                    whole);
+            = IdlePeriods.TenthClamped(
+                max,
+                min,
+                whole);
 
-        Assert
-            .Equal(
-                DividedThenCompared(
-                    max,
-                    min,
-                    whole),
-                actual);
+        Assert.Equal(
+            DividedThenCompared(
+                max,
+                min,
+                whole),
+            actual);
 
-        Assert
-            .Equal(
-                ClampedMilliseconds(
-                    max,
-                    min,
-                    whole),
-                actual);
+        Assert.Equal(
+            ClampedMilliseconds(
+                max,
+                min,
+                whole),
+            actual);
     }
 
     // The pool's former spelling.
@@ -103,13 +97,9 @@ public sealed class IdlePeriodsTests
         TimeSpan max,
         TimeSpan min,
         TimeSpan whole)
-        => TimeSpan
-            .FromMilliseconds(
-                Math
-                    .Clamp(
-                        whole.TotalMilliseconds / 10,
-                        min
-                            .TotalMilliseconds,
-                        max
-                            .TotalMilliseconds));
+        => TimeSpan.FromMilliseconds(
+            Math.Clamp(
+                whole.TotalMilliseconds / 10,
+                min.TotalMilliseconds,
+                max.TotalMilliseconds));
 }

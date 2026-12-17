@@ -15,15 +15,13 @@ public sealed class TargetTypedDefaultRewriterTests
             = Rewrite(
                 "class C { private string _s = default(string); }");
 
-        Assert
-            .Contains(
-                "= default;",
-                output);
+        Assert.Contains(
+            "= default;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "default(string)",
-                output);
+        Assert.DoesNotContain(
+            "default(string)",
+            output);
     }
 
     [Fact]
@@ -34,15 +32,13 @@ public sealed class TargetTypedDefaultRewriterTests
             = Rewrite(
                 """using System.Collections.Generic; class C { void M() { List<int> x = default(List<int>); } }""");
 
-        Assert
-            .Contains(
-                "List<int> x = default;",
-                output);
+        Assert.Contains(
+            "List<int> x = default;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "default(List<int>)",
-                output);
+        Assert.DoesNotContain(
+            "default(List<int>)",
+            output);
     }
 
     [Fact]
@@ -53,15 +49,13 @@ public sealed class TargetTypedDefaultRewriterTests
             = Rewrite(
                 "class C { void M() { int x = default(int); } }");
 
-        Assert
-            .Contains(
-                "int x = default;",
-                output);
+        Assert.Contains(
+            "int x = default;",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "default(int)",
-                output);
+        Assert.DoesNotContain(
+            "default(int)",
+            output);
     }
 
     [Fact]
@@ -69,11 +63,10 @@ public sealed class TargetTypedDefaultRewriterTests
     {
         // object o = default(int) — declared object != int; bare default would be null,
         // not boxed 0. Keep the explicit default(int).
-        Assert
-            .Contains(
-                "default(int)",
-                Rewrite(
-                    "class C { void M() { object o = default(int); } }"));
+        Assert.Contains(
+            "default(int)",
+            Rewrite(
+                "class C { void M() { object o = default(int); } }"));
     }
 
     [Fact]
@@ -81,11 +74,10 @@ public sealed class TargetTypedDefaultRewriterTests
     {
         // int? x = default(int) — declared int? != int; the symbols differ, so the
         // equality guard rejects it. Keep the explicit default(int).
-        Assert
-            .Contains(
-                "default(int)",
-                Rewrite(
-                    "class C { void M() { int? x = default(int); } }"));
+        Assert.Contains(
+            "default(int)",
+            Rewrite(
+                "class C { void M() { int? x = default(int); } }"));
     }
 
     [Fact]
@@ -97,24 +89,21 @@ public sealed class TargetTypedDefaultRewriterTests
             = Rewrite(
                 "class C { void M() { var x = default(int); } }");
 
-        Assert
-            .Contains(
-                "var x = default(int)",
-                output);
+        Assert.Contains(
+            "var x = default(int)",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new TargetTypedDefaultRewriter(
             semanticModel)

@@ -18,39 +18,33 @@ public sealed class FormatBuildIdentityTests
     public void Every_Csf_Assembly_The_Cli_References_Takes_Part_In_The_Identity()
     {
         var cliAssembly
-            = typeof(FormatBuildIdentity)
-                .Assembly;
+            = typeof(FormatBuildIdentity).Assembly;
 
         var expectedNames
             = CsfAssemblyNamesReferencedBy(
                 cliAssembly);
 
         var identityNames
-            = FormatBuildIdentity
-                .FormattingAssemblies
-                .Select(
-                    assembly => assembly
-                        .GetName()
-                        .Name!)
+            = FormatBuildIdentity.FormattingAssemblies.Select(
+                assembly => assembly
+                    .GetName()
+                    .Name!)
                 .Order(
                     StringComparer.Ordinal)
                 .ToList();
 
-        Assert
-            .Equal(
-                expectedNames,
-                identityNames);
+        Assert.Equal(
+            expectedNames,
+            identityNames);
 
         // Non-vacuous: the two assemblies the guard once left out are in the set.
-        Assert
-            .Contains(
-                "Csf.Io",
-                identityNames);
+        Assert.Contains(
+            "Csf.Io",
+            identityNames);
 
-        Assert
-            .Contains(
-                "Csf.Daemon",
-                identityNames);
+        Assert.Contains(
+            "Csf.Daemon",
+            identityNames);
     }
 
     // The CLI assembly and every Csf.* assembly reachable from it over assembly references,
@@ -100,9 +94,8 @@ public sealed class FormatBuildIdentityTests
             {
                 pending
                     .Push(
-                        Assembly
-                            .Load(
-                                reference));
+                        Assembly.Load(
+                            reference));
             }
         }
 

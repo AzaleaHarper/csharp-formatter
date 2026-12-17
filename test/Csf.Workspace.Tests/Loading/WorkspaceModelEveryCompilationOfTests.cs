@@ -23,42 +23,38 @@ public sealed class WorkspaceModelEveryCompilationOfTests
                 "net9.0",
                 "netstandard2.0");
 
-        Assert
-            .Equal(
-                2,
-                Model(
-                    project,
-                    "net9.0",
-                    "netstandard2.0")
-                    .EveryCompilationOf(
-                        HolderPath)
-                    ?.Count);
+        Assert.Equal(
+            2,
+            Model(
+                project,
+                "net9.0",
+                "netstandard2.0")
+                .EveryCompilationOf(
+                    HolderPath)?.Count);
     }
 
     [Fact]
     public void Gives_None_For_A_File_No_Project_Compiles()
-        => Assert
-            .Null(
-                Model(
-                    Project(
-                        "net9.0"),
-                    "net9.0")
-                    .EveryCompilationOf(
-                        "/repo/P/Loose.cs"));
+        => Assert.Null(
+            Model(
+                Project(
+                    "net9.0"),
+                "net9.0")
+                .EveryCompilationOf(
+                    "/repo/P/Loose.cs"));
 
     // csf could not build the netstandard2.0 compilation (its references did not resolve),
     // so nothing proven from net9.0 alone holds for the file.
     [Fact]
     public void Gives_None_When_A_Framework_The_Project_Targets_Has_No_Compilation()
-        => Assert
-            .Null(
-                Model(
-                    Project(
-                        "net9.0",
-                        "netstandard2.0"),
-                    "net9.0")
-                    .EveryCompilationOf(
-                        HolderPath));
+        => Assert.Null(
+            Model(
+                Project(
+                    "net9.0",
+                    "netstandard2.0"),
+                "net9.0")
+                .EveryCompilationOf(
+                    HolderPath));
 
     private static WorkspaceModel Model(
         ProjectFile project,
@@ -67,15 +63,13 @@ public sealed class WorkspaceModelEveryCompilationOfTests
             Compilations: compiledFrameworks
                 .Select(
                     framework => new ProjectCompilation(
-                        CSharpCompilation
-                            .Create(
-                                "P",
-                                [
-                                    CSharpSyntaxTree
-                                        .ParseText(
-                                            "class Holder { }",
-                                            path: HolderPath)
-                                ]),
+                        CSharpCompilation.Create(
+                            "P",
+                            [
+                                CSharpSyntaxTree.ParseText(
+                                    "class Holder { }",
+                                    path: HolderPath)
+                            ]),
                         project,
                         new TargetFramework(
                             framework)))

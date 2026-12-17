@@ -43,8 +43,7 @@ public static class PreprocessorSymbols
         TargetFramework targetFramework)
     {
         var version
-            = targetFramework
-                .NetVersion;
+            = targetFramework.NetVersion;
 
         if (version is null)
         {
@@ -66,19 +65,15 @@ public static class PreprocessorSymbols
         {
             symbols
                 .Add(
-                    string
-                        .Create(
-                            CultureInfo.InvariantCulture,
-                            $"NET{major}_0_OR_GREATER"));
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"NET{major}_0_OR_GREATER"));
         }
 
         symbols
             .Add(
-                string
-                    .Create(
-                        CultureInfo.InvariantCulture,
-                        $"NET{version
-                            .Major}_{version
-                            .Minor}"));
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"NET{version.Major}_{version.Minor}"));
     }
 }

@@ -12,9 +12,8 @@ public sealed class ReorderPlannerTests
         // `call.Arguments[0]` — an element access ONE HOP off the callback
         // parameter through a MEMBER ACCESS, not a bare `call[0]`.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface IArgumentCollection { object this[int index] { get; } }
                 interface IFakeObjectCall { IArgumentCollection Arguments { get; } }
@@ -28,25 +27,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -55,9 +49,8 @@ public sealed class ReorderPlannerTests
         // FakeItEasy's IFakeObjectCall.GetArgument<T>(int index) is the same
         // positional-index-bound accessor shape as NSubstitute's ArgAt.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface IFakeCall { T GetArgument<T>(int index); }
                 class C
@@ -70,25 +63,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -101,9 +89,8 @@ public sealed class ReorderPlannerTests
         // unrewritable-reference channel, because the candidate may be owned by a
         // different compilation.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { T ArgAt<T>(int position); }
                 class C
@@ -116,25 +103,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -144,9 +126,8 @@ public sealed class ReorderPlannerTests
         // off the callback parameter through a PARAMETERLESS INVOCATION, not a
         // member access. The other one-hop shape the required fix must cover.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { object[] Args(); }
                 class C
@@ -159,25 +140,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -188,9 +164,8 @@ public sealed class ReorderPlannerTests
         // scan never reaches this shape, so the family survived unblocked while
         // `x[0]`/`x[1]` still bind the mocked call's slot ORDER.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { object this[int index] { get; } }
                 class C
@@ -203,25 +178,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -233,9 +203,8 @@ public sealed class ReorderPlannerTests
         // ABSENCE of inspection — and its arguments reordered — while the CallInfo
         // reads its slots by positional index. The family must be blocked.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { T ArgAt<T>(int position); }
                 class C
@@ -248,25 +217,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -278,9 +242,8 @@ public sealed class ReorderPlannerTests
         // an invocation — both the candidate site and the accessor are element
         // accesses in this shape.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { object this[int index] { get; } }
                 class C
@@ -293,25 +256,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -323,9 +281,8 @@ public sealed class ReorderPlannerTests
         // only an anonymous-function parameter, or the candidate call inside the
         // forwarder is reordered and the positional reads misalign.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    """
+            = CSharpSyntaxTree.ParseText(
+                """
                 using System;
                 interface ICallInfo { T ArgAt<T>(int position); }
                 class C
@@ -337,25 +294,20 @@ public sealed class ReorderPlannerTests
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .ConsideredFamilyKeys
-                    .Single(),
-                reorderPlan
-                    .UnrewritableReferenceFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .ConsideredFamilyKeys
+                .Single(),
+            reorderPlan.UnrewritableReferenceFamilyKeys);
     }
 
     [Fact]
@@ -364,28 +316,22 @@ public sealed class ReorderPlannerTests
         // `nameof(M)` is a non-rewritable use — the gate blocks the family, but it
         // was still CONSIDERED, so the intersection must still see it.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class C { void M(int b, int a) { } string Use() => nameof(M); }");
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M(int b, int a) { } string Use() => nameof(M); }");
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Empty(
-                reorderPlan
-                    .Permutations);
+        Assert.Empty(
+            reorderPlan.Permutations);
 
-        Assert
-            .Single(
-                reorderPlan
-                    .ConsideredFamilyKeys);
+        Assert.Single(
+            reorderPlan.ConsideredFamilyKeys);
     }
 
     [Fact]
@@ -394,36 +340,28 @@ public sealed class ReorderPlannerTests
         // `M(int b, int a)` has a non-identity canonical order and a plain call —
         // it survives the gate.
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
+            = CSharpSyntaxTree.ParseText(
+                "class C { void M(int b, int a) { } void Use() { M(1, 2); } }");
 
         var reorderPlan
             = new ReorderPlanner(
-                FileSetCompilation
-                    .Create(
-                        [
-                            syntaxTree
-                        ]))
+                FileSetCompilation.Create(
+                    [
+                        syntaxTree
+                    ]))
                 .BuildPlan();
 
-        Assert
-            .Single(
-                reorderPlan
-                    .Permutations);
+        Assert.Single(
+            reorderPlan.Permutations);
 
-        Assert
-            .Single(
-                reorderPlan
-                    .FamilyKeyOf);
+        Assert.Single(
+            reorderPlan.FamilyKeyOf);
 
-        Assert
-            .Contains(
-                reorderPlan
-                    .FamilyKeyOf
-                    .Values
-                    .Single(),
-                reorderPlan
-                    .ConsideredFamilyKeys);
+        Assert.Contains(
+            reorderPlan
+                .FamilyKeyOf
+                .Values
+                .Single(),
+            reorderPlan.ConsideredFamilyKeys);
     }
 }

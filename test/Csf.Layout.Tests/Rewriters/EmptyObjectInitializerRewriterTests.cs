@@ -16,15 +16,13 @@ public sealed class EmptyObjectInitializerRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "new Coordinate(1, 2, 3);",
-                output);
+        Assert.Contains(
+            "new Coordinate(1, 2, 3);",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "{ }",
-                output);
+        Assert.DoesNotContain(
+            "{ }",
+            output);
     }
 
     [Fact]
@@ -37,15 +35,13 @@ public sealed class EmptyObjectInitializerRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "new Coordinate();",
-                output);
+        Assert.Contains(
+            "new Coordinate();",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "{ }",
-                output);
+        Assert.DoesNotContain(
+            "{ }",
+            output);
     }
 
     [Fact]
@@ -58,15 +54,13 @@ public sealed class EmptyObjectInitializerRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "new(1, 2);",
-                output);
+        Assert.Contains(
+            "new(1, 2);",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "{ }",
-                output);
+        Assert.DoesNotContain(
+            "{ }",
+            output);
     }
 
     [Fact]
@@ -81,10 +75,9 @@ public sealed class EmptyObjectInitializerRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "new Coordinate { }",
-                output);
+        Assert.Contains(
+            "new Coordinate { }",
+            output);
     }
 
     [Fact]
@@ -97,19 +90,17 @@ public sealed class EmptyObjectInitializerRewriterTests
             = Rewrite(
                 input);
 
-        Assert
-            .Contains(
-                "{ X = 2 }",
-                output);
+        Assert.Contains(
+            "{ X = 2 }",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxNode
-            = CSharpSyntaxTree
-                .ParseText(
-                    source)
+            = CSharpSyntaxTree.ParseText(
+                source)
                 .GetRoot();
 
         return new EmptyObjectInitializerRewriter()

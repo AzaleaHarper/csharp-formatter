@@ -46,12 +46,11 @@ public static class CSharpDocBuilder
         string? indentUnit = null)
     {
         using var scope
-            = SemanticContext
-                .Enter(
-                    model,
-                    indentUnit,
-                    newlinesInInterpolationsAllowed,
-                    separateImportDirectiveGroups);
+            = SemanticContext.Enter(
+                model,
+                indentUnit,
+                newlinesInInterpolationsAllowed,
+                separateImportDirectiveGroups);
 
         return Build(
             compilationUnit);
@@ -64,10 +63,8 @@ public static class CSharpDocBuilder
             = new();
 
         var doc
-            = UsingsVisitor
-                .Build(
-                    compilationUnit
-                        .Usings);
+            = UsingsVisitor.Build(
+                compilationUnit.Usings);
 
         if (doc is not DocEmpty)
         {
@@ -88,11 +85,9 @@ public static class CSharpDocBuilder
         {
             sections
                 .Add(
-                    AttributeVisitor
-                        .Build(
-                            compilationUnit
-                                .AttributeLists,
-                            includeFirstListLeadingComment: true));
+                    AttributeVisitor.Build(
+                        compilationUnit.AttributeLists,
+                        includeFirstListLeadingComment: true));
 
             if (compilationUnit.Members.Count > 0)
             {
@@ -105,8 +100,7 @@ public static class CSharpDocBuilder
         MemberDeclarationSyntax? memberDeclarationSyntax
             = null;
 
-        foreach (var member in compilationUnit
-            .Members)
+        foreach (var member in compilationUnit.Members)
         {
             if (TopLevelBoundaryRequiresBlankLine(
                 member,
@@ -130,15 +124,12 @@ public static class CSharpDocBuilder
         // EndOfFileToken, which the member loop never sees.
         sections
             .Add(
-                CommentVisitor
-                    .BuildLeading(
-                        compilationUnit
-                            .EndOfFileToken));
+                CommentVisitor.BuildLeading(
+                    compilationUnit.EndOfFileToken));
 
-        return BlankLineNormalizer
-            .Normalize(
-                new DocConcat(
-                    sections));
+        return BlankLineNormalizer.Normalize(
+            new DocConcat(
+                sections));
     }
 
     // Two top-level statements follow the block statement rule (spec § 8) lifted to
@@ -160,12 +151,9 @@ public static class CSharpDocBuilder
 
         if (currentMember is GlobalStatementSyntax currentGlobalStatement)
         {
-            return BlockVisitor
-                .TopLevelBoundaryRequiresBlankLine(
-                    currentGlobalStatement
-                        .Statement,
-                    previousGlobalStatement
-                        .Statement);
+            return BlockVisitor.TopLevelBoundaryRequiresBlankLine(
+                currentGlobalStatement.Statement,
+                previousGlobalStatement.Statement);
         }
 
         return true;
@@ -175,21 +163,16 @@ public static class CSharpDocBuilder
         MemberDeclarationSyntax member)
         => member switch
         {
-            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor
-                .Build(
-                    ns),
-            DelegateDeclarationSyntax @delegate => DelegateVisitor
-                .Build(
-                    @delegate),
-            EnumDeclarationSyntax @enum => EnumVisitor
-                .Build(
-                    @enum),
-            GlobalStatementSyntax globalStatement => GlobalStatementVisitor
-                .Build(
-                    globalStatement),
-            TypeDeclarationSyntax type => TypeVisitor
-                .Build(
-                    type),
+            BaseNamespaceDeclarationSyntax ns => NamespaceVisitor.Build(
+                ns),
+            DelegateDeclarationSyntax @delegate => DelegateVisitor.Build(
+                @delegate),
+            EnumDeclarationSyntax @enum => EnumVisitor.Build(
+                @enum),
+            GlobalStatementSyntax globalStatement => GlobalStatementVisitor.Build(
+                globalStatement),
+            TypeDeclarationSyntax type => TypeVisitor.Build(
+                type),
             _ => throw new NotImplementedException(
                 $"Top-level member kind {member.GetType().Name} is not supported."),
         };
@@ -199,9 +182,8 @@ public static class CSharpDocBuilder
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var compilationUnitSyntax
             = (CompilationUnitSyntax)syntaxTree
@@ -284,13 +266,12 @@ public static class CSharpDocBuilder
         bool workspaceIsFullySound = false)
     {
         var rewriterPipeline
-            = RewriterPipeline
-                .For(
-                    fileScopedNamespacesAllowed,
-                    codeMovesAllowed: codeMovesAllowed,
-                    disabledRuleIds: disabledRuleIds,
-                    memberReorderAllowed: memberReorderAllowed,
-                    sortSystemDirectivesFirst: sortSystemDirectivesFirst);
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed,
+                codeMovesAllowed: codeMovesAllowed,
+                disabledRuleIds: disabledRuleIds,
+                memberReorderAllowed: memberReorderAllowed,
+                sortSystemDirectivesFirst: sortSystemDirectivesFirst);
 
         if (model is null)
         {
@@ -319,35 +300,32 @@ public static class CSharpDocBuilder
                 .Visit(
                     compilationUnit);
 
-        CommentConservation
-            .Verify(
-                compilationUnit,
-                normalizedForSemantics,
-                [
-                    splitter,
-                ]);
+        CommentConservation.Verify(
+            compilationUnit,
+            normalizedForSemantics,
+            [
+                splitter,
+            ]);
 
-        PerfTimers
-            .Add(
-                PerfPhase.Split,
-                tsSplit);
+        PerfTimers.Add(
+            PerfPhase.Split,
+            tsSplit);
 
         var semanticRewriterPipeline
-            = SemanticRewriterPipeline
-                .Build(
-                    concatMergeLedger: concatMergeLedger,
-                    disabledRuleIds: disabledRuleIds,
-                    extraTfmModels: extraTfmModels,
-                    fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
-                    model: model,
-                    notPatternAllowed: notPatternAllowed,
-                    projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
-                    rawStringLiteralsAllowed: rawStringLiteralsAllowed,
-                    stringValuesOfTheRun: stringValuesOfTheRun,
-                    switchExpressionAllowed: switchExpressionAllowed,
-                    targetTypedDefaultAllowed: targetTypedDefaultAllowed,
-                    targetTypedNewAllowed: targetTypedNewAllowed,
-                    workspaceIsFullySound: workspaceIsFullySound);
+            = SemanticRewriterPipeline.Build(
+                concatMergeLedger: concatMergeLedger,
+                disabledRuleIds: disabledRuleIds,
+                extraTfmModels: extraTfmModels,
+                fileHasDeadMemberCandidates: fileHasDeadMemberCandidates,
+                model: model,
+                notPatternAllowed: notPatternAllowed,
+                projectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
+                rawStringLiteralsAllowed: rawStringLiteralsAllowed,
+                stringValuesOfTheRun: stringValuesOfTheRun,
+                switchExpressionAllowed: switchExpressionAllowed,
+                targetTypedDefaultAllowed: targetTypedDefaultAllowed,
+                targetTypedNewAllowed: targetTypedNewAllowed,
+                workspaceIsFullySound: workspaceIsFullySound);
 
         var tsSemantic
             = PerfTimers.Now();
@@ -358,14 +336,12 @@ public static class CSharpDocBuilder
                     normalizedForSemantics,
                     out var semanticPipelineModel);
 
-        PerfTimers
-            .Add(
-                PerfPhase.SemanticPipeline,
-                tsSemantic);
+        PerfTimers.Add(
+            PerfPhase.SemanticPipeline,
+            tsSemantic);
 
         warnings
-            = semanticRewriterPipeline
-                .Warnings;
+            = semanticRewriterPipeline.Warnings;
 
         // A pass that skips its rebind returns a null model, meaning the previous one is
         // still the freshest.
@@ -380,10 +356,9 @@ public static class CSharpDocBuilder
                 .Run(
                     semanticallyRewritten);
 
-        PerfTimers
-            .Add(
-                PerfPhase.SyntacticPipeline,
-                tsSyntactic);
+        PerfTimers.Add(
+            PerfPhase.SyntacticPipeline,
+            tsSyntactic);
 
         // Idempotency: a local the syntactic pipeline just braced out of a switch section
         // would otherwise convert to `var` only on the second format. Skipped when
@@ -394,19 +369,17 @@ public static class CSharpDocBuilder
         var settledVarVsExplicit
             = VarVsExplicitSettlePassEnabled(
                 disabledRuleIds)
-                ? SemanticRewriterPipeline
-                    .RunVarVsExplicitSettlePass(
-                        out var settleModel,
-                        model,
-                        syntacticallyRewritten)
+                ? SemanticRewriterPipeline.RunVarVsExplicitSettlePass(
+                    out var settleModel,
+                    model,
+                    syntacticallyRewritten)
                 : NoSettlePass(
                     syntacticallyRewritten,
                     out settleModel);
 
-        PerfTimers
-            .Add(
-                PerfPhase.Settle,
-                tsSettle);
+        PerfTimers.Add(
+            PerfPhase.Settle,
+            tsSettle);
 
         if (settleModel is not null)
         {
@@ -429,16 +402,14 @@ public static class CSharpDocBuilder
             = PerfTimers.Now();
 
         var newspaperOrdered
-            = SemanticRewriterPipeline
-                .RunNewspaperOrder(
-                    out var newspaperModel,
-                    model,
-                    settledVarVsExplicit);
+            = SemanticRewriterPipeline.RunNewspaperOrder(
+                out var newspaperModel,
+                model,
+                settledVarVsExplicit);
 
-        PerfTimers
-            .Add(
-                PerfPhase.Newspaper,
-                tsNewspaper);
+        PerfTimers.Add(
+            PerfPhase.Newspaper,
+            tsNewspaper);
 
         if (newspaperModel is not null)
         {

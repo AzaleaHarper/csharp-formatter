@@ -26,11 +26,10 @@ public sealed class ModifierOrderRewriterTests
         string input,
         string expected)
     {
-        Assert
-            .Equal(
-                expected,
-                Rewrite(
-                    input));
+        Assert.Equal(
+            expected,
+            Rewrite(
+                input));
     }
 
     [Theory]
@@ -56,11 +55,10 @@ public sealed class ModifierOrderRewriterTests
         var source
             = $"class C {{ {memberInput} }}";
 
-        Assert
-            .Contains(
-                memberExpected,
-                Rewrite(
-                    source));
+        Assert.Contains(
+            memberExpected,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -69,11 +67,10 @@ public sealed class ModifierOrderRewriterTests
         const string input
             = "static class E { extension(string) { static public int F() => 0; } }";
 
-        Assert
-            .Equal(
-                "static class E { extension(string) { public static int F() => 0; } }",
-                Rewrite(
-                    input));
+        Assert.Equal(
+            "static class E { extension(string) { public static int F() => 0; } }",
+            Rewrite(
+                input));
     }
 
     [Fact]
@@ -82,11 +79,10 @@ public sealed class ModifierOrderRewriterTests
         const string input
             = "sealed public class C { }";
 
-        Assert
-            .Contains(
-                "public sealed class C",
-                Rewrite(
-                    input));
+        Assert.Contains(
+            "public sealed class C",
+            Rewrite(
+                input));
     }
 
     [Fact]
@@ -95,20 +91,18 @@ public sealed class ModifierOrderRewriterTests
         const string input
             = "partial public union Pet(Dog, Cat);";
 
-        Assert
-            .Equal(
-                "public partial union Pet(Dog, Cat);",
-                Rewrite(
-                    input));
+        Assert.Equal(
+            "public partial union Pet(Dog, Cat);",
+            Rewrite(
+                input));
     }
 
     private static string Rewrite(
         string source)
         => new ModifierOrderRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot())
             .ToFullString();
 }

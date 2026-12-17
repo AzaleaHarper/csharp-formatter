@@ -38,12 +38,10 @@ public sealed class LineEndingsTests
     public void Detect_Names_The_Files_Own_Line_Endings(
         string text,
         LineEndingStyle expected)
-        => Assert
-            .Equal(
-                expected,
-                LineEndings
-                    .Detect(
-                        text));
+        => Assert.Equal(
+            expected,
+            LineEndings.Detect(
+                text));
 
     [Theory]
     [InlineData(
@@ -66,13 +64,11 @@ public sealed class LineEndingsTests
         LineEndingStyle style,
         LineEnding configured,
         LineEnding expected)
-        => Assert
-            .Equal(
-                expected,
-                LineEndings
-                    .Effective(
-                        configured,
-                        style));
+        => Assert.Equal(
+            expected,
+            LineEndings.Effective(
+                configured,
+                style));
 
     [Theory]
     [InlineData(
@@ -84,13 +80,11 @@ public sealed class LineEndingsTests
     public void ForPipeline_Leaves_Other_Files_Alone(
         string text,
         LineEndingStyle style)
-        => Assert
-            .Same(
-                text,
-                LineEndings
-                    .ForPipeline(
-                        style,
-                        text));
+        => Assert.Same(
+            text,
+            LineEndings.ForPipeline(
+                style,
+                text));
 
     [Fact]
     public void ForPipeline_Turns_Crlf_Into_Lf_One_To_One()
@@ -99,23 +93,20 @@ public sealed class LineEndingsTests
             = "/// <summary>\r\n/// Doc.\r\n/// </summary>\r\nvar s = @\"one\r\ntwo\";\r\n";
 
         var pipelineText
-            = LineEndings
-                .ForPipeline(
-                    LineEndingStyle.Crlf,
-                    Crlf);
+            = LineEndings.ForPipeline(
+                LineEndingStyle.Crlf,
+                Crlf);
 
-        Assert
-            .DoesNotContain(
-                '\r',
-                pipelineText);
+        Assert.DoesNotContain(
+            '\r',
+            pipelineText);
 
         // Restoring CRLF gives back every byte, the string's contents included.
-        Assert
-            .Equal(
-                Crlf,
-                pipelineText
-                    .Replace(
-                        "\n",
-                        "\r\n"));
+        Assert.Equal(
+            Crlf,
+            pipelineText
+                .Replace(
+                    "\n",
+                    "\r\n"));
     }
 }

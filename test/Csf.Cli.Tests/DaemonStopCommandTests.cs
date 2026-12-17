@@ -26,36 +26,30 @@ public sealed class DaemonStopCommandTests
     public DaemonStopCommandTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-daemon-stop-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-daemon-stop-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
 
         _socketPath
-            = Path
-                .Combine(
-                    _tempDir,
-                    "stop.sock");
+            = Path.Combine(
+                _tempDir,
+                "stop.sock");
     }
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
     }
 
@@ -64,15 +58,13 @@ public sealed class DaemonStopCommandTests
     {
         // No server was started, so the socket file does not exist: stop is a no-op.
         var exitCode
-            = await DaemonStopCommand
-                .RunAsync(
-                    cancellationToken: CancellationToken.None,
-                    socketPath: _socketPath);
+            = await DaemonStopCommand.RunAsync(
+                cancellationToken: CancellationToken.None,
+                socketPath: _socketPath);
 
-        Assert
-            .Equal(
-                0,
-                exitCode);
+        Assert.Equal(
+            0,
+            exitCode);
     }
 
     [Fact]
@@ -91,53 +83,43 @@ public sealed class DaemonStopCommandTests
         var task
             = daemonServer
                 .RunAsync(
-                    cancellationTokenSource
-                        .Token);
+                    cancellationTokenSource.Token);
 
         await WaitForSocketAsync();
 
         var exitCode
-            = await DaemonStopCommand
-                .RunAsync(
-                    cancellationToken: CancellationToken.None,
-                    socketPath: _socketPath);
+            = await DaemonStopCommand.RunAsync(
+                cancellationToken: CancellationToken.None,
+                socketPath: _socketPath);
 
-        Assert
-            .Equal(
-                0,
-                exitCode);
+        Assert.Equal(
+            0,
+            exitCode);
 
         // The shutdown op cancelled the server's own shutdown source, so RunAsync
         // returns shortly without us touching cts.
         await task
             .WaitAsync(
-                TimeSpan
-                    .FromSeconds(
-                        5));
+                TimeSpan.FromSeconds(
+                    5));
 
-        Assert
-            .False(
-                cancellationTokenSource
-                    .IsCancellationRequested);
+        Assert.False(
+            cancellationTokenSource.IsCancellationRequested);
     }
 
     private async Task WaitForSocketAsync()
     {
         using CancellationTokenSource cancellationTokenSource
             = new(
-                TimeSpan
-                    .FromSeconds(
-                        10));
+                TimeSpan.FromSeconds(
+                    10));
 
-        while (!File
-            .Exists(
-                _socketPath))
+        while (!File.Exists(
+            _socketPath))
         {
-            await Task
-                .Delay(
-                    10,
-                    cancellationTokenSource
-                        .Token);
+            await Task.Delay(
+                10,
+                cancellationTokenSource.Token);
         }
     }
 
@@ -147,23 +129,19 @@ public sealed class DaemonStopCommandTests
         // A leftover socket file with no listening process must not wedge --stop:
         // the probe's connect is refused, so the command reports "no daemon running"
         // and exits 0 without waiting on the socket-gone timeout.
-        await File
-            .WriteAllTextAsync(
-                _socketPath,
-                "");
+        await File.WriteAllTextAsync(
+            _socketPath,
+            "");
 
         var exitCode
-            = await DaemonStopCommand
-                .RunAsync(
-                    cancellationToken: CancellationToken.None,
-                    socketGoneTimeout: TimeSpan
-                        .FromMilliseconds(
-                            200),
-                    socketPath: _socketPath);
+            = await DaemonStopCommand.RunAsync(
+                cancellationToken: CancellationToken.None,
+                socketGoneTimeout: TimeSpan.FromMilliseconds(
+                    200),
+                socketPath: _socketPath);
 
-        Assert
-            .Equal(
-                0,
-                exitCode);
+        Assert.Equal(
+            0,
+            exitCode);
     }
 }

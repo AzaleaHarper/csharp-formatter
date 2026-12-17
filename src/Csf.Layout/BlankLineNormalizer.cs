@@ -21,18 +21,15 @@ public static class BlankLineNormalizer
                 docConcat),
             DocGroup docGroup => WithInner(
                 docGroup,
-                docGroup
-                    .Inner),
+                docGroup.Inner),
             DocIfBreak docIfBreak => NormalizeIfBreak(
                 docIfBreak),
             DocIndent docIndent => WithInner(
                 docIndent,
-                docIndent
-                    .Inner),
+                docIndent.Inner),
             DocOutdent docOutdent => WithInner(
                 docOutdent,
-                docOutdent
-                    .Inner),
+                docOutdent.Inner),
             _ => doc,
         };
 
@@ -51,8 +48,7 @@ public static class BlankLineNormalizer
             index++)
         {
             var original
-                = concat
-                    .Items[index];
+                = concat.Items[index];
 
             var doc
                 = Normalize(
@@ -97,8 +93,7 @@ public static class BlankLineNormalizer
                 {
                     items
                         .Add(
-                            concat
-                                .Items[copied]);
+                            concat.Items[copied]);
                 }
             }
 
@@ -156,22 +151,18 @@ public static class BlankLineNormalizer
     {
         var whenBroken
             = Normalize(
-                docIfBreak
-                    .WhenBroken);
+                docIfBreak.WhenBroken);
 
         var whenFlat
             = Normalize(
-                docIfBreak
-                    .WhenFlat);
+                docIfBreak.WhenFlat);
 
         if (ReferenceEquals(
             whenBroken,
-            docIfBreak
-                .WhenBroken)
+            docIfBreak.WhenBroken)
             && ReferenceEquals(
                 whenFlat,
-                docIfBreak
-                    .WhenFlat))
+                docIfBreak.WhenFlat))
         {
             return docIfBreak;
         }

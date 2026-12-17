@@ -138,14 +138,10 @@ internal static class ReceiverClassifier
         ISymbol symbol)
         => symbol switch
         {
-            IPropertySymbol property => property
-                .Type,
-            IFieldSymbol field => field
-                .Type,
-            ILocalSymbol local => local
-                .Type,
-            IParameterSymbol parameter => parameter
-                .Type,
+            IPropertySymbol property => property.Type,
+            IFieldSymbol field => field.Type,
+            ILocalSymbol local => local.Type,
+            IParameterSymbol parameter => parameter.Type,
             _ => null,
         };
 
@@ -175,17 +171,14 @@ internal static class ReceiverClassifier
         SyntaxNode expression
             = receiver;
 
-        while (expression
-                .Parent is ExpressionSyntax
-                    or ExpressionElementSyntax)
+        while (expression.Parent is ExpressionSyntax
+            or ExpressionElementSyntax)
         {
             expression
-                = expression
-                    .Parent;
+                = expression.Parent;
         }
 
-        return expression
-            .Parent switch
+        return expression.Parent switch
         {
             EqualsValueClauseSyntax
             {
@@ -208,8 +201,7 @@ internal static class ReceiverClassifier
                 {
                     Parent.Parent: LocalDeclarationStatementSyntax local
                 }
-            } => local
-                .IsConst,
+            } => local.IsConst,
             AttributeArgumentSyntax
                 or CaseSwitchLabelSyntax
                 or ConstantPatternSyntax
@@ -292,24 +284,19 @@ internal static class ReceiverClassifier
                     && place
                         .Span
                         .Contains(
-                            receiver
-                                .Span));
+                            receiver.Span));
 
     private static IEnumerable<SyntaxNode?> ItsInitializerAndGetter(
         SyntaxNode declaration)
         => declaration switch
         {
             VariableDeclaratorSyntax declarator => [
-                declarator
-                    .Initializer
+                declarator.Initializer
             ],
             PropertyDeclarationSyntax property => [
-                property
-                    .Initializer,
-                property
-                    .ExpressionBody,
-                property
-                    .AccessorList
+                property.Initializer,
+                property.ExpressionBody,
+                property.AccessorList
                     ?.Accessors
                     .FirstOrDefault(
                         accessor => accessor
@@ -326,6 +313,18 @@ internal static class ReceiverClassifier
             PredefinedTypeSyntax => true,
             IdentifierNameSyntax identifierName => IdentifierLooksLikeType(
                 identifierName),
+            // A dotted name the model cannot resolve (`System.Console`) is a type when its
+            // own name reads as one and its left part is one: by the model where that part
+            // resolves (`Current.Count`, `Current` a property, is a value), by casing where
+            // it does not.
+            MemberAccessExpressionSyntax
+            {
+                Expression: var left,
+                Name: IdentifierNameSyntax name
+            } => IdentifierLooksLikeType(
+                name)
+                && ReceiverIsType(
+                    left),
             _ => false,
         };
 
@@ -338,8 +337,7 @@ internal static class ReceiverClassifier
                 .ValueText;
 
         return text.Length > 0
-            && char
-                .IsUpper(
-                    text[0]);
+            && char.IsUpper(
+                text[0]);
     }
 }

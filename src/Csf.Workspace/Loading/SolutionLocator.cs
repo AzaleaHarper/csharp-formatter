@@ -43,11 +43,9 @@ public static class SolutionLocator
         var directories
             = formattedFiles
                 .Select(
-                    file => Path
-                        .GetDirectoryName(
-                            Path
-                                .GetFullPath(
-                                    file)))
+                    file => Path.GetDirectoryName(
+                        Path.GetFullPath(
+                            file)))
                 .OfType<string>()
                 .Distinct(
                     StringComparer.Ordinal)
@@ -101,12 +99,10 @@ public static class SolutionLocator
         var listing
             = directories
                 .SelectMany(
-                    directory => DirectoryWalk
-                        .Ancestors(
-                            directory)
+                    directory => DirectoryWalk.Ancestors(
+                        directory)
                         .Select(
-                            folders
-                                .SolutionIn))
+                            folders.SolutionIn))
                 .OfType<string>()
                 .Distinct(
                     StringComparer.Ordinal)
@@ -119,15 +115,12 @@ public static class SolutionLocator
                     solution => solution
                         .Projects
                         .Any(
-                            owners
-                                .Contains))
+                            owners.Contains))
                 .OrderBy(
                     solution => DirectoryDepth(
-                        solution
-                            .Path))
+                        solution.Path))
                 .ThenBy(
-                    solution => solution
-                        .Path,
+                    solution => solution.Path,
                     StringComparer.Ordinal)
                 .ToList();
 
@@ -139,13 +132,11 @@ public static class SolutionLocator
         return new SolutionScope(
             listing
                 .SelectMany(
-                    solution => solution
-                        .Projects)
+                    solution => solution.Projects)
                 .Distinct(
                     StringComparer.Ordinal)
                 .ToList(),
-            listing[0]
-                .Path);
+            listing[0].Path);
     }
 
     // A solution csf cannot read lists nothing here, as an unreadable project is skipped.
@@ -154,9 +145,8 @@ public static class SolutionLocator
     {
         try
         {
-            return SolutionFile
-                .ProjectPaths(
-                    solutionPath);
+            return SolutionFile.ProjectPaths(
+                solutionPath);
         }
         catch (Exception exception)
         when (exception is IOException
@@ -177,9 +167,8 @@ public static class SolutionLocator
         => NearestSolution(
             folders,
             formattedFiles) is { } solutionPath
-            && SolutionFile
-                .ProjectPaths(
-                    solutionPath) is
+            && SolutionFile.ProjectPaths(
+                solutionPath) is
             {
                 Count: > 0
             } projectPaths
@@ -193,11 +182,9 @@ public static class SolutionLocator
         IReadOnlyList<string> formattedFiles)
         => formattedFiles
             .Select(
-                file => Path
-                    .GetDirectoryName(
-                        Path
-                            .GetFullPath(
-                                file)))
+                file => Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        file)))
             .OfType<string>()
             .Select(
                 directory => SolutionInAncestor(
@@ -214,20 +201,17 @@ public static class SolutionLocator
     private static string? SolutionInAncestor(
         FolderLookups folders,
         string startDirectory)
-        => DirectoryWalk
-            .Ancestors(
-                startDirectory)
+        => DirectoryWalk.Ancestors(
+            startDirectory)
             .Select(
-                folders
-                    .SolutionIn)
+                folders.SolutionIn)
             .OfType<string>()
             .FirstOrDefault();
 
     private static int DirectoryDepth(
         string path)
-        => Path
-            .GetDirectoryName(
-                path)!
+        => Path.GetDirectoryName(
+            path)!
             .Count(
                 character => character == Path.DirectorySeparatorChar);
 
@@ -269,11 +253,9 @@ public static class SolutionLocator
         var owningProject
             = OwningProject(
                 folders,
-                Path
-                    .GetDirectoryName(
-                        Path
-                            .GetFullPath(
-                                file)));
+                Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        file)));
 
         if (owningProject is null)
         {
@@ -294,12 +276,10 @@ public static class SolutionLocator
             return null;
         }
 
-        return DirectoryWalk
-            .Ancestors(
-                startDirectory)
+        return DirectoryWalk.Ancestors(
+            startDirectory)
             .Select(
-                folders
-                    .ProjectIn)
+                folders.ProjectIn)
             .OfType<string>()
             .FirstOrDefault();
     }
@@ -319,9 +299,8 @@ public static class SolutionLocator
                 = pending
                     .Dequeue();
 
-            if (!File
-                .Exists(
-                    projectPath)
+            if (!File.Exists(
+                projectPath)
                 || !visited
                     .Add(
                         projectPath))
@@ -334,9 +313,8 @@ public static class SolutionLocator
             try
             {
                 projectFile
-                    = ProjectFile
-                        .Parse(
-                            projectPath);
+                    = ProjectFile.Parse(
+                        projectPath);
             }
             catch (Exception exception)
             when (exception is IOException
@@ -345,12 +323,9 @@ public static class SolutionLocator
                 or NotSupportedException)
             {
                 // Said here, where each project is met once.
-                Console
-                    .Error
-                    .WriteLine(
-                        $"csf: {Path
-                            .GetFileName(
-                                projectPath)} could not be read ({exception.Message}); the project is left out and its files are formatted without type information");
+                Console.Error.WriteLine(
+                    $"csf: {Path.GetFileName(
+                        projectPath)} could not be read ({exception.Message}); the project is left out and its files are formatted without type information");
 
                 continue;
             }
@@ -359,8 +334,7 @@ public static class SolutionLocator
                 .Add(
                     projectPath);
 
-            foreach (string reference in projectFile
-                .ProjectReferencePaths)
+            foreach (string reference in projectFile.ProjectReferencePaths)
             {
                 pending
                     .Enqueue(
@@ -383,8 +357,7 @@ public static class SolutionLocator
             || RepositoryRoots(
                 directories,
                 folders,
-                scope
-                    .SolutionPath) is not
+                scope.SolutionPath) is not
             {
                 Count: > 0
             } roots)
@@ -398,14 +371,12 @@ public static class SolutionLocator
                     .SelectMany(
                         ProjectsUnder)
                     .Concat(
-                        scope
-                            .ProjectPaths));
+                        scope.ProjectPaths));
 
         var connected
             = ConnectedProjects(
                 referencesByProject,
-                scope
-                    .ProjectPaths);
+                scope.ProjectPaths);
 
         var known
             = scope
@@ -431,8 +402,7 @@ public static class SolutionLocator
                 AddedByRepositoryScan = added,
                 ProjectPaths =
                 [
-                    ..scope
-                        .ProjectPaths,
+                    ..scope.ProjectPaths,
                     ..added
                 ],
             };
@@ -448,12 +418,10 @@ public static class SolutionLocator
         var roots
             = directories
                 .Select(
-                    directory => DirectoryWalk
-                        .Ancestors(
-                            directory)
+                    directory => DirectoryWalk.Ancestors(
+                        directory)
                         .FirstOrDefault(
-                            folders
-                                .HoldsGit))
+                            folders.HoldsGit))
                 .OfType<string>()
                 .Distinct(
                     StringComparer.Ordinal)
@@ -466,11 +434,9 @@ public static class SolutionLocator
 
         return solutionPath is not null
             ? [
-                Path
-                    .GetDirectoryName(
-                        Path
-                            .GetFullPath(
-                                solutionPath))!
+                Path.GetDirectoryName(
+                    Path.GetFullPath(
+                        solutionPath))!
             ]
             : null;
     }
@@ -489,9 +455,8 @@ public static class SolutionLocator
             if (referencesByProject
                 .ContainsKey(
                     projectPath)
-                || !File
-                    .Exists(
-                        projectPath))
+                || !File.Exists(
+                    projectPath))
             {
                 continue;
             }
@@ -499,9 +464,8 @@ public static class SolutionLocator
             try
             {
                 referencesByProject[projectPath]
-                    = ProjectFile
-                        .Parse(
-                            projectPath)
+                    = ProjectFile.Parse(
+                        projectPath)
                         .ProjectReferencePaths
                         .ToList();
             }
@@ -542,16 +506,14 @@ public static class SolutionLocator
             try
             {
                 projects
-                    = Directory
-                        .EnumerateFiles(
-                            directory,
-                            "*.csproj")
+                    = Directory.EnumerateFiles(
+                        directory,
+                        "*.csproj")
                         .ToList();
 
                 subdirectories
-                    = Directory
-                        .EnumerateDirectories(
-                            directory)
+                    = Directory.EnumerateDirectories(
+                        directory)
                         .ToList();
             }
             catch (Exception exception)
@@ -563,17 +525,15 @@ public static class SolutionLocator
 
             foreach (var project in projects)
             {
-                yield return Path
-                    .GetFullPath(
-                        project);
+                yield return Path.GetFullPath(
+                    project);
             }
 
             foreach (var subdirectory in subdirectories)
             {
                 var name
-                    = Path
-                        .GetFileName(
-                            subdirectory);
+                    = Path.GetFileName(
+                        subdirectory);
 
                 if (name
                     .StartsWith(
@@ -582,8 +542,7 @@ public static class SolutionLocator
                         .Contains(
                             name)
                     || new DirectoryInfo(
-                        subdirectory)
-                        .LinkTarget is not null)
+                        subdirectory).LinkTarget is not null)
                 {
                     continue;
                 }
@@ -685,10 +644,9 @@ public static class SolutionLocator
 
     private static string? FirstCsprojIn(
         string directory)
-        => Directory
-            .EnumerateFiles(
-                directory,
-                "*.csproj")
+        => Directory.EnumerateFiles(
+            directory,
+            "*.csproj")
             .OrderBy(
                 path => path,
                 StringComparer.Ordinal)
@@ -708,13 +666,11 @@ public static class SolutionLocator
     private static string? FirstSolutionWithExtension(
         string directory,
         string extension)
-        => Directory
-            .EnumerateFiles(
-                directory)
+        => Directory.EnumerateFiles(
+            directory)
             .Where(
-                path => Path
-                    .GetExtension(
-                        path)
+                path => Path.GetExtension(
+                    path)
                     .Equals(
                         extension,
                         StringComparison.OrdinalIgnoreCase))
@@ -750,18 +706,15 @@ public static class SolutionLocator
                     out var holdsGit))
             {
                 var git
-                    = Path
-                        .Combine(
-                            directory,
-                            ".git");
+                    = Path.Combine(
+                        directory,
+                        ".git");
 
                 holdsGit
-                    = Directory
-                        .Exists(
-                            git)
-                        || File
-                            .Exists(
-                                git);
+                    = Directory.Exists(
+                        git)
+                        || File.Exists(
+                            git);
 
                 _holdsGit[directory]
                     = holdsGit;

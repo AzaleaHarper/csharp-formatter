@@ -189,8 +189,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        alias
-                            .RuleId);
+                        alias.RuleId);
             }
         }
 
@@ -202,8 +201,7 @@ public static class StyleKeyAliases
             {
                 disabledRuleIds
                     .Add(
-                        enumAlias
-                            .RuleId);
+                        enumAlias.RuleId);
             }
         }
 
@@ -298,7 +296,8 @@ public static class StyleKeyAliases
 
         foreach (var (ruleId, severityKey) in DiagnosticSeverityAliases)
         {
-            ruleIdByDiagnosticId[DiagnosticIdFromSeverityKey(severityKey)]
+            ruleIdByDiagnosticId[DiagnosticIdFromSeverityKey(
+                severityKey)]
                 = ruleId;
         }
 
@@ -319,8 +318,7 @@ public static class StyleKeyAliases
                 key => KeyTurnsRuleOff(
                     key,
                     resolvedKeys,
-                    alias
-                        .TransformValue));
+                    alias.TransformValue));
 
     // A present key turns its rule off when severity is none/silent OR its boolean value differs
     // from the rule's transform value. Absent or malformed-bool keys are neutral (return false).
@@ -443,8 +441,7 @@ public static class StyleKeyAliases
             .Keys
             .Any(
                 key => EnumKeyTurnsRuleOff(
-                    enumAlias
-                        .DisableValue,
+                    enumAlias.DisableValue,
                     key,
                     resolvedKeys));
 
@@ -530,8 +527,7 @@ public static class StyleKeyAliases
             rankByModifier
                 .TryAdd(
                     modifier,
-                    rankByModifier
-                        .Count);
+                    rankByModifier.Count);
         }
 
         var previousRank

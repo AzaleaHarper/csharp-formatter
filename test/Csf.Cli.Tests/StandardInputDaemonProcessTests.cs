@@ -15,61 +15,52 @@ public sealed class StandardInputDaemonProcessTests
         = "public class C{public void M(){}}";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-stdin-daemon-")
+        = Directory.CreateTempSubdirectory(
+            "csf-stdin-daemon-")
             .FullName;
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     public async Task DisposeAsync()
     {
         try
         {
-            await CsfProcess
-                .RunAsync(
-                    _root,
-                    [
-                        "daemon",
-                        "--stop"
-                    ],
-                    RuntimeDirectory);
+            await CsfProcess.RunAsync(
+                _root,
+                [
+                    "daemon",
+                    "--stop"
+                ],
+                RuntimeDirectory);
         }
         catch (TimeoutException)
         {
         }
 
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 
     public Task InitializeAsync()
     {
-        Directory
-            .CreateDirectory(
-                RuntimeDirectory);
+        Directory.CreateDirectory(
+            RuntimeDirectory);
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
 
         return Task.CompletedTask;
     }
@@ -99,11 +90,10 @@ public sealed class StandardInputDaemonProcessTests
                 "--stdin",
                 "C.cs");
 
-        Assert
-            .True(
-                inProcess.ExitCode == 0,
-                inProcess
-                    .ToString());
+        Assert.True(
+            inProcess.ExitCode == 0,
+            inProcess
+                .ToString());
 
         foreach (var run in new[]
             {
@@ -111,51 +101,40 @@ public sealed class StandardInputDaemonProcessTests
                 warm,
             })
         {
-            Assert
-                .True(
-                    run.ExitCode == 0,
-                    run
-                        .ToString());
-
-            Assert
-                .Equal(
-                    inProcess
-                        .StandardOutput,
-                    run
-                        .StandardOutput);
-
-            Assert
-                .DoesNotContain(
-                    "daemon unavailable",
-                    run
-                        .StandardError,
-                    StringComparison.Ordinal);
-        }
-
-        Assert
-            .True(
-                check.ExitCode == 1,
-                check
+            Assert.True(
+                run.ExitCode == 0,
+                run
                     .ToString());
 
-        Assert
-            .Equal(
-                "",
-                $"{check.StandardOutput}{check.StandardError}");
+            Assert.Equal(
+                inProcess.StandardOutput,
+                run.StandardOutput);
 
-        Assert
-            .Single(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+            Assert.DoesNotContain(
+                "daemon unavailable",
+                run.StandardError,
+                StringComparison.Ordinal);
+        }
+
+        Assert.True(
+            check.ExitCode == 1,
+            check
+                .ToString());
+
+        Assert.Equal(
+            "",
+            $"{check.StandardOutput}{check.StandardError}");
+
+        Assert.Single(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     private Task<CsfRun> RunAsync(
         params string[] arguments)
-        => CsfProcess
-            .RunAsync(
-                Work,
-                arguments,
-                RuntimeDirectory,
-                standardInput: UnformattedSource);
+        => CsfProcess.RunAsync(
+            Work,
+            arguments,
+            RuntimeDirectory,
+            standardInput: UnformattedSource);
 }

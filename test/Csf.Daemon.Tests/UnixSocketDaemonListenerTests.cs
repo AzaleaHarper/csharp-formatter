@@ -7,16 +7,14 @@ public sealed class UnixSocketDaemonListenerTests
     : IDisposable
 {
     private readonly string _tempDir
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-listener-")
+        = Directory.CreateTempSubdirectory(
+            "csf-listener-")
             .FullName;
 
     private string SocketPath
-        => Path
-            .Combine(
-                _tempDir,
-                "global.sock");
+        => Path.Combine(
+            _tempDir,
+            "global.sock");
 
     [Fact]
     public void A_Second_Listener_Leaves_The_First_Ones_Socket_Alone_And_Fails_To_Start()
@@ -33,32 +31,24 @@ public sealed class UnixSocketDaemonListenerTests
                 SocketPath);
 
         var exception
-            = Assert
-                .Throws<DaemonEndpointInUseException>(
-                    second
-                        .Start);
+            = Assert.Throws<DaemonEndpointInUseException>(
+                second.Start);
 
-        Assert
-            .Equal(
-                SocketPath,
-                exception
-                    .Endpoint);
+        Assert.Equal(
+            SocketPath,
+            exception.Endpoint);
 
         // The loser's disposal must not unlink the winner's socket either.
         second
             .Dispose();
 
-        Assert
-            .True(
-                File
-                    .Exists(
-                        SocketPath));
+        Assert.True(
+            File.Exists(
+                SocketPath));
 
-        Assert
-            .True(
-                UnixSocketDaemonListener
-                    .SomeoneAnswers(
-                        SocketPath));
+        Assert.True(
+            UnixSocketDaemonListener.SomeoneAnswers(
+                SocketPath));
     }
 
     [Fact]
@@ -67,22 +57,17 @@ public sealed class UnixSocketDaemonListenerTests
         // A daemon that died (kill -9) leaves its socket file behind, and nothing answers on
         // it. (A socket this process binds and disposes unlinks its file, so the leftover is
         // a plain file here; the process-level test kills a real daemon.)
-        File
-            .WriteAllText(
-                SocketPath,
-                "");
+        File.WriteAllText(
+            SocketPath,
+            "");
 
-        Assert
-            .True(
-                File
-                    .Exists(
-                        SocketPath));
+        Assert.True(
+            File.Exists(
+                SocketPath));
 
-        Assert
-            .False(
-                UnixSocketDaemonListener
-                    .SomeoneAnswers(
-                        SocketPath));
+        Assert.False(
+            UnixSocketDaemonListener.SomeoneAnswers(
+                SocketPath));
 
         using UnixSocketDaemonListener listener
             = new(
@@ -91,27 +76,22 @@ public sealed class UnixSocketDaemonListenerTests
         listener
             .Start();
 
-        Assert
-            .True(
-                UnixSocketDaemonListener
-                    .SomeoneAnswers(
-                        SocketPath));
+        Assert.True(
+            UnixSocketDaemonListener.SomeoneAnswers(
+                SocketPath));
 
         listener
             .Dispose();
 
-        Assert
-            .False(
-                File
-                    .Exists(
-                        SocketPath));
+        Assert.False(
+            File.Exists(
+                SocketPath));
     }
 
     public void Dispose()
     {
-        Directory
-            .Delete(
-                _tempDir,
-                recursive: true);
+        Directory.Delete(
+            _tempDir,
+            recursive: true);
     }
 }

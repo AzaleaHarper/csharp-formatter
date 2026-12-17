@@ -75,34 +75,30 @@ public sealed class UnusedMemberSafetyTests
             = "/proj/Declaring.cs";
 
         var declaringTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    declaringSource,
-                    path: declaringFilePath);
+            = CSharpSyntaxTree.ParseText(
+                declaringSource,
+                path: declaringFilePath);
 
         var otherTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    otherSource,
-                    path: otherFilePath);
+            = CSharpSyntaxTree.ParseText(
+                otherSource,
+                path: otherFilePath);
 
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "AssignProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        declaringTree,
-                        otherTree
-                    ]);
+            = CSharpCompilation.Create(
+                assemblyName: "AssignProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                syntaxTrees: [
+                    declaringTree,
+                    otherTree
+                ]);
 
         var semanticModel
             = cSharpCompilation
@@ -122,13 +118,11 @@ public sealed class UnusedMemberSafetyTests
                 .Single(
                     symbol => symbol.Name == "_x");
 
-        Assert
-            .Equal(
-                expected,
-                UnusedMemberSafety
-                    .AllAssignmentsInDeclaringFile(
-                        iFieldSymbol,
-                        semanticModel));
+        Assert.Equal(
+            expected,
+            UnusedMemberSafety.AllAssignmentsInDeclaringFile(
+                iFieldSymbol,
+                semanticModel));
     }
 
     [Fact]
@@ -146,15 +140,12 @@ public sealed class UnusedMemberSafetyTests
             = type
                 .Constructors
                 .Single(
-                    method => !method
-                        .IsImplicitlyDeclared);
+                    method => !method.IsImplicitlyDeclared);
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        iMethodSymbol,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
     }
 
     [Fact]
@@ -176,16 +167,13 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method
-                        .MethodKind
+                    method => method.MethodKind
                         == MethodKind.ExplicitInterfaceImplementation);
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        iMethodSymbol,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
     }
 
     [Fact]
@@ -198,14 +186,12 @@ public sealed class UnusedMemberSafetyTests
                 """using System.Runtime.InteropServices; class C { [DllImport("x")] private static extern void P(); }""",
                 "C");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        MemberNamed(
-                            "P",
-                            type),
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                MemberNamed(
+                    "P",
+                    type),
+                model));
     }
 
     [Fact]
@@ -218,11 +204,9 @@ public sealed class UnusedMemberSafetyTests
                 "class C { private int _x; }",
                 "C");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .HasErrors(
-                        model));
+        Assert.False(
+            UnusedMemberSafety.HasErrors(
+                model));
     }
 
     [Fact]
@@ -236,11 +220,9 @@ public sealed class UnusedMemberSafetyTests
                 "class C { Undefined _f; }",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .HasErrors(
-                        model));
+        Assert.True(
+            UnusedMemberSafety.HasErrors(
+                model));
     }
 
     // A MemberAccess that binds to a FIELD is pure (allow); to a PROPERTY is not (deny). The
@@ -256,12 +238,10 @@ public sealed class UnusedMemberSafetyTests
                 extraMembers: "private D other = null;",
                 extraTypes: "class D { public int Field; public int Prop => 1; }");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsSideEffectFree(
-                        fieldAccess,
-                        fieldModel));
+        Assert.True(
+            UnusedMemberSafety.IsSideEffectFree(
+                fieldAccess,
+                fieldModel));
 
         var (
             propertyAccess,
@@ -271,12 +251,10 @@ public sealed class UnusedMemberSafetyTests
                 extraMembers: "private D other = null;",
                 extraTypes: "class D { public int Field; public int Prop => 1; }");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsSideEffectFree(
-                        propertyAccess,
-                        propertyModel));
+        Assert.False(
+            UnusedMemberSafety.IsSideEffectFree(
+                propertyAccess,
+                propertyModel));
     }
 
     [Theory]
@@ -298,12 +276,10 @@ public sealed class UnusedMemberSafetyTests
                 rhs,
                 extraMembers: "private int F() => 1; private int P => 1; private int[] Items => null;");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsSideEffectFree(
-                        expression,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsSideEffectFree(
+                expression,
+                model));
     }
 
     // A RHS that references a field/local/parameter/const is pure (a bare read of a storage
@@ -323,12 +299,10 @@ public sealed class UnusedMemberSafetyTests
                 rhs,
                 extraMembers: "private int _other; private const int K = 1;");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsSideEffectFree(
-                        expression,
-                        model));
+        Assert.True(
+            UnusedMemberSafety.IsSideEffectFree(
+                expression,
+                model));
     }
 
     [Theory]
@@ -356,12 +330,10 @@ public sealed class UnusedMemberSafetyTests
             = RhsOf(
                 rhs);
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsSideEffectFree(
-                        expression,
-                        model));
+        Assert.True(
+            UnusedMemberSafety.IsSideEffectFree(
+                expression,
+                model));
     }
 
     // Builds a compilation `class C { private int _rhs = <rhs>; <extraMembers> } <extraTypes>`
@@ -376,26 +348,23 @@ public sealed class UnusedMemberSafetyTests
             = $"class C {{ private object _rhs = {rhs}; {extraMembers} }} {extraTypes}";
 
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "RhsProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        syntaxTree
-                    ])
+            = CSharpCompilation.Create(
+                assemblyName: "RhsProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                syntaxTrees: [
+                    syntaxTree
+                ])
                 .GetSemanticModel(
                     syntaxTree);
 
@@ -425,13 +394,11 @@ public sealed class UnusedMemberSafetyTests
                 "[System.Serializable] class C { private int _x; }",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsProtectedByAttribute(
-                        MemberNamed(
-                            "_x",
-                            type)));
+        Assert.True(
+            UnusedMemberSafety.IsProtectedByAttribute(
+                MemberNamed(
+                    "_x",
+                    type)));
     }
 
     [Fact]
@@ -445,13 +412,11 @@ public sealed class UnusedMemberSafetyTests
                 "class MyAttr : System.Attribute { } class C { [MyAttr] private int _x; }",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsProtectedByAttribute(
-                        MemberNamed(
-                            "_x",
-                            type)));
+        Assert.True(
+            UnusedMemberSafety.IsProtectedByAttribute(
+                MemberNamed(
+                    "_x",
+                    type)));
     }
 
     [Fact]
@@ -464,13 +429,11 @@ public sealed class UnusedMemberSafetyTests
                 """namespace System.Text.Json.Serialization { class JsonIncludeAttribute : System.Attribute { } } class C { [System.Text.Json.Serialization.JsonInclude] private int _x; }""",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsProtectedByAttribute(
-                        MemberNamed(
-                            "_x",
-                            type)));
+        Assert.True(
+            UnusedMemberSafety.IsProtectedByAttribute(
+                MemberNamed(
+                    "_x",
+                    type)));
     }
 
     [Fact]
@@ -483,13 +446,11 @@ public sealed class UnusedMemberSafetyTests
                 "class C { private int _x; }",
                 "C");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsProtectedByAttribute(
-                        MemberNamed(
-                            "_x",
-                            type)));
+        Assert.False(
+            UnusedMemberSafety.IsProtectedByAttribute(
+                MemberNamed(
+                    "_x",
+                    type)));
     }
 
     [Fact]
@@ -507,16 +468,13 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method
-                        .MethodKind
+                    method => method.MethodKind
                         == MethodKind.UserDefinedOperator);
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        iMethodSymbol,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
     }
 
     [Fact]
@@ -535,15 +493,12 @@ public sealed class UnusedMemberSafetyTests
                     "P")
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method
-                        .IsPartialDefinition);
+                    method => method.IsPartialDefinition);
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        iMethodSymbol,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
     }
 
     [Fact]
@@ -564,15 +519,12 @@ public sealed class UnusedMemberSafetyTests
         var iMethodSymbol
             = DeclaredMethodSymbol(
                 model,
-                method => method
-                    .Body is not null);
+                method => method.Body is not null);
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        iMethodSymbol,
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                iMethodSymbol,
+                model));
     }
 
     // The IMethodSymbol of the method DECLARATION matching the predicate, bound from its syntax via
@@ -605,14 +557,12 @@ public sealed class UnusedMemberSafetyTests
                 "class C { private int _x; }",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        MemberNamed(
-                            "_x",
-                            type),
-                        model));
+        Assert.True(
+            UnusedMemberSafety.IsRemovableShape(
+                MemberNamed(
+                    "_x",
+                    type),
+                model));
     }
 
     [Fact]
@@ -625,14 +575,12 @@ public sealed class UnusedMemberSafetyTests
                 "class C { private void Helper() { } }",
                 "C");
 
-        Assert
-            .True(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        MemberNamed(
-                            "Helper",
-                            type),
-                        model));
+        Assert.True(
+            UnusedMemberSafety.IsRemovableShape(
+                MemberNamed(
+                    "Helper",
+                    type),
+                model));
     }
 
     [Fact]
@@ -646,14 +594,12 @@ public sealed class UnusedMemberSafetyTests
                 "class C { static void Main() { } }",
                 "C");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        MemberNamed(
-                            "Main",
-                            type),
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                MemberNamed(
+                    "Main",
+                    type),
+                model));
     }
 
     [Fact]
@@ -666,14 +612,12 @@ public sealed class UnusedMemberSafetyTests
                 "class C { public int X; }",
                 "C");
 
-        Assert
-            .False(
-                UnusedMemberSafety
-                    .IsRemovableShape(
-                        MemberNamed(
-                            "X",
-                            type),
-                        model));
+        Assert.False(
+            UnusedMemberSafety.IsRemovableShape(
+                MemberNamed(
+                    "X",
+                    type),
+                model));
     }
 
     private static (SemanticModel Model, INamedTypeSymbol Type) TypeNamed(
@@ -681,26 +625,23 @@ public sealed class UnusedMemberSafetyTests
         string typeName)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    assemblyName: "SafetyProbe",
-                    options: new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary),
-                    references: [
-                        MetadataReference
-                            .CreateFromFile(
-                                typeof(object)
-                                    .Assembly
-                                    .Location)
-                    ],
-                    syntaxTrees: [
-                        syntaxTree
-                    ]);
+            = CSharpCompilation.Create(
+                assemblyName: "SafetyProbe",
+                options: new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary),
+                references: [
+                    MetadataReference.CreateFromFile(
+                        typeof(object)
+                            .Assembly
+                            .Location)
+                ],
+                syntaxTrees: [
+                    syntaxTree
+                ]);
 
         var semanticModel
             = cSharpCompilation

@@ -25,8 +25,7 @@ internal static class UsingStatementVisitor
                 BuildHeader(
                     @using),
                 BuildBracedBody(
-                    @using
-                        .Statement)
+                    @using.Statement)
             ]);
 
     private static DocConcat BuildHeader(
@@ -44,29 +43,24 @@ internal static class UsingStatementVisitor
                 : "using";
 
         var resource
-            = (SyntaxNode?)@using
-                .Declaration
-                ?? @using
-                    .Expression;
+            = (SyntaxNode?)@using.Declaration
+                ?? @using.Expression;
 
         var resourceText
             = resource is null
                 ? ""
-                : NormalizedText
-                    .SafeFlatText(
-                        resource);
+                : NormalizedText.SafeFlatText(
+                    resource);
 
         // The comment after the resource's last token belongs to its last value and prints
         // before `)`.
         var lastValue
-            = @using
-                .Declaration
+            = @using.Declaration
                 ?.Variables
                 .LastOrDefault()
                 ?.Initializer
                 ?.Value
-                ?? @using
-                    .Expression;
+                ?? @using.Expression;
 
         DocConcat flat
             = new(
@@ -75,9 +69,8 @@ internal static class UsingStatementVisitor
                         $"{keyword} ({resourceText}"),
                     lastValue is null
                         ? DocEmpty.Instance
-                        : CommentVisitor
-                            .OwnedTrailingCommentOfText(
-                                lastValue),
+                        : CommentVisitor.OwnedTrailingCommentOfText(
+                            lastValue),
                     new DocText(
                         ")"),
                 ]);
@@ -99,8 +92,7 @@ internal static class UsingStatementVisitor
                         .Initializer is { } initializer
                     => (
                         $"{keyword} ({declaration.Type.WithoutTrivia().NormalizeSpacing().ToFullString()} {declaration.Variables[0].Identifier.Text} = ",
-                        initializer
-                            .Value),
+                        initializer.Value),
 
                 {
                     Expression: { } expression
@@ -122,9 +114,8 @@ internal static class UsingStatementVisitor
                 [
                     new DocText(
                         head),
-                    ConditionDoc
-                        .Content(
-                            value),
+                    ConditionDoc.Content(
+                        value),
                     new DocText(
                         ")")
                 ]);
@@ -143,8 +134,7 @@ internal static class UsingStatementVisitor
                 ]);
         }
 
-        return EmbeddedStatementDoc
-            .Build(
-                body);
+        return EmbeddedStatementDoc.Build(
+            body);
     }
 }

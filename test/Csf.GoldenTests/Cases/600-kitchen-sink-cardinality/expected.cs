@@ -323,22 +323,19 @@ public sealed class FullSample
     {
         // 1 link
         var oneLink
-            = new Text
-                .StringBuilder()
+            = new Text.StringBuilder()
                 .ToString();
 
         // 2 links
         var twoLinks
-            = new Text
-                .StringBuilder()
+            = new Text.StringBuilder()
                 .Append(
                     "a")
                 .ToString();
 
         // 3+ links (fluent chain)
         var threeLinks
-            = new Text
-                .StringBuilder()
+            = new Text.StringBuilder()
                 .Append(
                     "a")
                 .Append(
@@ -349,14 +346,12 @@ public sealed class FullSample
 
         // static-type receiver
         var fromStatic
-            = Guid
-                .NewGuid()
+            = Guid.NewGuid()
                 .ToString();
 
         // bare property chain
         var bareChain
-            = string
-                .Empty
+            = string.Empty
                 .Length;
 
         return $"{oneLink}{twoLinks}{threeLinks}{fromStatic}{bareChain}";
@@ -451,10 +446,9 @@ public sealed class FullSample
         int seed,
         CancellationToken cancellationToken)
     {
-        await Task
-            .Delay(
-                1,
-                cancellationToken);
+        await Task.Delay(
+            1,
+            cancellationToken);
 
         return _count + seed;
     }
@@ -993,8 +987,7 @@ public sealed class FullSample
 
     public static implicit operator int(
         FullSample sample)
-        => sample
-            ._count;
+        => sample._count;
 
     // nested type — exercises nested-type member ordering
     public class Inner
@@ -1047,8 +1040,7 @@ public class NestedHost
 {
     public int Use()
     {
-        return new InnerHost()
-            .Value;
+        return new InnerHost().Value;
     }
 
     public class InnerHost

@@ -59,10 +59,9 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeSource);
 
-        Assert
-            .Contains(
-                "key!",
-                output);
+        Assert.Contains(
+            "key!",
+            output);
     }
 
     [Fact]
@@ -75,10 +74,9 @@ public sealed class RedundantNullForgivingReorderInteractionTests
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeReorderedSource);
 
-        Assert
-            .Contains(
-                "key!",
-                output);
+        Assert.Contains(
+            "key!",
+            output);
     }
 
     [Fact]
@@ -92,15 +90,13 @@ public sealed class RedundantNullForgivingReorderInteractionTests
                 callerSource: "#nullable enable\nclass Caller { void M(string? key) { Callee.Accept(key!, 1); } }",
                 publishedCalleeSource: "#nullable enable\nclass Callee { public static void Accept(string? value, int n) { } }");
 
-        Assert
-            .Contains(
-                "Callee.Accept(key, 1);",
-                output);
+        Assert.Contains(
+            "Callee.Accept(key, 1);",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "key!",
-                output);
+        Assert.DoesNotContain(
+            "key!",
+            output);
     }
 
     // Publishes a one-project workspace whose compilation parses the given callee source (and
@@ -112,22 +108,19 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         string callerSource = CallerReorderedSource)
     {
         var boundTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    callerSource,
-                    path: CallerPath);
+            = CSharpSyntaxTree.ParseText(
+                callerSource,
+                path: CallerPath);
 
         try
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    WorkspaceWith(
-                        publishedCalleeSource));
+            SemanticModelProvider.SetActiveWorkspace(
+                WorkspaceWith(
+                    publishedCalleeSource));
 
             var semanticModel
-                = SemanticModelProvider
-                    .ForSingleTree(
-                        boundTree);
+                = SemanticModelProvider.ForSingleTree(
+                    boundTree);
 
             return new RedundantNullForgivingRewriter(
                 semanticModel)
@@ -138,9 +131,8 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         }
         finally
         {
-            SemanticModelProvider
-                .SetActiveWorkspace(
-                    workspace: null);
+            SemanticModelProvider.SetActiveWorkspace(
+                workspace: null);
         }
     }
 
@@ -148,19 +140,16 @@ public sealed class RedundantNullForgivingReorderInteractionTests
         string calleeSource)
     {
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    NullableContextOptions.Enable,
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                CallerSource,
-                                path: CallerPath),
-                        CSharpSyntaxTree
-                            .ParseText(
-                                calleeSource,
-                                path: CalleePath),
-                    ]);
+            = FileSetCompilation.Create(
+                NullableContextOptions.Enable,
+                [
+                    CSharpSyntaxTree.ParseText(
+                        CallerSource,
+                        path: CallerPath),
+                    CSharpSyntaxTree.ParseText(
+                        calleeSource,
+                        path: CalleePath),
+                ]);
 
         TargetFramework targetFramework
             = new(

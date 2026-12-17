@@ -26,10 +26,9 @@ public static class Lambdas
         Action<Reader> readers)
     {
         TryParser parse
-            = (text, out value) => int
-                .TryParse(
-                    text,
-                    out value);
+            = (text, out value) => int.TryParse(
+                text,
+                out value);
 
         Mutator doubleIt
             = (ref value) => value *= 2;
@@ -54,9 +53,8 @@ public static class Lambdas
                 };
 
         Printer print
-            = (ref readonly value) => Console
-                .WriteLine(
-                    value);
+            = (ref readonly value) => Console.WriteLine(
+                value);
 
         parsers(
             parse);
@@ -74,15 +72,14 @@ public static class Lambdas
             print);
 
         parsers(
-            (text, out value) => int
-                .TryParse(
-                    text
-                        .Trim()
-                        .Replace(
-                            "_",
-                            string.Empty,
-                            StringComparison.Ordinal),
-                    out value)
+            (text, out value) => int.TryParse(
+                text
+                    .Trim()
+                    .Replace(
+                        "_",
+                        string.Empty,
+                        StringComparison.Ordinal),
+                out value)
                 && value >= 0);
 
         mutators(

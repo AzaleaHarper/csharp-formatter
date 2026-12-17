@@ -30,25 +30,19 @@ public sealed class FormatRunnerInactiveFileTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "    this is not C# {{{",
-                result
-                    .FormattedText);
+        Assert.Contains(
+            "    this is not C# {{{",
+            result.FormattedText);
 
-        Assert
-            .Contains(
-                "    public int Value\n        = 1;",
-                result
-                    .FormattedText);
+        Assert.Contains(
+            "    public int Value\n        = 1;",
+            result.FormattedText);
 
-        Assert
-            .Contains(
-                result
-                    .Warnings,
-                warning => warning
-                    .Contains(
-                        "left the #if branches on under NEVER as written"));
+        Assert.Contains(
+            result.Warnings,
+            warning => warning
+                .Contains(
+                    "left the #if branches on under NEVER as written"));
     }
 
     [Fact]
@@ -69,33 +63,24 @@ public sealed class FormatRunnerInactiveFileTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "    public int Hidden\n        = 1;",
-                result
-                    .FormattedText);
+        Assert.Contains(
+            "    public int Hidden\n        = 1;",
+            result.FormattedText);
 
-        Assert
-            .Contains(
-                "    public int Old()\n    {\n        return 1;\n    }",
-                result
-                    .FormattedText);
+        Assert.Contains(
+            "    public int Old()\n    {\n        return 1;\n    }",
+            result.FormattedText);
 
-        Assert
-            .Empty(
-                result
-                    .Warnings);
+        Assert.Empty(
+            result.Warnings);
 
         var second
             = await FormatAsync(
-                result
-                    .FormattedText!);
+                result.FormattedText!);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                second
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            second.Status);
     }
 
     [Fact]
@@ -113,19 +98,15 @@ public sealed class FormatRunnerInactiveFileTests
                 #endif
                 """);
 
-        Assert
-            .Contains(
-                "    public int Value\n        = 1;",
-                result
-                    .FormattedText);
+        Assert.Contains(
+            "    public int Value\n        = 1;",
+            result.FormattedText);
 
-        Assert
-            .DoesNotContain(
-                result
-                    .Warnings,
-                warning => warning
-                    .Contains(
-                        "entire body is inactive"));
+        Assert.DoesNotContain(
+            result.Warnings,
+            warning => warning
+                .Contains(
+                    "entire body is inactive"));
     }
 
     [Fact]
@@ -140,47 +121,39 @@ public sealed class FormatRunnerInactiveFileTests
                 #endif
                 """);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                result
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            result.Status);
 
-        Assert
-            .Contains(
-                result
-                    .Warnings,
-                warning => warning
-                    .Contains(
-                        "entire body is inactive"));
+        Assert.Contains(
+            result.Warnings,
+            warning => warning
+                .Contains(
+                    "entire body is inactive"));
     }
 
     private static async Task<FormatResult> FormatAsync(
         string source)
     {
         var directory
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-inactive")
+            = Directory.CreateTempSubdirectory(
+                "csf-inactive")
                 .FullName;
 
         var file
-            = Path
-                .Combine(
-                    directory,
-                    "Wrapped.cs");
+            = Path.Combine(
+                directory,
+                "Wrapped.cs");
 
-        await File
-            .WriteAllTextAsync(
-                file,
-                source);
+        await File.WriteAllTextAsync(
+            file,
+            source);
 
         return await new FormatRunner(
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        file,
-                    ]))
+            resolver: CsfConfigResolver.ForScope(
+                [
+                    file,
+                ]))
             .FormatAsync(
                 captureText: true,
                 checkOnly: true,

@@ -27,19 +27,16 @@ public static class GlobalEndpoint
         string userName)
     {
         var hashBytes
-            = SHA256
-                .HashData(
-                    Encoding
-                        .UTF8
-                        .GetBytes(
-                            userName));
+            = SHA256.HashData(
+                Encoding.UTF8
+                    .GetBytes(
+                        userName));
 
         var userScopeHash
-            = Convert
-                .ToHexString(
-                    hashBytes,
-                    0,
-                    8)
+            = Convert.ToHexString(
+                hashBytes,
+                0,
+                8)
                 .ToLowerInvariant();
 
         return $"csf-{userScopeHash}-global";

@@ -35,25 +35,19 @@ public class MalformedTreeDiagnosticsTests
         string expectedId)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
-        Assert
-            .Contains(
-                expectedId,
-                MalformedTreeDiagnostics
-                    .In(
-                        syntaxTree)
-                    .Select(
-                        diagnostic => diagnostic
-                            .Id));
+        Assert.Contains(
+            expectedId,
+            MalformedTreeDiagnostics.In(
+                syntaxTree)
+                .Select(
+                    diagnostic => diagnostic.Id));
 
-        Assert
-            .True(
-                MalformedTreeDiagnostics
-                    .AnyIn(
-                        syntaxTree));
+        Assert.True(
+            MalformedTreeDiagnostics.AnyIn(
+                syntaxTree));
     }
 
     [Theory]
@@ -69,12 +63,9 @@ public class MalformedTreeDiagnosticsTests
     {
         // #error reports CS1029 at Error severity although the tree is complete; #warning
         // and every #pragma misuse are warnings.
-        Assert
-            .Empty(
-                MalformedTreeDiagnostics
-                    .In(
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source)));
+        Assert.Empty(
+            MalformedTreeDiagnostics.In(
+                CSharpSyntaxTree.ParseText(
+                    source)));
     }
 }

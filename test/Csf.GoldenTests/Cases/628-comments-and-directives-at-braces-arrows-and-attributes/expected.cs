@@ -54,12 +54,10 @@ public class Channel
             i++)
         {
             node
-                = node!
-                    .Children[i]
+                = node!.Children[i]
                     // a missing child copies its parent
                     ??= new Node(
-                        node
-                            .Id);
+                        node.Id);
         }
     }
 

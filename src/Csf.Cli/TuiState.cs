@@ -89,10 +89,9 @@ internal sealed class TuiState
             }
 
             _selectionIndex
-                = Math
-                    .Min(
-                        _selectionIndex + 1,
-                        _sessions.Length - 1);
+                = Math.Min(
+                    _selectionIndex + 1,
+                    _sessions.Length - 1);
         }
     }
 
@@ -110,10 +109,9 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _selectionIndex
-                = Math
-                    .Max(
-                        _sessions.Length - 1,
-                        0);
+                = Math.Max(
+                    _sessions.Length - 1,
+                    0);
         }
     }
 
@@ -122,10 +120,9 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _selectionIndex
-                = Math
-                    .Max(
-                        _selectionIndex - 1,
-                        0);
+                = Math.Max(
+                    _selectionIndex - 1,
+                    0);
         }
     }
 
@@ -191,8 +188,7 @@ internal sealed class TuiState
                 return null;
             }
 
-            return _sessions[_selectionIndex]
-                .WorkspaceRoot;
+            return _sessions[_selectionIndex].WorkspaceRoot;
         }
     }
 
@@ -208,10 +204,9 @@ internal sealed class TuiState
             if (_selectionIndex >= _sessions.Length)
             {
                 _selectionIndex
-                    = Math
-                        .Max(
-                            _sessions.Length - 1,
-                            0);
+                    = Math.Max(
+                        _sessions.Length - 1,
+                        0);
             }
         }
     }
@@ -222,16 +217,13 @@ internal sealed class TuiState
         lock (_stateLock)
         {
             _evictions
-                = pingResponse
-                    .Evictions;
+                = pingResponse.Evictions;
 
             _maxSessions
-                = pingResponse
-                    .MaxSessions;
+                = pingResponse.MaxSessions;
 
             _oldestLoadedAt
-                = pingResponse
-                    .LoadedAt;
+                = pingResponse.LoadedAt;
         }
     }
 }

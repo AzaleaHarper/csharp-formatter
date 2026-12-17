@@ -46,31 +46,25 @@ internal static class CliRun
         => FormatInOwnFolderAsync(
             tempDir =>
                 {
-                    File
-                        .Copy(
-                            sourcePath,
-                            Path
-                                .Combine(
-                                    tempDir,
-                                    "Case.cs"));
+                    File.Copy(
+                        sourcePath,
+                        Path.Combine(
+                            tempDir,
+                            "Case.cs"));
 
                     var project
-                        = Path
-                            .Combine(
-                                caseDir,
-                                "Case.csproj");
+                        = Path.Combine(
+                            caseDir,
+                            "Case.csproj");
 
-                    if (File
-                        .Exists(
-                            project))
+                    if (File.Exists(
+                        project))
                     {
-                        File
-                            .Copy(
-                                project,
-                                Path
-                                    .Combine(
-                                        tempDir,
-                                        "Case.csproj"));
+                        File.Copy(
+                            project,
+                            Path.Combine(
+                                tempDir,
+                                "Case.csproj"));
                     }
                 });
 
@@ -85,23 +79,19 @@ internal static class CliRun
         => FormatInOwnFolderAsync(
             tempDir =>
                 {
-                    File
-                        .WriteAllText(
-                            Path
-                                .Combine(
-                                    tempDir,
-                                    "Case.cs"),
-                            source);
+                    File.WriteAllText(
+                        Path.Combine(
+                            tempDir,
+                            "Case.cs"),
+                        source);
 
                     if (inProject)
                     {
-                        File
-                            .WriteAllText(
-                                Path
-                                    .Combine(
-                                        tempDir,
-                                        "Case.csproj"),
-                                ExampleProject);
+                        File.WriteAllText(
+                            Path.Combine(
+                                tempDir,
+                                "Case.csproj"),
+                            ExampleProject);
                     }
                 });
 
@@ -111,30 +101,26 @@ internal static class CliRun
         Action<string> populate)
     {
         var tempDir
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-golden-")
+            = Directory.CreateTempSubdirectory(
+                "csf-golden-")
                 .FullName;
 
         try
         {
             var tempPath
-                = Path
-                    .Combine(
-                        tempDir,
-                        "Case.cs");
+                = Path.Combine(
+                    tempDir,
+                    "Case.cs");
 
             populate(
                 tempDir);
 
             // The case's own root: no .editorconfig above the temp folder reaches it.
-            await File
-                .WriteAllTextAsync(
-                    Path
-                        .Combine(
-                            tempDir,
-                            ".editorconfig"),
-                    "root = true\n");
+            await File.WriteAllTextAsync(
+                Path.Combine(
+                    tempDir,
+                    ".editorconfig"),
+                "root = true\n");
 
             StringWriter error
                 = new();
@@ -144,41 +130,35 @@ internal static class CliRun
 
             int exitCode;
 
-            using (RunConsole
-                .Use(
-                    error,
-                    output))
+            using (RunConsole.Use(
+                error,
+                output))
             {
                 exitCode
-                    = await Program
-                        .RunInProcessAsync(
-                            CommandLineOptions
-                                .Parse(
-                                    [
-                                        "--no-daemon",
-                                        tempPath
-                                    ]),
+                    = await Program.RunInProcessAsync(
+                        CommandLineOptions.Parse(
                             [
+                                "--no-daemon",
                                 tempPath
-                            ]);
+                            ]),
+                        [
+                            tempPath
+                        ]);
             }
 
-            Assert
-                .True(
-                    exitCode == 0,
-                    $"csf exited {exitCode}\n{output}{error}");
+            Assert.True(
+                exitCode == 0,
+                $"csf exited {exitCode}\n{output}{error}");
 
             return StripBom(
-                await File
-                    .ReadAllTextAsync(
-                        tempPath));
+                await File.ReadAllTextAsync(
+                    tempPath));
         }
         finally
         {
-            Directory
-                .Delete(
-                    tempDir,
-                    recursive: true);
+            Directory.Delete(
+                tempDir,
+                recursive: true);
         }
     }
 

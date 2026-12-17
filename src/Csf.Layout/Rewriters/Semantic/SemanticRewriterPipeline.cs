@@ -51,13 +51,11 @@ public sealed class SemanticRewriterPipeline
         SemanticModel initialModel,
         IReadOnlyList<RuleFactory> ruleFactories)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                initialModel);
+        ArgumentNullException.ThrowIfNull(
+            initialModel);
 
-        ArgumentNullException
-            .ThrowIfNull(
-                ruleFactories);
+        ArgumentNullException.ThrowIfNull(
+            ruleFactories);
 
         _initialModel
             = initialModel;
@@ -277,13 +275,11 @@ public sealed class SemanticRewriterPipeline
         bool targetTypedNewAllowed = true,
         bool workspaceIsFullySound = false)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                disabledRuleIds);
+        ArgumentNullException.ThrowIfNull(
+            disabledRuleIds);
 
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         var ruleFactories
             = AllRuleFactories(
@@ -301,8 +297,7 @@ public sealed class SemanticRewriterPipeline
                 .Where(
                     ruleFactory => !disabledRuleIds
                         .Contains(
-                            ruleFactory
-                                .Id))
+                            ruleFactory.Id))
                 .ToList();
 
         return new SemanticRewriterPipeline(
@@ -325,11 +320,9 @@ public sealed class SemanticRewriterPipeline
             .Where(
                 ruleFactory => !disabledRuleIds
                     .Contains(
-                        ruleFactory
-                            .Id))
+                        ruleFactory.Id))
             .Select(
-                ruleFactory => ruleFactory
-                    .Id)
+                ruleFactory => ruleFactory.Id)
             .ToList();
 
     public CompilationUnitSyntax Run(
@@ -389,21 +382,17 @@ public sealed class SemanticRewriterPipeline
                         new CommentConservation.RewriteStep(
                             MayDropComments: CommentDroppingRuleIds
                                 .Contains(
-                                    ruleFactory
-                                        .Id),
-                            Name: $"the {ruleFactory
-                                .Id} rewrite",
+                                    ruleFactory.Id),
+                            Name: $"the {ruleFactory.Id} rewrite",
                             Output: rewritten));
             }
 
             syntaxNode
                 = rewritten;
 
-            PerfTimers
-                .AddRule(
-                    ruleFactory
-                        .Id,
-                    tsRule);
+            PerfTimers.AddRule(
+                ruleFactory.Id,
+                tsRule);
 
             CollectWarnings(
                 cSharpSyntaxRewriter);
@@ -415,9 +404,8 @@ public sealed class SemanticRewriterPipeline
         if (kindsPresent
             .Contains(
                 SyntaxKind.SwitchStatement)
-            && CaseBodyBraceRewriter
-                .HasLocalsToProve(
-                    syntaxNode))
+            && CaseBodyBraceRewriter.HasLocalsToProve(
+                syntaxNode))
         {
             (
                 semanticModel,
@@ -427,18 +415,16 @@ public sealed class SemanticRewriterPipeline
                     semanticModel);
 
             syntaxNode
-                = CaseBodyBraceRewriter
-                    .MarkLocalsSafeToSplit(
-                        semanticModel,
-                        syntaxNode);
+                = CaseBodyBraceRewriter.MarkLocalsSafeToSplit(
+                    semanticModel,
+                    syntaxNode);
         }
 
         // The round-trip check compares the output with this rewritten tree, so a rewrite that
         // lost or duplicated a comment would pass it.
-        CommentConservation
-            .Verify(
-                compilationUnit,
-                steps);
+        CommentConservation.Verify(
+            compilationUnit,
+            steps);
 
         finalModel
             = semanticModel;
@@ -467,8 +453,7 @@ public sealed class SemanticRewriterPipeline
     private static bool RuleSkippedByPrefilter(
         HashSet<SyntaxKind> kindsPresent,
         RuleFactory ruleFactory)
-        => ruleFactory
-            .PrefilterKind is { } prefilterKind
+        => ruleFactory.PrefilterKind is { } prefilterKind
             && !kindsPresent
                 .Contains(
                     prefilterKind);
@@ -483,8 +468,7 @@ public sealed class SemanticRewriterPipeline
 
         _warnings
             .AddRange(
-                warningSource
-                    .Warnings);
+                warningSource.Warnings);
     }
 
     /// <summary>
@@ -497,13 +481,11 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                modelForOriginalTree);
+        ArgumentNullException.ThrowIfNull(
+            modelForOriginalTree);
 
-        ArgumentNullException
-            .ThrowIfNull(
-                syntacticallyRewritten);
+        ArgumentNullException.ThrowIfNull(
+            syntacticallyRewritten);
 
         // The rule reorders only a type with two or more methods; with none the costly rebind
         // is skipped.
@@ -561,13 +543,11 @@ public sealed class SemanticRewriterPipeline
         SemanticModel modelForOriginalTree,
         CompilationUnitSyntax syntacticallyRewritten)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                modelForOriginalTree);
+        ArgumentNullException.ThrowIfNull(
+            modelForOriginalTree);
 
-        ArgumentNullException
-            .ThrowIfNull(
-                syntacticallyRewritten);
+        ArgumentNullException.ThrowIfNull(
+            syntacticallyRewritten);
 
         // Only a switch statement can have produced a section-protected local; with none the
         // costly rebind is skipped.
@@ -612,8 +592,7 @@ public sealed class SemanticRewriterPipeline
         where TRoot : SyntaxNode
     {
         var previousTree
-            = model
-                .SyntaxTree;
+            = model.SyntaxTree;
 
         if (currentRoot.SyntaxTree == previousTree)
         {
@@ -623,24 +602,21 @@ public sealed class SemanticRewriterPipeline
         }
 
         var root
-            = TreeOrigin
-                .Restore(
-                    previousTree,
-                    currentRoot);
+            = TreeOrigin.Restore(
+                previousTree,
+                currentRoot);
 
         var compilation
             = model
                 .Compilation
                 .ReplaceSyntaxTree(
                     previousTree,
-                    root
-                        .SyntaxTree);
+                    root.SyntaxTree);
 
         return (
             compilation
                 .GetSemanticModel(
-                    root
-                        .SyntaxTree),
+                    root.SyntaxTree),
             root);
     }
 }

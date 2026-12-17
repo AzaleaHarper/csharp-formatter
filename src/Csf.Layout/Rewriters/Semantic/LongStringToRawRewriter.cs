@@ -50,8 +50,7 @@ public sealed class LongStringToRawRewriter
         return node
             .WithToken(
                 BuildRawStringToken(
-                    node
-                        .Token));
+                    node.Token));
     }
 
     private static bool IsConvertibleStringLiteral(
@@ -65,8 +64,7 @@ public sealed class LongStringToRawRewriter
         }
 
         var syntaxToken
-            = literal
-                .Token;
+            = literal.Token;
 
         // A raw literal is also a StringLiteralExpression; only the token kind tells them apart.
         if (!syntaxToken
@@ -95,8 +93,7 @@ public sealed class LongStringToRawRewriter
         }
 
         return ValueIsRawRepresentable(
-            syntaxToken
-                .ValueText);
+            syntaxToken.ValueText);
     }
 
     private static bool IsVerbatim(
@@ -114,8 +111,7 @@ public sealed class LongStringToRawRewriter
         SyntaxToken token)
     {
         var text
-            = token
-                .Text;
+            = token.Text;
 
         var dropsAny
             = false;
@@ -171,8 +167,7 @@ public sealed class LongStringToRawRewriter
         SyntaxToken token)
     {
         var value
-            = token
-                .ValueText;
+            = token.ValueText;
 
         string fence
             = new(
@@ -184,23 +179,20 @@ public sealed class LongStringToRawRewriter
             = $"{fence}{value}{fence}";
 
         return Token(
-            token
-                .LeadingTrivia,
+            token.LeadingTrivia,
             SyntaxKind.SingleLineRawStringLiteralToken,
             rawText,
             value,
-            token
-                .TrailingTrivia);
+            token.TrailingTrivia);
     }
 
     // One quote longer than the longest run inside the value, so the content can never close
     // the literal early.
     private static int FenceLengthFor(
         string value)
-        => Math
-            .Max(
-                MinimumFenceLength,
-                LongestQuoteRun(value) + 1);
+        => Math.Max(
+            MinimumFenceLength,
+            LongestQuoteRun(value) + 1);
 
     private static int LongestQuoteRun(
         string value)
@@ -219,10 +211,9 @@ public sealed class LongStringToRawRewriter
                     : 0;
 
             longest
-                = Math
-                    .Max(
-                        longest,
-                        current);
+                = Math.Max(
+                    longest,
+                    current);
         }
 
         return longest;

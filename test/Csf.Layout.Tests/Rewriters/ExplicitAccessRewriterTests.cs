@@ -9,21 +9,19 @@ public sealed class ExplicitAccessRewriterTests
     [Fact]
     public void Adds_Internal_To_Bare_Class()
     {
-        Assert
-            .Contains(
-                "internal class C",
-                Rewrite(
-                    "class C { }"));
+        Assert.Contains(
+            "internal class C",
+            Rewrite(
+                "class C { }"));
     }
 
     [Fact]
     public void Adds_Internal_To_Bare_Union_And_Private_To_Its_Members()
     {
-        Assert
-            .Equal(
-                "internal union Pet(Dog, Cat) { private bool F() => true; }",
-                Rewrite(
-                    "union Pet(Dog, Cat) { bool F() => true; }"));
+        Assert.Equal(
+            "internal union Pet(Dog, Cat) { private bool F() => true; }",
+            Rewrite(
+                "union Pet(Dog, Cat) { bool F() => true; }"));
     }
 
     [Fact]
@@ -31,31 +29,28 @@ public sealed class ExplicitAccessRewriterTests
     {
         // A member with a non-access modifier must gain `private` without
         // duplicating the leading trivia or doubling the inter-modifier space.
-        Assert
-            .Contains(
-                "private static void F()",
-                Rewrite(
-                    """class C { static void F() { } }"""));
+        Assert.Contains(
+            "private static void F()",
+            Rewrite(
+                """class C { static void F() { } }"""));
     }
 
     [Fact]
     public void Adds_Private_To_Class_Field()
     {
-        Assert
-            .Contains(
-                "private int _x",
-                Rewrite(
-                    "class C { int _x; }"));
+        Assert.Contains(
+            "private int _x",
+            Rewrite(
+                "class C { int _x; }"));
     }
 
     [Fact]
     public void Adds_Private_To_Method()
     {
-        Assert
-            .Contains(
-                "private void F()",
-                Rewrite(
-                    "class C { void F() { } }"));
+        Assert.Contains(
+            "private void F()",
+            Rewrite(
+                "class C { void F() { } }"));
     }
 
     [Fact]
@@ -82,42 +77,34 @@ public sealed class ExplicitAccessRewriterTests
             = output
                 .IndexOf(
                     "<summary>",
-                    System
-                        .StringComparison
-                        .Ordinal);
+                    System.StringComparison.Ordinal);
 
         var attr
             = output
                 .IndexOf(
                     "[System.Obsolete]",
-                    System
-                        .StringComparison
-                        .Ordinal);
+                    System.StringComparison.Ordinal);
 
         var priv
             = output
                 .IndexOf(
                     "private void F",
-                    System
-                        .StringComparison
-                        .Ordinal);
+                    System.StringComparison.Ordinal);
 
-        Assert
-            .True(
-                doc < attr
-                    && attr < priv,
-                $"expected doc < attr < private:\n{output}");
+        Assert.True(
+            doc < attr
+                && attr < priv,
+            $"expected doc < attr < private:\n{output}");
     }
 
     [Fact]
     public void Does_Not_Add_Internal_To_File_Local_Type()
     {
         // A `file`-local type cannot carry an accessibility modifier (CS9052).
-        Assert
-            .DoesNotContain(
-                "internal",
-                Rewrite(
-                    "file sealed class C { }"));
+        Assert.DoesNotContain(
+            "internal",
+            Rewrite(
+                "file sealed class C { }"));
     }
 
     [Fact]
@@ -125,21 +112,19 @@ public sealed class ExplicitAccessRewriterTests
     {
         // A partial type may declare its accessibility on another partial in another
         // file; adding `internal` here risks conflicting with a `public` sibling (CS0262).
-        Assert
-            .DoesNotContain(
-                "internal",
-                Rewrite(
-                    "static partial class C { }"));
+        Assert.DoesNotContain(
+            "internal",
+            Rewrite(
+                "static partial class C { }"));
     }
 
     [Fact]
     public void Does_Not_Touch_Enum_Members()
     {
-        Assert
-            .DoesNotContain(
-                "private A",
-                Rewrite(
-                    "enum E { A, B }"));
+        Assert.DoesNotContain(
+            "private A",
+            Rewrite(
+                "enum E { A, B }"));
     }
 
     [Fact]
@@ -152,61 +137,54 @@ public sealed class ExplicitAccessRewriterTests
             = Rewrite(
                 source);
 
-        Assert
-            .DoesNotContain(
-                "private void F",
-                output);
+        Assert.DoesNotContain(
+            "private void F",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "private int X",
-                output);
+        Assert.DoesNotContain(
+            "private int X",
+            output);
     }
 
     [Fact]
     public void Does_Not_Touch_Static_Constructor()
     {
-        Assert
-            .DoesNotContain(
-                "private static C",
-                Rewrite(
-                    """class C { static C() { } }"""));
+        Assert.DoesNotContain(
+            "private static C",
+            Rewrite(
+                """class C { static C() { } }"""));
     }
 
     [Fact]
     public void Extension_Block_Takes_No_Access_But_Its_Members_Do()
     {
         // `extension` has no modifier slot (CS0106); its members default to private like any other.
-        Assert
-            .Equal(
-                "internal static class E { extension(string text) { private int F() => 0; } }",
-                Rewrite(
-                    """static class E { extension(string text) { int F() => 0; } }"""));
+        Assert.Equal(
+            "internal static class E { extension(string text) { private int F() => 0; } }",
+            Rewrite(
+                """static class E { extension(string text) { int F() => 0; } }"""));
     }
 
     [Fact]
     public void Leaves_Existing_Access_Alone()
     {
-        Assert
-            .Contains(
-                "public class C",
-                Rewrite(
-                    "public class C { }"));
+        Assert.Contains(
+            "public class C",
+            Rewrite(
+                "public class C { }"));
 
-        Assert
-            .Contains(
-                "protected int _x",
-                Rewrite(
-                    """class C { protected int _x; }"""));
+        Assert.Contains(
+            "protected int _x",
+            Rewrite(
+                """class C { protected int _x; }"""));
     }
 
     private static string Rewrite(
         string source)
         => new ExplicitAccessRewriter()
             .Visit(
-                CSharpSyntaxTree
-                    .ParseText(
-                        source)
+                CSharpSyntaxTree.ParseText(
+                    source)
                     .GetRoot())
             .ToFullString();
 }

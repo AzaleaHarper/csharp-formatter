@@ -31,10 +31,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                ".Where(\n                    item => item > 0)",
-                formatted);
+        Assert.Contains(
+            ".Where(\n                    item => item > 0)",
+            formatted);
     }
 
     [Fact]
@@ -58,10 +57,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "/* mid */",
-                formatted);
+        Assert.Contains(
+            "/* mid */",
+            formatted);
     }
 
     [Fact]
@@ -84,20 +82,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return x\n",
-                formatted);
+        Assert.Contains(
+            "        return x\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + y\n",
-                formatted);
+        Assert.Contains(
+            "            + y\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + z;",
-                formatted);
+        Assert.Contains(
+            "            + z;",
+            formatted);
     }
 
     [Fact]
@@ -118,20 +113,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x =>",
-                formatted);
+        Assert.Contains(
+            "x =>",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "x => x.First()",
-                formatted);
+        Assert.DoesNotContain(
+            "x => x.First()",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Last()",
-                formatted);
+        Assert.Contains(
+            ".Last()",
+            formatted);
     }
 
     [Fact]
@@ -153,10 +145,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "System.Func<int, int> f\n            = x => x + 1;",
-                formatted);
+        Assert.Contains(
+            "System.Func<int, int> f\n            = x => x + 1;",
+            formatted);
     }
 
     [Fact]
@@ -177,10 +168,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x => x + 1",
-                formatted);
+        Assert.Contains(
+            "x => x + 1",
+            formatted);
     }
 
     [Fact]
@@ -203,10 +193,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x => Status.Active",
-                formatted);
+        Assert.Contains(
+            "x => Status.Active",
+            formatted);
     }
 
     [Fact]
@@ -229,29 +218,24 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "System.Collections.Generic.List<int> M(",
-                formatted);
+        Assert.Contains(
+            "System.Collections.Generic.List<int> M(",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                ".Collections\n",
-                formatted);
+        Assert.DoesNotContain(
+            ".Collections\n",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                ".Generic\n",
-                formatted);
+        Assert.DoesNotContain(
+            ".Generic\n",
+            formatted);
     }
 
     [Fact]
-    public void Qualified_Type_Object_Creation_Splits_Type_Name_Dots_When_Chain_Wraps()
+    public void Qualified_Type_Object_Creation_Is_One_Name()
     {
-        // When a `new Qualified.Type()` chain wraps, the dots inside the qualified
-        // TYPE name `Text.StringBuilder` split with the chain: `new Text` is the
-        // receiver and `.StringBuilder()` outdents onto its own line beside
-        // `.ToString()`, so every dot of the wrapped chain is uniform.
+        // The dots inside the qualified TYPE name `Text.StringBuilder` are never links:
+        // the creation is the chain's receiver whole and `.ToString()` chops from it.
         const string source
             = """
             class C
@@ -268,25 +252,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "new Text\n",
-                formatted);
+        Assert.Contains(
+            "= new Text.StringBuilder()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".StringBuilder()\n",
-                formatted);
+        Assert.Contains(
+            ".ToString();",
+            formatted);
 
-        Assert
-            .Contains(
-                ".ToString();",
-                formatted);
-
-        Assert
-            .DoesNotContain(
-                "new Text.StringBuilder()",
-                formatted);
+        Assert.DoesNotContain(
+            "new Text\n",
+            formatted);
     }
 
     [Fact]
@@ -307,10 +283,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return 0;",
-                formatted);
+        Assert.Contains(
+            "        return 0;",
+            formatted);
     }
 
     [Fact]
@@ -332,10 +307,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return x + y;",
-                formatted);
+        Assert.Contains(
+            "        return x + y;",
+            formatted);
     }
 
     [Fact]
@@ -361,21 +335,19 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x // first",
-                formatted);
+        Assert.Contains(
+            "x // first",
+            formatted);
 
-        Assert
-            .Contains(
-                "+ y",
-                formatted);
+        Assert.Contains(
+            "+ y",
+            formatted);
     }
 
     [Fact]
-    public void Single_Instance_Member_Access_Chops()
+    public void Single_Instance_Member_Access_Is_An_Atom()
     {
-        // Per-link rule: `d` is an instance receiver, so the single `.Value` link chops.
+        // One link with no argument list is an atom on a value receiver too (spec § 3).
         const string source
             = """
             class C
@@ -388,20 +360,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .DoesNotContain(
-                "=> d.Value;",
-                formatted);
-
-        Assert
-            .Contains(
-                "=> d\n",
-                formatted);
-
-        Assert
-            .Contains(
-                ".Value;",
-                formatted);
+        Assert.Contains(
+            "=> d.Value;",
+            formatted);
     }
 
     [Fact]
@@ -422,10 +383,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        Foo();",
-                formatted);
+        Assert.Contains(
+            "        Foo();",
+            formatted);
     }
 
     [Fact]
@@ -444,10 +404,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "=> x + y;",
-                formatted);
+        Assert.Contains(
+            "=> x + y;",
+            formatted);
     }
 
     [Fact]
@@ -466,10 +425,9 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "=> D.Value;",
-                formatted);
+        Assert.Contains(
+            "=> D.Value;",
+            formatted);
     }
 
     [Fact]
@@ -492,20 +450,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return expected\n",
-                formatted);
+        Assert.Contains(
+            "        return expected\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            .ww\n",
-                formatted);
+        Assert.Contains(
+            "            .ww\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            .ww;",
-                formatted);
+        Assert.Contains(
+            "            .ww;",
+            formatted);
     }
 
     [Fact]
@@ -526,20 +481,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                ".Where()\n",
-                formatted);
+        Assert.Contains(
+            ".Where()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Select()\n",
-                formatted);
+        Assert.Contains(
+            ".Select()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".ToList();",
-                formatted);
+        Assert.Contains(
+            ".ToList();",
+            formatted);
     }
 
     [Fact]
@@ -559,20 +511,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "=> d\n",
-                formatted);
+        Assert.Contains(
+            "=> d\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Inner\n",
-                formatted);
+        Assert.Contains(
+            ".Inner\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Value;",
-                formatted);
+        Assert.Contains(
+            ".Value;",
+            formatted);
     }
 
     [Fact]
@@ -593,20 +542,17 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "users\n",
-                formatted);
+        Assert.Contains(
+            "users\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Where()\n",
-                formatted);
+        Assert.Contains(
+            ".Where()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".ToList();",
-                formatted);
+        Assert.Contains(
+            ".ToList();",
+            formatted);
     }
 
     [Fact]
@@ -625,27 +571,23 @@ public sealed class ExpressionWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "=> x\n",
-                formatted);
+        Assert.Contains(
+            "=> x\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + y\n",
-                formatted);
+        Assert.Contains(
+            "            + y\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + z;",
-                formatted);
+        Assert.Contains(
+            "            + z;",
+            formatted);
     }
 
     private static string Format(
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

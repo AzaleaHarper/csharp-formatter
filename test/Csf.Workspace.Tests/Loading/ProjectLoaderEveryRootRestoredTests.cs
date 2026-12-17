@@ -17,9 +17,8 @@ public sealed class ProjectLoaderEveryRootRestoredTests
     public void Load_Restores_A_Second_Root_The_First_Projects_Restore_Did_Not_Reach()
     {
         var directoryInfo
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-every-root-");
+            = Directory.CreateTempSubdirectory(
+                "csf-every-root-");
 
         try
         {
@@ -27,40 +26,31 @@ public sealed class ProjectLoaderEveryRootRestoredTests
             [
                 WriteProject(
                     "Alpha",
-                    directoryInfo
-                        .FullName),
+                    directoryInfo.FullName),
                 WriteProject(
                     "Beta",
-                    directoryInfo
-                        .FullName),
+                    directoryInfo.FullName),
             ];
 
             var workspaceModel
-                = ProjectLoader
-                    .Load(
-                        sources)
+                = ProjectLoader.Load(
+                    sources)
                     .Model;
 
-            Assert
-                .NotNull(
-                    workspaceModel);
+            Assert.NotNull(
+                workspaceModel);
 
-            Assert
-                .Equal(
-                    2,
-                    workspaceModel
-                        .Outcomes
-                        .Count);
+            Assert.Equal(
+                2,
+                workspaceModel
+                    .Outcomes
+                    .Count);
 
-            Assert
-                .All(
-                    workspaceModel
-                        .Outcomes,
-                    outcome => Assert
-                        .Equal(
-                            ProjectSoundness.Sound,
-                            outcome
-                                .Soundness));
+            Assert.All(
+                workspaceModel.Outcomes,
+                outcome => Assert.Equal(
+                    ProjectSoundness.Sound,
+                    outcome.Soundness));
         }
         finally
         {
@@ -75,36 +65,30 @@ public sealed class ProjectLoaderEveryRootRestoredTests
         string root)
     {
         var directory
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            root,
-                            name))
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    root,
+                    name))
                 .FullName;
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directory,
-                        $"{name}.csproj"),
-                """
+        File.WriteAllText(
+            Path.Combine(
+                directory,
+                $"{name}.csproj"),
+            """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
 
         var sourcePath
-            = Path
-                .Combine(
-                    directory,
-                    "Thing.cs");
+            = Path.Combine(
+                directory,
+                "Thing.cs");
 
-        File
-            .WriteAllText(
-                sourcePath,
-                $"namespace {name}; public sealed class Thing {{ }}");
+        File.WriteAllText(
+            sourcePath,
+            $"namespace {name}; public sealed class Thing {{ }}");
 
         return sourcePath;
     }

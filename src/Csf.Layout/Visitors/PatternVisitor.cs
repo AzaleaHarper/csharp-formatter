@@ -78,8 +78,7 @@ internal static class PatternVisitor
                             .OperatorToken
                             .Text} "),
                     Build(
-                        binary
-                            .Right),
+                        binary.Right),
                 ]);
 
         var continuationIndent
@@ -87,14 +86,12 @@ internal static class PatternVisitor
 
         return new DocConcat(
             [
-                binary
-                    .Left is BinaryPatternSyntax leftChain
+                binary.Left is BinaryPatternSyntax leftChain
                     ? BuildBinary(
                         leftChain,
                         startLineIndent)
                     : Build(
-                        binary
-                            .Left,
+                        binary.Left,
                         startLineIndent),
                 continuationIndent switch
                 {
@@ -119,13 +116,10 @@ internal static class PatternVisitor
         }
 
         var designationText
-            = list
-                .Designation is null
+            = list.Designation is null
                 ? ""
-                : $" {NormalizedText
-                    .FlatText(
-                        list
-                            .Designation)}";
+                : $" {NormalizedText.FlatText(
+                    list.Designation)}";
 
         return new DocConcat(
             [
@@ -169,8 +163,7 @@ internal static class PatternVisitor
             docList
                 .Add(
                     Build(
-                        list
-                            .Patterns[index]));
+                        list.Patterns[index]));
 
             if (!isLast
                 || hasTrailingComma)
@@ -188,8 +181,7 @@ internal static class PatternVisitor
 
     private static Doc BuildSlice(
         SlicePatternSyntax slice)
-        => slice
-            .Pattern is null
+        => slice.Pattern is null
             ? new DocText(
                 "..")
             : new DocConcat(
@@ -197,8 +189,7 @@ internal static class PatternVisitor
                     new DocText(
                         ".."),
                     Build(
-                        slice
-                            .Pattern)
+                        slice.Pattern)
                 ]);
 
     private static DocConcat BuildParenthesized(
@@ -209,8 +200,7 @@ internal static class PatternVisitor
                 new DocText(
                     "("),
                 Build(
-                    parenthesized
-                        .Pattern,
+                    parenthesized.Pattern,
                     startLineIndent),
                 new DocText(
                     ")"),
@@ -224,8 +214,7 @@ internal static class PatternVisitor
                 recursive);
 
         var propertyPatternClauseSyntax
-            = recursive
-                .PropertyPatternClause;
+            = recursive.PropertyPatternClause;
 
         if (propertyPatternClauseSyntax is null
             || propertyPatternClauseSyntax.Subpatterns.Count == 0)
@@ -235,14 +224,12 @@ internal static class PatternVisitor
                     recursive);
 
             return propertyPatternClauseSyntax is null
-                && recursive
-                    .PositionalPatternClause is
+                && recursive.PositionalPatternClause is
                 {
                     Subpatterns.Count: >= 2
                 } positional
-                && CanRebuild
-                    .FromParts(
-                        recursive)
+                && CanRebuild.FromParts(
+                    recursive)
                 ? new DocGroup(
                     new DocIfBreak(
                         WhenBroken: BuildChoppedPositional(
@@ -254,8 +241,7 @@ internal static class PatternVisitor
         }
 
         return BuildRecursiveWithProperties(
-            recursive
-                .Designation,
+            recursive.Designation,
             headerText,
             propertyPatternClauseSyntax);
     }
@@ -264,8 +250,7 @@ internal static class PatternVisitor
         RecursivePatternSyntax recursive)
     {
         var typeText
-            = recursive
-                .Type
+            = recursive.Type
                 ?.WithoutTrivia()
                 .NormalizeSpacing()
                 .ToFullString()
@@ -273,11 +258,9 @@ internal static class PatternVisitor
                 ?? "";
 
         var positionalText
-            = recursive
-                .PositionalPatternClause is { } positionalPatternClause
-                ? NormalizedText
-                    .SafeFlatText(
-                        positionalPatternClause)
+            = recursive.PositionalPatternClause is { } positionalPatternClause
+                ? NormalizedText.SafeFlatText(
+                    positionalPatternClause)
                 : "";
 
         return $"{typeText}{positionalText}";
@@ -286,9 +269,8 @@ internal static class PatternVisitor
     private static DocText BuildInline(
         SyntaxNode pattern)
         => new DocText(
-            NormalizedText
-                .SafeFlatText(
-                    pattern));
+            NormalizedText.SafeFlatText(
+                pattern));
 
     /// <summary>
     /// A positional pattern too long for its line chops as a tuple does: one subpattern per
@@ -299,8 +281,7 @@ internal static class PatternVisitor
         RecursivePatternSyntax recursive)
     {
         var typeText
-            = recursive
-                .Type
+            = recursive.Type
                 ?.WithoutTrivia()
                 .NormalizeSpacing()
                 .ToFullString()
@@ -308,8 +289,7 @@ internal static class PatternVisitor
                 ?? "";
 
         var subpatterns
-            = positional
-                .Subpatterns;
+            = positional.Subpatterns;
 
         List<Doc> items
             = new(
@@ -338,8 +318,7 @@ internal static class PatternVisitor
                             : ","));
         }
 
-        if (recursive
-                .Designation is { } designation)
+        if (recursive.Designation is { } designation)
         {
             items
                 .Add(
@@ -367,19 +346,14 @@ internal static class PatternVisitor
         // property pattern, and adding a separator here would change the parsed tree and fail
         // the round-trip check.
         var subpatternDocs
-            = ArgumentListVisitor
-                .RenderArguments(
-                    propertyClause
-                        .Subpatterns,
-                    propertyClause
-                        .OpenBraceToken,
-                    BuildSubpattern);
+            = ArgumentListVisitor.RenderArguments(
+                propertyClause.Subpatterns,
+                propertyClause.OpenBraceToken,
+                BuildSubpattern);
 
         var separatorComments
-            = ArgumentListVisitor
-                .SeparatorComments(
-                    propertyClause
-                        .Subpatterns);
+            = ArgumentListVisitor.SeparatorComments(
+                propertyClause.Subpatterns);
 
         var hasTrailingComma
             = propertyClause
@@ -397,10 +371,8 @@ internal static class PatternVisitor
                     DocLine.Hard,
                     new DocText(
                         "{"),
-                    ArgumentListVisitor
-                        .OpenParenTrailing(
-                            propertyClause
-                                .OpenBraceToken),
+                    ArgumentListVisitor.OpenParenTrailing(
+                        propertyClause.OpenBraceToken),
                     new DocIndent(
                         1,
                         BuildSubpatternList(
@@ -408,10 +380,8 @@ internal static class PatternVisitor
                             separatorComments,
                             subpatternDocs)),
                     DocLine.Hard,
-                    ArgumentListVisitor
-                        .CloseLeading(
-                            propertyClause
-                                .CloseBraceToken),
+                    ArgumentListVisitor.CloseLeading(
+                        propertyClause.CloseBraceToken),
                     new DocText(
                         $"}}{designationText}"),
                 ]);
@@ -438,13 +408,11 @@ internal static class PatternVisitor
 
         var doc
             = Build(
-                subpattern
-                    .Pattern);
+                subpattern.Pattern);
 
         var leading
-            = CommentVisitor
-                .BuildArgumentLeading(
-                    subpattern);
+            = CommentVisitor.BuildArgumentLeading(
+                subpattern);
 
         if (labelText.Length == 0)
         {
@@ -469,20 +437,16 @@ internal static class PatternVisitor
     private static string SubpatternLabelText(
         SubpatternSyntax subpattern)
     {
-        if (subpattern
-                .ExpressionColon is { } expressionColon)
+        if (subpattern.ExpressionColon is { } expressionColon)
         {
             var expressionText
-                = NormalizedText
-                    .FlatText(
-                        expressionColon
-                            .Expression);
+                = NormalizedText.FlatText(
+                    expressionColon.Expression);
 
             return $"{expressionText}: ";
         }
 
-        if (subpattern
-                .NameColon is { } nameColon)
+        if (subpattern.NameColon is { } nameColon)
         {
             return $"{nameColon
                 .Name
@@ -547,8 +511,7 @@ internal static class PatternVisitor
                         .OperatorToken
                         .Text} "),
                 Build(
-                    unary
-                        .Pattern,
+                    unary.Pattern,
                     startLineIndent),
             ]);
 

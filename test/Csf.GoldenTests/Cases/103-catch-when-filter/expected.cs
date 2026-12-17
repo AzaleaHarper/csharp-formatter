@@ -7,8 +7,7 @@ public class C
             A();
         }
         catch (System.Exception ex)
-        when (ex
-                .InnerException is not null)
+        when (ex.InnerException is not null)
         {
             B();
         }

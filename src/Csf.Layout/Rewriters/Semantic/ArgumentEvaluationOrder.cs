@@ -33,8 +33,7 @@ internal static class ArgumentEvaluationOrder
             [
                 ..arguments
                     .Select(
-                        argument => argument
-                            .Expression),
+                        argument => argument.Expression),
             ],
             model,
             slots);
@@ -116,10 +115,9 @@ internal static class ArgumentEvaluationOrder
     private static bool IsSideEffectFree(
         ExpressionSyntax expression,
         SemanticModel model)
-        => UnusedMemberSafety
-            .IsSideEffectFree(
-                expression,
-                model)
+        => UnusedMemberSafety.IsSideEffectFree(
+            expression,
+            model)
             && !expression
                 .DescendantNodesAndSelf()
                 .Any(
@@ -152,14 +150,12 @@ internal static class ArgumentEvaluationOrder
                     && (!IsToStringFree(
                         model
                             .GetTypeInfo(
-                                binary
-                                    .Left)
+                                binary.Left)
                             .Type)
                         || !IsToStringFree(
                             model
                                 .GetTypeInfo(
-                                    binary
-                                        .Right)
+                                    binary.Right)
                                 .Type))
                 => true,
             ExpressionSyntax expression => RunsUserDefinedConversion(

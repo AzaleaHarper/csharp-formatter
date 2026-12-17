@@ -28,10 +28,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "    private const int Pi\n        = 3;",
-                formatted);
+        Assert.Contains(
+            "    private const int Pi\n        = 3;",
+            formatted);
     }
 
     [Fact]
@@ -52,10 +51,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "x => y => x + y",
-                formatted);
+        Assert.Contains(
+            "x => y => x + y",
+            formatted);
     }
 
     [Fact]
@@ -73,10 +71,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "    private int _sum\n        = X + Y;",
-                formatted);
+        Assert.Contains(
+            "    private int _sum\n        = X + Y;",
+            formatted);
     }
 
     [Fact]
@@ -99,15 +96,13 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "item => item\n",
-                formatted);
+        Assert.Contains(
+            "item => item\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".ToString())",
-                formatted);
+        Assert.Contains(
+            ".ToString())",
+            formatted);
     }
 
     [Fact]
@@ -130,10 +125,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "item => Status.Active",
-                formatted);
+        Assert.Contains(
+            "item => Status.Active",
+            formatted);
     }
 
     [Fact]
@@ -154,20 +148,17 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "item =>",
-                formatted);
+        Assert.Contains(
+            "item =>",
+            formatted);
 
-        Assert
-            .DoesNotContain(
-                "item => item.First()",
-                formatted);
+        Assert.DoesNotContain(
+            "item => item.First()",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Last()",
-                formatted);
+        Assert.Contains(
+            ".Last()",
+            formatted);
     }
 
     [Fact]
@@ -188,25 +179,21 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        var result\n",
-                formatted);
+        Assert.Contains(
+            "        var result\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            = users\n",
-                formatted);
+        Assert.Contains(
+            "            = users\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Where()\n",
-                formatted);
+        Assert.Contains(
+            ".Where()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".ToList();",
-                formatted);
+        Assert.Contains(
+            ".ToList();",
+            formatted);
     }
 
     [Fact]
@@ -227,10 +214,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        var single\n            = 9;",
-                formatted);
+        Assert.Contains(
+            "        var single\n            = 9;",
+            formatted);
     }
 
     [Fact]
@@ -251,31 +237,27 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        var sum\n",
-                formatted);
+        Assert.Contains(
+            "        var sum\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            = x\n",
-                formatted);
+        Assert.Contains(
+            "            = x\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "                + y\n",
-                formatted);
+        Assert.Contains(
+            "                + y\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "                + z;",
-                formatted);
+        Assert.Contains(
+            "                + z;",
+            formatted);
     }
 
     [Fact]
-    public void Single_Instance_Member_Access_Initializer_Chops()
+    public void Single_Instance_Member_Access_Initializer_Is_An_Atom()
     {
-        // Per-link rule: `sample` is an instance receiver, so the `._count` link chops.
+        // One link with no argument list is an atom on a value receiver too (spec § 3).
         const string source
             = """
             class C
@@ -292,27 +274,15 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "sample\n",
-                formatted);
-
-        Assert
-            .Contains(
-                "._count;",
-                formatted);
-
-        Assert
-            .DoesNotContain(
-                "sample._count",
-                formatted);
+        Assert.Contains(
+            "= sample._count;",
+            formatted);
     }
 
     [Fact]
-    public void Single_Link_Object_Creation_Member_Access_Chops()
+    public void Single_Link_Object_Creation_Member_Access_Is_An_Atom()
     {
-        // `new Inner().Value` — the `.Value` link's receiver is the `new Inner()`
-        // value, so the link chops.
+        // `new Inner().Value` — one link with no argument list on an atom receiver.
         const string source
             = """
             class C
@@ -325,20 +295,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "new Inner()\n",
-                formatted);
-
-        Assert
-            .Contains(
-                ".Value;",
-                formatted);
-
-        Assert
-            .DoesNotContain(
-                "new Inner().Value",
-                formatted);
+        Assert.Contains(
+            "=> new Inner().Value;",
+            formatted);
     }
 
     [Fact]
@@ -356,10 +315,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "=> x + y;",
-                formatted);
+        Assert.Contains(
+            "=> x + y;",
+            formatted);
     }
 
     [Fact]
@@ -380,10 +338,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return x + y;",
-                formatted);
+        Assert.Contains(
+            "        return x + y;",
+            formatted);
     }
 
     [Fact]
@@ -407,10 +364,9 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        var count\n            = Sample._count;",
-                formatted);
+        Assert.Contains(
+            "        var count\n            = Sample._count;",
+            formatted);
     }
 
     [Fact]
@@ -432,25 +388,21 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "    0 => x\n",
-                formatted);
+        Assert.Contains(
+            "    0 => x\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".First()\n",
-                formatted);
+        Assert.Contains(
+            ".First()\n",
+            formatted);
 
-        Assert
-            .Contains(
-                ".Last(),",
-                formatted);
+        Assert.Contains(
+            ".Last(),",
+            formatted);
 
-        Assert
-            .Contains(
-                "    _ => \"\",",
-                formatted);
+        Assert.Contains(
+            "    _ => \"\",",
+            formatted);
     }
 
     [Fact]
@@ -472,15 +424,13 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "    0 => 100,",
-                formatted);
+        Assert.Contains(
+            "    0 => 100,",
+            formatted);
 
-        Assert
-            .Contains(
-                "    _ => 0,",
-                formatted);
+        Assert.Contains(
+            "    _ => 0,",
+            formatted);
     }
 
     [Fact]
@@ -501,27 +451,23 @@ public sealed class UnifiedWrappingTests
             = Format(
                 source);
 
-        Assert
-            .Contains(
-                "        return x\n",
-                formatted);
+        Assert.Contains(
+            "        return x\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + y\n",
-                formatted);
+        Assert.Contains(
+            "            + y\n",
+            formatted);
 
-        Assert
-            .Contains(
-                "            + z;",
-                formatted);
+        Assert.Contains(
+            "            + z;",
+            formatted);
     }
 
     private static string Format(
         string source)
         => new DocRenderer()
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

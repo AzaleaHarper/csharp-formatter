@@ -15,30 +15,25 @@ public class WorkspaceSessionTests
     public WorkspaceSessionTests()
     {
         _tempDir
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-session-test-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-session-test-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempDir);
+        Directory.CreateDirectory(
+            _tempDir);
     }
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
-        if (Directory
-            .Exists(
-                _tempDir))
+        if (Directory.Exists(
+            _tempDir))
         {
-            Directory
-                .Delete(
-                    _tempDir,
-                    recursive: true);
+            Directory.Delete(
+                _tempDir,
+                recursive: true);
         }
     }
 
@@ -59,19 +54,15 @@ public class WorkspaceSessionTests
             = DateTimeOffset.UtcNow;
 
         var loadedAt
-            = workspaceSession
-                .LastLoadedAtOrNull;
+            = workspaceSession.LastLoadedAtOrNull;
 
-        Assert
-            .NotNull(
-                loadedAt);
+        Assert.NotNull(
+            loadedAt);
 
-        Assert
-            .InRange(
-                loadedAt
-                    .Value,
-                before,
-                after);
+        Assert.InRange(
+            loadedAt.Value,
+            before,
+            after);
     }
 
     [Fact]
@@ -81,10 +72,8 @@ public class WorkspaceSessionTests
             = new(
                 _tempDir);
 
-        Assert
-            .Null(
-                workspaceSession
-                    .LastLoadedAtOrNull);
+        Assert.Null(
+            workspaceSession.LastLoadedAtOrNull);
     }
 
     [Fact]
@@ -98,21 +87,16 @@ public class WorkspaceSessionTests
             = workspaceSession
                 .Snapshot();
 
-        Assert
-            .Equal(
-                1,
-                workspaceSnapshot
-                    .Version);
+        Assert.Equal(
+            1,
+            workspaceSnapshot.Version);
 
-        Assert
-            .True(
-                workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
+        Assert.True(
+            workspaceSnapshot.LoadedAt > DateTimeOffset.MinValue);
 
-        Assert
-            .Equal(
-                1,
-                workspaceSession
-                    .LoadCountForTesting);
+        Assert.Equal(
+            1,
+            workspaceSession.LoadCountForTesting);
     }
 
     [Fact]
@@ -128,10 +112,8 @@ public class WorkspaceSessionTests
         workspaceSession
             .Snapshot();
 
-        Assert
-            .Equal(
-                1,
-                workspaceSession
-                    .LoadCountForTesting);
+        Assert.Equal(
+            1,
+            workspaceSession.LoadCountForTesting);
     }
 }

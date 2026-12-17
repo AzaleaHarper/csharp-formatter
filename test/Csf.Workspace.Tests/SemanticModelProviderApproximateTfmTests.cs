@@ -23,15 +23,12 @@ public sealed class SemanticModelProviderApproximateTfmTests
     public void False_When_No_Workspace_Is_Published()
     {
         // Single-file / no-workspace mode: the floor never fires, so the rule keeps its full fold.
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 
-        Assert
-            .False(
-                SemanticModelProvider
-                    .ProjectHasApproximateTfmReferences(
-                        BoundTree()));
+        Assert.False(
+            SemanticModelProvider.ProjectHasApproximateTfmReferences(
+                BoundTree()));
     }
 
     [Fact]
@@ -40,11 +37,9 @@ public sealed class SemanticModelProviderApproximateTfmTests
         PublishWorkspaceWith(
             referencesAreApproximate: false);
 
-        Assert
-            .False(
-                SemanticModelProvider
-                    .ProjectHasApproximateTfmReferences(
-                        BoundTree()));
+        Assert.False(
+            SemanticModelProvider.ProjectHasApproximateTfmReferences(
+                BoundTree()));
 
         ClearWorkspace();
     }
@@ -58,11 +53,9 @@ public sealed class SemanticModelProviderApproximateTfmTests
         PublishWorkspaceWith(
             referencesAreApproximate: true);
 
-        Assert
-            .True(
-                SemanticModelProvider
-                    .ProjectHasApproximateTfmReferences(
-                        BoundTree()));
+        Assert.True(
+            SemanticModelProvider.ProjectHasApproximateTfmReferences(
+                BoundTree()));
 
         ClearWorkspace();
     }
@@ -74,20 +67,18 @@ public sealed class SemanticModelProviderApproximateTfmTests
         bool referencesAreApproximate)
     {
         var cSharpCompilation
-            = FileSetCompilation
-                .Create(
-                    [
-                        BoundTree()
-                    ]);
+            = FileSetCompilation.Create(
+                [
+                    BoundTree()
+                ]);
 
         var projectCompilation
-            = ProjectCompilationFactory
-                .Of(
-                    cSharpCompilation,
-                    "/repo/P.csproj",
-                    new TargetFramework(
-                        "netstandard2.0"),
-                    referencesAreApproximate);
+            = ProjectCompilationFactory.Of(
+                cSharpCompilation,
+                "/repo/P.csproj",
+                new TargetFramework(
+                    "netstandard2.0"),
+                referencesAreApproximate);
 
         WorkspaceModel workspaceModel
             = new(
@@ -97,19 +88,16 @@ public sealed class SemanticModelProviderApproximateTfmTests
                 FormattingScope: [],
                 Universe: []);
 
-        SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: workspaceModel);
+        SemanticModelProvider.SetActiveWorkspace(
+            workspace: workspaceModel);
     }
 
     private static SyntaxTree BoundTree()
-        => CSharpSyntaxTree
-            .ParseText(
-                "class C { }",
-                path: FilePath);
+        => CSharpSyntaxTree.ParseText(
+            "class C { }",
+            path: FilePath);
 
     private static void ClearWorkspace()
-        => SemanticModelProvider
-            .SetActiveWorkspace(
-                workspace: null);
+        => SemanticModelProvider.SetActiveWorkspace(
+            workspace: null);
 }

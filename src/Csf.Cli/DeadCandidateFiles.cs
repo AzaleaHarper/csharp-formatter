@@ -27,8 +27,7 @@ internal static class DeadCandidateFiles
         WorkspaceModel? workspaceModel)
     {
         if (workspaceModel is null
-            || !workspaceModel
-                .IsFullySound)
+            || !workspaceModel.IsFullySound)
         {
             return null;
         }
@@ -49,21 +48,16 @@ internal static class DeadCandidateFiles
         var perCompilation
             = new IReadOnlySet<string>[workspaceModel.Compilations.Count];
 
-        System
-            .Threading
-            .Tasks
-            .Parallel
-            .For(
-                0,
-                workspaceModel
-                    .Compilations
-                    .Count,
-                index => perCompilation[index]
-                    = ProjectDeadCandidateAnalysis
-                        .FilesWithDeadCandidates(
-                            workspaceModel
-                                .Compilations[index]
-                                .Compilation));
+        System.Threading.Tasks.Parallel.For(
+            0,
+            workspaceModel
+                .Compilations
+                .Count,
+            index => perCompilation[index]
+                = ProjectDeadCandidateAnalysis.FilesWithDeadCandidates(
+                    workspaceModel
+                        .Compilations[index]
+                        .Compilation));
 
         HashSet<string> deadCandidateFiles
             = new(

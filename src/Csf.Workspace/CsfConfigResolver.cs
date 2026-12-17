@@ -65,9 +65,8 @@ public sealed class CsfConfigResolver
 
         return _cache
             .GetOrAdd(
-                Path
-                    .GetFullPath(
-                        filePath),
+                Path.GetFullPath(
+                    filePath),
                 Resolve);
     }
 
@@ -88,13 +87,11 @@ public sealed class CsfConfigResolver
                         fullPath);
 
             options
-                = analyzerConfigOptionsResult
-                    .AnalyzerOptions;
+                = analyzerConfigOptionsResult.AnalyzerOptions;
 
             suppressedDiagnosticIds
                 = SuppressedDiagnosticIds(
-                    analyzerConfigOptionsResult
-                        .TreeOptions);
+                    analyzerConfigOptionsResult.TreeOptions);
         }
         catch (Exception exception)
         when (exception is ArgumentException
@@ -167,16 +164,14 @@ public sealed class CsfConfigResolver
     {
         HashSet<string> disabledRuleIds
             = new(
-                StyleKeyAliases
-                    .DisabledRulesFrom(
-                        options),
+                StyleKeyAliases.DisabledRulesFrom(
+                    options),
                 StringComparer.Ordinal);
 
         disabledRuleIds
             .UnionWith(
-                StyleKeyAliases
-                    .DisabledRulesFromSuppressedDiagnostics(
-                        suppressedDiagnosticIds));
+                StyleKeyAliases.DisabledRulesFromSuppressedDiagnostics(
+                    suppressedDiagnosticIds));
 
         // Default-off rules take the same path as user disables, so one override re-enables
         // both.
@@ -239,9 +234,7 @@ public sealed class CsfConfigResolver
                     options),
             InsertFinalNewline
                 = ResolvedBool(
-                    WhitespaceOptions
-                        .Default
-                        .InsertFinalNewline,
+                    WhitespaceOptions.Default.InsertFinalNewline,
                     "insert_final_newline",
                     options),
             LineEnding
@@ -249,9 +242,7 @@ public sealed class CsfConfigResolver
                     options),
             TrimTrailingWhitespace
                 = ResolvedBool(
-                    WhitespaceOptions
-                        .Default
-                        .TrimTrailingWhitespace,
+                    WhitespaceOptions.Default.TrimTrailingWhitespace,
                     "trim_trailing_whitespace",
                     options),
             Utf8Bom
@@ -265,15 +256,12 @@ public sealed class CsfConfigResolver
             .TryGetValue(
                 "indent_size",
                 out var value)
-            && int
-                .TryParse(
-                    value,
-                    out var indentSize)
+            && int.TryParse(
+                value,
+                out var indentSize)
             && indentSize > 0
             ? indentSize
-            : WhitespaceOptions
-                .Default
-                .IndentSize;
+            : WhitespaceOptions.Default.IndentSize;
 
     private static IndentStyle ResolvedIndentStyle(
         ImmutableDictionary<string, string> options)
@@ -283,9 +271,7 @@ public sealed class CsfConfigResolver
                 "indent_style",
                 out var value))
         {
-            return WhitespaceOptions
-                .Default
-                .IndentStyle;
+            return WhitespaceOptions.Default.IndentStyle;
         }
 
         if (value
@@ -304,9 +290,7 @@ public sealed class CsfConfigResolver
             return IndentStyle.Tab;
         }
 
-        return WhitespaceOptions
-            .Default
-            .IndentStyle;
+        return WhitespaceOptions.Default.IndentStyle;
     }
 
     private static bool ResolvedBool(
@@ -358,9 +342,7 @@ public sealed class CsfConfigResolver
                 "end_of_line",
                 out var value))
         {
-            return WhitespaceOptions
-                .Default
-                .LineEnding;
+            return WhitespaceOptions.Default.LineEnding;
         }
 
         if (value
@@ -380,9 +362,7 @@ public sealed class CsfConfigResolver
         }
 
         // `cr` and anything malformed keep csf's default.
-        return WhitespaceOptions
-            .Default
-            .LineEnding;
+        return WhitespaceOptions.Default.LineEnding;
     }
 
     private static bool ResolvedUtf8Bom(
@@ -433,10 +413,8 @@ public sealed class CsfConfigResolver
             keysSet,
             configsByPath.Count == 0
                 ? null
-                : AnalyzerConfigSet
-                    .Create(
-                        configsByPath
-                            .Values));
+                : AnalyzerConfigSet.Create(
+                    configsByPath.Values));
     }
 
     private static void CollectChain(
@@ -449,9 +427,8 @@ public sealed class CsfConfigResolver
             var directory = startingDirectory;
             directory is not null;
             directory
-                = Path
-                    .GetDirectoryName(
-                        directory))
+                = Path.GetDirectoryName(
+                    directory))
         {
             if (!walkedDirectories
                 .Add(
@@ -461,10 +438,9 @@ public sealed class CsfConfigResolver
             }
 
             var editorConfigPath
-                = Path
-                    .Combine(
-                        directory,
-                        ".editorconfig");
+                = Path.Combine(
+                    directory,
+                    ".editorconfig");
 
             if (StopsChain(
                 configsByPath,
@@ -481,17 +457,15 @@ public sealed class CsfConfigResolver
         string editorConfigPath,
         HashSet<string> keysSet)
     {
-        if (!File
-            .Exists(
-                editorConfigPath))
+        if (!File.Exists(
+            editorConfigPath))
         {
             return false;
         }
 
         var fullPath
-            = Path
-                .GetFullPath(
-                    editorConfigPath);
+            = Path.GetFullPath(
+                editorConfigPath);
 
         if (configsByPath
             .ContainsKey(
@@ -505,15 +479,13 @@ public sealed class CsfConfigResolver
         try
         {
             var editorConfigText
-                = File
-                    .ReadAllText(
-                        fullPath);
+                = File.ReadAllText(
+                    fullPath);
 
             configsByPath[fullPath]
-                = AnalyzerConfig
-                    .Parse(
-                        editorConfigText,
-                        fullPath);
+                = AnalyzerConfig.Parse(
+                    editorConfigText,
+                    fullPath);
 
             RecordKeys(
                 editorConfigText,
@@ -645,19 +617,15 @@ public sealed class CsfConfigResolver
     private static string? StartingDirectory(
         string scopePath)
     {
-        if (Directory
-            .Exists(
-                scopePath))
+        if (Directory.Exists(
+            scopePath))
         {
-            return Path
-                .GetFullPath(
-                    scopePath);
+            return Path.GetFullPath(
+                scopePath);
         }
 
-        return Path
-            .GetDirectoryName(
-                Path
-                    .GetFullPath(
-                        scopePath));
+        return Path.GetDirectoryName(
+            Path.GetFullPath(
+                scopePath));
     }
 }

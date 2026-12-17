@@ -19,9 +19,8 @@ public static class DaemonTuiCommand
 
     /// <summary>How long quitting waits for the poll loop after cancelling it.</summary>
     private static readonly TimeSpan PollLoopStopGrace
-        = TimeSpan
-            .FromSeconds(
-                2);
+        = TimeSpan.FromSeconds(
+            2);
 
     public static async Task<int> RunAsync(
         CancellationToken cancellationToken)
@@ -33,31 +32,26 @@ public static class DaemonTuiCommand
         if (Console.IsInputRedirected
             || Console.IsOutputRedirected)
         {
-            Console
-                .Error
-                .WriteLine(
-                    "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");
+            Console.Error.WriteLine(
+                "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");
 
             return 2;
         }
 
-        if (await DaemonAutoSpawn
-                .ConnectReportingAsync(
-                    cancellationToken) is not { } daemonClient)
+        if (await DaemonAutoSpawn.ConnectReportingAsync(
+                cancellationToken) is not { } daemonClient)
         {
             return 1;
         }
 
         using var cancellationTokenSource
-            = CancellationTokenSource
-                .CreateLinkedTokenSource(
-                    cancellationToken);
+            = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
 
         Console.CancelKeyPress
             += (sender, args) =>
                 {
-                    args
-                        .Cancel
+                    args.Cancel
                         = true;
 
                     cancellationTokenSource
@@ -74,8 +68,7 @@ public static class DaemonTuiCommand
             daemonClient,
             consoleKeyReader,
             tuiState,
-            cancellationTokenSource
-                .Token);
+            cancellationTokenSource.Token);
     }
 
     private static async Task<int> RunLiveAsync(
@@ -113,10 +106,9 @@ public static class DaemonTuiCommand
         CancellationToken cancellationToken)
     {
         var liveDisplay
-            = AnsiConsole
-                .Live(
-                    BuildLayout(
-                        tuiState))
+            = AnsiConsole.Live(
+                BuildLayout(
+                    tuiState))
                 .AutoClear(
                     true)
                 .Overflow(
@@ -141,15 +133,13 @@ public static class DaemonTuiCommand
                         // The poll loop ends with the input loop: its next tick is cancelled, not
                         // waited for, so quitting takes the key's round trip, not a tick.
                         using var pollCancellation
-                            = CancellationTokenSource
-                                .CreateLinkedTokenSource(
-                                    cancellationToken);
+                            = CancellationTokenSource.CreateLinkedTokenSource(
+                                cancellationToken);
 
                         // Cancelled by the poll loop when the terminal size changes.
                         using var resizeCancellation
-                            = CancellationTokenSource
-                                .CreateLinkedTokenSource(
-                                    cancellationToken);
+                            = CancellationTokenSource.CreateLinkedTokenSource(
+                                cancellationToken);
 
                         var task
                             = RunPollLoopAsync(
@@ -157,8 +147,7 @@ public static class DaemonTuiCommand
                                 liveDisplayContext,
                                 resizeCancellation,
                                 tuiState,
-                                pollCancellation
-                                    .Token);
+                                pollCancellation.Token);
 
                         var inputResult
                             = await RunInputLoopAsync(
@@ -166,14 +155,11 @@ public static class DaemonTuiCommand
                                 keyReader,
                                 liveDisplayContext,
                                 tuiState,
-                                resizeCancellation
-                                    .Token);
+                                resizeCancellation.Token);
 
                         if (inputResult == 0
-                            && resizeCancellation
-                                .IsCancellationRequested
-                            && !cancellationToken
-                                .IsCancellationRequested)
+                            && resizeCancellation.IsCancellationRequested
+                            && !cancellationToken.IsCancellationRequested)
                         {
                             inputResult
                                 = RestartForResize;
@@ -192,10 +178,8 @@ public static class DaemonTuiCommand
                         {
                             // The display is going anyway, but a poll loop that outlives its
                             // cancellation is a defect worth a line.
-                            Console
-                                .Error
-                                .WriteLine(
-                                    PollLoopDidNotStopMessage);
+                            Console.Error.WriteLine(
+                                PollLoopDidNotStopMessage);
                         }
 
                         return inputResult;
@@ -210,17 +194,12 @@ public static class DaemonTuiCommand
         CancellationToken cancellationToken)
     {
         var width
-            = AnsiConsole
-                .Profile
-                .Width;
+            = AnsiConsole.Profile.Width;
 
         var height
-            = AnsiConsole
-                .Profile
-                .Height;
+            = AnsiConsole.Profile.Height;
 
-        while (!cancellationToken
-            .IsCancellationRequested)
+        while (!cancellationToken.IsCancellationRequested)
         {
             if (AnsiConsole.Profile.Width != width
                 || AnsiConsole.Profile.Height != height)
@@ -236,22 +215,19 @@ public static class DaemonTuiCommand
                 var listResponse
                     = await daemonClient
                         .SendAsync(
-                            DaemonRequest
-                                .Control(
-                                    DaemonOp.ListSessions),
+                            DaemonRequest.Control(
+                                DaemonOp.ListSessions),
                             cancellationToken);
 
                 var pingResponse
                     = await daemonClient
                         .SendAsync(
-                            DaemonRequest
-                                .Control(
-                                    DaemonOp.Ping),
+                            DaemonRequest.Control(
+                                DaemonOp.Ping),
                             cancellationToken);
 
                 // Cancelled while a request was in flight: the display is about to go.
-                if (cancellationToken
-                    .IsCancellationRequested)
+                if (cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
@@ -271,8 +247,7 @@ public static class DaemonTuiCommand
 
                     tuiState
                         .UpdateFromList(
-                            listResponse
-                                .Sessions);
+                            listResponse.Sessions);
 
                     tuiState
                         .UpdateFromPing(
@@ -289,8 +264,7 @@ public static class DaemonTuiCommand
             }
             catch
             {
-                if (cancellationToken
-                    .IsCancellationRequested)
+                if (cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
@@ -306,12 +280,10 @@ public static class DaemonTuiCommand
 
             try
             {
-                await Task
-                    .Delay(
-                        TimeSpan
-                            .FromSeconds(
-                                1),
-                        cancellationToken);
+                await Task.Delay(
+                    TimeSpan.FromSeconds(
+                        1),
+                    cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -327,8 +299,7 @@ public static class DaemonTuiCommand
         TuiState tuiState,
         CancellationToken cancellationToken)
     {
-        while (!cancellationToken
-            .IsCancellationRequested)
+        while (!cancellationToken.IsCancellationRequested)
         {
             ConsoleKeyInfo consoleKeyInfo;
 
@@ -384,11 +355,8 @@ public static class DaemonTuiCommand
 
     private static Spectre.Console.Layout BuildLayout(
         TuiState tuiState)
-        => TuiRenderer
-            .BuildLayout(
-                tuiState
-                    .Snapshot(),
-                AnsiConsole
-                    .Profile
-                    .Height);
+        => TuiRenderer.BuildLayout(
+            tuiState
+                .Snapshot(),
+            AnsiConsole.Profile.Height);
 }

@@ -16,26 +16,19 @@ internal static class OperatorVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        @operator),
-                AttributeVisitor
-                    .Build(
-                        @operator
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    @operator),
+                AttributeVisitor.Build(
+                    @operator.AttributeLists),
                 new DocText(
                     HeaderText(
                         @operator)),
-                ParameterListVisitor
-                    .Build(
-                        @operator
-                            .ParameterList),
-                MethodBodyDoc
-                    .Build(
-                        @operator),
-                CommentVisitor
-                    .BuildTrailing(
-                        @operator),
+                ParameterListVisitor.Build(
+                    @operator.ParameterList),
+                MethodBodyDoc.Build(
+                    @operator),
+                CommentVisitor.BuildTrailing(
+                    @operator),
             ]);
     }
 
@@ -56,8 +49,7 @@ internal static class OperatorVisitor
     {
         var modifiers
             = ModifierPrefix(
-                @operator
-                    .Modifiers);
+                @operator.Modifiers);
 
         var implicitOrExplicit
             = @operator
@@ -65,21 +57,16 @@ internal static class OperatorVisitor
                 .ValueText;
 
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    @operator
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                @operator.ExplicitInterfaceSpecifier);
 
         var @checked
             = CheckedPrefix(
-                @operator
-                    .CheckedKeyword);
+                @operator.CheckedKeyword);
 
         var targetType
-            = TypeReferenceVisitor
-                .Render(
-                    @operator
-                        .Type);
+            = TypeReferenceVisitor.Render(
+                @operator.Type);
 
         return $"{modifiers}{implicitOrExplicit} {explicitInterface}operator {@checked}{targetType}";
     }
@@ -89,25 +76,19 @@ internal static class OperatorVisitor
     {
         var modifiers
             = ModifierPrefix(
-                @operator
-                    .Modifiers);
+                @operator.Modifiers);
 
         var returnType
-            = TypeReferenceVisitor
-                .Render(
-                    @operator
-                        .ReturnType);
+            = TypeReferenceVisitor.Render(
+                @operator.ReturnType);
 
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    @operator
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                @operator.ExplicitInterfaceSpecifier);
 
         var @checked
             = CheckedPrefix(
-                @operator
-                    .CheckedKeyword);
+                @operator.CheckedKeyword);
 
         var operatorToken
             = @operator

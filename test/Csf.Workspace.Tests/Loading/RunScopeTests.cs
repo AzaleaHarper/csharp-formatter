@@ -30,12 +30,10 @@ public sealed class RunScopeTests
 
         using (RunScope.Begin())
         {
-            Assert
-                .Empty(
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .ProjectReferencePaths);
+            Assert.Empty(
+                ProjectFile.Parse(
+                    projectPath)
+                    .ProjectReferencePaths);
         }
 
         Write(
@@ -44,12 +42,10 @@ public sealed class RunScopeTests
 
         using (RunScope.Begin())
         {
-            Assert
-                .Single(
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .ProjectReferencePaths);
+            Assert.Single(
+                ProjectFile.Parse(
+                    projectPath)
+                    .ProjectReferencePaths);
         }
     }
 
@@ -66,65 +62,56 @@ public sealed class RunScopeTests
                 "App/obj/project.assets.json",
                 "{}");
 
-        File
-            .SetLastWriteTimeUtc(
+        File.SetLastWriteTimeUtc(
+            projectPath,
+            new DateTime(
+                2026,
+                1,
+                1,
+                0,
+                0,
+                0,
+                DateTimeKind.Utc));
+
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            new DateTime(
+                2026,
+                1,
+                2,
+                0,
+                0,
+                0,
+                DateTimeKind.Utc));
+
+        using (RunScope.Begin())
+        {
+            Assert.False(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
+
+            // Edited after the restore: the run that already checked keeps its answer.
+            File.SetLastWriteTimeUtc(
                 projectPath,
                 new DateTime(
                     2026,
                     1,
-                    1,
+                    3,
                     0,
                     0,
                     0,
                     DateTimeKind.Utc));
 
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                new DateTime(
-                    2026,
-                    1,
-                    2,
-                    0,
-                    0,
-                    0,
-                    DateTimeKind.Utc));
-
-        using (RunScope.Begin())
-        {
-            Assert
-                .False(
-                    RestoreInvoker
-                        .IsAssetsStale(
-                            projectPath));
-
-            // Edited after the restore: the run that already checked keeps its answer.
-            File
-                .SetLastWriteTimeUtc(
-                    projectPath,
-                    new DateTime(
-                        2026,
-                        1,
-                        3,
-                        0,
-                        0,
-                        0,
-                        DateTimeKind.Utc));
-
-            Assert
-                .False(
-                    RestoreInvoker
-                        .IsAssetsStale(
-                            projectPath));
+            Assert.False(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
         }
 
         using (RunScope.Begin())
         {
-            Assert
-                .True(
-                    RestoreInvoker
-                        .IsAssetsStale(
-                            projectPath));
+            Assert.True(
+                RestoreInvoker.IsAssetsStale(
+                    projectPath));
         }
     }
 
@@ -138,14 +125,11 @@ public sealed class RunScopeTests
 
         using (RunScope.Begin())
         {
-            Assert
-                .Same(
-                    ProjectFile
-                        .Parse(
-                            projectPath),
-                    ProjectFile
-                        .Parse(
-                            projectPath));
+            Assert.Same(
+                ProjectFile.Parse(
+                    projectPath),
+                ProjectFile.Parse(
+                    projectPath));
         }
     }
 
@@ -162,23 +146,19 @@ public sealed class RunScopeTests
                 "Lib/Lib.csproj",
                 Lib);
 
-        Assert
-            .Empty(
-                ProjectFile
-                    .Parse(
-                        projectPath)
-                    .ProjectReferencePaths);
+        Assert.Empty(
+            ProjectFile.Parse(
+                projectPath)
+                .ProjectReferencePaths);
 
         Write(
             "Lib/Lib.csproj",
             LibReferencingCore);
 
-        Assert
-            .Single(
-                ProjectFile
-                    .Parse(
-                        projectPath)
-                    .ProjectReferencePaths);
+        Assert.Single(
+            ProjectFile.Parse(
+                projectPath)
+                .ProjectReferencePaths);
     }
 
     private string Write(
@@ -186,22 +166,17 @@ public sealed class RunScopeTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    _directory
-                        .FullName,
-                    relativePath);
+            = Path.Combine(
+                _directory.FullName,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }

@@ -4,7 +4,6 @@
     {
         list
             .Where(
-                x => x
-                    .IsActive);
+                x => x.IsActive);
     }
 }

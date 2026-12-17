@@ -11,7 +11,6 @@ public class C
     public int Keeps(
         string s)
     {
-        return s!
-            .Length;
+        return s!.Length;
     }
 }

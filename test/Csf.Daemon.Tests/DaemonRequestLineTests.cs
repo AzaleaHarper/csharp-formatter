@@ -19,19 +19,15 @@ public sealed class DaemonRequestLineTests
         var daemonResponse
             = await ServeAsync(
                 new ScriptedConnection(
-                    DaemonSerializer
-                        .SerializeRequest(
-                            DaemonRequest
-                                .Control(
-                                    DaemonOp.Ping)),
+                    DaemonSerializer.SerializeRequest(
+                        DaemonRequest.Control(
+                            DaemonOp.Ping)),
                     0,
                     "\r\n"));
 
-        Assert
-            .Equal(
-                DaemonStatus.Ok,
-                daemonResponse
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Ok,
+            daemonResponse.Status);
     }
 
     [Fact]
@@ -51,23 +47,18 @@ public sealed class DaemonRequestLineTests
             = await ServeAsync(
                 connection);
 
-        Assert
-            .Equal(
-                DaemonStatus.Errored,
-                daemonResponse
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Errored,
+            daemonResponse.Status);
 
-        Assert
-            .Contains(
-                "request longer than 64 MiB",
-                daemonResponse
-                    .Error,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "request longer than 64 MiB",
+            daemonResponse.Error,
+            StringComparison.Ordinal);
 
-        Assert
-            .True(
-                connection.BytesServed < connection.Length,
-                $"the server read all {connection.BytesServed} bytes of the over-long request");
+        Assert.True(
+            connection.BytesServed < connection.Length,
+            $"the server read all {connection.BytesServed} bytes of the over-long request");
     }
 
     [Fact]
@@ -76,19 +67,15 @@ public sealed class DaemonRequestLineTests
         var daemonResponse
             = await ServeAsync(
                 new ScriptedConnection(
-                    DaemonSerializer
-                        .SerializeRequest(
-                            DaemonRequest
-                                .Control(
-                                    DaemonOp.Ping)),
+                    DaemonSerializer.SerializeRequest(
+                        DaemonRequest.Control(
+                            DaemonOp.Ping)),
                     0,
                     ""));
 
-        Assert
-            .Equal(
-                DaemonStatus.Ok,
-                daemonResponse
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Ok,
+            daemonResponse.Status);
     }
 
     // Serves the one connection and returns the one response the server wrote to it.
@@ -108,15 +95,13 @@ public sealed class DaemonRequestLineTests
         var serving
             = daemonServer
                 .RunAsync(
-                    stop
-                        .Token);
+                    stop.Token);
 
         await connection
             .Closed
             .WaitAsync(
-                TimeSpan
-                    .FromSeconds(
-                        60));
+                TimeSpan.FromSeconds(
+                    60));
 
         stop
             .Cancel();
@@ -136,9 +121,8 @@ public sealed class DaemonRequestLineTests
                 .TrimEnd(
                     '\n');
 
-        return DaemonSerializer
-            .DeserializeResponse(
-                line)
+        return DaemonSerializer.DeserializeResponse(
+            line)
             ?? throw new InvalidOperationException(
                 $"the server answered '{line}'");
     }
@@ -160,10 +144,9 @@ public sealed class DaemonRequestLineTests
                 return connection;
             }
 
-            await Task
-                .Delay(
-                    Timeout.InfiniteTimeSpan,
-                    cancellationToken);
+            await Task.Delay(
+                Timeout.InfiniteTimeSpan,
+                cancellationToken);
 
             throw new OperationCanceledException(
                 cancellationToken);
@@ -191,9 +174,8 @@ public sealed class DaemonRequestLineTests
         public Task<bool> IsListeningAsync(
             string endpoint,
             CancellationToken cancellationToken)
-            => Task
-                .FromResult(
-                    true);
+            => Task.FromResult(
+                true);
     }
 
     // A connection whose request is a head, a run of 'a' of the given length, and a tail,
@@ -209,14 +191,12 @@ public sealed class DaemonRequestLineTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
 
         private readonly byte[] _head
-            = Encoding
-                .UTF8
+            = Encoding.UTF8
                 .GetBytes(
                     head);
 
         private readonly byte[] _tail
-            = Encoding
-                .UTF8
+            = Encoding.UTF8
                 .GetBytes(
                     tail);
 
@@ -235,15 +215,12 @@ public sealed class DaemonRequestLineTests
             => true;
 
         public Task Closed
-            => _closed
-                .Task;
+            => _closed.Task;
 
         public override long Length
-            => _head
-                .Length
+            => _head.Length
                 + fill
-                + _tail
-                    .Length;
+                + _tail.Length;
 
         public override long Position
         {
@@ -254,8 +231,7 @@ public sealed class DaemonRequestLineTests
         }
 
         public string Written
-            => Encoding
-                .UTF8
+            => Encoding.UTF8
                 .GetString(
                     _written
                         .ToArray());
@@ -310,7 +286,9 @@ public sealed class DaemonRequestLineTests
                 return (byte)'a';
             }
 
-            return _tail[position - _head.Length - fill];
+            return _tail[position
+                - _head.Length
+                - fill];
         }
 
         public override long Seek(

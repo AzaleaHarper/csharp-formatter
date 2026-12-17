@@ -20,16 +20,14 @@ internal static class FamilyKey
         ISymbol symbol)
     {
         var iSymbol
-            = symbol
-                .OriginalDefinition;
+            = symbol.OriginalDefinition;
 
         var documentationCommentId
             = iSymbol
                 .GetDocumentationCommentId();
 
-        if (!string
-            .IsNullOrEmpty(
-                documentationCommentId))
+        if (!string.IsNullOrEmpty(
+            documentationCommentId))
         {
             return documentationCommentId;
         }
@@ -38,14 +36,10 @@ internal static class FamilyKey
             = iSymbol
                 .Locations
                 .FirstOrDefault(
-                    location => location
-                        .IsInSource);
+                    location => location.IsInSource);
 
         return location is not null
-            ? $"{location
-                .SourceTree
-                ?.FilePath}#{location
-                .SourceSpan}"
+            ? $"{location.SourceTree?.FilePath}#{location.SourceSpan}"
             : iSymbol
                 .ToDisplayString();
     }

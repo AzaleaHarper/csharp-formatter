@@ -20,39 +20,35 @@ internal static class TupleExpressionVisitor
         }
 
         return BuildChopped(
-            tuple
-                .OpenParenToken,
+            tuple.OpenParenToken,
             tuple
                 .Arguments
                 .Select(
                     BuildArgument)
                 .ToList(),
             SeparatorComments(
-                tuple
-                    .Arguments));
+                tuple.Arguments));
     }
 
     private static DocText BuildInline(
         TupleExpressionSyntax tuple)
         => new DocText(
-            NormalizedText
-                .SafeFlatText(
-                    tuple));
+            NormalizedText.SafeFlatText(
+                tuple));
 
     private static Doc BuildChopped(
         SyntaxToken openParen,
         List<Doc> argumentDocs,
         IReadOnlyList<Doc> separatorComments)
-        => CommentVisitor
-            .TokenThen(
-                "(",
-                openParen,
-                new DocIndent(
-                    1,
-                    BuildChoppedItems(
-                        argumentDocs,
-                        separatorComments)),
-                restOpensItsOwnLine: true);
+        => CommentVisitor.TokenThen(
+            "(",
+            openParen,
+            new DocIndent(
+                1,
+                BuildChoppedItems(
+                    argumentDocs,
+                    separatorComments)),
+            restOpensItsOwnLine: true);
 
     private static DocConcat BuildChoppedItems(
         List<Doc> argumentDocs,
@@ -101,8 +97,7 @@ internal static class TupleExpressionVisitor
     {
         // Only `name:` can prefix a tuple element; ref kinds are not legal there.
         var prefix
-            = argument
-                .NameColon is null
+            = argument.NameColon is null
                 ? ""
                 : $"{argument
                     .NameColon
@@ -111,10 +106,8 @@ internal static class TupleExpressionVisitor
                     .IdentifierText()}: ";
 
         var doc
-            = ExpressionVisitor
-                .Build(
-                    argument
-                        .Expression);
+            = ExpressionVisitor.Build(
+                argument.Expression);
 
         if (prefix.Length == 0)
         {
@@ -143,11 +136,10 @@ internal static class TupleExpressionVisitor
         {
             comments[index]
                 = index < arguments.SeparatorCount
-                    ? CommentVisitor
-                        .BuildTrailing(
-                            arguments
-                                .GetSeparator(
-                                    index))
+                    ? CommentVisitor.BuildTrailing(
+                        arguments
+                            .GetSeparator(
+                                index))
                     : DocEmpty.Instance;
         }
 

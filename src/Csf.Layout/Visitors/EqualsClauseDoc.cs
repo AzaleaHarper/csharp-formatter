@@ -22,17 +22,14 @@ internal static class EqualsClauseDoc
         Doc target)
     {
         var expressionSyntax
-            = equalsValueClause
-                .Value;
+            = equalsValueClause.Value;
 
         // Roslyn parks an own-line comment written between the name and the `=` in the
         // `=` token's leading trivia; unless it is emitted here the round-trip guard sees
         // a lost comment and leaves the file unformatted.
         var doc
-            = CommentVisitor
-                .BuildLeading(
-                    equalsValueClause
-                        .EqualsToken);
+            = CommentVisitor.BuildLeading(
+                equalsValueClause.EqualsToken);
 
         // Spec § 3: a collection-expression value keeps `=` on the target's line and
         // opens `[` on the next.
@@ -44,12 +41,10 @@ internal static class EqualsClauseDoc
             DocConcat collectionBlock
                 = new(
                     [
-                        CollectionExpressionVisitor
-                            .BuildBlock(
-                                collectionExpression),
-                        CommentVisitor
-                            .OwnedTrailingComment(
-                                collectionExpression),
+                        CollectionExpressionVisitor.BuildBlock(
+                            collectionExpression),
+                        CommentVisitor.OwnedTrailingComment(
+                            collectionExpression),
                     ]);
 
             // A leading comment on `=` has no room on the inline `target = [` line, so the
@@ -57,8 +52,7 @@ internal static class EqualsClauseDoc
             return doc is DocEmpty
                 ? BuildInline(
                     operatorText: operatorText,
-                    operatorToken: equalsValueClause
-                        .EqualsToken,
+                    operatorToken: equalsValueClause.EqualsToken,
                     target: target,
                     value: collectionBlock,
                     valueNode: collectionExpression,
@@ -66,8 +60,7 @@ internal static class EqualsClauseDoc
                 : BuildWrapped(
                     leadingComment: doc,
                     operatorText: operatorText,
-                    operatorToken: equalsValueClause
-                        .EqualsToken,
+                    operatorToken: equalsValueClause.EqualsToken,
                     target: target,
                     value: collectionBlock,
                     valueNode: collectionExpression,
@@ -77,12 +70,10 @@ internal static class EqualsClauseDoc
         return BuildWrapped(
             doc,
             operatorText,
-            equalsValueClause
-                .EqualsToken,
+            equalsValueClause.EqualsToken,
             target,
-            ExpressionVisitor
-                .Build(
-                    expressionSyntax),
+            ExpressionVisitor.Build(
+                expressionSyntax),
             expressionSyntax);
     }
 
@@ -116,13 +107,12 @@ internal static class EqualsClauseDoc
                 target,
                 new DocText(
                     " "),
-                CommentVisitor
-                    .OperatorThen(
-                        operatorText,
-                        operatorToken,
-                        valueNode,
-                        value,
-                        valueOpensItsOwnLine),
+                CommentVisitor.OperatorThen(
+                    operatorText,
+                    operatorToken,
+                    valueNode,
+                    value,
+                    valueOpensItsOwnLine),
             ]);
 
     /// <summary>
@@ -161,13 +151,12 @@ internal static class EqualsClauseDoc
         bool valueOpensItsOwnLine = false)
         => BuildWrapped(
             leadingComment,
-            CommentVisitor
-                .OperatorThen(
-                    operatorText,
-                    operatorToken,
-                    valueNode,
-                    value,
-                    valueOpensItsOwnLine),
+            CommentVisitor.OperatorThen(
+                operatorText,
+                operatorToken,
+                valueNode,
+                value,
+                valueOpensItsOwnLine),
             target);
 
     private static DocConcat BuildWrapped(

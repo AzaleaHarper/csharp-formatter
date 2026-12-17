@@ -15,64 +15,62 @@ public class DocRendererTests
     {
         // 78 + "<arg>" does not fit alone: the head's group breaks as well, the name still
         // on a line of its own, one level deeper than the head's items.
-        Assert
-            .Equal(
-                $"{new string('h', 78)}<\n    arg>\n        name;",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                BreakBeforeTail(
-                                    new DocConcat(
-                                        [
-                                            Text(
-                                                'h',
-                                                78),
-                                            new DocGroup(
-                                                new DocConcat(
-                                                    [
-                                                        new DocText(
-                                                            "<"),
-                                                        new DocIndent(
-                                                            1,
-                                                            new DocConcat(
-                                                                [
-                                                                    new DocLine(
-                                                                        LineMode.SoftLine),
-                                                                    new DocText(
-                                                                        "arg>"),
-                                                                ])),
-                                                    ])),
-                                        ]),
-                                    new DocText(
-                                        "name")),
+        Assert.Equal(
+            $"{new string('h', 78)}<\n    arg>\n        name;",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            BreakBeforeTail(
+                                new DocConcat(
+                                    [
+                                        Text(
+                                            'h',
+                                            78),
+                                        new DocGroup(
+                                            new DocConcat(
+                                                [
+                                                    new DocText(
+                                                        "<"),
+                                                    new DocIndent(
+                                                        1,
+                                                        new DocConcat(
+                                                            [
+                                                                new DocLine(
+                                                                    LineMode.SoftLine),
+                                                                new DocText(
+                                                                    "arg>"),
+                                                            ])),
+                                                ])),
+                                    ]),
                                 new DocText(
-                                    ";"),
-                            ])));
+                                    "name")),
+                            new DocText(
+                                ";"),
+                        ])));
     }
 
     [Fact]
     public void A_Break_Before_Tail_Breaks_When_What_Follows_Runs_The_Line_Long()
     {
         // One column more after it, and the tail goes to the next line, one level in.
-        Assert
-            .Equal(
-                $"{new string('h', 30)}\n    {new string('t', 30)}{new string('r', 20)}",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                BreakBeforeTail(
-                                    Text(
-                                        'h',
-                                        30),
-                                    Text(
-                                        't',
-                                        30)),
+        Assert.Equal(
+            $"{new string('h', 30)}\n    {new string('t', 30)}{new string('r', 20)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            BreakBeforeTail(
                                 Text(
-                                    'r',
-                                    20),
-                            ])));
+                                    'h',
+                                    30),
+                                Text(
+                                    't',
+                                    30)),
+                            Text(
+                                'r',
+                                20),
+                        ])));
     }
 
     [Fact]
@@ -81,33 +79,31 @@ public class DocRendererTests
         // Measured flat inside a group: 39 + space + 40 = 80 fits. One more column and the
         // group cannot stay flat, so the break before the tail is judged as in any breaking
         // line: the tail moves down.
-        Assert
-            .Equal(
-                $"{new string('h', 39)} {new string('t', 40)}",
-                _renderer
-                    .Render(
-                        new DocGroup(
-                            BreakBeforeTail(
-                                Text(
-                                    'h',
-                                    39),
-                                Text(
-                                    't',
-                                    40)))));
+        Assert.Equal(
+            $"{new string('h', 39)} {new string('t', 40)}",
+            _renderer
+                .Render(
+                    new DocGroup(
+                        BreakBeforeTail(
+                            Text(
+                                'h',
+                                39),
+                            Text(
+                                't',
+                                40)))));
 
-        Assert
-            .Equal(
-                $"{new string('h', 40)}\n    {new string('t', 40)}",
-                _renderer
-                    .Render(
-                        new DocGroup(
-                            BreakBeforeTail(
-                                Text(
-                                    'h',
-                                    40),
-                                Text(
-                                    't',
-                                    40)))));
+        Assert.Equal(
+            $"{new string('h', 40)}\n    {new string('t', 40)}",
+            _renderer
+                .Render(
+                    new DocGroup(
+                        BreakBeforeTail(
+                            Text(
+                                'h',
+                                40),
+                            Text(
+                                't',
+                                40)))));
     }
 
     [Fact]
@@ -115,40 +111,39 @@ public class DocRendererTests
     {
         // The head's group is judged with the line ending after the head: 75 columns fit,
         // so the type stays whole above the name.
-        Assert
-            .Equal(
-                $"{new string('h', 70)}<arg>\n    name;",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                BreakBeforeTail(
-                                    new DocConcat(
-                                        [
-                                            Text(
-                                                'h',
-                                                70),
-                                            new DocGroup(
-                                                new DocConcat(
-                                                    [
-                                                        new DocText(
-                                                            "<"),
-                                                        new DocIndent(
-                                                            1,
-                                                            new DocConcat(
-                                                                [
-                                                                    new DocLine(
-                                                                        LineMode.SoftLine),
-                                                                    new DocText(
-                                                                        "arg>"),
-                                                                ])),
-                                                    ])),
-                                        ]),
-                                    new DocText(
-                                        "name")),
+        Assert.Equal(
+            $"{new string('h', 70)}<arg>\n    name;",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            BreakBeforeTail(
+                                new DocConcat(
+                                    [
+                                        Text(
+                                            'h',
+                                            70),
+                                        new DocGroup(
+                                            new DocConcat(
+                                                [
+                                                    new DocText(
+                                                        "<"),
+                                                    new DocIndent(
+                                                        1,
+                                                        new DocConcat(
+                                                            [
+                                                                new DocLine(
+                                                                    LineMode.SoftLine),
+                                                                new DocText(
+                                                                    "arg>"),
+                                                            ])),
+                                                ])),
+                                    ]),
                                 new DocText(
-                                    ";"),
-                            ])));
+                                    "name")),
+                            new DocText(
+                                ";"),
+                        ])));
     }
 
     [Fact]
@@ -156,41 +151,39 @@ public class DocRendererTests
     {
         // A 77-column name does not fit after a 4-column indent either: breaking gains
         // nothing, so the line stays whole (a test method's long name).
-        Assert
-            .Equal(
-                $"void {new string('t', 77)}",
-                _renderer
-                    .Render(
-                        BreakBeforeTail(
-                            new DocText(
-                                "void"),
-                            Text(
-                                't',
-                                77))));
+        Assert.Equal(
+            $"void {new string('t', 77)}",
+            _renderer
+                .Render(
+                    BreakBeforeTail(
+                        new DocText(
+                            "void"),
+                        Text(
+                            't',
+                            77))));
     }
 
     [Fact]
     public void A_Break_Before_Tail_Stays_On_One_Line_While_It_Fits()
     {
         // 30 + space + 30 + the 19 after it on the line: 80 columns.
-        Assert
-            .Equal(
-                $"{new string('h', 30)} {new string('t', 30)}{new string('r', 19)}",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                BreakBeforeTail(
-                                    Text(
-                                        'h',
-                                        30),
-                                    Text(
-                                        't',
-                                        30)),
+        Assert.Equal(
+            $"{new string('h', 30)} {new string('t', 30)}{new string('r', 19)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            BreakBeforeTail(
                                 Text(
-                                    'r',
-                                    19),
-                            ])));
+                                    'h',
+                                    30),
+                                Text(
+                                    't',
+                                    30)),
+                            Text(
+                                'r',
+                                19),
+                        ])));
     }
 
     [Fact]
@@ -198,21 +191,20 @@ public class DocRendererTests
     {
         // 78 + "<arg>" does not fit alone: the head's group breaks, and the tail stays on the
         // head's last line (her ruling 2026-12-14: a parameter's name never wraps).
-        Assert
-            .Equal(
-                $"{new string('h', 78)}<\n    arg> name;",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                StayingTail(
-                                    HeadWithGroup(
-                                        78),
-                                    new DocText(
-                                        "name")),
+        Assert.Equal(
+            $"{new string('h', 78)}<\n    arg> name;",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            StayingTail(
+                                HeadWithGroup(
+                                    78),
                                 new DocText(
-                                    ";"),
-                            ])));
+                                    "name")),
+                            new DocText(
+                                ";"),
+                        ])));
     }
 
     [Fact]
@@ -220,37 +212,35 @@ public class DocRendererTests
     {
         // The head fits alone (75 columns), so it stays whole, and the tail stays beside it,
         // past 80; the same node without TailStays puts the tail below the head.
-        Assert
-            .Equal(
-                $"{new string('h', 70)}<arg> name;",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                StayingTail(
-                                    HeadWithGroup(
-                                        70),
-                                    new DocText(
-                                        "name")),
+        Assert.Equal(
+            $"{new string('h', 70)}<arg> name;",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            StayingTail(
+                                HeadWithGroup(
+                                    70),
                                 new DocText(
-                                    ";"),
-                            ])));
+                                    "name")),
+                            new DocText(
+                                ";"),
+                        ])));
 
-        Assert
-            .Equal(
-                $"{new string('h', 70)}<arg>\n    name;",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                BreakBeforeTail(
-                                    HeadWithGroup(
-                                        70),
-                                    new DocText(
-                                        "name")),
+        Assert.Equal(
+            $"{new string('h', 70)}<arg>\n    name;",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            BreakBeforeTail(
+                                HeadWithGroup(
+                                    70),
                                 new DocText(
-                                    ";"),
-                            ])));
+                                    "name")),
+                            new DocText(
+                                ";"),
+                        ])));
     }
 
     // h * width, then a group: "<" and, one level in after a soft line, "arg>".
@@ -281,18 +271,17 @@ public class DocRendererTests
     [Fact]
     public void A_Break_Before_Tail_Whose_Tail_Stays_Stays_On_One_Line_While_It_Fits()
     {
-        Assert
-            .Equal(
-                $"{new string('h', 30)} {new string('t', 30)}",
-                _renderer
-                    .Render(
-                        StayingTail(
-                            Text(
-                                'h',
-                                30),
-                            Text(
-                                't',
-                                30))));
+        Assert.Equal(
+            $"{new string('h', 30)} {new string('t', 30)}",
+            _renderer
+                .Render(
+                    StayingTail(
+                        Text(
+                            'h',
+                            30),
+                        Text(
+                            't',
+                            30))));
     }
 
     [Fact]
@@ -313,12 +302,11 @@ public class DocRendererTests
                         "class C { }"),
                 ]);
 
-        Assert
-            .Equal(
-                "#nullable enable\nclass C { }",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "#nullable enable\nclass C { }",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -327,30 +315,29 @@ public class DocRendererTests
         // In a breaking line the group ahead of it measures its head, then the line's end,
         // as the break will be taken: 40 + 30 fit, so the group stays flat and the tail
         // moves down. Counting the tail as well (101 columns) would have broken the group.
-        Assert
-            .Equal(
-                $"{new string('g', 40)}{new string('h', 30)}\n    {new string('t', 30)}",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                new DocGroup(
-                                    new DocConcat(
-                                        [
-                                            Text(
-                                                'g',
-                                                40),
-                                            new DocLine(
-                                                LineMode.SoftLine),
-                                        ])),
-                                BreakBeforeTail(
-                                    Text(
-                                        'h',
-                                        30),
-                                    Text(
-                                        't',
-                                        30)),
-                            ])));
+        Assert.Equal(
+            $"{new string('g', 40)}{new string('h', 30)}\n    {new string('t', 30)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocGroup(
+                                new DocConcat(
+                                    [
+                                        Text(
+                                            'g',
+                                            40),
+                                        new DocLine(
+                                            LineMode.SoftLine),
+                                    ])),
+                            BreakBeforeTail(
+                                Text(
+                                    'h',
+                                    30),
+                                Text(
+                                    't',
+                                    30)),
+                        ])));
     }
 
     private static DocBreakBeforeTail BreakBeforeTail(
@@ -366,33 +353,32 @@ public class DocRendererTests
         // The tail never moves, so the line runs on through it: 40 + 20 + 1 + 25 = 86 columns
         // flat, and the group before it breaks. Read as a tail that could move, the line would
         // end after the head at 60 columns and the group would stay flat, 86 columns wide.
-        Assert
-            .Equal(
-                $"{new string('a', 20)}\n{new string('b', 20)}{new string('h', 20)} {new string('t', 25)}",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                new DocGroup(
-                                    new DocConcat(
-                                        [
-                                            Text(
-                                                'a',
-                                                20),
-                                            new DocLine(
-                                                LineMode.SoftLine),
-                                            Text(
-                                                'b',
-                                                20),
-                                        ])),
-                                StayingTail(
-                                    Text(
-                                        'h',
-                                        20),
-                                    Text(
-                                        't',
-                                        25)),
-                            ])));
+        Assert.Equal(
+            $"{new string('a', 20)}\n{new string('b', 20)}{new string('h', 20)} {new string('t', 25)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            new DocGroup(
+                                new DocConcat(
+                                    [
+                                        Text(
+                                            'a',
+                                            20),
+                                        new DocLine(
+                                            LineMode.SoftLine),
+                                        Text(
+                                            'b',
+                                            20),
+                                    ])),
+                            StayingTail(
+                                Text(
+                                    'h',
+                                    20),
+                                Text(
+                                    't',
+                                    25)),
+                        ])));
     }
 
     private static DocText Text(
@@ -416,22 +402,21 @@ public class DocRendererTests
     {
         // A comment stays as written: the 75-column group and its ");" fit, so the
         // comment that runs the line long makes nothing wrap.
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)} abcd); // a note that runs well past the width",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                GroupThen(
-                                    ");"),
-                                new DocText(
-                                    " "),
-                                new DocText(
-                                    "// a note that runs well past the width"),
-                            ])));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)} abcd); // a note that runs well past the width",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            GroupThen(
+                                ");"),
+                            new DocText(
+                                " "),
+                            new DocText(
+                                "// a note that runs well past the width"),
+                        ])));
     }
 
     [Theory]
@@ -455,12 +440,11 @@ public class DocRendererTests
                         ";"),
                 ]);
 
-        Assert
-            .Equal(
-                $"var s = {literal};",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            $"var s = {literal};",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -493,12 +477,11 @@ public class DocRendererTests
                         LineMode.Hard),
                 ]);
 
-        Assert
-            .Equal(
-                "a b flat\n",
-                _renderer
-                    .Render(
-                        doc));
+        Assert.Equal(
+            "a b flat\n",
+            _renderer
+                .Render(
+                    doc));
     }
 
     [Fact]
@@ -535,16 +518,15 @@ public class DocRendererTests
                             " flat")),
                 ]);
 
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)}\n{new string(
-                    'y',
-                    19)} broke",
-                _renderer
-                    .Render(
-                        doc));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)}\n{new string(
+                'y',
+                19)} broke",
+            _renderer
+                .Render(
+                    doc));
     }
 
     [Fact]
@@ -568,12 +550,11 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert
-            .Equal(
-                "a\n#pragma warning disable",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\n#pragma warning disable",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -590,23 +571,21 @@ public class DocRendererTests
                         """c""")
                 ]);
 
-        Assert
-            .Equal(
-                "abc",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "abc",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
     public void Empty_Renders_To_Empty_String()
     {
-        Assert
-            .Equal(
-                "",
-                _renderer
-                    .Render(
-                        DocEmpty.Instance));
+        Assert.Equal(
+            "",
+            _renderer
+                .Render(
+                    DocEmpty.Instance));
     }
 
     [Fact]
@@ -630,14 +609,13 @@ public class DocRendererTests
                     ]));
 
         // 90 chars then a soft line - doesn't fit, must break
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    90)}\nb",
-                _renderer
-                    .Render(
-                        docGroup));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                90)}\nb",
+            _renderer
+                .Render(
+                    docGroup));
     }
 
     [Fact]
@@ -645,15 +623,14 @@ public class DocRendererTests
     {
         // The group alone is 75 columns and fits; with the 10 columns written straight
         // after it on the same line, the line would be 85, so the group breaks.
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)}\nabcd) is Foo;",
-                _renderer
-                    .Render(
-                        GroupThen(
-                            ") is Foo;")));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)}\nabcd) is Foo;",
+            _renderer
+                .Render(
+                    GroupThen(
+                        ") is Foo;")));
     }
 
     [Fact]
@@ -672,26 +649,24 @@ public class DocRendererTests
                             """b""")
                     ]));
 
-        Assert
-            .Equal(
-                "a b",
-                _renderer
-                    .Render(
-                        docGroup));
+        Assert.Equal(
+            "a b",
+            _renderer
+                .Render(
+                    docGroup));
     }
 
     [Fact]
     public void Group_Stays_Flat_When_The_Text_After_It_Fits()
     {
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)} abcd);",
-                _renderer
-                    .Render(
-                        GroupThen(
-                            ");")));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)} abcd);",
+            _renderer
+                .Render(
+                    GroupThen(
+                        ");")));
     }
 
     [Fact]
@@ -708,12 +683,11 @@ public class DocRendererTests
                         """b""")
                 ]);
 
-        Assert
-            .Equal(
-                "a\nb",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\nb",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -740,12 +714,11 @@ public class DocRendererTests
                     ]),
                 ShouldBreak: true);
 
-        Assert
-            .Equal(
-                "[\n1,\n]",
-                _renderer
-                    .Render(
-                        docGroup));
+        Assert.Equal(
+            "[\n1,\n]",
+            _renderer
+                .Render(
+                    docGroup));
     }
 
     [Fact]
@@ -767,12 +740,11 @@ public class DocRendererTests
                             "]"),
                     ]));
 
-        Assert
-            .Equal(
-                "[1]",
-                _renderer
-                    .Render(
-                        docGroup));
+        Assert.Equal(
+            "[1]",
+            _renderer
+                .Render(
+                    docGroup));
     }
 
     [Fact]
@@ -794,12 +766,11 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert
-            .Equal(
-                "a\n    b",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\n    b",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -831,12 +802,11 @@ public class DocRendererTests
 
         // The whole thing fits in 80 cols, so outer goes flat. Inner must also be flat.
         // If the bug is present, inner could independently decide to break and we'd get a newline.
-        Assert
-            .Equal(
-                "a ( )",
-                _renderer
-                    .Render(
-                        outer));
+        Assert.Equal(
+            "a ( )",
+            _renderer
+                .Render(
+                    outer));
     }
 
     [Fact]
@@ -859,12 +829,11 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert
-            .Equal(
-                "x\n    a\n\n    b",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "x\n    a\n\n    b",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -888,12 +857,11 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert
-            .Equal(
-                "a\n        x => new[]\n        {\n            x,\n        }",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\n        x => new[]\n        {\n            x,\n        }",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -925,12 +893,11 @@ public class DocRendererTests
                 ]);
 
         // a, then indent 2, then b at col 8, then outdent 1 (so net indent 1) then c at col 4
-        Assert
-            .Equal(
-                "a\n        b\n    c",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\n        b\n    c",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
@@ -949,34 +916,32 @@ public class DocRendererTests
                     ]),
                 ShouldBreak: true);
 
-        Assert
-            .Equal(
-                "a\nb",
-                _renderer
-                    .Render(
-                        docGroup));
+        Assert.Equal(
+            "a\nb",
+            _renderer
+                .Render(
+                    docGroup));
     }
 
     [Fact]
     public void Spaces_Before_More_Code_Count()
     {
         // The same spaces followed by code on the line do count: 77 + 4 + 1 = 82.
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)}\nabcd);    y",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                GroupThen(
-                                    ");"),
-                                new DocText(
-                                    "    "),
-                                new DocText(
-                                    "y"),
-                            ])));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)}\nabcd);    y",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            GroupThen(
+                                ");"),
+                            new DocText(
+                                "    "),
+                            new DocText(
+                                "y"),
+                        ])));
     }
 
     [Fact]
@@ -984,24 +949,23 @@ public class DocRendererTests
     {
         // 75 + ");" + "   " is 80 columns, but the three trailing spaces are stripped:
         // the line is 77 and the group stays flat.
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)} abcd);\nnext",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                GroupThen(
-                                    ");"),
-                                new DocText(
-                                    "    "),
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    "next"),
-                            ])));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)} abcd);\nnext",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            GroupThen(
+                                ");"),
+                            new DocText(
+                                "    "),
+                            new DocLine(
+                                LineMode.Hard),
+                            new DocText(
+                                "next"),
+                        ])));
     }
 
     [Fact]
@@ -1009,26 +973,25 @@ public class DocRendererTests
     {
         // Only the rest of the group's own line is measured: the 90 columns after the
         // hard line are on the next line.
-        Assert
-            .Equal(
-                $"{new string(
-                    'x',
-                    70)} abcd\n{new string(
-                    'y',
-                    90)}",
-                _renderer
-                    .Render(
-                        new DocConcat(
-                            [
-                                GroupThen(
-                                    ""),
-                                new DocLine(
-                                    LineMode.Hard),
-                                new DocText(
-                                    new string(
-                                        'y',
-                                        90)),
-                            ])));
+        Assert.Equal(
+            $"{new string(
+                'x',
+                70)} abcd\n{new string(
+                'y',
+                90)}",
+            _renderer
+                .Render(
+                    new DocConcat(
+                        [
+                            GroupThen(
+                                ""),
+                            new DocLine(
+                                LineMode.Hard),
+                            new DocText(
+                                new string(
+                                    'y',
+                                    90)),
+                        ])));
     }
 
     /// <summary>
@@ -1081,24 +1044,22 @@ public class DocRendererTests
                         "#pragma warning restore CS0618"),
                 ]);
 
-        Assert
-            .Equal(
-                "a\n\nvar s = \"\"\"\n# kept\n\nkept\n\"\"\";\n#pragma warning restore CS0618",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "a\n\nvar s = \"\"\"\n# kept\n\nkept\n\"\"\";\n#pragma warning restore CS0618",
+            _renderer
+                .Render(
+                    docConcat));
     }
 
     [Fact]
     public void Text_Renders_Verbatim()
     {
-        Assert
-            .Equal(
-                "hello",
-                _renderer
-                    .Render(
-                        new DocText(
-                            "hello")));
+        Assert.Equal(
+            "hello",
+            _renderer
+                .Render(
+                    new DocText(
+                        "hello")));
     }
 
     [Fact]
@@ -1119,11 +1080,10 @@ public class DocRendererTests
                             ])),
                 ]);
 
-        Assert
-            .Equal(
-                "\n    @\"one\ntwo\"",
-                _renderer
-                    .Render(
-                        docConcat));
+        Assert.Equal(
+            "\n    @\"one\ntwo\"",
+            _renderer
+                .Render(
+                    docConcat));
     }
 }

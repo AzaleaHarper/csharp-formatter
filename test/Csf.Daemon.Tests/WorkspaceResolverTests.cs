@@ -18,30 +18,25 @@ public class WorkspaceResolverTests
     public WorkspaceResolverTests()
     {
         _tempRoot
-            = Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-resolver-{Guid.NewGuid():N}");
+            = Path.Combine(
+                Path.GetTempPath(),
+                $"csf-resolver-{Guid.NewGuid():N}");
 
-        Directory
-            .CreateDirectory(
-                _tempRoot);
+        Directory.CreateDirectory(
+            _tempRoot);
     }
 
     public void Dispose()
     {
-        GC
-            .SuppressFinalize(
-                this);
+        GC.SuppressFinalize(
+            this);
 
-        if (Directory
-            .Exists(
-                _tempRoot))
+        if (Directory.Exists(
+            _tempRoot))
         {
-            Directory
-                .Delete(
-                    _tempRoot,
-                    recursive: true);
+            Directory.Delete(
+                _tempRoot,
+                recursive: true);
         }
     }
 
@@ -65,12 +60,10 @@ public class WorkspaceResolverTests
                 srcDir,
                 "MyClass.cs");
 
-        Assert
-            .Equal(
-                slnDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            slnDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
@@ -90,12 +83,10 @@ public class WorkspaceResolverTests
                     "repo/src"),
                 "MyClass.cs");
 
-        Assert
-            .Equal(
-                slnxDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            slnxDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
@@ -112,12 +103,10 @@ public class WorkspaceResolverTests
 
         // The walk reaches the filesystem root without finding any marker; the
         // total contract guarantees a non-null result — the file's own directory.
-        Assert
-            .Equal(
-                noMarkerDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            noMarkerDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
@@ -140,12 +129,10 @@ public class WorkspaceResolverTests
                     "proj/src/deep"),
                 "MyClass.cs");
 
-        Assert
-            .Equal(
-                projDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            projDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
@@ -176,38 +163,32 @@ public class WorkspaceResolverTests
                     "repo/proj/src"),
                 "MyClass.cs");
 
-        Assert
-            .Equal(
-                slnDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            slnDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
     public void WalkUp_Resolves_Nonexistent_Path_To_Its_Own_Directory()
     {
         var ghostDir
-            = Path
-                .Combine(
-                    _tempRoot,
-                    "does-not-exist");
+            = Path.Combine(
+                _tempRoot,
+                "does-not-exist");
 
         var nonexistent
-            = Path
-                .Combine(
-                    ghostDir,
-                    "ghost.cs");
+            = Path.Combine(
+                ghostDir,
+                "ghost.cs");
 
         // No marker exists anywhere up-tree (nothing is even created on disk for
         // the leaf dir), so WalkUp falls back to the file's own directory rather
         // than returning null.
-        Assert
-            .Equal(
-                ghostDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        nonexistent));
+        Assert.Equal(
+            ghostDir,
+            WorkspaceResolver.WalkUp(
+                nonexistent));
     }
 
     [Fact]
@@ -227,12 +208,10 @@ public class WorkspaceResolverTests
                     "proj/src"),
                 "MyClass.cs");
 
-        Assert
-            .Equal(
-                projDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            projDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     [Fact]
@@ -249,26 +228,22 @@ public class WorkspaceResolverTests
 
         // Totality fallback: no .sln/.slnx/.csproj anywhere up-tree → the file's
         // own directory is the resolved workspace root.
-        Assert
-            .Equal(
-                looseDir,
-                WorkspaceResolver
-                    .WalkUp(
-                        filePath));
+        Assert.Equal(
+            looseDir,
+            WorkspaceResolver.WalkUp(
+                filePath));
     }
 
     private string MakeDir(
         string relativePath)
     {
         var directoryPath
-            = Path
-                .Combine(
-                    _tempRoot,
-                    relativePath);
+            = Path.Combine(
+                _tempRoot,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                directoryPath);
+        Directory.CreateDirectory(
+            directoryPath);
 
         return directoryPath;
     }
@@ -278,15 +253,13 @@ public class WorkspaceResolverTests
         string fileName)
     {
         var filePath
-            = Path
-                .Combine(
-                    directoryPath,
-                    fileName);
+            = Path.Combine(
+                directoryPath,
+                fileName);
 
-        File
-            .WriteAllText(
-                filePath,
-                "");
+        File.WriteAllText(
+            filePath,
+            "");
 
         return filePath;
     }

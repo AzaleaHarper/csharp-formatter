@@ -5,8 +5,7 @@ public class Visitors
     public bool Any()
         => visitors
             .Any(
-                v => v
-                    .HasTicket);
+                v => v.HasTicket);
 
     public void Run()
     {
@@ -16,8 +15,7 @@ public class Visitors
 
         items
             .Where(
-                p => p
-                    .IsActive);
+                p => p.IsActive);
 
         items
             .ForEach(
@@ -27,15 +25,12 @@ public class Visitors
         var names
             = people
                 .Where(
-                    p => p
-                        .IsActive)
+                    p => p.IsActive)
                 .Select(
-                    p => p
-                        .Name)
+                    p => p.Name)
                 .ToList();
 
         Register(
-            x => x
-                .Name);
+            x => x.Name);
     }
 }

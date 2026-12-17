@@ -16,36 +16,30 @@ public sealed class DaemonBusyProcessTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-busy-")
+        = Directory.CreateTempSubdirectory(
+            "csf-busy-")
             .FullName;
 
     public DaemonBusyProcessTests()
     {
-        Directory
-            .CreateDirectory(
-                Path
-                    .Combine(
-                        RuntimeDirectory,
-                        "csf"));
+        Directory.CreateDirectory(
+            Path.Combine(
+                RuntimeDirectory,
+                "csf"));
 
-        Directory
-            .CreateDirectory(
-                Work);
+        Directory.CreateDirectory(
+            Work);
     }
 
     private string RuntimeDirectory
-        => Path
-            .Combine(
-                _root,
-                "runtime");
+        => Path.Combine(
+            _root,
+            "runtime");
 
     private string Work
-        => Path
-            .Combine(
-                _root,
-                "work");
+        => Path.Combine(
+            _root,
+            "work");
 
     [Fact]
     public async Task A_Run_Meeting_A_Busy_Daemon_Says_So_And_Formats_In_Its_Own_Process()
@@ -60,13 +54,11 @@ public sealed class DaemonBusyProcessTests
 
         using DaemonServer daemonServer
             = new(
-                globalSocketPath: Path
-                    .Combine(
-                        RuntimeDirectory,
-                        "csf",
-                        "global.sock"),
-                identity: FormatBuildIdentity
-                    .Current
+                globalSocketPath: Path.Combine(
+                    RuntimeDirectory,
+                    "csf",
+                    "global.sock"),
+                identity: FormatBuildIdentity.Current
                     .ToString(),
                 runHandler: async (_, _, _, started, _) =>
                     {
@@ -75,8 +67,7 @@ public sealed class DaemonBusyProcessTests
                         entered
                             .TrySetResult();
 
-                        await release
-                            .Task;
+                        await release.Task;
 
                         return 0;
                     });
@@ -87,46 +78,40 @@ public sealed class DaemonBusyProcessTests
         var serving
             = daemonServer
                 .RunAsync(
-                    stop
-                        .Token);
+                    stop.Token);
 
         var file
-            = Path
-                .Combine(
-                    Work,
-                    "F.cs");
+            = Path.Combine(
+                Work,
+                "F.cs");
 
-        File
-            .WriteAllText(
-                file,
-                "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
+        File.WriteAllText(
+            file,
+            "namespace N;\n\npublic class C\n{\n    public int X{get;set;}\n}\n");
 
         var held
-            = CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "--check",
-                        file
-                    ],
-                    RuntimeDirectory);
+            = CsfProcess.RunAsync(
+                Work,
+                [
+                    "--check",
+                    file
+                ],
+                RuntimeDirectory);
 
         await entered
             .Task
             .WaitAsync(
-                TimeSpan
-                    .FromSeconds(
-                        30));
+                TimeSpan.FromSeconds(
+                    30));
 
         var turnedAway
-            = await CsfProcess
-                .RunAsync(
-                    Work,
-                    [
-                        "--check",
-                        file
-                    ],
-                    RuntimeDirectory);
+            = await CsfProcess.RunAsync(
+                Work,
+                [
+                    "--check",
+                    file
+                ],
+                RuntimeDirectory);
 
         release
             .SetResult();
@@ -147,51 +132,40 @@ public sealed class DaemonBusyProcessTests
         }
 
         // The held run's exit code is the handler's: it went through the daemon.
-        Assert
-            .True(
-                heldRun.ExitCode == 0,
-                heldRun
-                    .ToString());
+        Assert.True(
+            heldRun.ExitCode == 0,
+            heldRun
+                .ToString());
 
         // The turned-away run formatted in its own process: the unformatted file would change.
-        Assert
-            .True(
-                turnedAway.ExitCode == 1,
-                turnedAway
-                    .ToString());
+        Assert.True(
+            turnedAway.ExitCode == 1,
+            turnedAway
+                .ToString());
 
-        Assert
-            .Contains(
-                Program.BusyFallbackMessage,
-                turnedAway
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            Program.BusyFallbackMessage,
+            turnedAway.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .DoesNotContain(
-                "daemon unavailable",
-                turnedAway
-                    .StandardError,
-                StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "daemon unavailable",
+            turnedAway.StandardError,
+            StringComparison.Ordinal);
 
-        Assert
-            .Empty(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        Assert.Empty(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
     }
 
     public void Dispose()
     {
-        DaemonProcesses
-            .Kill(
-                DaemonProcesses
-                    .WithRuntimeDirectory(
-                        RuntimeDirectory));
+        DaemonProcesses.Kill(
+            DaemonProcesses.WithRuntimeDirectory(
+                RuntimeDirectory));
 
-        Directory
-            .Delete(
-                _root,
-                recursive: true);
+        Directory.Delete(
+            _root,
+            recursive: true);
     }
 }

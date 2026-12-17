@@ -42,8 +42,7 @@ internal static class Executed
             image,
             source);
 
-        image
-            .Position
+        image.Position
             = 0;
 
         AssemblyLoadContext assemblyLoadContext
@@ -71,18 +70,15 @@ internal static class Executed
         string source)
     {
         var emitResult
-            = FileSetCompilation
-                .Create(
-                    [
-                        CSharpSyntaxTree
-                            .ParseText(
-                                source)
-                    ])
+            = FileSetCompilation.Create(
+                [
+                    CSharpSyntaxTree.ParseText(
+                        source)
+                ])
                 .Emit(
                     image);
 
-        if (emitResult
-            .Success)
+        if (emitResult.Success)
         {
             return;
         }
@@ -91,16 +87,13 @@ internal static class Executed
             = emitResult
                 .Diagnostics
                 .Where(
-                    diagnostic => diagnostic
-                        .Severity
+                    diagnostic => diagnostic.Severity
                         == DiagnosticSeverity.Error);
 
-        Assert
-            .Fail(
-                $"The probe does not compile:\n{string
-                    .Join(
-                        '\n',
-                        errors)}\n{source}");
+        Assert.Fail(
+            $"The probe does not compile:\n{string.Join(
+                '\n',
+                errors)}\n{source}");
     }
 
     private static string Invoke(
@@ -115,8 +108,7 @@ internal static class Executed
                 ?? "null";
         }
         catch (TargetInvocationException exception)
-        when (exception
-                .InnerException is { } thrown)
+        when (exception.InnerException is { } thrown)
         {
             return $"threw {thrown
                 .GetType()
@@ -141,9 +133,8 @@ internal static class Executed
                 .SingleOrDefault(
                     type => type.Name == "Probe");
 
-        Assert
-            .NotNull(
-                probe);
+        Assert.NotNull(
+            probe);
 
         var run
             = probe
@@ -152,15 +143,12 @@ internal static class Executed
                     BindingFlags.Public | BindingFlags.Static,
                     Type.EmptyTypes);
 
-        Assert
-            .NotNull(
-                run);
+        Assert.NotNull(
+            run);
 
-        Assert
-            .Equal(
-                typeof(string),
-                run
-                    .ReturnType);
+        Assert.Equal(
+            typeof(string),
+            run.ReturnType);
 
         return run;
     }

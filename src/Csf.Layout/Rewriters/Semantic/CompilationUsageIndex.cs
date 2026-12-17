@@ -91,9 +91,8 @@ internal sealed class CompilationUsageIndex
         Compilation compilation,
         IReadOnlySet<string>? stringValuesOfTheRun = null)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                compilation);
+        ArgumentNullException.ThrowIfNull(
+            compilation);
 
         if (stringValuesOfTheRun is null)
         {
@@ -110,8 +109,7 @@ internal sealed class CompilationUsageIndex
                 compilation,
                 out var compilationUsageIndex)
             && ReferenceEquals(
-                compilationUsageIndex
-                    ._stringValuesOfTheRun,
+                compilationUsageIndex._stringValuesOfTheRun,
                 stringValuesOfTheRun))
         {
             return compilationUsageIndex;
@@ -137,22 +135,17 @@ internal sealed class CompilationUsageIndex
         // Strings and disabled text come from every tree before any tree is walked: a method in
         // one tree may be named in another.
         var stringValues
-            = StringLiteralValues
-                .In(
-                    compilation
-                        .SyntaxTrees);
+            = StringLiteralValues.In(
+                compilation.SyntaxTrees);
 
         var disabledText
-            = DisabledTextGuard
-                .ForTrees(
-                    compilation
-                        .SyntaxTrees);
+            = DisabledTextGuard.ForTrees(
+                compilation.SyntaxTrees);
 
         ReachabilityGraph reachabilityGraph
             = new();
 
-        foreach (var syntaxTree in compilation
-            .SyntaxTrees)
+        foreach (var syntaxTree in compilation.SyntaxTrees)
         {
             CollectReferencesInTree(
                 compilation,
@@ -289,13 +282,11 @@ internal sealed class CompilationUsageIndex
 
     private static ImmutableArray<ISymbol> ResolvedSymbols(
         SymbolInfo symbolInfo)
-        => symbolInfo
-            .Symbol is { } resolved
+        => symbolInfo.Symbol is { } resolved
             ? [
                 resolved
             ]
-            : symbolInfo
-                .CandidateSymbols;
+            : symbolInfo.CandidateSymbols;
 
     // Null means the reference anchors its target: anything not provably a removable private
     // method (a field initializer, an attribute, a top-level statement) is live code.
@@ -344,9 +335,8 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol enclosingMethod)
         => IsRemovalCandidateMethod(
             enclosingMethod)
-            && !UnusedMemberSafety
-                .IsProtectedByAttribute(
-                    enclosingMethod);
+            && !UnusedMemberSafety.IsProtectedByAttribute(
+                enclosingMethod);
 
     private static void AnchorMethodsNamedOutsideTheCode(
         Compilation compilation,
@@ -396,10 +386,9 @@ internal sealed class CompilationUsageIndex
     // is removed, not whether it is a node of the graph, and the encloser side applies them.
     private static bool IsRemovalCandidateMethod(
         IMethodSymbol method)
-        => UnusedMemberSafety
-            .IsRemovableShape(
-                method,
-                model: null);
+        => UnusedMemberSafety.IsRemovableShape(
+            method,
+            model: null);
 
     /// <summary>
     /// Returns true when <paramref name="method"/> is reachable from a live anchor; false only for
@@ -408,9 +397,8 @@ internal sealed class CompilationUsageIndex
     public bool IsLive(
         IMethodSymbol method)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                method);
+        ArgumentNullException.ThrowIfNull(
+            method);
 
         return _liveMethods
             .Contains(
@@ -427,17 +415,14 @@ internal sealed class CompilationUsageIndex
         IMethodSymbol method)
     {
         var iMethodSymbol
-            = method
-                .ReducedFrom
+            = method.ReducedFrom
                 ?? method;
 
         iMethodSymbol
-            = iMethodSymbol
-                .PartialDefinitionPart
+            = iMethodSymbol.PartialDefinitionPart
                 ?? iMethodSymbol;
 
-        return iMethodSymbol
-            .OriginalDefinition;
+        return iMethodSymbol.OriginalDefinition;
     }
 
     /// <summary>

@@ -21,9 +21,8 @@ public sealed class MemberOrderProofTests
         = "namespace P;\npublic class Widget\n{\n}\n";
 
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-member-proof-")
+        = Directory.CreateTempSubdirectory(
+            "csf-member-proof-")
             .FullName;
 
     // _gate runs code. _beta and _alpha run none, which only their types show: typeof into
@@ -41,39 +40,33 @@ public sealed class MemberOrderProofTests
                 Holder(
                     "Widget"));
 
-        Assert
-            .Equal(
-                0,
-                await FormatAsync(
-                    holder));
+        Assert.Equal(
+            0,
+            await FormatAsync(
+                holder));
 
         var formatted
-            = File
-                .ReadAllText(
-                    holder);
+            = File.ReadAllText(
+                holder);
 
-        Assert
-            .Equal(
-                [
-                    "_gate",
-                    "_alpha",
-                    "_beta"
-                ],
-                FieldOrder(
-                    formatted));
+        Assert.Equal(
+            [
+                "_gate",
+                "_alpha",
+                "_beta"
+            ],
+            FieldOrder(
+                formatted));
 
-        Assert
-            .Equal(
-                0,
-                await FormatAsync(
-                    _root));
+        Assert.Equal(
+            0,
+            await FormatAsync(
+                _root));
 
-        Assert
-            .Equal(
-                formatted,
-                File
-                    .ReadAllText(
-                        holder));
+        Assert.Equal(
+            formatted,
+            File.ReadAllText(
+                holder));
     }
 
     // Amount converts from a string with an operator of its own: a call.
@@ -93,23 +86,20 @@ public sealed class MemberOrderProofTests
                     "Amount",
                     "\"text\""));
 
-        Assert
-            .Equal(
-                0,
-                await FormatAsync(
-                    holder));
+        Assert.Equal(
+            0,
+            await FormatAsync(
+                holder));
 
-        Assert
-            .Equal(
-                [
-                    "_gate",
-                    "_beta",
-                    "_alpha"
-                ],
-                FieldOrder(
-                    File
-                        .ReadAllText(
-                            holder)));
+        Assert.Equal(
+            [
+                "_gate",
+                "_beta",
+                "_alpha"
+            ],
+            FieldOrder(
+                File.ReadAllText(
+                    holder)));
     }
 
     // The control for the proof: an _alpha whose value is a call keeps its place with the
@@ -126,34 +116,29 @@ public sealed class MemberOrderProofTests
                     "int",
                     "Gate.Open()"));
 
-        Assert
-            .Equal(
-                0,
-                await FormatAsync(
-                    holder));
+        Assert.Equal(
+            0,
+            await FormatAsync(
+                holder));
 
-        Assert
-            .Equal(
-                [
-                    "_gate",
-                    "_beta",
-                    "_alpha"
-                ],
-                FieldOrder(
-                    File
-                        .ReadAllText(
-                            holder)));
+        Assert.Equal(
+            [
+                "_gate",
+                "_beta",
+                "_alpha"
+            ],
+            FieldOrder(
+                File.ReadAllText(
+                    holder)));
     }
 
     private void WriteProject()
     {
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        _root,
-                        "P.csproj"),
-                $"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net{Environment.Version.Major}.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>""");
+        File.WriteAllText(
+            Path.Combine(
+                _root,
+                "P.csproj"),
+            $"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net{Environment.Version.Major}.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>""");
 
         Write(
             "Gate.cs",
@@ -165,10 +150,9 @@ public sealed class MemberOrderProofTests
     }
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     // With no project there is no compiled code to prove anything: the syntax decides, and
     // it cannot see that either value runs no code.
@@ -189,23 +173,20 @@ public sealed class MemberOrderProofTests
                 Holder(
                     "Widget"));
 
-        Assert
-            .Equal(
-                0,
-                await FormatAsync(
-                    holder));
+        Assert.Equal(
+            0,
+            await FormatAsync(
+                holder));
 
-        Assert
-            .Equal(
-                [
-                    "_gate",
-                    "_beta",
-                    "_alpha"
-                ],
-                FieldOrder(
-                    File
-                        .ReadAllText(
-                            holder)));
+        Assert.Equal(
+            [
+                "_gate",
+                "_beta",
+                "_alpha"
+            ],
+            FieldOrder(
+                File.ReadAllText(
+                    holder)));
     }
 
     private string Write(
@@ -213,15 +194,13 @@ public sealed class MemberOrderProofTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    _root,
-                    name);
+            = Path.Combine(
+                _root,
+                name);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }
@@ -234,30 +213,25 @@ public sealed class MemberOrderProofTests
     // The in-process run csf's command line takes, over what discovery finds in target.
     private static async Task<int> FormatAsync(
         string target)
-        => await Program
-            .RunInProcessAsync(
-                CommandLineOptions
-                    .Parse(
-                        [
-                            "--no-daemon",
-                            target
-                        ]),
-                FileDiscovery
-                    .Discover(
-                        [
-                            target
-                        ])
-                    .ToList());
+        => await Program.RunInProcessAsync(
+            CommandLineOptions.Parse(
+                [
+                    "--no-daemon",
+                    target
+                ]),
+            FileDiscovery.Discover(
+                [
+                    target
+                ])
+                .ToList());
 
     private static string[] FieldOrder(
         string text)
-        => Regex
-            .Matches(
-                text,
-                @"\b_(gate|beta|alpha)\b")
+        => Regex.Matches(
+            text,
+            @"\b_(gate|beta|alpha)\b")
             .Select(
-                match => match
-                    .Value)
+                match => match.Value)
             .Distinct()
             .ToArray();
 }

@@ -41,10 +41,9 @@ internal static class AccessorListVisitor
                 .ToList();
 
         return new DocText(
-            $" {{ {string
-                .Join(
-                    " ",
-                    fragments)} }}");
+            $" {{ {string.Join(
+                " ",
+                fragments)} }}");
     }
 
     private static DocConcat BuildMultiLine(
@@ -54,10 +53,8 @@ internal static class AccessorListVisitor
                 DocLine.Hard,
                 new DocText(
                     "{"),
-                CommentVisitor
-                    .BuildTrailing(
-                        accessorList
-                            .OpenBraceToken),
+                CommentVisitor.BuildTrailing(
+                    accessorList.OpenBraceToken),
                 new DocIndent(
                     1,
                     BuildAccessorList(
@@ -75,8 +72,7 @@ internal static class AccessorListVisitor
                 accessorList.Accessors.Count * 5
                     + 2);
 
-        foreach (var accessor in accessorList
-            .Accessors)
+        foreach (var accessor in accessorList.Accessors)
         {
             docList
                 .Add(
@@ -85,16 +81,13 @@ internal static class AccessorListVisitor
             // AttributeVisitor leaves the first attribute list's leading trivia to its caller.
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildLeading(
-                            accessor));
+                    CommentVisitor.BuildLeading(
+                        accessor));
 
             docList
                 .Add(
-                    AttributeVisitor
-                        .Build(
-                            accessor
-                                .AttributeLists));
+                    AttributeVisitor.Build(
+                        accessor.AttributeLists));
 
             docList
                 .Add(
@@ -103,17 +96,14 @@ internal static class AccessorListVisitor
 
             docList
                 .Add(
-                    CommentVisitor
-                        .BuildTrailing(
-                            accessor));
+                    CommentVisitor.BuildTrailing(
+                        accessor));
         }
 
         docList
             .Add(
-                CommentVisitor
-                    .BuildLeadingAsPreceding(
-                        accessorList
-                            .CloseBraceToken));
+                CommentVisitor.BuildLeadingAsPreceding(
+                    accessorList.CloseBraceToken));
 
         return new DocConcat(
             docList);
@@ -152,14 +142,12 @@ internal static class AccessorListVisitor
         var modifiers
             = accessor.Modifiers.Count == 0
                 ? ""
-                : string
-                    .Join(
-                        " ",
-                        accessor
-                            .Modifiers
-                            .Select(
-                                m => m
-                                    .ValueText))
+                : string.Join(
+                    " ",
+                    accessor
+                        .Modifiers
+                        .Select(
+                            m => m.ValueText))
                     + """ """;
 
         return $"{modifiers}{accessor
@@ -169,8 +157,7 @@ internal static class AccessorListVisitor
 
     private static bool HasExpressionBody(
         AccessorDeclarationSyntax accessor)
-        => accessor
-            .ExpressionBody is not null;
+        => accessor.ExpressionBody is not null;
 
     private static DocConcat BuildExpressionBodiedAccessor(
         AccessorDeclarationSyntax accessor,
@@ -180,10 +167,8 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                ExpressionBodyDoc
-                    .IndentedArrowLine(
-                        accessor
-                            .ExpressionBody!),
+                ExpressionBodyDoc.IndentedArrowLine(
+                    accessor.ExpressionBody!),
             ]);
     }
 
@@ -202,10 +187,8 @@ internal static class AccessorListVisitor
             [
                 new DocText(
                     prefix),
-                BlockVisitor
-                    .Build(
-                        accessor
-                            .Body!),
+                BlockVisitor.Build(
+                    accessor.Body!),
             ]);
 
     internal static bool IsInlineableAutoPropertyList(
@@ -225,10 +208,8 @@ internal static class AccessorListVisitor
 
     private static bool IsAutoAccessor(
         AccessorDeclarationSyntax accessor)
-        => accessor
-            .Body is null
-            && accessor
-                .ExpressionBody is null;
+        => accessor.Body is null
+            && accessor.ExpressionBody is null;
 
     // The braces' outer trivia belongs to the property, so only the inside is inspected.
     private static bool HasCommentOrDirectiveInside(
@@ -253,11 +234,9 @@ internal static class AccessorListVisitor
 
     private static bool IsCommentOrDirective(
         SyntaxTrivia trivia)
-        => CommentTrivia
-            .IsAny(
-                trivia)
-            || trivia
-                .IsDirective
+        => CommentTrivia.IsAny(
+            trivia)
+            || trivia.IsDirective
             || trivia
                 .IsKind(
                     SyntaxKind.DisabledTextTrivia);

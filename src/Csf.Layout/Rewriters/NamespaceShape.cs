@@ -25,8 +25,7 @@ internal static class NamespaceShape
             return false;
         }
 
-        if (compilationUnit
-                .Members[0] is not NamespaceDeclarationSyntax namespaceDecl)
+        if (compilationUnit.Members[0] is not NamespaceDeclarationSyntax namespaceDecl)
         {
             return false;
         }

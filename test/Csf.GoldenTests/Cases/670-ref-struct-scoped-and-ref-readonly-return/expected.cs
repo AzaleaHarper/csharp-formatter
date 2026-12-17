@@ -9,8 +9,7 @@ internal ref struct Cursor
     public Cursor(
         ReadOnlySpan<int> items)
     {
-        this
-            .items
+        this.items
             = items;
 
         index
@@ -70,8 +69,7 @@ internal static class Pick
         ref readonly int f
             = ref Fallback();
 
-        Console
-            .WriteLine(
-                f);
+        Console.WriteLine(
+            f);
     }
 }

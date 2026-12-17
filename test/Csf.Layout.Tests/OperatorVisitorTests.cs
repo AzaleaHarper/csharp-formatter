@@ -21,11 +21,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -35,11 +34,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator checked +(V a, V b) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static V operator checked +(\n        V a,\n        V b) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator checked +(\n        V a,\n        V b) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -48,11 +46,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static explicit operator checked int(V v) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static explicit operator checked int(\n        V v) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static explicit operator checked int(\n        V v) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -61,11 +58,10 @@ public class OperatorVisitorTests
         var source
             = """public interface I<T> { static abstract T operator checked -(T a); }""";
 
-        Assert
-            .Equal(
-                "public interface I<T>\n{\n    abstract static T operator checked -(\n        T a);\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public interface I<T>\n{\n    abstract static T operator checked -(\n        T a);\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -74,11 +70,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { [Test] public static implicit operator int(V v) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    [Test]\n    public static implicit operator int(\n        V v) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -87,11 +82,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static explicit operator int(V v) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static explicit operator int(\n        V v) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -100,11 +94,10 @@ public class OperatorVisitorTests
         var source
             = """public struct V : I<V> { static explicit I<V>.operator checked int(V v) { } }""";
 
-        Assert
-            .Equal(
-                "public struct V\n    : I<V>\n{\n    static explicit I<V>.operator checked int(\n        V v) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public struct V\n    : I<V>\n{\n    static explicit I<V>.operator checked int(\n        V v) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -115,11 +108,10 @@ public class OperatorVisitorTests
         var source
             = """public struct V : I<V> { static V I<V>.operator +(V a, V b) { } }""";
 
-        Assert
-            .Equal(
-                "public struct V\n    : I<V>\n{\n    static V I<V>.operator +(\n        V a,\n        V b) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public struct V\n    : I<V>\n{\n    static V I<V>.operator +(\n        V a,\n        V b) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -130,11 +122,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) => a; }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n        => a;\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -143,11 +134,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static implicit operator int(V v) { } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static implicit operator int(\n        V v) { }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -158,11 +148,10 @@ public class OperatorVisitorTests
         var source
             = """public class V { public static V operator +(V a, V b) { return a; } }""";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator +(\n        V a,\n        V b)\n    {\n        return a;\n    }\n}\n",
+            Render(
+                source));
     }
 
     [Fact]
@@ -171,18 +160,16 @@ public class OperatorVisitorTests
         var source
             = "public class V { public static V operator -(V a) { } }";
 
-        Assert
-            .Equal(
-                "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",
-                Render(
-                    source));
+        Assert.Equal(
+            "public class V\n{\n    public static V operator -(\n        V a) { }\n}\n",
+            Render(
+                source));
     }
 
     private string Render(
         string source)
         => _renderer
             .Render(
-                CSharpDocBuilder
-                    .BuildFromSource(
-                        source));
+                CSharpDocBuilder.BuildFromSource(
+                    source));
 }

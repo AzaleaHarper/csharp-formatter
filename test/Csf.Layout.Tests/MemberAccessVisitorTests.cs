@@ -34,66 +34,61 @@ public class MemberAccessVisitorTests
     public void A_Name_Its_Type_Shares_Keeps_The_Types_Member_With_It(
         string because,
         string source)
-        => Assert
-            .True(
-                RenderWithModel(
-                    source
-                        .Replace(
-                            "RET",
-                            "return CrewPositions.Pilot | CrewPositions.Steward | CrewPositions.Quartermaster;"))
-                    .Contains(
-                        "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
-                because);
+        => Assert.True(
+            RenderWithModel(
+                source
+                    .Replace(
+                        "RET",
+                        "return CrewPositions.Pilot | CrewPositions.Steward | CrewPositions.Quartermaster;"))
+                .Contains(
+                    "        return CrewPositions.Pilot\n            | CrewPositions.Steward\n            | CrewPositions.Quartermaster;\n"),
+            because);
 
-    // A member access, not a call: a call with arguments breaks after any receiver.
+    // A chain of two, since a single link is an atom whatever its receiver: the first
+    // link's break shows the name read as a value.
     [Theory]
     [InlineData(
         "a resolved type: the model says the property's member, which chops",
-        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public int Get() { return Holder.Count; } }",
-        "        return Holder\n            .Count;\n")]
+        "public class Holder { public int Count; } public class R { public Holder Holder { get; } public string Get() { return Holder.Count.ToString(); } }",
+        "        return Holder\n            .Count\n            .ToString();\n")]
     [InlineData(
         "an unresolved type of another name: the name is a value, which chops",
-        "public class R { public Holder Current { get; } public int Get() { return Current.Count; } }",
-        "        return Current\n            .Count;\n")]
+        "public class R { public Holder Current { get; } public string Get() { return Current.Count.ToString(); } }",
+        "        return Current\n            .Count\n            .ToString();\n")]
     public void A_Value_Receiver_Still_Chops(
         string because,
         string source,
         string expected)
-        => Assert
-            .True(
-                RenderWithModel(
-                    source)
-                    .Contains(
-                        expected),
-                because);
+        => Assert.True(
+            RenderWithModel(
+                source)
+                .Contains(
+                    expected),
+            because);
 
     /// <summary>Renders <paramref name="source"/> with a model of it alone, as csf has for a file outside a loaded project.</summary>
     private string RenderWithModel(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         using var scope
-            = SemanticContext
-                .Enter(
-                    CSharpCompilation
-                        .Create(
-                            "probe",
-                            [
-                                syntaxTree
-                            ])
-                        .GetSemanticModel(
-                            syntaxTree));
+            = SemanticContext.Enter(
+                CSharpCompilation.Create(
+                    "probe",
+                    [
+                        syntaxTree
+                    ])
+                    .GetSemanticModel(
+                        syntaxTree));
 
         return _renderer
             .Render(
-                CSharpDocBuilder
-                    .Build(
-                        (CompilationUnitSyntax)syntaxTree
-                            .GetRoot()));
+                CSharpDocBuilder.Build(
+                    (CompilationUnitSyntax)syntaxTree
+                        .GetRoot()));
     }
 
     [Fact]
@@ -102,39 +97,32 @@ public class MemberAccessVisitorTests
         // `x.Value.Method()` — one bare property link + one invocation link =
         // two `.` operators. Chops, just like a pure invocation chain.
         var invocationExpressionSyntax
-            = (InvocationExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """x.Value.Method()""");
+            = (InvocationExpressionSyntax)SyntaxFactory.ParseExpression(
+                """x.Value.Method()""");
 
-        Assert
-            .Equal(
-                "x\n    .Value\n    .Method()",
-                _renderer
-                    .Render(
-                        InvocationVisitor
-                            .Build(
-                                invocationExpressionSyntax)));
+        Assert.Equal(
+            "x\n    .Value\n    .Method()",
+            _renderer
+                .Render(
+                    InvocationVisitor.Build(
+                        invocationExpressionSyntax)));
     }
 
     [Fact]
-    public void Single_Dot_Instance_Receiver_Chops()
+    public void Single_Dot_Instance_Receiver_Is_An_Atom()
     {
-        // Per-link rule: `s` is a lower-case identifier — the casing heuristic (no
-        // semantic model here) classifies it as a value, so the single `.Length`
-        // link chops onto its own +4 continuation line.
+        // A single link with no argument list is an atom on any receiver (spec § 3), so
+        // the value receiver `s` does not make `.Length` chop.
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """s.Length""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """s.Length""");
 
-        Assert
-            .Equal(
-                "s\n    .Length",
-                _renderer
-                    .Render(
-                        MemberAccessVisitor
-                            .Build(
-                                memberAccessExpressionSyntax)));
+        Assert.Equal(
+            "s.Length",
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -143,37 +131,31 @@ public class MemberAccessVisitorTests
         // `string.Empty` — `string` is a type (predefined-type receiver), so the
         // `.Empty` link stays inline.
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """Guid.Empty""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """Guid.Empty""");
 
-        Assert
-            .Equal(
-                "Guid.Empty",
-                _renderer
-                    .Render(
-                        MemberAccessVisitor
-                            .Build(
-                                memberAccessExpressionSyntax)));
+        Assert.Equal(
+            "Guid.Empty",
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
-    public void This_Member_Access_Chops()
+    public void This_Member_Access_Is_An_Atom()
     {
-        // `this` is a value, so `this.x` chops.
+        // `this` is a value, but one link with no arguments is an atom (spec § 3).
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """this.x""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """this.x""");
 
-        Assert
-            .Equal(
-                "this\n    .x",
-                _renderer
-                    .Render(
-                        MemberAccessVisitor
-                            .Build(
-                                memberAccessExpressionSyntax)));
+        Assert.Equal(
+            "this.x",
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -182,18 +164,15 @@ public class MemberAccessVisitorTests
         // The user's real-corpus case: `expected.ww.ww.ww`. Three `.` operators,
         // every accessor on its own continuation line.
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """expected.ww.ww.ww""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """expected.ww.ww.ww""");
 
-        Assert
-            .Equal(
-                "expected\n    .ww\n    .ww\n    .ww",
-                _renderer
-                    .Render(
-                        MemberAccessVisitor
-                            .Build(
-                                memberAccessExpressionSyntax)));
+        Assert.Equal(
+            "expected\n    .ww\n    .ww\n    .ww",
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        memberAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -202,17 +181,14 @@ public class MemberAccessVisitorTests
         // `obj.Foo.Bar` — two `.` operators, a pure property chain. It chops:
         // receiver on its own line, each `.accessor` on a continuation line.
         var memberAccessExpressionSyntax
-            = (MemberAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """obj.Foo.Bar""");
+            = (MemberAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """obj.Foo.Bar""");
 
-        Assert
-            .Equal(
-                "obj\n    .Foo\n    .Bar",
-                _renderer
-                    .Render(
-                        MemberAccessVisitor
-                            .Build(
-                                memberAccessExpressionSyntax)));
+        Assert.Equal(
+            "obj\n    .Foo\n    .Bar",
+            _renderer
+                .Render(
+                    MemberAccessVisitor.Build(
+                        memberAccessExpressionSyntax)));
     }
 }

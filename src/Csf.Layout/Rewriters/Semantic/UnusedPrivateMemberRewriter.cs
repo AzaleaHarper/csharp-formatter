@@ -102,9 +102,8 @@ internal sealed class UnusedPrivateMemberRewriter
         bool fileHasDeadMemberCandidates = true,
         Func<IReadOnlySet<string>?>? stringValuesOfTheRun = null)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                models);
+        ArgumentNullException.ThrowIfNull(
+            models);
 
         if (models.Count == 0)
         {
@@ -255,9 +254,8 @@ internal sealed class UnusedPrivateMemberRewriter
 
     private bool IsRemovalUnsafeForFile()
         => !_isWorkspaceFullySound
-            || UnusedMemberSafety
-                .HasErrors(
-                    _model);
+            || UnusedMemberSafety.HasErrors(
+                _model);
 
     // Compilation.GetDiagnostics, not the per-tree model's: the verdict must see every tree, so
     // that a field used only by a sibling or generated partial is not flagged.
@@ -353,10 +351,9 @@ internal sealed class UnusedPrivateMemberRewriter
             return;
         }
 
-        if (!UnusedMemberSafety
-            .AllAssignmentsInDeclaringFile(
-                fieldSymbol,
-                _model))
+        if (!UnusedMemberSafety.AllAssignmentsInDeclaringFile(
+            fieldSymbol,
+            _model))
         {
             return;
         }
@@ -414,11 +411,9 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => FieldInitializer(
             fieldSymbol) is not { } initializer
-            || UnusedMemberSafety
-                .IsSideEffectFree(
-                    initializer
-                        .Value,
-                    _model);
+            || UnusedMemberSafety.IsSideEffectFree(
+                initializer.Value,
+                _model);
 
     private static EqualsValueClauseSyntax? FieldInitializer(
         IFieldSymbol fieldSymbol)
@@ -429,8 +424,7 @@ internal sealed class UnusedPrivateMemberRewriter
                     .GetSyntax())
             .OfType<VariableDeclaratorSyntax>()
             .Select(
-                variableDeclarator => variableDeclarator
-                    .Initializer)
+                variableDeclarator => variableDeclarator.Initializer)
             .FirstOrDefault(
                 initializer => initializer is not null);
 
@@ -453,32 +447,24 @@ internal sealed class UnusedPrivateMemberRewriter
         IFieldSymbol fieldSymbol)
         => _model
             .GetSymbolInfo(
-                assignment
-                    .Left)
+                assignment.Left)
             .Symbol is IFieldSymbol boundField
-            && SymbolEqualityComparer
-                .Default
-                .Equals(
-                    boundField
-                        .OriginalDefinition,
-                    fieldSymbol
-                        .OriginalDefinition);
+            && SymbolEqualityComparer.Default.Equals(
+                boundField.OriginalDefinition,
+                fieldSymbol.OriginalDefinition);
 
     // The statement must sit directly in a block: dropping the braceless body of a control
     // statement would hand its parent a null statement slot, and dropping a switch section's
     // statement would silently delete it.
     private bool AssignmentIsRemovableStatement(
         AssignmentExpressionSyntax assignment)
-        => assignment
-            .Parent is ExpressionStatementSyntax
+        => assignment.Parent is ExpressionStatementSyntax
         {
             Parent: BlockSyntax
         }
-            && UnusedMemberSafety
-                .IsSideEffectFree(
-                    assignment
-                        .Right,
-                    _model);
+            && UnusedMemberSafety.IsSideEffectFree(
+                assignment.Right,
+                _model);
 
     private void CollectDeadMethods(
         CompilationUnitSyntax compilationUnit)
@@ -555,8 +541,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 continue;
             }
 
-            if (parameter
-                    .ContainingSymbol is not IMethodSymbol
+            if (parameter.ContainingSymbol is not IMethodSymbol
                 {
                     MethodKind: MethodKind.Constructor
                 })
@@ -588,32 +573,27 @@ internal sealed class UnusedPrivateMemberRewriter
             if (candidate
                 .Span
                 .Contains(
-                    identifier
-                        .Span))
+                    identifier.Span))
             {
                 continue;
             }
 
-            if (!string
-                .Equals(
-                    identifier
-                        .Identifier
-                        .ValueText,
-                    parameter
-                        .Name,
-                    StringComparison.Ordinal))
+            if (!string.Equals(
+                identifier
+                    .Identifier
+                    .ValueText,
+                parameter.Name,
+                StringComparison.Ordinal))
             {
                 continue;
             }
 
-            if (SymbolEqualityComparer
-                .Default
-                .Equals(
-                    _model
-                        .GetSymbolInfo(
-                            identifier)
-                        .Symbol,
-                    parameter))
+            if (SymbolEqualityComparer.Default.Equals(
+                _model
+                    .GetSymbolInfo(
+                        identifier)
+                    .Symbol,
+                parameter))
             {
                 return true;
             }
@@ -636,41 +616,32 @@ internal sealed class UnusedPrivateMemberRewriter
         CompilationUnitSyntax rewrittenUnit)
     {
         var unit
-            = TreeOrigin
-                .Restore(
-                    model
-                        .SyntaxTree,
-                    rewrittenUnit);
+            = TreeOrigin.Restore(
+                model.SyntaxTree,
+                rewrittenUnit);
 
         return (
             model
                 .Compilation
                 .ReplaceSyntaxTree(
-                    model
-                        .SyntaxTree,
-                    unit
-                        .SyntaxTree)
+                    model.SyntaxTree,
+                    unit.SyntaxTree)
                 .GetSemanticModel(
-                    unit
-                        .SyntaxTree),
+                    unit.SyntaxTree),
             unit);
     }
 
     // Debug-only: Csf.Layout has no logging facility and stderr noise is the wrong channel.
     private static void FixpointCapReached()
-        => System
-            .Diagnostics
-            .Debug
-            .WriteLine(
-                $"UnusedPrivateMemberRewriter: removal did not converge within {MaxFixpointIterations} iterations; returning the current tree.");
+        => System.Diagnostics.Debug.WriteLine(
+            $"UnusedPrivateMemberRewriter: removal did not converge within {MaxFixpointIterations} iterations; returning the current tree.");
 
     public override SyntaxNode? VisitExpressionStatement(
         ExpressionStatementSyntax node)
     {
         if (_deadAssignmentStatementSpans
             .Contains(
-                node
-                    .Span)
+                node.Span)
             && TryStashRelocatableDirectives(
                 node))
         {
@@ -749,17 +720,15 @@ internal sealed class UnusedPrivateMemberRewriter
         string identifierText,
         ISymbol member)
     {
-        if (!UnusedMemberSafety
-            .IsRemovableShape(
-                member,
-                _model))
+        if (!UnusedMemberSafety.IsRemovableShape(
+            member,
+            _model))
         {
             return false;
         }
 
-        if (UnusedMemberSafety
-            .IsProtectedByAttribute(
-                member))
+        if (UnusedMemberSafety.IsProtectedByAttribute(
+            member))
         {
             return false;
         }
@@ -780,12 +749,10 @@ internal sealed class UnusedPrivateMemberRewriter
     }
 
     private CompilationUsageIndex UsageIndex()
-        => CompilationUsageIndex
-            .ForCompilation(
-                _model
-                    .Compilation,
-                _stringValuesOfTheRun
-                    ?.Invoke());
+        => CompilationUsageIndex.ForCompilation(
+            _model.Compilation,
+            _stringValuesOfTheRun
+                ?.Invoke());
 
     // For a node returned without token descent, which VisitToken would otherwise miss.
     private TNode WithPendingRelocatedDirectives<TNode>(
@@ -871,8 +838,7 @@ internal sealed class UnusedPrivateMemberRewriter
         foreach (var trivia in node
             .DescendantTrivia())
         {
-            if (!trivia
-                .IsDirective)
+            if (!trivia.IsDirective)
             {
                 continue;
             }
@@ -884,8 +850,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 {
                     openRegionIndexes
                         .Add(
-                            relocatable
-                                .Count);
+                            relocatable.Count);
 
                     relocatable
                         .Add(
@@ -893,8 +858,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes
-                    .Count
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count
                     > 0:
                 {
                     // The open region is always the newest relocatable entry (regions nest and
@@ -973,8 +937,7 @@ internal sealed class UnusedPrivateMemberRewriter
                 .WithLeadingTrivia(
                     _pendingRelocatedDirectives
                         .Concat(
-                            visited
-                                .LeadingTrivia));
+                            visited.LeadingTrivia));
 
         _pendingRelocatedDirectives
             .Clear();

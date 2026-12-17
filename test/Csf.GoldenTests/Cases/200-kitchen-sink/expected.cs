@@ -146,8 +146,7 @@ public sealed class KitchenSink<TValue, TError>
         using (CancellationTokenSource cts = new())
         {
             cancellationToken
-                = cts
-                    .Token;
+                = cts.Token;
         }
 
         return sum;

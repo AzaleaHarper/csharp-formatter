@@ -14,17 +14,15 @@ public sealed class DaemonFixture
     private Process? _daemonProcess;
 
     public string SocketPath
-        => Path
-            .Combine(
-                XdgRuntimeDir,
-                "csf",
-                "global.sock");
+        => Path.Combine(
+            XdgRuntimeDir,
+            "csf",
+            "global.sock");
 
     // Short on purpose: the socket path must fit a Unix socket address (PtyTuiTestHelpers).
     public string XdgRuntimeDir { get; }
-        = PtyTuiTestHelpers
-            .CreateShortRuntimeDir(
-                "csf-tui-pty");
+        = PtyTuiTestHelpers.CreateShortRuntimeDir(
+            "csf-tui-pty");
 
     public Task DisposeAsync()
     {
@@ -54,10 +52,9 @@ public sealed class DaemonFixture
 
         try
         {
-            Directory
-                .Delete(
-                    XdgRuntimeDir,
-                    recursive: true);
+            Directory.Delete(
+                XdgRuntimeDir,
+                recursive: true);
         }
         catch
         {
@@ -69,16 +66,14 @@ public sealed class DaemonFixture
 
     public async Task InitializeAsync()
     {
-        Directory
-            .CreateDirectory(
-                XdgRuntimeDir);
+        Directory.CreateDirectory(
+            XdgRuntimeDir);
 
         var csfPath
             = CsfBinaryPath.Resolve();
 
-        if (!File
-            .Exists(
-                csfPath))
+        if (!File.Exists(
+            csfPath))
         {
             throw new InvalidOperationException(
                 $"csf binary not found at {csfPath}. Build src/Csf.Cli before running PTY tests.");
@@ -95,14 +90,12 @@ public sealed class DaemonFixture
                 UseShellExecute = false,
             };
 
-        processStartInfo
-            .EnvironmentVariables["XDG_RUNTIME_DIR"]
+        processStartInfo.EnvironmentVariables["XDG_RUNTIME_DIR"]
             = XdgRuntimeDir;
 
         _daemonProcess
-            = Process
-                .Start(
-                    processStartInfo)
+            = Process.Start(
+                processStartInfo)
                 ?? throw new InvalidOperationException(
                     "Failed to start csf daemon process");
 
@@ -112,16 +105,13 @@ public sealed class DaemonFixture
     private async Task WaitForSocketAsync()
     {
         var deadline
-            = DateTime
-                .UtcNow
-                .AddSeconds(
-                    10);
+            = DateTime.UtcNow.AddSeconds(
+                10);
 
         while (DateTime.UtcNow < deadline)
         {
-            if (File
-                .Exists(
-                    SocketPath))
+            if (File.Exists(
+                SocketPath))
             {
                 return;
             }
@@ -137,15 +127,12 @@ public sealed class DaemonFixture
                         .ReadToEndAsync();
 
                 throw new InvalidOperationException(
-                    $"Daemon process exited prematurely (code {_daemonProcess
-                        .ExitCode}). stderr: {stderr}");
+                    $"Daemon process exited prematurely (code {_daemonProcess.ExitCode}). stderr: {stderr}");
             }
 
-            await Task
-                .Delay(
-                    TimeSpan
-                        .FromMilliseconds(
-                            50));
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(
+                    50));
         }
 
         throw new InvalidOperationException(

@@ -43,10 +43,9 @@ public sealed class RunConsoleTests
             StringWriter runOutput
                 = new();
 
-            using (RunConsole
-                .Use(
-                    runError,
-                    runOutput))
+            using (RunConsole.Use(
+                runError,
+                runOutput))
             {
                 if (Interlocked.Increment(ref started) == 2)
                 {
@@ -55,21 +54,19 @@ public sealed class RunConsoleTests
                 }
 
                 // Both runs are under way before either writes.
-                await bothStarted
-                    .Task;
+                await bothStarted.Task;
 
-                await Task
-                    .Run(
-                        () =>
-                            {
-                                output
-                                    .WriteLine(
-                                        $"{name} out");
+                await Task.Run(
+                    () =>
+                        {
+                            output
+                                .WriteLine(
+                                    $"{name} out");
 
-                                error
-                                    .Write(
-                                        $"{name} err");
-                            });
+                            error
+                                .Write(
+                                    $"{name} err");
+                        });
             }
 
             return (
@@ -91,30 +88,26 @@ public sealed class RunConsoleTests
             .Write(
                 "daemon");
 
-        Assert
-            .Equal(
-                (
-                    "first err",
-                    $"first out{Environment.NewLine}"),
-                await first);
+        Assert.Equal(
+            (
+                "first err",
+                $"first out{Environment.NewLine}"),
+            await first);
 
-        Assert
-            .Equal(
-                (
-                    "second err",
-                    $"second out{Environment.NewLine}"),
-                await second);
+        Assert.Equal(
+            (
+                "second err",
+                $"second out{Environment.NewLine}"),
+            await second);
 
-        Assert
-            .Equal(
-                "daemon",
-                daemonOutput
-                    .ToString());
+        Assert.Equal(
+            "daemon",
+            daemonOutput
+                .ToString());
 
-        Assert
-            .Equal(
-                "",
-                daemonError
-                    .ToString());
+        Assert.Equal(
+            "",
+            daemonError
+                .ToString());
     }
 }

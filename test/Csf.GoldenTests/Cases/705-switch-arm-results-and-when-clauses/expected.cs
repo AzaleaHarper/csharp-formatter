@@ -23,9 +23,8 @@ public class Arms
             3 => a
                 .b
                 .c,
-            4 => Factory
-                .Create(
-                    1),
+            4 => Factory.Create(
+                1),
             5 => x
                 ?? y,
             8 => new Order

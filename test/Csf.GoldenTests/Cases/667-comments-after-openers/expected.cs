@@ -57,12 +57,10 @@ public class C
                 : /* c */ 1;
 
         var member
-            = c
-                ./* c */ P;
+            = c./* c */ P;
 
         var conditional
-            = c
-                ?./* c */ P;
+            = c?./* c */ P;
 
         var conditionalMark
             = c?/* c */ .P;

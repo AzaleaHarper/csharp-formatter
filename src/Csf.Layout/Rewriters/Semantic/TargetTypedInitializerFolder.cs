@@ -24,9 +24,8 @@ public abstract class TargetTypedInitializerFolder<TValue>
     protected TargetTypedInitializerFolder(
         SemanticModel model)
     {
-        ArgumentNullException
-            .ThrowIfNull(
-                model);
+        ArgumentNullException.ThrowIfNull(
+            model);
 
         Model
             = model;
@@ -85,10 +84,8 @@ public abstract class TargetTypedInitializerFolder<TValue>
                 .Variables
                 .Select(
                     (visitedDeclarator, index) => FoldDeclarator(
-                        node
-                            .Type,
-                        node
-                            .Variables[index],
+                        node.Type,
+                        node.Variables[index],
                         visitedDeclarator));
 
         return variableDeclarationSyntax
@@ -105,8 +102,7 @@ public abstract class TargetTypedInitializerFolder<TValue>
         VariableDeclaratorSyntax originalDeclarator,
         VariableDeclaratorSyntax visitedDeclarator)
     {
-        if (originalDeclarator
-                .Initializer is not
+        if (originalDeclarator.Initializer is not
             {
                 Value: TValue value
             })

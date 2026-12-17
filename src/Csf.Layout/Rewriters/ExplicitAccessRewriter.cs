@@ -34,8 +34,7 @@ public sealed class ExplicitAccessRewriter
     public override SyntaxNode? VisitConstructorDeclaration(
         ConstructorDeclarationSyntax node)
         => HasStaticModifier(
-            node
-                .Modifiers)
+            node.Modifiers)
             ? base
                 .VisitConstructorDeclaration(
                     node)
@@ -162,14 +161,10 @@ public sealed class ExplicitAccessRewriter
         MemberDeclarationSyntax member)
         => member switch
         {
-            EventDeclarationSyntax e => e
-                .ExplicitInterfaceSpecifier is not null,
-            IndexerDeclarationSyntax i => i
-                .ExplicitInterfaceSpecifier is not null,
-            MethodDeclarationSyntax m => m
-                .ExplicitInterfaceSpecifier is not null,
-            PropertyDeclarationSyntax p => p
-                .ExplicitInterfaceSpecifier is not null,
+            EventDeclarationSyntax e => e.ExplicitInterfaceSpecifier is not null,
+            IndexerDeclarationSyntax i => i.ExplicitInterfaceSpecifier is not null,
+            MethodDeclarationSyntax m => m.ExplicitInterfaceSpecifier is not null,
+            PropertyDeclarationSyntax p => p.ExplicitInterfaceSpecifier is not null,
             _ => false,
         };
 
@@ -203,11 +198,9 @@ public sealed class ExplicitAccessRewriter
         where T : MemberDeclarationSyntax
     {
         if (HasAccessModifier(
-            node
-                .Modifiers)
+            node.Modifiers)
             || ForbidsExplicitAccess(
-                node
-                    .Modifiers))
+                node.Modifiers))
         {
             return node;
         }
@@ -219,12 +212,10 @@ public sealed class ExplicitAccessRewriter
                 node);
 
         var accessToken
-            = SyntaxFactory
-                .Token(
-                    accessKind)
+            = SyntaxFactory.Token(
+                accessKind)
                 .WithLeadingTrivia(
-                    anchorToken
-                        .LeadingTrivia)
+                    anchorToken.LeadingTrivia)
                 .WithTrailingTrivia(
                     SyntaxFactory.Space);
 

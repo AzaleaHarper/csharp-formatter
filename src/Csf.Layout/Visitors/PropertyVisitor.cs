@@ -15,18 +15,14 @@ internal static class PropertyVisitor
     {
         return new DocConcat(
             [
-                CommentVisitor
-                    .BuildLeading(
-                        property),
-                AttributeVisitor
-                    .Build(
-                        property
-                            .AttributeLists),
+                CommentVisitor.BuildLeading(
+                    property),
+                AttributeVisitor.Build(
+                    property.AttributeLists),
                 HeadAndBody(
                     property),
-                CommentVisitor
-                    .BuildTrailing(
-                        property),
+                CommentVisitor.BuildTrailing(
+                    property),
             ]);
     }
 
@@ -42,13 +38,10 @@ internal static class PropertyVisitor
             = BuildBody(
                 property);
 
-        return property
-            .ExpressionBody is not null
-            || property
-                .AccessorList is { } accessorList
-                && AccessorListVisitor
-                    .IsInlineableAutoPropertyList(
-                        accessorList)
+        return property.ExpressionBody is not null
+            || property.AccessorList is { } accessorList
+                && AccessorListVisitor.IsInlineableAutoPropertyList(
+                    accessorList)
             ? HeadDoc(
                 afterName: body,
                 property: property)
@@ -77,18 +70,15 @@ internal static class PropertyVisitor
 
     private static bool HasExpressionBody(
         PropertyDeclarationSyntax property)
-        => property
-            .ExpressionBody is not null;
+        => property.ExpressionBody is not null;
 
     private static DocConcat BuildExpressionBody(
         PropertyDeclarationSyntax property)
     {
         return new DocConcat(
             [
-                ExpressionBodyDoc
-                    .IndentedArrowLine(
-                        property
-                            .ExpressionBody!),
+                ExpressionBodyDoc.IndentedArrowLine(
+                    property.ExpressionBody!),
                 BuildInitializerSuffix(
                     property),
             ]);
@@ -98,13 +88,11 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
     {
         var accessorListSyntax
-            = property
-                .AccessorList!;
+            = property.AccessorList!;
 
         var doc
-            = AccessorListVisitor
-                .Build(
-                    accessorListSyntax);
+            = AccessorListVisitor.Build(
+                accessorListSyntax);
 
         return new DocConcat(
             [
@@ -119,8 +107,7 @@ internal static class PropertyVisitor
     private static Doc BuildInitializerSuffix(
         PropertyDeclarationSyntax property)
     {
-        if (property
-                .Initializer is not { } initializer)
+        if (property.Initializer is not { } initializer)
         {
             return DocEmpty.Instance;
         }
@@ -130,21 +117,14 @@ internal static class PropertyVisitor
             new DocConcat(
                 [
                     DocLine.Hard,
-                    CommentVisitor
-                        .BuildLeading(
-                            initializer
-                                .EqualsToken),
-                    CommentVisitor
-                        .OperatorThen(
-                            "=",
-                            initializer
-                                .EqualsToken,
-                            initializer
-                                .Value,
-                            ExpressionVisitor
-                                .Build(
-                                    initializer
-                                        .Value)),
+                    CommentVisitor.BuildLeading(
+                        initializer.EqualsToken),
+                    CommentVisitor.OperatorThen(
+                        "=",
+                        initializer.EqualsToken,
+                        initializer.Value,
+                        ExpressionVisitor.Build(
+                            initializer.Value)),
                     new DocText(
                         ";"),
                 ]));
@@ -155,10 +135,8 @@ internal static class PropertyVisitor
         PropertyDeclarationSyntax property)
     {
         var explicitInterface
-            = ExplicitInterfaceVisitor
-                .Render(
-                    property
-                        .ExplicitInterfaceSpecifier);
+            = ExplicitInterfaceVisitor.Render(
+                property.ExplicitInterfaceSpecifier);
 
         var identifier
             = property
@@ -166,15 +144,11 @@ internal static class PropertyVisitor
                 .IdentifierText();
 
         // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
-        return DeclarationHeadDoc
-            .Build(
-                afterName: afterName,
-                name: $"{explicitInterface}{identifier}",
-                prefix: DeclarationHeadDoc
-                    .ModifiersText(
-                        property
-                            .Modifiers),
-                type: property
-                    .Type);
+        return DeclarationHeadDoc.Build(
+            afterName: afterName,
+            name: $"{explicitInterface}{identifier}",
+            prefix: DeclarationHeadDoc.ModifiersText(
+                property.Modifiers),
+            type: property.Type);
     }
 }

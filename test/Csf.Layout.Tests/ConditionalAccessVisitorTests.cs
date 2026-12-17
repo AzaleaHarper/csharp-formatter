@@ -22,25 +22,21 @@ public class ConditionalAccessVisitorTests
         // Audit L2 (2026-12-13): under tabs a link got a tab plus four spaces. The link's
         // indent is text in the unit SemanticContext carries for the file.
         using var scope
-            = SemanticContext
-                .Enter(
-                    indentUnit: "\t",
-                    model: null);
+            = SemanticContext.Enter(
+                indentUnit: "\t",
+                model: null);
 
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """c?.Inner?.Value""");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """c?.Inner?.Value""");
 
-        Assert
-            .Equal(
-                "c\n\t?.Inner\n\t?.Value",
-                new DocRenderer(
-                    indentStyle: IndentStyle.Tab)
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "c\n\t?.Inner\n\t?.Value",
+            new DocRenderer(
+                indentStyle: IndentStyle.Tab)
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -50,18 +46,15 @@ public class ConditionalAccessVisitorTests
         // 88-column line was kept. The argument list is built as a `.` chain link's is, one
         // argument per line a level past the link.
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """widget?.Configure(first, second)""");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """widget?.Configure(first, second)""");
 
-        Assert
-            .Equal(
-                "widget\n    ?.Configure(\n        first,\n        second)",
-                _renderer
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "widget\n    ?.Configure(\n        first,\n        second)",
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
@@ -69,75 +62,61 @@ public class ConditionalAccessVisitorTests
     {
         // Audit RF3 (2026-12-13): the comment after `Inner` was lost and the file refused.
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """w?.Inner /* mid */ ?.Inner""");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """w?.Inner /* mid */ ?.Inner""");
 
-        Assert
-            .Equal(
-                "w\n    ?.Inner /* mid */\n    ?.Inner",
-                _renderer
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "w\n    ?.Inner /* mid */\n    ?.Inner",
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
     public void A_Line_Comment_Between_Two_Links_Ends_The_First_Links_Line()
     {
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    "w?.Inner // first\n ?.Inner");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                "w?.Inner // first\n ?.Inner");
 
-        Assert
-            .Equal(
-                "w\n    ?.Inner // first\n    ?.Inner",
-                _renderer
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "w\n    ?.Inner // first\n    ?.Inner",
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
-    public void Conditional_Element_Access_Chops_On_Value_Receiver()
+    public void Conditional_Element_Access_Is_One_Unit()
     {
-        // Spec 4.4: identical treatment to `.`-chains — a value receiver's
-        // single link chops (#303 ruling 2, 2026-08-27).
+        // An element access is one unit with its receiver (spec § 3), through `?` too.
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """a?[0]""");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """a?[0]""");
 
-        Assert
-            .Equal(
-                "a\n    ?[0]",
-                _renderer
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "a?[0]",
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 
     [Fact]
-    public void Single_Conditional_Member_Access_Chops_On_Value_Receiver()
+    public void Single_Conditional_Member_Access_Is_An_Atom()
     {
-        // Spec 4.4: identical treatment to `.`-chains — a value receiver's
-        // single link chops (#303 ruling 2, 2026-08-27).
+        // As with a `.` chain, one `?.` link with no argument list is an atom (spec § 3).
         var conditionalAccessExpressionSyntax
-            = (ConditionalAccessExpressionSyntax)SyntaxFactory
-                .ParseExpression(
-                    """s?.Length""");
+            = (ConditionalAccessExpressionSyntax)SyntaxFactory.ParseExpression(
+                """s?.Length""");
 
-        Assert
-            .Equal(
-                "s\n    ?.Length",
-                _renderer
-                    .Render(
-                        ConditionalAccessVisitor
-                            .Build(
-                                conditionalAccessExpressionSyntax)));
+        Assert.Equal(
+            "s?.Length",
+            _renderer
+                .Render(
+                    ConditionalAccessVisitor.Build(
+                        conditionalAccessExpressionSyntax)));
     }
 }

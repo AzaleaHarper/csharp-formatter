@@ -46,11 +46,10 @@ public sealed class CompoundAssignmentRewriterTests
             expected,
             source);
 
-        Assert
-            .Contains(
-                folded,
-                Rewrite(
-                    source));
+        Assert.Contains(
+            folded,
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -80,11 +79,10 @@ public sealed class CompoundAssignmentRewriterTests
             "plain=6 alias=1",
             source);
 
-        Assert
-            .Contains(
-                "plain += 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "plain += 5;",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -95,15 +93,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int x) { x = x + 1; } }");
 
-        Assert
-            .Contains(
-                "x += 1",
-                output);
+        Assert.Contains(
+            "x += 1",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "x = x + 1",
-                output);
+        Assert.DoesNotContain(
+            "x = x + 1",
+            output);
     }
 
     [Fact]
@@ -126,11 +122,10 @@ public sealed class CompoundAssignmentRewriterTests
             "6",
             source);
 
-        Assert
-            .Contains(
-                "total += 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "total += 5;",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -141,15 +136,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { int n; void M() { this.n = this.n - 1; } }");
 
-        Assert
-            .Contains(
-                "this.n -= 1",
-                output);
+        Assert.Contains(
+            "this.n -= 1",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "this.n = this.n - 1",
-                output);
+        Assert.DoesNotContain(
+            "this.n = this.n - 1",
+            output);
     }
 
     [Fact]
@@ -160,15 +153,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int x, int y) { x = x * y; } }");
 
-        Assert
-            .Contains(
-                "x *= y",
-                output);
+        Assert.Contains(
+            "x *= y",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "x = x * y",
-                output);
+        Assert.DoesNotContain(
+            "x = x * y",
+            output);
     }
 
     [Fact]
@@ -179,10 +170,9 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int x) { x = x << 2; } }");
 
-        Assert
-            .Contains(
-                "x <<= 2",
-                output);
+        Assert.Contains(
+            "x <<= 2",
+            output);
     }
 
     [Fact]
@@ -219,11 +209,10 @@ public sealed class CompoundAssignmentRewriterTests
             "tally=6 alias=1",
             source);
 
-        Assert
-            .Contains(
-                "tally += 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "tally += 5;",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -258,11 +247,10 @@ public sealed class CompoundAssignmentRewriterTests
             "meter=6 alias=1",
             source);
 
-        Assert
-            .Contains(
-                "meter = meter + 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "meter = meter + 5;",
+            Rewrite(
+                source));
     }
 
     [Theory]
@@ -294,11 +282,10 @@ public sealed class CompoundAssignmentRewriterTests
             "tally=6 alias=1",
             source);
 
-        Assert
-            .Contains(
-                "tally = tally + 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "tally = tally + 5;",
+            Rewrite(
+                source));
     }
 
     [Fact]
@@ -340,11 +327,10 @@ public sealed class CompoundAssignmentRewriterTests
             "item=6 alias=1",
             source);
 
-        Assert
-            .Contains(
-                "item = item + 5;",
-                Rewrite(
-                    source));
+        Assert.Contains(
+            "item = item + 5;",
+            Rewrite(
+                source));
     }
 
     // The probe computes `expected` before and after the rewrite.
@@ -352,20 +338,16 @@ public sealed class CompoundAssignmentRewriterTests
         string expected,
         string source)
     {
-        Assert
-            .Equal(
-                expected,
-                Executed
-                    .Run(
-                        source));
+        Assert.Equal(
+            expected,
+            Executed.Run(
+                source));
 
-        Assert
-            .Equal(
-                expected,
-                Executed
-                    .Run(
-                        Rewrite(
-                            source)));
+        Assert.Equal(
+            expected,
+            Executed.Run(
+                Rewrite(
+                    source)));
     }
 
     [Fact]
@@ -377,15 +359,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int[] a, int i) { a[i] = a[i] + 1; } }");
 
-        Assert
-            .Contains(
-                "a[i] = a[i] + 1",
-                output);
+        Assert.Contains(
+            "a[i] = a[i] + 1",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "a[i] +=",
-                output);
+        Assert.DoesNotContain(
+            "a[i] +=",
+            output);
     }
 
     [Fact]
@@ -397,15 +377,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int x, int y, int z) { x = x + y + z; } }");
 
-        Assert
-            .Contains(
-                "x = x + y + z",
-                output);
+        Assert.Contains(
+            "x = x + y + z",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "x +=",
-                output);
+        Assert.DoesNotContain(
+            "x +=",
+            output);
     }
 
     [Fact]
@@ -417,15 +395,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 """class C { public int P { get; set; } const int F = 1; C Make() => new C { P = P | F }; }""");
 
-        Assert
-            .Contains(
-                "P = P | F",
-                output);
+        Assert.Contains(
+            "P = P | F",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "P |=",
-                output);
+        Assert.DoesNotContain(
+            "P |=",
+            output);
     }
 
     [Fact]
@@ -437,15 +413,13 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "class C { void M(int x, int y) { x = y + x; } }");
 
-        Assert
-            .Contains(
-                "x = y + x",
-                output);
+        Assert.Contains(
+            "x = y + x",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "x +=",
-                output);
+        Assert.DoesNotContain(
+            "x +=",
+            output);
     }
 
     [Fact]
@@ -458,29 +432,25 @@ public sealed class CompoundAssignmentRewriterTests
             = Rewrite(
                 "record R(int P) { const int F = 1; R Toggle() => this with { P = P | F }; }");
 
-        Assert
-            .Contains(
-                "P = P | F",
-                output);
+        Assert.Contains(
+            "P = P | F",
+            output);
 
-        Assert
-            .DoesNotContain(
-                "P |=",
-                output);
+        Assert.DoesNotContain(
+            "P |=",
+            output);
     }
 
     private static string Rewrite(
         string source)
     {
         var syntaxTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    source);
+            = CSharpSyntaxTree.ParseText(
+                source);
 
         var semanticModel
-            = SemanticModelProvider
-                .ForSingleTree(
-                    syntaxTree);
+            = SemanticModelProvider.ForSingleTree(
+                syntaxTree);
 
         return new CompoundAssignmentRewriter(
             semanticModel)

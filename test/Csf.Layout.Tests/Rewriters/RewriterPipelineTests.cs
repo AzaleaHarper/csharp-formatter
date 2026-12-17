@@ -12,21 +12,16 @@ public sealed class RewriterPipelineTests
     public void Default_Pipeline_Includes_Both_Rewriters()
     {
         var rewriterPipeline
-            = RewriterPipeline
-                .For(
-                    fileScopedNamespacesAllowed: true);
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true);
 
-        Assert
-            .Contains(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ExplicitAccessRewriter);
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
 
-        Assert
-            .Contains(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ModifierOrderRewriter);
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]
@@ -35,28 +30,24 @@ public sealed class RewriterPipelineTests
         // Member reorder moves comments with their members; the TODO canonicaliser
         // changes a marker's case and spacing. Neither drops nor copies a comment.
         var compilationUnit
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    "class C\n{\n    // b\n    void B() { }\n    //todo: a\n    void A() { }\n}\n")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "class C\n{\n    // b\n    void B() { }\n    //todo: a\n    void A() { }\n}\n")
                 .GetRoot();
 
         var rewritten
-            = RewriterPipeline
-                .For(
-                    fileScopedNamespacesAllowed: true)
+            = RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true)
                 .Run(
                     compilationUnit)
                 .ToFullString();
 
-        Assert
-            .Contains(
-                "// b",
-                rewritten);
+        Assert.Contains(
+            "// b",
+            rewritten);
 
-        Assert
-            .Contains(
-                "TODO",
-                rewritten);
+        Assert.Contains(
+            "TODO",
+            rewritten);
     }
 
     [Fact]
@@ -72,88 +63,75 @@ public sealed class RewriterPipelineTests
             = $"class C {{ void M(int x) {{ switch (x) {{ case 1: int Helper() => 42; var a = 1; var b = Helper(); break; }} }} }}";
 
         var firstPass
-            = RewriterPipeline
-                .Default
+            = RewriterPipeline.Default
                 .Run(
-                    (CompilationUnitSyntax)CSharpSyntaxTree
-                        .ParseText(
-                            source)
+                    (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                        source)
                         .GetRoot());
 
         var secondPass
-            = RewriterPipeline
-                .Default
+            = RewriterPipeline.Default
                 .Run(
                     firstPass);
 
-        Assert
-            .Equal(
-                firstPass
-                    .ToFullString(),
-                secondPass
-                    .ToFullString());
+        Assert.Equal(
+            firstPass
+                .ToFullString(),
+            secondPass
+                .ToFullString());
     }
 
     [Fact]
     public void Run_Refuses_A_Rewrite_That_Drops_A_Comment()
     {
         var compilationUnit
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    "class C\n{\n    // keep me\n    int _x;\n}\n")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "class C\n{\n    // keep me\n    int _x;\n}\n")
                 .GetRoot();
 
         var exception
-            = Assert
-                .Throws<InvalidOperationException>(
-                    () => new RewriterPipeline(
-                        [
-                            new CommentDroppingRewriter(),
-                        ])
-                        .Run(
-                            compilationUnit));
+            = Assert.Throws<InvalidOperationException>(
+                () => new RewriterPipeline(
+                    [
+                        new CommentDroppingRewriter(),
+                    ])
+                    .Run(
+                        compilationUnit));
 
-        Assert
-            .Contains(
-                "CommentDroppingRewriter would drop 1 ('// keep me')",
-                exception
-                    .Message);
+        Assert.Contains(
+            "CommentDroppingRewriter would drop 1 ('// keep me')",
+            exception.Message);
     }
 
     [Fact]
     public void Run_With_Default_Pipeline_Splits_Attributes()
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    "[A, B] class C { }")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "[A, B] class C { }")
                 .GetRoot();
 
         var result
-            = RewriterPipeline
-                .Default
+            = RewriterPipeline.Default
                 .Run(
                     compilationUnitSyntax);
 
         var classDeclarationSyntax
-            = (ClassDeclarationSyntax)result
-                .Members[0];
+            = (ClassDeclarationSyntax)result.Members[0];
 
-        Assert
-            .Equal(
-                2,
-                classDeclarationSyntax
-                    .AttributeLists
-                    .Count);
+        Assert.Equal(
+            2,
+            classDeclarationSyntax
+                .AttributeLists
+                .Count);
     }
 
     [Fact]
     public void Run_With_No_Rewriters_Is_Identity()
     {
         var compilationUnitSyntax
-            = (CompilationUnitSyntax)CSharpSyntaxTree
-                .ParseText(
-                    "class C { }")
+            = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
+                "class C { }")
                 .GetRoot();
 
         RewriterPipeline rewriterPipeline
@@ -165,12 +143,11 @@ public sealed class RewriterPipelineTests
                 .Run(
                     compilationUnitSyntax);
 
-        Assert
-            .Equal(
-                compilationUnitSyntax
-                    .ToFullString(),
-                result
-                    .ToFullString());
+        Assert.Equal(
+            compilationUnitSyntax
+                .ToFullString(),
+            result
+                .ToFullString());
     }
 
     [Fact]
@@ -184,22 +161,17 @@ public sealed class RewriterPipelineTests
             };
 
         var rewriterPipeline
-            = RewriterPipeline
-                .For(
-                    disabledRuleIds: disabledRuleIds,
-                    fileScopedNamespacesAllowed: true);
+            = RewriterPipeline.For(
+                disabledRuleIds: disabledRuleIds,
+                fileScopedNamespacesAllowed: true);
 
-        Assert
-            .DoesNotContain(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ExplicitAccessRewriter);
+        Assert.DoesNotContain(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
 
-        Assert
-            .Contains(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ModifierOrderRewriter);
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
     }
 
     [Fact]
@@ -213,22 +185,17 @@ public sealed class RewriterPipelineTests
             };
 
         var rewriterPipeline
-            = RewriterPipeline
-                .For(
-                    disabledRuleIds: disabledRuleIds,
-                    fileScopedNamespacesAllowed: true);
+            = RewriterPipeline.For(
+                disabledRuleIds: disabledRuleIds,
+                fileScopedNamespacesAllowed: true);
 
-        Assert
-            .DoesNotContain(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ModifierOrderRewriter);
+        Assert.DoesNotContain(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ModifierOrderRewriter);
 
-        Assert
-            .Contains(
-                rewriterPipeline
-                    .Rewriters,
-                rewriter => rewriter is ExplicitAccessRewriter);
+        Assert.Contains(
+            rewriterPipeline.Rewriters,
+            rewriter => rewriter is ExplicitAccessRewriter);
     }
 
     private sealed class CommentDroppingRewriter

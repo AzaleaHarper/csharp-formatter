@@ -15,9 +15,8 @@ public sealed class DaemonClientTimeoutTests
     private readonly Socket _silent;
 
     private readonly string _tempDir
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-silent-")
+        = Directory.CreateTempSubdirectory(
+            "csf-silent-")
             .FullName;
 
     public DaemonClientTimeoutTests()
@@ -45,54 +44,45 @@ public sealed class DaemonClientTimeoutTests
             Workspace: null);
 
     private string SocketPath
-        => Path
-            .Combine(
-                _tempDir,
-                "global.sock");
+        => Path.Combine(
+            _tempDir,
+            "global.sock");
 
     [Fact]
     public async Task A_Daemon_That_Cannot_Be_Reached_Is_Not_A_Timeout()
     {
         var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    socketPath: Path
-                        .Combine(
-                            _tempDir,
-                            "nobody.sock"),
-                    responseTimeout: TimeSpan
-                        .FromMilliseconds(
-                            300));
+            = DaemonClient.FromExplicitPath(
+                socketPath: Path.Combine(
+                    _tempDir,
+                    "nobody.sock"),
+                responseTimeout: TimeSpan.FromMilliseconds(
+                    300));
 
         var contact
             = await daemonClient
                 .ContactAsync(
                     Ping);
 
-        Assert
-            .False(
-                contact
-                    .TimedOut);
+        Assert.False(
+            contact.TimedOut);
 
-        Assert
-            .Contains(
-                "daemon connect failed",
-                contact
-                    .Response
-                    .Error,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "daemon connect failed",
+            contact
+                .Response
+                .Error,
+            StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_Daemon_That_Never_Answers_Leaves_A_Run_Not_Started()
     {
         var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    socketPath: SocketPath,
-                    responseTimeout: TimeSpan
-                        .FromMilliseconds(
-                            300));
+            = DaemonClient.FromExplicitPath(
+                socketPath: SocketPath,
+                responseTimeout: TimeSpan.FromMilliseconds(
+                    300));
 
         var result
             = await daemonClient
@@ -103,30 +93,24 @@ public sealed class DaemonClientTimeoutTests
                     TextWriter.Null,
                     TextWriter.Null);
 
-        Assert
-            .Equal(
-                DaemonRunOutcome.NotStarted,
-                result
-                    .Outcome);
+        Assert.Equal(
+            DaemonRunOutcome.NotStarted,
+            result.Outcome);
 
-        Assert
-            .Contains(
-                "did not answer within 300ms",
-                result
-                    .Error,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "did not answer within 300ms",
+            result.Error,
+            StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_Daemon_That_Never_Answers_Times_Out_The_Request()
     {
         var daemonClient
-            = DaemonClient
-                .FromExplicitPath(
-                    socketPath: SocketPath,
-                    responseTimeout: TimeSpan
-                        .FromMilliseconds(
-                            300));
+            = DaemonClient.FromExplicitPath(
+                socketPath: SocketPath,
+                responseTimeout: TimeSpan.FromMilliseconds(
+                    300));
 
         var stopwatch
             = Stopwatch.StartNew();
@@ -136,30 +120,25 @@ public sealed class DaemonClientTimeoutTests
                 .ContactAsync(
                     Ping);
 
-        Assert
-            .True(
-                stopwatch.Elapsed < TimeSpan.FromSeconds(5),
-                $"the request took {stopwatch.Elapsed}");
+        Assert.True(
+            stopwatch.Elapsed < TimeSpan.FromSeconds(5),
+            $"the request took {stopwatch.Elapsed}");
 
-        Assert
-            .True(
-                contact
-                    .TimedOut);
+        Assert.True(
+            contact.TimedOut);
 
-        Assert
-            .Equal(
-                DaemonStatus.Errored,
-                contact
-                    .Response
-                    .Status);
+        Assert.Equal(
+            DaemonStatus.Errored,
+            contact
+                .Response
+                .Status);
 
-        Assert
-            .Contains(
-                "did not answer within 300ms",
-                contact
-                    .Response
-                    .Error,
-                StringComparison.Ordinal);
+        Assert.Contains(
+            "did not answer within 300ms",
+            contact
+                .Response
+                .Error,
+            StringComparison.Ordinal);
     }
 
     public void Dispose()
@@ -167,9 +146,8 @@ public sealed class DaemonClientTimeoutTests
         _silent
             .Dispose();
 
-        Directory
-            .Delete(
-                _tempDir,
-                recursive: true);
+        Directory.Delete(
+            _tempDir,
+            recursive: true);
     }
 }

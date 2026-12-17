@@ -28,16 +28,14 @@ public static class TreeOrigin
         where TRoot : SyntaxNode
     {
         var syntaxTree
-            = root
-                .SyntaxTree;
+            = root.SyntaxTree;
 
         if (syntaxTree == origin
             || syntaxTree.FilePath == origin.FilePath
                 && syntaxTree
                     .Options
                     .Equals(
-                        origin
-                            .Options))
+                        origin.Options))
         {
             return root;
         }
@@ -45,8 +43,7 @@ public static class TreeOrigin
         return (TRoot)origin
             .WithRootAndOptions(
                 root,
-                origin
-                    .Options)
+                origin.Options)
             .GetRoot();
     }
 }

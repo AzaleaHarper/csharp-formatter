@@ -29,82 +29,65 @@ public sealed class ProjectLoaderAssemblyNameTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                     <Project Sdk="Microsoft.NET.Sdk">
                       <PropertyGroup><TargetFramework>net9.0</TargetFramework>{property}</PropertyGroup>
                     </Project>
                     """);
 
             var assetsPath
-                = Path
-                    .Combine(
-                        Directory
-                            .CreateDirectory(
-                                Path
-                                    .Combine(
-                                        directoryInfo
-                                            .FullName,
-                                        "obj"))
-                            .FullName,
-                        "project.assets.json");
+                = Path.Combine(
+                    Directory.CreateDirectory(
+                        Path.Combine(
+                            directoryInfo.FullName,
+                            "obj"))
+                        .FullName,
+                    "project.assets.json");
 
             // The assets file names the project as the restore graph does: after the package.
-            File
-                .WriteAllText(
-                    assetsPath,
-                    """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {}, "project": { "restore": { "projectName": "Pkg.Id" } } }""");
+            File.WriteAllText(
+                assetsPath,
+                """{ "targets": { "net9.0": {} }, "libraries": {}, "packageFolders": {}, "project": { "restore": { "projectName": "Pkg.Id" } } }""");
 
-            File
-                .SetLastWriteTimeUtc(
-                    assetsPath,
-                    File
-                        .GetLastWriteTimeUtc(
-                            projectPath)
-                        .AddMinutes(
-                            1));
+            File.SetLastWriteTimeUtc(
+                assetsPath,
+                File.GetLastWriteTimeUtc(
+                    projectPath)
+                    .AddMinutes(
+                        1));
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    "class Program { static void Main() { } }");
+            File.WriteAllText(
+                sourcePath,
+                "class Program { static void Main() { } }");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
-            Assert
-                .Equal(
-                    expectedAssemblyName,
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single()
-                        .Compilation
-                        .AssemblyName);
+            Assert.Equal(
+                expectedAssemblyName,
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation
+                    .AssemblyName);
         }
         finally
         {
@@ -145,28 +128,23 @@ public sealed class ProjectFileAssemblyNameTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                     <Project Sdk="Microsoft.NET.Sdk">
                       <PropertyGroup><TargetFramework>net9.0</TargetFramework>{property}</PropertyGroup>
                     </Project>
                     """);
 
-            Assert
-                .Equal(
-                    expectedAssemblyName,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .AssemblyName);
+            Assert.Equal(
+                expectedAssemblyName,
+                ProjectFile.Parse(
+                    projectPath)
+                    .AssemblyName);
         }
         finally
         {

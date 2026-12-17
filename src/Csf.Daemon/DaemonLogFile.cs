@@ -25,16 +25,14 @@ public static class DaemonLogFile
     public static TextWriter Open(
         string path)
     {
-        if (Path
-                .GetDirectoryName(
-                    path) is
+        if (Path.GetDirectoryName(
+                path) is
             {
                 Length: > 0
             } folder)
         {
-            Directory
-                .CreateDirectory(
-                    folder);
+            Directory.CreateDirectory(
+                folder);
         }
 
         FileStream fileStream
@@ -52,10 +50,9 @@ public static class DaemonLogFile
                 NewLine = "\n",
             };
 
-        return TextWriter
-            .Synchronized(
-                new TimestampedWriter(
-                    streamWriter));
+        return TextWriter.Synchronized(
+            new TimestampedWriter(
+                streamWriter));
     }
 
     /// <summary>
@@ -64,20 +61,16 @@ public static class DaemonLogFile
     /// </summary>
     public static string PathFor(
         string endpoint)
-        => Path
-            .IsPathRooted(
-                endpoint)
-            ? Path
-                .Combine(
-                    Path
-                        .GetDirectoryName(
-                            endpoint)
-                        ?? Path.GetTempPath(),
-                    FileName)
-            : Path
-                .Combine(
-                    Path.GetTempPath(),
-                    $"csf-{endpoint}.log");
+        => Path.IsPathRooted(
+            endpoint)
+            ? Path.Combine(
+                Path.GetDirectoryName(
+                    endpoint)
+                    ?? Path.GetTempPath(),
+                FileName)
+            : Path.Combine(
+                Path.GetTempPath(),
+                $"csf-{endpoint}.log");
 
     /// <summary>
     /// Writes each line it is given after the UTC time it began, <c>2026-01-31T12:00:00.000Z</c>,
@@ -91,8 +84,7 @@ public static class DaemonLogFile
             = true;
 
         public override Encoding Encoding
-            => inner
-                .Encoding;
+            => inner.Encoding;
 
         protected override void Dispose(
             bool disposing)
@@ -138,8 +130,7 @@ public static class DaemonLogFile
         public override void Write(
             ReadOnlySpan<char> buffer)
         {
-            while (!buffer
-                .IsEmpty)
+            while (!buffer.IsEmpty)
             {
                 StampLineStart();
 
@@ -174,11 +165,9 @@ public static class DaemonLogFile
 
             inner
                 .Write(
-                    DateTime
-                        .UtcNow
-                        .ToString(
-                            "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
-                            CultureInfo.InvariantCulture));
+                    DateTime.UtcNow.ToString(
+                        "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
+                        CultureInfo.InvariantCulture));
 
             _atLineStart
                 = false;

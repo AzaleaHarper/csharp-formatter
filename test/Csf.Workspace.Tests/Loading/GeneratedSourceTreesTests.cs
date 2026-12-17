@@ -22,8 +22,7 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 analyzerPackage: "App.Generators",
                 projectXml: """
@@ -40,34 +39,27 @@ public sealed class GeneratedSourceTreesTests
             WriteGeneratedSourceFile(
                 generatorAssembly: "App.Generators",
                 hintName: "Greeter.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: """namespace Generated; public static class Greeter { public static string Hello() => "hi"; }""");
 
             // The hand-written file references that generated symbol bare.
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    """namespace App; class Program { static string M() => Generated.Greeter.Hello(); }""");
+            File.WriteAllText(
+                sourcePath,
+                """namespace App; class Program { static string M() => Generated.Greeter.Hello(); }""");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -77,15 +69,13 @@ public sealed class GeneratedSourceTreesTests
                     .Compilation;
 
             // The generated tree is part of the compilation, keyed by its real obj/ path.
-            Assert
-                .Contains(
-                    cSharpCompilation
-                        .SyntaxTrees,
-                    tree => tree
-                        .FilePath
-                        .Contains(
-                            $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                            StringComparison.Ordinal));
+            Assert.Contains(
+                cSharpCompilation.SyntaxTrees,
+                tree => tree
+                    .FilePath
+                    .Contains(
+                        $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                        StringComparison.Ordinal));
 
             // The hand-written reference to the generated symbol resolves: no CS0103.
             var syntaxTree
@@ -94,13 +84,12 @@ public sealed class GeneratedSourceTreesTests
                     .Single(
                         tree => tree.FilePath == sourcePath);
 
-            Assert
-                .DoesNotContain(
-                    cSharpCompilation
-                        .GetSemanticModel(
-                            syntaxTree)
-                        .GetDiagnostics(),
-                    diagnostic => diagnostic.Id == "CS0103");
+            Assert.DoesNotContain(
+                cSharpCompilation
+                    .GetSemanticModel(
+                        syntaxTree)
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id == "CS0103");
 
             var invocationExpressionSyntax
                 = syntaxTree
@@ -109,16 +98,15 @@ public sealed class GeneratedSourceTreesTests
                     .OfType<InvocationExpressionSyntax>()
                     .Single();
 
-            Assert
-                .Equal(
-                    "Generated.Greeter.Hello()",
-                    cSharpCompilation
-                        .GetSemanticModel(
-                            syntaxTree)
-                        .GetSymbolInfo(
-                            invocationExpressionSyntax)
-                        .Symbol
-                        ?.ToDisplayString());
+            Assert.Equal(
+                "Generated.Greeter.Hello()",
+                cSharpCompilation
+                    .GetSemanticModel(
+                        syntaxTree)
+                    .GetSymbolInfo(
+                        invocationExpressionSyntax)
+                    .Symbol
+                    ?.ToDisplayString());
         }
         finally
         {
@@ -142,8 +130,7 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 analyzerPackage: "App.Generators",
                 projectXml: """
@@ -164,41 +151,33 @@ public sealed class GeneratedSourceTreesTests
                 config: "Debug",
                 generatorAssembly: "App.Generators",
                 hintName: "Greeter.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: generatedSource);
 
             WriteGeneratedSourceFile(
                 config: "Release",
                 generatorAssembly: "App.Generators",
                 hintName: "Greeter.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: generatedSource);
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    """namespace App; class Program { static string M() => Generated.Greeter.Hello(); }""");
+            File.WriteAllText(
+                sourcePath,
+                """namespace App; class Program { static string M() => Generated.Greeter.Hello(); }""");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             var cSharpCompilation
                 = loadResult
@@ -208,26 +187,23 @@ public sealed class GeneratedSourceTreesTests
                     .Compilation;
 
             // The generated tree is present EXACTLY once, from the Debug config only.
-            Assert
-                .Equal(
-                    1,
-                    cSharpCompilation
-                        .SyntaxTrees
-                        .Count(
-                            tree => tree
-                                .FilePath
-                                .Contains(
-                                    $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                                    StringComparison.Ordinal)));
+            Assert.Equal(
+                1,
+                cSharpCompilation
+                    .SyntaxTrees
+                    .Count(
+                        tree => tree
+                            .FilePath
+                            .Contains(
+                                $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                                StringComparison.Ordinal)));
 
             // No duplicate-definition diagnostic — the generated type is declared once.
-            Assert
-                .DoesNotContain(
-                    cSharpCompilation
-                        .GetDiagnostics(),
-                    diagnostic => diagnostic
-                        .Id is "CS0101"
-                            or "CS0111");
+            Assert.DoesNotContain(
+                cSharpCompilation
+                    .GetDiagnostics(),
+                diagnostic => diagnostic.Id is "CS0101"
+                    or "CS0111");
         }
         finally
         {
@@ -248,8 +224,7 @@ public sealed class GeneratedSourceTreesTests
             // A restored project with an obj/ but NO generated/ subdirectory — the
             // default for a project that has not opted into EmitCompilerGeneratedFiles.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -258,43 +233,36 @@ public sealed class GeneratedSourceTreesTests
                 """);
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    "namespace App; class Program { static void Main() { } }");
+            File.WriteAllText(
+                sourcePath,
+                "namespace App; class Program { static void Main() { } }");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             // No generated/ tree was added; the compilation is exactly as today.
-            Assert
-                .DoesNotContain(
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single()
-                        .Compilation
-                        .SyntaxTrees,
-                    tree => tree
-                        .FilePath
-                        .Contains(
-                            $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
-                            StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation
+                    .SyntaxTrees,
+                tree => tree
+                    .FilePath
+                    .Contains(
+                        $"{Path.DirectorySeparatorChar}generated{Path.DirectorySeparatorChar}",
+                        StringComparison.Ordinal));
         }
         finally
         {
@@ -317,8 +285,7 @@ public sealed class GeneratedSourceTreesTests
             // obj/<cfg>/<tfm>/, NOT under generated/). The generated/ filter must not
             // also pick it up — exactly one such tree may exist in the compilation.
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -330,65 +297,52 @@ public sealed class GeneratedSourceTreesTests
                 """);
 
             var tfmObjDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "obj",
-                                "Debug",
-                                "net9.0"));
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "obj",
+                        "Debug",
+                        "net9.0"));
 
             var globalUsingsPath
-                = Path
-                    .Combine(
-                        tfmObjDirectory
-                            .FullName,
-                        "App.GlobalUsings.g.cs");
+                = Path.Combine(
+                    tfmObjDirectory.FullName,
+                    "App.GlobalUsings.g.cs");
 
-            File
-                .WriteAllText(
-                    globalUsingsPath,
-                    "global using global::System;\n");
+            File.WriteAllText(
+                globalUsingsPath,
+                "global using global::System;\n");
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    "namespace App; class Program { static void Main() { } }");
+            File.WriteAllText(
+                sourcePath,
+                "namespace App; class Program { static void Main() { } }");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             // The GlobalUsings.g.cs is present exactly once (via ImplicitGlobalUsingsTree),
             // never double-added by the generated/ scan.
-            Assert
-                .Equal(
-                    1,
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single()
-                        .Compilation
-                        .SyntaxTrees
-                        .Count(
-                            tree => tree.FilePath == globalUsingsPath));
+            Assert.Equal(
+                1,
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation
+                    .SyntaxTrees
+                    .Count(
+                        tree => tree.FilePath == globalUsingsPath));
         }
         finally
         {
@@ -408,23 +362,17 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             var generatorDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                rootDirectory
-                                    .FullName,
-                                "Gen"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        rootDirectory.FullName,
+                        "Gen"))
                     .FullName;
 
             var appDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                rootDirectory
-                                    .FullName,
-                                "App"))
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        rootDirectory.FullName,
+                        "App"))
                     .FullName;
 
             WriteRestoredProject(
@@ -453,47 +401,41 @@ public sealed class GeneratedSourceTreesTests
                 source: """namespace Generated; public static class FromGen { }""");
 
             var sourcePath
-                = Path
-                    .Combine(
-                        appDirectory,
-                        "Program.cs");
+                = Path.Combine(
+                    appDirectory,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    """namespace App; class Program { static void M() { } }""");
+            File.WriteAllText(
+                sourcePath,
+                """namespace App; class Program { static void M() { } }""");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
-            Assert
-                .Contains(
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single(
-                            projectCompilation => projectCompilation
-                                .Project
-                                .ProjectFilePath
-                                .EndsWith(
-                                    "App.csproj",
-                                    StringComparison.Ordinal))
-                        .Compilation
-                        .SyntaxTrees,
-                    tree => tree
-                        .FilePath
-                        .EndsWith(
-                            "FromGen.g.cs",
-                            StringComparison.Ordinal));
+            Assert.Contains(
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single(
+                        projectCompilation => projectCompilation
+                            .Project
+                            .ProjectFilePath
+                            .EndsWith(
+                                "App.csproj",
+                                StringComparison.Ordinal))
+                    .Compilation
+                    .SyntaxTrees,
+                tree => tree
+                    .FilePath
+                    .EndsWith(
+                        "FromGen.g.cs",
+                        StringComparison.Ordinal));
         }
         finally
         {
@@ -515,8 +457,7 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -528,48 +469,40 @@ public sealed class GeneratedSourceTreesTests
             WriteGeneratedSourceFile(
                 generatorAssembly: "System.Text.Json.SourceGeneration",
                 hintName: "Context.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: """namespace Generated; public static class Context { }""",
                 tfm: "net11.0");
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    """namespace App; class Program { static void M() { } }""");
+            File.WriteAllText(
+                sourcePath,
+                """namespace App; class Program { static void M() { } }""");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
-            Assert
-                .Contains(
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single()
-                        .Compilation
-                        .SyntaxTrees,
-                    tree => tree
-                        .FilePath
-                        .EndsWith(
-                            "Context.g.cs",
-                            StringComparison.Ordinal));
+            Assert.Contains(
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation
+                    .SyntaxTrees,
+                tree => tree
+                    .FilePath
+                    .EndsWith(
+                        "Context.g.cs",
+                        StringComparison.Ordinal));
         }
         finally
         {
@@ -591,8 +524,7 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 projectXml: """
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -603,47 +535,39 @@ public sealed class GeneratedSourceTreesTests
             WriteGeneratedSourceFile(
                 generatorAssembly: "Gone.Generators",
                 hintName: "Stale.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: """namespace Generated; public static class Stale { }""");
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    """namespace App; class Program { static void M() { } }""");
+            File.WriteAllText(
+                sourcePath,
+                """namespace App; class Program { static void M() { } }""");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
-            Assert
-                .DoesNotContain(
-                    loadResult
-                        .Model
-                        .Compilations
-                        .Single()
-                        .Compilation
-                        .SyntaxTrees,
-                    tree => tree
-                        .FilePath
-                        .EndsWith(
-                            "Stale.g.cs",
-                            StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                loadResult
+                    .Model
+                    .Compilations
+                    .Single()
+                    .Compilation
+                    .SyntaxTrees,
+                tree => tree
+                    .FilePath
+                    .EndsWith(
+                        "Stale.g.cs",
+                        StringComparison.Ordinal));
         }
         finally
         {
@@ -666,8 +590,7 @@ public sealed class GeneratedSourceTreesTests
         try
         {
             WriteRestoredProject(
-                directoryInfo
-                    .FullName,
+                directoryInfo.FullName,
                 "App",
                 analyzerPackage: "App.Generators",
                 projectXml: """
@@ -683,42 +606,34 @@ public sealed class GeneratedSourceTreesTests
             WriteGeneratedSourceFile(
                 generatorAssembly: "App.Generators",
                 hintName: "Net8.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: "namespace Generated; public static class Net8Marker { }",
                 tfm: "net8.0");
 
             WriteGeneratedSourceFile(
                 generatorAssembly: "App.Generators",
                 hintName: "Net9.g.cs",
-                projectDirectory: directoryInfo
-                    .FullName,
+                projectDirectory: directoryInfo.FullName,
                 source: "namespace Generated; public static class Net9Marker { }",
                 tfm: "net9.0");
 
             var sourcePath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Program.cs");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs");
 
-            File
-                .WriteAllText(
-                    sourcePath,
-                    "namespace App; class Program { static void Main() { } }");
+            File.WriteAllText(
+                sourcePath,
+                "namespace App; class Program { static void Main() { } }");
 
             var loadResult
-                = ProjectLoader
-                    .Load(
-                        [
-                            sourcePath
-                        ]);
+                = ProjectLoader.Load(
+                    [
+                        sourcePath
+                    ]);
 
-            Assert
-                .NotNull(
-                    loadResult
-                        .Model);
+            Assert.NotNull(
+                loadResult.Model);
 
             // The net8.0 compilation sees ONLY the net8.0 generated tree.
             AssertCompilationHasOnlyTfmGeneratedTree(
@@ -750,30 +665,24 @@ public sealed class GeneratedSourceTreesTests
         string targetFramework = "net9.0")
     {
         var projectPath
-            = Path
-                .Combine(
-                    projectDirectory,
-                    $"{projectName}.csproj");
+            = Path.Combine(
+                projectDirectory,
+                $"{projectName}.csproj");
 
-        File
-            .WriteAllText(
-                projectPath,
-                projectXml);
+        File.WriteAllText(
+            projectPath,
+            projectXml);
 
         var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj"));
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj"));
 
         var assetsPath
-            = Path
-                .Combine(
-                    directoryInfo
-                        .FullName,
-                    "project.assets.json");
+            = Path.Combine(
+                directoryInfo.FullName,
+                "project.assets.json");
 
         // An analyzer package lists its generator assembly among its files, as a restored
         // package's entry does: the loader keeps the generated files of that generator and
@@ -783,19 +692,16 @@ public sealed class GeneratedSourceTreesTests
                 ? "{}"
                 : $$"""{ "{{analyzerPackage}}/1.0.0": { "type": "package", "path": "{{analyzerPackage.ToLowerInvariant()}}/1.0.0", "files": [ "analyzers/dotnet/cs/{{analyzerPackage}}.dll" ] } }""";
 
-        File
-            .WriteAllText(
-                assetsPath,
-                $$"""{ "targets": { "{{targetFramework}}": {} }, "libraries": {{libraries}}, "packageFolders": {} }""");
+        File.WriteAllText(
+            assetsPath,
+            $$"""{ "targets": { "{{targetFramework}}": {} }, "libraries": {{libraries}}, "packageFolders": {} }""");
 
-        File
-            .SetLastWriteTimeUtc(
-                assetsPath,
-                File
-                    .GetLastWriteTimeUtc(
-                        projectPath)
-                    .AddMinutes(
-                        1));
+        File.SetLastWriteTimeUtc(
+            assetsPath,
+            File.GetLastWriteTimeUtc(
+                projectPath)
+                .AddMinutes(
+                    1));
     }
 
     // Writes a generated source file at the SDK's EmitCompilerGeneratedFiles layout:
@@ -814,26 +720,21 @@ public sealed class GeneratedSourceTreesTests
         string tfm = "net9.0")
     {
         var directoryInfo
-            = Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            projectDirectory,
-                            "obj",
-                            config,
-                            tfm,
-                            "generated",
-                            generatorAssembly,
-                            generatorAssembly));
+            = Directory.CreateDirectory(
+                Path.Combine(
+                    projectDirectory,
+                    "obj",
+                    config,
+                    tfm,
+                    "generated",
+                    generatorAssembly,
+                    generatorAssembly));
 
-        File
-            .WriteAllText(
-                Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        hintName),
-                source);
+        File.WriteAllText(
+            Path.Combine(
+                directoryInfo.FullName,
+                hintName),
+            source);
     }
 
     // Asserts the per-TFM compilation named by `expectedTfmSegment` carries a generated
@@ -854,21 +755,17 @@ public sealed class GeneratedSourceTreesTests
                         == expectedTfmSegment)
                 .Compilation;
 
-        Assert
-            .Contains(
-                cSharpCompilation
-                    .SyntaxTrees,
-                tree => IsGeneratedTreeForTfm(
-                    expectedTfmSegment,
-                    tree));
+        Assert.Contains(
+            cSharpCompilation.SyntaxTrees,
+            tree => IsGeneratedTreeForTfm(
+                expectedTfmSegment,
+                tree));
 
-        Assert
-            .DoesNotContain(
-                cSharpCompilation
-                    .SyntaxTrees,
-                tree => IsGeneratedTreeForTfm(
-                    forbiddenTfmSegment,
-                    tree));
+        Assert.DoesNotContain(
+            cSharpCompilation.SyntaxTrees,
+            tree => IsGeneratedTreeForTfm(
+                forbiddenTfmSegment,
+                tree));
     }
 
     // True when `tree` is a generated tree (under a generated/ directory) whose path

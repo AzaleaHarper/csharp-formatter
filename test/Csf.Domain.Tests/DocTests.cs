@@ -16,21 +16,19 @@ public class DocTests
                         "b")
                 ]);
 
-        Assert
-            .Equal(
-                2,
-                docConcat
-                    .Items
-                    .Count);
+        Assert.Equal(
+            2,
+            docConcat
+                .Items
+                .Count);
     }
 
     [Fact]
     public void DocEmpty_Is_Singleton()
     {
-        Assert
-            .Same(
-                DocEmpty.Instance,
-                DocEmpty.Instance);
+        Assert.Same(
+            DocEmpty.Instance,
+            DocEmpty.Instance);
     }
 
     [Fact]
@@ -41,10 +39,8 @@ public class DocTests
                 new DocText(
                     "x"));
 
-        Assert
-            .False(
-                docGroup
-                    .ShouldBreak);
+        Assert.False(
+            docGroup.ShouldBreak);
     }
 
     [Fact]
@@ -56,11 +52,9 @@ public class DocTests
                 new DocText(
                     "x"));
 
-        Assert
-            .Equal(
-                2,
-                docIndent
-                    .Levels);
+        Assert.Equal(
+            2,
+            docIndent.Levels);
     }
 
     [Fact]
@@ -70,11 +64,9 @@ public class DocTests
             = new(
                 LineMode.Soft);
 
-        Assert
-            .Equal(
-                LineMode.Soft,
-                docLine
-                    .Mode);
+        Assert.Equal(
+            LineMode.Soft,
+            docLine.Mode);
     }
 
     [Fact]
@@ -84,29 +76,24 @@ public class DocTests
             = new(
                 "hello");
 
-        Assert
-            .Equal(
-                "hello",
-                docText
-                    .Value);
+        Assert.Equal(
+            "hello",
+            docText.Value);
     }
 
     [Fact]
     public void SpecConstants_Match_Spec()
     {
-        Assert
-            .Equal(
-                80,
-                SpecConstants.MaxLineLength);
+        Assert.Equal(
+            80,
+            SpecConstants.MaxLineLength);
 
-        Assert
-            .Equal(
-                4,
-                SpecConstants.IndentWidthCSharp);
+        Assert.Equal(
+            4,
+            SpecConstants.IndentWidthCSharp);
 
-        Assert
-            .Equal(
-                2,
-                SpecConstants.IndentWidthRazor);
+        Assert.Equal(
+            2,
+            SpecConstants.IndentWidthRazor);
     }
 }

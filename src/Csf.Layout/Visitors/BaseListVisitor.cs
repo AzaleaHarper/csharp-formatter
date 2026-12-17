@@ -29,8 +29,7 @@ internal static class BaseListVisitor
         BaseListSyntax baseList)
     {
         var types
-            = baseList
-                .Types;
+            = baseList.Types;
 
         List<Doc> items
             = new(
@@ -38,15 +37,12 @@ internal static class BaseListVisitor
                     + (types.Count - 1) * 5)
             {
                 DocLine.Hard,
-                CommentVisitor
-                    .BuildLeading(
-                        baseList
-                            .ColonToken),
+                CommentVisitor.BuildLeading(
+                    baseList.ColonToken),
                 new DocText(
                     ": "),
-                CommentVisitor
-                    .BuildArgumentLeading(
-                        types[0]),
+                CommentVisitor.BuildArgumentLeading(
+                    types[0]),
                 BaseTypeDoc(
                     types[0]),
             };
@@ -63,11 +59,10 @@ internal static class BaseListVisitor
 
             items
                 .Add(
-                    CommentVisitor
-                        .BuildTrailing(
-                            types
-                                .GetSeparator(
-                                    typeIndex - 1)));
+                    CommentVisitor.BuildTrailing(
+                        types
+                            .GetSeparator(
+                                typeIndex - 1)));
 
             items
                 .Add(
@@ -75,9 +70,8 @@ internal static class BaseListVisitor
 
             items
                 .Add(
-                    CommentVisitor
-                        .BuildArgumentLeading(
-                            types[typeIndex]));
+                    CommentVisitor.BuildArgumentLeading(
+                        types[typeIndex]));
 
             items
                 .Add(
@@ -87,9 +81,8 @@ internal static class BaseListVisitor
 
         items
             .Add(
-                CommentVisitor
-                    .BuildTrailing(
-                        types[^1]));
+                CommentVisitor.BuildTrailing(
+                    types[^1]));
 
         return new DocConcat(
             items);
@@ -101,22 +94,15 @@ internal static class BaseListVisitor
         {
             PrimaryConstructorBaseTypeSyntax primaryConstructorBaseType => new DocConcat(
                 [
-                    TypeReferenceVisitor
-                        .Build(
-                            primaryConstructorBaseType
-                                .Type),
-                    ArgumentListVisitor
-                        .Build(
-                            primaryConstructorBaseType
-                                .ArgumentList),
+                    TypeReferenceVisitor.Build(
+                        primaryConstructorBaseType.Type),
+                    ArgumentListVisitor.Build(
+                        primaryConstructorBaseType.ArgumentList),
                 ]),
-            SimpleBaseTypeSyntax simple => TypeReferenceVisitor
-                .Build(
-                    simple
-                        .Type),
+            SimpleBaseTypeSyntax simple => TypeReferenceVisitor.Build(
+                simple.Type),
             _ => new DocText(
-                NormalizedText
-                    .FlatText(
-                        baseType)),
+                NormalizedText.FlatText(
+                    baseType)),
         };
 }

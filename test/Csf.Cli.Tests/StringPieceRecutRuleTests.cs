@@ -45,39 +45,31 @@ public sealed class StringPieceRecutRuleTests
                     "Messages.cs",
                     Source);
 
-        Assert
-            .Equal(
-                FormatStatus.Changed,
-                (await FormatAsync(
-                    file))
-                    .Status);
+        Assert.Equal(
+            FormatStatus.Changed,
+            (await FormatAsync(
+                file)).Status);
 
         var formatted
-            = await File
-                .ReadAllTextAsync(
-                    file);
+            = await File.ReadAllTextAsync(
+                file);
 
-        Assert
-            .All(
-                formatted
-                    .Split(
-                        '\n'),
-                line => Assert
-                    .True(
-                        line.TrimEnd('\r').Length <= 80,
-                        line));
+        Assert.All(
+            formatted
+                .Split(
+                    '\n'),
+            line => Assert.True(
+                line.TrimEnd('\r').Length <= 80,
+                line));
 
-        Assert
-            .Contains(
-                "+ \"built-in defaults are used instead.\");",
-                formatted);
+        Assert.Contains(
+            "+ \"built-in defaults are used instead.\");",
+            formatted);
 
-        Assert
-            .Equal(
-                FormatStatus.NoChange,
-                (await FormatAsync(
-                    file))
-                    .Status);
+        Assert.Equal(
+            FormatStatus.NoChange,
+            (await FormatAsync(
+                file)).Status);
     }
 
     [Fact]
@@ -100,22 +92,19 @@ public sealed class StringPieceRecutRuleTests
         await FormatAsync(
             file);
 
-        Assert
-            .Contains(
-                "+ \"given on the command line, so the built-in defaults are used instead.\");",
-                await File
-                    .ReadAllTextAsync(
-                        file));
+        Assert.Contains(
+            "+ \"given on the command line, so the built-in defaults are used instead.\");",
+            await File.ReadAllTextAsync(
+                file));
     }
 
     private static async Task<FormatResult> FormatAsync(
         string file)
         => await new FormatRunner(
-            resolver: CsfConfigResolver
-                .ForScope(
-                    [
-                        file,
-                    ]))
+            resolver: CsfConfigResolver.ForScope(
+                [
+                    file,
+                ]))
             .FormatAsync(
                 checkOnly: false,
                 path: file,
@@ -125,9 +114,8 @@ public sealed class StringPieceRecutRuleTests
         : IDisposable
     {
         private readonly DirectoryInfo _root
-            = Directory
-                .CreateTempSubdirectory(
-                    "csf-recut-");
+            = Directory.CreateTempSubdirectory(
+                "csf-recut-");
 
         public void Dispose()
             => _root
@@ -139,16 +127,13 @@ public sealed class StringPieceRecutRuleTests
             string text)
         {
             var path
-                = Path
-                    .Combine(
-                        _root
-                            .FullName,
-                        relativePath);
+                = Path.Combine(
+                    _root.FullName,
+                    relativePath);
 
-            File
-                .WriteAllText(
-                    path,
-                    text);
+            File.WriteAllText(
+                path,
+                text);
 
             return path;
         }

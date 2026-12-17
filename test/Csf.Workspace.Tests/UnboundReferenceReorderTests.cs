@@ -31,15 +31,13 @@ public sealed class UnboundReferenceReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(string configuration, object context)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(string configuration, object context)",
+            output[0]);
 
-        Assert
-            .Contains(
-                "InvokeAsync(\"x\", 1)",
-                output[1]);
+        Assert.Contains(
+            "InvokeAsync(\"x\", 1)",
+            output[1]);
     }
 
     [Fact]
@@ -54,10 +52,9 @@ public sealed class UnboundReferenceReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     [Fact]
@@ -74,26 +71,23 @@ public sealed class UnboundReferenceReorderTests
                 }
                 """);
 
-        Assert
-            .Contains(
-                "InvokeAsync(object context, string configuration)",
-                output[0]);
+        Assert.Contains(
+            "InvokeAsync(object context, string configuration)",
+            output[0]);
     }
 
     private static string[] Reordered(
         string second)
-        => WholeSetParameterReorder
-            .Run(
-                [
-                    new WholeSetParameterReorder.FileText(
-                        "first.cs",
-                        Gate),
-                    new WholeSetParameterReorder.FileText(
-                        "second.cs",
-                        second),
-                ])
+        => WholeSetParameterReorder.Run(
+            [
+                new WholeSetParameterReorder.FileText(
+                    "first.cs",
+                    Gate),
+                new WholeSetParameterReorder.FileText(
+                    "second.cs",
+                    second),
+            ])
             .Select(
-                file => file
-                    .Source)
+                file => file.Source)
             .ToArray();
 }

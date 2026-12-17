@@ -18,17 +18,15 @@ public sealed class WholeSetParameterReorderTests
         get
         {
             var trustedPlatformAssemblies
-                = (string)AppContext
-                    .GetData(
-                        "TRUSTED_PLATFORM_ASSEMBLIES")!;
+                = (string)AppContext.GetData(
+                    "TRUSTED_PLATFORM_ASSEMBLIES")!;
 
             return trustedPlatformAssemblies
                 .Split(
                     Path.PathSeparator)
                 .Select(
-                    path => (MetadataReference)MetadataReference
-                        .CreateFromFile(
-                            path))
+                    path => (MetadataReference)MetadataReference.CreateFromFile(
+                        path))
                 .ToList();
         }
     }
@@ -57,10 +55,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void Run<T>(T value, int count)",
-                output);
+        Assert.Contains(
+            "void Run<T>(T value, int count)",
+            output);
 
         AssertCompiles(
             output);
@@ -91,15 +88,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "void F(int z, int a)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "void F(int z, int a)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "c.F(1, 2)",
-                rewrittenUsing);
+        Assert.Contains(
+            "c.F(1, 2)",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -142,45 +137,35 @@ public sealed class WholeSetParameterReorderTests
             """;
 
         var output
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "notification.cs",
-                            notificationInterface),
-                        new WholeSetParameterReorder.FileText(
-                            "sender.cs",
-                            senderInterface),
-                        new WholeSetParameterReorder.FileText(
-                            "implementer.cs",
-                            implementer),
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "notification.cs",
+                        notificationInterface),
+                    new WholeSetParameterReorder.FileText(
+                        "sender.cs",
+                        senderInterface),
+                    new WholeSetParameterReorder.FileText(
+                        "implementer.cs",
+                        implementer),
+                ]);
 
-        Assert
-            .Contains(
-                "SendNotification(Identity identity, string replacedEmail)",
-                output[0]
-                    .Source);
+        Assert.Contains(
+            "SendNotification(Identity identity, string replacedEmail)",
+            output[0].Source);
 
-        Assert
-            .Contains(
-                "SendNotification(Identity identity, string email)",
-                output[1]
-                    .Source);
+        Assert.Contains(
+            "SendNotification(Identity identity, string email)",
+            output[1].Source);
 
-        Assert
-            .Contains(
-                "SendNotification(Identity identity, string replacedEmail)",
-                output[2]
-                    .Source);
+        Assert.Contains(
+            "SendNotification(Identity identity, string replacedEmail)",
+            output[2].Source);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -234,15 +219,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "this[int zebra, int alpha]",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "this[int zebra, int alpha]",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "mock[1, 2]",
-                rewrittenUsing);
+        Assert.Contains(
+            "mock[1, 2]",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -304,15 +287,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                """realService.MakeSlices(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2))""",
-                rewrittenUsing);
+        Assert.Contains(
+            """realService.MakeSlices(call.ArgAt<int>(0), call.ArgAt<int>(1), call.ArgAt<string>(2))""",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -343,15 +324,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void M(string zebra, int apple)",
-                output);
+        Assert.Contains(
+            "void M(string zebra, int apple)",
+            output);
 
-        Assert
-            .Contains(
-                "new void M(string alpha, int beta)",
-                output);
+        Assert.Contains(
+            "new void M(string alpha, int beta)",
+            output);
 
         AssertCompiles(
             output);
@@ -370,50 +349,38 @@ public sealed class WholeSetParameterReorderTests
             = """public partial class C { public partial int this[string a, int b] { get => 0; } }""";
 
         var passOne
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "definition.cs",
-                            definitionHalf),
-                        new WholeSetParameterReorder.FileText(
-                            "implementation.cs",
-                            implementationHalf)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf)
+                ]);
 
         var passTwo
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "definition.cs",
-                            passOne[0]
-                                .Source),
-                        new WholeSetParameterReorder.FileText(
-                            "implementation.cs",
-                            passOne[1]
-                                .Source)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        passOne[0].Source),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        passOne[1].Source)
+                ]);
 
-        Assert
-            .Equal(
-                passOne[0]
-                    .Source,
-                passTwo[0]
-                    .Source);
+        Assert.Equal(
+            passOne[0].Source,
+            passTwo[0].Source);
 
-        Assert
-            .Equal(
-                passOne[1]
-                    .Source,
-                passTwo[1]
-                    .Source);
+        Assert.Equal(
+            passOne[1].Source,
+            passTwo[1].Source);
 
         AssertCompiles(
-            passOne[0]
-                .Source,
-            passOne[1]
-                .Source);
+            passOne[0].Source,
+            passOne[1].Source);
     }
 
     [Fact]
@@ -445,45 +412,35 @@ public sealed class WholeSetParameterReorderTests
             """;
 
         var output
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "isender.cs",
-                            interfaceSource),
-                        new WholeSetParameterReorder.FileText(
-                            "definition.cs",
-                            definitionHalf),
-                        new WholeSetParameterReorder.FileText(
-                            "implementation.cs",
-                            implementationHalf),
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "isender.cs",
+                        interfaceSource),
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf),
+                ]);
 
-        Assert
-            .Contains(
-                "Send(string email, int identity)",
-                output[0]
-                    .Source);
+        Assert.Contains(
+            "Send(string email, int identity)",
+            output[0].Source);
 
-        Assert
-            .Contains(
-                "Send(string replacedEmail, int identity)",
-                output[1]
-                    .Source);
+        Assert.Contains(
+            "Send(string replacedEmail, int identity)",
+            output[1].Source);
 
-        Assert
-            .Contains(
-                "Send(string replacedEmail, int identity)",
-                output[2]
-                    .Source);
+        Assert.Contains(
+            "Send(string replacedEmail, int identity)",
+            output[2].Source);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -506,15 +463,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Matches(
-                @"Apply\(Func<int, int> a,\s*int z\)",
-                output);
+        Assert.Matches(
+            @"Apply\(Func<int, int> a,\s*int z\)",
+            output);
 
-        Assert
-            .Matches(
-                @"Apply\(x => x \+ 1,\s*5\)",
-                output);
+        Assert.Matches(
+            @"Apply\(x => x \+ 1,\s*5\)",
+            output);
 
         AssertCompiles(
             output);
@@ -536,50 +491,38 @@ public sealed class WholeSetParameterReorderTests
             = """public partial class C { public partial void M(string a, int b) { } }""";
 
         var passOne
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "definition.cs",
-                            definitionHalf),
-                        new WholeSetParameterReorder.FileText(
-                            "implementation.cs",
-                            implementationHalf)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        definitionHalf),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        implementationHalf)
+                ]);
 
         var passTwo
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "definition.cs",
-                            passOne[0]
-                                .Source),
-                        new WholeSetParameterReorder.FileText(
-                            "implementation.cs",
-                            passOne[1]
-                                .Source)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "definition.cs",
+                        passOne[0].Source),
+                    new WholeSetParameterReorder.FileText(
+                        "implementation.cs",
+                        passOne[1].Source)
+                ]);
 
-        Assert
-            .Equal(
-                passOne[0]
-                    .Source,
-                passTwo[0]
-                    .Source);
+        Assert.Equal(
+            passOne[0].Source,
+            passTwo[0].Source);
 
-        Assert
-            .Equal(
-                passOne[1]
-                    .Source,
-                passTwo[1]
-                    .Source);
+        Assert.Equal(
+            passOne[1].Source,
+            passTwo[1].Source);
 
         AssertCompiles(
-            passOne[0]
-                .Source,
-            passOne[1]
-                .Source);
+            passOne[0].Source,
+            passOne[1].Source);
     }
 
     [Fact]
@@ -607,10 +550,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .DoesNotContain(
-                "T(string a, string b)",
-                output);
+        Assert.DoesNotContain(
+            "T(string a, string b)",
+            output);
     }
 
     [Fact]
@@ -629,10 +571,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Matches(
-                @"F\(int a,\s*int z,\s*CancellationToken ct,\s*int p = 8,\s*int q = 9\)",
-                output);
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*CancellationToken ct,\s*int p = 8,\s*int q = 9\)",
+            output);
 
         AssertCompiles(
             output);
@@ -651,10 +592,9 @@ public sealed class WholeSetParameterReorderTests
                 class C { void Run(CancellationToken cancellationToken, string name, int retries = 3) { } }
                 """);
 
-        Assert
-            .Contains(
-                "Run(string name, CancellationToken cancellationToken, int retries = 3)",
-                output);
+        Assert.Contains(
+            "Run(string name, CancellationToken cancellationToken, int retries = 3)",
+            output);
 
         AssertCompiles(
             output);
@@ -669,10 +609,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 """class C { void F(int z, int a, int q = 9, int p = 8) { } }""");
 
-        Assert
-            .Matches(
-                @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
-                output);
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*int p = 8,\s*int q = 9\)",
+            output);
     }
 
     [Fact]
@@ -727,15 +666,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "realService.MakeSlices(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
-                rewrittenUsing);
+        Assert.Contains(
+            "realService.MakeSlices(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -798,15 +735,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "realService.MakeSlices(minShares, shareCount, secretText)",
-                rewrittenUsing);
+        Assert.Contains(
+            "realService.MakeSlices(minShares, shareCount, secretText)",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -861,15 +796,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 usingFile);
 
-        Assert
-            .Contains(
-                "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "MakeSlices(int minSlicesToRecover, int slicesToMake, string secret)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
-                rewrittenUsing);
+        Assert.Contains(
+            "Combine(x.ArgAt<int>(0), x.ArgAt<int>(1), x.ArgAt<string>(2))",
+            rewrittenUsing);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -894,15 +827,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void M(string a, int b)",
-                output);
+        Assert.Contains(
+            "void M(string a, int b)",
+            output);
 
-        Assert
-            .Contains(
-                "void I1.M(string b, int a)",
-                output);
+        Assert.Contains(
+            "void I1.M(string b, int a)",
+            output);
 
         AssertCompiles(
             output);
@@ -929,20 +860,17 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[int row, string col]",
-                output);
+        Assert.Contains(
+            "this[int row, string col]",
+            output);
 
-        Assert
-            .Contains(
-                "this[int index, string name]",
-                output);
+        Assert.Contains(
+            "this[int index, string name]",
+            output);
 
-        Assert
-            .Contains(
-                "this[int zebra, string apple]",
-                output);
+        Assert.Contains(
+            "this[int zebra, string apple]",
+            output);
 
         AssertCompiles(
             output);
@@ -970,15 +898,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[int row, string col]",
-                output);
+        Assert.Contains(
+            "this[int row, string col]",
+            output);
 
-        Assert
-            .Contains(
-                "this[int zebra, string apple]",
-                output);
+        Assert.Contains(
+            "this[int zebra, string apple]",
+            output);
     }
 
     [Fact]
@@ -1015,10 +941,9 @@ public sealed class WholeSetParameterReorderTests
                     "new C(e, \"m\")",
                     StringComparison.Ordinal);
 
-        Assert
-            .Equal(
-                declarationReordered,
-                callReordered);
+        Assert.Equal(
+            declarationReordered,
+            callReordered);
     }
 
     [Fact]
@@ -1040,20 +965,17 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void M(string zebra, int apple)",
-                output);
+        Assert.Contains(
+            "void M(string zebra, int apple)",
+            output);
 
-        Assert
-            .Contains(
-                "virtual void M(string alpha, int beta)",
-                output);
+        Assert.Contains(
+            "virtual void M(string alpha, int beta)",
+            output);
 
-        Assert
-            .Contains(
-                "override void M(string alpha, int beta)",
-                output);
+        Assert.Contains(
+            "override void M(string alpha, int beta)",
+            output);
 
         AssertCompiles(
             output);
@@ -1086,15 +1008,13 @@ public sealed class WholeSetParameterReorderTests
                 interfaceSource,
                 implementerSource);
 
-        Assert
-            .Contains(
-                "Send(string email, Identity identity)",
-                rewrittenInterface);
+        Assert.Contains(
+            "Send(string email, Identity identity)",
+            rewrittenInterface);
 
-        Assert
-            .Contains(
-                "Send(string replacedEmail, Identity identity)",
-                rewrittenImplementer);
+        Assert.Contains(
+            "Send(string replacedEmail, Identity identity)",
+            rewrittenImplementer);
 
         AssertCompiles(
             rewrittenInterface,
@@ -1172,27 +1092,23 @@ public sealed class WholeSetParameterReorderTests
             """;
 
         var output
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "base.cs",
-                            baseSource),
-                        new WholeSetParameterReorder.FileText(
-                            "concrete.cs",
-                            concreteOverride),
-                        new WholeSetParameterReorder.FileText(
-                            "open.cs",
-                            openOverride),
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "base.cs",
+                        baseSource),
+                    new WholeSetParameterReorder.FileText(
+                        "concrete.cs",
+                        concreteOverride),
+                    new WholeSetParameterReorder.FileText(
+                        "open.cs",
+                        openOverride),
+                ]);
 
         AssertCompiles(
-            output[0]
-                .Source,
-            output[1]
-                .Source,
-            output[2]
-                .Source);
+            output[0].Source,
+            output[1].Source,
+            output[2].Source);
     }
 
     [Fact]
@@ -1224,15 +1140,13 @@ public sealed class WholeSetParameterReorderTests
                 interfaceSource,
                 implementerSource);
 
-        Assert
-            .Contains(
-                "Send(string email, Identity identity)",
-                rewrittenInterface);
+        Assert.Contains(
+            "Send(string email, Identity identity)",
+            rewrittenInterface);
 
-        Assert
-            .Contains(
-                "Send(string replacedEmail, Identity identity)",
-                rewrittenImplementer);
+        Assert.Contains(
+            "Send(string replacedEmail, Identity identity)",
+            rewrittenImplementer);
 
         AssertCompiles(
             rewrittenInterface,
@@ -1255,15 +1169,13 @@ public sealed class WholeSetParameterReorderTests
                 interfaceSource,
                 implementerSource);
 
-        Assert
-            .Matches(
-                @"void Bar\(int a,\s*int z\)",
-                rewrittenInterface);
+        Assert.Matches(
+            @"void Bar\(int a,\s*int z\)",
+            rewrittenInterface);
 
-        Assert
-            .Matches(
-                @"void Bar\(int a,\s*int z\)",
-                rewrittenImplementer);
+        Assert.Matches(
+            @"void Bar\(int a,\s*int z\)",
+            rewrittenImplementer);
 
         AssertCompiles(
             rewrittenInterface,
@@ -1277,10 +1189,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 """static class C { public static void F(this int self, int z, int a) { } }""");
 
-        Assert
-            .Matches(
-                @"F\(this int self,\s*int a,\s*int z\)",
-                output);
+        Assert.Matches(
+            @"F\(this int self,\s*int a,\s*int z\)",
+            output);
     }
 
     [Fact]
@@ -1300,15 +1211,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int a, int z)",
-                output);
+        Assert.Contains(
+            "void F(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "F(a: 2, z: 1)",
-                output);
+        Assert.Contains(
+            "F(a: 2, z: 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -1332,15 +1241,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int a, int z = 7)",
-                output);
+        Assert.Contains(
+            "void F(int a, int z = 7)",
+            output);
 
-        Assert
-            .Contains(
-                "F(5)",
-                output);
+        Assert.Contains(
+            "F(5)",
+            output);
 
         AssertCompiles(
             output);
@@ -1353,10 +1260,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 """class C { void F(int z, int a, params int[] xs) { } }""");
 
-        Assert
-            .Matches(
-                @"F\(int a,\s*int z,\s*params int\[\] xs\)",
-                output);
+        Assert.Matches(
+            @"F\(int a,\s*int z,\s*params int\[\] xs\)",
+            output);
     }
 
     [Fact]
@@ -1366,10 +1272,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 "record R(int z, int a);");
 
-        Assert
-            .Contains(
-                "record R(int z, int a)",
-                output);
+        Assert.Contains(
+            "record R(int z, int a)",
+            output);
     }
 
     [Fact]
@@ -1408,15 +1313,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 calling);
 
-        Assert
-            .Contains(
-                "Plot(this Line line, int a, int b, params int[] rest)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "Plot(this Line line, int a, int b, params int[] rest)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "line.Plot(a: 2, b: 1, 3, 4)",
-                rewrittenCalling);
+        Assert.Contains(
+            "line.Plot(a: 2, b: 1, 3, 4)",
+            rewrittenCalling);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -1436,10 +1339,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Matches(
-                @"F\(int a,\s*int b,\s*CancellationToken ct\)",
-                output);
+        Assert.Matches(
+            @"F\(int a,\s*int b,\s*CancellationToken ct\)",
+            output);
     }
 
     [Fact]
@@ -1466,44 +1368,34 @@ public sealed class WholeSetParameterReorderTests
             """;
 
         var passOne
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "i.cs",
-                            interfaceSource),
-                        new WholeSetParameterReorder.FileText(
-                            "c.cs",
-                            implementerSource)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "i.cs",
+                        interfaceSource),
+                    new WholeSetParameterReorder.FileText(
+                        "c.cs",
+                        implementerSource)
+                ]);
 
         var passTwo
-            = WholeSetParameterReorder
-                .Run(
-                    [
-                        new WholeSetParameterReorder.FileText(
-                            "i.cs",
-                            passOne[0]
-                                .Source),
-                        new WholeSetParameterReorder.FileText(
-                            "c.cs",
-                            passOne[1]
-                                .Source)
-                    ]);
+            = WholeSetParameterReorder.Run(
+                [
+                    new WholeSetParameterReorder.FileText(
+                        "i.cs",
+                        passOne[0].Source),
+                    new WholeSetParameterReorder.FileText(
+                        "c.cs",
+                        passOne[1].Source)
+                ]);
 
-        Assert
-            .Equal(
-                passOne[0]
-                    .Source,
-                passTwo[0]
-                    .Source);
+        Assert.Equal(
+            passOne[0].Source,
+            passTwo[0].Source);
 
-        Assert
-            .Equal(
-                passOne[1]
-                    .Source,
-                passTwo[1]
-                    .Source);
+        Assert.Equal(
+            passOne[1].Source,
+            passTwo[1].Source);
     }
 
     // --- declaration reordering --------------------------------------------------------
@@ -1514,10 +1406,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 "class C { void F(int z, int a, int m) { } }");
 
-        Assert
-            .Matches(
-                @"F\(int a,\s*int m,\s*int z\)",
-                output);
+        Assert.Matches(
+            @"F\(int a,\s*int m,\s*int z\)",
+            output);
     }
 
     [Fact]
@@ -1527,10 +1418,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 "class C { public C(int z, int a) { } }");
 
-        Assert
-            .Matches(
-                @"C\(int a,\s*int z\)",
-                output);
+        Assert.Matches(
+            @"C\(int a,\s*int z\)",
+            output);
     }
 
     [Fact]
@@ -1552,16 +1442,14 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void Inner(int a, int z)",
-                output);
+        Assert.Contains(
+            "void Inner(int a, int z)",
+            output);
 
         // The local-function call site is reordered to match.
-        Assert
-            .Contains(
-                "Inner(2, 1)",
-                output);
+        Assert.Contains(
+            "Inner(2, 1)",
+            output);
     }
 
     [Fact]
@@ -1577,15 +1465,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public B(int a, int z)",
-                output);
+        Assert.Contains(
+            "public B(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "base(2, 1)",
-                output);
+        Assert.Contains(
+            "base(2, 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -1607,15 +1493,13 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 calling);
 
-        Assert
-            .Contains(
-                "void F(int a, int z)",
-                rewrittenDeclaring);
+        Assert.Contains(
+            "void F(int a, int z)",
+            rewrittenDeclaring);
 
-        Assert
-            .Contains(
-                "c.F(2, 1)",
-                rewrittenCalling);
+        Assert.Contains(
+            "c.F(2, 1)",
+            rewrittenCalling);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -1641,15 +1525,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int a, int p = 8, int q = 9)",
-                output);
+        Assert.Contains(
+            "void F(int a, int p = 8, int q = 9)",
+            output);
 
-        Assert
-            .Contains(
-                "q: 5",
-                output);
+        Assert.Contains(
+            "q: 5",
+            output);
 
         AssertCompiles(
             output);
@@ -1675,15 +1557,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[int a, int z]",
-                output);
+        Assert.Contains(
+            "this[int a, int z]",
+            output);
 
-        Assert
-            .Contains(
-                "?[2, 1]",
-                output);
+        Assert.Contains(
+            "?[2, 1]",
+            output);
 
         AssertCompiles(
             output);
@@ -1707,20 +1587,17 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int a, int z)",
-                output);
+        Assert.Contains(
+            "void F(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "z: 1",
-                output);
+        Assert.Contains(
+            "z: 1",
+            output);
 
-        Assert
-            .Contains(
-                "a: 2",
-                output);
+        Assert.Contains(
+            "a: 2",
+            output);
 
         AssertCompiles(
             output);
@@ -1744,15 +1621,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public C(int count, int value)",
-                output);
+        Assert.Contains(
+            "public C(int count, int value)",
+            output);
 
-        Assert
-            .Contains(
-                "this(0, value)",
-                output);
+        Assert.Contains(
+            "this(0, value)",
+            output);
 
         AssertCompiles(
             output);
@@ -1771,16 +1646,14 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "F(this string self, int a, int z)",
-                output);
+        Assert.Contains(
+            "F(this string self, int a, int z)",
+            output);
 
         // The reduced call drops the `this` receiver; only the (z, a) args swap.
-        Assert
-            .Contains(
-                @""".F(2, 1)",
-                output);
+        Assert.Contains(
+            @""".F(2, 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -1804,15 +1677,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public MarkAttribute(int p = 8, int q = 9)",
-                output);
+        Assert.Contains(
+            "public MarkAttribute(int p = 8, int q = 9)",
+            output);
 
-        Assert
-            .Contains(
-                "[Mark(q: 5)]",
-                output);
+        Assert.Contains(
+            "[Mark(q: 5)]",
+            output);
 
         AssertCompiles(
             output);
@@ -1837,15 +1708,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void G(int p = 8, int q = 9)",
-                output);
+        Assert.Contains(
+            "void G(int p = 8, int q = 9)",
+            output);
 
-        Assert
-            .Contains(
-                "G(q: 5)",
-                output);
+        Assert.Contains(
+            "G(q: 5)",
+            output);
 
         AssertCompiles(
             output);
@@ -1867,15 +1736,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public C(int a, int z)",
-                output);
+        Assert.Contains(
+            "public C(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "new(2, 1)",
-                output);
+        Assert.Contains(
+            "new(2, 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -1897,15 +1764,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public C(int a, int z)",
-                output);
+        Assert.Contains(
+            "public C(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "this(2, 1)",
-                output);
+        Assert.Contains(
+            "this(2, 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -1938,10 +1803,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Equal(
-                expected,
-                output);
+        Assert.Equal(
+            expected,
+            output);
 
         AssertCompiles(
             output);
@@ -1968,15 +1832,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[string col, int row]",
-                output);
+        Assert.Contains(
+            "this[string col, int row]",
+            output);
 
-        Assert
-            .Contains(
-                "this[string apple, int zebra]",
-                output);
+        Assert.Contains(
+            "this[string apple, int zebra]",
+            output);
 
         AssertCompiles(
             output);
@@ -1997,15 +1859,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public MarkAttribute(int a, int z)",
-                output);
+        Assert.Contains(
+            "public MarkAttribute(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "[Mark(2, 1)]",
-                output);
+        Assert.Contains(
+            "[Mark(2, 1)]",
+            output);
 
         AssertCompiles(
             output);
@@ -2027,15 +1887,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[int a, int z]",
-                output);
+        Assert.Contains(
+            "this[int a, int z]",
+            output);
 
-        Assert
-            .Contains(
-                "this[2, 1]",
-                output);
+        Assert.Contains(
+            "this[2, 1]",
+            output);
 
         AssertCompiles(
             output);
@@ -2065,15 +1923,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[string col, int row]",
-                output);
+        Assert.Contains(
+            "this[string col, int row]",
+            output);
 
-        Assert
-            .Contains(
-                "this[string apple, int zebra]",
-                output);
+        Assert.Contains(
+            "this[string apple, int zebra]",
+            output);
 
         AssertCompiles(
             output);
@@ -2096,15 +1952,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int a, int z)",
-                output);
+        Assert.Contains(
+            "void F(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "F(2, 1)",
-                output);
+        Assert.Contains(
+            "F(2, 1)",
+            output);
     }
 
     [Fact]
@@ -2123,15 +1977,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "public C(int a, int z)",
-                output);
+        Assert.Contains(
+            "public C(int a, int z)",
+            output);
 
-        Assert
-            .Contains(
-                "new C(2, 1)",
-                output);
+        Assert.Contains(
+            "new C(2, 1)",
+            output);
 
         AssertCompiles(
             output);
@@ -2155,15 +2007,13 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "this[int a, int z]",
-                output);
+        Assert.Contains(
+            "this[int a, int z]",
+            output);
 
-        Assert
-            .Contains(
-                "[2, 1] = 5",
-                output);
+        Assert.Contains(
+            "[2, 1] = 5",
+            output);
 
         AssertCompiles(
             output);
@@ -2215,10 +2065,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Equal(
-                expected,
-                output);
+        Assert.Equal(
+            expected,
+            output);
 
         AssertCompiles(
             output);
@@ -2267,10 +2116,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Equal(
-                expected,
-                output);
+        Assert.Equal(
+            expected,
+            output);
 
         AssertCompiles(
             output);
@@ -2315,9 +2163,8 @@ public sealed class WholeSetParameterReorderTests
                 declaring,
                 calling);
 
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
                 class Grid { }
                 static class Exts
                 {
@@ -2328,11 +2175,10 @@ public sealed class WholeSetParameterReorderTests
                     }
                 }
                 """,
-                rewrittenDeclaring);
+            rewrittenDeclaring);
 
-        Assert
-            .Equal(
-                """
+        Assert.Equal(
+            """
                 class C
                 {
                     static readonly Grid Shared = new();
@@ -2342,7 +2188,7 @@ public sealed class WholeSetParameterReorderTests
                     static int Accessor() => Exts.get_Item(Shared, 0, 1);
                 }
                 """,
-                rewrittenCalling);
+            rewrittenCalling);
 
         AssertCompiles(
             rewrittenDeclaring,
@@ -2387,29 +2233,25 @@ public sealed class WholeSetParameterReorderTests
             = "/repo/App.cs";
 
         var declarationTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "public class Lib { public static void M(int b, int a) { } }",
-                    path: declarationPath);
+            = CSharpSyntaxTree.ParseText(
+                "public class Lib { public static void M(int b, int a) { } }",
+                path: declarationPath);
 
         var callerTree
-            = CSharpSyntaxTree
-                .ParseText(
-                    "class App { void Use() { Lib.M(1, 2); } }",
-                    path: callerPath);
+            = CSharpSyntaxTree.ParseText(
+                "class App { void Use() { Lib.M(1, 2); } }",
+                path: callerPath);
 
         var projectCompilation
-            = ProjectCompilationFactory
-                .Of(
-                    FileSetCompilation
-                        .Create(
-                            [
-                                declarationTree,
-                                callerTree
-                            ]),
-                    "/repo/Lib.csproj",
-                    new TargetFramework(
-                        "net9.0"));
+            = ProjectCompilationFactory.Of(
+                FileSetCompilation.Create(
+                    [
+                        declarationTree,
+                        callerTree
+                    ]),
+                "/repo/Lib.csproj",
+                new TargetFramework(
+                    "net9.0"));
 
         WorkspaceModel workspaceModel
             = new(
@@ -2425,19 +2267,16 @@ public sealed class WholeSetParameterReorderTests
                 ]);
 
         var rewrites
-            = WholeSetParameterReorder
-                .Run(
-                    workspaceModel);
+            = WholeSetParameterReorder.Run(
+                workspaceModel);
 
-        Assert
-            .Contains(
-                "M(int a, int b)",
-                rewrites[declarationPath]);
+        Assert.Contains(
+            "M(int a, int b)",
+            rewrites[declarationPath]);
 
-        Assert
-            .Contains(
-                "Lib.M(2, 1)",
-                rewrites[callerPath]);
+        Assert.Contains(
+            "Lib.M(2, 1)",
+            rewrites[callerPath]);
     }
 
     [Fact]
@@ -2463,14 +2302,13 @@ public sealed class WholeSetParameterReorderTests
             declaring,
             calling);
 
-        Assert
-            .Equal(
-                (
-                    declaring,
-                    calling),
-                RunTwo(
-                    declaring,
-                    calling));
+        Assert.Equal(
+            (
+                declaring,
+                calling),
+            RunTwo(
+                declaring,
+                calling));
     }
 
     [Fact]
@@ -2489,10 +2327,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int z, int a)",
-                output);
+        Assert.Contains(
+            "void F(int z, int a)",
+            output);
     }
 
     [Fact]
@@ -2514,10 +2351,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "M(int zebra, int apple)",
-                output);
+        Assert.Contains(
+            "M(int zebra, int apple)",
+            output);
     }
 
     [Fact]
@@ -2538,10 +2374,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "M(int zebra, int apple)",
-                output);
+        Assert.Contains(
+            "M(int zebra, int apple)",
+            output);
     }
 
     [Fact]
@@ -2555,10 +2390,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "Equals(object x, object y)",
-                output);
+        Assert.Contains(
+            "Equals(object x, object y)",
+            output);
     }
 
     // --- the safety gate ---------------------------------------------------------------
@@ -2581,10 +2415,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "void F(int z, int a)",
-                output);
+        Assert.Contains(
+            "void F(int z, int a)",
+            output);
     }
 
     [Fact]
@@ -2609,11 +2442,10 @@ public sealed class WholeSetParameterReorderTests
         AssertCompiles(
             source);
 
-        Assert
-            .Equal(
-                source,
-                RunSingle(
-                    source));
+        Assert.Equal(
+            source,
+            RunSingle(
+                source));
     }
 
     [Fact]
@@ -2632,10 +2464,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "T(string b, string a)",
-                output);
+        Assert.Contains(
+            "T(string b, string a)",
+            output);
     }
 
     [Fact]
@@ -2654,10 +2485,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "T(string b, string a)",
-                output);
+        Assert.Contains(
+            "T(string b, string a)",
+            output);
     }
 
     [Fact]
@@ -2676,10 +2506,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "operator +(C zeta, C alpha)",
-                output);
+        Assert.Contains(
+            "operator +(C zeta, C alpha)",
+            output);
     }
 
     [Fact]
@@ -2702,10 +2531,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "T(string b, string a)",
-                output);
+        Assert.Contains(
+            "T(string b, string a)",
+            output);
     }
 
     [Fact]
@@ -2718,10 +2546,9 @@ public sealed class WholeSetParameterReorderTests
             = RunSingle(
                 source);
 
-        Assert
-            .Contains(
-                "Deconstruct(out int z, out int a)",
-                output);
+        Assert.Contains(
+            "Deconstruct(out int z, out int a)",
+            output);
     }
 
     // --- harness -----------------------------------------------------------------------
@@ -2736,9 +2563,8 @@ public sealed class WholeSetParameterReorderTests
                     source)
             };
 
-        return WholeSetParameterReorder
-            .Run(
-                input)[0]
+        return WholeSetParameterReorder.Run(
+            input)[0]
             .Source;
     }
 
@@ -2797,15 +2623,13 @@ public sealed class WholeSetParameterReorderTests
                 baseSource,
                 derivedSource);
 
-        Assert
-            .Matches(
-                @"virtual void F\(int a,\s*int z\)",
-                rewrittenBase);
+        Assert.Matches(
+            @"virtual void F\(int a,\s*int z\)",
+            rewrittenBase);
 
-        Assert
-            .Matches(
-                @"override void F\(int alpha,\s*int beta\)",
-                rewrittenDerived);
+        Assert.Matches(
+            @"override void F\(int alpha,\s*int beta\)",
+            rewrittenDerived);
 
         AssertCompiles(
             rewrittenBase,
@@ -2828,52 +2652,44 @@ public sealed class WholeSetParameterReorderTests
             };
 
         var output
-            = WholeSetParameterReorder
-                .Run(
-                    input);
+            = WholeSetParameterReorder.Run(
+                input);
 
         return (
-            output[0]
-                .Source,
-            output[1]
-                .Source);
+            output[0].Source,
+            output[1].Source);
     }
 
     private static void AssertCompiles(
         params string[] sources)
     {
         var cSharpCompilation
-            = CSharpCompilation
-                .Create(
-                    "WholeSetParameterReorderTests",
-                    sources
-                        .Select(
-                            source => CSharpSyntaxTree
-                                .ParseText(
-                                    source)),
-                    PlatformReferences,
-                    new CSharpCompilationOptions(
-                        OutputKind.DynamicallyLinkedLibrary));
+            = CSharpCompilation.Create(
+                "WholeSetParameterReorderTests",
+                sources
+                    .Select(
+                        source => CSharpSyntaxTree.ParseText(
+                            source)),
+                PlatformReferences,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary));
 
         var errors
             = cSharpCompilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic
-                        .Severity
+                    diagnostic => diagnostic.Severity
                         == DiagnosticSeverity.Error)
                 .ToList();
 
-        Assert
-            .True(
-                errors.Count == 0,
-                "rewritten code must compile; errors: "
-                    + string
-                        .Join(
-                            "; ",
-                            errors
-                                .Select(
-                                    diagnostic => diagnostic
-                                        .ToString())));
+        Assert.True(
+            errors.Count == 0,
+            "rewritten code must compile; errors: "
+                + string.Join(
+                    "; ",
+                    errors
+                        .Select(
+                            diagnostic => diagnostic
+                                .ToString())));
     }
 }

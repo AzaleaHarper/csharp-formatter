@@ -30,9 +30,8 @@ public class Account
                 ?? string.Empty;
         set
             => field
-                = string
-                    .IsNullOrWhiteSpace(
-                        value)
+                = string.IsNullOrWhiteSpace(
+                    value)
                     ? null
                     : value
                         .Trim();
@@ -68,11 +67,10 @@ public class Account
         set
         {
             field
-                = Math
-                    .Clamp(
-                        value,
-                        0,
-                        10);
+                = Math.Clamp(
+                    value,
+                    0,
+                    10);
 
             RetriesChanged
                 ?.Invoke(

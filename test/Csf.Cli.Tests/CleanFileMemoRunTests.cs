@@ -15,9 +15,8 @@ public sealed class CleanFileMemoRunTests
     : IDisposable
 {
     private readonly string _root
-        = Directory
-            .CreateTempSubdirectory(
-                "csf-clean-memo-run-")
+        = Directory.CreateTempSubdirectory(
+            "csf-clean-memo-run-")
             .FullName;
 
     [Fact]
@@ -53,10 +52,9 @@ public sealed class CleanFileMemoRunTests
 
         using WorkspaceSession session
             = new(
-                Path
-                    .Combine(
-                        _root,
-                        "All.slnx"),
+                Path.Combine(
+                    _root,
+                    "All.slnx"),
                 files);
 
         SessionLoader loader
@@ -75,70 +73,56 @@ public sealed class CleanFileMemoRunTests
                 .Analyses
                 .CleanFiles;
 
-        Assert
-            .Equal(
-                0,
-                await RunAsync(
-                    checkOnly: true,
-                    files: files,
-                    loader: loader));
+        Assert.Equal(
+            0,
+            await RunAsync(
+                checkOnly: true,
+                files: files,
+                loader: loader));
 
-        Assert
-            .Equal(
-                2,
-                memo
-                    .Count);
+        Assert.Equal(
+            2,
+            memo.Count);
 
-        Assert
-            .Equal(
-                0,
-                await RunAsync(
-                    checkOnly: true,
-                    files: files,
-                    loader: loader));
+        Assert.Equal(
+            0,
+            await RunAsync(
+                checkOnly: true,
+                files: files,
+                loader: loader));
 
-        Assert
-            .Equal(
-                2,
-                memo
-                    .LastSkippedCount);
+        Assert.Equal(
+            2,
+            memo.LastSkippedCount);
 
-        Assert
-            .Equal(
-                0,
-                memo
-                    .LastRecordedCount);
+        Assert.Equal(
+            0,
+            memo.LastRecordedCount);
 
         Write(
             "app/B.cs",
             "namespace App;\n\npublic class B\n{\n    public int  F( ) => 1;\n}\n");
 
-        Assert
-            .Equal(
-                1,
-                await RunAsync(
-                    checkOnly: true,
-                    files: files,
-                    loader: loader));
+        Assert.Equal(
+            1,
+            await RunAsync(
+                checkOnly: true,
+                files: files,
+                loader: loader));
 
-        Assert
-            .Equal(
-                WorkspaceUse.Refreshed,
-                loader
-                    .Last
-                    .Use);
+        Assert.Equal(
+            WorkspaceUse.Refreshed,
+            loader
+                .Last
+                .Use);
 
-        Assert
-            .Equal(
-                1,
-                memo
-                    .LastSkippedCount);
+        Assert.Equal(
+            1,
+            memo.LastSkippedCount);
 
-        Assert
-            .Equal(
-                0,
-                memo
-                    .LastRecordedCount);
+        Assert.Equal(
+            0,
+            memo.LastRecordedCount);
     }
 
     private string Write(
@@ -146,21 +130,17 @@ public sealed class CleanFileMemoRunTests
         string text)
     {
         var path
-            = Path
-                .Combine(
-                    _root,
-                    relativePath);
+            = Path.Combine(
+                _root,
+                relativePath);
 
-        Directory
-            .CreateDirectory(
-                Path
-                    .GetDirectoryName(
-                        path)!);
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(
+                path)!);
 
-        File
-            .WriteAllText(
-                path,
-                text);
+        File.WriteAllText(
+            path,
+            text);
 
         return path;
     }
@@ -169,28 +149,25 @@ public sealed class CleanFileMemoRunTests
         bool checkOnly,
         List<string> files,
         IWorkspaceLoader loader)
-        => Program
-            .RunInProcessAsync(
-                CommandLineOptions
-                    .Parse(
-                        checkOnly
-                            ? [
-                                "--no-daemon",
-                                "--check",
-                                ..files
-                            ]
-                            : [
-                                "--no-daemon",
-                                ..files
-                            ]),
-                files,
-                workspaceLoader: loader);
+        => Program.RunInProcessAsync(
+            CommandLineOptions.Parse(
+                checkOnly
+                    ? [
+                        "--no-daemon",
+                        "--check",
+                        ..files
+                    ]
+                    : [
+                        "--no-daemon",
+                        ..files
+                    ]),
+            files,
+            workspaceLoader: loader);
 
     public void Dispose()
-        => Directory
-            .Delete(
-                _root,
-                recursive: true);
+        => Directory.Delete(
+            _root,
+            recursive: true);
 
     // The daemon's loader in miniature: the run's workspace comes from the session.
     private sealed class SessionLoader(
@@ -203,25 +180,21 @@ public sealed class CleanFileMemoRunTests
             IReadOnlyList<string> formattingScope)
         {
             var solutionScope
-                = SolutionLocator
-                    .Locate(
-                        formattingScope);
+                = SolutionLocator.Locate(
+                    formattingScope);
 
             Last
                 = session
                     .Use(
                         formattingScope,
-                        scope => ProjectLoader
-                            .Load(
-                                scope,
-                                solutionScope),
+                        scope => ProjectLoader.Load(
+                            scope,
+                            solutionScope),
                         solutionScope);
 
             return new LoadedWorkspace(
-                Last
-                    .Analyses,
-                Last
-                    .LoadResult);
+                Last.Analyses,
+                Last.LoadResult);
         }
     }
 }

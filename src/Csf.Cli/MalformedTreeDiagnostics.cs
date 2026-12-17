@@ -25,12 +25,11 @@ internal static class MalformedTreeDiagnostics
     /// skipped tokens, and a construct an author writes on purpose.
     /// </summary>
     private static readonly FrozenSet<string> DirectiveMessageErrorIds
-        = FrozenSet
-            .ToFrozenSet(
-                [
-                    "CS1029",
-                ],
-                StringComparer.Ordinal);
+        = FrozenSet.ToFrozenSet(
+            [
+                "CS1029",
+            ],
+            StringComparer.Ordinal);
 
     public static bool AnyIn(
         SyntaxTree syntaxTree,
@@ -56,6 +55,5 @@ internal static class MalformedTreeDiagnostics
         => diagnostic.Severity == DiagnosticSeverity.Error
             && !DirectiveMessageErrorIds
                 .Contains(
-                    diagnostic
-                        .Id);
+                    diagnostic.Id);
 }

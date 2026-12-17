@@ -39,8 +39,7 @@ public sealed class CleanFileMemo
         = new();
 
     public int Count
-        => _byPath
-            .Count;
+        => _byPath.Count;
 
     public int LastRecordedCount { get; private set; }
 
@@ -57,19 +56,16 @@ public sealed class CleanFileMemo
     /// </summary>
     public string CompilationIdentityOf(
         IReadOnlyList<ProjectCompilation> compilations)
-        => string
-            .Join(
-                ',',
-                compilations
-                    .Select(
-                        projectCompilation => _tokens
-                            .GetValue(
-                                projectCompilation
-                                    .Compilation,
-                                _ => Guid
-                                    .NewGuid()
-                                    .ToString(
-                                        "N"))));
+        => string.Join(
+            ',',
+            compilations
+                .Select(
+                    projectCompilation => _tokens
+                        .GetValue(
+                            projectCompilation.Compilation,
+                            _ => Guid.NewGuid()
+                                .ToString(
+                                    "N"))));
 
     /// <summary>
     /// Names a file's bytes: a hash of its decoded <paramref name="text"/> with the
@@ -79,14 +75,11 @@ public sealed class CleanFileMemo
     public static string ContentHashOf(
         string encoding,
         string text)
-        => $"{encoding}:{Convert
-            .ToHexString(
-                SHA256
-                    .HashData(
-                        MemoryMarshal
-                            .AsBytes(
-                                text
-                                    .AsSpan())))}";
+        => $"{encoding}:{Convert.ToHexString(
+            SHA256.HashData(
+                MemoryMarshal.AsBytes(
+                    text
+                        .AsSpan())))}";
 
     /// <summary>
     /// Whether a formatted file may be recorded: not when it holds an
@@ -110,8 +103,7 @@ public sealed class CleanFileMemo
             && entry.Key == key)
         {
             warnings
-                = entry
-                    .Warnings;
+                = entry.Warnings;
 
             return true;
         }
@@ -169,8 +161,7 @@ public sealed class CleanFileMemo
         foreach (var (key, value) in csfOptions
             .RawKeys
             .OrderBy(
-                pair => pair
-                    .Key,
+                pair => pair.Key,
                 StringComparer.Ordinal))
         {
             fingerprint

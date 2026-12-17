@@ -59,29 +59,24 @@ public sealed class ReorderPlanCacheTests
                 workspaceModel),
             cachedPlan);
 
-        Assert
-            .Equal(
-                [
-                    OtherKey,
-                    UtilKey
-                ],
-                cachedPlan
-                    .FamilyKeys
-                    .Order(
-                        StringComparer.Ordinal)
-                    .ToArray());
+        Assert.Equal(
+            [
+                OtherKey,
+                UtilKey
+            ],
+            cachedPlan
+                .FamilyKeys
+                .Order(
+                    StringComparer.Ordinal)
+                .ToArray());
 
-        Assert
-            .Equal(
-                3,
-                analysisCache
-                    .LastPlannedCompilationCount);
+        Assert.Equal(
+            3,
+            analysisCache.LastPlannedCompilationCount);
 
-        Assert
-            .Equal(
-                0,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            0,
+            analysisCache.LastReusedCompilationCount);
     }
 
     [Fact]
@@ -102,14 +97,13 @@ public sealed class ReorderPlanCacheTests
                 analysisCache,
                 workspaceModel);
 
-        Assert
-            .Equal(
-                [
-                    UtilKey
-                ],
-                first
-                    .FamilyKeys
-                    .ToArray());
+        Assert.Equal(
+            [
+                UtilKey
+            ],
+            first
+                .FamilyKeys
+                .ToArray());
 
         var refreshed
             = workspaceModel
@@ -130,17 +124,13 @@ public sealed class ReorderPlanCacheTests
                 refreshed),
             cachedPlan);
 
-        Assert
-            .Equal(
-                1,
-                analysisCache
-                    .LastPlannedCompilationCount);
+        Assert.Equal(
+            1,
+            analysisCache.LastPlannedCompilationCount);
 
-        Assert
-            .Equal(
-                2,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            2,
+            analysisCache.LastReusedCompilationCount);
     }
 
     [Fact]
@@ -177,23 +167,17 @@ public sealed class ReorderPlanCacheTests
                 refreshed),
             cachedPlan);
 
-        Assert
-            .Equal(
-                2,
-                cachedPlan
-                    .Count);
+        Assert.Equal(
+            2,
+            cachedPlan.Count);
 
-        Assert
-            .Equal(
-                1,
-                analysisCache
-                    .LastPlannedCompilationCount);
+        Assert.Equal(
+            1,
+            analysisCache.LastPlannedCompilationCount);
 
-        Assert
-            .Equal(
-                2,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            2,
+            analysisCache.LastReusedCompilationCount);
     }
 
     [Fact]
@@ -230,23 +214,17 @@ public sealed class ReorderPlanCacheTests
                 refreshed),
             cachedPlan);
 
-        Assert
-            .Equal(
-                3,
-                cachedPlan
-                    .Count);
+        Assert.Equal(
+            3,
+            cachedPlan.Count);
 
-        Assert
-            .Equal(
-                3,
-                analysisCache
-                    .LastPlannedCompilationCount);
+        Assert.Equal(
+            3,
+            analysisCache.LastPlannedCompilationCount);
 
-        Assert
-            .Equal(
-                0,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            0,
+            analysisCache.LastReusedCompilationCount);
     }
 
     [Fact]
@@ -284,20 +262,17 @@ public sealed class ReorderPlanCacheTests
                 refreshed),
             cachedPlan);
 
-        Assert
-            .Equal(
-                [
-                    OtherKey
-                ],
-                cachedPlan
-                    .FamilyKeys
-                    .ToArray());
+        Assert.Equal(
+            [
+                OtherKey
+            ],
+            cachedPlan
+                .FamilyKeys
+                .ToArray());
 
-        Assert
-            .Equal(
-                2,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            2,
+            analysisCache.LastReusedCompilationCount);
     }
 
     [Fact]
@@ -323,57 +298,46 @@ public sealed class ReorderPlanCacheTests
             first,
             second);
 
-        Assert
-            .Equal(
-                0,
-                analysisCache
-                    .LastPlannedCompilationCount);
+        Assert.Equal(
+            0,
+            analysisCache.LastPlannedCompilationCount);
 
-        Assert
-            .Equal(
-                3,
-                analysisCache
-                    .LastReusedCompilationCount);
+        Assert.Equal(
+            3,
+            analysisCache.LastReusedCompilationCount);
     }
 
     private static WholeSetReorderPlan Build(
         WorkspaceAnalysisCache? analysisCache,
         WorkspaceModel workspaceModel)
-        => WholeSetReorderPlanBuilder
-            .Build(
-                workspaceModel
-                    .Compilations,
-                workspaceModel
-                    .Outcomes,
-                planCache: analysisCache
-                    ?.Plans);
+        => WholeSetReorderPlanBuilder.Build(
+            workspaceModel.Compilations,
+            workspaceModel.Outcomes,
+            planCache: analysisCache?.Plans);
 
     private static void AssertSamePlan(
         WholeSetReorderPlan expected,
         WholeSetReorderPlan actual)
     {
-        Assert
-            .Equal(
-                expected
-                    .FamilyKeys
-                    .Order(
-                        StringComparer.Ordinal),
-                actual
-                    .FamilyKeys
-                    .Order(
-                        StringComparer.Ordinal));
+        Assert.Equal(
+            expected
+                .FamilyKeys
+                .Order(
+                    StringComparer.Ordinal),
+            actual
+                .FamilyKeys
+                .Order(
+                    StringComparer.Ordinal));
 
-        foreach (var familyKey in expected
-            .FamilyKeys)
+        foreach (var familyKey in expected.FamilyKeys)
         {
-            Assert
-                .Equal(
-                    expected
-                        .PermutationForFamilyKey(
-                            familyKey),
-                    actual
-                        .PermutationForFamilyKey(
-                            familyKey));
+            Assert.Equal(
+                expected
+                    .PermutationForFamilyKey(
+                        familyKey),
+                actual
+                    .PermutationForFamilyKey(
+                        familyKey));
         }
     }
 
@@ -385,29 +349,24 @@ public sealed class ReorderPlanCacheTests
 
         var utilNames
             = NamesOf(
-                workspaceModel
-                    .Compilations[1]);
+                workspaceModel.Compilations[1]);
 
         var otherNames
             = NamesOf(
-                workspaceModel
-                    .Compilations[2]);
+                workspaceModel.Compilations[2]);
 
-        Assert
-            .Equal(
-                utilNames
-                    .Fingerprint(),
-                NamesOf(
-                    workspaceModel
-                        .Compilations[1])
-                    .Fingerprint());
+        Assert.Equal(
+            utilNames
+                .Fingerprint(),
+            NamesOf(
+                workspaceModel.Compilations[1])
+                .Fingerprint());
 
-        Assert
-            .NotEqual(
-                utilNames
-                    .Fingerprint(),
-                otherNames
-                    .Fingerprint());
+        Assert.NotEqual(
+            utilNames
+                .Fingerprint(),
+            otherNames
+                .Fingerprint());
     }
 
     // App (the caller) references Lib (Util); Other stands alone with a candidate of its own.
@@ -435,24 +394,21 @@ public sealed class ReorderPlanCacheTests
 
         return new WorkspaceModel(
             Compilations: [
-                ProjectCompilationFactory
-                    .Of(
-                        callerCompilation,
-                        "/repo/App/App.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        utilCompilation,
-                        "/repo/Lib/Lib.csproj",
-                        new TargetFramework(
-                            "net9.0")),
-                ProjectCompilationFactory
-                    .Of(
-                        otherCompilation,
-                        "/repo/Other/Other.csproj",
-                        new TargetFramework(
-                            "net9.0")),
+                ProjectCompilationFactory.Of(
+                    callerCompilation,
+                    "/repo/App/App.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    utilCompilation,
+                    "/repo/Lib/Lib.csproj",
+                    new TargetFramework(
+                        "net9.0")),
+                ProjectCompilationFactory.Of(
+                    otherCompilation,
+                    "/repo/Other/Other.csproj",
+                    new TargetFramework(
+                        "net9.0")),
             ],
             FormattingScope: [],
             Universe: [
@@ -467,34 +423,30 @@ public sealed class ReorderPlanCacheTests
         string path,
         string source,
         params CSharpCompilation[] referenced)
-        => CSharpCompilation
-            .Create(
-                assemblyName,
-                [
-                    CSharpSyntaxTree
-                        .ParseText(
-                            source,
-                            path: path)
-                ],
-                FileSetCompilation
-                    .Create(
-                        [])
-                    .References
-                    .Concat(
-                        referenced
-                            .Select(
-                                compilation => compilation
-                                    .ToMetadataReference())),
-                new CSharpCompilationOptions(
-                    OutputKind.DynamicallyLinkedLibrary));
+        => CSharpCompilation.Create(
+            assemblyName,
+            [
+                CSharpSyntaxTree.ParseText(
+                    source,
+                    path: path)
+            ],
+            FileSetCompilation.Create(
+                [])
+                .References
+                .Concat(
+                    referenced
+                        .Select(
+                            compilation => compilation
+                                .ToMetadataReference())),
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary));
 
     private static ReorderCandidateNames NamesOf(
         ProjectCompilation projectCompilation)
     {
         ReorderPlanner planner
             = new(
-                projectCompilation
-                    .Compilation);
+                projectCompilation.Compilation);
 
         planner
             .CollectCandidates();

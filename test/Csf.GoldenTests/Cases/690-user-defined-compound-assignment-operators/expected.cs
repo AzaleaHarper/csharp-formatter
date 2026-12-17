@@ -48,12 +48,10 @@ public struct Vector
         Vector other)
     {
         X
-            += other
-                .X;
+            += other.X;
 
         Y
-            += other
-                .Y;
+            += other.Y;
     }
 
     public void operator --()
@@ -68,12 +66,10 @@ public struct Vector
         Vector other)
     {
         X
-            -= other
-                .X;
+            -= other.X;
 
         Y
-            -= other
-                .Y;
+            -= other.Y;
     }
 
     public void operator /=(

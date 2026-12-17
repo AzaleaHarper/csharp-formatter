@@ -14,12 +14,10 @@ internal static class InvocationVisitor
         => IsCompileTimeOperator(
             invocation)
             ? new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        invocation))
-            : ChainChop
-                .TryBuild(
-                    invocation)
+                NormalizedText.SafeFlatText(
+                    invocation))
+            : ChainChop.TryBuild(
+                invocation)
                 ?? BuildSimple(
                     invocation);
 
@@ -27,14 +25,10 @@ internal static class InvocationVisitor
         InvocationExpressionSyntax invocation)
         => new DocConcat(
             [
-                ExpressionVisitor
-                    .Build(
-                        invocation
-                            .Expression),
-                ArgumentListVisitor
-                    .Build(
-                        invocation
-                            .ArgumentList),
+                ExpressionVisitor.Build(
+                    invocation.Expression),
+                ArgumentListVisitor.Build(
+                    invocation.ArgumentList),
             ]);
 
     /// <summary>
@@ -44,8 +38,7 @@ internal static class InvocationVisitor
     /// </summary>
     internal static bool IsCompileTimeOperator(
         InvocationExpressionSyntax invocation)
-        => invocation
-            .Expression is IdentifierNameSyntax
+        => invocation.Expression is IdentifierNameSyntax
         {
             Identifier.Text: "nameof"
         };

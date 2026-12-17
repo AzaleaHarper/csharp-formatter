@@ -16,112 +16,100 @@ public class DocShapeTests
 
     [Fact]
     public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Head_Is()
-        => Assert
-            .True(
-                DocShape
-                    .IsMultiLine(
-                        new DocBreakBeforeTail(
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        "Type<"),
-                                    HardLine,
-                                    new DocText(
-                                        "Item>"),
-                                ]),
+        => Assert.True(
+            DocShape.IsMultiLine(
+                new DocBreakBeforeTail(
+                    new DocConcat(
+                        [
                             new DocText(
-                                "name"))));
+                                "Type<"),
+                            HardLine,
+                            new DocText(
+                                "Item>"),
+                        ]),
+                    new DocText(
+                        "name"))));
 
     // IsMultiLine reads a break before a tail as its one-line form, a first-line choice as its
     // first option, and a column-zero line as a line break, as LastLineIndent does (2026-12-13).
     [Fact]
     public void A_Break_Before_A_Tail_Is_Multi_Line_When_Its_Tail_Is()
-        => Assert
-            .True(
-                DocShape
-                    .IsMultiLine(
-                        new DocBreakBeforeTail(
+        => Assert.True(
+            DocShape.IsMultiLine(
+                new DocBreakBeforeTail(
+                    new DocText(
+                        "Type"),
+                    new DocConcat(
+                        [
                             new DocText(
-                                "Type"),
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        "name"),
-                                    new DocIndent(
-                                        1,
-                                        new DocConcat(
-                                            [
-                                                HardLine,
-                                                new DocText(
-                                                    "= value"),
-                                            ])),
-                                ]))));
+                                "name"),
+                            new DocIndent(
+                                1,
+                                new DocConcat(
+                                    [
+                                        HardLine,
+                                        new DocText(
+                                            "= value"),
+                                    ])),
+                        ]))));
 
     [Fact]
     public void A_Break_Before_A_Tail_Of_Text_Is_One_Line()
-        => Assert
-            .False(
-                DocShape
-                    .IsMultiLine(
-                        new DocBreakBeforeTail(
-                            new DocText(
-                                "Type"),
-                            new DocText(
-                                "name"))));
+        => Assert.False(
+            DocShape.IsMultiLine(
+                new DocBreakBeforeTail(
+                    new DocText(
+                        "Type"),
+                    new DocText(
+                        "name"))));
 
     [Fact]
     public void A_Chopped_Chain_Ends_One_Level_In()
     {
         // `node` / `    .Kind`: the last line is the indented segment.
-        Assert
-            .Equal(
-                1,
-                DocShape
-                    .LastLineIndent(
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    "node"),
-                                new DocIndent(
-                                    1,
-                                    new DocConcat(
-                                        [
-                                            HardLine,
-                                            new DocText(
-                                                ".Kind"),
-                                        ])),
-                            ])));
+        Assert.Equal(
+            1,
+            DocShape.LastLineIndent(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "node"),
+                        new DocIndent(
+                            1,
+                            new DocConcat(
+                                [
+                                    HardLine,
+                                    new DocText(
+                                        ".Kind"),
+                                ])),
+                    ])));
     }
 
     [Fact]
     public void A_Column_Zero_Line_Is_A_Line_Break()
-        => Assert
-            .True(
-                DocShape
-                    .IsMultiLine(
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    "code"),
-                                DocColumnZeroLine.Instance,
-                                new DocText(
-                                    "#endregion"),
-                            ])));
+        => Assert.True(
+            DocShape.IsMultiLine(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "code"),
+                        DocColumnZeroLine.Instance,
+                        new DocText(
+                            "#endregion"),
+                    ])));
 
     [Fact]
     public void A_Doc_With_No_Line_Break_Ends_On_Its_First_Line()
     {
-        Assert
-            .Null(
-                DocShape
-                    .LastLineIndent(
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    "node"),
-                                new DocText(
-                                    ".Kind"),
-                            ])));
+        Assert.Null(
+            DocShape.LastLineIndent(
+                new DocConcat(
+                    [
+                        new DocText(
+                            "node"),
+                        new DocText(
+                            ".Kind"),
+                    ])));
     }
 
     [Fact]
@@ -142,21 +130,17 @@ public class DocShapeTests
                 new DocText(
                     "a"));
 
-        Assert
-            .Null(
-                DocShape
-                    .LastLineIndent(
-                        new DocGroup(
-                            ifBreak)));
+        Assert.Null(
+            DocShape.LastLineIndent(
+                new DocGroup(
+                    ifBreak)));
 
-        Assert
-            .Equal(
-                1,
-                DocShape
-                    .LastLineIndent(
-                        new DocGroup(
-                            ifBreak,
-                            ShouldBreak: true)));
+        Assert.Equal(
+            1,
+            DocShape.LastLineIndent(
+                new DocGroup(
+                    ifBreak,
+                    ShouldBreak: true)));
     }
 
     [Fact]
@@ -164,20 +148,16 @@ public class DocShapeTests
     {
         // A named group not forced to break is read flat, so the if-break tied to it
         // takes its flat branch (no line break: null); a forced one, its broken branch.
-        Assert
-            .Null(
-                DocShape
-                    .LastLineIndent(
-                        TiedToGroup(
-                            shouldBreak: false)));
+        Assert.Null(
+            DocShape.LastLineIndent(
+                TiedToGroup(
+                    shouldBreak: false)));
 
-        Assert
-            .Equal(
-                1,
-                DocShape
-                    .LastLineIndent(
-                        TiedToGroup(
-                            shouldBreak: true)));
+        Assert.Equal(
+            1,
+            DocShape.LastLineIndent(
+                TiedToGroup(
+                    shouldBreak: true)));
     }
 
     private static DocConcat TiedToGroup(
@@ -213,38 +193,34 @@ public class DocShapeTests
     {
         // An indented block followed by a break back at the base ends at the base;
         // an outdent counts down.
-        Assert
-            .Equal(
-                0,
-                DocShape
-                    .LastLineIndent(
-                        new DocConcat(
-                            [
-                                new DocIndent(
-                                    2,
-                                    new DocConcat(
-                                        [
-                                            HardLine,
-                                            new DocText(
-                                                "a"),
-                                        ])),
-                                HardLine,
-                                new DocText(
-                                    "}"),
-                            ])));
-
-        Assert
-            .Equal(
-                -1,
-                DocShape
-                    .LastLineIndent(
-                        new DocOutdent(
-                            1,
+        Assert.Equal(
+            0,
+            DocShape.LastLineIndent(
+                new DocConcat(
+                    [
+                        new DocIndent(
+                            2,
                             new DocConcat(
                                 [
                                     HardLine,
                                     new DocText(
-                                        ".Kind"),
-                                ]))));
+                                        "a"),
+                                ])),
+                        HardLine,
+                        new DocText(
+                            "}"),
+                    ])));
+
+        Assert.Equal(
+            -1,
+            DocShape.LastLineIndent(
+                new DocOutdent(
+                    1,
+                    new DocConcat(
+                        [
+                            HardLine,
+                            new DocText(
+                                ".Kind"),
+                        ]))));
     }
 }

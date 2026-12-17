@@ -18,63 +18,51 @@ public sealed class ProjectFileTests
 
         try
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Directory.Build.props"),
-                    """
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Directory.Build.props"),
+                """
                 <Project>
                   <PropertyGroup><LangVersion>9</LangVersion></PropertyGroup>
                 </Project>
                 """);
 
             var projectDirectory
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "App"));
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "App"));
 
             var projectPath
-                = Path
-                    .Combine(
-                        projectDirectory
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    projectDirectory.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net6.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .False(
-                    projectFile
-                        .EffectiveCSharpVersion
-                        .Allows(
-                            LanguageFeature.FileScopedNamespaces));
+            Assert.False(
+                projectFile
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.FileScopedNamespaces));
 
-            Assert
-                .Equal(
-                    LanguageVersion.CSharp9,
-                    projectFile
-                        .LanguageVersionFor(
-                            new TargetFramework(
-                                "net6.0")));
+            Assert.Equal(
+                LanguageVersion.CSharp9,
+                projectFile
+                    .LanguageVersionFor(
+                        new TargetFramework(
+                            "net6.0")));
         }
         finally
         {
@@ -104,16 +92,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -122,19 +107,15 @@ public sealed class ProjectFileTests
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expectNewest
-                        ? LanguageVersion
-                            .Latest
-                            .MapSpecifiedToEffectiveVersion()
-                        : LanguageVersion.CSharp13,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .LanguageVersionFor(
-                            new TargetFramework(
-                                "net9.0")));
+            Assert.Equal(
+                expectNewest
+                    ? LanguageVersion.Latest.MapSpecifiedToEffectiveVersion()
+                    : LanguageVersion.CSharp13,
+                ProjectFile.Parse(
+                    projectPath)
+                    .LanguageVersionFor(
+                        new TargetFramework(
+                            "net9.0")));
         }
         finally
         {
@@ -193,30 +174,25 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .EffectiveCSharpVersion
-                        .Allows(
-                            LanguageFeature.FileScopedNamespaces));
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.FileScopedNamespaces));
         }
         finally
         {
@@ -262,30 +238,25 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .EffectiveCSharpVersion
-                        .Allows(
-                            LanguageFeature.NewlinesInInterpolations));
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.NewlinesInInterpolations));
         }
         finally
         {
@@ -323,30 +294,25 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .EffectiveCSharpVersion
-                        .Allows(
-                            LanguageFeature.SwitchExpression));
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .EffectiveCSharpVersion
+                    .Allows(
+                        LanguageFeature.SwitchExpression));
         }
         finally
         {
@@ -364,47 +330,43 @@ public sealed class ProjectFileTests
         // file compiles under both, so a file-scoped namespace (C# 10) fails the netstandard2.0
         // build with CS8370.
         var projectFile
-            = ProjectFile
-                .FromEvaluation(
-                    internalsVisibleToAssemblies: [],
-                    projectEvaluation: new ProjectEvaluation(
-                        ProjectFilePath: "/repo/Lib/Lib.csproj",
-                        TargetFrameworks: [
-                            "netstandard2.0",
-                            "net11.0"
-                        ],
-                        TfmEvaluations: new Dictionary<string, TfmEvaluation>
-                        {
-                            ["net11.0"]
-                                = EvaluatedWithLangVersion(
-                                    "15.0"),
-                            ["netstandard2.0"]
-                                = EvaluatedWithLangVersion(
-                                    "7.3"),
-                        }));
+            = ProjectFile.FromEvaluation(
+                internalsVisibleToAssemblies: [],
+                projectEvaluation: new ProjectEvaluation(
+                    ProjectFilePath: "/repo/Lib/Lib.csproj",
+                    TargetFrameworks: [
+                        "netstandard2.0",
+                        "net11.0"
+                    ],
+                    TfmEvaluations: new Dictionary<string, TfmEvaluation>
+                    {
+                        ["net11.0"]
+                            = EvaluatedWithLangVersion(
+                                "15.0"),
+                        ["netstandard2.0"]
+                            = EvaluatedWithLangVersion(
+                                "7.3"),
+                    }));
 
-        Assert
-            .False(
-                projectFile
-                    .EffectiveCSharpVersion
-                    .Allows(
-                        LanguageFeature.FileScopedNamespaces));
+        Assert.False(
+            projectFile
+                .EffectiveCSharpVersion
+                .Allows(
+                    LanguageFeature.FileScopedNamespaces));
 
-        Assert
-            .Equal(
-                LanguageVersion.CSharp7_3,
-                projectFile
-                    .LanguageVersionFor(
-                        new TargetFramework(
-                            "netstandard2.0")));
+        Assert.Equal(
+            LanguageVersion.CSharp7_3,
+            projectFile
+                .LanguageVersionFor(
+                    new TargetFramework(
+                        "netstandard2.0")));
 
-        Assert
-            .Equal(
-                LanguageVersion.CSharp15,
-                projectFile
-                    .LanguageVersionFor(
-                        new TargetFramework(
-                            "net11.0")));
+        Assert.Equal(
+            LanguageVersion.CSharp15,
+            projectFile
+                .LanguageVersionFor(
+                    new TargetFramework(
+                        "net11.0")));
     }
 
     private static TfmEvaluation EvaluatedWithLangVersion(
@@ -428,35 +390,26 @@ public sealed class ProjectFileTests
 
         try
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Kept.cs"),
-                    "class Kept { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Kept.cs"),
+                "class Kept { }");
 
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Dropped.cs"),
-                    "class Dropped { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Dropped.cs"),
+                "class Dropped { }");
 
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><Compile Remove="Dropped.cs" /></ItemGroup>
@@ -464,28 +417,21 @@ public sealed class ProjectFileTests
                 """);
 
             var compileFiles
-                = ProjectFile
-                    .Parse(
-                        projectPath)
+                = ProjectFile.Parse(
+                    projectPath)
                     .CompileFiles;
 
-            Assert
-                .Contains(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Kept.cs"),
-                    compileFiles);
+            Assert.Contains(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Kept.cs"),
+                compileFiles);
 
-            Assert
-                .DoesNotContain(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Dropped.cs"),
-                    compileFiles);
+            Assert.DoesNotContain(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Dropped.cs"),
+                compileFiles);
         }
         finally
         {
@@ -507,48 +453,36 @@ public sealed class ProjectFileTests
 
         try
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Kept.cs"),
-                    "class Kept { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Kept.cs"),
+                "class Kept { }");
 
             var fixtureDir
-                = Directory
-                    .CreateDirectory(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "Fixtures",
-                                "Case1"));
+                = Directory.CreateDirectory(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "Fixtures",
+                        "Case1"));
 
             var fixtureFile
-                = Path
-                    .Combine(
-                        fixtureDir
-                            .FullName,
-                        "input.cs");
+                = Path.Combine(
+                    fixtureDir.FullName,
+                    "input.cs");
 
-            File
-                .WriteAllText(
-                    fixtureFile,
-                    "class A { }");
+            File.WriteAllText(
+                fixtureFile,
+                "class A { }");
 
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
                   <ItemGroup><Compile Remove="Fixtures\**\*.cs" /></ItemGroup>
@@ -556,24 +490,19 @@ public sealed class ProjectFileTests
                 """);
 
             var compileFiles
-                = ProjectFile
-                    .Parse(
-                        projectPath)
+                = ProjectFile.Parse(
+                    projectPath)
                     .CompileFiles;
 
-            Assert
-                .Contains(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Kept.cs"),
-                    compileFiles);
+            Assert.Contains(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Kept.cs"),
+                compileFiles);
 
-            Assert
-                .DoesNotContain(
-                    fixtureFile,
-                    compileFiles);
+            Assert.DoesNotContain(
+                fixtureFile,
+                compileFiles);
         }
         finally
         {
@@ -591,26 +520,20 @@ public sealed class ProjectFileTests
 
         try
         {
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Ignored.cs"),
-                    "class Ignored { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Ignored.cs"),
+                "class Ignored { }");
 
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -619,12 +542,10 @@ public sealed class ProjectFileTests
                 </Project>
                 """);
 
-            Assert
-                .Empty(
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .CompileFiles);
+            Assert.Empty(
+                ProjectFile.Parse(
+                    projectPath)
+                    .CompileFiles);
         }
         finally
         {
@@ -643,16 +564,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
@@ -665,30 +583,27 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .Equal(
-                    [
-                        "ALWAYS",
-                        "LEGACY"
-                    ],
-                    projectFile
-                        .DefineConstantsFor(
-                            new TargetFramework(
-                                "net8.0")));
+            Assert.Equal(
+                [
+                    "ALWAYS",
+                    "LEGACY"
+                ],
+                projectFile
+                    .DefineConstantsFor(
+                        new TargetFramework(
+                            "net8.0")));
 
-            Assert
-                .Equal(
-                    [
-                        "ALWAYS"
-                    ],
-                    projectFile
-                        .DefineConstantsFor(
-                            new TargetFramework(
-                                "net9.0")));
+            Assert.Equal(
+                [
+                    "ALWAYS"
+                ],
+                projectFile
+                    .DefineConstantsFor(
+                        new TargetFramework(
+                            "net9.0")));
         }
         finally
         {
@@ -728,28 +643,23 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .ImplicitUsingsEnabled);
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .ImplicitUsingsEnabled);
         }
         finally
         {
@@ -795,30 +705,25 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .LanguageVersionFor(
-                            new TargetFramework(
-                                moniker)));
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .LanguageVersionFor(
+                        new TargetFramework(
+                            moniker)));
         }
         finally
         {
@@ -864,28 +769,23 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    $"""
+            File.WriteAllText(
+                projectPath,
+                $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup><TargetFramework>net9.0</TargetFramework>{propertyGroupBody}</PropertyGroup>
                 </Project>
                 """);
 
-            Assert
-                .Equal(
-                    expected,
-                    ProjectFile
-                        .Parse(
-                            projectPath)
-                        .NullableContextOptions);
+            Assert.Equal(
+                expected,
+                ProjectFile.Parse(
+                    projectPath)
+                    .NullableContextOptions);
         }
         finally
         {
@@ -905,16 +805,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Consumer.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Consumer.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -928,18 +825,13 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .All(
-                    projectFile
-                        .ProjectReferences,
-                    entry => Assert
-                        .True(
-                            entry
-                                .PrivateAssetsAll));
+            Assert.All(
+                projectFile.ProjectReferences,
+                entry => Assert.True(
+                    entry.PrivateAssetsAll));
         }
         finally
         {
@@ -958,16 +850,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Lib.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Lib.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
@@ -979,39 +868,31 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .Equal(
-                    [
-                        new TargetFramework(
-                            "net8.0"),
-                        new TargetFramework(
-                            "net9.0")
-                    ],
-                    projectFile
-                        .TargetFrameworks);
+            Assert.Equal(
+                [
+                    new TargetFramework(
+                        "net8.0"),
+                    new TargetFramework(
+                        "net9.0")
+                ],
+                projectFile.TargetFrameworks);
 
             var expectedReference
-                = Path
-                    .GetFullPath(
-                        Path
-                            .Combine(
-                                directoryInfo
-                                    .FullName,
-                                "..",
-                                "Other",
-                                "Other.csproj"));
+                = Path.GetFullPath(
+                    Path.Combine(
+                        directoryInfo.FullName,
+                        "..",
+                        "Other",
+                        "Other.csproj"));
 
-            Assert
-                .Equal(
-                    [
-                        expectedReference
-                    ],
-                    projectFile
-                        .ProjectReferencePaths);
+            Assert.Equal(
+                [
+                    expectedReference
+                ],
+                projectFile.ProjectReferencePaths);
         }
         finally
         {
@@ -1033,16 +914,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Consumer.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Consumer.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -1055,16 +933,14 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .Equal(
-                    2,
-                    projectFile
-                        .ProjectReferences
-                        .Count);
+            Assert.Equal(
+                2,
+                projectFile
+                    .ProjectReferences
+                    .Count);
 
             var privateEntry
                 = projectFile
@@ -1075,10 +951,8 @@ public sealed class ProjectFileTests
                             .Contains(
                                 "Private"));
 
-            Assert
-                .True(
-                    privateEntry
-                        .PrivateAssetsAll);
+            Assert.True(
+                privateEntry.PrivateAssetsAll);
 
             var publicEntry
                 = projectFile
@@ -1089,10 +963,8 @@ public sealed class ProjectFileTests
                             .Contains(
                                 "Public"));
 
-            Assert
-                .False(
-                    publicEntry
-                        .PrivateAssetsAll);
+            Assert.False(
+                publicEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -1113,16 +985,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Consumer.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Consumer.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -1136,20 +1005,15 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
             var projectReferenceEntry
-                = Assert
-                    .Single(
-                        projectFile
-                            .ProjectReferences);
+                = Assert.Single(
+                    projectFile.ProjectReferences);
 
-            Assert
-                .True(
-                    projectReferenceEntry
-                        .PrivateAssetsAll);
+            Assert.True(
+                projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -1173,16 +1037,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Consumer.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Consumer.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -1194,20 +1055,15 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
             var projectReferenceEntry
-                = Assert
-                    .Single(
-                        projectFile
-                            .ProjectReferences);
+                = Assert.Single(
+                    projectFile.ProjectReferences);
 
-            Assert
-                .False(
-                    projectReferenceEntry
-                        .PrivateAssetsAll);
+            Assert.False(
+                projectReferenceEntry.PrivateAssetsAll);
         }
         finally
         {
@@ -1230,16 +1086,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "Consumer.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "Consumer.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -1252,9 +1105,8 @@ public sealed class ProjectFileTests
                 """);
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
             var analyzerEntry
                 = projectFile
@@ -1265,10 +1117,8 @@ public sealed class ProjectFileTests
                             .Contains(
                                 "Analyzers"));
 
-            Assert
-                .False(
-                    analyzerEntry
-                        .ReferenceOutputAssembly);
+            Assert.False(
+                analyzerEntry.ReferenceOutputAssembly);
 
             var libEntry
                 = projectFile
@@ -1279,10 +1129,8 @@ public sealed class ProjectFileTests
                             .Contains(
                                 "Lib"));
 
-            Assert
-                .True(
-                    libEntry
-                        .ReferenceOutputAssembly);
+            Assert.True(
+                libEntry.ReferenceOutputAssembly);
         }
         finally
         {
@@ -1301,16 +1149,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFramework>net9.0</TargetFramework>
@@ -1319,73 +1164,53 @@ public sealed class ProjectFileTests
                 </Project>
                 """);
 
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Program.cs"),
-                    "class Program { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs"),
+                "class Program { }");
 
-            Directory
-                .CreateDirectory(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "obj"));
+            Directory.CreateDirectory(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "obj"));
 
-            File
-                .WriteAllText(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "obj",
-                            "Generated.cs"),
-                    "class Generated { }");
+            File.WriteAllText(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "obj",
+                    "Generated.cs"),
+                "class Generated { }");
 
             var projectFile
-                = ProjectFile
-                    .Parse(
-                        projectPath);
+                = ProjectFile.Parse(
+                    projectPath);
 
-            Assert
-                .Equal(
-                    [
-                        new TargetFramework(
-                            "net9.0")
-                    ],
-                    projectFile
-                        .TargetFrameworks);
+            Assert.Equal(
+                [
+                    new TargetFramework(
+                        "net9.0")
+                ],
+                projectFile.TargetFrameworks);
 
-            Assert
-                .Equal(
-                    [
-                        "DEBUG",
-                        "CUSTOM"
-                    ],
-                    projectFile
-                        .DefineConstants);
+            Assert.Equal(
+                [
+                    "DEBUG",
+                    "CUSTOM"
+                ],
+                projectFile.DefineConstants);
 
-            Assert
-                .Contains(
-                    Path
-                        .Combine(
-                            directoryInfo
-                                .FullName,
-                            "Program.cs"),
-                    projectFile
-                        .CompileFiles);
+            Assert.Contains(
+                Path.Combine(
+                    directoryInfo.FullName,
+                    "Program.cs"),
+                projectFile.CompileFiles);
 
-            Assert
-                .DoesNotContain(
-                    projectFile
-                        .CompileFiles,
-                    file => file
-                        .Contains(
-                            $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+            Assert.DoesNotContain(
+                projectFile.CompileFiles,
+                file => file
+                    .Contains(
+                        $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
         }
         finally
         {
@@ -1415,16 +1240,13 @@ public sealed class ProjectFileTests
         try
         {
             var projectPath
-                = Path
-                    .Combine(
-                        directoryInfo
-                            .FullName,
-                        "App.csproj");
+                = Path.Combine(
+                    directoryInfo.FullName,
+                    "App.csproj");
 
-            File
-                .WriteAllText(
-                    projectPath,
-                    """
+            File.WriteAllText(
+                projectPath,
+                """
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net8.0;net6.0;netstandard2.0</TargetFrameworks>
@@ -1434,33 +1256,27 @@ public sealed class ProjectFileTests
                 """);
 
             var monikers
-                = ProjectFile
-                    .Parse(
-                        projectPath)
+                = ProjectFile.Parse(
+                    projectPath)
                     .TargetFrameworks
                     .Select(
-                        targetFramework => targetFramework
-                            .Moniker)
+                        targetFramework => targetFramework.Moniker)
                     .ToList();
 
-            Assert
-                .DoesNotContain(
-                    "$(LibraryFrameworks)",
-                    monikers);
+            Assert.DoesNotContain(
+                "$(LibraryFrameworks)",
+                monikers);
 
-            Assert
-                .Equal(
-                    [
-                        "net6.0",
-                        "net8.0",
-                        "netstandard2.0",
-                    ],
-                    monikers
-                        .OrderBy(
-                            moniker => moniker,
-                            System
-                                .StringComparer
-                                .Ordinal));
+            Assert.Equal(
+                [
+                    "net6.0",
+                    "net8.0",
+                    "netstandard2.0",
+                ],
+                monikers
+                    .OrderBy(
+                        moniker => moniker,
+                        System.StringComparer.Ordinal));
         }
         finally
         {
