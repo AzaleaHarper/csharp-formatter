@@ -5,12 +5,14 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for a collection expression: one or more elements chop one per line
-/// with <c>]</c> on its own line, an empty <c>[]</c> stays inline (spec § 3).
+/// with <c>]</c> on its own line at the <c>[</c> column, an empty <c>[]</c> stays inline
+/// (spec § 3).
 /// </summary>
 /// <remarks>
-/// <see cref="Build"/> emits no leading hard line, since the surrounding argument or
-/// value position places the <c>[</c>; <see cref="BuildBlock"/> does, for a value that
-/// opens <c>[</c> on the line below its <c>=</c>.
+/// <see cref="Build"/> emits no leading hard line, for a position that already starts a
+/// line (an argument, an element); <see cref="BuildBlock"/> does, for a value that follows
+/// something on its line (<c>=</c>, <c>return</c>, <c>=&gt;</c>, a pair's operator) and
+/// opens <c>[</c> on the line below it as an Allman brace does.
 /// </remarks>
 internal static class CollectionExpressionVisitor
 {
@@ -85,40 +87,62 @@ internal static class CollectionExpressionVisitor
             ]);
 
     /// <summary>
-    /// Builds the block form of a collection expression used as a value: a leading hard
-    /// line, then <c>[</c> and <c>]</c> each on their own line (spec § 3).
+    /// True when <paramref name="value"/> is a collection expression with elements, which
+    /// opens <c>[</c> on the line below whatever precedes it on its line (spec § 3).
+    /// </summary>
+    public static bool OpensBelow(
+        ExpressionSyntax value)
+        => value is CollectionExpressionSyntax
+        {
+            Elements.Count: > 0,
+        };
+
+    /// <summary>
+    /// True when the first line of <paramref name="value"/> ends where a collection
+    /// expression or a list pattern opens <c>[</c> below it: the collection itself, a list
+    /// pattern after <c>is</c>, a pair whose right operand is such a collection, any of them
+    /// behind <c>!</c> or parentheses. After <c>return</c>, a lambda's or an arm's
+    /// <c>=&gt;</c> the block is then indented one level from the line it opens on (spec § 3).
+    /// </summary>
+    public static bool OpensBelowItsFirstLine(
+        ExpressionSyntax value)
+        => value switch
+        {
+            CollectionExpressionSyntax collection => OpensBelow(
+                collection),
+            IsPatternExpressionSyntax
+            {
+                Pattern: ListPatternSyntax
+                {
+                    Patterns.Count: > 0,
+                },
+            } => true,
+            BinaryExpressionSyntax binary => BinaryExpressionVisitor.StaysWhole(
+                binary)
+                && OpensBelow(
+                    binary.Right),
+            PrefixUnaryExpressionSyntax prefix => OpensBelowItsFirstLine(
+                prefix.Operand),
+            ParenthesizedExpressionSyntax parenthesized => OpensBelowItsFirstLine(
+                parenthesized.Expression),
+            _ => false,
+        };
+
+    /// <summary>
+    /// Builds the block form of a collection expression with elements used as a value: a
+    /// leading hard line, then <c>[</c> and <c>]</c> each on their own line, with the
+    /// same-line comment the expression owns after <c>]</c> (spec § 3).
     /// </summary>
     public static Doc BuildBlock(
         CollectionExpressionSyntax collection)
-    {
-        if (collection
-            .Elements
-            .Count
-            == 0)
-        {
-            return CommentVisitor.TokenThen(
-                "[",
-                collection.OpenBracketToken,
-                new DocText(
-                    "]"));
-        }
-
-        return new DocConcat(
+        => new DocConcat(
             [
                 DocLine.Hard,
-                new DocText(
-                    "["),
-                CommentVisitor.SameLineTrailingComments(
-                    collection.OpenBracketToken),
-                new DocIndent(
-                    1,
-                    BuildElementList(
-                        collection)),
-                DocLine.Hard,
-                new DocText(
-                    "]"),
+                BuildChopped(
+                    collection),
+                CommentVisitor.OwnedTrailingComment(
+                    collection),
             ]);
-    }
 
     private static DocConcat BuildElementList(
         CollectionExpressionSyntax collection)

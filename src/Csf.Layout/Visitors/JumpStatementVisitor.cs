@@ -59,7 +59,7 @@ internal static class JumpStatementVisitor
                         "yield return",
                         @yield.ReturnOrBreakKeyword,
                         yielded,
-                        ExpressionVisitor.Build(
+                        ExpressionVisitor.BuildReturnValue(
                             yielded)),
                     new DocText(
                         ";"),
@@ -93,7 +93,7 @@ internal static class JumpStatementVisitor
                     ReturnKeyword.TrimEnd(),
                     @return.ReturnKeyword,
                     expressionSyntax,
-                    ExpressionVisitor.Build(
+                    ExpressionVisitor.BuildReturnValue(
                         expressionSyntax)),
                 new DocText(
                     ";"),
@@ -112,7 +112,7 @@ internal static class JumpStatementVisitor
                     ThrowKeyword.TrimEnd(),
                     @throw.ThrowKeyword,
                     expressionSyntax,
-                    ExpressionVisitor.Build(
+                    ExpressionVisitor.BuildReturnValue(
                         expressionSyntax)),
                 new DocText(
                     ";"),

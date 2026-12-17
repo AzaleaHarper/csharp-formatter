@@ -94,7 +94,7 @@ internal static class PropertyVisitor
     }
 
     // The `= value` clause lays out as a field's does (spec § 3): the `=` on a continuation
-    // line, or on the body's line with `[` below it for a collection value.
+    // line, a collection value opening `[` on the line below it.
     private static Doc WithInitializer(
         Doc body,
         PropertyDeclarationSyntax property)

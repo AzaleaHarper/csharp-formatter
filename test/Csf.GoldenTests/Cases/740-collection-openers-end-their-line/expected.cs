@@ -8,23 +8,26 @@ namespace Openers;
 
 public class Catalogue
 {
-    private int[] _sizes =
-    [
-        1,
-        2,
-    ];
+    private int[] _sizes
+        =
+        [
+            1,
+            2,
+        ];
 
     private int[] _none
         = [];
 
-    public int[] Sizes { get; set; } =
-    [
-        1,
-        2,
-    ];
+    public int[] Sizes { get; set; }
+        =
+        [
+            1,
+            2,
+        ];
 
     public int[] Pair
-        => [
+        =>
+        [
             1,
             2,
         ];
@@ -36,39 +39,44 @@ public class Catalogue
         int[] more,
         Order o)
     {
-        int[] local =
-        [
-            1,
-            2,
-        ];
-
-        int[] spread =
-        [
-            ..local,
-            ..more,
-        ];
-
-        int[][] nested =
-        [
+        int[] local
+            =
             [
                 1,
-            ],
-            [
                 2,
+            ];
+
+        int[] spread
+            =
+            [
+                ..local,
+                ..more,
+            ];
+
+        int[][] nested
+            =
+            [
+                [
+                    1,
+                ],
+                [
+                    2,
+                    3,
+                ],
+            ];
+
+        _sizes
+            =
+            [
                 3,
-            ],
-        ];
+                4,
+            ];
 
-        _sizes =
-        [
-            3,
-            4,
-        ];
-
-        o.Tags =
-        [
-            1,
-        ];
+        o.Tags
+            =
+            [
+                1,
+            ];
 
         Send(
             [
@@ -89,40 +97,46 @@ public class Catalogue
         Order order
             = new()
             {
-                Tags =
-                [
-                    1,
-                    2,
-                ],
+                Tags
+                    =
+                    [
+                        1,
+                        2,
+                    ],
                 Spare = [],
             };
 
         var shape
             = new
             {
-                Tags =
-                [
-                    1,
-                    2,
-                ],
+                Tags
+                    =
+                    [
+                        1,
+                        2,
+                    ],
             };
 
         Func<int[]> make
-            = () => [
-                1,
-                2,
-            ];
+            = () =>
+                [
+                    1,
+                    2,
+                ];
 
         var picked
             = o.Kind switch
             {
-                1 => [
-                    1,
-                ],
+                1
+                    =>
+                    [
+                        1,
+                    ],
                 _ => [],
             };
 
-        if (o is [
+        if (o is
+            [
                 1,
                 ..,
             ])
@@ -130,10 +144,11 @@ public class Catalogue
             return [];
         }
 
-        return [
-            1,
-            2,
-        ];
+        return
+            [
+                1,
+                2,
+            ];
     }
 
     private void Send(

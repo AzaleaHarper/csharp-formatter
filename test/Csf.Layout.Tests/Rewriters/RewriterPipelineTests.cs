@@ -36,6 +36,25 @@ public sealed class RewriterPipelineTests
     }
 
     [Fact]
+    public void Empty_Property_Pattern_Rewrite_Runs_Under_Every_Language_Version()
+    {
+        // The rewriter itself keeps the one form that needs C# 9 (a bare type pattern
+        // outside an `is`), so the pipeline carries it whatever the version.
+        Assert.Contains(
+            RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true)
+                .Rewriters,
+            rewriter => rewriter is EmptyPropertyPatternRewriter);
+
+        Assert.Contains(
+            RewriterPipeline.For(
+                fileScopedNamespacesAllowed: true,
+                typePatternsAllowed: false)
+                .Rewriters,
+            rewriter => rewriter is EmptyPropertyPatternRewriter);
+    }
+
+    [Fact]
     public void Default_Pipeline_Includes_Both_Rewriters()
     {
         var rewriterPipeline

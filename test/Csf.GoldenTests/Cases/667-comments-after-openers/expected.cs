@@ -128,10 +128,11 @@ public class C
                 a,
                 o);
 
-        int[] list =
-        [ /* c */
-            1,
-        ];
+        int[] list
+            =
+            [ /* c */
+                1,
+            ];
 
         int[] emptyList
             = [/* c */ ];

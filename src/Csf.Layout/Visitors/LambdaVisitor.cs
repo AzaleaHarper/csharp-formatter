@@ -176,7 +176,7 @@ internal static class LambdaVisitor
                 headerDoc,
                 new DocText(
                     " => "),
-                ExpressionVisitor.Build(
+                ExpressionVisitor.BuildReturnValue(
                     expression),
             ]);
     }

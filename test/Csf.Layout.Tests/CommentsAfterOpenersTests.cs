@@ -125,7 +125,7 @@ public class CommentsAfterOpenersTests
     [InlineData(
         "after a collection expression's [",
         "int[] w = [/* c */ 1];",
-        "        [ /* c */\n            1,\n        ];\n")]
+        "            [ /* c */\n                1,\n            ];\n")]
     [InlineData(
         "after an empty collection expression's [",
         "int[] w = [/* c */];",

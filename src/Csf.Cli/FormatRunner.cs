@@ -745,7 +745,9 @@ public sealed class FormatRunner
             TargetTypedDefault: Allows(
                 LanguageFeature.TargetTypedDefault),
             TargetTypedNew: Allows(
-                LanguageFeature.TargetTypedNew));
+                LanguageFeature.TargetTypedNew),
+            TypePattern: Allows(
+                LanguageFeature.TypePattern));
     }
 
     /// <summary>
@@ -1106,6 +1108,9 @@ public sealed class FormatRunner
                 targetTypedNewAllowed: inputs
                     .LanguageGates
                     .TargetTypedNew,
+                typePatternsAllowed: inputs
+                    .LanguageGates
+                    .TypePattern,
                 warnings: out var passWarnings,
                 // unused_private_member removes code on proven non-usage, so it fires on a
                 // fully sound workspace only (false in single-file mode). Read here because
@@ -1445,7 +1450,8 @@ public sealed class FormatRunner
         bool RawStringLiterals,
         bool SwitchExpression,
         bool TargetTypedDefault,
-        bool TargetTypedNew);
+        bool TargetTypedNew,
+        bool TypePattern);
 
     /// <summary>
     /// What every pass of the per-file transform reads besides its text: the per-project and

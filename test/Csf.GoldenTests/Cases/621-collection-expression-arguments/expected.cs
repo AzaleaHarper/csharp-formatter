@@ -9,15 +9,17 @@ public class Bar
     private static readonly IEqualityComparer<string> C
         = StringComparer.Ordinal;
 
-    private readonly HashSet<string> _names =
-    [
-        with(
-            StringComparer.OrdinalIgnoreCase),
-        "a",
-    ];
+    private readonly HashSet<string> _names
+        =
+        [
+            with(
+                StringComparer.OrdinalIgnoreCase),
+            "a",
+        ];
 
     public HashSet<string> Inline
-        => [
+        =>
+        [
             with(
                 StringComparer.OrdinalIgnoreCase),
             "a",
@@ -77,28 +79,31 @@ public class Bar
         bool flag,
         IEnumerable<string> rest)
     {
-        List<int> sized =
-        [
-            with(
-                capacity: 10),
-        ];
+        List<int> sized
+            =
+            [
+                with(
+                    capacity: 10),
+            ];
 
-        Dictionary<string, int> two =
-        [
-            with(
-                3,
-                StringComparer.Create(
-                    CultureInfo.InvariantCulture,
-                    true)),
-        ];
+        Dictionary<string, int> two
+            =
+            [
+                with(
+                    3,
+                    StringComparer.Create(
+                        CultureInfo.InvariantCulture,
+                        true)),
+            ];
 
-        HashSet<string> spread =
-        [
-            with(
-                StringComparer.Ordinal),
-            "x",
-            ..rest,
-        ];
+        HashSet<string> spread
+            =
+            [
+                with(
+                    StringComparer.Ordinal),
+                "x",
+                ..rest,
+            ];
 
         Use(
             [
@@ -116,13 +121,14 @@ public class Bar
             ]
             : [];
 
-        HashSet<string> commented =
-        [
-            // comparer first
-            with(
-                StringComparer.Ordinal), // trailing
-            "x",
-        ];
+        HashSet<string> commented
+            =
+            [
+                // comparer first
+                with(
+                    StringComparer.Ordinal), // trailing
+                "x",
+            ];
     }
 
     private void Use(
@@ -148,10 +154,11 @@ public class Bar
 
     public IEnumerable<HashSet<string>> Yielded()
     {
-        yield return [
-            with(
-                C),
-            "a",
-        ];
+        yield return
+            [
+                with(
+                    C),
+                "a",
+            ];
     }
 }

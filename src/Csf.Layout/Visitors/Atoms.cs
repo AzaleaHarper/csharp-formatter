@@ -85,6 +85,12 @@ internal static class Atoms
                 @ref.Expression),
             CheckedExpressionSyntax @checked => IsAtom(
                 @checked.Expression),
+            // A range's ends cannot break apart from its `..`, so a range of atoms (`1..^1`,
+            // `2..`, `..`) is one index as `^1` is.
+            RangeExpressionSyntax range => IsAtomOrAbsent(
+                range.LeftOperand)
+                && IsAtomOrAbsent(
+                    range.RightOperand),
             // `x is int[] [1, 2]` parses as an `is` with an array-type right operand; its
             // elements chop, so it is the one type test with parts.
             BinaryExpressionSyntax
@@ -102,6 +108,12 @@ internal static class Atoms
                     isPattern.Pattern),
             _ => false,
         };
+
+    private static bool IsAtomOrAbsent(
+        ExpressionSyntax? operand)
+        => operand is null
+        || IsAtom(
+            operand);
 
     // The one link after `?.` that makes the access an atom: a member (`o?.Ok`), an
     // element (`o?[0]`, `o?.Items[i]`) with atom indexes, or a call with an empty argument

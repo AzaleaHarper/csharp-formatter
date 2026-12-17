@@ -62,6 +62,14 @@ public sealed class CSharpVersionTests
         8,
         LanguageFeature.TargetTypedNew,
         false)]
+    [InlineData(
+        9,
+        LanguageFeature.TypePattern,
+        true)]
+    [InlineData(
+        8,
+        LanguageFeature.TypePattern,
+        false)]
     public void Allows_A_Feature_Only_When_The_Major_Meets_Its_Minimum(
         int major,
         LanguageFeature feature,

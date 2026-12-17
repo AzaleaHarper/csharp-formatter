@@ -7,14 +7,13 @@ namespace Csf.Layout.Visitors;
 /// <summary>
 /// Shared layout for the <c>= value</c> clause of an assignment or an initialized
 /// declaration: the operator (<c>=</c>, or the compound token of an assignment) starts a
-/// continuation line one level in whatever the width, except that a collection-expression
-/// value keeps <c>=</c> on the target's line and opens <c>[</c> below it (spec § 3).
+/// continuation line one level in whatever the width; a collection-expression value opens
+/// <c>[</c> on the line below the operator at that line's level (spec § 3).
 /// </summary>
 internal static class EqualsClauseDoc
 {
     /// <summary>
-    /// Builds the <c>= value</c> clause of an initialized declaration or an assignment,
-    /// choosing the collection-expression shape or the wrapped one.
+    /// Builds the <c>= value</c> clause of an initialized declaration or an assignment.
     /// </summary>
     public static Doc BuildClause(
         EqualsValueClauseSyntax equalsValueClause,
@@ -30,42 +29,6 @@ internal static class EqualsClauseDoc
         var doc
             = CommentVisitor.BuildLeading(
                 equalsValueClause.EqualsToken);
-
-        // Spec § 3: a collection-expression value keeps `=` on the target's line and
-        // opens `[` on the next.
-        if (expressionSyntax is CollectionExpressionSyntax
-            {
-                Elements.Count: > 0,
-            } collectionExpression)
-        {
-            DocConcat collectionBlock
-                = new(
-                    [
-                        CollectionExpressionVisitor.BuildBlock(
-                            collectionExpression),
-                        CommentVisitor.OwnedTrailingComment(
-                            collectionExpression),
-                    ]);
-
-            // A leading comment on `=` has no room on the inline `target = [` line, so the
-            // clause wraps to give it one.
-            return doc is DocEmpty
-                ? BuildInline(
-                    operatorText: operatorText,
-                    operatorToken: equalsValueClause.EqualsToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true)
-                : BuildWrapped(
-                    leadingComment: doc,
-                    operatorText: operatorText,
-                    operatorToken: equalsValueClause.EqualsToken,
-                    target: target,
-                    value: collectionBlock,
-                    valueNode: collectionExpression,
-                    valueOpensItsOwnLine: true);
-        }
 
         return BuildWrapped(
             doc,
@@ -101,8 +64,7 @@ internal static class EqualsClauseDoc
         SyntaxToken operatorToken,
         Doc target,
         Doc value,
-        SyntaxNode valueNode,
-        bool valueOpensItsOwnLine = false)
+        SyntaxNode valueNode)
         => new DocConcat(
             [
                 target,
@@ -112,8 +74,7 @@ internal static class EqualsClauseDoc
                     operatorText,
                     operatorToken,
                     valueNode,
-                    value,
-                    valueOpensItsOwnLine),
+                    value),
             ]);
 
     /// <summary>
@@ -148,16 +109,14 @@ internal static class EqualsClauseDoc
         SyntaxToken operatorToken,
         Doc target,
         Doc value,
-        SyntaxNode valueNode,
-        bool valueOpensItsOwnLine = false)
+        SyntaxNode valueNode)
         => BuildWrapped(
             leadingComment,
             CommentVisitor.OperatorThen(
                 operatorText,
                 operatorToken,
                 valueNode,
-                value,
-                valueOpensItsOwnLine),
+                value),
             target);
 
     private static DocConcat BuildWrapped(

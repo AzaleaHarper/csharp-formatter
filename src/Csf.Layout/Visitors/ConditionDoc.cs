@@ -78,6 +78,10 @@ internal static class ConditionDoc
                 or ImplicitStackAllocArrayCreationExpressionSyntax
                 or InitializerExpressionSyntax
                 or SwitchExpressionSyntax => true,
+            CollectionExpressionSyntax
+            {
+                Elements.Count: > 0,
+            } => true,
             WithExpressionSyntax
             {
                 Initializer.Expressions.Count: > 0,
@@ -112,6 +116,11 @@ internal static class ConditionDoc
                 ternary.Condition),
             AssignmentExpressionSyntax assignment => OpensABlockOnItsFirstLine(
                 assignment.Left),
+            // `!(o is [1, 2])`: the operator and the parenthesis share the block's first line.
+            PrefixUnaryExpressionSyntax prefix => OpensABlockOnItsFirstLine(
+                prefix.Operand),
+            ParenthesizedExpressionSyntax parenthesized => OpensABlockOnItsFirstLine(
+                parenthesized.Expression),
             _ => false,
         };
 }

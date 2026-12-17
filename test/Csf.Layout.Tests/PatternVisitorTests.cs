@@ -264,12 +264,29 @@ public class PatternVisitorTests
     }
 
     [Fact]
-    public void List_Pattern_Chops_One_Element_Per_Line()
+    public void List_Pattern_After_Is_Opens_Its_Bracket_On_The_Next_Line()
     {
-        // Plan 4 Task 24e rule 3: a non-empty list pattern chops one element per
-        // line, Allman-bracketed — `[` and `]` on their own lines.
+        // After `is` the list opens `[` below, as a collection expression does after `=`
+        // (spec § 3).
         var patternSyntax
             = ParsePattern(
+                "[1, 2, ..]");
+
+        Assert.Equal(
+            "\n[\n    1,\n    2,\n    ..\n]",
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        patternSyntax)));
+    }
+
+    [Fact]
+    public void List_Pattern_Chops_One_Element_Per_Line()
+    {
+        // Where the pattern starts its line (an arm) `[` stays on that line and `]` closes
+        // at its column (spec § 3).
+        var patternSyntax
+            = ParseSwitchArmPattern(
                 "[1, 2, ..]");
 
         Assert.Equal(
@@ -279,6 +296,46 @@ public class PatternVisitorTests
                     PatternVisitor.Build(
                         patternSyntax)));
     }
+
+    [Theory]
+    [InlineData(
+        "{ X: 1 }",
+        true)]
+    [InlineData(
+        "Point { X: 1 } p",
+        true)]
+    [InlineData(
+        "Point(1, 2) { X: 1 }",
+        true)]
+    [InlineData(
+        "not { X: 1 }",
+        true)]
+    [InlineData(
+        "({ X: 1 })",
+        true)]
+    [InlineData(
+        "{ X: 1 } or null",
+        true)]
+    [InlineData(
+        "null or { X: 1 }",
+        false)]
+    [InlineData(
+        "Point(1, 2)",
+        false)]
+    [InlineData(
+        "[1, 2]",
+        false)]
+    [InlineData(
+        "Point { }",
+        false)]
+    public void Has_A_Property_Block_When_A_Property_Pattern_With_Items_Leads(
+        string pattern,
+        bool expected)
+        => Assert.Equal(
+            expected,
+            PatternVisitor.HasAPropertyBlock(
+                ParsePattern(
+                    pattern)));
 
     [Fact]
     public void Parenthesized_Pattern_Renders_Inline()

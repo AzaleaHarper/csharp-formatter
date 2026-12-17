@@ -139,18 +139,30 @@ internal static class PatternVisitor
             : $" {NormalizedText.FlatText(
                 list.Designation)}";
 
-        return new DocConcat(
-            [
-                new DocText(
-                    "["),
-                new DocIndent(
-                    1,
-                    BuildListElements(
-                        list)),
-                DocLine.Hard,
-                new DocText(
-                    $"]{designationText}"),
-            ]);
+        DocConcat brackets
+            = new(
+                [
+                    new DocText(
+                        "["),
+                    new DocIndent(
+                        1,
+                        BuildListElements(
+                            list)),
+                    DocLine.Hard,
+                    new DocText(
+                        $"]{designationText}"),
+                ]);
+
+        // After `is` the list opens `[` on the line below, as a collection expression does
+        // after `=` (spec § 3); where the pattern starts its own line (an arm, an element,
+        // a `case` label's items) `[` stays on that line.
+        return list.Parent is IsPatternExpressionSyntax
+            ? new DocConcat(
+                [
+                    DocLine.Hard,
+                    brackets,
+                ])
+            : brackets;
     }
 
     private static DocConcat BuildListElements(
@@ -590,6 +602,29 @@ internal static class PatternVisitor
                     unary.Pattern,
                     continuationIndent),
             ]);
+
+    /// <summary>
+    /// True when <paramref name="pattern"/> opens a property pattern's brace block: a
+    /// recursive pattern with subpatterns, seen through <c>not</c>, parentheses and the
+    /// first operand of an <c>and</c>/<c>or</c> chain. In a <c>case</c> label the block is
+    /// indented one level so its braces stand apart from the section's (spec § 3).
+    /// </summary>
+    internal static bool HasAPropertyBlock(
+        PatternSyntax pattern)
+        => pattern switch
+        {
+            RecursivePatternSyntax
+            {
+                PropertyPatternClause.Subpatterns.Count: > 0,
+            } => true,
+            UnaryPatternSyntax unary => HasAPropertyBlock(
+                unary.Pattern),
+            ParenthesizedPatternSyntax parenthesized => HasAPropertyBlock(
+                parenthesized.Pattern),
+            BinaryPatternSyntax binary => HasAPropertyBlock(
+                binary.Left),
+            _ => false,
+        };
 
     /// <summary>
     /// True when a property pattern of <paramref name="pattern"/> holds a <c>//</c> comment
