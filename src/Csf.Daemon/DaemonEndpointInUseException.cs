@@ -2,14 +2,12 @@
 
 /// <summary>
 /// Another daemon is serving the endpoint this one meant to bind. A server that loses the
-/// race for an endpoint throws this from its start; the process exits quietly, leaving the
-/// winner alone, where it would once have unlinked the winner's socket and lived on
-/// unreachable.
+/// race for an endpoint throws this from its start and exits quietly, leaving the winner
+/// and its socket alone.
 /// </summary>
 public sealed class DaemonEndpointInUseException
     : InvalidOperationException
 {
-    /// <summary>Creates the exception for <paramref name="endpoint"/>.</summary>
     public DaemonEndpointInUseException(
         string endpoint,
         Exception? innerException = null)

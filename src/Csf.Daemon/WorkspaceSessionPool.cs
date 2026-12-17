@@ -2,16 +2,14 @@
 
 /// <summary>
 /// Holds <see cref="WorkspaceSession"/> instances by key: the solution a run's files belong
-/// to (<see cref="WorkspaceSessionKey"/>), or an absolute folder for the folder-shaped admin
-/// path. Keys are taken as given. Acquire returns a <see cref="WorkspaceSessionLease"/>; the
-/// underlying session lives until all leases release. Acquire also maintains a head-to-tail
-/// LRU ordering (head = most-recently-acquired) that eviction walks from the tail.
+/// to (<see cref="WorkspaceSessionKey"/>), or an absolute folder for the admin ops. Keys are
+/// taken as given. <see cref="Acquire"/> returns a <see cref="WorkspaceSessionLease"/>; a
+/// session lives until its leases are all released, and eviction walks the sessions from
+/// the least recently acquired.
 /// <para>
-/// Lock ordering invariant: pool <c>_lock</c> is acquired before any session
-/// <see cref="WorkspaceSession"/>'s internal lock. Session code never calls
-/// back into Pool while holding its lock — the only callback path (lease
-/// disposal → <see cref="Release"/>) runs from user code outside any session
-/// lock. Verified by inspection; spec §3.6.
+/// Lock order: the pool's lock before any session's. A session never calls back into the
+/// pool under its own lock; the one callback, a lease's disposal, runs from the caller's
+/// code outside it.
 /// </para>
 /// </summary>
 public sealed class WorkspaceSessionPool
@@ -54,8 +52,7 @@ public sealed class WorkspaceSessionPool
         = new(
             StringComparer.Ordinal);
 
-    // The clock behind every idle decision: a test drives it by hand (a real-time test
-    // flaked on a busy CI machine, 2026-12-12).
+    // The clock behind every idle decision, so a test can drive it by hand.
     private readonly TimeProvider _timeProvider;
 
     public WorkspaceSessionPool(
@@ -119,7 +116,6 @@ public sealed class WorkspaceSessionPool
 
             if (_sessions.TryGetValue(absoluteRoot, out var existingEntry))
             {
-                // Touch: move LRU node to head
                 _lruOrder
                     .Remove(
                         existingEntry.LruNode);
@@ -278,9 +274,8 @@ public sealed class WorkspaceSessionPool
                     .MarkedForEvictionReason
                     = "lru";
 
-                // Rotate the pinned-marked node to the head so the next iteration
-                // sees the next-oldest tail. The deferred-Dispose in Release will
-                // remove this node entirely once the lease releases.
+                // To the head, so the next pass sees the next oldest; Release removes the
+                // node when the last lease goes.
                 _lruOrder
                     .Remove(
                         tailNode);
@@ -292,7 +287,7 @@ public sealed class WorkspaceSessionPool
                 continue;
             }
 
-            // All tail candidates are pinned + already marked — accept over-cap
+            // Every candidate is leased and marked: the pool stays over its cap for now.
             return pendingEvents;
         }
 
@@ -300,14 +295,9 @@ public sealed class WorkspaceSessionPool
     }
 
     /// <summary>
-    /// Adds <paramref name="workspaceRoot"/> to the pool and eagerly loads it.
-    /// Idempotent: re-adding an already-loaded workspace returns the existing
-    /// snapshot without reloading. Returns the captured
-    /// <see cref="WorkspaceSnapshot"/> for the loaded session. Throws
-    /// <see cref="ObjectDisposedException"/> if the pool is disposed. Propagates
-    /// exceptions from <see cref="WorkspaceSession.Snapshot"/>'s LoadSession path
-    /// — the caller (typically <see cref="DaemonServer"/>'s add-workspace handler)
-    /// catches and turns them into an <c>errored</c> response.
+    /// Adds <paramref name="workspaceRoot"/> and loads it now (a loaded one is not loaded
+    /// again), returning its snapshot. A failed load propagates, and the workspace is not
+    /// kept.
     /// </summary>
     public WorkspaceSnapshot AddEagerly(
         string workspaceRoot)
@@ -519,14 +509,9 @@ public sealed class WorkspaceSessionPool
     }
 
     /// <summary>
-    /// Removes <paramref name="workspaceRoot"/> from the pool. Idempotent: returns
-    /// <see cref="RemoveOutcome.Affected"/> = false when the workspace is absent.
-    /// When the session has no active leases, removal is immediate and synchronous
-    /// (returns <see cref="RemoveOutcome.Deferred"/> = false). When active leases
-    /// exist, the entry is marked for eviction and disposed by the lease-release path
-    /// (returns <see cref="RemoveOutcome.Deferred"/> = true). Emits an
-    /// <see cref="EvictionEvent"/> with <see cref="EvictionEvent.Reason"/> =
-    /// <c>"manual"</c> when the session is actually disposed.
+    /// Removes <paramref name="workspaceRoot"/>: at once when nothing leases it, else when
+    /// its last lease is released (<see cref="RemoveOutcome.Deferred"/>). The eviction
+    /// event, when the session is disposed, carries the reason <c>"manual"</c>.
     /// </summary>
     public RemoveOutcome Remove(
         string workspaceRoot)
@@ -610,9 +595,7 @@ public sealed class WorkspaceSessionPool
                         .MarkedForEviction
                         = true;
 
-                    // Match the existing pinned-marked LRU rotation pattern from
-                    // EvictWhileOverCap: move the marked node to the head so the
-                    // tail-walking eviction sweep doesn't re-examine it.
+                    // To the head, as EvictWhileOverCap does, so the sweep does not see it again.
                     _lruOrder
                         .Remove(
                             entry.LruNode);
@@ -622,8 +605,7 @@ public sealed class WorkspaceSessionPool
                             entry.LruNode);
                 }
 
-                // User intent (Remove) wins over a prior LRU mark. Always set "manual" so
-                // the resulting EvictionEvent reflects who actually drove the eviction.
+                // A removal asked for outranks an earlier cap mark.
                 entry
                     .MarkedForEvictionReason
                     = "manual";
@@ -741,10 +723,8 @@ public sealed class WorkspaceSessionPool
                 var entry
                     = _sessions[workspaceRoot];
 
-                // Use LastSnapshotOrNull (peek) so an op:list-sessions call
-                // never forces a LoadSession on an unloaded session — matches
-                // the pre-Phase-4 wire semantic where unloaded sessions
-                // emitted null LoadedAt and zero TrackedFileCount.
+                // A peek: listing must not load a session. An unloaded one lists a null
+                // LoadedAt and no files.
                 var workspaceSnapshot
                     = entry
                         .Session
@@ -894,10 +874,7 @@ public sealed class WorkspaceSessionPool
 
         public bool MarkedForEviction;
 
-        // When MarkedForEviction is set, this records why. "lru" for cap-driven
-        // pinned-marking (set by EvictWhileOverCap), "manual" for a Remove call.
-        // Null until first marking; once non-null, drives the EvictionEvent emitted
-        // by Release when the last lease releases.
+        // "lru" or "manual", for the eviction event Release raises; null until marked.
         public string? MarkedForEvictionReason;
 
         public required LinkedListNode<string> LruNode { get; init; }
@@ -907,10 +884,9 @@ public sealed class WorkspaceSessionPool
 }
 
 /// <summary>
-/// Refcounted lease over a <see cref="WorkspaceSession"/>. Acquired via
-/// <see cref="WorkspaceSessionPool.Acquire"/>; releases the refcount on
-/// <see cref="Dispose"/>. Use with <c>using</c>. Single-Dispose; double-Dispose
-/// corrupts the pool invariant.
+/// A counted hold on a <see cref="WorkspaceSession"/> from <see cref="WorkspaceSessionPool.Acquire"/>,
+/// released by <see cref="Dispose"/>, which must run exactly once: a second release would
+/// free a hold somebody else has.
 /// </summary>
 public readonly struct WorkspaceSessionLease
     : IDisposable
@@ -941,12 +917,9 @@ public readonly struct WorkspaceSessionLease
 }
 
 /// <summary>
-/// Aggregate snapshot of the pool, returned by <see cref="WorkspaceSessionPool.Snapshot"/>
-/// for the <c>op:ping</c> response. <see cref="OldestLoadedAt"/> is computed by
-/// <see cref="DateTimeOffset"/> comparison across loaded sessions and emitted as
-/// an ISO-8601 string at the wire boundary.
-/// <see cref="Evictions"/> is the lifetime count; <see cref="MaxSessions"/> mirrors the
-/// pool's cap (0 = unbounded).
+/// The pool as a whole, for the <c>op:ping</c> response: <see cref="OldestLoadedAt"/> as
+/// ISO-8601, <see cref="Evictions"/> over the pool's lifetime, <see cref="MaxSessions"/>
+/// its cap (0 = unbounded).
 /// </summary>
 public sealed record PoolSnapshot(
     long Evictions,
@@ -956,11 +929,9 @@ public sealed record PoolSnapshot(
     int TotalTrackedFiles);
 
 /// <summary>
-/// Notification payload for a single session eviction. Delivered to the pool's
-/// <c>onEvict</c> callback AFTER the eviction is committed and the pool lock
-/// is released. <see cref="Reason"/> is <c>"lru"</c> for cap-driven eviction,
-/// <c>"idle"</c> for per-session idle eviction (#207 M4), or <c>"manual"</c> for
-/// explicit <see cref="WorkspaceSessionPool.Remove"/> calls (#202).
+/// One session's eviction, given to the pool's <c>onEvict</c> callback once it is done and
+/// the pool's lock released. <see cref="Reason"/> is <c>"lru"</c> (over the cap),
+/// <c>"idle"</c> or <c>"manual"</c> (<see cref="WorkspaceSessionPool.Remove"/>).
 /// </summary>
 public sealed record EvictionEvent(
     string LoadedAt,
@@ -968,12 +939,9 @@ public sealed record EvictionEvent(
     string WorkspaceRoot);
 
 /// <summary>
-/// Outcome of a <see cref="WorkspaceSessionPool.Remove"/> call. <see cref="Affected"/>
-/// is true iff the workspace was present in the pool. <see cref="Deferred"/> is true
-/// when active leases prevented immediate disposal — the entry is marked-for-eviction
-/// and will be disposed when the last lease releases. <see cref="SessionInfo"/> is the
-/// wire-shape info for the affected (or just-marked) session; null when
-/// <see cref="Affected"/> is false.
+/// What <see cref="WorkspaceSessionPool.Remove"/> did: <see cref="Affected"/> when the
+/// workspace was in the pool, <see cref="Deferred"/> when leases keep it until the last is
+/// released, <see cref="SessionInfo"/> for the session touched (null when none was).
 /// </summary>
 public sealed record RemoveOutcome(
     bool Affected,
@@ -981,9 +949,8 @@ public sealed record RemoveOutcome(
     WorkspaceSessionInfo? SessionInfo);
 
 /// <summary>
-/// Point-in-time snapshot of a single live <see cref="WorkspaceSession"/>, returned
-/// by <see cref="WorkspaceSessionPool.SnapshotSessions"/>. Order in the returned list
-/// is LRU head→tail (most-recently-acquired first).
+/// One live session as <see cref="WorkspaceSessionPool.SnapshotSessions"/> lists them,
+/// most recently acquired first.
 /// </summary>
 public sealed record WorkspaceSessionSnapshot(
     DateTimeOffset LastAcquiredAt,

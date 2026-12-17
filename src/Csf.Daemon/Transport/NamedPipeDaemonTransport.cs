@@ -6,34 +6,25 @@ using System.Security.Principal;
 namespace Csf.Daemon.Transport;
 
 /// <summary>
-/// Server listener over a Windows-style named pipe. The transport is cross-platform
-/// in .NET — on Linux a named pipe is implemented over a Unix domain socket — so this
-/// listener runs (and is tested) on this host while being the production transport on
-/// Windows. <see cref="Start"/> creates the first <see cref="NamedPipeServerStream"/>
-/// instance; each <see cref="AcceptAsync"/> waits for one client on the pending instance
-/// and creates the next one as soon as that client connects, so concurrent clients each
-/// get their own pipe instance (matching the daemon's concurrent-request model) and an
-/// instance always holds the pipe name. Named pipes are kernel objects, not files —
-/// there is nothing on disk to unlink, so <see cref="Dispose"/> only releases the
-/// unconnected pending instance.
+/// Server listener over a named pipe, the Windows transport; .NET implements a named pipe
+/// over a Unix domain socket on Linux, so it runs and is tested there too. Each
+/// <see cref="AcceptAsync"/> waits for one client on the pending instance and creates the
+/// next as soon as that client connects, so concurrent clients each get an instance and one
+/// always holds the pipe name. A pipe is a kernel object, not a file: <see cref="Dispose"/>
+/// has nothing to unlink and releases the pending instance only.
 /// </summary>
 public sealed class NamedPipeDaemonListener
     : IDaemonListener
 {
-    // The instance the next client connects to: created by Start, then by AcceptAsync
-    // as soon as a client takes the one before, so an instance always holds the pipe
-    // name. On Unix all instances of a name share one listening socket, closed with the
-    // last of them: a handler that finished its request before the accept loop came back
-    // closed it, and a client that had just connected was reset (an errored ping right
-    // after a reload, 2026-12-12). Held so Dispose can tear it down when the server stops.
+    // The instance the next client connects to. On Unix all instances of a name share one
+    // listening socket, closed with the last of them: without a pending instance, a handler
+    // that finished before the accept loop came back would close it and reset a client that
+    // had just connected.
     private NamedPipeServerStream? _pendingInstance;
 
     private readonly string _pipeName;
 
-    /// <summary>
-    /// Creates a listener that accepts on the pipe named <paramref name="pipeName"/>
-    /// (the bare name; clients connect to <c>\\.\pipe\{pipeName}</c>).
-    /// </summary>
+    /// <summary>Listens on the bare pipe name; clients connect to <c>\\.\pipe\{pipeName}</c>.</summary>
     public NamedPipeDaemonListener(
         string pipeName)
         => _pipeName = pipeName;
@@ -54,7 +45,6 @@ public sealed class NamedPipeDaemonListener
         }
         catch
         {
-            // A cancellation or bind failure must not leak the half-open instance.
             await namedPipeServerStream
                 .DisposeAsync();
 
@@ -79,9 +69,6 @@ public sealed class NamedPipeDaemonListener
                 = null;
         }
 
-        // Ownership transfers to the caller (the connection-handling loop), which
-        // disposes it when the request completes; the pending slot already holds the
-        // next instance, so Dispose never touches a stream the handler owns.
         return namedPipeServerStream;
     }
 
@@ -101,9 +88,8 @@ public sealed class NamedPipeDaemonListener
 
     private NamedPipeServerStream CreateInstance()
     {
-        // PipeOptions.Asynchronous is required for WaitForConnectionAsync to complete
-        // truly asynchronously. MaxAllowedServerInstances lets many instances coexist
-        // so concurrent clients are served in parallel, matching the socket listener.
+        // PipeOptions.Asynchronous, or WaitForConnectionAsync blocks a thread;
+        // MaxAllowedServerInstances, so concurrent clients are served in parallel.
         if (!OperatingSystem.IsWindows())
         {
             return new NamedPipeServerStream(
@@ -117,10 +103,8 @@ public sealed class NamedPipeDaemonListener
         return CreateWindowsInstance();
     }
 
-    // On Windows the pipe is created with an ACL granting full control only to the
-    // current user (and the local SYSTEM account, which the SCM/host may need),
-    // mirroring the Unix 0600 socket. Isolated here behind the OS guard because
-    // PipeSecurity / NTAccount are Windows-only APIs.
+    // Full control for the current user only, as the Unix socket's 0600 mode gives. Its own
+    // method because PipeSecurity is a Windows-only API.
     [SupportedOSPlatform("windows")]
     private NamedPipeServerStream CreateWindowsInstance()
     {
@@ -155,19 +139,15 @@ public sealed class NamedPipeDaemonListener
 }
 
 /// <summary>
-/// Client connector over a Windows-style named pipe. Connects to
-/// <c>\\.\pipe\{pipeName}</c> on the local machine with a short timeout; a connect
-/// that times out throws <see cref="TimeoutException"/> — the "no daemon listening"
-/// signal that <see cref="DaemonClient.SendAsync"/> turns into an errored response so
-/// the auto-spawn path fires (the named-pipe analogue of the Unix
-/// <see cref="System.Net.Sockets.SocketException"/>).
+/// Client connector over a named pipe. A connect that times out throws
+/// <see cref="TimeoutException"/>, this transport's "no daemon" signal, which
+/// <see cref="DaemonClient.SendAsync"/> turns into an errored response for the auto-spawn.
 /// </summary>
 public sealed class NamedPipeDaemonConnector
     : IDaemonConnector
 {
-    // Short enough that "no daemon" is detected quickly (the auto-spawn poll then
-    // takes over), long enough to ride out the brief window where a just-spawned
-    // daemon has created its first pipe instance but not yet called WaitForConnection.
+    // Short, so "no daemon" is known quickly; long enough to ride out the window in which
+    // a just-spawned daemon has created its first instance but not yet waited on it.
     private static readonly TimeSpan ConnectTimeout
         = TimeSpan
             .FromMilliseconds(
@@ -175,9 +155,6 @@ public sealed class NamedPipeDaemonConnector
 
     private readonly string _pipeName;
 
-    /// <summary>
-    /// Creates a connector targeting the local pipe named <paramref name="pipeName"/>.
-    /// </summary>
     public NamedPipeDaemonConnector(
         string pipeName)
         => _pipeName = pipeName;
@@ -203,9 +180,6 @@ public sealed class NamedPipeDaemonConnector
         }
         catch
         {
-            // A timeout (no daemon), a cancellation, or any connect failure must not
-            // leak the client stream. Re-throw so SendAsync maps it to an errored
-            // response — TimeoutException is the named-pipe "no daemon" signal.
             await namedPipeClientStream
                 .DisposeAsync();
 
@@ -217,9 +191,8 @@ public sealed class NamedPipeDaemonConnector
 }
 
 /// <summary>
-/// Factory producing the named-pipe listener and connector. The <c>endpoint</c> string
-/// is the bare pipe name (e.g. <c>csf-{userScopeHash}-global</c> from
-/// <see cref="GlobalEndpoint"/>).
+/// The named-pipe listener and connector; the endpoint is the bare pipe name
+/// (<see cref="GlobalEndpoint.WindowsPipeName"/>).
 /// </summary>
 public sealed class NamedPipeDaemonTransportFactory
     : IDaemonTransportFactory

@@ -3,18 +3,16 @@
 namespace Csf.Daemon;
 
 /// <summary>
-/// A thin client that connects to the daemon endpoint, sends a single request,
-/// and reads a single response. Surfaces connect-failure cleanly as an errored
-/// response rather than throwing so callers can handle degraded operation.
-/// The connection is obtained from an injectable <see cref="IDaemonConnector"/>,
-/// so the same client drives either the Unix-socket or the named-pipe transport.
+/// Sends one request to the daemon over a connection from the injected transport and reads
+/// the answer. A failed connect comes back as an errored response rather than an exception,
+/// so a caller can fall back to running csf itself.
 /// </summary>
 public sealed class DaemonClient
 {
     /// <summary>
     /// How long a client waits for the daemon to accept its connection and to send its
-    /// first response. A daemon that accepts and never answers once blocked every client,
-    /// <c>--stop</c> included; now the wait ends and the client says so.
+    /// first response, so a daemon that accepts and never answers cannot block every
+    /// client, <c>--stop</c> included.
     /// </summary>
     public static readonly TimeSpan DefaultResponseTimeout
         = TimeSpan
@@ -38,12 +36,8 @@ public sealed class DaemonClient
     }
 
     /// <summary>
-    /// Returns a client that targets an explicit endpoint instead of deriving one
-    /// from a workspace root. Used by the multi-workspace daemon client (#207 M1) —
-    /// the client targets <see cref="GlobalSocketPath.Resolve"/> — and by unit tests
-    /// that bind a server to an arbitrary endpoint. <paramref name="transportFactory"/>
-    /// is optional; the default Unix-socket factory preserves the original behavior,
-    /// while tests pass the named-pipe factory to drive the Windows transport.
+    /// A client for the endpoint <paramref name="socketPath"/> names, over
+    /// <paramref name="transportFactory"/> (Unix sockets when null).
     /// </summary>
     public static DaemonClient FromExplicitPath(
         string socketPath,
@@ -205,13 +199,9 @@ public sealed class DaemonClient
                 : DaemonRunOutcome.NotStarted);
 
     /// <summary>
-    /// Sends <paramref name="daemonRequest"/> to the daemon and returns the response.
-    /// Returns an errored response (with an explanation in <c>Error</c>) when the
-    /// connection fails, so callers can decide whether to fall back or report. A
-    /// failed connect — a Unix <see cref="System.Net.Sockets.SocketException"/> or a
-    /// named-pipe <see cref="TimeoutException"/> — both surface as the same errored
-    /// response, which is the transport-agnostic "no daemon" signal the auto-spawn
-    /// path keys off.
+    /// Sends <paramref name="daemonRequest"/> and returns the response; an errored one when
+    /// the connect fails, whichever exception the transport throws for it, which is the
+    /// "no daemon" signal the auto-spawn acts on.
     /// </summary>
     public async Task<DaemonResponse> SendAsync(
         DaemonRequest daemonRequest,
@@ -250,11 +240,8 @@ public sealed class DaemonClient
         }
         catch (Exception ex)
         {
-            // Every other failure — a connect refusal (Unix SocketException / named-pipe
-            // TimeoutException), a mid-flight cancellation, or a malformed read —
-            // becomes an errored response rather than propagating. DaemonAutoSpawn
-            // relies on this: it re-checks the token itself before spawning so a
-            // cancelled ping does not leave an orphaned daemon.
+            // A cancellation ends here too; DaemonAutoSpawn checks its token again before
+            // spawning, so a cancelled ping does not leave an orphaned daemon.
             return new DaemonContact(
                 DaemonResponse
                     .Errored(
