@@ -6,7 +6,7 @@ public class Shapes
         if (o is Order
             {
                 Id: 1,
-                Name: "x"
+                Name: "x",
             })
         {
         }
@@ -21,7 +21,7 @@ public class Shapes
             = o is Order
             {
                 Id: 1,
-                Name: "x"
+                Name: "x",
             };
 
         Register(
@@ -33,7 +33,9 @@ public class Shapes
         {
         }
 
-        if (o is (1, 2))
+        if (o is (
+            1,
+            2))
         {
         }
 
@@ -41,15 +43,17 @@ public class Shapes
         {
             string
             {
-                Length: > 0
+                Length: > 0,
             } s => s,
             [
                 1,
-                ..
+                ..,
             ] => "list",
             int
                 or long => "number",
-            (1, 2) => "tuple",
+            (
+                1,
+                2) => "tuple",
             _ => "other",
         };
     }

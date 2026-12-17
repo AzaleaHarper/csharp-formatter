@@ -114,7 +114,7 @@ public class C
         C created
             = new()
             { /* c */
-                P = 1
+                P = 1,
             };
 
         var hole
@@ -130,7 +130,7 @@ public class C
 
         int[] list =
         [ /* c */
-            1
+            1,
         ];
 
         int[] emptyList

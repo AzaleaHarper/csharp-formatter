@@ -62,7 +62,7 @@ public sealed class ReorderPlanCacheTests
         Assert.Equal(
             [
                 OtherKey,
-                UtilKey
+                UtilKey,
             ],
             cachedPlan
                 .FamilyKeys
@@ -99,7 +99,7 @@ public sealed class ReorderPlanCacheTests
 
         Assert.Equal(
             [
-                UtilKey
+                UtilKey,
             ],
             first
                 .FamilyKeys
@@ -264,7 +264,7 @@ public sealed class ReorderPlanCacheTests
 
         Assert.Equal(
             [
-                OtherKey
+                OtherKey,
             ],
             cachedPlan
                 .FamilyKeys
@@ -414,7 +414,7 @@ public sealed class ReorderPlanCacheTests
             Universe: [
                 CallerPath,
                 UtilPath,
-                OtherPath
+                OtherPath,
             ]);
     }
 
@@ -428,7 +428,7 @@ public sealed class ReorderPlanCacheTests
             [
                 CSharpSyntaxTree.ParseText(
                     source,
-                    path: path)
+                    path: path),
             ],
             FileSetCompilation.Create(
                 [])

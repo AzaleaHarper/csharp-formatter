@@ -66,7 +66,7 @@ internal static class SwitchExpressionVisitor
                             BuildArmList(
                                 @switch.Arms),
                             BuildCloseBraceComment(
-                                @switch)
+                                @switch),
                         ])),
                 DocLine.Hard,
                 new DocText(
@@ -151,24 +151,6 @@ internal static class SwitchExpressionVisitor
                 patternEndIndent,
                 tail)
             : tail;
-
-        // A pattern that chops only when too long (a positional pattern: `(` / `    A,` /
-        // `    B) =>`) ends one level in when it does, so the tail is indented one more
-        // level just then: a result that wraps goes below the pattern's last line, not
-        // level with its subpatterns.
-        if (patternDoc is DocGroup
-            {
-                Id: { } patternGroup
-            })
-        {
-            placedTail
-                = new DocIfBreak(
-                    GroupId: patternGroup,
-                    WhenBroken: new DocIndent(
-                        1,
-                        placedTail),
-                    WhenFlat: placedTail);
-        }
 
         return new DocConcat(
             [

@@ -219,11 +219,11 @@ public sealed class ReorderCallerCompletenessTests
             CommandLineOptions.Parse(
                 [
                     "--no-daemon",
-                    folder
+                    folder,
                 ]),
             FileDiscovery.Discover(
                 [
-                    folder
+                    folder,
                 ])
                 .ToList());
     }

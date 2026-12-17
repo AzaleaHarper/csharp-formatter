@@ -58,7 +58,7 @@ public sealed class ParameterReorderPrePassTests
             var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        callerPath
+                        callerPath,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true);
@@ -123,7 +123,7 @@ public sealed class ParameterReorderPrePassTests
             var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        loosePath
+                        loosePath,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true);
@@ -191,7 +191,7 @@ public sealed class ParameterReorderPrePassTests
             var prePassResult
                 = await ParameterReorderPrePass.RunAsync(
                     [
-                        declarationPath
+                        declarationPath,
                     ],
                     memberReorderEnabled: true,
                     parameterReorderEnabled: true);

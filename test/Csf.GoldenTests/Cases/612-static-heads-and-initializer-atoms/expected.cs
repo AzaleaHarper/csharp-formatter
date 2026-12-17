@@ -20,7 +20,7 @@ public class Bar
                 Inner
                     = new Inner
                     {
-                        Y = 2
+                        Y = 2,
                     },
                 Mode
                     = w.Mode

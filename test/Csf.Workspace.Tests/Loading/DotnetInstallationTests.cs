@@ -94,7 +94,7 @@ public sealed class DotnetInstallationTests
                 userHome,
                 [
                     standardRoot,
-                    explicitRoot
+                    explicitRoot,
                 ],
                 DotnetInstallation.LooksLikeRoot)
                 .ToList();
@@ -106,7 +106,7 @@ public sealed class DotnetInstallationTests
                 explicitRoot,
                 runtimeRoot,
                 userRoot,
-                standardRoot
+                standardRoot,
             ],
             roots);
     }
@@ -158,7 +158,7 @@ public sealed class DotnetInstallationTests
 
         Assert.Equal(
             [
-                installation
+                installation,
             ],
             roots);
     }
@@ -189,14 +189,14 @@ public sealed class DotnetInstallationTests
                     standardRoot,
                     Path.Combine(
                         _folder,
-                        "absent")
+                        "absent"),
                 ],
                 DotnetInstallation.LooksLikeRoot)
                 .ToList();
 
         Assert.Equal(
             [
-                standardRoot
+                standardRoot,
             ],
             roots);
     }

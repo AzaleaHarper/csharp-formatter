@@ -29,7 +29,7 @@ public sealed class WorkspaceModelTests
                 CSharpCompilation.Create(
                     "net8",
                     syntaxTrees: [
-                        sharedTreeNet8
+                        sharedTreeNet8,
                     ]),
                 "/repo/SharedProject.csproj",
                 new TargetFramework(
@@ -41,7 +41,7 @@ public sealed class WorkspaceModelTests
                     "net9",
                     syntaxTrees: [
                         sharedTreeNet9,
-                        net9OnlyTree
+                        net9OnlyTree,
                     ]),
                 "/repo/SharedProject.csproj",
                 new TargetFramework(
@@ -51,20 +51,20 @@ public sealed class WorkspaceModelTests
             = new(
                 [
                     net8,
-                    net9
+                    net9,
                 ],
                 FormattingScope: [
-                    "/repo/Shared.cs"
+                    "/repo/Shared.cs",
                 ],
                 Universe: [
                     "/repo/New.cs",
-                    "/repo/Shared.cs"
+                    "/repo/Shared.cs",
                 ]);
 
         Assert.Equal(
             [
                 "net8.0",
-                "net9.0"
+                "net9.0",
             ],
             workspaceModel
                 .ProjectCompilationsContaining(
@@ -78,7 +78,7 @@ public sealed class WorkspaceModelTests
 
         Assert.Equal(
             [
-                "net9.0"
+                "net9.0",
             ],
             workspaceModel
                 .ProjectCompilationsContaining(
@@ -99,7 +99,7 @@ public sealed class WorkspaceModelTests
                     syntaxTrees: [
                         CSharpSyntaxTree.ParseText(
                             "class C { }",
-                            path: "/repo/C.cs")
+                            path: "/repo/C.cs"),
                     ]),
                 "/repo/P.csproj",
                 new TargetFramework(
@@ -108,13 +108,13 @@ public sealed class WorkspaceModelTests
         WorkspaceModel workspaceModel
             = new(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 FormattingScope: [
-                    "/repo/C.cs"
+                    "/repo/C.cs",
                 ],
                 Universe: [
-                    "/repo/C.cs"
+                    "/repo/C.cs",
                 ]);
 
         // A file owned by a net9.0 project may use file-scoped namespaces...

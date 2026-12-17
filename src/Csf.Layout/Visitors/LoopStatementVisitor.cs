@@ -69,7 +69,7 @@ internal static class LoopStatementVisitor
                 new DocText(
                     ")"),
                 BuildBracedBody(
-                    @foreach.Statement)
+                    @foreach.Statement),
             ]);
 
     private static string ForEachHeaderPrefix(
@@ -149,9 +149,9 @@ internal static class LoopStatementVisitor
                 Variables: [
 
                     {
-                        Initializer: { } initializer
-                    } declarator
-                ]
+                        Initializer: { } initializer,
+                    } declarator,
+                ],
             } declaration
             && declarator.ArgumentList is null)
         {
@@ -172,7 +172,7 @@ internal static class LoopStatementVisitor
 
         if (@for.Declaration is null
             && @for.Initializers is [
-                AssignmentExpressionSyntax assignment
+                AssignmentExpressionSyntax assignment,
             ])
         {
             return AssignmentVisitor.BuildStatement(
@@ -199,16 +199,16 @@ internal static class LoopStatementVisitor
                     Declaration.Variables: [
 
                         {
-                            Initializer.Value: { } declared
-                        }
-                    ]
+                            Initializer.Value: { } declared,
+                        },
+                    ],
                 } => declared,
 
                 {
                     Declaration: null,
                     Initializers: [
-                        AssignmentExpressionSyntax assigned
-                    ]
+                        AssignmentExpressionSyntax assigned,
+                    ],
                 } => assigned.Right,
                 _ => null,
             };
@@ -217,7 +217,7 @@ internal static class LoopStatementVisitor
             or IdentifierNameSyntax
             or PrefixUnaryExpressionSyntax
             {
-                Operand: LiteralExpressionSyntax
+                Operand: LiteralExpressionSyntax,
             };
     }
 
@@ -273,7 +273,7 @@ internal static class LoopStatementVisitor
     private static Doc ForIncrementorDoc(
         ForStatementSyntax @for)
         => @for.Incrementors is [
-            { } incrementor
+            { } incrementor,
         ]
         ? ExpressionVisitor.Build(
             incrementor)

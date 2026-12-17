@@ -6,7 +6,7 @@
         if (!(request is
         {
             X: 1,
-            Y: 2
+            Y: 2,
         }))
         {
             return;

@@ -121,7 +121,7 @@ public sealed class GitIgnoredWalkHookTests
             found
                 = FileDiscovery.Discover(
                     [
-                        orchard
+                        orchard,
                     ],
                     warnings.Add)
                     .ToList();
@@ -138,7 +138,7 @@ public sealed class GitIgnoredWalkHookTests
 
         Assert.Equal(
             [
-                harvest
+                harvest,
             ],
             found);
 

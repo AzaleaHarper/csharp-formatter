@@ -113,7 +113,7 @@ internal static class ChainChop
 
         if (core is InvocationExpressionSyntax
             {
-                Expression: MemberAccessExpressionSyntax invokedMember
+                Expression: MemberAccessExpressionSyntax invokedMember,
             } invocation
             && !LineCommentAfterDot(
                 invokedMember))
@@ -178,7 +178,7 @@ internal static class ChainChop
                 }
                 case PostfixUnaryExpressionSyntax
                     {
-                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression
+                        RawKind: (int)SyntaxKind.SuppressNullableWarningExpression,
                     } suppression:
                 {
                     expression

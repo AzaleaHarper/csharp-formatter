@@ -136,7 +136,7 @@ public sealed class SplitVariableDeclarationRewriter
                 local.Declaration))
         {
             return [
-                statement
+                statement,
             ];
         }
 
@@ -231,7 +231,7 @@ public sealed class SplitVariableDeclarationRewriter
                             semicolon),
                     static eventField => eventField.SemicolonToken),
             _ => [
-                member
+                member,
             ],
         };
 

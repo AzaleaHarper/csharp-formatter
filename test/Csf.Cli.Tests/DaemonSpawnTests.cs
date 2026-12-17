@@ -39,7 +39,7 @@ public sealed class DaemonSpawnTests
             = await CsfProcess.RunAsync(
                 project,
                 [
-                    "A.cs"
+                    "A.cs",
                 ],
                 RuntimeDirectory);
 
@@ -71,7 +71,7 @@ public sealed class DaemonSpawnTests
                 _root,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
         }
@@ -104,7 +104,7 @@ public sealed class DaemonSpawnTests
             (await CsfProcess.RunAsync(
                 project,
                 [
-                    "A.cs"
+                    "A.cs",
                 ],
                 RuntimeDirectory)).ExitCode);
 
@@ -126,14 +126,14 @@ public sealed class DaemonSpawnTests
                         Arguments =
                         [
                             "--check",
-                            "A.cs"
+                            "A.cs",
                         ],
                         EnvironmentVariables = new Dictionary<string, string>(),
                         Files =
                         [
                             Path.Combine(
                                 project,
-                                "A.cs")
+                                "A.cs"),
                         ],
                         WorkingDirectory
                             = Path.Combine(
@@ -157,7 +157,7 @@ public sealed class DaemonSpawnTests
                 project,
                 [
                     "--check",
-                    "A.cs"
+                    "A.cs",
                 ],
                 RuntimeDirectory);
 

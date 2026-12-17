@@ -33,19 +33,19 @@ public static class SourceFileReader
         => [
             0xEF,
             0xBB,
-            0xBF
+            0xBF,
         ];
 
     private static ReadOnlySpan<byte> Utf16LeBom
         => [
             0xFF,
-            0xFE
+            0xFE,
         ];
 
     private static ReadOnlySpan<byte> Utf16BeBom
         => [
             0xFE,
-            0xFF
+            0xFF,
         ];
 
     private const int Utf16UnitBytes

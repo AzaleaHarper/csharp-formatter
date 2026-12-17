@@ -73,7 +73,7 @@ public class Labels
                 Flag
                     = ok
                     ? 1
-                    : 2
+                    : 2,
             };
 
         Use(

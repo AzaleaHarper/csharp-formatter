@@ -85,7 +85,7 @@ public sealed class ReorderPlannerNameFilterTests
             FileSetCompilation.Create(
                 [
                     CSharpSyntaxTree.ParseText(
-                        source)
+                        source),
                 ]))
             .BuildPlan();
 }

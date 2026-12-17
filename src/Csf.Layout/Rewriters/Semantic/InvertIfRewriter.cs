@@ -120,7 +120,7 @@ public sealed class InvertIfRewriter
         IfStatementSyntax ifStatement)
         => ifStatement.Statement is BlockSyntax
         {
-            Statements.Count: > 0
+            Statements.Count: > 0,
         };
 
     private static bool ConditionHasSideEffects(
@@ -208,7 +208,7 @@ public sealed class InvertIfRewriter
 
         return iSymbol is IMethodSymbol
         {
-            ReturnsVoid: true
+            ReturnsVoid: true,
         };
     }
 

@@ -9,7 +9,7 @@ public class Initializers
         if (o
             == new Order
             {
-                Id = 1
+                Id = 1,
             })
         {
         }
@@ -17,7 +17,7 @@ public class Initializers
         if (o is Order
             {
                 Id: 1,
-                Name: "x"
+                Name: "x",
             } order
             && order.Ok)
         {
@@ -42,7 +42,7 @@ public class Initializers
             .Select(
                 x => new Order
                 {
-                    Id = x.Id
+                    Id = x.Id,
                 })
             .First();
     }

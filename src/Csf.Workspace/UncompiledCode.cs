@@ -233,7 +233,7 @@ internal static class UncompiledCode
                     .Intersection(
                         second[secondIndex]) is
                 {
-                    IsEmpty: false
+                    IsEmpty: false,
                 } overlap)
             {
                 both
@@ -328,7 +328,7 @@ internal sealed class UncompiledReferences
         {
             IMethodSymbol
             {
-                MethodKind: MethodKind.Constructor
+                MethodKind: MethodKind.Constructor,
             } constructor => _constructsWithoutName
                 || _names
                     .Contains(
@@ -341,7 +341,7 @@ internal sealed class UncompiledReferences
                 method),
             IPropertySymbol
             {
-                IsIndexer: true
+                IsIndexer: true,
             } indexer => _hasBracket
                 || IsNamedForReflection(
                     indexer),

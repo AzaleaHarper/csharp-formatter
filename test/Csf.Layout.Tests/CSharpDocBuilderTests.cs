@@ -226,7 +226,7 @@ public class CSharpDocBuilderTests
         Assert.Equal(
             [
                 "Dog dog => dog.Name",
-                "Cat cat => cat.Name"
+                "Cat cat => cat.Name",
             ],
             rewritten
                 .DescendantNodes()

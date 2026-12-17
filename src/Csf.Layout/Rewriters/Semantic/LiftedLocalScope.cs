@@ -70,27 +70,27 @@ internal static class LiftedLocalScope
                 => [
                     catchDeclaration
                         .Identifier
-                        .ValueText
+                        .ValueText,
                 ],
             ForEachStatementSyntax forEach => [
                 forEach
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             LocalFunctionStatementSyntax localFunction => [
                 localFunction
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             SingleVariableDesignationSyntax designation => [
                 designation
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             VariableDeclaratorSyntax declarator => [
                 declarator
                     .Identifier
-                    .ValueText
+                    .ValueText,
             ],
             _ => [],
         };

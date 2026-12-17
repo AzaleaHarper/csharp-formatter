@@ -105,7 +105,7 @@ public sealed class ConcatToInterpolationRewriter
                 SyntaxKind.AddExpression)
         && binaryExpression.Parent is BinaryExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.AddExpression
+            RawKind: (int)SyntaxKind.AddExpression,
         };
 
     private bool IsRewritableConcatChain(
@@ -151,7 +151,7 @@ public sealed class ConcatToInterpolationRewriter
                 chainRoot)
             .Type is
         {
-            SpecialType: SpecialType.System_String
+            SpecialType: SpecialType.System_String,
         };
 
     private bool AllOperatorsAndOperandsAreSafe(
@@ -159,7 +159,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         if (expression is not BinaryExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.AddExpression
+            RawKind: (int)SyntaxKind.AddExpression,
         } addExpression)
         {
             return OperandIsSafe(
@@ -218,12 +218,12 @@ public sealed class ConcatToInterpolationRewriter
         {
             INamedTypeSymbol
             {
-                OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
+                OriginalDefinition.SpecialType: SpecialType.System_Nullable_T,
             } nullable => FormatsTheSameInAHole(
                 nullable.TypeArguments[0]),
 
             {
-                TypeKind: TypeKind.Enum
+                TypeKind: TypeKind.Enum,
             } => true,
 
             {
@@ -243,7 +243,7 @@ public sealed class ConcatToInterpolationRewriter
                     or SpecialType.System_Single
                     or SpecialType.System_Double
                     or SpecialType.System_Decimal
-                    or SpecialType.System_DateTime
+                    or SpecialType.System_DateTime,
             } => true,
             INamedTypeSymbol
             {
@@ -252,7 +252,7 @@ public sealed class ConcatToInterpolationRewriter
                     or "Guid"
                     or "DateOnly"
                     or "TimeOnly",
-                Arity: 0
+                Arity: 0,
             } systemType
                 when IsInTheSystemNamespace(
                     systemType)
@@ -260,7 +260,7 @@ public sealed class ConcatToInterpolationRewriter
             INamedTypeSymbol
             {
                 TypeKind: TypeKind.Struct
-                    or TypeKind.Class
+                    or TypeKind.Class,
             } namedType => (namedType.IsValueType
                 || namedType.IsSealed)
                 && !namedType
@@ -270,7 +270,7 @@ public sealed class ConcatToInterpolationRewriter
                         {
                             Name: "IFormattable"
                                 or "ISpanFormattable",
-                            Arity: 0
+                            Arity: 0,
                         }
                             && IsInTheSystemNamespace(
                                 iface)),
@@ -282,7 +282,7 @@ public sealed class ConcatToInterpolationRewriter
         => type.ContainingNamespace is
         {
             Name: "System",
-            ContainingNamespace.IsGlobalNamespace: true
+            ContainingNamespace.IsGlobalNamespace: true,
         };
 
     private bool ResolvesToBuiltinStringConcat(
@@ -303,14 +303,14 @@ public sealed class ConcatToInterpolationRewriter
 
         return iSymbol is IMethodSymbol
         {
-            MethodKind: MethodKind.BuiltinOperator
+            MethodKind: MethodKind.BuiltinOperator,
         }
             && _model
                 .GetTypeInfo(
                     addExpression)
                 .Type is
             {
-                SpecialType: SpecialType.System_String
+                SpecialType: SpecialType.System_String,
             };
     }
 
@@ -318,7 +318,7 @@ public sealed class ConcatToInterpolationRewriter
         ExpressionSyntax expression)
         => expression is BinaryExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.AddExpression
+            RawKind: (int)SyntaxKind.AddExpression,
         } addExpression
         ? AnyLiteralHoldsABrace(
             addExpression.Left)
@@ -326,7 +326,7 @@ public sealed class ConcatToInterpolationRewriter
                 addExpression.Right)
         : expression is LiteralExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.StringLiteralExpression
+            RawKind: (int)SyntaxKind.StringLiteralExpression,
         } literal
             && literal.Token.ValueText.AsSpan().IndexOfAny('{', '}') >= 0;
 
@@ -335,7 +335,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         if (expression is BinaryExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.AddExpression
+                RawKind: (int)SyntaxKind.AddExpression,
             } addExpression)
         {
             return HasNonLiteralOperand(
@@ -379,7 +379,7 @@ public sealed class ConcatToInterpolationRewriter
     {
         if (expression is BinaryExpressionSyntax
             {
-                RawKind: (int)SyntaxKind.AddExpression
+                RawKind: (int)SyntaxKind.AddExpression,
             } addExpression)
         {
             AppendChain(
@@ -428,7 +428,7 @@ public sealed class ConcatToInterpolationRewriter
         ExpressionSyntax operand)
         => operand is LiteralExpressionSyntax
         {
-            RawKind: (int)SyntaxKind.StringLiteralExpression
+            RawKind: (int)SyntaxKind.StringLiteralExpression,
         };
 
     private static void AppendText(
@@ -449,9 +449,9 @@ public sealed class ConcatToInterpolationRewriter
                     .ValueText);
 
         if (contents is [
-            ..,
-            InterpolatedStringTextSyntax previousText
-        ])
+                ..,
+                InterpolatedStringTextSyntax previousText,
+            ])
         {
             var mergedText
                 = $"{previousText

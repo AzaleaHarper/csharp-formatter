@@ -29,11 +29,11 @@ public class Arms
                 ?? y,
             8 => new Order
             {
-                Id = 1
+                Id = 1,
             },
             9 => [
                 1,
-                2
+                2,
             ],
             _ => Guid.NewGuid(),
         };

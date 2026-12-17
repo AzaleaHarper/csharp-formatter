@@ -18,7 +18,7 @@ internal static class TypeVisitor
             [
                 BuildAsMember(
                     type),
-                DocLine.Hard
+                DocLine.Hard,
             ]);
 
     /// <summary>

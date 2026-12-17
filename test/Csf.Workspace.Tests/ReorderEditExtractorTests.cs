@@ -22,7 +22,7 @@ public sealed class ReorderEditExtractorTests
             = ProjectCompilationFactory.Of(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]),
                 "/repo/Plain.csproj",
                 new TargetFramework(
@@ -31,19 +31,19 @@ public sealed class ReorderEditExtractorTests
         WorkspaceModel workspaceModel
             = new(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 [
-                    path
+                    path,
                 ],
                 [
-                    path
+                    path,
                 ]);
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 []);
 
@@ -76,7 +76,7 @@ public sealed class ReorderEditExtractorTests
             = FileSetCompilation.Create(
                 [
                     declarationTree,
-                    callerTree
+                    callerTree,
                 ]);
 
         var projectCompilation
@@ -89,20 +89,20 @@ public sealed class ReorderEditExtractorTests
         WorkspaceModel workspaceModel
             = new(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 FormattingScope: [
-                    callerPath
+                    callerPath,
                 ],
                 Universe: [
                     callerPath,
-                    declarationPath
+                    declarationPath,
                 ]);
 
         var wholeSetReorderPlan
             = WholeSetReorderPlanBuilder.Build(
                 [
-                    projectCompilation
+                    projectCompilation,
                 ],
                 []);
 

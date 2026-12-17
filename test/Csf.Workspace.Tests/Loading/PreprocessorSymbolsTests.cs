@@ -11,14 +11,14 @@ public sealed class PreprocessorSymbolsTests
         var symbols
             = PreprocessorSymbols.For(
                 defineConstants: [
-                    "DEBUG"
+                    "DEBUG",
                 ],
                 targetFramework: new TargetFramework(
                     "netstandard2.0"));
 
         Assert.Equal(
             [
-                "DEBUG"
+                "DEBUG",
             ],
             symbols);
     }
@@ -30,7 +30,7 @@ public sealed class PreprocessorSymbolsTests
             = PreprocessorSymbols.For(
                 defineConstants: [
                     "DEBUG",
-                    "TRACE"
+                    "TRACE",
                 ],
                 targetFramework: new TargetFramework(
                     "net9.0"));

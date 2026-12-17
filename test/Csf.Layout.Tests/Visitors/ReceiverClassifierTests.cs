@@ -225,7 +225,7 @@ public sealed class ReceiverClassifierTests
         Assert.True(
             receiver is
             {
-                Parent: MemberAccessExpressionSyntax access
+                Parent: MemberAccessExpressionSyntax access,
             }
                 && access.Expression == receiver,
             "the marked name is a member access's receiver");

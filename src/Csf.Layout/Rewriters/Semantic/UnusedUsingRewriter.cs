@@ -57,7 +57,7 @@ public sealed class UnusedUsingRewriter
         SemanticModel model)
         : this(
             [
-                model
+                model,
             ]) { }
 
     /// <param name="models">

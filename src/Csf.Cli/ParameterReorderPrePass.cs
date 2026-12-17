@@ -240,7 +240,7 @@ internal static class ParameterReorderPrePass
 
         List<string> scope =
         [
-            fullPath
+            fullPath,
         ];
 
         var (

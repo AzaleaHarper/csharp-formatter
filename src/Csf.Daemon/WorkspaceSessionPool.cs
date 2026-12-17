@@ -492,7 +492,7 @@ public sealed class WorkspaceSessionPool
 
         DispatchEvictionEvents(
             [
-                evictionEvent
+                evictionEvent,
             ]);
     }
 
@@ -612,7 +612,7 @@ public sealed class WorkspaceSessionPool
         {
             DispatchEvictionEvents(
                 [
-                    evictionEvent
+                    evictionEvent,
                 ]);
         }
 

@@ -31,7 +31,7 @@ public sealed class DaemonAdminProcessTests
                 [
                     "daemon",
                     "--add-workspace",
-                    "no-such-folder"
+                    "no-such-folder",
                 ],
                 RuntimeDirectory);
 
@@ -86,7 +86,7 @@ public sealed class DaemonAdminProcessTests
             = await CsfProcess.RunAsync(
                 _root,
                 [
-                    startFile
+                    startFile,
                 ],
                 RuntimeDirectory);
 
@@ -106,7 +106,7 @@ public sealed class DaemonAdminProcessTests
                 [
                     "daemon",
                     "--add-workspace",
-                    "proj"
+                    "proj",
                 ],
                 RuntimeDirectory);
 
@@ -121,7 +121,7 @@ public sealed class DaemonAdminProcessTests
             [
                 Path.Combine(
                     project,
-                    "P.csproj")
+                    "P.csproj"),
             ],
             await SessionRootsAsync());
     }
@@ -135,7 +135,7 @@ public sealed class DaemonAdminProcessTests
                 [
                     "daemon",
                     "--status",
-                    "--json"
+                    "--json",
                 ],
                 RuntimeDirectory);
 
@@ -166,7 +166,7 @@ public sealed class DaemonAdminProcessTests
                         session => session
                             .GetProperty(
                                 "workspaceRoot")
-                            .GetString()!)
+                            .GetString()!),
             ]
             : [];
     }
@@ -179,7 +179,7 @@ public sealed class DaemonAdminProcessTests
                 _root,
                 [
                     "daemon",
-                    "--stop"
+                    "--stop",
                 ],
                 RuntimeDirectory);
         }
@@ -220,7 +220,7 @@ public sealed class DaemonAdminProcessTests
                 [
                     "daemon",
                     "--remove-workspace",
-                    neverAdded
+                    neverAdded,
                 ],
                 RuntimeDirectory);
 

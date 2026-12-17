@@ -88,7 +88,7 @@ internal sealed class WholeSetReorderPlan
                 method),
             IPropertySymbol
             {
-                IsIndexer: true
+                IsIndexer: true,
             } indexer => Csf.Layout.Rewriters.Semantic.ParameterReorder.IndexerFamilyRootOf(
                 indexer),
             _ => symbol,

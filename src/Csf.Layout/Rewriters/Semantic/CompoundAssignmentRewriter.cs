@@ -273,7 +273,7 @@ public sealed class CompoundAssignmentRewriter
         ISymbol symbol)
         => symbol is IMethodSymbol
         {
-            MethodKind: MethodKind.UserDefinedOperator
+            MethodKind: MethodKind.UserDefinedOperator,
         } method
         && UserDefinedCompoundOperatorNames
             .Contains(

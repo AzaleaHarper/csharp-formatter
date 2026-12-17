@@ -469,7 +469,7 @@ public sealed partial record AssetsFile(
                                 .GetString()
                                 ?? "") is
                     {
-                        Success: true
+                        Success: true,
                     } match)
                 {
                     names
@@ -534,9 +534,15 @@ public sealed partial record AssetsFile(
                         code,
                         message) switch
                     {
-                        (null, null) => "an error without code or message",
-                        (null, _) => message,
-                        (_, null) => code,
+                        (
+                            null,
+                            null) => "an error without code or message",
+                        (
+                            null,
+                            _) => message,
+                        (
+                            _,
+                            null) => code,
                         _ => $"{code}: {message}",
                     });
         }

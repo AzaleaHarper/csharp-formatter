@@ -97,7 +97,7 @@ public sealed class SemanticRewriterPipeline
             ? [
                 new RuleFactory(
                     Create: _ => new LongStringToRawRewriter(),
-                    Id: "long_string_to_raw")
+                    Id: "long_string_to_raw"),
             ]
             : [];
 
@@ -109,7 +109,7 @@ public sealed class SemanticRewriterPipeline
                 new RuleFactory(
                     Create: semanticModel => new TargetTypedDefaultRewriter(
                         semanticModel),
-                    Id: "target_typed_default")
+                    Id: "target_typed_default"),
             ]
             : [];
 
@@ -122,7 +122,7 @@ public sealed class SemanticRewriterPipeline
                     Create: semanticModel => new SwitchToExpressionRewriter(
                         semanticModel),
                     Id: "switch_to_expression",
-                    PrefilterKind: SyntaxKind.SwitchStatement)
+                    PrefilterKind: SyntaxKind.SwitchStatement),
             ]
             : [];
 
@@ -133,7 +133,7 @@ public sealed class SemanticRewriterPipeline
                 new RuleFactory(
                     Create: semanticModel => new TargetTypedNewRewriter(
                         semanticModel),
-                    Id: "target_typed_new")
+                    Id: "target_typed_new"),
             ]
             : [];
 
@@ -241,14 +241,14 @@ public sealed class SemanticRewriterPipeline
         SemanticModel primaryModel)
         => extraTfmModels is not
         {
-            Count: > 0
+            Count: > 0,
         }
         ? [
-            primaryModel
+            primaryModel,
         ]
         : [
             primaryModel,
-            ..extraTfmModels
+            ..extraTfmModels,
         ];
 
     /// <summary>

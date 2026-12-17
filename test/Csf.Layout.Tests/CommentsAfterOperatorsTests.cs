@@ -48,7 +48,7 @@ public class CommentsAfterOperatorsTests
     [InlineData(
         "a line comment after an initializer member's =",
         "object M() { return new System.UriBuilder { Port = // why\n 80 }; }",
-        "            Port = // why\n                80\n")]
+        "            Port = // why\n                80,\n")]
     [InlineData(
         "a line comment after a property's =>",
         "public int P => // why\n 3;",
@@ -68,15 +68,15 @@ public class CommentsAfterOperatorsTests
     [InlineData(
         "a line comment before a collection value, which opens its own line",
         "void M() { int[] values = // why\n [1, 2]; }",
-        "        int[] values = // why\n        [\n            1,\n            2\n        ];\n")]
+        "        int[] values = // why\n        [\n            1,\n            2,\n        ];\n")]
     [InlineData(
         "an own-line comment before a collection value",
         "void M() { int[] values =\n // why\n [1, 2]; }",
-        "        int[] values =\n        // why\n        [\n            1,\n            2\n        ];\n")]
+        "        int[] values =\n        // why\n        [\n            1,\n            2,\n        ];\n")]
     [InlineData(
         "a line comment before an assigned collection",
         "void M(int[] values) { values = // why\n [1, 2]; }",
-        "        values = // why\n        [\n            1,\n            2\n        ];\n")]
+        "        values = // why\n        [\n            1,\n            2,\n        ];\n")]
     [InlineData(
         "a line comment after throw",
         "void M() { throw // why\n new System.Exception(); }",

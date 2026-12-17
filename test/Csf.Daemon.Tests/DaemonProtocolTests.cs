@@ -19,11 +19,11 @@ public class DaemonProtocolTests
                 Arguments =
                 [
                     "--stdin",
-                    "a.cs"
+                    "a.cs",
                 ],
                 Files =
                 [
-                    "/w/a.cs"
+                    "/w/a.cs",
                 ],
                 Source = "class A\n{\n}\n",
                 WorkingDirectory = "/w",

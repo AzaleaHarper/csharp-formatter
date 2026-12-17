@@ -568,7 +568,7 @@ public class DocRendererTests
                     new DocText(
                         "b"),
                     new DocText(
-                        """c""")
+                        """c"""),
                 ]);
 
         Assert.Equal(
@@ -605,7 +605,7 @@ public class DocRendererTests
                         new DocLine(
                             LineMode.Soft),
                         new DocText(
-                            """b""")
+                            """b"""),
                     ]));
 
         // 90 chars then a soft line - doesn't fit, must break
@@ -646,7 +646,7 @@ public class DocRendererTests
                         new DocLine(
                             LineMode.Soft),
                         new DocText(
-                            """b""")
+                            """b"""),
                     ]));
 
         Assert.Equal(
@@ -680,7 +680,7 @@ public class DocRendererTests
                     new DocLine(
                         LineMode.Hard),
                     new DocText(
-                        """b""")
+                        """b"""),
                 ]);
 
         Assert.Equal(
@@ -762,7 +762,7 @@ public class DocRendererTests
                                 new DocLine(
                                     LineMode.Hard),
                                 new DocText(
-                                    """b""")
+                                    """b"""),
                             ])),
                 ]);
 
@@ -887,7 +887,7 @@ public class DocRendererTests
                                             new DocLine(
                                                 LineMode.Hard),
                                             new DocText(
-                                                """c""")
+                                                """c"""),
                                         ])),
                             ])),
                 ]);
@@ -912,7 +912,7 @@ public class DocRendererTests
                         new DocLine(
                             LineMode.Soft),
                         new DocText(
-                            """b""")
+                            """b"""),
                     ]),
                 ShouldBreak: true);
 

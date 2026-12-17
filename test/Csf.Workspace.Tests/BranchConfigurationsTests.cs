@@ -17,10 +17,10 @@ public sealed class BranchConfigurationsTests
             = SetsFor(
                 "#if NET9\nclass C { }\n#endif",
                 [
-                    "NET10"
+                    "NET10",
                 ],
                 [
-                    "NET9"
+                    "NET9",
                 ]);
 
         Assert.Empty(
@@ -34,7 +34,7 @@ public sealed class BranchConfigurationsTests
             = SetsFor(
                 "#if !DEBUG\nclass C { }\n#endif",
                 [
-                    "DEBUG"
+                    "DEBUG",
                 ]);
 
         Assert.Empty(
@@ -50,14 +50,14 @@ public sealed class BranchConfigurationsTests
                 "#if QA\nclass C { }\n#endif",
                 [
                     "DEBUG",
-                    "TRACE"
+                    "TRACE",
                 ]);
 
         Assert.Equal(
             [
                 "DEBUG",
                 "QA",
-                "TRACE"
+                "TRACE",
             ],
             Assert.Single(
                 sets));

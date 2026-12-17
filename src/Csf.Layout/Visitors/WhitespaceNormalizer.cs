@@ -60,6 +60,9 @@ internal static class WhitespaceNormalizer
                 else if (IsSpaceBeforeAnOmittedSize(
                     previous,
                     token)
+                    || IsSpaceBeforeAClosingBracket(
+                        previous,
+                        token)
                     || IsSpaceAfterANullableType(
                         previous,
                         token)
@@ -175,10 +178,6 @@ internal static class WhitespaceNormalizer
         => openBracket.Parent is CollectionExpressionSyntax
         || openBracket.Parent is ListPatternSyntax;
 
-    /// <summary>
-    /// Roslyn spaces every comma, even before an omitted array size or type argument,
-    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
-    /// </summary>
     private static bool IsSpaceBeforeAnOmittedSize(
         SyntaxToken left,
         SyntaxToken right)
@@ -188,6 +187,24 @@ internal static class WhitespaceNormalizer
         && right
             .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
             or SyntaxKind.OmittedTypeArgumentToken
+        && IsSpacing(
+            left.TrailingTrivia);
+
+    /// <summary>
+    /// Roslyn spaces every comma, even before an omitted array size or type argument,
+    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
+    /// </summary>
+    // Roslyn spaces a trailing comma from the `]` that closes a collection expression or a
+    // list pattern (`[1, 2, ]`); C# style glues them (`[1, 2,]`).
+    private static bool IsSpaceBeforeAClosingBracket(
+        SyntaxToken left,
+        SyntaxToken right)
+        => left
+            .IsKind(
+                SyntaxKind.CommaToken)
+        && right
+            .IsKind(
+                SyntaxKind.CloseBracketToken)
         && IsSpacing(
             left.TrailingTrivia);
 
@@ -588,7 +605,7 @@ internal static class WhitespaceNormalizer
             .Any(
                 static ancestor => ancestor is AttributeListSyntax
                 {
-                    Parent: LambdaExpressionSyntax
+                    Parent: LambdaExpressionSyntax,
                 });
 
     private static bool IsALineBreak(

@@ -13,7 +13,7 @@ internal static class DotnetHost
         if (Environment.GetEnvironmentVariable(
                 "DOTNET_ROOT") is
             {
-                Length: > 0
+                Length: > 0,
             } root
             && File.Exists(
                 Path.Combine(

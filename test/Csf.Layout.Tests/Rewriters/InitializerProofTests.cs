@@ -215,7 +215,7 @@ public sealed class InitializerProofTests
     public void The_Probe_Compiles_But_For_Its_Unresolved_Type()
         => Assert.Equal(
             [
-                "CS0246"
+                "CS0246",
             ],
             Compilation()
                 .Compilation
@@ -237,13 +237,13 @@ public sealed class InitializerProofTests
             CSharpCompilation.Create(
                 assemblyName: "InitializerProofProbe",
                 syntaxTrees: [
-                    tree
+                    tree,
                 ],
                 references: [
                     MetadataReference.CreateFromFile(
                         typeof(object)
                             .Assembly
-                            .Location)
+                            .Location),
                 ],
                 options: new CSharpCompilationOptions(
                     OutputKind.DynamicallyLinkedLibrary,

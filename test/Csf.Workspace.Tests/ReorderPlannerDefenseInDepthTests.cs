@@ -38,7 +38,7 @@ public sealed class ReorderPlannerDefenseInDepthTests
         var cSharpCompilation
             = FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         var reorderPlan
@@ -70,7 +70,7 @@ public sealed class ReorderPlannerDefenseInDepthTests
         var cSharpCompilation
             = FileSetCompilation.Create(
                 [
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         var reorderPlan

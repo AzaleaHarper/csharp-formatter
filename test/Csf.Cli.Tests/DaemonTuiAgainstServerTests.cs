@@ -57,7 +57,7 @@ public sealed class DaemonTuiAgainstServerTests
         Assert.Equal(
             [
                 Path.GetFullPath(
-                    "rel/ws")
+                    "rel/ws"),
             ],
             _receivedRoots);
 

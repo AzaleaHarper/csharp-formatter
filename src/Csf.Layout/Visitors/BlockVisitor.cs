@@ -29,7 +29,7 @@ internal static class BlockVisitor
                 CommentVisitor.BuildLeading(
                     block.OpenBraceToken),
                 BuildBraced(
-                    block)
+                    block),
             ]);
 
     /// <summary>

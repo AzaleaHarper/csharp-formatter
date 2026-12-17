@@ -127,7 +127,7 @@ public sealed class WholeSetMemberReorderTests
                 "Abc",
                 "ToString",
                 "Describe",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 RunSingle(
@@ -151,7 +151,7 @@ public sealed class WholeSetMemberReorderTests
             [
                 "A",
                 "Helper",
-                "B"
+                "B",
             ],
             MethodOrder(
                 RunSingle(
@@ -166,7 +166,7 @@ public sealed class WholeSetMemberReorderTests
             {
                 new WholeSetMemberReorder.FileText(
                     "a.cs",
-                    source)
+                    source),
             };
 
         return WholeSetMemberReorder.Run(
@@ -202,7 +202,7 @@ public sealed class WholeSetMemberReorderTests
         Assert.Equal(
             [
                 "Bar",
-                "Zed"
+                "Zed",
             ],
             MethodOrder(
                 rewrittenImplementer));

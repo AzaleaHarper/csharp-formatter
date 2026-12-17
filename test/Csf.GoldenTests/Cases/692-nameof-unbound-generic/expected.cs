@@ -16,7 +16,7 @@ public static class TypeNames
             nameof(Dictionary<,>),
             nameof(KeyValuePair<,>),
             nameof(IEnumerable<>),
-            nameof(Func<,,,>)
+            nameof(Func<,,,>),
         ];
 
     public static string CountName

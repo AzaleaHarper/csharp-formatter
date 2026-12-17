@@ -40,6 +40,6 @@ internal static class InvocationVisitor
         InvocationExpressionSyntax invocation)
         => invocation.Expression is IdentifierNameSyntax
         {
-            Identifier.Text: "nameof"
+            Identifier.Text: "nameof",
         };
 }

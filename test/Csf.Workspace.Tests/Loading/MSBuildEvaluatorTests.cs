@@ -91,7 +91,7 @@ public sealed class MSBuildEvaluatorTests
         [
             projectFixture.ProjectPath,
             multiPath,
-            pluralPath
+            pluralPath,
         ];
 
         var batchEvaluation
@@ -129,7 +129,7 @@ public sealed class MSBuildEvaluatorTests
         Assert.Equal(
             [
                 "net9.0",
-                "netstandard2.0"
+                "netstandard2.0",
             ],
             multi.TargetFrameworks);
 
@@ -191,7 +191,7 @@ public sealed class MSBuildEvaluatorTests
             = MSBuildEvaluator.EvaluateAll(
                 [
                     projectFixture.ProjectPath,
-                    brokenPath
+                    brokenPath,
                 ]);
 
         Assert.True(
@@ -240,7 +240,7 @@ public sealed class MSBuildEvaluatorTests
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
                 [
-                    projectFixture.ProjectPath
+                    projectFixture.ProjectPath,
                 ]);
 
         Assert.Empty(
@@ -282,7 +282,7 @@ public sealed class MSBuildEvaluatorTests
         var batchEvaluation
             = MSBuildEvaluator.EvaluateAll(
                 [
-                    projectFixture.ProjectPath
+                    projectFixture.ProjectPath,
                 ]);
 
         Assert.Empty(
@@ -294,7 +294,7 @@ public sealed class MSBuildEvaluatorTests
 
         Assert.Equal(
             [
-                "net9.0"
+                "net9.0",
             ],
             single
                 .Evaluation!
@@ -351,7 +351,7 @@ public sealed class MSBuildEvaluatorTests
             = MSBuildEvaluator.EvaluateAll(
                 [
                     projectFixture.ProjectPath,
-                    pinnedPath
+                    pinnedPath,
                 ]);
 
         Assert.Equal(
@@ -532,7 +532,7 @@ public sealed class MSBuildEvaluatorTests
         Assert.Equal(
             [
                 "net9.0",
-                "netstandard2.0"
+                "netstandard2.0",
             ],
             projectEvaluation
                 .TargetFrameworks
@@ -654,7 +654,7 @@ public sealed class MSBuildEvaluatorTests
         Assert.Equal(
             [
                 "net9.0",
-                "netstandard2.0"
+                "netstandard2.0",
             ],
             projectEvaluation
                 .TargetFrameworks
@@ -707,7 +707,7 @@ public sealed class MSBuildEvaluatorTests
 
         Assert.Equal(
             [
-                "net9.0"
+                "net9.0",
             ],
             projectEvaluation.TargetFrameworks);
 

@@ -294,7 +294,7 @@ public sealed class UnusedUsingRewriterTests
             = FileSetCompilation.Create(
                 [
                     boundTree,
-                    syntaxTree
+                    syntaxTree,
                 ]);
 
         return cSharpCompilation
@@ -428,7 +428,7 @@ public sealed class UnusedUsingRewriterTests
             = new UnusedUsingRewriter(
                 new List<SemanticModel>
                 {
-                    semanticModel
+                    semanticModel,
                 })
                 .Visit(
                     syntaxTree

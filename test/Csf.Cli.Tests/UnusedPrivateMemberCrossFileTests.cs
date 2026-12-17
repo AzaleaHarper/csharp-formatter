@@ -174,7 +174,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        handWrittenPath
+                        handWrittenPath,
                     ]);
 
             Assert.False(
@@ -225,7 +225,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
             var loadResult
                 = ProjectLoader.Load(
                     [
-                        handWrittenPath
+                        handWrittenPath,
                     ]);
 
             Assert.False(
@@ -596,7 +596,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
         string handWrittenPath)
         => await ParameterReorderPrePass.RunAsync(
             [
-                handWrittenPath
+                handWrittenPath,
             ],
             memberReorderEnabled: true,
             parameterReorderEnabled: true);
@@ -608,7 +608,7 @@ public sealed class UnusedPrivateMemberCrossFileTests
         => new(
             resolver: CsfConfigResolver.ForScope(
                 [
-                    handWrittenPath
+                    handWrittenPath,
                 ]));
 
     private static void ClearWorkspace(

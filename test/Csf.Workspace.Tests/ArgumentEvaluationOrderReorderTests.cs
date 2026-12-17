@@ -102,7 +102,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         libSource,
-                        path: "/repo/Lib/Shapes.cs")
+                        path: "/repo/Lib/Shapes.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -116,7 +116,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                 [
                     CSharpSyntaxTree.ParseText(
                         $"{appSource}\n{Reader}",
-                        path: "/repo/App/Use.cs")
+                        path: "/repo/App/Use.cs"),
                 ],
                 FileSetCompilation.Create(
                     [])
@@ -138,7 +138,7 @@ public sealed class ArgumentEvaluationOrderReorderTests
                     appCompilation,
                     "/repo/App/App.csproj",
                     new TargetFramework(
-                        "net9.0"))
+                        "net9.0")),
             ],
             []);
     }

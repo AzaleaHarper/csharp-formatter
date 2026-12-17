@@ -29,7 +29,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -65,7 +65,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -105,7 +105,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -142,7 +142,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -180,7 +180,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -219,7 +219,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -258,7 +258,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -296,7 +296,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -323,7 +323,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 
@@ -347,7 +347,7 @@ public sealed class ReorderPlannerTests
             = new ReorderPlanner(
                 FileSetCompilation.Create(
                     [
-                        syntaxTree
+                        syntaxTree,
                     ]))
                 .BuildPlan();
 

@@ -32,7 +32,7 @@ public sealed class LocalFunctionPlacementRewriter
         List<LocalFunctionStatementSyntax> localFunctions =
         [
             ..statements
-                .OfType<LocalFunctionStatementSyntax>()
+                .OfType<LocalFunctionStatementSyntax>(),
         ];
 
         if (localFunctions.Count == 0)
@@ -44,7 +44,7 @@ public sealed class LocalFunctionPlacementRewriter
         [
             ..statements
                 .Where(
-                    statement => statement is not LocalFunctionStatementSyntax)
+                    statement => statement is not LocalFunctionStatementSyntax),
         ];
 
         HashSet<string> names =
@@ -53,7 +53,7 @@ public sealed class LocalFunctionPlacementRewriter
                 .Select(
                     localFunction => localFunction
                         .Identifier
-                        .ValueText)
+                        .ValueText),
         ];
 
         var byName

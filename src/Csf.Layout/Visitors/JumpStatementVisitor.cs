@@ -27,7 +27,7 @@ internal static class JumpStatementVisitor
 
         if (statement is ReturnStatementSyntax
             {
-                Expression: not null
+                Expression: not null,
             } @return)
         {
             return BuildReturnWithExpression(
@@ -36,7 +36,7 @@ internal static class JumpStatementVisitor
 
         if (statement is ThrowStatementSyntax
             {
-                Expression: not null
+                Expression: not null,
             } @throw)
         {
             return BuildThrowWithExpression(
@@ -51,7 +51,7 @@ internal static class JumpStatementVisitor
         // `yield return value` lays its value out as `return` does (spec § 3).
         return statement is YieldStatementSyntax
         {
-            Expression: { } yielded
+            Expression: { } yielded,
         } @yield
             ? new DocConcat(
                 [
@@ -62,7 +62,7 @@ internal static class JumpStatementVisitor
                         ExpressionVisitor.Build(
                             yielded)),
                     new DocText(
-                        ";")
+                        ";"),
                 ])
             : statementText;
     }

@@ -72,7 +72,7 @@ public sealed class TargetTypedNewRewriter
             .Variables[0]
             .Initializer is not
         {
-            Value: ObjectCreationExpressionSyntax objectCreation
+            Value: ObjectCreationExpressionSyntax objectCreation,
         })
         {
             return visitedDeclaration;
@@ -116,7 +116,7 @@ public sealed class TargetTypedNewRewriter
                     objectCreation)
                 .Type is
             {
-                IsValueType: true
+                IsValueType: true,
             })
         {
             return false;
@@ -176,7 +176,7 @@ public sealed class TargetTypedNewRewriter
                 }
                 case ArgumentSyntax
                     {
-                        Parent: TupleExpressionSyntax tuple
+                        Parent: TupleExpressionSyntax tuple,
                     }:
                 {
                     current

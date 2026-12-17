@@ -62,7 +62,7 @@ public sealed class UncompiledCodeTests
                             {
                                 using K = Outer.Inner.Keyed;
                             }
-                            """)
+                            """),
                 ]);
 
         Assert.Equal(
@@ -70,7 +70,7 @@ public sealed class UncompiledCodeTests
                 "B",
                 "G",
                 "K",
-                "Q"
+                "Q",
             ],
             aliasTargets
                 .Keys
@@ -79,7 +79,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Box"
+                "Box",
             ],
             aliasTargets["B"]
                 .Order(
@@ -87,7 +87,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Qualified"
+                "Qualified",
             ],
             aliasTargets["Q"]
                 .Order(
@@ -95,7 +95,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Thing"
+                "Thing",
             ],
             aliasTargets["G"]
                 .Order(
@@ -103,7 +103,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Keyed"
+                "Keyed",
             ],
             aliasTargets["K"]
                 .Order(
@@ -119,13 +119,13 @@ public sealed class UncompiledCodeTests
                     Parse(
                         "using B = Box;"),
                     Parse(
-                        "using B = Crate;")
+                        "using B = Crate;"),
                 ]);
 
         Assert.Equal(
             [
                 "Box",
-                "Crate"
+                "Crate",
             ],
             aliasTargets["B"]
                 .Order(
@@ -143,7 +143,7 @@ public sealed class UncompiledCodeTests
         var compilation
             = FileSetCompilation.Create(
                 [
-                    library
+                    library,
                 ]);
 
         var references
@@ -152,7 +152,7 @@ public sealed class UncompiledCodeTests
                     ParseFile(
                         "/repo/Broken.cs",
                         "class X { void M() { new B(1, 2); }"),
-                    library
+                    library,
                 ]);
 
         Assert.True(
@@ -185,7 +185,7 @@ public sealed class UncompiledCodeTests
         var compilation
             = FileSetCompilation.Create(
                 [
-                    library
+                    library,
                 ]);
 
         var references
@@ -197,7 +197,7 @@ public sealed class UncompiledCodeTests
                     ParseFile(
                         "/repo/Caller.cs",
                         "class X { void M() { Lib.Make(1, 2); } }"),
-                    library
+                    library,
                 ]);
 
         Assert.False(
@@ -220,7 +220,7 @@ public sealed class UncompiledCodeTests
         var compilation
             = FileSetCompilation.Create(
                 [
-                    library
+                    library,
                 ]);
 
         var references
@@ -229,7 +229,7 @@ public sealed class UncompiledCodeTests
                     ParseFile(
                         "/repo/Broken.cs",
                         "class X { void M() { Lib.Make(1, 2); }"),
-                    library
+                    library,
                 ]);
 
         Assert.True(
@@ -277,7 +277,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Three();"
+                "Three();",
             ],
             Texts(
                 withA,
@@ -286,7 +286,7 @@ public sealed class UncompiledCodeTests
                         withA,
                         Parse(
                             ThreeBranches,
-                            "B")
+                            "B"),
                     ])));
     }
 
@@ -299,7 +299,7 @@ public sealed class UncompiledCodeTests
                         TwoBranches),
                     Parse(
                         TwoBranches,
-                        "FLAG")
+                        "FLAG"),
                 ]));
 
     [Fact]
@@ -308,7 +308,7 @@ public sealed class UncompiledCodeTests
             UncompiledCode.InactiveEverywhere(
                 [
                     Parse(
-                        TwoBranches + "\n}")
+                        TwoBranches + "\n}"),
                 ]));
 
     [Fact]
@@ -323,7 +323,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Two();"
+                "Two();",
             ],
             Texts(
                 clean,
@@ -331,7 +331,7 @@ public sealed class UncompiledCodeTests
                     [
                         Parse(
                             TwoBranches + "\n}"),
-                        clean
+                        clean,
                     ])));
     }
 
@@ -345,7 +345,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "Two();"
+                "Two();",
             ],
             Texts(
                 syntaxTree,
@@ -362,7 +362,7 @@ public sealed class UncompiledCodeTests
 
         Assert.Equal(
             [
-                "One();"
+                "One();",
             ],
             Texts(
                 syntaxTree,

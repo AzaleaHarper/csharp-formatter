@@ -90,21 +90,21 @@ public sealed class DaemonSilentProcessTests
                     Work,
                     [
                         "--check",
-                        file
+                        file,
                     ],
                     RuntimeDirectory),
                 CsfProcess.RunAsync(
                     Work,
                     [
                         "daemon",
-                        "--stop"
+                        "--stop",
                     ],
                     RuntimeDirectory),
                 CsfProcess.RunAsync(
                     Work,
                     [
                         "daemon",
-                        "--status"
+                        "--status",
                     ],
                     RuntimeDirectory));
 

@@ -283,12 +283,12 @@ internal static class GitIgnoredFiles
                 null => "git was not found",
 
                 {
-                    TimedOut: true
+                    TimedOut: true,
                 } => $"git gave no answer within {Timeout.TotalMinutes:0} minutes",
 
                 {
                     ExitCode: 0
-                        or 1
+                        or 1,
                 } => null,
                 _ => FirstLine(
                     result.StandardError)

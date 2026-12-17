@@ -164,7 +164,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [
-                    filePath
+                    filePath,
                 ]);
 
         var csfOptions
@@ -844,7 +844,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [
-                    path
+                    path,
                 ]);
 
         FormatRunner formatRunner
@@ -906,7 +906,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [
-                    barPath
+                    barPath,
                 ]);
 
         var memberReorderEnabled
@@ -1017,7 +1017,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [
-                    bazPath
+                    bazPath,
                 ]);
 
         // useWorkspace: false — indent threading needs no semantic model, mirroring how a
@@ -1120,7 +1120,7 @@ public sealed class ConfigurabilityIntegrationTests
         var csfConfigResolver
             = CsfConfigResolver.ForScope(
                 [
-                    fooPath
+                    fooPath,
                 ]);
 
         FormatRunner formatRunner

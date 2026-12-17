@@ -107,7 +107,7 @@ public static class SemanticModelProvider
         {
             return [
                 ForSingleTree(
-                    boundTree)
+                    boundTree),
             ];
         }
 
@@ -127,7 +127,7 @@ public static class SemanticModelProvider
             ? models
             : [
                 ForSingleTree(
-                    boundTree)
+                    boundTree),
             ];
     }
 
@@ -263,7 +263,7 @@ public static class SemanticModelProvider
             = FileSetCompilation.Create(
                 nullableContextOptions,
                 [
-                    tree
+                    tree,
                 ]);
 
         return cSharpCompilation

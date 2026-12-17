@@ -46,7 +46,7 @@ internal static class IfStatementVisitor
                     "if "),
                 ConditionDoc.Build(
                     @if.OpenParenToken,
-                    @if.Condition)
+                    @if.Condition),
             ]);
 
     private static void AppendElseClause(
