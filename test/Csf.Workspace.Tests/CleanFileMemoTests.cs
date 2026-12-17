@@ -81,28 +81,19 @@ public sealed class CleanFileMemoTests
     }
 
     [Fact]
-    public void A_File_With_A_Dead_Member_Candidate_Or_A_Todo_Marker_Is_Not_Covered()
+    public void A_File_With_A_Dead_Member_Candidate_Is_Not_Covered()
     {
         Assert
             .True(
                 CleanFileMemo
                     .Covers(
-                        hasDeadMemberCandidates: false,
-                        "class A { }"));
+                        hasDeadMemberCandidates: false));
 
         Assert
             .False(
                 CleanFileMemo
                     .Covers(
-                        hasDeadMemberCandidates: true,
-                        "class A { }"));
-
-        Assert
-            .False(
-                CleanFileMemo
-                    .Covers(
-                        hasDeadMemberCandidates: false,
-                        "class A { } // TODO: later"));
+                        hasDeadMemberCandidates: true));
     }
 
     [Fact]
