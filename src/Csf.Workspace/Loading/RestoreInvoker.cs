@@ -251,8 +251,7 @@ public static partial class RestoreInvoker
                         standardOutput));
         }
         catch (Exception exception)
-        when (exception is System.ComponentModel.Win32Exception
-            or InvalidOperationException)
+        when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             return new RestoreResult(
                 -1,

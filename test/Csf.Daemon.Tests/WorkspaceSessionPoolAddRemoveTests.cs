@@ -221,12 +221,10 @@ public class WorkspaceSessionPoolAddRemoveTests
                     workspaceRoot);
 
         Assert.True(
-            firstOutcome.Affected
-                && firstOutcome.Deferred);
+            firstOutcome.Affected && firstOutcome.Deferred);
 
         Assert.True(
-            secondOutcome.Affected
-                && secondOutcome.Deferred);
+            secondOutcome.Affected && secondOutcome.Deferred);
 
         // No double-event before the lease releases.
         Assert.Empty(
@@ -369,8 +367,7 @@ public class WorkspaceSessionPoolAddRemoveTests
                     firstRoot);
 
         Assert.True(
-            removeOutcome.Affected
-                && removeOutcome.Deferred);
+            removeOutcome.Affected && removeOutcome.Deferred);
 
         // Release the lease — eviction completes with the promoted "manual" reason.
         workspaceSessionLease

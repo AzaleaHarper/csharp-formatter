@@ -94,7 +94,9 @@ public static class ProjectLoader
         }
 
         var assemblyFileName
-            = Path.GetFileNameWithoutExtension(projectPath) + ".dll";
+            = Path.GetFileNameWithoutExtension(
+                projectPath)
+            + ".dll";
 
         return Directory.EnumerateFiles(
             binDirectory,
@@ -361,7 +363,10 @@ public static class ProjectLoader
         SolutionScope solutionScope)
     {
         // The one file-only case; every other problem degrades a single project.
-        if (solutionScope.ProjectPaths.Count == 0)
+        if (solutionScope
+            .ProjectPaths
+            .Count
+            == 0)
         {
             return LoadResult.FileOnly;
         }
@@ -453,8 +458,7 @@ public static class ProjectLoader
         }
 
         var restoreTarget
-            = solutionScope.SolutionPath
-            ?? solutionScope.ProjectPaths[0];
+            = solutionScope.SolutionPath ?? solutionScope.ProjectPaths[0];
 
         var restoreResult
             = RestoreInvoker.Restore(
@@ -1280,8 +1284,7 @@ public static class ProjectLoader
         return CSharpSyntaxTree.ParseText(
             source,
             cSharpParseOptions,
-            path: generatedFile
-                ?? "(csf implicit global usings).g.cs");
+            path: generatedFile ?? "(csf implicit global usings).g.cs");
     }
 
     private static string? GeneratedGlobalUsingsFile(
@@ -1334,7 +1337,11 @@ public static class ProjectLoader
 
     private static bool GrantsInternalsVisibility(
         LoadedProject loadedProject)
-        => loadedProject.Project.InternalsVisibleToAssemblies.Count > 0;
+        => loadedProject
+            .Project
+            .InternalsVisibleToAssemblies
+            .Count
+        > 0;
 
     // Fully qualified, so that no using directive is needed.
     private static SyntaxTree InternalsVisibleToTree(
@@ -1617,8 +1624,7 @@ public static class ProjectLoader
                 .Project
                 .ProjectReferences)
             {
-                if (entry.PrivateAssetsAll
-                    || !entry.ReferenceOutputAssembly)
+                if (entry.PrivateAssetsAll || !entry.ReferenceOutputAssembly)
                 {
                     continue;
                 }
@@ -1828,7 +1834,9 @@ public static class ProjectLoader
                     referencePath));
 
         if (refDirectory is null
-            || Path.GetFileName(refDirectory) != "ref")
+            || Path.GetFileName(
+                refDirectory)
+                != "ref")
         {
             return null;
         }

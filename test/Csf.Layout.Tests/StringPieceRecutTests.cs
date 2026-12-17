@@ -62,6 +62,28 @@ public sealed class StringPieceRecutTests
     }
 
     [Fact]
+    public void Cuts_A_Pair_On_One_Line_Into_Three_Pieces_When_A_Piece_Is_Too_Long_For_A_Line()
+    {
+        // Two pieces are a pair and share a line (spec § 3); a piece too long for the line a
+        // cut would give it opens a new piece, never joins the other, so three pieces are
+        // left for the next pass to break one per line.
+        var output
+            = Recut(
+                """
+                        return "one two three four five six seven eight nine ten eleven twelve thirteen " + "x";
+                """);
+
+        Assert.Equal(
+            Body(
+                """
+                            return "one two three four five six seven "
+                                + "eight nine ten eleven twelve thirteen "
+                                + "x";
+                    """),
+            output);
+    }
+
+    [Fact]
     public void Cuts_A_Piece_On_Its_Own_When_The_Source_Cut_It_From_The_Next_Inside_A_Word()
     {
         // "at" runs straight into the URL: the URL keeps its piece, too long as it is.
@@ -535,28 +557,6 @@ public sealed class StringPieceRecutTests
                     parseOptions: null,
                     text: source)),
             because);
-    }
-
-    [Fact]
-    public void Cuts_A_Pair_On_One_Line_Into_Three_Pieces_When_A_Piece_Is_Too_Long_For_A_Line()
-    {
-        // Two pieces are a pair and share a line (spec § 3); a piece too long for the line a
-        // cut would give it opens a new piece, never joins the other, so three pieces are
-        // left for the next pass to break one per line.
-        var output
-            = Recut(
-                """
-                        return "one two three four five six seven eight nine ten eleven twelve thirteen " + "x";
-                """);
-
-        Assert.Equal(
-            Body(
-                """
-                            return "one two three four five six seven "
-                                + "eight nine ten eleven twelve thirteen "
-                                + "x";
-                    """),
-            output);
     }
 
     [Fact]

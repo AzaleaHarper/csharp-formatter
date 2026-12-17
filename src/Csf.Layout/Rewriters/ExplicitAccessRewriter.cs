@@ -262,7 +262,10 @@ public sealed class ExplicitAccessRewriter
     // `[`'s leading trivia (the doc comment) past the attribute.
     private static SyntaxToken FirstNonAttributeToken(
         MemberDeclarationSyntax node)
-        => node.AttributeLists.Count == 0
+        => node
+            .AttributeLists
+            .Count
+        == 0
         ? node
             .GetFirstToken()
         : node

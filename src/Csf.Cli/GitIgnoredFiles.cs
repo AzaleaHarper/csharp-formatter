@@ -287,8 +287,7 @@ internal static class GitIgnoredFiles
                 } => $"git gave no answer within {Timeout.TotalMinutes:0} minutes",
 
                 {
-                    ExitCode: 0
-                        or 1,
+                    ExitCode: 0 or 1,
                 } => null,
                 _ => FirstLine(
                     result.StandardError)
@@ -318,8 +317,7 @@ internal static class GitIgnoredFiles
         => text
             .Split(
                 '\n',
-                StringSplitOptions.RemoveEmptyEntries
-                    | StringSplitOptions.TrimEntries)
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .FirstOrDefault();
 
     // A repository nested below the walked directory whose folder the repository around it

@@ -2678,8 +2678,7 @@ public sealed class WholeSetParameterReorderTests
             = cSharpCompilation
                 .GetDiagnostics()
                 .Where(
-                    diagnostic => diagnostic.Severity
-                        == DiagnosticSeverity.Error)
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
         Assert.True(

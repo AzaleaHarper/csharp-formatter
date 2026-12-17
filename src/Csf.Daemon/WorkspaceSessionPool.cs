@@ -66,12 +66,10 @@ public sealed class WorkspaceSessionPool
             = onEvict;
 
         _sessionIdle
-            = sessionIdle
-            ?? TimeSpan.Zero;
+            = sessionIdle ?? TimeSpan.Zero;
 
         _timeProvider
-            = timeProvider
-            ?? TimeProvider.System;
+            = timeProvider ?? TimeProvider.System;
 
         if (_sessionIdle > TimeSpan.Zero)
         {
@@ -478,8 +476,7 @@ public sealed class WorkspaceSessionPool
             evictionEvent
                 = new EvictionEvent(
                     LoadedAt: loadedAt,
-                    Reason: entry.MarkedForEvictionReason
-                        ?? "lru",
+                    Reason: entry.MarkedForEvictionReason ?? "lru",
                     WorkspaceRoot: entry
                         .LruNode
                         .Value);
@@ -639,8 +636,7 @@ public sealed class WorkspaceSessionPool
                 .ToString(
                     "o"),
             MarkedForEviction: entry.MarkedForEviction,
-            TrackedFileCount: workspaceSnapshot?.TrackedFileCount
-                ?? 0,
+            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
             WorkspaceRoot: workspaceRoot);
     }
 
@@ -723,8 +719,7 @@ public sealed class WorkspaceSessionPool
                                 .ToString(
                                     "o"),
                             MarkedForEviction: entry.MarkedForEviction,
-                            TrackedFileCount: workspaceSnapshot?.TrackedFileCount
-                                ?? 0,
+                            TrackedFileCount: workspaceSnapshot?.TrackedFileCount ?? 0,
                             WorkspaceRoot: workspaceRoot));
             }
 
@@ -763,7 +758,9 @@ public sealed class WorkspaceSessionPool
         }
 
         var dateTimeOffset
-            = _timeProvider.GetUtcNow() - _sessionIdle;
+            = _timeProvider
+                .GetUtcNow()
+            - _sessionIdle;
 
         List<EvictionEvent> pendingEvents
             = new();
@@ -822,8 +819,7 @@ public sealed class WorkspaceSessionPool
     private void DispatchEvictionEvents(
         IReadOnlyList<EvictionEvent>? events)
     {
-        if (events is null
-            || _onEvict is null)
+        if (events is null || _onEvict is null)
         {
             return;
         }

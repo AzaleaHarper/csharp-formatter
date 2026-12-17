@@ -388,8 +388,7 @@ internal static class PlanVerifier
                     = cursor;
             }
 
-            if (cursor is StatementSyntax
-                or MemberDeclarationSyntax)
+            if (cursor is StatementSyntax or MemberDeclarationSyntax)
             {
                 break;
             }

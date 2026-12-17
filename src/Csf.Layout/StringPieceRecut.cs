@@ -297,8 +297,7 @@ public static class StringPieceRecut
             pieces[1]
                 = pieces[1] with
                 {
-                    Prefix
-                        = newPrefix,
+                    Prefix = newPrefix,
                 };
         }
 
@@ -389,7 +388,8 @@ public static class StringPieceRecut
                     = pieces[index + 1] with
                     {
                         Text
-                            = rest + pieces[index + 1].Text,
+                            = rest
+                            + pieces[index + 1].Text,
                     };
             }
         }
@@ -435,31 +435,6 @@ public static class StringPieceRecut
                         (piece, index) => index == 0
                             ? piece.Literal
                             : $"\n{piece.Prefix}{piece.Literal}")));
-    }
-
-    // A new piece opens its line as the chain's second operand does. A pair's second piece
-    // has no line yet: its `+` line will sit one level past the line the pair starts on, or
-    // at that line's level after `=`, so the deeper guess only ever cuts a piece shorter.
-    private static string? NewPiecePrefix(
-        string firstLinePrefix,
-        ExpressionSyntax secondOperand,
-        bool sharesOneLine,
-        SourceText sourceText)
-    {
-        if (sharesOneLine)
-        {
-            return $"{firstLinePrefix[..(firstLinePrefix.Length - firstLinePrefix.TrimStart(' ', '\t').Length)]}    + ";
-        }
-
-        var secondLine
-            = LineOf(
-                secondOperand,
-                sourceText);
-
-        return IsContinuationPrefix(
-            secondLine.Prefix)
-            ? secondLine.Prefix[..(secondLine.Prefix.IndexOf('+') + 1)] + " "
-            : null;
     }
 
     private static List<ExpressionSyntax> Operands(
@@ -524,33 +499,6 @@ public static class StringPieceRecut
                 ..,
             ];
 
-    private static PieceLine LineOf(
-        SyntaxNode node,
-        SourceText sourceText)
-    {
-        var line
-            = sourceText
-                .Lines
-                .GetLineFromPosition(
-                    node.SpanStart);
-
-        return new PieceLine(
-            Prefix: sourceText
-                .ToString(
-                    TextSpan.FromBounds(
-                        line.Start,
-                        node.SpanStart)),
-            Suffix: node.Span.End <= line.End
-                ? sourceText
-                    .ToString(
-                        TextSpan.FromBounds(
-                            node
-                                .Span
-                                .End,
-                            line.End))
-                : "\n");
-    }
-
     private static bool ContinuesOnTheNextLine(
         PieceLine line,
         LiteralExpressionSyntax piece,
@@ -561,19 +509,10 @@ public static class StringPieceRecut
         && LineNumber(
             piece,
             sourceText)
-            == LineNumber(previous, sourceText) + 1;
-
-    private static bool IsContinuationPrefix(
-        string prefix)
-        => prefix
-            .TrimStart(
-                ' ',
-                '\t') is [
-            '+',
-            ' ',
-            ..,
-        ]
-        or "+";
+            == LineNumber(
+                previous,
+                sourceText)
+                + 1;
 
     private static int LineNumber(
         SyntaxNode node,
@@ -595,6 +534,78 @@ public static class StringPieceRecut
                     or ')'
                     or ']'
                     or '}');
+
+    // A new piece opens its line as the chain's second operand does. A pair's second piece
+    // has no line yet: its `+` line will sit one level past the line the pair starts on, or
+    // at that line's level after `=`, so the deeper guess only ever cuts a piece shorter.
+    private static string? NewPiecePrefix(
+        string firstLinePrefix,
+        ExpressionSyntax secondOperand,
+        bool sharesOneLine,
+        SourceText sourceText)
+    {
+        if (sharesOneLine)
+        {
+            return $"{firstLinePrefix[..(firstLinePrefix.Length - firstLinePrefix.TrimStart(' ', '\t').Length)]}    + ";
+        }
+
+        var secondLine
+            = LineOf(
+                secondOperand,
+                sourceText);
+
+        return IsContinuationPrefix(
+            secondLine.Prefix)
+            ? secondLine.Prefix[..(secondLine
+                .Prefix
+                .IndexOf(
+                    '+')
+                + 1)]
+                + " "
+            : null;
+    }
+
+    private static PieceLine LineOf(
+        SyntaxNode node,
+        SourceText sourceText)
+    {
+        var line
+            = sourceText
+                .Lines
+                .GetLineFromPosition(
+                    node.SpanStart);
+
+        return new PieceLine(
+            Prefix: sourceText
+                .ToString(
+                    TextSpan.FromBounds(
+                        line.Start,
+                        node.SpanStart)),
+            Suffix: node
+                .Span
+                .End
+                <= line.End
+                ? sourceText
+                    .ToString(
+                        TextSpan.FromBounds(
+                            node
+                                .Span
+                                .End,
+                            line.End))
+                : "\n");
+    }
+
+    private static bool IsContinuationPrefix(
+        string prefix)
+        => prefix
+            .TrimStart(
+                ' ',
+                '\t') is [
+            '+',
+            ' ',
+            ..,
+        ]
+        or "+";
 
     private static bool KeepsBreaksAtPieceStarts(
         List<Piece> original)
@@ -683,7 +694,8 @@ public static class StringPieceRecut
                     < text.Length)
             {
                 endsWithLineBreak
-                    = text[index + 1] == 'n';
+                    = text[index + 1]
+                    == 'n';
 
                 index++;
             }
@@ -797,7 +809,8 @@ public static class StringPieceRecut
                         = index;
 
                     var lineBreak
-                        = text[index + 1] == 'n';
+                        = text[index + 1]
+                        == 'n';
 
                     // Past the escaped character: `\\` and `\"` start nothing, and what
                     // follows `\x`, `\u` or `\U` is hex digits, which neither break a line
@@ -893,8 +906,7 @@ public static class StringPieceRecut
             if (text[index] != '\\'
                 || index + 1
                     >= text.Length
-                || text[index + 1] is not ('n'
-                    or 'r'))
+                || text[index + 1] is not ('n' or 'r'))
             {
                 return true;
             }

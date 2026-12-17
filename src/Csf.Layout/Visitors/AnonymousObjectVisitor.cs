@@ -16,7 +16,10 @@ internal static class AnonymousObjectVisitor
     public static Doc Build(
         AnonymousObjectCreationExpressionSyntax anonymousObject)
     {
-        if (anonymousObject.Initializers.Count == 0)
+        if (anonymousObject
+            .Initializers
+            .Count
+            == 0)
         {
             return new DocText(
                 "new { }");
@@ -71,8 +74,7 @@ internal static class AnonymousObjectVisitor
                     BuildMember(
                         members[index]));
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(

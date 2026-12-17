@@ -40,7 +40,10 @@ internal static class NamespaceVisitor
 
         // A using inside a file-scoped namespace binds in that namespace; moving it to the
         // compilation unit would rebind it at global scope.
-        if (fileScoped.Usings.Count > 0)
+        if (fileScoped
+            .Usings
+            .Count
+            > 0)
         {
             items
                 .Add(
@@ -52,7 +55,10 @@ internal static class NamespaceVisitor
                         fileScoped.Usings));
         }
 
-        if (fileScoped.Members.Count > 0)
+        if (fileScoped
+            .Members
+            .Count
+            > 0)
         {
             items
                 .Add(
@@ -62,7 +68,10 @@ internal static class NamespaceVisitor
             // each member after the first yields exactly one blank line between them.
             for (
                 var index = 0;
-                index < fileScoped.Members.Count;
+                index
+                    < fileScoped
+                        .Members
+                        .Count;
                 index++)
             {
                 if (index > 0)
@@ -161,9 +170,18 @@ internal static class NamespaceVisitor
         // with; emitting it here would put a blank line above `}`.
         List<Doc> items
             = new(
-                (ns.Usings.Count + ns.Members.Count) * 2);
+                (ns
+                    .Usings
+                    .Count
+                    + ns
+                        .Members
+                        .Count)
+                    * 2);
 
-        if (ns.Usings.Count > 0)
+        if (ns
+            .Usings
+            .Count
+            > 0)
         {
             items
                 .Add(
@@ -177,7 +195,10 @@ internal static class NamespaceVisitor
 
         for (
             var index = 0;
-            index < ns.Members.Count;
+            index
+                < ns
+                    .Members
+                    .Count;
             index++)
         {
             if (index > 0)

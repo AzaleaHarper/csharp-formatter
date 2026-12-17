@@ -13,7 +13,10 @@ internal static class TupleExpressionVisitor
     public static Doc Build(
         TupleExpressionSyntax tuple)
     {
-        if (tuple.Arguments.Count < 2)
+        if (tuple
+            .Arguments
+            .Count
+            < 2)
         {
             return BuildInline(
                 tuple);

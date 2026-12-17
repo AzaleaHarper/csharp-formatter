@@ -134,18 +134,6 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void While_Pair_Condition_Stays_Whole()
-    {
-        var source
-            = "public class C { public void M() { while (a && b) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        while (a && b)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
     public void While_Compound_Or_Three_Operands_Chops()
     {
         var source
@@ -153,6 +141,18 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        while (a\n            || b\n            || c)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void While_Pair_Condition_Stays_Whole()
+    {
+        var source
+            = "public class C { public void M() { while (a && b) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        while (a && b)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

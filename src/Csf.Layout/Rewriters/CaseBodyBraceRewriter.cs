@@ -72,8 +72,7 @@ public sealed class CaseBodyBraceRewriter
                         .Type is
                     {
                         IsRefLikeType: false,
-                        TypeKind: not (TypeKind.Error
-                            or TypeKind.TypeParameter),
+                        TypeKind: not (TypeKind.Error or TypeKind.TypeParameter),
                     })
                 .ToList();
 
@@ -224,7 +223,10 @@ public sealed class CaseBodyBraceRewriter
 
         for (
             var declaringIndex = 0;
-            declaringIndex < @switch.Sections.Count;
+            declaringIndex
+                < @switch
+                    .Sections
+                    .Count;
             declaringIndex++)
         {
             var declaringSection
@@ -291,7 +293,10 @@ public sealed class CaseBodyBraceRewriter
             .DescendantNodesAndSelf()
             .OfType<SimpleNameSyntax>()
             .Any(
-                simpleName => simpleName.Identifier.ValueText == name);
+                simpleName => simpleName
+                    .Identifier
+                    .ValueText
+                    == name);
 
     // Null when any shared name cannot move, so the switch stays bare.
     private static List<LocalDeclarationStatementSyntax>? HoistableDeclarations(
@@ -375,7 +380,10 @@ public sealed class CaseBodyBraceRewriter
                     .Declaration
                     .Variables
                     .Any(
-                        variable => variable.Identifier.ValueText == name))
+                        variable => variable
+                            .Identifier
+                            .ValueText
+                            == name))
             {
                 if (found is not null)
                 {
@@ -530,8 +538,7 @@ public sealed class CaseBodyBraceRewriter
             .AddRange(
                 expression
                     .DescendantNodesAndSelf(
-                        node => node is not (AnonymousFunctionExpressionSyntax
-                            or SwitchExpressionArmSyntax))
+                        node => node is not (AnonymousFunctionExpressionSyntax or SwitchExpressionArmSyntax))
                     .OfType<SingleVariableDesignationSyntax>()
                     .Select(
                         designation => designation
@@ -541,7 +548,10 @@ public sealed class CaseBodyBraceRewriter
 
     private static bool CanSplit(
         LocalDeclarationStatementSyntax declaration)
-        => declaration.Modifiers.Count == 0
+        => declaration
+            .Modifiers
+            .Count
+        == 0
         && declaration
             .UsingKeyword
             .IsKind(
@@ -584,8 +594,7 @@ public sealed class CaseBodyBraceRewriter
         && !variable
             .DescendantNodes()
             .Any(
-                node => node is StackAllocArrayCreationExpressionSyntax
-                    or ImplicitStackAllocArrayCreationExpressionSyntax);
+                node => node is StackAllocArrayCreationExpressionSyntax or ImplicitStackAllocArrayCreationExpressionSyntax);
 
     private static IEnumerable<StatementSyntax> Hoist(
         List<LocalDeclarationStatementSyntax> hoistable,

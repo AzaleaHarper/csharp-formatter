@@ -19,6 +19,20 @@ namespace Csf.Layout.Visitors;
 /// </remarks>
 internal static class BinaryExpressionVisitor
 {
+    /// <summary>
+    /// True when the chain takes the broken form and so ends with its last operand on a
+    /// line of its own: a chain that is not a pair, or one holding a comment only that form
+    /// places. A type test ends with its type after the operand's last line instead.
+    /// </summary>
+    public static bool Breaks(
+        BinaryExpressionSyntax binary)
+        => HoldsACommentOnlyTheBrokenFormPlaces(
+            binary)
+        || !IsTypeTest(
+            binary)
+            && !Pairs.IsPair(
+                binary);
+
     public static Doc Build(
         BinaryExpressionSyntax binary)
         => Build(
@@ -79,133 +93,6 @@ internal static class BinaryExpressionVisitor
                 continuationIndent);
     }
 
-    /// <summary>
-    /// True when the chain takes the broken form and so ends with its last operand on a
-    /// line of its own: a chain that is not a pair, or one holding a comment only that form
-    /// places. A type test ends with its type after the operand's last line instead.
-    /// </summary>
-    public static bool Breaks(
-        BinaryExpressionSyntax binary)
-        => HoldsACommentOnlyTheBrokenFormPlaces(
-            binary)
-        || !IsTypeTest(
-            binary)
-            && !Pairs.IsPair(
-                binary);
-
-    /// <summary>
-    /// True when the chain is written whole on one line: a pair (spec § 3) holding no comment
-    /// the one-line form cannot carry.
-    /// </summary>
-    public static bool StaysWhole(
-        BinaryExpressionSyntax binary)
-        => Pairs.IsPair(
-            binary)
-        && !HoldsACommentOnlyTheBrokenFormPlaces(
-            binary);
-
-    private static bool IsTypeTest(
-        BinaryExpressionSyntax binary)
-        => binary
-            .IsKind(
-                SyntaxKind.IsExpression)
-        || binary
-            .IsKind(
-                SyntaxKind.AsExpression);
-
-    // The left operand breaks as it would anywhere and ` is T` follows on its last line
-    // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
-    // out form has no place for keeps the text (exception 7).
-    private static Doc BuildTypeTest(
-        BinaryExpressionSyntax binary,
-        int continuationIndent)
-        => CanRebuild.FromParts(
-            binary)
-        ? new DocConcat(
-            [
-                ExpressionVisitor.Build(
-                    binary.Left,
-                    continuationIndent),
-                new DocText(
-                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
-            ])
-        : new DocText(
-            NormalizedText.FlatText(
-                binary));
-
-    // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
-    // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
-    // one is built operand by operand; every other pair is its normalized text, which keeps
-    // a ternary or a lambda inside an atom (an interpolation hole) on the line.
-    private static Doc BuildPair(
-        BinaryExpressionSyntax binary)
-        => ContainsCorruptingVerbatimInterpolatedString(
-            binary)
-        ? new DocConcat(
-            [
-                ExpressionVisitor.Build(
-                    binary.Left),
-                new DocText(
-                    $" {binary.OperatorToken.Text} "),
-                ExpressionVisitor.Build(
-                    binary.Right),
-            ])
-        : new DocText(
-            NormalizedText.FlatText(
-                binary));
-
-    private static bool ContainsCorruptingVerbatimInterpolatedString(
-        BinaryExpressionSyntax binary)
-        => binary
-            .DescendantNodesAndSelf()
-            .OfType<InterpolatedStringExpressionSyntax>()
-            .Any(
-                NormalizedText.IsCorruptingVerbatimInterpolatedString);
-
-    // The one-line form carries no comment that ends a line or sits before an operator; the
-    // broken form's per-operand splice places each of them.
-    private static bool HoldsACommentOnlyTheBrokenFormPlaces(
-        BinaryExpressionSyntax binary)
-        => AnyOperandCarriesSameLineTrailingComment(
-            binary)
-        || HasCommentBeforeAnOperator(
-            binary)
-        || HoldsALineCommentTheWrappedFormPlaces(
-            binary);
-
-    // A `//` comment after an operand would swallow the rest of a one-line chain.
-    private static bool AnyOperandCarriesSameLineTrailingComment(
-        BinaryExpressionSyntax binary)
-    {
-        var syntaxKind
-            = binary
-                .Kind();
-
-        ExpressionSyntax expression
-            = binary;
-
-        while (expression is BinaryExpressionSyntax inner
-            && inner
-                .IsKind(
-                    syntaxKind))
-        {
-            if (CommentVisitor.HasSameLineTrailingComment(
-                inner
-                    .Right
-                    .GetLastToken()))
-            {
-                return true;
-            }
-
-            expression
-                = inner.Left;
-        }
-
-        return CommentVisitor.HasSameLineTrailingComment(
-            expression
-                .GetLastToken());
-    }
-
     // The first operand stays on the line the chain starts on; every later operator starts a
     // line at the continuation indent.
     private static DocConcat BuildBroken(
@@ -219,7 +106,8 @@ internal static class BinaryExpressionVisitor
 
         List<Doc> continuationLines
             = new(
-                (operands.Count - 1) * 4);
+                (operands.Count - 1)
+                    * 4);
 
         for (
             var index = 1;
@@ -311,8 +199,7 @@ internal static class BinaryExpressionVisitor
                                 .GetFirstToken()),
                     ])
                 : DocEmpty.Instance,
-            OperatorText: operatorToken?.Text
-                ?? "",
+            OperatorText: operatorToken?.Text ?? "",
             TrailingComment: CommentVisitor.BuildSameLineTrailing(
                 expression
                     .GetLastToken()));
@@ -340,6 +227,64 @@ internal static class BinaryExpressionVisitor
         => docList
             .Add(
                 DocLine.Hard);
+
+    private static bool IsTypeTest(
+        BinaryExpressionSyntax binary)
+        => binary
+            .IsKind(
+                SyntaxKind.IsExpression)
+        || binary
+            .IsKind(
+                SyntaxKind.AsExpression);
+
+    // The left operand breaks as it would anywhere and ` is T` follows on its last line
+    // (spec § 3: a type test is a postfix on its operand). A comment or directive the laid
+    // out form has no place for keeps the text (exception 7).
+    private static Doc BuildTypeTest(
+        BinaryExpressionSyntax binary,
+        int continuationIndent)
+        => CanRebuild.FromParts(
+            binary)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    binary.Left,
+                    continuationIndent),
+                new DocText(
+                    $" {binary.OperatorToken.Text} {NormalizedText.SafeFlatText(binary.Right)}"),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(
+                binary));
+
+    // Roslyn's NormalizeWhitespace injects a space inside a verbatim interpolated string
+    // that contains an escaped quote (`@$"""{x}"` becomes `@$" ""{x}"`), so a pair holding
+    // one is built operand by operand; every other pair is its normalized text, which keeps
+    // a ternary or a lambda inside an atom (an interpolation hole) on the line.
+    private static Doc BuildPair(
+        BinaryExpressionSyntax binary)
+        => ContainsCorruptingVerbatimInterpolatedString(
+            binary)
+        ? new DocConcat(
+            [
+                ExpressionVisitor.Build(
+                    binary.Left),
+                new DocText(
+                    $" {binary.OperatorToken.Text} "),
+                ExpressionVisitor.Build(
+                    binary.Right),
+            ])
+        : new DocText(
+            NormalizedText.FlatText(
+                binary));
+
+    private static bool ContainsCorruptingVerbatimInterpolatedString(
+        BinaryExpressionSyntax binary)
+        => binary
+            .DescendantNodesAndSelf()
+            .OfType<InterpolatedStringExpressionSyntax>()
+            .Any(
+                NormalizedText.IsCorruptingVerbatimInterpolatedString);
 
     /// <summary>
     /// True when a comment sits before an operator of the chain, on the operator token or
@@ -517,6 +462,61 @@ internal static class BinaryExpressionVisitor
                     static trivia => trivia.IsDirective)
             && !HasCommentTheWrappedFormCannotPlace(
                 binary);
+    }
+
+    /// <summary>
+    /// True when the chain is written whole on one line: a pair (spec § 3) holding no comment
+    /// the one-line form cannot carry.
+    /// </summary>
+    public static bool StaysWhole(
+        BinaryExpressionSyntax binary)
+        => Pairs.IsPair(
+            binary)
+        && !HoldsACommentOnlyTheBrokenFormPlaces(
+            binary);
+
+    // The one-line form carries no comment that ends a line or sits before an operator; the
+    // broken form's per-operand splice places each of them.
+    private static bool HoldsACommentOnlyTheBrokenFormPlaces(
+        BinaryExpressionSyntax binary)
+        => AnyOperandCarriesSameLineTrailingComment(
+            binary)
+        || HasCommentBeforeAnOperator(
+            binary)
+        || HoldsALineCommentTheWrappedFormPlaces(
+            binary);
+
+    // A `//` comment after an operand would swallow the rest of a one-line chain.
+    private static bool AnyOperandCarriesSameLineTrailingComment(
+        BinaryExpressionSyntax binary)
+    {
+        var syntaxKind
+            = binary
+                .Kind();
+
+        ExpressionSyntax expression
+            = binary;
+
+        while (expression is BinaryExpressionSyntax inner
+            && inner
+                .IsKind(
+                    syntaxKind))
+        {
+            if (CommentVisitor.HasSameLineTrailingComment(
+                inner
+                    .Right
+                    .GetLastToken()))
+            {
+                return true;
+            }
+
+            expression
+                = inner.Left;
+        }
+
+        return CommentVisitor.HasSameLineTrailingComment(
+            expression
+                .GetLastToken());
     }
 
     private readonly record struct Operand(

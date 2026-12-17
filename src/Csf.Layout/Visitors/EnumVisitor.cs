@@ -27,7 +27,10 @@ internal static class EnumVisitor
     public static Doc BuildAsMember(
         EnumDeclarationSyntax @enum)
     {
-        if (@enum.Members.Count == 0)
+        if (@enum
+            .Members
+            .Count
+            == 0)
         {
             return BuildEmptyEnum(
                 @enum);
@@ -79,7 +82,10 @@ internal static class EnumVisitor
         EnumDeclarationSyntax @enum)
     {
         var modifiers
-            = @enum.Modifiers.Count == 0
+            = @enum
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",
@@ -97,7 +103,9 @@ internal static class EnumVisitor
         var baseList
             = @enum.BaseList is null
             ? ""
-            : " " + NormalizedText.FlatText(@enum.BaseList);
+            : " "
+                + NormalizedText.FlatText(
+                    @enum.BaseList);
 
         return $"{modifiers}enum {identifier}{baseList}";
     }

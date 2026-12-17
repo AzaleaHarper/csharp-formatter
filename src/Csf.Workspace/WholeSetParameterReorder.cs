@@ -292,8 +292,7 @@ public static class WholeSetParameterReorder
         WholeSetReorderPlan wholeSetReorderPlan,
         Func<SyntaxTree, string> pathOf)
     {
-        if (warnings is null
-            || wholeSetReorderPlan.IsEmpty)
+        if (warnings is null || wholeSetReorderPlan.IsEmpty)
         {
             return;
         }

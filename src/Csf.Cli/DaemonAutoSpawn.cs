@@ -102,8 +102,7 @@ public static class DaemonAutoSpawn
                 transportFactory: DaemonTransport.Default);
 
         var timeSpan
-            = socketWaitTimeout
-            ?? DefaultEndpointWaitTimeout;
+            = socketWaitTimeout ?? DefaultEndpointWaitTimeout;
 
         var pingResult
             = await PingAsync(
@@ -355,7 +354,10 @@ public static class DaemonAutoSpawn
             Identity: contact
                 .Response
                 .Identity,
-            Responded: contact.Response.Status != DaemonStatus.Errored,
+            Responded: contact
+                .Response
+                .Status
+                != DaemonStatus.Errored,
             TimedOut: contact.TimedOut);
     }
 

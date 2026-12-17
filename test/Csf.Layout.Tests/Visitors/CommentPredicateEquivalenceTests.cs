@@ -88,7 +88,10 @@ public sealed class CommentPredicateEquivalenceTests
             .DescendantTokens()
             .First(
                 static token => token.Text == "int"
-                    && token.GetPreviousToken().Text == ";");
+                    && token
+                        .GetPreviousToken()
+                        .Text
+                        == ";");
 
     [Theory]
     [MemberData(nameof(TrailingTrivia))]

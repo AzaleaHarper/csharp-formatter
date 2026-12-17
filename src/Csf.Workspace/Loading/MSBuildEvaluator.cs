@@ -182,7 +182,10 @@ public static class MSBuildEvaluator
 
             // A single-TFM project is evaluated by its first call, the way `dotnet build`
             // evaluates it: no second process.
-            if (firstCall.TargetFrameworks.Count == 1
+            if (firstCall
+                .TargetFrameworks
+                .Count
+                == 1
                 && string.IsNullOrEmpty(
                     PropertyOrNull(
                         MsBuildProperty.TargetFrameworks,
@@ -407,8 +410,7 @@ public static class MSBuildEvaluator
                 EvaluationTimeout);
         }
         catch (Exception exception)
-        when (exception is System.ComponentModel.Win32Exception
-            or InvalidOperationException)
+        when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             // `dotnet` is neither on PATH nor in any dotnet root, or the process could not be
             // started.
@@ -555,8 +557,7 @@ public static class MSBuildEvaluator
 
             foreach (var group in requests
                 .GroupBy(
-                    request => request.GlobalJsonDirectory
-                        ?? string.Empty,
+                    request => request.GlobalJsonDirectory ?? string.Empty,
                     StringComparer.Ordinal))
             {
                 var groupRequests
@@ -566,7 +567,10 @@ public static class MSBuildEvaluator
                 // `dotnet` resolves global.json from the working directory (see MSBuildStartInfo):
                 // the group's own, or any directory with none above it.
                 var workingDirectory
-                    = group.Key.Length == 0
+                    = group
+                        .Key
+                        .Length
+                    == 0
                     ? Path.GetDirectoryName(
                         groupRequests[0].ProjectPath)!
                     : group.Key;
@@ -646,8 +650,7 @@ public static class MSBuildEvaluator
                     .Any();
         }
         catch (Exception exception)
-        when (exception is IOException
-            or UnauthorizedAccessException)
+        when (exception is IOException or UnauthorizedAccessException)
         {
             return true;
         }
@@ -660,7 +663,10 @@ public static class MSBuildEvaluator
         var batchDirectory
             = Path.Combine(
                 Path.GetTempPath(),
-                "csf-eval-" + Guid.NewGuid().ToString("N"));
+                "csf-eval-"
+                    + Guid.NewGuid()
+                        .ToString(
+                            "N"));
 
         try
         {
@@ -745,8 +751,7 @@ public static class MSBuildEvaluator
                     recursive: true);
             }
             catch (Exception exception)
-            when (exception is IOException
-                or UnauthorizedAccessException)
+            when (exception is IOException or UnauthorizedAccessException)
             {
                 // The temp directory stays behind; nothing of the run depends on it.
             }
@@ -1396,8 +1401,7 @@ public static class MSBuildEvaluator
         => value
             .Split(
                 ';',
-                StringSplitOptions.RemoveEmptyEntries
-                    | StringSplitOptions.TrimEntries)
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
     // One project of the batch: the frameworks its `<TargetFrameworks>` declares (null for a
@@ -1524,8 +1528,7 @@ public static class MSBuildEvaluator
                                     PrivateAssets: parts[2].Length == 0
                                         ? null
                                         : parts[2],
-                                    ReferenceOutputAssembly: parts[3].Length
-                                        == 0
+                                    ReferenceOutputAssembly: parts[3].Length == 0
                                         ? null
                                         : parts[3]));
 
@@ -1538,7 +1541,10 @@ public static class MSBuildEvaluator
                 }
             }
 
-            return row.ProjectPath.Length == 0
+            return row
+                .ProjectPath
+                .Length
+                == 0
                 ? null
                 : row;
         }

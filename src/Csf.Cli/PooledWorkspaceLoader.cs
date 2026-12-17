@@ -187,7 +187,10 @@ internal sealed class PooledWorkspaceLoader(
             .TryGetValue(
                 session,
                 out var loadNotes)
-            && loadNotes.Text.Length > 0)
+            && loadNotes
+                .Text
+                .Length
+                > 0)
         {
             Console.Error.Write(
                 loadNotes.Text);

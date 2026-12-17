@@ -603,7 +603,10 @@ public static class ParameterReorder
             return explicitTarget;
         }
 
-        if (methodSymbol.ContainingType.TypeKind == TypeKind.Interface)
+        if (methodSymbol
+            .ContainingType
+            .TypeKind
+            == TypeKind.Interface)
         {
             return methodSymbol;
         }
@@ -671,19 +674,18 @@ public static class ParameterReorder
     {
         // A partial indexer's halves are distinct symbols, as a partial method's are.
         var canonicalIndexer
-            = indexer.PartialDefinitionPart
-            ?? indexer;
+            = indexer.PartialDefinitionPart ?? indexer;
 
         var iMethodSymbol
-            = canonicalIndexer.GetMethod
-            ?? canonicalIndexer.SetMethod;
+            = canonicalIndexer.GetMethod ?? canonicalIndexer.SetMethod;
 
         if (iMethodSymbol is null)
         {
             return canonicalIndexer;
         }
 
-        return FamilyRootOf(iMethodSymbol).AssociatedSymbol as IPropertySymbol
+        return FamilyRootOf(
+            iMethodSymbol).AssociatedSymbol as IPropertySymbol
             ?? canonicalIndexer;
     }
 
@@ -881,8 +883,7 @@ public static class ParameterReorder
 
     private static IMethodSymbol DefinitionPartOf(
         IMethodSymbol method)
-        => method.PartialDefinitionPart
-        ?? method;
+        => method.PartialDefinitionPart ?? method;
 
     // A hider and the member it hides must stay positionally aligned: when one reorders alone the
     // hide relationship silently changes (CS0109 is only a warning, and base-typed call sites can
@@ -923,14 +924,22 @@ public static class ParameterReorder
         IMethodSymbol method)
     {
         if (baseMethod.Arity != method.Arity
-            || baseMethod.Parameters.Length != method.Parameters.Length)
+            || baseMethod
+                .Parameters
+                .Length
+                != method
+                    .Parameters
+                    .Length)
         {
             return false;
         }
 
         for (
             int index = 0;
-            index < method.Parameters.Length;
+            index
+                < method
+                    .Parameters
+                    .Length;
             index++)
         {
             if (!SymbolEqualityComparer.Default.Equals(
@@ -1049,8 +1058,7 @@ public static class ParameterReorder
         IParameterSymbol parameter)
     {
         var isOptional
-            = parameter.IsOptional
-            || parameter.HasExplicitDefaultValue;
+            = parameter.IsOptional || parameter.HasExplicitDefaultValue;
 
         if (IsCancellationToken(
             parameter))
@@ -1068,5 +1076,8 @@ public static class ParameterReorder
     // The simple name only, so a CancellationToken the compilation cannot bind still sorts last.
     private static bool IsCancellationToken(
         IParameterSymbol parameter)
-        => parameter.Type.Name == "CancellationToken";
+        => parameter
+            .Type
+            .Name
+        == "CancellationToken";
 }

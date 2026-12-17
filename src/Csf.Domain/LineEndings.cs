@@ -47,7 +47,8 @@ public static class LineEndings
             {
                 if (index + 1
                     >= text.Length
-                    || text[index + 1] != '\n')
+                    || text[index + 1]
+                        != '\n')
                 {
                     return LineEndingStyle.Mixed;
                 }

@@ -57,8 +57,7 @@ internal sealed class ClientProcessState
             .Cast<DictionaryEntry>()
             .ToDictionary(
                 entry => (string)entry.Key,
-                entry => (string?)entry.Value
-                    ?? "");
+                entry => (string?)entry.Value ?? "");
 
     public void Dispose()
     {

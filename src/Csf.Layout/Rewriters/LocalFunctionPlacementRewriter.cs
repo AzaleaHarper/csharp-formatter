@@ -190,7 +190,10 @@ public sealed class LocalFunctionPlacementRewriter
             .DescendantNodesAndSelf()
             .OfType<IdentifierNameSyntax>()
             .Any(
-                identifier => identifier.Identifier.ValueText == name);
+                identifier => identifier
+                    .Identifier
+                    .ValueText
+                    == name);
 
     private static List<string> GroupAt(
         int anchorSlot,
@@ -259,7 +262,10 @@ public sealed class LocalFunctionPlacementRewriter
             localFunctionNames,
             localFunction)
             .Where(
-                name => name != localFunction.Identifier.ValueText);
+                name => name
+                    != localFunction
+                        .Identifier
+                        .ValueText);
 
     private static IEnumerable<string> ReferencedNames(
         HashSet<string> candidates,

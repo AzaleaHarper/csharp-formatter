@@ -433,8 +433,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         }
 
         accessor
-            = indexer.GetMethod
-            ?? indexer.SetMethod;
+            = indexer.GetMethod ?? indexer.SetMethod;
 
         return accessor is null
             ? null
@@ -620,8 +619,7 @@ internal sealed class CallSiteAndDeclarationRewriter
         IMethodSymbol method)
     {
         declared
-            = method.ReducedFrom
-            ?? method;
+            = method.ReducedFrom ?? method;
 
         ISymbol iSymbol
             = declared.AssociatedSymbol is IPropertySymbol indexer
@@ -900,7 +898,10 @@ internal sealed class CallSiteAndDeclarationRewriter
         out IMethodSymbol? constructor)
     {
         constructor
-            = _model.GetSymbolInfo(callNode).Symbol as IMethodSymbol;
+            = _model
+                .GetSymbolInfo(
+                    callNode)
+                .Symbol as IMethodSymbol;
 
         if (constructor is null)
         {
@@ -1014,7 +1015,10 @@ internal sealed class CallSiteAndDeclarationRewriter
                             .Single()
                             .Data!,
                         CultureInfo.InvariantCulture)].Span,
-                    anchor.SpanStart - writtenReordered.FullSpan.Start))
+                    anchor.SpanStart
+                        - writtenReordered
+                            .FullSpan
+                            .Start))
             .ToList();
 
     private SeparatedSyntaxList<ArgumentSyntax> RewriteArguments(
@@ -1140,7 +1144,9 @@ internal sealed class CallSiteAndDeclarationRewriter
     private static IdentifierNameSyntax IdentifierNameEscapingKeyword(
         string name)
     {
-        if (SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None)
+        if (SyntaxFacts.GetKeywordKind(
+            name)
+            == SyntaxKind.None)
         {
             return SyntaxFactory.IdentifierName(
                 name);

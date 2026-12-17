@@ -77,8 +77,7 @@ internal sealed class TempGitRepository
                 WorkingDirectory = Root,
             };
 
-        foreach (var (name, value) in environment
-            ?? new Dictionary<string, string>())
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
         {
             startInfo.Environment[name]
                 = value;

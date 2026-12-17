@@ -132,8 +132,7 @@ public sealed class RedundantNullForgivingRewriter
             = typeInfo.Type;
 
         if (iTypeSymbol is null
-            || iTypeSymbol.TypeKind is TypeKind.Error
-                or TypeKind.Dynamic)
+            || iTypeSymbol.TypeKind is TypeKind.Error or TypeKind.Dynamic)
         {
             return false;
         }
@@ -187,7 +186,10 @@ public sealed class RedundantNullForgivingRewriter
     // warnings, so the strip-diff would prove nothing there.
     private static bool IsObliviousNullableContext(
         TypeInfo typeInfo)
-        => typeInfo.Nullability.Annotation == NullableAnnotation.None;
+        => typeInfo
+            .Nullability
+            .Annotation
+        == NullableAnnotation.None;
 
     private bool RemovingSuppressionAddsNoNullableWarning(
         PostfixUnaryExpressionSyntax node)
@@ -363,7 +365,10 @@ public sealed class RedundantNullForgivingRewriter
         // because the analysis outside the member is untouched. With a non-empty baseline the
         // equivalence breaks (a baseline warning whose span shifted past the strip point reads as
         // new), so only the exact path runs then.
-        if (fileBaseline.NullableWarnings.Count == 0
+        if (fileBaseline
+            .NullableWarnings
+            .Count
+            == 0
             && isolatedMemberSpan is { } textSpan)
         {
             return MemberSpanBindsNullableCleanUnder(
@@ -403,8 +408,7 @@ public sealed class RedundantNullForgivingRewriter
             = new(
                 HasErrors: diagnostics
                     .Any(
-                        diagnostic => diagnostic.Severity
-                            == DiagnosticSeverity.Error),
+                        diagnostic => diagnostic.Severity == DiagnosticSeverity.Error),
                 NullableWarnings: diagnostics
                     .Where(
                         IsNullableWarning)

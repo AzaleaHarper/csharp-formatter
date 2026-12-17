@@ -34,8 +34,7 @@ internal static class UncompiledCode
             foreach (var usingDirective in tree
                 .GetRoot()
                 .DescendantNodes(
-                    node => node is CompilationUnitSyntax
-                        or BaseNamespaceDeclarationSyntax)
+                    node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
                 .OfType<UsingDirectiveSyntax>())
             {
                 if (usingDirective.Alias is not { } alias
@@ -106,7 +105,10 @@ internal static class UncompiledCode
 
         foreach (var fileTrees in treeList
             .GroupBy(
-                tree => tree.FilePath.Length > 0
+                tree => tree
+                    .FilePath
+                    .Length
+                    > 0
                     ? tree.FilePath
                     : (object)tree))
         {
@@ -380,8 +382,7 @@ internal sealed class UncompiledReferences
     // `{ a, b }` and `[a, b]` call Add with no token naming it.
     private bool CouldBeCalledByCollectionInitializer(
         string simpleName)
-        => (_hasBrace
-            || _hasBracket)
+        => (_hasBrace || _hasBracket)
         && simpleName == ReorderCandidateNames.CollectionAddMethodName;
 
     // `[a, b]` calls a collection builder's method with no token naming it.

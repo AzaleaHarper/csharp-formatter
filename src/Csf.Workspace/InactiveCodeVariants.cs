@@ -154,11 +154,14 @@ internal static class InactiveCodeVariants
 
         return Enumerable.Range(
             1,
-            (1 << symbols.Count) - 1)
+            (1 << symbols.Count)
+                - 1)
             .Select(
                 mask => (IReadOnlyList<string>)symbols
                     .Where(
-                        (_, position) => (mask & 1 << position) != 0)
+                        (_, position) => (mask
+                            & 1 << position)
+                            != 0)
                     .ToList())
             .OrderBy(
                 combination => combination.Count);
@@ -259,8 +262,7 @@ internal static class InactiveCodeVariants
         {
             switch (node)
             {
-                case BlockSyntax
-                    or ArrowExpressionClauseSyntax
+                case BlockSyntax or ArrowExpressionClauseSyntax
                     when node.Parent is BaseMethodDeclarationSyntax
                         or AccessorDeclarationSyntax
                         or LocalFunctionStatementSyntax
@@ -315,7 +317,10 @@ internal static class InactiveCodeVariants
                 }
 
                 object file
-                    = tree.FilePath.Length > 0
+                    = tree
+                        .FilePath
+                        .Length
+                    > 0
                     ? tree.FilePath
                     : tree;
 

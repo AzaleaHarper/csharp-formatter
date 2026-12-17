@@ -314,7 +314,11 @@ public sealed class UncompiledCallerReorderTests
 
         Assert.Equal(
             2,
-            rewrites[UsePath].Split("Calc.Sub(3, 10)").Length - 1);
+            rewrites[UsePath]
+                .Split(
+                    "Calc.Sub(3, 10)")
+                .Length
+                - 1);
     }
 
     [Fact]

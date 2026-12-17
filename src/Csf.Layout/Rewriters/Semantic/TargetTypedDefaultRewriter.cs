@@ -52,8 +52,7 @@ public sealed class TargetTypedDefaultRewriter
                     value)
                 .Type;
 
-        if (declaredTypeSymbol is null
-            || defaultType is null)
+        if (declaredTypeSymbol is null || defaultType is null)
         {
             return false;
         }

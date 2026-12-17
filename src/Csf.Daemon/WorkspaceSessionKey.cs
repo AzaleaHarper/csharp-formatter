@@ -24,7 +24,10 @@ public static class WorkspaceSessionKey
     public static string? Of(
         SolutionScope solutionScope)
     {
-        if (solutionScope.ProjectPaths.Count == 0)
+        if (solutionScope
+            .ProjectPaths
+            .Count
+            == 0)
         {
             return null;
         }

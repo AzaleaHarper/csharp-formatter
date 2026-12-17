@@ -18,6 +18,39 @@ public class PatternVisitorTests
         = new();
 
     [Theory]
+    [InlineData("> 0 and < 10")]
+    [InlineData("1 or 2")]
+    [InlineData("int or long")]
+    [InlineData("not null and not 0")]
+    public void A_Pair_Of_Atom_Patterns_Stays_Whole(
+        string pattern)
+    {
+        // Two atom patterns joined by one combinator are a pair (spec § 3), as two atoms
+        // joined by `&&` are.
+        Assert.Equal(
+            pattern,
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        ParsePattern(
+                            pattern))));
+    }
+
+    [Fact]
+    public void A_Pair_On_The_Right_Stays_Whole_On_Its_Combinator_Line()
+    {
+        // `and` binds tighter than `or`: `1 or > 5 and < 10` is `1 or (> 5 and < 10)`, a
+        // chain of two whose right operand has parts; the pair inside it stays whole.
+        Assert.Equal(
+            "1\n    or > 5 and < 10",
+            _renderer
+                .Render(
+                    PatternVisitor.Build(
+                        ParsePattern(
+                            "1 or > 5 and < 10"))));
+    }
+
+    [Theory]
     [InlineData("Point(1)")]
     [InlineData("Point(1) p")]
     [InlineData("Point(1) { }")]
@@ -114,39 +147,6 @@ public class PatternVisitorTests
                 .Render(
                     PatternVisitor.Build(
                         patternSyntax)));
-    }
-
-    [Theory]
-    [InlineData("> 0 and < 10")]
-    [InlineData("1 or 2")]
-    [InlineData("int or long")]
-    [InlineData("not null and not 0")]
-    public void A_Pair_Of_Atom_Patterns_Stays_Whole(
-        string pattern)
-    {
-        // Two atom patterns joined by one combinator are a pair (spec § 3), as two atoms
-        // joined by `&&` are.
-        Assert.Equal(
-            pattern,
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(
-                            pattern))));
-    }
-
-    [Fact]
-    public void A_Pair_On_The_Right_Stays_Whole_On_Its_Combinator_Line()
-    {
-        // `and` binds tighter than `or`: `1 or > 5 and < 10` is `1 or (> 5 and < 10)`, a
-        // chain of two whose right operand has parts; the pair inside it stays whole.
-        Assert.Equal(
-            "1\n    or > 5 and < 10",
-            _renderer
-                .Render(
-                    PatternVisitor.Build(
-                        ParsePattern(
-                            "1 or > 5 and < 10"))));
     }
 
     [Fact]

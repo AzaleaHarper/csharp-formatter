@@ -34,8 +34,7 @@ public sealed record FormatResult(
     WhitespaceOptions? Whitespace = null)
 {
     public IReadOnlyList<string> Warnings { get; init; }
-        = Warnings
-        ?? [];
+        = Warnings ?? [];
 }
 
 /// <summary>
@@ -115,8 +114,7 @@ public sealed class FormatRunner
                 = sourceFile.Text;
 
             var inputText
-                = presuppliedSource
-                ?? originalText;
+                = presuppliedSource ?? originalText;
 
             // csf's own off-switch (spec § 15): `// @csformat-skip` before the file's first
             // token leaves the whole file untouched. The parameter reorder already left it
@@ -359,8 +357,7 @@ public sealed class FormatRunner
                     = defaultConfiguration.Reason;
             }
 
-            if (!roundTripFailed
-                && reachedFixedPoint)
+            if (!roundTripFailed && reachedFixedPoint)
             {
                 (
                     formatted,
@@ -391,8 +388,7 @@ public sealed class FormatRunner
                 if (presuppliedSource is not null
                     && presuppliedSource != originalText)
                 {
-                    if (checkOnly
-                        || captureText)
+                    if (checkOnly || captureText)
                     {
                         return new FormatResult(
                             path,
@@ -686,8 +682,7 @@ public sealed class FormatRunner
         SyntaxTree syntaxTree,
         bool useWorkspace)
     {
-        if (!semanticModelNeeded
-            || !useWorkspace)
+        if (!semanticModelNeeded || !useWorkspace)
         {
             return [];
         }
@@ -708,8 +703,7 @@ public sealed class FormatRunner
         SyntaxTree syntaxTree,
         bool useWorkspace)
     {
-        if (!semanticModelNeeded
-            || !useWorkspace)
+        if (!semanticModelNeeded || !useWorkspace)
         {
             return false;
         }
@@ -772,7 +766,10 @@ public sealed class FormatRunner
         IReadOnlyList<string> defaultWarnings,
         in PassInputs inputs)
     {
-        if (inputs.BranchConfigurations.Count == 0)
+        if (inputs
+            .BranchConfigurations
+            .Count
+            == 0)
         {
             return (
                 defaultFormatted,
@@ -831,8 +828,7 @@ public sealed class FormatRunner
                         parseOptions: parseOptions,
                         startText: current);
 
-                if (branchPass.RoundTripFailed
-                    || !branchPass.ReachedFixedPoint)
+                if (branchPass.RoundTripFailed || !branchPass.ReachedFixedPoint)
                 {
                     skipped
                         .Add(
@@ -856,8 +852,7 @@ public sealed class FormatRunner
                         parseOptions: inputs.DefaultParseOptions,
                         startText: current);
 
-                if (check.RoundTripFailed
-                    || !check.ReachedFixedPoint)
+                if (check.RoundTripFailed || !check.ReachedFixedPoint)
                 {
                     break;
                 }
@@ -866,7 +861,9 @@ public sealed class FormatRunner
                     = check.Formatted;
             }
 
-            if (NormalizeNewlines(current) == roundStart)
+            if (NormalizeNewlines(
+                current)
+                == roundStart)
             {
                 return (
                     current,
@@ -993,7 +990,9 @@ public sealed class FormatRunner
 
             // Newline-insensitive: on the first pass passText may still be the raw CRLF seed.
             var reached
-                = passFormatted == NormalizeNewlines(passText);
+                = passFormatted
+                == NormalizeNewlines(
+                    passText);
 
             lastPass
                 = new FixedPoint(
@@ -1055,8 +1054,7 @@ public sealed class FormatRunner
         // A branch pass binds nothing: the semantic rules follow the default
         // configuration alone (spec § 14).
         var passModel
-            = inputs.SemanticModelNeeded
-            && !branchPass
+            = inputs.SemanticModelNeeded && !branchPass
             ? SemanticModelProvider.ForSingleTree(
                 passTree)
             : null;
@@ -1216,7 +1214,10 @@ public sealed class FormatRunner
     // file's indent_style and indent_size, as the renderer's.
     private static string IndentUnitOf(
         CsfOptions csfOptions)
-        => csfOptions.Whitespace.IndentStyle == IndentStyle.Tab
+        => csfOptions
+            .Whitespace
+            .IndentStyle
+        == IndentStyle.Tab
         ? "\t"
         : new string(
             ' ',
@@ -1255,7 +1256,9 @@ public sealed class FormatRunner
         string path,
         CompilationUnitSyntax rewrittenRoot)
     {
-        if (Environment.GetEnvironmentVariable("CSF_DEBUG_DUMP_BROKEN") != "1")
+        if (Environment.GetEnvironmentVariable(
+            "CSF_DEBUG_DUMP_BROKEN")
+            != "1")
         {
             return;
         }
@@ -1350,8 +1353,7 @@ public sealed class FormatRunner
                 Whitespace: whitespace);
         }
 
-        if (!checkOnly
-            && !captureText)
+        if (!checkOnly && !captureText)
         {
             await WriteFinalizedAsync(
                 formatted,

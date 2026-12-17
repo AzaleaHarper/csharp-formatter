@@ -85,16 +85,14 @@ internal static class Program
 
         // --status and --stop are clients of a running daemon, so they go before
         // RunDaemonServerAsync, which would bind the endpoint itself.
-        if (commandLineOptions.DaemonServer
-            && commandLineOptions.DaemonStatus)
+        if (commandLineOptions.DaemonServer && commandLineOptions.DaemonStatus)
         {
             return await DaemonStatusCommand.RunAsync(
                 cancellationToken: CancellationToken.None,
                 emitJson: commandLineOptions.EmitJson);
         }
 
-        if (commandLineOptions.DaemonServer
-            && commandLineOptions.DaemonStop)
+        if (commandLineOptions.DaemonServer && commandLineOptions.DaemonStop)
         {
             return await DaemonStopCommand.RunAsync(
                 CancellationToken.None);
@@ -347,10 +345,8 @@ internal static class Program
         // client is told nothing was written, and formats in its own process instead.
         using var clientProcessState
             = ClientProcessState.Apply(
-                daemonRequest.EnvironmentVariables
-                    ?? new Dictionary<string, string>(),
-                daemonRequest.WorkingDirectory
-                    ?? Directory.GetCurrentDirectory());
+                daemonRequest.EnvironmentVariables ?? new Dictionary<string, string>(),
+                daemonRequest.WorkingDirectory ?? Directory.GetCurrentDirectory());
 
         started();
 
@@ -362,12 +358,10 @@ internal static class Program
         return await RunInProcessAsync(
             CommandLineOptions.Parse(
                 [
-                    ..daemonRequest.Arguments
-                        ?? [],
+                    ..daemonRequest.Arguments ?? [],
                 ]),
             [
-                ..daemonRequest.Files
-                    ?? [],
+                ..daemonRequest.Files ?? [],
             ],
             daemonRequest.Source,
             workspaceLoader);
@@ -557,7 +551,10 @@ internal static class Program
         if (commandLineOptions.ChangedFilesMode)
         {
             return ChangedFiles.Discover(
-                commandLineOptions.Paths.Count > 0
+                commandLineOptions
+                    .Paths
+                    .Count
+                    > 0
                     ? commandLineOptions.Paths[0]
                     : null,
                 commandLineOptions.Since)
@@ -714,8 +711,7 @@ internal static class Program
                         // A run over standard input formats bytes that are not the file's,
                         // so the clean-file memo must neither answer for it nor learn from
                         // it: it goes past the gate.
-                        = cleanFileGate is null
-                        || source is not null
+                        = cleanFileGate is null || source is not null
                         ? await formatRunner
                             .FormatAsync(
                                 cancellationToken: ct,
@@ -883,15 +879,13 @@ internal static class Program
         FormatResult result,
         string? source)
     {
-        if (source is null
-            || checkOnly)
+        if (source is null || checkOnly)
         {
             return;
         }
 
         await Console.Out.WriteAsync(
-            result.FormattedText
-                ?? source);
+            result.FormattedText ?? source);
     }
 
     // Warnings go to stderr, like errors, so stdout stays the formatter's output alone.

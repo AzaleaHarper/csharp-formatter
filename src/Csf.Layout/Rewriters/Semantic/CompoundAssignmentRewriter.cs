@@ -229,8 +229,7 @@ public sealed class CompoundAssignmentRewriter
                     binaryLeft)
                 .Symbol;
 
-        if (assignmentSymbol is null
-            || binarySymbol is null)
+        if (assignmentSymbol is null || binarySymbol is null)
         {
             return false;
         }

@@ -51,7 +51,9 @@ public sealed class GitProcessTests
             result.Succeeded);
 
         Assert.True(
-            stopwatch.Elapsed < TimeSpan.FromSeconds(10),
+            stopwatch.Elapsed
+                < TimeSpan.FromSeconds(
+                    10),
             $"took {stopwatch.Elapsed}");
     }
 

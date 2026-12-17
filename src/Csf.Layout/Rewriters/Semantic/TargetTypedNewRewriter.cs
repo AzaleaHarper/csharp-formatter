@@ -43,8 +43,7 @@ public sealed class TargetTypedNewRewriter
         ObjectCreationExpressionSyntax value)
     {
         var argumentListSyntax
-            = value.ArgumentList
-            ?? ArgumentList();
+            = value.ArgumentList ?? ArgumentList();
 
         return ImplicitObjectCreationExpression(
             Token(
@@ -133,8 +132,7 @@ public sealed class TargetTypedNewRewriter
             = declarator
                 .Ancestors()
                 .FirstOrDefault(
-                    ancestor => ancestor is MemberDeclarationSyntax
-                        and not GlobalStatementSyntax
+                    ancestor => ancestor is MemberDeclarationSyntax and not GlobalStatementSyntax
                         || ancestor is CompilationUnitSyntax)
             ?? declarator
                 .SyntaxTree
@@ -144,7 +142,10 @@ public sealed class TargetTypedNewRewriter
             .DescendantNodes()
             .OfType<IdentifierNameSyntax>()
             .Any(
-                identifier => identifier.Identifier.ValueText == local.Name
+                identifier => identifier
+                    .Identifier
+                    .ValueText
+                    == local.Name
                     && IsWrittenTo(
                         identifier)
                     && SymbolEqualityComparer.Default
@@ -205,8 +206,7 @@ public sealed class TargetTypedNewRewriter
                 case PostfixUnaryExpressionSyntax postfix:
                 {
                     return postfix
-                        .Kind() is SyntaxKind.PostIncrementExpression
-                        or SyntaxKind.PostDecrementExpression;
+                        .Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
                 }
                 case RefExpressionSyntax:
                 {
@@ -236,8 +236,7 @@ public sealed class TargetTypedNewRewriter
                     declaredType)
                 .Type;
 
-        if (createdType is null
-            || declaredTypeSymbol is null)
+        if (createdType is null || declaredTypeSymbol is null)
         {
             return false;
         }

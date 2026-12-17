@@ -29,8 +29,7 @@ public static class DaemonTuiCommand
         // aborts the process when stdin is not one) and the screen goes to stdout (escape
         // codes into a pipe or a file are noise). Checked before anything is spawned, so
         // `csf tui < /dev/null` and `csf tui | cat` leave no daemon behind.
-        if (Console.IsInputRedirected
-            || Console.IsOutputRedirected)
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
             Console.Error.WriteLine(
                 "csf tui: an interactive terminal is needed (stdin and stdout must be a TTY).");

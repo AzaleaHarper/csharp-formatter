@@ -308,8 +308,7 @@ internal static class SpecExamples
                     StringSplitOptions.RemoveEmptyEntries);
 
         if (parts.Length < 2
-            || parts[0] is not (BeforeKind
-                or AfterKind)
+            || parts[0] is not (BeforeKind or AfterKind)
             || !parts[1]
                 .StartsWith(
                     IdPrefix,

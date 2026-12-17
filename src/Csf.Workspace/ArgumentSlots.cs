@@ -185,7 +185,10 @@ internal sealed class ArgumentSlots
 
             for (
                 int index = 0;
-                index < callee.Parameters.Length;
+                index
+                    < callee
+                        .Parameters
+                        .Length;
                 index++)
             {
                 byName[callee
@@ -220,13 +223,19 @@ internal sealed class ArgumentSlots
         var paramsBoundary
             = bindings.Length;
 
-        if (callee.Parameters.Length > 0
+        if (callee
+            .Parameters
+            .Length
+            > 0
             && callee
                 .Parameters[^1]
                 .IsParams)
         {
             var paramsParameterIndex
-                = callee.Parameters.Length - 1;
+                = callee
+                    .Parameters
+                    .Length
+                - 1;
 
             while (paramsBoundary > 0
                 && bindings[paramsBoundary - 1].ParameterIndex

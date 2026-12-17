@@ -106,10 +106,10 @@ internal static class PatternVisitor
         return new DocConcat(
             [
                 binary.Left is BinaryPatternSyntax leftChain
-                && leftChain
-                    .IsKind(
-                        binary
-                            .Kind())
+                    && leftChain
+                        .IsKind(
+                            binary
+                                .Kind())
                     ? BuildBrokenBinary(
                         leftChain,
                         continuationIndent)
@@ -125,7 +125,10 @@ internal static class PatternVisitor
     private static Doc BuildList(
         ListPatternSyntax list)
     {
-        if (list.Patterns.Count == 0)
+        if (list
+            .Patterns
+            .Count
+            == 0)
         {
             return BuildInline(
                 list);
@@ -161,16 +164,25 @@ internal static class PatternVisitor
 
         List<Doc> docList
             = new(
-                list.Patterns.Count * 3);
+                list
+                    .Patterns
+                    .Count
+                    * 3);
 
         for (
             var index = 0;
-            index < list.Patterns.Count;
+            index
+                < list
+                    .Patterns
+                    .Count;
             index++)
         {
             var isLast
                 = index
-                == list.Patterns.Count - 1;
+                == list
+                    .Patterns
+                    .Count
+                    - 1;
 
             docList
                 .Add(
@@ -181,8 +193,7 @@ internal static class PatternVisitor
                     Build(
                         list.Patterns[index]));
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(
@@ -486,8 +497,7 @@ internal static class PatternVisitor
                 .Add(
                     subpatternDocs[index]);
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(

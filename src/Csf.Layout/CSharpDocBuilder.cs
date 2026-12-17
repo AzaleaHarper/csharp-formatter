@@ -72,8 +72,14 @@ public static class CSharpDocBuilder
                 .Add(
                     doc);
 
-            if (compilationUnit.AttributeLists.Count > 0
-                || compilationUnit.Members.Count > 0)
+            if (compilationUnit
+                .AttributeLists
+                .Count
+                > 0
+                || compilationUnit
+                    .Members
+                    .Count
+                    > 0)
             {
                 sections
                     .Add(
@@ -81,7 +87,10 @@ public static class CSharpDocBuilder
             }
         }
 
-        if (compilationUnit.AttributeLists.Count > 0)
+        if (compilationUnit
+            .AttributeLists
+            .Count
+            > 0)
         {
             sections
                 .Add(
@@ -89,7 +98,10 @@ public static class CSharpDocBuilder
                         compilationUnit.AttributeLists,
                         includeFirstListLeadingComment: true));
 
-            if (compilationUnit.Members.Count > 0)
+            if (compilationUnit
+                .Members
+                .Count
+                > 0)
             {
                 sections
                     .Add(

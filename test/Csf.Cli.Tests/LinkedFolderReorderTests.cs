@@ -20,8 +20,7 @@ public sealed class LinkedFolderReorderTests
     public async Task A_Parameter_Reorder_Holds_When_A_Folder_Is_Linked_Back_Into_The_Tree()
     {
         // Symbolic links need no privileges on Linux and macOS.
-        if (!OperatingSystem.IsLinux()
-            && !OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         {
             return;
         }
