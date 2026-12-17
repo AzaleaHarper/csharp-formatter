@@ -1,0 +1,128 @@
+﻿using Xunit;
+
+namespace Csf.GoldenTests;
+
+/// <summary>
+/// The examples of <c>docs/formatting-spec.md</c> are tests: each before block is formatted
+/// by the run <see cref="CliRun"/> makes (in a project when its fence says
+/// <c>workspace</c>) and must come out as its after block, byte for byte but for the
+/// trailing newline. One case per example, so a failure names the example.
+/// </summary>
+/// <remarks>
+/// Regeneration: with <c>CSF_UPDATE_SPEC_EXAMPLES=1</c> a case whose after block differs
+/// writes the formatter's output into the document instead of asserting, and then fails,
+/// naming what it rewrote, so a run that regenerates never passes (CI cannot regenerate
+/// unnoticed). A fence marked <c>manual</c> is not formatted here: xunit 2 has no skip at
+/// run time, so such an example is left out of the cases, and the document says how it was
+/// made.
+/// </remarks>
+public sealed class SpecExamplesTests
+{
+    private const string UpdateVariable
+        = "CSF_UPDATE_SPEC_EXAMPLES";
+
+    private static readonly Lock RewriteLock
+        = new();
+
+    [Theory]
+    [MemberData(nameof(EnumerateExamples))]
+    public async Task AfterBlockIsTheFormattedBeforeBlock(
+        string id)
+    {
+        var example
+            = SpecExamples
+                .Parse(
+                    await File
+                        .ReadAllTextAsync(
+                            SpecExamples.BuiltDocumentPath))
+                .Single(candidate => candidate.Id == id);
+
+        var actual
+            = WithoutTrailingNewlines(
+                await CliRun
+                    .FormatTextAsync(
+                        inProject: example.NeedsWorkspace,
+                        source: $"{example.Before}\n"));
+
+        var expected
+            = WithoutTrailingNewlines(
+                example.After);
+
+        if (expected == actual)
+        {
+            return;
+        }
+
+        if (Environment.GetEnvironmentVariable(UpdateVariable) != "1")
+        {
+            Assert
+                .Equal(
+                    expected,
+                    actual);
+
+            return;
+        }
+
+        lock (RewriteLock)
+        {
+            File
+                .WriteAllText(
+                    SpecExamples.RepositoryDocumentPath,
+                    SpecExamples
+                        .WithAfter(
+                            actual,
+                            File
+                                .ReadAllText(
+                                    SpecExamples.RepositoryDocumentPath),
+                            id));
+        }
+
+        Assert
+            .Fail(
+                $"rewrote the after block of example {id} in {SpecExamples.RepositoryDocumentPath}; review the change and run again without {UpdateVariable}");
+    }
+
+    private static string WithoutTrailingNewlines(
+        string text)
+        => text
+            .TrimEnd(
+                '\n');
+
+    [Fact]
+    public async Task DocumentPairsEveryExample()
+    {
+        var examples
+            = SpecExamples
+                .Parse(
+                    await File
+                        .ReadAllTextAsync(
+                            SpecExamples.BuiltDocumentPath));
+
+        Assert
+            .NotEmpty(
+                examples);
+    }
+
+    public static IEnumerable<object[]> EnumerateExamples()
+    {
+        if (!File
+            .Exists(
+                SpecExamples.BuiltDocumentPath))
+        {
+            yield break;
+        }
+
+        foreach (var example in SpecExamples
+                .Parse(
+                    File
+                        .ReadAllText(
+                            SpecExamples.BuiltDocumentPath)))
+        {
+            if (!example
+                .IsManual)
+            {
+                yield return [example.Id];
+            }
+        }
+    }
+}
