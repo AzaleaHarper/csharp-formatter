@@ -32,7 +32,8 @@ public static class ImplicitUsings
         ];
 
     private static readonly int EveryNamespace
-        = (1 << Namespaces.Length) - 1;
+        = (1 << Namespaces.Length)
+        - 1;
 
     // One tree per set of namespaces the files import, parsed on first use; a race parses
     // the same text twice and keeps either.
@@ -91,11 +92,12 @@ public static class ImplicitUsings
             }
 
             var index
-                = Namespaces.IndexOf(
-                    directive
-                        .NamespaceOrType
-                        .NormalizeWhitespace()
-                        .ToString());
+                = Namespaces
+                    .IndexOf(
+                        directive
+                            .NamespaceOrType
+                            .NormalizeWhitespace()
+                            .ToString());
 
             if (index >= 0)
             {
@@ -121,7 +123,9 @@ public static class ImplicitUsings
             index < Namespaces.Length;
             index++)
         {
-            if ((imported & 1 << index) == 0)
+            if ((imported
+                & 1 << index)
+                == 0)
             {
                 text
                     .Append(

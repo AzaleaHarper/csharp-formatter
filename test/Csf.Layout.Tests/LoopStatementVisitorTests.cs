@@ -114,18 +114,6 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void For_With_An_Empty_Clause_Writes_A_Bare_Semicolon_And_Hugs_The_Parenthesis()
-    {
-        var source
-            = "public class C { public void M() { for (; i < n;) { } for (;; i++) { } for (i = 0;;) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            ;\n            i < n;)\n        {\n        }\n\n        for (\n            ;\n            ;\n            i++)\n        {\n        }\n\n        for (\n            i = 0;\n            ;)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
     public void For_Initializer_Pair_And_Member_Stay_Beside_Equals()
     {
         var source
@@ -173,6 +161,18 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0;\n            i < 10;\n            i++)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void For_With_An_Empty_Clause_Writes_A_Bare_Semicolon_And_Hugs_The_Parenthesis()
+    {
+        var source
+            = "public class C { public void M() { for (; i < n;) { } for (;; i++) { } for (i = 0;;) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            ;\n            i < n;)\n        {\n        }\n\n        for (\n            ;\n            ;\n            i++)\n        {\n        }\n\n        for (\n            i = 0;\n            ;)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

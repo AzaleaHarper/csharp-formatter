@@ -21,6 +21,36 @@ namespace Csf.Layout.Tests.Visitors;
 public sealed class PerLinkChainChopTests
 {
     [Fact]
+    public void A_Framework_Receiver_Lays_Out_The_Same_With_And_Without_A_Model_When_The_File_Imports_Nothing()
+    {
+        // The lone-file compilation supplies the SDK's implicit usings, so `Console` binds
+        // without a `using System;` and the chain chops as it does in the project (spec § 12).
+        var source
+            = """
+            class C
+            {
+                void M(string name)
+                {
+                    Console.Out.WriteLine(name);
+                }
+            }
+            """;
+
+        var withModel
+            = FormatWithModel(
+                source);
+
+        Assert.Contains(
+            "Console.Out\n            .WriteLine(\n                name);",
+            withModel);
+
+        Assert.Equal(
+            withModel,
+            FormatWithoutModel(
+                source));
+    }
+
+    [Fact]
     public void All_Instance_Chain_Chops_Every_Link()
     {
         // `a.B.C` — every receiver is a value, so both `.B` and `.C` chop.
@@ -547,36 +577,6 @@ public sealed class PerLinkChainChopTests
         Assert.Equal(
             withModel,
             withoutModel);
-    }
-
-    [Fact]
-    public void A_Framework_Receiver_Lays_Out_The_Same_With_And_Without_A_Model_When_The_File_Imports_Nothing()
-    {
-        // The lone-file compilation supplies the SDK's implicit usings, so `Console` binds
-        // without a `using System;` and the chain chops as it does in the project (spec § 12).
-        var source
-            = """
-            class C
-            {
-                void M(string name)
-                {
-                    Console.Out.WriteLine(name);
-                }
-            }
-            """;
-
-        var withModel
-            = FormatWithModel(
-                source);
-
-        Assert.Contains(
-            "Console.Out\n            .WriteLine(\n                name);",
-            withModel);
-
-        Assert.Equal(
-            withModel,
-            FormatWithoutModel(
-                source));
     }
 
     /// <summary>

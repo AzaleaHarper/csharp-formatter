@@ -171,14 +171,6 @@ internal static class SwitchExpressionVisitor
             ]);
     }
 
-    private static bool WhenTakesItsOwnLine(
-        SwitchExpressionArmSyntax arm,
-        bool patternBreaks)
-        => arm.WhenClause is { } whenClause
-        && (patternBreaks
-            || !WhenClauseDoc.StaysOnThePatternLine(
-                whenClause));
-
     // The when clause follows the pattern (WhenClauseDoc); the result follows `=>` on the
     // same line, or on the line after a when clause of its own (spec § 3).
     private static Doc BuildWhenClauseAndResult(
@@ -312,6 +304,14 @@ internal static class SwitchExpressionVisitor
                         ])),
             ]);
     }
+
+    private static bool WhenTakesItsOwnLine(
+        SwitchExpressionArmSyntax arm,
+        bool patternBreaks)
+        => arm.WhenClause is { } whenClause
+        && (patternBreaks
+            || !WhenClauseDoc.StaysOnThePatternLine(
+                whenClause));
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

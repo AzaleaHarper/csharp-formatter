@@ -81,9 +81,9 @@ internal static class QueryExpressionVisitor
                 body.SelectOrGroup,
                 values)
                 || body.Continuation is { } continuation
-                && !ContinuationCanRebuild(
-                    body.SelectOrGroup,
-                    continuation))
+                    && !ContinuationCanRebuild(
+                        body.SelectOrGroup,
+                        continuation))
             {
                 return false;
             }
@@ -98,8 +98,7 @@ internal static class QueryExpressionVisitor
         SyntaxNode clause,
         List<SyntaxNode> values)
     {
-        values
-            .Clear();
+        values.Clear();
 
         AddClauseValues(
             clause,
@@ -109,40 +108,11 @@ internal static class QueryExpressionVisitor
             clause
                 .GetFirstToken()
                 .LeadingTrivia)
-        && CommentVisitor.HasNothingButWhitespaceInside(
-            clause,
-            CollectionsMarshal.AsSpan(
-                values));
+            && CommentVisitor.HasNothingButWhitespaceInside(
+                clause,
+                CollectionsMarshal.AsSpan(
+                    values));
     }
-
-    // `into g` shares the select or group line, so a comment between that clause and `into`,
-    // or around `into` itself, has no place; one after `g` is placed on that line.
-    private static bool ContinuationCanRebuild(
-        SelectOrGroupClauseSyntax selectOrGroup,
-        QueryContinuationSyntax continuation)
-        => !CommentVisitor.HasTrailingComment(
-            selectOrGroup)
-        && CommentVisitor.OnlyWhitespace(
-            continuation
-                .IntoKeyword
-                .LeadingTrivia)
-        && CommentVisitor.OnlyWhitespace(
-            continuation
-                .IntoKeyword
-                .TrailingTrivia)
-        && CommentVisitor.OnlyWhitespace(
-            continuation
-                .Identifier
-                .LeadingTrivia);
-
-    private static bool HasDirectiveOrDisabledText(
-        SyntaxTriviaList triviaList)
-        => triviaList
-            .Any(
-                static trivia => trivia.IsDirective
-                    || trivia
-                        .IsKind(
-                            SyntaxKind.DisabledTextTrivia));
 
     // Every value of one clause: each lays out through its own visitor, which places the
     // comments inside it.
@@ -225,6 +195,35 @@ internal static class QueryExpressionVisitor
             }
         }
     }
+
+    private static bool HasDirectiveOrDisabledText(
+        SyntaxTriviaList triviaList)
+        => triviaList
+            .Any(
+                static trivia => trivia.IsDirective
+                    || trivia
+                        .IsKind(
+                            SyntaxKind.DisabledTextTrivia));
+
+    // `into g` shares the select or group line, so a comment between that clause and `into`,
+    // or around `into` itself, has no place; one after `g` is placed on that line.
+    private static bool ContinuationCanRebuild(
+        SelectOrGroupClauseSyntax selectOrGroup,
+        QueryContinuationSyntax continuation)
+        => !CommentVisitor.HasTrailingComment(
+            selectOrGroup)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .IntoKeyword
+                .LeadingTrivia)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .IntoKeyword
+                .TrailingTrivia)
+        && CommentVisitor.OnlyWhitespace(
+            continuation
+                .Identifier
+                .LeadingTrivia);
 
     // The last clause's trailing comment is the query's outer trivia, which whatever holds
     // the query places.
