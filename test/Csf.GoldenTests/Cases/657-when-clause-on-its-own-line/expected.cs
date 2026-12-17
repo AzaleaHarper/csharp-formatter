@@ -30,7 +30,10 @@ public static class Dispatch
                 return 1;
             }
             case ShipmentState.Delayed
-                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3):
+                when shipment.EstimatedArrivalAtTheDepot
+                    < today
+                        .AddDays(
+                            -3):
             {
                 Log(
                     count);
@@ -38,7 +41,10 @@ public static class Dispatch
                 return 2;
             }
             case ShipmentState.Lost
-                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3)
+                when shipment.EstimatedArrivalAtTheDepot
+                    < today
+                        .AddDays(
+                            -3)
                     && shipment.Priority > 2:
             {
                 Log(
@@ -78,10 +84,16 @@ public static class Dispatch
                     && item.IsReady
                 => 3,
             ShipmentState.Delayed
-                when shipment.EstimatedArrival < today.AddDays(-3)
+                when shipment.EstimatedArrival
+                    < today
+                        .AddDays(
+                            -3)
                 => 4,
             ShipmentState.Delayed
-                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3)
+                when shipment.EstimatedArrivalAtTheDepot
+                    < today
+                        .AddDays(
+                            -3)
                     && shipment.Priority > 2
                 => 5,
             ShipmentState.Lost
@@ -90,7 +102,10 @@ public static class Dispatch
                         today)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Damaged
-                when shipment.EstimatedArrivalAtTheDepot < today.AddDays(-3)
+                when shipment.EstimatedArrivalAtTheDepot
+                    < today
+                        .AddDays(
+                            -3)
                 => Result.AVeryLongResultNameThatDoesNotFitAfterTheArrow,
             ShipmentState.Returned
                 or ShipmentState.Refused

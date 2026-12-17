@@ -102,7 +102,12 @@ internal static class OperatorVisitor
         SyntaxTokenList modifiers)
         => modifiers.Count == 0
         ? ""
-        : string.Join(" ", modifiers.Select(m => m.ValueText)) + """ """;
+        : string.Join(
+            " ",
+            modifiers
+                .Select(
+                    m => m.ValueText))
+            + """ """;
 
     private static string CheckedPrefix(
         SyntaxToken checkedKeyword)

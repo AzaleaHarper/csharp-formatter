@@ -14,5 +14,8 @@ internal static class SeparatedListExtensions
     public static bool HasTrailingComma<T>(
         this SeparatedSyntaxList<T> list)
         where T : SyntaxNode
-        => list.GetSeparators().Count() == list.Count;
+        => list
+            .GetSeparators()
+            .Count()
+        == list.Count;
 }

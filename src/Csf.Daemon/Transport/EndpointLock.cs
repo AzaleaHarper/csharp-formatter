@@ -31,8 +31,7 @@ public sealed class EndpointLock
     // On Unix the HResult is the raw errno of the refused flock, EWOULDBLOCK: 11 (EAGAIN) on
     // Linux, 35 on macOS and the BSDs.
     private static int UnixWouldBlockErrno
-        => OperatingSystem.IsMacOS()
-        || OperatingSystem.IsFreeBSD()
+        => OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD()
         ? 35
         : 11;
 
@@ -145,6 +144,7 @@ public sealed class EndpointLock
     private static bool IsHeldByAnotherProcess(
         IOException exception)
         => OperatingSystem.IsWindows()
-        ? (exception.HResult & 0xFFFF) == WindowsSharingViolation
+        ? (exception.HResult & 0xFFFF)
+            == WindowsSharingViolation
         : exception.HResult == UnixWouldBlockErrno;
 }

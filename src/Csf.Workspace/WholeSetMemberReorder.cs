@@ -167,8 +167,7 @@ public static class WholeSetMemberReorder
                         or TypeDeclarationSyntax)
                 .OfType<MemberDeclarationSyntax>()
                 .Where(
-                    member => member is BaseFieldDeclarationSyntax
-                        or PropertyDeclarationSyntax
+                    member => member is BaseFieldDeclarationSyntax or PropertyDeclarationSyntax
                         && MemberReorderRewriter.MayRunCodeBySyntax(
                             member)
                         && InitializerProof.MayBeProvable(

@@ -19,8 +19,7 @@ public static class Registrations
     {
         services
             .Configure(
-                options => options.SomeLongPropertyName
-                    == SomeOtherType.DefaultValue,
+                options => options.SomeLongPropertyName == SomeOtherType.DefaultValue,
                 1);
 
         System.Func<int, int> transform

@@ -46,7 +46,9 @@ public class ParameterListVisitorTests
         string source,
         string expected)
         => Assert.True(
-            expected == Render(source),
+            expected
+                == Render(
+                    source),
             because);
 
     [Fact]
@@ -110,7 +112,9 @@ public class ParameterListVisitorTests
         string source,
         string expected)
         => Assert.True(
-            expected == Render(source),
+            expected
+                == Render(
+                    source),
             because);
 
     [Fact]

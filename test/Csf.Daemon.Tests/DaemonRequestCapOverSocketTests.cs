@@ -117,8 +117,7 @@ public sealed class DaemonRequestCapOverSocketTests
 
         var response
             = DaemonSerializer.DeserializeResponse(
-                line
-                    ?? string.Empty);
+                line ?? string.Empty);
 
         Assert.NotNull(
             response);

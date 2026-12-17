@@ -108,8 +108,7 @@ public sealed class RewriterPipeline
                 new SplitVariableDeclarationRewriter(),
             };
 
-        if (fileScopedNamespacesAllowed
-            && codeMovesAllowed)
+        if (fileScopedNamespacesAllowed && codeMovesAllowed)
         {
             rewriters
                 .Add(
@@ -145,8 +144,7 @@ public sealed class RewriterPipeline
                     ]);
         }
 
-        if (memberReorderAllowed
-            && codeMovesAllowed)
+        if (memberReorderAllowed && codeMovesAllowed)
         {
             rewriters
                 .Add(

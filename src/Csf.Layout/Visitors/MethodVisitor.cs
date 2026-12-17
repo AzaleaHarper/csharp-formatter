@@ -39,7 +39,10 @@ internal static class MethodVisitor
     {
         // Modifiers in tree order; ModifierOrderRewriter has already sorted them.
         var modifiers
-            = method.Modifiers.Count == 0
+            = method
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

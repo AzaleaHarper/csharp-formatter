@@ -18,8 +18,7 @@ public static class DaemonStatusCommand
         string? socketPath = null)
     {
         var endpoint
-            = socketPath
-            ?? GlobalEndpoint.Current;
+            = socketPath ?? GlobalEndpoint.Current;
 
         var daemonClient
             = DaemonClient.FromExplicitPath(
@@ -81,8 +80,7 @@ public static class DaemonStatusCommand
         else
         {
             DaemonSessionTablePrinter.PrintTable(
-                daemonResponse.Sessions
-                    ?? Array.Empty<WorkspaceSessionInfo>(),
+                daemonResponse.Sessions ?? Array.Empty<WorkspaceSessionInfo>(),
                 Console.Out);
 
             // A session holds a solution's compilations: the heap says what they cost.

@@ -69,5 +69,7 @@ public sealed class CanonicalTodoRewriter
         => string.IsNullOrWhiteSpace(
             prefix)
         ? prefix
-        : prefix.TrimEnd() + " ";
+        : prefix
+            .TrimEnd()
+            + " ";
 }

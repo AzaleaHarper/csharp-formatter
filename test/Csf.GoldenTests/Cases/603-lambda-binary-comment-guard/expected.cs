@@ -5,7 +5,10 @@
         mediator
             .Send(
                 Arg.Is<ResetReconciliationAttemptsCommand>(
-                    cmd => cmd.MembershipIds.Count == 2
+                    cmd => cmd
+                        .MembershipIds
+                        .Count
+                        == 2
                         && cmd
                             .MembershipIds
                             .Contains(

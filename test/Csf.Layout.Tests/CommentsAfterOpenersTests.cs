@@ -164,7 +164,11 @@ public class CommentsAfterOpenersTests
 
         Assert.Equal(
             1,
-            output.Split("/* c */").Length - 1);
+            output
+                .Split(
+                    "/* c */")
+                .Length
+                - 1);
     }
 
     [Theory]
@@ -214,7 +218,11 @@ public class CommentsAfterOpenersTests
 
         Assert.Equal(
             1,
-            output.Split("// c").Length - 1);
+            output
+                .Split(
+                    "// c")
+                .Length
+                - 1);
     }
 
     [Theory]

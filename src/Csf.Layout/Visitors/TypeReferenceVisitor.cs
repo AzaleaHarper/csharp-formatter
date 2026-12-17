@@ -120,7 +120,10 @@ internal static class TypeReferenceVisitor
 
     private static string RenderArray(
         ArrayTypeSyntax array)
-        => Render(array.ElementType) + RankText(array);
+        => Render(
+            array.ElementType)
+        + RankText(
+            array);
 
     private static string RankText(
         ArrayTypeSyntax array)
@@ -135,7 +138,10 @@ internal static class TypeReferenceVisitor
                     '[')
                 .Append(
                     ',',
-                    rankSpecifier.Sizes.Count - 1)
+                    rankSpecifier
+                        .Sizes
+                        .Count
+                        - 1)
                 .Append(
                     ']');
         }

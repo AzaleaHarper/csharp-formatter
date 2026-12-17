@@ -170,7 +170,10 @@ public sealed class ConcatToInterpolationRewriterTests
             static token => token
                 .IsKind(
                     SyntaxKind.InterpolatedStringTextToken)
-                && token.Text.Length == 0);
+                && token
+                    .Text
+                    .Length
+                    == 0);
     }
 
     [Fact]

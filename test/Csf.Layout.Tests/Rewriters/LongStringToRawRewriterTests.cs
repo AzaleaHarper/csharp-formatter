@@ -170,7 +170,10 @@ public sealed class LongStringToRawRewriterTests
     {
         // 90 'a's then a run of three double quotes inside the value.
         var longText
-            = new string ('a', 90) + "\\\"\\\"\\\"end";
+            = new string(
+                'a',
+                90)
+            + "\\\"\\\"\\\"end";
 
         var source
             = $"class C {{ string S = \"{longText}\"; }}";
@@ -207,7 +210,10 @@ public sealed class LongStringToRawRewriterTests
     {
         // A long escape-heavy string: the raw form must hold the same value.
         var longText
-            = new string ('a', 90) + " \\\"quoted\\\" C:\\\\dir\\\\file end";
+            = new string(
+                'a',
+                90)
+            + " \\\"quoted\\\" C:\\\\dir\\\\file end";
 
         var source
             = $"class C {{ string S = \"{longText}\"; }}";

@@ -20,7 +20,10 @@ internal static class NamespaceShape
         sole
             = null;
 
-        if (compilationUnit.Members.Count != 1)
+        if (compilationUnit
+            .Members
+            .Count
+            != 1)
         {
             return false;
         }

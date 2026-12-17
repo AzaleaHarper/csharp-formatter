@@ -92,7 +92,10 @@ public sealed class AlphabetizeCallSiteRewriter
         => call is ExpressionSyntax
         or ConstructorInitializerSyntax
         or PrimaryConstructorBaseTypeSyntax
-        ? _model.GetSymbolInfo(call).Symbol as IMethodSymbol
+        ? _model
+            .GetSymbolInfo(
+                call)
+            .Symbol as IMethodSymbol
         : null;
 
     // C# requires each argument the handler reads to be written before the handler's own
@@ -206,7 +209,10 @@ public sealed class AlphabetizeCallSiteRewriter
                 .OfType<AssignmentExpressionSyntax>(),
         ];
 
-        if (assignments.Length != node.Expressions.Count)
+        if (assignments.Length
+            != node
+                .Expressions
+                .Count)
         {
             return visited;
         }
@@ -408,7 +414,11 @@ public sealed class AlphabetizeCallSiteRewriter
                         .End)
                 .LineNumber;
 
-        if (lines.GetLineFromPosition(first.SpanStart).LineNumber == lastLine)
+        if (lines
+            .GetLineFromPosition(
+                first.SpanStart)
+            .LineNumber
+            == lastLine)
         {
             return false;
         }

@@ -21,8 +21,7 @@ public class FileDiscoveryTests
     // Symbolic links need no privileges on Linux and macOS; elsewhere these tests have
     // nothing to check.
     private static bool CanLink
-        => OperatingSystem.IsLinux()
-        || OperatingSystem.IsMacOS();
+        => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
     [Fact]
     public void A_Bin_Folder_Above_The_Walked_Directory_Does_Not_Hide_Its_Files()
@@ -527,8 +526,7 @@ public class FileDiscoveryTests
                 ])
                 .ToList();
 
-        if (OperatingSystem.IsWindows()
-            || OperatingSystem.IsMacOS())
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
         {
             Assert.Equal(
                 2,

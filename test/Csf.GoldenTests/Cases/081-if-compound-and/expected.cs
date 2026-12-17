@@ -2,8 +2,7 @@ public class C
 {
     public void M()
     {
-        if (a
-            && b)
+        if (a && b)
         {
         }
     }

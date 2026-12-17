@@ -25,10 +25,14 @@ public sealed class Mapper
             };
 
         var test
-            = Lookup(tree, key) is Node;
+            = Lookup(
+                tree,
+                key) is Node;
 
         var cast
-            = Lookup(tree, key) as Node;
+            = Lookup(
+                tree,
+                key) as Node;
 
         if (Lookup(
             tree,

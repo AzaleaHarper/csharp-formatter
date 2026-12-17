@@ -131,8 +131,7 @@ public static class GitProcess
             var written
                 = WriteAndCloseAsync(
                     process,
-                    standardInput
-                        ?? "");
+                    standardInput ?? "");
 
             if (!process
                 .WaitForExit(

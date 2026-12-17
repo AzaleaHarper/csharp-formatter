@@ -75,5 +75,8 @@ public sealed class EmptyObjectInitializerRewriter
         && initializer
             .IsKind(
                 SyntaxKind.ObjectInitializerExpression)
-        && initializer.Expressions.Count == 0;
+        && initializer
+            .Expressions
+            .Count
+            == 0;
 }

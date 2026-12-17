@@ -310,7 +310,10 @@ internal static class ChainChop
     {
         List<Doc> docList
             = new(
-                chainLayout.Segments.Count + 1)
+                chainLayout
+                    .Segments
+                    .Count
+                    + 1)
             {
                 chainLayout.Receiver,
             };

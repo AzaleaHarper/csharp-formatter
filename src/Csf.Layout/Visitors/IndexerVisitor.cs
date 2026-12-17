@@ -36,7 +36,10 @@ internal static class IndexerVisitor
         IndexerDeclarationSyntax indexer)
     {
         var modifiers
-            = indexer.Modifiers.Count == 0
+            = indexer
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",

@@ -353,7 +353,10 @@ public static class SolutionLocator
         FolderLookups folders,
         SolutionScope scope)
     {
-        if (scope.ProjectPaths.Count == 0
+        if (scope
+            .ProjectPaths
+            .Count
+            == 0
             || RepositoryRoots(
                 directories,
                 folders,
@@ -517,8 +520,7 @@ public static class SolutionLocator
                         .ToList();
             }
             catch (Exception exception)
-            when (exception is IOException
-                or UnauthorizedAccessException)
+            when (exception is IOException or UnauthorizedAccessException)
             {
                 continue;
             }

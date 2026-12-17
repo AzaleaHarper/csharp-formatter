@@ -135,7 +135,12 @@ public sealed class StripRedundantParensRewriter
         if (expected.IsToken)
         {
             return expected.IsMissing == reparsed.IsMissing
-                && expected.AsToken().Text == reparsed.AsToken().Text;
+                && expected
+                    .AsToken()
+                    .Text
+                    == reparsed
+                        .AsToken()
+                        .Text;
         }
 
         var expectedChildren
@@ -256,14 +261,10 @@ public sealed class StripRedundantParensRewriter
         ParenthesizedExpressionSyntax parenthesizedExpression)
         => parenthesizedExpression.Parent switch
         {
-            MemberAccessExpressionSyntax memberAccess => memberAccess.Expression
-                == parenthesizedExpression,
-            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression
-                == parenthesizedExpression,
-            InvocationExpressionSyntax invocation => invocation.Expression
-                == parenthesizedExpression,
-            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression
-                == parenthesizedExpression,
+            MemberAccessExpressionSyntax memberAccess => memberAccess.Expression == parenthesizedExpression,
+            ElementAccessExpressionSyntax elementAccess => elementAccess.Expression == parenthesizedExpression,
+            InvocationExpressionSyntax invocation => invocation.Expression == parenthesizedExpression,
+            ConditionalAccessExpressionSyntax conditionalAccess => conditionalAccess.Expression == parenthesizedExpression,
             PostfixUnaryExpressionSyntax => true,
             _ => false,
         };
@@ -331,8 +332,7 @@ public sealed class StripRedundantParensRewriter
             SyntaxKind.MultiplyExpression
                 or SyntaxKind.DivideExpression
                 or SyntaxKind.ModuloExpression => 10,
-            SyntaxKind.AddExpression
-                or SyntaxKind.SubtractExpression => 9,
+            SyntaxKind.AddExpression or SyntaxKind.SubtractExpression => 9,
             SyntaxKind.LeftShiftExpression
                 or SyntaxKind.RightShiftExpression
                 or SyntaxKind.UnsignedRightShiftExpression => 8,
@@ -340,8 +340,7 @@ public sealed class StripRedundantParensRewriter
                 or SyntaxKind.LessThanOrEqualExpression
                 or SyntaxKind.GreaterThanExpression
                 or SyntaxKind.GreaterThanOrEqualExpression => 7,
-            SyntaxKind.EqualsExpression
-                or SyntaxKind.NotEqualsExpression => 6,
+            SyntaxKind.EqualsExpression or SyntaxKind.NotEqualsExpression => 6,
             SyntaxKind.BitwiseAndExpression => 5,
             SyntaxKind.ExclusiveOrExpression => 4,
             SyntaxKind.BitwiseOrExpression => 3,
@@ -423,13 +422,22 @@ public sealed class StripRedundantParensRewriter
 
     private static bool IsEmpty(
         SyntaxTriviaList syntaxTriviaList)
-        => syntaxTriviaList.ToFullString().Length == 0;
+        => syntaxTriviaList
+            .ToFullString()
+            .Length
+        == 0;
 
     private static bool RunTogether(
         SyntaxToken leftToken,
         SyntaxToken rightToken)
-        => leftToken.Text.Length > 0
-        && rightToken.Text.Length > 0
+        => leftToken
+            .Text
+            .Length
+        > 0
+        && rightToken
+            .Text
+            .Length
+            > 0
         && SyntaxFacts.IsIdentifierPartCharacter(
             leftToken.Text[^1])
         && SyntaxFacts.IsIdentifierPartCharacter(

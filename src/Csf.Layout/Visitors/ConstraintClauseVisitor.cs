@@ -85,7 +85,10 @@ internal static class ConstraintClauseVisitor
 
         for (
             var index = 0;
-            index < clause.Constraints.Count;
+            index
+                < clause
+                    .Constraints
+                    .Count;
             index++)
         {
             if (index > 0)

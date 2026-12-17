@@ -29,7 +29,10 @@ internal static class DeclarationExpressionVisitor
     private static bool IsChoppedParenthesizedDesignation(
         DeclarationExpressionSyntax declaration)
         => declaration.Designation is ParenthesizedVariableDesignationSyntax parenthesized
-        && parenthesized.Variables.Count >= 2;
+        && parenthesized
+            .Variables
+            .Count
+            >= 2;
 
     private static DocConcat BuildChoppedDesignation(
         DeclarationExpressionSyntax declaration)

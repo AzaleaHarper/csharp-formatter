@@ -34,7 +34,9 @@ public readonly record struct CSharpVersion(
 {
     public bool Allows(
         LanguageFeature feature)
-        => Major >= MinimumMajorFor(feature);
+        => Major
+        >= MinimumMajorFor(
+            feature);
 
     // A feature with no arm throws rather than gating at major 0; a test walks every
     // enum member, so the omission fails in CI rather than at format time.

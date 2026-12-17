@@ -15,8 +15,7 @@ public static class DaemonUnresponsive
         string? error)
     {
         var what
-            = error
-            ?? $"the daemon at '{endpoint}' did not answer";
+            = error ?? $"the daemon at '{endpoint}' did not answer";
 
         return DaemonPidFile.Read(
             endpoint) is { } pid

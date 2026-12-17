@@ -167,8 +167,7 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method.MethodKind
-                        == MethodKind.ExplicitInterfaceImplementation);
+                    method => method.MethodKind == MethodKind.ExplicitInterfaceImplementation);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(
@@ -374,7 +373,10 @@ public sealed class UnusedMemberSafetyTests
                 .DescendantNodes()
                 .OfType<VariableDeclaratorSyntax>()
                 .First(
-                    declarator => declarator.Identifier.ValueText == "_rhs")
+                    declarator => declarator
+                        .Identifier
+                        .ValueText
+                        == "_rhs")
                 .Initializer!
                 .Value;
 
@@ -468,8 +470,7 @@ public sealed class UnusedMemberSafetyTests
                 .GetMembers()
                 .OfType<IMethodSymbol>()
                 .Single(
-                    method => method.MethodKind
-                        == MethodKind.UserDefinedOperator);
+                    method => method.MethodKind == MethodKind.UserDefinedOperator);
 
         Assert.False(
             UnusedMemberSafety.IsRemovableShape(

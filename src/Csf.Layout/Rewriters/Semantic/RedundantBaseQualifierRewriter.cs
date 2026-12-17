@@ -107,8 +107,7 @@ public sealed class RedundantBaseQualifierRewriter
         var isOverridable
             = member.IsVirtual
             || member.IsAbstract
-            || member.IsOverride
-                && !member.IsSealed;
+            || member.IsOverride && !member.IsSealed;
 
         if (!isOverridable)
         {
@@ -124,8 +123,7 @@ public sealed class RedundantBaseQualifierRewriter
     private static bool CannotBeDerivedFrom(
         INamedTypeSymbol? type)
         => type is not null
-        && (type.IsSealed
-            || type.IsValueType);
+        && (type.IsSealed || type.IsValueType);
 
     // Inside a lambda or local function the enclosing symbol is a method, not the type.
     private INamedTypeSymbol? ContainingTypeOf(
@@ -136,8 +134,7 @@ public sealed class RedundantBaseQualifierRewriter
                 .GetEnclosingSymbol(
                     call.SpanStart);
 
-        return enclosingSymbol as INamedTypeSymbol
-            ?? enclosingSymbol?.ContainingType;
+        return enclosingSymbol as INamedTypeSymbol ?? enclosingSymbol?.ContainingType;
     }
 
     // A call speculates the whole invocation with `base.` stripped: a bare method group is not

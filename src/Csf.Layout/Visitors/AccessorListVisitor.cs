@@ -69,7 +69,10 @@ internal static class AccessorListVisitor
     {
         List<Doc> docList
             = new(
-                accessorList.Accessors.Count * 5
+                accessorList
+                    .Accessors
+                    .Count
+                    * 5
                     + 2);
 
         foreach (var accessor in accessorList.Accessors)
@@ -140,7 +143,10 @@ internal static class AccessorListVisitor
         AccessorDeclarationSyntax accessor)
     {
         var modifiers
-            = accessor.Modifiers.Count == 0
+            = accessor
+                .Modifiers
+                .Count
+            == 0
             ? ""
             : string.Join(
                 " ",
@@ -202,14 +208,16 @@ internal static class AccessorListVisitor
         && accessorList
             .Accessors
             .All(
-                a => a.AttributeLists.Count == 0)
+                a => a
+                    .AttributeLists
+                    .Count
+                    == 0)
         && !HasCommentOrDirectiveInside(
             accessorList);
 
     private static bool IsAutoAccessor(
         AccessorDeclarationSyntax accessor)
-        => accessor.Body is null
-        && accessor.ExpressionBody is null;
+        => accessor.Body is null && accessor.ExpressionBody is null;
 
     // The braces' outer trivia belongs to the property, so only the inside is inspected.
     private static bool HasCommentOrDirectiveInside(

@@ -1049,7 +1049,11 @@ public sealed class ConfigurabilityIntegrationTests
             .Split(
                 '\n')
             .Select(
-                line => line.Length - line.TrimStart(' ').Length)
+                line => line.Length
+                    - line
+                        .TrimStart(
+                            ' ')
+                        .Length)
             .Where(
                 leadingSpaces => leadingSpaces > 0)
             .Min();

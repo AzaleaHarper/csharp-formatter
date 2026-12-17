@@ -46,9 +46,15 @@ internal static class WhitespaceNormalizer
             }
 
             if (previous.RawKind != 0
-                && token.LeadingTrivia.Count == 0)
+                && token
+                    .LeadingTrivia
+                    .Count
+                    == 0)
             {
-                if (previous.TrailingTrivia.Count == 0
+                if (previous
+                    .TrailingTrivia
+                    .Count
+                    == 0
                     && NeedsSpaceBetween(
                         previous,
                         token))
@@ -175,8 +181,7 @@ internal static class WhitespaceNormalizer
 
     private static bool IsListBracket(
         SyntaxToken openBracket)
-        => openBracket.Parent is CollectionExpressionSyntax
-        || openBracket.Parent is ListPatternSyntax;
+        => openBracket.Parent is CollectionExpressionSyntax || openBracket.Parent is ListPatternSyntax;
 
     private static bool IsSpaceBeforeAnOmittedSize(
         SyntaxToken left,
@@ -185,8 +190,7 @@ internal static class WhitespaceNormalizer
             .IsKind(
                 SyntaxKind.CommaToken)
         && right
-            .Kind() is SyntaxKind.OmittedArraySizeExpressionToken
-            or SyntaxKind.OmittedTypeArgumentToken
+            .Kind() is SyntaxKind.OmittedArraySizeExpressionToken or SyntaxKind.OmittedTypeArgumentToken
         && IsSpacing(
             left.TrailingTrivia);
 
@@ -223,8 +227,7 @@ internal static class WhitespaceNormalizer
         && right
             .Kind() switch
         {
-            SyntaxKind.CloseParenToken
-                or SyntaxKind.CommaToken => true,
+            SyntaxKind.CloseParenToken or SyntaxKind.CommaToken => true,
             SyntaxKind.OpenBracketToken => right.Parent is ArrayRankSpecifierSyntax,
             _ => false,
         }
@@ -431,7 +434,10 @@ internal static class WhitespaceNormalizer
                 .DescendantNodesAndSelf()
                 .OfType<LambdaExpressionSyntax>()
                 .Where(
-                    static lambda => lambda.AttributeLists.Count > 0)
+                    static lambda => lambda
+                        .AttributeLists
+                        .Count
+                        > 0)
                 .ToList();
 
         if (attributed.Count == 0)
@@ -564,7 +570,10 @@ internal static class WhitespaceNormalizer
                         .DescendantNodesAndSelf()
                         .OfType<LambdaExpressionSyntax>()
                         .Where(
-                            static lambda => lambda.AttributeLists.Count > 0),
+                            static lambda => lambda
+                                .AttributeLists
+                                .Count
+                                > 0),
                     static (_, rewritten) => rewritten
                         .WithAttributeLists(
                             default))
@@ -627,8 +636,7 @@ internal static class WhitespaceNormalizer
         => trivia
             .All(
                 static item => item
-                    .Kind() is SyntaxKind.EndOfLineTrivia
-                    or SyntaxKind.WhitespaceTrivia);
+                    .Kind() is SyntaxKind.EndOfLineTrivia or SyntaxKind.WhitespaceTrivia);
 
     // Whether Roslyn breaks the line between the token before a lambda's attribute lists and
     // the one after them when the lists are not there. Unknown counts as no: the break was the

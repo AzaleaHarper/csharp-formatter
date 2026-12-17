@@ -26,8 +26,7 @@ public class Account
     public string? Description
     {
         get
-            => field
-            ?? string.Empty;
+            => field ?? string.Empty;
         set
             => field
                 = string.IsNullOrWhiteSpace(

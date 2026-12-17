@@ -278,7 +278,10 @@ internal sealed class UnusedPrivateMemberRewriter
         Diagnostic diagnostic,
         string id)
         => diagnostic.Id == id
-        && diagnostic.Location.SourceTree == _model.SyntaxTree;
+        && diagnostic
+            .Location
+            .SourceTree
+            == _model.SyntaxTree;
 
     private static bool HasPrivateMethodDeclaration(
         CompilationUnitSyntax compilationUnit)
@@ -673,14 +676,22 @@ internal sealed class UnusedPrivateMemberRewriter
                 node);
         }
 
-        if (deadDeclarators.Count == node.Declaration.Variables.Count
+        if (deadDeclarators.Count
+            == node
+                .Declaration
+                .Variables
+                .Count
             && TryStashRelocatableDirectives(
                 node))
         {
             return null;
         }
 
-        if (deadDeclarators.Count == node.Declaration.Variables.Count)
+        if (deadDeclarators.Count
+            == node
+                .Declaration
+                .Variables
+                .Count)
         {
             return WithPendingRelocatedDirectives(
                 node);
@@ -858,8 +869,7 @@ internal sealed class UnusedPrivateMemberRewriter
 
                     break;
                 }
-                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count
-                    > 0:
+                case SyntaxKind.EndRegionDirectiveTrivia when openRegionIndexes.Count > 0:
                 {
                     // The open region is always the newest relocatable entry (regions nest and
                     // nothing else is appended while one is open), so earlier indexes stay valid.

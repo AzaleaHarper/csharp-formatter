@@ -26,7 +26,10 @@ internal static class SwitchExpressionVisitor
     private static DocConcat BuildArmsBlock(
         SwitchExpressionSyntax @switch)
     {
-        if (@switch.Arms.Count == 0)
+        if (@switch
+            .Arms
+            .Count
+            == 0)
         {
             return BuildEmptyArmsBlock(
                 @switch);
@@ -105,8 +108,7 @@ internal static class SwitchExpressionVisitor
                     BuildArm(
                         arms[index]));
 
-            if (!isLast
-                || hasTrailingComma)
+            if (!isLast || hasTrailingComma)
             {
                 docList
                     .Add(

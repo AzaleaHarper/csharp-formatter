@@ -360,7 +360,10 @@ public sealed class DocRenderer
             renderState
                 .VerbatimNewlines
                 .Add(
-                    renderState.Output.Length + index);
+                    renderState
+                        .Output
+                        .Length
+                        + index);
         }
 
         renderState
@@ -643,8 +646,7 @@ public sealed class DocRenderer
 
         var tailColumn
             = IndentStringFor(
-                renderState.CurrentIndentLevel
-                    + docBreakBeforeTail.Levels).Length;
+                renderState.CurrentIndentLevel + docBreakBeforeTail.Levels).Length;
 
         if (FitsFirstLineFrom(
             tailColumn,
@@ -778,7 +780,10 @@ public sealed class DocRenderer
             for (
                 var index
                     = restFrame.Next;
-                index < restFrame.Items.Count;
+                index
+                    < restFrame
+                        .Items
+                        .Count;
                 index++)
             {
                 switch (MeasureRest(
@@ -831,8 +836,7 @@ public sealed class DocRenderer
             {
                 return RestMeasure.Continues;
             }
-            case DocBlankLine
-                or DocColumnZeroLine:
+            case DocBlankLine or DocColumnZeroLine:
             {
                 return RestMeasure.LineEnds;
             }
@@ -974,8 +978,7 @@ public sealed class DocRenderer
                     return headMeasure;
                 }
 
-                if (!isFlat
-                    && !docBreakBeforeTail.TailStays)
+                if (!isFlat && !docBreakBeforeTail.TailStays)
                 {
                     return RestMeasure.LineEnds;
                 }
@@ -996,8 +999,7 @@ public sealed class DocRenderer
                     ref budget,
                     docGroup.Inner,
                     groupIsFlat,
-                    isFlat
-                        && !docGroup.ShouldBreak,
+                    isFlat && !docGroup.ShouldBreak,
                     ref pendingSpaces);
             }
             default:
@@ -1019,7 +1021,8 @@ public sealed class DocRenderer
         }
 
         return newline > 0
-            && text[newline - 1] == '\r'
+            && text[newline - 1]
+                == '\r'
             ? newline - 1
             : newline;
     }
@@ -1108,7 +1111,10 @@ public sealed class DocRenderer
         renderState
             .Rest
             .RemoveAt(
-                renderState.Rest.Count - 1);
+                renderState
+                    .Rest
+                    .Count
+                    - 1);
     }
 
     /// <summary>
@@ -1159,7 +1165,10 @@ public sealed class DocRenderer
     {
         for (
             var index = start;
-            index < renderState.Output.Length;
+            index
+                < renderState
+                    .Output
+                    .Length;
             index++)
         {
             if (renderState.Output[index] == '\n')
@@ -1410,7 +1419,10 @@ public sealed class DocRenderer
     {
         // Spec § 1: no trailing whitespace. EmitLine indents the next line as soon as it
         // breaks, which leaves indent on a line that turns out blank.
-        if (source.IndexOf(' ') < 0)
+        if (source
+            .IndexOf(
+                ' ')
+            < 0)
         {
             return source;
         }
@@ -1441,7 +1453,8 @@ public sealed class DocRenderer
                 = i;
 
             while (lineEnd > lineStart
-                && span[lineEnd - 1] == ' ')
+                && span[lineEnd - 1]
+                    == ' ')
             {
                 lineEnd--;
             }

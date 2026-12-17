@@ -434,7 +434,10 @@ internal static class CommentVisitor
         Doc comments)
     {
         if (comments is not DocConcat concat
-            || concat.Items.Count == 0)
+            || concat
+                .Items
+                .Count
+                == 0)
         {
             return comments;
         }
@@ -451,7 +454,10 @@ internal static class CommentVisitor
             concat
                 .Items
                 .Take(
-                    concat.Items.Count - 1)
+                    concat
+                        .Items
+                        .Count
+                        - 1)
                 .ToList());
     }
 
@@ -785,7 +791,9 @@ internal static class CommentVisitor
 
             if (token != first
                 && !(owner is not null
-                    && token != owner.GetFirstToken())
+                    && token
+                        != owner
+                            .GetFirstToken())
                 && !OnlyWhitespace(
                     token.LeadingTrivia))
             {
@@ -794,7 +802,9 @@ internal static class CommentVisitor
 
             if (token != last
                 && !(owner is not null
-                    && token != owner.GetLastToken())
+                    && token
+                        != owner
+                            .GetLastToken())
                 && !OnlyWhitespace(
                     token.TrailingTrivia))
             {
@@ -895,7 +905,9 @@ internal static class CommentVisitor
                 .Where(
                     CommentTrivia.IsBlock)
                 .Select(
-                    static trivia => trivia.ToFullString() + " "));
+                    static trivia => trivia
+                        .ToFullString()
+                        + " "));
 
     /// <summary>
     /// Renders <paramref name="operatorText"/>, the comments between the operator and its
@@ -929,7 +941,9 @@ internal static class CommentVisitor
             parts
                 .Add(
                     new DocText(
-                        " " + CommentText(trivia)));
+                        " "
+                            + CommentText(
+                                trivia)));
         }
 
         if (!ValueStartsItsOwnLine(
@@ -1061,7 +1075,9 @@ internal static class CommentVisitor
                 return false;
             }
 
-            if (parent.GetLastToken() != lastToken)
+            if (parent
+                .GetLastToken()
+                != lastToken)
             {
                 return true;
             }

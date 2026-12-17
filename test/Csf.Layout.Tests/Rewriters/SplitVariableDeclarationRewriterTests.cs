@@ -68,7 +68,13 @@ public sealed class SplitVariableDeclarationRewriterTests
     private static int Occurrences(
         string text,
         string value)
-        => (text.Length - text.Replace(value, "").Length) / value.Length;
+        => (text.Length
+            - text
+                .Replace(
+                    value,
+                    "")
+                .Length)
+        / value.Length;
 
     [Fact]
     public void Keeps_Initializers_With_Their_Own_Variable()

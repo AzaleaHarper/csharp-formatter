@@ -306,8 +306,7 @@ internal sealed class TuiKeyHandler
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse.Error
-                ?? UnknownError;
+            return daemonResponse.Error ?? UnknownError;
         }
 
         var sessions
@@ -334,8 +333,7 @@ internal sealed class TuiKeyHandler
     {
         if (daemonResponse.Status == DaemonStatus.Errored)
         {
-            return daemonResponse.Error
-                ?? UnknownError;
+            return daemonResponse.Error ?? UnknownError;
         }
 
         return $"deferred={daemonResponse.Deferred ?? false}";

@@ -32,8 +32,7 @@ internal static class DocShape
         Doc doc)
         => doc switch
         {
-            DocBlankLine
-                or DocColumnZeroLine => true,
+            DocBlankLine or DocColumnZeroLine => true,
             DocLine line => line.Mode == LineMode.Hard,
             DocBreakBeforeTail breakBeforeTail => IsMultiLine(
                 assumeFlat,
@@ -179,7 +178,10 @@ internal static class DocShape
                                 character => character == ' ');
 
                     _atLineStart
-                        = blank == text.Value.Length;
+                        = blank
+                        == text
+                            .Value
+                            .Length;
 
                     return;
                 }

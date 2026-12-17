@@ -142,8 +142,7 @@ public sealed class DaemonServer
             = socketPath;
 
         _transportFactory
-            = transportFactory
-            ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
 
         _workspaceRoot
             = Path.GetFullPath(
@@ -202,8 +201,7 @@ public sealed class DaemonServer
             = globalSocketPath;
 
         _transportFactory
-            = transportFactory
-            ?? new UnixSocketDaemonTransportFactory();
+            = transportFactory ?? new UnixSocketDaemonTransportFactory();
 
         _workspaceRoot
             = string.Empty;
@@ -676,8 +674,7 @@ public sealed class DaemonServer
                     streamWriter);
             }
             catch (Exception exception)
-            when (exception is IOException
-                or ObjectDisposedException)
+            when (exception is IOException or ObjectDisposedException)
             {
                 connected
                     = false;

@@ -94,7 +94,10 @@ public sealed class UnusedUsingRewriter
 
         // The syntactic vetoes run first so that a file they decide skips the diagnostic
         // bind, the rule's dominant cost.
-        if (node.Usings.Count == 0)
+        if (node
+            .Usings
+            .Count
+            == 0)
         {
             return compilationUnitSyntax;
         }
@@ -138,7 +141,10 @@ public sealed class UnusedUsingRewriter
                         node.Usings[index]))
                 .ToArray();
 
-        if (survivors.Length == compilationUnitSyntax.Usings.Count)
+        if (survivors.Length
+            == compilationUnitSyntax
+                .Usings
+                .Count)
         {
             return compilationUnitSyntax;
         }
@@ -174,8 +180,7 @@ public sealed class UnusedUsingRewriter
 
             if (diagnostics
                 .Any(
-                    diagnostic => diagnostic.Severity
-                        == DiagnosticSeverity.Error))
+                    diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
             {
                 return false;
             }
