@@ -61,6 +61,18 @@ public class LockFixedUnsafeStatementVisitorTests
     }
 
     [Fact]
+    public void Fixed_Declaration_With_Parts_Splits_At_Equals()
+    {
+        var source
+            = """public unsafe class C { public void M() { fixed (char* p = GetString(s)) { } } }""";
+
+        Assert.Equal(
+            "public unsafe class C\n{\n    public void M()\n    {\n        fixed (char* p\n            = GetString(\n                s))\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
     public void Lock_Statement_Renders_Allman()
     {
         // `lock (expr) { body }` — Allman, expression rendered inline. Local variable

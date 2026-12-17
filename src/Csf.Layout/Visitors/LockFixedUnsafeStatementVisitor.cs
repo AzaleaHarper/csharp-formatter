@@ -55,21 +55,12 @@ internal static class LockFixedUnsafeStatementVisitor
                         @lock.OpenParenToken,
                         @lock.Expression),
                 ]),
-            FixedStatementSyntax
-            {
-                Declaration.Variables: [
-                    ..,
-
-                    {
-                        Initializer.Value: var lastValue,
-                    },
-                ],
-            } @fixed => new DocConcat(
+            FixedStatementSyntax @fixed => new DocConcat(
                 [
                     new DocText(
-                        $"fixed ({NormalizedText.SafeFlatText(@fixed.Declaration)}"),
-                    CommentVisitor.OwnedTrailingComment(
-                        lastValue),
+                        "fixed ("),
+                    HeaderDeclarationDoc.Build(
+                        @fixed.Declaration),
                     new DocText(
                         ")"),
                 ]),

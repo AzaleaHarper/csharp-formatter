@@ -7,7 +7,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds Doc IR for a local declaration statement: the <c>=</c> starts a continuation line
-/// (spec § 3) and the name goes below a long type (spec § 6).
+/// (spec § 3), except that a <c>using var</c> keeps a value written whole beside it (spec § 3,
+/// exception 5), and the name goes below a long type (spec § 6).
 /// </summary>
 /// <remarks>
 /// <see cref="Rewriters.SplitVariableDeclarationRewriter"/> has already split a statement of
@@ -81,13 +82,21 @@ internal static class LocalDeclarationVisitor
         }
 
         // The `=` clause goes with the name, so a name below a long type takes it one level
-        // deeper (spec § 6).
+        // deeper (spec § 6). A `using var` declares a resource as a `using (...)` header does
+        // and takes its shape (spec § 3, exception 5).
         var doc
             = HeadDoc(
-                afterName: EqualsClauseDoc.BuildClause(
-                    variableDeclaratorSyntax.Initializer,
-                    "=",
-                    DocEmpty.Instance),
+                afterName: local
+                    .UsingKeyword
+                    .IsKind(
+                        SyntaxKind.UsingKeyword)
+                    ? HeaderDeclarationDoc.ValueAfterName(
+                        variableDeclaratorSyntax.Initializer,
+                        DocEmpty.Instance)
+                    : EqualsClauseDoc.BuildClause(
+                        variableDeclaratorSyntax.Initializer,
+                        "=",
+                        DocEmpty.Instance),
                 declarator: variableDeclaratorSyntax,
                 headerText: HeaderText(
                     variableDeclaratorSyntax,

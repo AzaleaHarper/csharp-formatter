@@ -28,12 +28,13 @@ internal static class UsingStatementVisitor
                     @using.Statement),
             ]);
 
+    // Built from parts: rendering the statement with an empty body and cutting at the first
+    // `{` would cut inside a `{` the header holds (an interpolated string's, an initializer's,
+    // a block lambda's). The resource lays out as a header declaration or a header expression
+    // does (spec § 3).
     private static DocConcat BuildHeader(
         UsingStatementSyntax @using)
     {
-        // Built from parts: rendering the statement with an empty body and cutting at the
-        // first `{` would cut inside a `{` the header holds (an interpolated string's, an
-        // initializer's, a block lambda's).
         var keyword
             = @using
                 .AwaitKeyword
@@ -43,81 +44,29 @@ internal static class UsingStatementVisitor
             : "using";
 
         var resource
-            = (SyntaxNode?)@using.Declaration ?? @using.Expression;
-
-        var resourceText
-            = resource is null
-            ? ""
-            : NormalizedText.SafeFlatText(
-                resource);
-
-        // The comment after the resource's last token belongs to its last value and prints
-        // before `)`.
-        var lastValue
-            = @using.Declaration
-                ?.Variables
-                .LastOrDefault()
-                ?.Initializer
-                ?.Value
-            ?? @using.Expression;
-
-        DocConcat flat
-            = new(
-                [
-                    new DocText(
-                        $"{keyword} ({resourceText}"),
-                    lastValue is null
-                        ? DocEmpty.Instance
-                        : CommentVisitor.OwnedTrailingCommentOfText(
-                            lastValue),
-                    new DocText(
-                        ")"),
-                ]);
-
-        var (
-            head,
-            value)
             = @using switch
             {
 
                 {
-                    Declaration:
-                    {
-                        Variables.Count: 1,
-                    } declaration,
-                }
-                    when declaration
-                        .Variables[0]
-                        .Initializer is { } initializer
-                    => (
-                        $"{keyword} ({declaration.Type.WithoutTrivia().NormalizeSpacing().ToFullString()} {declaration.Variables[0].Identifier.Text} = ",
-                        initializer.Value),
+                    Declaration: { } declaration,
+                } => HeaderDeclarationDoc.Build(
+                    declaration),
 
                 {
                     Expression: { } expression,
-                } => (
-                    $"{keyword} (",
+                } => ConditionDoc.Content(
                     expression),
-                _ => (
-                    (string?)null,
-                    (ExpressionSyntax?)null),
+                _ => DocEmpty.Instance,
             };
 
-        // The resource's value lays out as any header expression does (spec § 3); a
-        // declaration of several variables has no layout of its own and stays one text.
-        return resource is null
-            || head is null
-            || value is null
-            ? flat
-            : new DocConcat(
-                [
-                    new DocText(
-                        head),
-                    ConditionDoc.Content(
-                        value),
-                    new DocText(
-                        ")"),
-                ]);
+        return new DocConcat(
+            [
+                new DocText(
+                    $"{keyword} ("),
+                resource,
+                new DocText(
+                    ")"),
+            ]);
     }
 
     private static Doc BuildBracedBody(
