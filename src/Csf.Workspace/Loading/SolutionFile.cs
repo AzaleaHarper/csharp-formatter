@@ -4,11 +4,9 @@ using System.Xml.Linq;
 namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// Parses a Visual Studio solution into the absolute paths of the <c>.csproj</c> files it
-/// lists. Both formats are supported: the classic flat-line <c>.sln</c> and the XML
-/// <c>.slnx</c> (the modern format, e.g. a repo migrated via <c>dotnet sln migrate</c>).
-/// Solution folders and non-C# projects are skipped. No MSBuild evaluation is needed —
-/// the project list is read directly from the solution text.
+/// Reads the absolute paths of the <c>.csproj</c> files a solution lists, from the
+/// solution text alone, in the classic <c>.sln</c> or the XML <c>.slnx</c> format.
+/// Solution folders and non-C# projects are skipped.
 /// </summary>
 public static partial class SolutionFile
 {
@@ -41,10 +39,8 @@ public static partial class SolutionFile
                 ".slnx",
                 StringComparison.OrdinalIgnoreCase);
 
-    // The XML `.slnx`: `<Solution>` with `<Project Path="…"/>` elements (optionally nested in
-    // `<Folder>`). Read namespace-agnostically by local name, so a future schema namespace does
-    // not silently drop every project. Paths are `/`-separated; AddIfCsproj normalizes the
-    // separator and resolves them against the solution directory, exactly as for `.sln`.
+    // Elements are matched by local name, so a future schema namespace does not silently
+    // drop every project.
     private static List<string> SlnxProjectPaths(
         string directory,
         string solutionPath)
@@ -80,7 +76,6 @@ public static partial class SolutionFile
         return projectPaths;
     }
 
-    // The classic `.sln`: a flat line list, one `Project(...)` line per project.
     private static List<string> SlnProjectPaths(
         string directory,
         string solutionPath)
@@ -106,14 +101,12 @@ public static partial class SolutionFile
         return projectPaths;
     }
 
-    // A `.sln` project line: Project("{type-guid}") = "Name", "relative\path", "{guid}".
-    // Group 1 captures the relative project path (the second quoted field).
+    // Project("{type-guid}") = "Name", "relative\path", "{guid}"; group 1 is the path.
     [GeneratedRegex(
         """^Project\("\{[^}]*\}"\)\s*=\s*"[^"]*",\s*"([^"]+)",""",
         RegexOptions.Multiline)]
     private static partial Regex ProjectLineRegex();
 
-    // Parameters alphabetized: projectPaths, relativePath, solutionDirectory.
     private static void AddIfCsproj(
         List<string> projectPaths,
         string relativePath,

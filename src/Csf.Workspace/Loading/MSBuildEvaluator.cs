@@ -6,23 +6,14 @@ using System.Xml.Linq;
 namespace Csf.Workspace.Loading;
 
 /// <summary>
-/// Evaluates a project the way the SDK does — by shelling out to
-/// <c>dotnet msbuild &lt;proj&gt; -getProperty/-getItem</c> — and maps the JSON it prints
-/// to a <see cref="ProjectEvaluation"/>. Running <c>dotnet</c> as a subprocess is AOT-safe
-/// (the same pattern as <see cref="RestoreInvoker"/>): it does NOT host MSBuild in-process
-/// via reflection. The JSON is parsed through a source-generated
-/// <see cref="MSBuildEvaluationJsonContext"/>, so there is no reflection-based
-/// deserialization either — the whole component is NativeAOT-clean.
+/// Evaluates a project as the SDK does, through <c>dotnet msbuild -getProperty/-getItem</c>
+/// in a subprocess (hosting MSBuild in process needs reflection, which the NativeAOT build
+/// has not), and maps the JSON it prints to a <see cref="ProjectEvaluation"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// THE CLI OUTPUT SHAPE (measured against the SDK, step 0 of #151 slice 1):
-/// </para>
-/// <para>
-/// Requesting two or more <c>-getProperty</c>, OR any <c>-getItem</c>, prints a JSON object
-/// — a SINGLE <c>-getProperty</c> with no <c>-getItem</c> prints a bare string instead, so
-/// every call here requests at least two values (the outer call) or an item (the per-TFM
-/// call) to force the object shape:
+/// Two or more <c>-getProperty</c>, or any <c>-getItem</c>, print a JSON object; a single
+/// <c>-getProperty</c> prints a bare string, so every call asks for at least two values:
 /// </para>
 /// <code>
 /// {
@@ -35,31 +26,16 @@ namespace Csf.Workspace.Loading;
 /// }
 /// </code>
 /// <para>
-/// THE FIRST CALL asks for everything at once: the TFM properties and the per-framework
-/// properties and items. <c>TargetFrameworks</c> is the evaluated semicolon-list for a
-/// multi-TFM project (with the #237 <c>$(LibraryFrameworks)</c> phantom GONE — the condition
-/// is evaluated), and is empty for a single-TFM project, where <c>TargetFramework</c> carries
-/// the single moniker instead. For a single-TFM project this one evaluation IS the project's
-/// evaluation — it is what <c>dotnet build</c> evaluates, no global property added — so the
-/// result is used as it stands and the project costs one <c>dotnet msbuild</c> process, not
-/// two. (On the 7,506-file reference corpus the evaluation processes were the loader's whole
-/// cost: 234 CPU-s over 89 compilations, about 1.7 s each.)
+/// The first call asks for everything. For a single-framework project it is the project's
+/// evaluation, as <c>dotnet build</c> evaluates it, and the project costs one process. A
+/// multi-framework project is evaluated once more per framework with
+/// <c>-p:TargetFramework=T</c>: without it the <c>Compile</c> set is empty and the
+/// <c>DefineConstants</c> are not the framework's own.
 /// </para>
 /// <para>
-/// THE PER-TFM CALL, made only for a multi-TFM project, requires <c>-p:TargetFramework=T</c>:
-/// WITHOUT it a multi-TFM project returns an empty <c>Compile</c> set and an empty
-/// <c>TargetFramework</c>, and the <c>DefineConstants</c> are not the per-framework symbols.
-/// WITH it, each TFM yields its own fully-evaluated <c>DefineConstants</c> (net8.0 →
-/// <c>...;NET8_0;NETCOREAPP</c>; netstandard2.0 → <c>...;NETSTANDARD2_0</c>; they DIFFER — the
-/// #245/#246 capability) and its own <c>Compile</c> set. The first call's items and
-/// per-framework properties are those of the outer build and are not used.
-/// </para>
-/// <para>
-/// FAILURE: a <c>global.json</c> pinning an absent SDK exits non-zero (155) and prints the
-/// installed-SDK list (NOT JSON) to stdout — caught both by the non-zero exit guard and by
-/// the JSON-parse guard. A non-zero exit / unparseable output / timeout / empty TFM list all
-/// map to <see cref="EvaluationResult.Failure"/>; this method never throws to the caller (the
-/// loader degrades to the shallow <see cref="ProjectFile"/> parser — §3 of the design).
+/// A <c>global.json</c> pinning an absent SDK exits non-zero and prints the installed SDKs,
+/// not JSON. Every failure is an <see cref="EvaluationResult.Failure"/>, on which the loader
+/// falls back to the shallow <see cref="ProjectFile"/> parse; nothing here throws.
 /// </para>
 /// </remarks>
 public static class MSBuildEvaluator
@@ -98,28 +74,23 @@ public static class MSBuildEvaluator
     private const int EvaluationsPerBatchNode
         = 8;
 
-    // The batch (EvaluateAll): one `dotnet msbuild` process evaluates every project of a
-    // global.json group. Its node count stays small on purpose: evaluating a project whose SDK
-    // imports are already loaded takes tens of milliseconds, and every extra node is a runtime
-    // start-up that loads them again (40 projects: 4 nodes 0.7 s / 2.3 CPU-s, 16 nodes
-    // 1.0 s / 7.8 CPU-s, 40 processes 1.9 s / 17 CPU-s).
+    // Few nodes: evaluating a project whose SDK imports are loaded takes tens of
+    // milliseconds, and every extra node is a runtime start-up that loads them again (40
+    // projects: 4 nodes 0.7 s / 2.3 CPU-s, 16 nodes 1.0 s / 7.8 CPU-s, 40 processes 1.9 s /
+    // 17 CPU-s).
     private const int MaxBatchNodes
         = 4;
 
-    // How many trailing characters of MSBuild's stderr to fold into a non-zero-exit failure
-    // reason. MSBuild prints the actionable error (e.g. an unresolved import / SDK) at the END
-    // of stderr, so the TAIL is the diagnostic part; capping it keeps the FailureReason bounded.
+    // MSBuild prints the actionable error at the end of stderr.
     private const int StandardErrorTailLength
         = 500;
 
-    // A single MSBuild evaluation is fast (~0.6s cold per project×TFM), but a pathological
-    // import graph or a hung restore must not wedge the caller. Bound every subprocess.
+    // A pathological import graph or a hung restore must not wedge the run.
     private static readonly TimeSpan EvaluationTimeout
         = TimeSpan
             .FromSeconds(
                 60);
 
-    // What a framework's evaluation must answer: the items and properties the model is built from.
     private static readonly string[] PerFrameworkItems =
     [
         "Compile",
@@ -193,12 +164,7 @@ public static class MSBuildEvaluator
                 0);
     }
 
-    /// <summary>
-    /// Fully evaluates <paramref name="projectPath"/> via <c>dotnet msbuild</c>. Returns
-    /// <see cref="EvaluationResult.Success"/> with the <see cref="ProjectEvaluation"/> when
-    /// every call parsed, else <see cref="EvaluationResult.Failure"/> with a human-readable
-    /// reason. Never throws for an evaluation failure.
-    /// </summary>
+    /// <summary>Evaluates <paramref name="projectPath"/> on its own. Never throws.</summary>
     public static EvaluationResult Evaluate(
         string projectPath)
     {
@@ -267,11 +233,8 @@ public static class MSBuildEvaluator
         }
     }
 
-    // The first call: resolve the TFM list, and carry the per-framework properties and items
-    // so a single-TFM project needs no second call. A multi-TFM project names its frameworks
-    // in `TargetFrameworks` (semicolon-list); a single-TFM project leaves that empty and
-    // names the one moniker in `TargetFramework`. Either yields a non-empty list, or this
-    // is a failure (a project with no resolvable TFM is not something csf can model).
+    // The first call carries the per-framework properties and items too, so that a
+    // single-framework project needs no second. No framework at all is a failure.
     private static (string? Reason, IReadOnlyList<string> TargetFrameworks, MSBuildResult? Result) ResolveTargetFrameworks(
         string fullProjectPath)
     {
@@ -326,10 +289,6 @@ public static class MSBuildEvaluator
             msBuildResult);
     }
 
-    // The resolved TFM list: the semicolon-split `TargetFrameworks` for a multi-TFM
-    // project, else the single `TargetFramework`. MSBuild has already evaluated the
-    // conditions, so no `$(...)` phantom survives — but a defensive split-and-filter on
-    // empties keeps an unexpected shape from yielding a blank moniker.
     private static List<string> TargetFrameworkList(
         MSBuildResult msBuildResult)
     {
@@ -365,9 +324,7 @@ public static class MSBuildEvaluator
             ];
     }
 
-    // The per-TFM loop: one MSBuild call per TFM (the `-p:TargetFramework=T` is mandatory —
-    // see the class remarks). Any single TFM failing fails the whole evaluation, so the
-    // caller never sees a half-populated model.
+    // One framework failing fails the evaluation, so the caller never sees half a model.
     private static EvaluationResult EvaluateEachTargetFramework(
         string fullProjectPath,
         int processesStarted,
@@ -448,10 +405,8 @@ public static class MSBuildEvaluator
                 msBuildResult));
     }
 
-    // Mirrors RestoreInvoker.Restore: a bounded `dotnet` subprocess with both pipes drained
-    // concurrently (a full OS pipe buffer otherwise deadlocks WaitForExit). Returns the
-    // stdout on a clean exit, else a failure reason — `dotnet` not on PATH, a non-zero exit,
-    // or a timeout (the process is killed). Never throws.
+    // As RestoreInvoker.Restore: both pipes drained concurrently, since a full pipe buffer
+    // deadlocks WaitForExit.
     private static (string? Reason, string? StandardOutput) RunMSBuild(
         string fullProjectPath,
         IReadOnlyList<string> items,
@@ -501,12 +456,8 @@ public static class MSBuildEvaluator
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
                 UseShellExecute = false,
-                // `dotnet` resolves `global.json` (the SDK pin) from the WORKING directory,
-                // not from the target project's directory — so the evaluation must run with
-                // the project's own directory as CWD to honor the project's governing
-                // global.json, exactly as a `dotnet build` in that directory would. Without
-                // this, a project pinned to an absent SDK would still evaluate (against the
-                // ambient SDK), diverging from the real build (§3 of the design).
+                // `dotnet` resolves global.json from the working directory, not the project's,
+                // and a project pinned to an absent SDK must fail here as its build does.
                 WorkingDirectory
                     = Path
                         .GetDirectoryName(
@@ -687,10 +638,9 @@ public static class MSBuildEvaluator
         }
     }
 
-    // MSBuild's user-extensions directory (LocalApplicationData/Microsoft/MSBuild, the default of
-    // MSBuildUserExtensionsPath), or the user's own setting of that property through the
-    // environment: csf stands its own directory in for it, which only changes nothing when the
-    // user has no extensions there.
+    // LocalApplicationData/Microsoft/MSBuild (the default of MSBuildUserExtensionsPath) or the
+    // user's own setting: csf stands its directory in for it, which changes nothing only when
+    // the user has no extensions there.
     private static bool UserExtensionsArePresent()
     {
         foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
@@ -857,9 +807,8 @@ public static class MSBuildEvaluator
         }
     }
 
-    // The traversal project: one item per (project, framework) evaluation, the MSBuild task over
-    // them all. ContinueOnError keeps one project's failure from ending the task; its outputs
-    // are not used (MSBuild drops them all when any project fails), the result files are.
+    // ContinueOnError keeps one project's failure from ending the task; the task's outputs
+    // are not read (MSBuild drops them all when any project fails), the result files are.
     private static string TraversalProject(
         IReadOnlyList<BatchRequest> requests)
     {
@@ -1016,9 +965,6 @@ public static class MSBuildEvaluator
         }
     }
 
-    // The failure reason for a non-zero MSBuild exit, with a TRIMMED tail of stderr folded in so
-    // the cause (an unresolved import, a missing SDK) is diagnosable rather than just an exit code.
-    // Empty / whitespace-only stderr falls back to the bare exit-code message.
     private static string FailureReasonForExitCode(
         int exitCode,
         string standardError)
@@ -1035,9 +981,6 @@ public static class MSBuildEvaluator
         return $"MSBuild evaluation exited with code {exitCode}: {standardErrorTail}";
     }
 
-    // The last StandardErrorTailLength characters of stderr, trimmed, with a leading ellipsis when
-    // the original was longer than the cap. MSBuild prints the actionable error at the END of
-    // stderr, so the tail is the diagnostic part.
     private static string TrimmedStandardErrorTail(
         string standardError)
     {
@@ -1358,9 +1301,7 @@ public static class MSBuildEvaluator
             TfmEvaluations: tfmEvaluations);
     }
 
-    // Maps the parsed JSON DTO to the domain record. MSBuild omits an unset property
-    // entirely (so Properties[...] is absent → null here) and emits ImplicitUsings as the
-    // string "enable"/"true"/"disable"/"false"; csf normalizes the former two to true.
+    // MSBuild omits an unset property, so an absent one is null here.
     private static TfmEvaluation ToTfmEvaluation(
         MSBuildResult msBuildResult)
     {
@@ -1427,8 +1368,7 @@ public static class MSBuildEvaluator
             .Select(fullPath => fullPath!)
             .ToList();
 
-    // `<ImplicitUsings>` is enable | disable | true | false (MSBuild compares it
-    // case-insensitively); enable/true → on. Matches ProjectFile.ImplicitUsingsEnabledValue.
+    // enable | disable | true | false, case ignored, as ProjectFile.ImplicitUsingsEnabledValue.
     private static bool ImplicitUsingsEnabled(
         string? value)
         => value is not null
@@ -1500,8 +1440,7 @@ public static class MSBuildEvaluator
                         item.ReferenceOutputAssembly)));
     }
 
-    // PrivateAssets="All" (case-insensitive) stops the transitive reference walk at this
-    // edge. MSBuild emits the metadata only when set, so an absent value is "not All".
+    // MSBuild emits the metadata only when set.
     private static bool IsPrivateAssetsAll(
         string? privateAssets)
         => string
@@ -1511,9 +1450,7 @@ public static class MSBuildEvaluator
                 "all",
                 StringComparison.OrdinalIgnoreCase);
 
-    // ReferenceOutputAssembly="false" (case-insensitive) marks an analyzer / build-only reference
-    // whose output assembly is NOT a compile reference. MSBuild emits the metadata only when set, so
-    // an absent value means the default (true — reference it normally).
+    // MSBuild emits the metadata only when set; absent means the default, true.
     private static bool IsReferenceOutputAssemblyFalse(
         string? referenceOutputAssembly)
         => string
@@ -1727,12 +1664,9 @@ public static class MSBuildEvaluator
 }
 
 /// <summary>
-/// The outcome of <see cref="MSBuildEvaluator.Evaluate"/>: a successful
-/// <see cref="Evaluation"/>, or a <see cref="FailureReason"/> when evaluation failed
-/// (non-zero exit, unparseable output, timeout, no resolvable TFM, or <c>dotnet</c>
-/// missing). Exactly one of the two is non-null; <see cref="IsSuccess"/> distinguishes
-/// them. Slice 2's loader falls back to the shallow <see cref="ProjectFile"/> parser on
-/// failure.
+/// The outcome of <see cref="MSBuildEvaluator.Evaluate"/>: the <see cref="Evaluation"/>, or
+/// the <see cref="FailureReason"/> (a non-zero exit, unparseable output, a timeout, no
+/// framework, no <c>dotnet</c>).
 /// </summary>
 public sealed record EvaluationResult(
     ProjectEvaluation? Evaluation,
@@ -1768,12 +1702,7 @@ public sealed record BatchEvaluation(
     IReadOnlyDictionary<string, ProjectEvaluation> Evaluations,
     int ProcessesStarted);
 
-/// <summary>
-/// The JSON shape <c>dotnet msbuild -getProperty/-getItem</c> prints when at least two
-/// properties or any item is requested: a <c>Properties</c> map and an <c>Items</c> map of
-/// item-type → item array. Unmapped metadata keys on each item are ignored by the
-/// source-generated deserializer.
-/// </summary>
+/// <summary>What <c>dotnet msbuild -getProperty/-getItem</c> prints.</summary>
 internal sealed record MSBuildResult(
     [property: JsonPropertyName("Items")]
     Dictionary<string, List<MSBuildItem>>? Items,
@@ -1781,12 +1710,8 @@ internal sealed record MSBuildResult(
     Dictionary<string, string>? Properties);
 
 /// <summary>
-/// One MSBuild item from the <c>Items</c> map. csf reads <see cref="FullPath"/> (the
-/// absolute path MSBuild resolves via <c>%(FullPath)</c>), the <see cref="PrivateAssets"/>
-/// metadata (present only on a <c>ProjectReference</c> that sets it), and
-/// <see cref="ReferenceOutputAssembly"/> (a <c>ProjectReference</c> that sets it to <c>false</c>
-/// — an analyzer / build-only reference whose output assembly is NOT a compile reference); every
-/// other metadata key in the JSON is ignored.
+/// One MSBuild item: its full path and the two project-reference metadata csf reads, present
+/// only when the project sets them.
 /// </summary>
 internal sealed record MSBuildItem(
     [property: JsonPropertyName("FullPath")] string? FullPath,
@@ -1794,11 +1719,7 @@ internal sealed record MSBuildItem(
     [property: JsonPropertyName("ReferenceOutputAssembly")]
     string? ReferenceOutputAssembly = null);
 
-/// <summary>
-/// Source-generated JSON context for the <c>dotnet msbuild -getProperty/-getItem</c> output
-/// (<see cref="MSBuildResult"/>). Keeps deserialization AOT-safe: no reflection, no
-/// <c>RequiresDynamicCode</c>, no IL2026/IL3050 warnings. Mirrors <c>DaemonJsonContext</c>.
-/// </summary>
+/// <summary>Source-generated, so that the NativeAOT build deserialises without reflection.</summary>
 [JsonSerializable(typeof(MSBuildResult))]
 [JsonSourceGenerationOptions(
     PropertyNameCaseInsensitive = false,
