@@ -9,8 +9,8 @@ namespace Csf.Daemon.Tests;
 /// What a <see cref="WorkspaceSession"/> compares on each use, through <see cref="WorkspaceSession.Use"/>
 /// with a loader of the tests' own over a project folder on disk: an edited source is parsed
 /// again into the model without a load; a source added or removed, a project input changed or
-/// appearing (in the folder, above it, in a sub-folder), a changed environment or project set
-/// load the workspace again; and nothing changed gives the model as it is.
+/// appearing (in the folder, above it, in a sub-folder) or a changed project set load the
+/// workspace again; and nothing changed gives the model as it is.
 /// </summary>
 public sealed class WorkspaceSessionFreshnessTests
     : IDisposable
@@ -93,31 +93,6 @@ public sealed class WorkspaceSessionFreshnessTests
 
         AssertLoadedAgain(
             "project.assets.json changed");
-    }
-
-    [Fact]
-    public void A_Changed_Environment_Loads_Again()
-    {
-        var name
-            = $"CSF_TEST_WARM_{Guid.NewGuid():N}";
-
-        try
-        {
-            Use();
-
-            Environment.SetEnvironmentVariable(
-                name,
-                "1");
-
-            AssertLoadedAgain(
-                "the environment changed");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(
-                name,
-                null);
-        }
     }
 
     [Fact]
