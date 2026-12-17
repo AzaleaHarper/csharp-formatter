@@ -283,8 +283,8 @@ public class SwitchExpressionVisitorTests
     [Fact]
     public void Authored_Trailing_Comma_Is_Preserved()
     {
-        // When the author wrote `..., _ => 0,}` we keep the comma after the
-        // last arm — this is the shape Plan 3 will produce.
+        // The comma the author wrote after the last arm is kept: it is the shape the
+        // trailing-comma rewriter produces.
         var switchExpressionSyntax
             = (SwitchExpressionSyntax)SyntaxFactory.ParseExpression(
                 "x switch { 1 => 10, _ => 0, }");

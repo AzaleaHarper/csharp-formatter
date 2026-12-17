@@ -94,7 +94,6 @@ public sealed class RedundantEmptyStatementRewriterTests
     [Fact]
     public void Removes_A_Free_Standing_Empty_Statement_In_A_Block()
     {
-        // A lone `;` between two statements in a block is a no-op → drop it.
         const string input
             = """class C { void M() { DoThing(); ; MoreThing(); } }""";
 

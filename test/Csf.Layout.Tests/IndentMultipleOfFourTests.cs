@@ -4,10 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Invariant tests for the "indent-guide friendly" rule: every line of formatted C#
-/// output has a leading-whitespace count that is a whole multiple of 4. Wrap
-/// continuations (binary operators, fluent chains, base lists, etc.) used to emit
-/// 2- or 3-space hangs; they now all land on a flat one-level (+4) indent.
+/// Every line of formatted output indents by a whole multiple of 4, so indent guides line up:
+/// wrap continuations (binary operators, chains, base lists) take a flat one-level (+4) indent
+/// rather than a 2- or 3-space hang (spec § 2).
 /// </summary>
 public class IndentMultipleOfFourTests
 {

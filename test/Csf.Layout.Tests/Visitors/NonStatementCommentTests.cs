@@ -5,12 +5,9 @@ using static Csf.Layout.Tests.Visitors.RoundTripRendering;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 4. Comments attached to tokens in positions the renderer does not
-/// route through <c>CommentVisitor</c> were silently dropped, failing the round-trip
-/// check on 18 corpus files. Each fact formats a snippet and asserts the comment
-/// survives: attribute-list-to-type gap, <c>else</c>-keyword leading trivia,
-/// switch-expression last-arm/close-brace, in-expression operand tokens, and
-/// end-of-file <c>#pragma</c> trailing trivia.
+/// Comments on tokens the renderer does not route through <c>CommentVisitor</c> must survive,
+/// or the round-trip check refuses the file. Each fact formats a snippet and asserts the
+/// comment (or directive) keeps its place.
 /// </summary>
 public sealed class NonStatementCommentTests
 {
@@ -50,8 +47,6 @@ public sealed class NonStatementCommentTests
             formatted);
     }
 
-    // --- 2026-12-12: further positions the renderer dropped, each found refusing a
-    //     real-world file in the round-trip check (comments or directives lost). ---
     [Fact]
     public void Comment_Between_If_Header_And_Brace_Keeps_Its_Place()
     {
@@ -83,13 +78,11 @@ public sealed class NonStatementCommentTests
             formatted);
     }
 
-    // --- Plan 4 / fix-comment-dropping: comments at six further token positions
-    //     that the renderer was silently dropping, failing the round-trip check. ---
     [Fact]
     public void Comment_Between_Member_Header_And_Arrow_Survives()
     {
-        // Sub-case 1: a `//` comment between an expression-bodied member's `)`
-        // and its `=>` arrow is parked in the arrow token's leading trivia.
+        // A comment between an expression-bodied member's `)` and its `=>` is parked in the
+        // arrow token's leading trivia.
         const string source
             = """
             class C
@@ -118,8 +111,7 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Comment_In_Argument_List_Survives()
     {
-        // Sub-case 3: a `//` comment after an argument's comma is parked on the
-        // separator comma's trailing trivia.
+        // A comment after an argument's comma is parked on the comma's trailing trivia.
         const string source
             = """
             class C
@@ -147,8 +139,7 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Comment_Mid_Fluent_Call_Chain_Survives()
     {
-        // Sub-case 2: a `//` comment between `.Foo()` and the next `.Bar()` is
-        // parked in the `.` (member-access operator) token's leading trivia.
+        // A comment between `.Foo()` and `.Bar()` is parked in the `.` token's leading trivia.
         const string source
             = """
             class C
@@ -176,8 +167,7 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Comment_On_Enum_Member_Survives()
     {
-        // Sub-case 5: a `//` comment after an enum member's comma is parked on the
-        // separator comma's trailing trivia.
+        // A comment after an enum member's comma is parked on the comma's trailing trivia.
         const string source
             = """
             enum E
@@ -202,8 +192,8 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Comment_On_Object_Initializer_Assignment_Survives()
     {
-        // Sub-case 4: a `//` comment after an object-initializer entry's comma is
-        // parked on the separator comma's trailing trivia.
+        // A comment after an object-initializer entry's comma is parked on the comma's trailing
+        // trivia.
         const string source
             = """
             class C
@@ -233,8 +223,8 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Comment_On_Tuple_Deconstruction_Discard_Survives()
     {
-        // Sub-case 3 (discard variant): a `//` comment after a `_,` discard in a
-        // tuple deconstruction LHS is parked on the separator comma's trailing trivia.
+        // A comment after a `_,` discard in a deconstruction is parked on the comma's trailing
+        // trivia.
         const string source
             = """
             class C
@@ -370,8 +360,7 @@ public sealed class NonStatementCommentTests
     public void Directive_And_Comment_Between_Attribute_And_Member_Keep_Their_Place(
         string member)
     {
-        // Only types and methods routed this trivia before; every other member kind
-        // dropped it.
+        // Every member kind must route this trivia, not only types and methods.
         var source
             = $$"""
             class C
@@ -422,8 +411,8 @@ public sealed class NonStatementCommentTests
     [Fact]
     public void Leading_Comment_Before_Assembly_Attribute_Survives()
     {
-        // Sub-case 6: a file-header `//` comment before the first `[assembly:]`
-        // attribute list is parked in that list's leading trivia.
+        // A file-header comment before the first `[assembly:]` list is parked in that list's
+        // leading trivia.
         const string source
             = """
             using System;

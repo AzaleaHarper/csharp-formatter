@@ -10,7 +10,7 @@ namespace Csf.Layout.Tests;
 /// Tests for <see cref="WithExpressionVisitor"/>. A <c>with</c> expression routes its
 /// <c>{ … }</c> initializer through <see cref="InitializerVisitor"/> so the braces
 /// align with the enclosing statement (Allman braces) and the members sit one level
-/// deeper. Plan 4 / Task 24a.
+/// deeper.
 /// </summary>
 public class WithExpressionVisitorTests
 {

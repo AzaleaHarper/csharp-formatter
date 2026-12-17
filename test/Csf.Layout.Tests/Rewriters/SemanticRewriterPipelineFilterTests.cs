@@ -67,11 +67,10 @@ public sealed class SemanticRewriterPipelineFilterTests
     [Fact]
     public void Unused_Private_Member_Is_On_Under_The_Default_Disabled_Set()
     {
-        // Under csf's production default (DefaultDisabledRules.Ids, now empty), the rule is
-        // BUILT into the pipeline — RuleIds (what the pipeline builds) contains it. This is the
-        // on-by-default guarantee the production callers (FormatRunner / CSharpDocBuilder, which
-        // pass the resolved CsfOptions.DisabledRuleIds) inherit; the rule still no-ops outside a
-        // fully-sound workspace (single-file mode), so the default-on flip is byte-safe there.
+        // Under csf's default (DefaultDisabledRules.Ids) the rule is built into the pipeline, and the
+        // production callers (FormatRunner / CSharpDocBuilder, which pass the resolved
+        // CsfOptions.DisabledRuleIds) inherit that; the rule still does nothing outside a fully-sound
+        // workspace (single-file mode).
         Assert.Contains(
             "unused_private_member",
             SemanticRewriterPipeline.RuleIds(

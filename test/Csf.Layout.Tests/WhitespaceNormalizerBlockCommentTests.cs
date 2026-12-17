@@ -6,8 +6,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// An inline block comment in a node csf renders as normalized text keeps the spacing it
-/// was written with. Roslyn's <c>NormalizeWhitespace</c> moved the space after a comment
-/// that follows a bracket to before it: <c>F(/* a */ 1)</c> became <c>F( /* a */1)</c>.
+/// was written with. Roslyn's <c>NormalizeWhitespace</c> moves the space after a comment
+/// that follows a bracket to before it: <c>F(/* a */ 1)</c> becomes <c>F( /* a */1)</c>.
 /// </summary>
 public class WhitespaceNormalizerBlockCommentTests
 {

@@ -20,8 +20,8 @@ public class DisabledTextTests
     public void Disabled_Text_Is_Kept_Byte_For_Byte(
         string region)
     {
-        // A blank line next to a directive, a run of blank lines, trailing spaces: the
-        // renderer's text passes changed all three, silently (2026-12-12).
+        // A blank line next to a directive, a run of blank lines and trailing spaces are each
+        // something a text pass of the renderer could silently change.
         var source
             = $"class C\n{{\n{region}    void D()\n    {{\n    }}\n}}\n";
 

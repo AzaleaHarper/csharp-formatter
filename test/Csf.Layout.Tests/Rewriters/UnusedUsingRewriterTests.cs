@@ -11,8 +11,8 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Global_Using()
     {
-        // A `global using` serves the whole compilation, not this one file — CS8019 here
-        // only reflects this file's needs, so v1 KEEPS it.
+        // A `global using` serves the whole compilation, not this one file; CS8019 here only
+        // reflects this file's needs, so the using is kept.
         var output
             = Rewrite(
                 "global using System.Text; class C { void M() { } }");
@@ -25,7 +25,6 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Used_Using()
     {
-        // System.Text IS used (StringBuilder) → CS8019 does not fire → KEEP.
         var output
             = Rewrite(
                 "using System.Text; class C { StringBuilder M() => new StringBuilder(); }");
@@ -38,8 +37,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Using_Alias()
     {
-        // `using Sb = System.Text.StringBuilder;` — an alias needs its own removal proof;
-        // v1 KEEPS it whether or not CS8019 fires.
+        // An alias needs its own removal proof, so it is kept whether or not CS8019 fires.
         var output
             = Rewrite(
                 "using Sb = System.Text.StringBuilder; class C { void M() { } }");
@@ -52,12 +50,10 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Using_Needed_Only_By_A_Nullable_Annotated_Type_Reference()
     {
-        // The diagnostics bind runs under a NULLABLE-DISABLED derivative of the model's
-        // compilation (perf: skip nullable flow analysis). A using needed ONLY by a
-        // nullable-ANNOTATED type reference must still count as used there: `List<string?>?`
-        // binds `List<>` from System.Collections.Generic identically under disable (the
-        // annotations merely raise CS8632 warnings), so CS8019 does not fire and the using
-        // is KEPT — the using-usage set is nullable-independent from the annotation side.
+        // The diagnostics bind runs under a nullable-disabled derivative of the model's compilation
+        // (to skip nullable flow analysis). `List<string?>?` binds `List<>` from
+        // System.Collections.Generic the same way there (the annotations only raise CS8632), so
+        // CS8019 does not fire and the using is kept.
         var output
             = RewriteNullableEnabled(
                 "using System.Collections.Generic; class C { List<string?>? M() => null; }");
@@ -70,7 +66,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Using_Needed_Only_Under_One_Tfm()
     {
-        // Multi-TFM safety, FOLD. The bound file's `t.Do()` resolves differently per TFM:
+        // The bound file's `t.Do()` resolves differently per TFM:
         //   newest TFM: `Target` has an INSTANCE `Do()` that shadows the `using N` extension — so
         //               the using contributes nothing and the compiler flags it CS8019 (unnecessary);
         //   older  TFM: `Target` has NO instance `Do()`, so the call resolves ONLY via the `using N`
@@ -92,7 +88,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_A_Using_Static()
     {
-        // `using static System.Math;` — v1 KEEPS a using-static regardless of CS8019.
+        // A using static is kept whatever CS8019 says.
         var output
             = Rewrite(
                 "using static System.Math; class C { void M() { } }");
@@ -119,11 +115,9 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_All_Usings_When_A_Nullable_Annotated_File_Has_An_Error()
     {
-        // GUARD 1 must survive the nullable-disabled diagnostics derivation: nullable context
-        // moves only WARNINGS (CS8632 fires for `string?` under the derived disable), never
-        // error-severity diagnostics, so the genuine CS0246 on `Undefined` is still seen and
-        // every using is KEPT — a warning must never mask, and never masquerade as, the error
-        // veto.
+        // Nullable context moves only warnings (CS8632 fires for `string?` under the derived
+        // disable), never errors, so the genuine CS0246 on `Undefined` is still seen and every using
+        // is kept: a warning must never mask, or pass for, the error veto.
         var output
             = RewriteNullableEnabled(
                 "using System.Text; class C { string? _s; Undefined _f; }");
@@ -136,7 +130,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_All_Usings_When_The_File_Has_An_Unresolved_Symbol()
     {
-        // GUARD 1: `Undefined` is unresolved (CS0246), so the per-file compilation is
+        // `Undefined` is unresolved (CS0246), so the per-file compilation is
         // incomplete and System.Text might look unused only because something failed to
         // bind. Every using is KEPT.
         var output
@@ -151,10 +145,9 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_An_Extension_Method_Using()
     {
-        // `xs.Where(..).Count()` binds `Where`/`Count` from System.Linq even though the
-        // namespace never appears as a qualified name. A naive map would wrongly drop
-        // System.Linq; the compiler does NOT flag it CS8019, so we KEEP it. This is the
-        // case that proves the rule trusts the compiler, not a hand-rolled map.
+        // `xs.Where(..).Count()` binds `Where`/`Count` from System.Linq though the namespace never
+        // appears as a qualified name, so a name map would drop System.Linq; the compiler does not
+        // flag it CS8019, so it is kept. The rule trusts the compiler, not a hand-rolled map.
         var output
             = Rewrite(
                 """using System.Collections.Generic; using System.Linq; class C { int M(List<int> xs) => xs.Where(x => x > 0).Count(); }""");
@@ -172,7 +165,7 @@ public sealed class UnusedUsingRewriterTests
     public void Keeps_An_Unused_Using_That_Carries_A_Comment()
     {
         // The file-header comment is parsed as the first using's leading trivia; removing
-        // the (unused) using would silently drop the comment. KEEP it (v1 no-comment-loss).
+        // the (unused) using would silently drop the comment, so it is kept.
         var output
             = Rewrite(
                 "// Copyright 2026 Example.\nusing System.Text;\nclass C { int M() => 0; }");
@@ -189,12 +182,10 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Keeps_Usings_Needed_Only_By_An_Inactive_If_Branch()
     {
-        // THE BUG. `System.Runtime.Serialization` is needed only inside a disabled
-        // `#if LEGACY` branch (LEGACY undefined here) by the TYPE `SerializationInfo` — whose
-        // name does NOT match the namespace leaf (`Serialization`). The old namespace-leaf
-        // guard missed it and removed the using, breaking the build when LEGACY is defined.
-        // Likewise `System` is needed there by `Console`. With identifier-bearing disabled
-        // text in the file, BOTH usings are conservatively KEPT.
+        // `System.Runtime.Serialization` is needed only inside the disabled `#if LEGACY` branch, by
+        // the type `SerializationInfo`, whose name does not match the namespace leaf; `System` is
+        // needed there by `Console`. Removing either would break the build when LEGACY is defined,
+        // so with identifier-bearing disabled text in the file both usings are kept.
         var output
             = Rewrite(
                 """
@@ -224,8 +215,6 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Removes_A_Plainly_Unused_Using()
     {
-        // The file names nothing from System.Text → the compiler flags it CS8019 → remove.
-        // No disabled text at all → the common case, full cleanup preserved.
         var output
             = Rewrite(
                 "using System.Text; class C { int M() => 0; }");
@@ -238,10 +227,9 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Removes_A_Using_Unnecessary_Under_Every_Tfm()
     {
-        // No-over-conservatism counterpart: the SAME multi-TFM shape, but `Target` has the instance
-        // `Do()` under BOTH TFMs, so `using N;` is unnecessary (CS8019) under every TFM. The fold's
-        // intersection keeps the span, so the using is still REMOVED — a using unused under ALL TFMs
-        // is dropped exactly as before, so the multi-TFM safety does not regress genuine removals.
+        // The same multi-TFM shape, but `Target` has the instance `Do()` under both TFMs, so
+        // `using N;` is unnecessary (CS8019) under every TFM, stays in the fold's intersection and is
+        // removed.
         var output
             = RewriteMultiTfm(
                 boundSource: "using N; class C { void M(Target t) { t.Do(); } }",
@@ -339,7 +327,7 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Removes_An_Unused_Using_In_A_Nullable_Enabled_File_With_Annotations()
     {
-        // THE CS8632-UNDER-DISABLE CASE. The compilation is nullable-ENABLED; the diagnostics
+        // The compilation is nullable-enabled; the diagnostics
         // bind derives a nullable-DISABLED compilation for speed, under which every `string?`
         // annotation raises CS8632 ("annotation in a '#nullable' context that is disabled").
         // CS8632 is a WARNING, so it must neither trip the error veto nor perturb CS8019 —
@@ -379,12 +367,11 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Removes_An_Unused_Using_When_Disabled_Text_Has_No_Identifiers()
     {
-        // NOT over-broad: the file HAS a disabled `#if` branch, but its only disabled text is
-        // punctuation / digits — it carries NO identifier that could be a hidden type or
-        // namespace reference, so the file-level veto does NOT trip and the genuinely-unused
-        // `System.Text` is still REMOVED. This proves the fix keys on identifiers, not merely
-        // the presence of any `#if`. (Disabled text is raw, so a real word inside a COMMENT
-        // counts as an identifier and would conservatively keep the using — by design.)
+        // The file has a disabled `#if` branch, but its only disabled text is punctuation / digits:
+        // no identifier that could be a hidden type or namespace reference, so the file-level veto
+        // does not trip and the unused `System.Text` is removed. The veto keys on identifiers, not
+        // on any `#if`. (Disabled text is raw, so a real word inside a comment counts as an
+        // identifier and would keep the using, by design.)
         var output
             = Rewrite(
                 """
@@ -424,9 +411,8 @@ public sealed class UnusedUsingRewriterTests
     [Fact]
     public void Single_Tfm_List_Removes_A_Plainly_Unused_Using()
     {
-        // A 1-element model list (single-TFM project / single-file mode) must be byte-identical to
-        // the single-model path: a plainly-unused using is still removed. Built through the explicit
-        // IReadOnlyList<SemanticModel> ctor with one element to exercise the list overload.
+        // A 1-element model list (single-TFM project / single-file mode) behaves as the single-model
+        // path. Built through the IReadOnlyList<SemanticModel> ctor to exercise the list overload.
         var syntaxTree
             = CSharpSyntaxTree.ParseText(
                 "using System.Text; class C { int M() => 0; }");

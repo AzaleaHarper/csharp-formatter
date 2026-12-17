@@ -8,7 +8,7 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// The per-link chain-chop rule (spec § 4, refined). Each <c>.Member</c> link is
+/// The per-link chain-chop rule (spec § 4). Each <c>.Member</c> link is
 /// decided independently by its receiver: a link whose receiver is a value / instance
 /// chops onto its own continuation line; a link whose receiver is a type reference
 /// (a static member access) stays inline, attached to the type name.
@@ -495,12 +495,11 @@ public sealed class PerLinkChainChopTests
             formatted);
     }
 
-    // A file formatted without its project binds against the BCL and the SDK's implicit
-    // usings, so a name the project's
-    // implicit usings import does not resolve and the casing heuristic decides. CI checks files
-    // in workspace mode, so the heuristic must land where the model does wherever the syntax
-    // carries the answer, and where it cannot (`Current`, a capitalised property) on the
-    // reading a type gets.
+    // A file formatted without its project binds against the BCL and the SDK's implicit usings,
+    // so a name the project's implicit usings import does not resolve and the casing heuristic
+    // decides. CI checks files in workspace mode, so the heuristic must land where the model does
+    // wherever the syntax carries the answer, and where it cannot (`Current`, a capitalised
+    // property) on the reading a type gets.
     [Theory]
     [InlineData(
         "Console.Out.WriteLine();",

@@ -14,7 +14,6 @@ namespace Csf.Layout.Tests;
 /// compilation unit changes its resolution to global and breaks the build
 /// (CS0246), and stranding an ordinary using above a <c>global using</c> that
 /// lives in a disabled <c>#if</c> branch breaks global-using ordering (CS8915).
-/// Regression for MoreLINQ Cartesian.g.cs / Experimental/* / UnreachableException.cs.
 /// </summary>
 public sealed class NamespaceUsingsScopeTests
 {

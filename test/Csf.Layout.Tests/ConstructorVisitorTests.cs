@@ -5,9 +5,8 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="Visitors.ConstructorVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Spec § 3 (chop_always parameter
-/// list), § 5 (Allman braces; <c>: base(...)</c> initializer indented +1 on its own
-/// line), § 6 (block-bodied only — expression bodies throw).
+/// <see cref="CSharpDocBuilder.BuildFromSource"/>: the parameter list chops (spec § 3), an
+/// initializer sits on its own line one level in (§ 5), an expression body keeps its form (§ 6).
 /// </summary>
 public class ConstructorVisitorTests
 {
@@ -29,9 +28,7 @@ public class ConstructorVisitorTests
     [Fact]
     public void Ctor_With_Base_Initializer_Renders_On_Own_Indented_Line()
     {
-        // Spec § 5: `: base(x)` on its own line at +1 indent below the constructor
-        // header. Param list also chops per § 3. Plan 4 Task 24f gap 3: the
-        // initializer argument list chops one argument per line like any other.
+        // The initializer's argument list chops one argument per line like any other (spec § 3).
         var source
             = """public class Foo : Bar { public Foo(int x) : base(x) { } }""";
 
@@ -56,8 +53,6 @@ public class ConstructorVisitorTests
     [Fact]
     public void Ctor_With_Statements_In_Body_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: ctor body with a single local declaration renders through
-        // BlockVisitor at +1 indent.
         var source
             = "public class Foo { public Foo() { var x = 1; } }";
 
@@ -70,11 +65,8 @@ public class ConstructorVisitorTests
     [Fact]
     public void Ctor_With_This_Initializer_Renders_On_Own_Indented_Line()
     {
-        // `: this(...)` follows the same § 5 rule as `: base(...)`. An empty
-        // initializer argument list stays inline. MemberReorderRewriter (Plan 3
-        // Task 12) orders constructors by ascending arity, so the parameterless
-        // constructor renders first. Plan 4 Task 24f gap 2: a blank line separates
-        // the two constructors.
+        // An empty initializer argument list stays inline. Member reorder orders constructors by
+        // ascending arity, so the parameterless one renders first.
         var source
             = """public class Foo { public Foo(int x) : this() { } public Foo() { } }""";
 
@@ -99,9 +91,7 @@ public class ConstructorVisitorTests
     [Fact]
     public void Expression_Bodied_Ctor_Renders_Verbatim()
     {
-        // Spec § 6 eventually rewrites `=> expr;` to a block body (Plan 3 scope).
-        // Until then, Plan 2 preserves the author's expression-body form verbatim.
-        // Plan 4 Task 24f gap 2: a blank line separates the field from the ctor.
+        // A constructor keeps the body form it was written in (spec § 6).
         var source
             = """public class Foo { private int _x; public Foo(int x) => _x = x; }""";
 

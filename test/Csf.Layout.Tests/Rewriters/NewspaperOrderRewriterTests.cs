@@ -11,11 +11,9 @@ public sealed class NewspaperOrderRewriterTests
     [Fact]
     public void Emits_A_Type_Qualified_Private_Static_Callee_Under_Its_Caller()
     {
-        // Helper is `private static`, conventionally called type-qualified —
-        // C.Helper(). It is still a private sibling helper, so it must trail its
-        // caller A. Zed reaches no helper. Without detecting the type-qualified
-        // call the helper would be dropped from the call graph and emitted as an
-        // alphabetical orphan after Zed — a different member order.
+        // Helper is `private static`, called type-qualified (`C.Helper()`): still a private helper, so
+        // it trails its caller A. Missing the qualified call would drop it from the call graph and emit
+        // it as an orphan after Zed.
         const string source
             = """
             class C
@@ -40,10 +38,9 @@ public sealed class NewspaperOrderRewriterTests
     [Fact]
     public void Emits_An_Extension_Helper_Called_On_Its_Receiver_Under_Its_Caller()
     {
-        // Helper is a private extension method called as `s.Helper()`. The call binds to
-        // the reduced form of the method, a symbol of its own, so the declaration went
-        // unmatched and Helper dropped to an orphan after Other; called as `Helper(s)` it
-        // trailed Run (audit L6).
+        // Helper is a private extension method called as `s.Helper()`. The call binds to the reduced
+        // form of the method, a symbol of its own, which must still match the declaration so Helper
+        // trails Run as it does when called as `Helper(s)`.
         const string source
             = """
             static class C
@@ -285,10 +282,9 @@ public sealed class NewspaperOrderRewriterTests
 
     // With Node declared in the file, as a project load sees it, each WithInner call binds to
     // one overload and the helpers follow Normalize in first-use order. A lone file binds
-    // against the base class library alone, where Node is unknown, node.Group has no type and
-    // both WithInner are candidates at both calls; counting each call as a use of both once
-    // moved Fix below the second WithInner, so a file formatted with the project loaded failed
-    // the lone-file check. The lone-file pass must leave the project's order alone.
+    // against the base class library alone, where Node is unknown and both WithInner are
+    // candidates at both calls; that pass must leave the project's order alone, or a file
+    // formatted with the project loaded fails the lone-file check.
     [Fact]
     public void Leaves_The_Project_Order_Alone_When_The_Overloads_Cannot_Be_Told_Apart()
     {
@@ -337,9 +333,8 @@ public sealed class NewspaperOrderRewriterTests
                 orderedWithTheProjectAlone));
     }
 
-    // The order is the same whether the interface a method implements resolves or not:
-    // it used to differ with the references at hand (the runtime csf ran on, a loaded
-    // project), so one file could be ordered two ways.
+    // The order is the same whether the interface a method implements resolves or not, so the
+    // references at hand (the runtime csf runs on, a loaded project) cannot order one file two ways.
     [Theory]
     [InlineData("System.IDisposable")]
     [InlineData("IUnresolvableDisposable")]
@@ -680,7 +675,7 @@ public sealed class NewspaperOrderRewriterTests
     }
 
     // Helper is called by both A and B: it goes after the last of them, so both sit above it
-    // (spec § 7: "after the lexically last exposed caller").
+    // (spec § 7: "after the lexically last of several users").
     [Fact]
     public void Places_A_Shared_Helper_After_The_Last_Method_That_Uses_It()
     {

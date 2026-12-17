@@ -102,7 +102,7 @@ public sealed class ReceiverClassifierTests
 
     // C# "Color Color": a variable named as its type, the type unresolved. Where C# leaves
     // only the type as the name's meaning, the receiver is the type and its member stays with
-    // it (2026-12-13).
+    // it.
     [Theory]
     [InlineData(
         "a parameter's default value",

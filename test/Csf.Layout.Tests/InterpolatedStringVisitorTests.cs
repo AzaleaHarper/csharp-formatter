@@ -7,9 +7,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="InterpolatedStringVisitor"/>. Spec § 9 — literal text segments
-/// preserve byte-for-byte; <c>{expr}</c> holes recurse through <see cref="ExpressionVisitor"/>
-/// so embedded whitespace tightens to canonical form. Plan 2 / Task 19.
+/// Literal text segments stay byte for byte; <c>{expr}</c> holes go through
+/// <see cref="ExpressionVisitor"/>, so whitespace inside them tightens.
 /// </summary>
 public class InterpolatedStringVisitorTests
 {

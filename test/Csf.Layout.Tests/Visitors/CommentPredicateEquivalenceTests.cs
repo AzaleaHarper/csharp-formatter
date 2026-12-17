@@ -7,10 +7,10 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// The <c>Has*</c> predicates answer exactly the question <c>Build* is not DocEmpty</c>
-/// answered before they existed: the builders place a Doc for a trivia kind if and only if
-/// the predicate counts that kind. Every trivia shape the builders know is tried, on both
-/// sides of a token, with the empty and whitespace-only cases.
+/// The <c>Has*</c> predicates agree with <c>Build* is not DocEmpty</c>: the builders place
+/// a Doc for a trivia kind if and only if the predicate counts that kind. Every trivia shape
+/// the builders know is tried, on both sides of a token, with the empty and whitespace-only
+/// cases.
 /// </summary>
 public sealed class CommentPredicateEquivalenceTests
 {

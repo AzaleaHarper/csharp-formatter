@@ -8,7 +8,7 @@ namespace Csf.Layout.Tests;
 
 /// <summary>
 /// Tests for <see cref="TupleTypeDoc"/>: a tuple type in a type fits or chops as a generic
-/// argument list does (her ruling 2026-12-13), one element per line one level in, the closing
+/// argument list does, one element per line one level in, the closing
 /// <c>)</c> on the last element's line. Each case builds the type
 /// (<see cref="TypeReferenceVisitor.Build"/>) and renders it before <c> name;</c>, which
 /// stands for what follows it on its line.

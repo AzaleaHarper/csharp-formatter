@@ -59,8 +59,8 @@ public sealed class LinqQueryToMethodRewriterTests
         string expected,
         string kept)
     {
-        // `from x in e select x` is `e.Select(x => x)`, a new sequence, not e itself; a typed
-        // range variable `from T x in e` reads `e.Cast<T>()`, which the method form lost.
+        // `from x in e select x` is `e.Select(x => x)`, a new sequence, not e itself; a typed range
+        // variable `from T x in e` reads `e.Cast<T>()`, which the method form must keep.
         var source
             = Probe(
                 body);
@@ -87,8 +87,8 @@ public sealed class LinqQueryToMethodRewriterTests
     [Fact]
     public void Keeps_A_Verbatim_Range_Variable_Verbatim()
     {
-        // The lambda's parameter is the range variable's own token: a token rebuilt from its
-        // value text read `class`, which does not parse (audit RF1, 2026-12-13).
+        // The lambda's parameter is the range variable's own token: a token rebuilt from its value text
+        // reads `class`, which does not parse.
         var source
             = Probe(
                 """var numbers = new List<int> { 1, 2, 3 }; var query = from @class in numbers where @class > 1 select @class; return string.Join(",", query);""");

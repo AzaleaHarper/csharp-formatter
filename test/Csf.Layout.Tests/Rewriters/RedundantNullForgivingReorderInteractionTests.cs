@@ -8,18 +8,15 @@ using Xunit;
 namespace Csf.Layout.Tests.Rewriters;
 
 /// <summary>
-/// #283 pipeline-level regression: the whole-set parameter reorder rewrites a callee's
-/// declaration in one file and its call sites in another, then the per-file semantic rules run
-/// on the POST-reorder text with a model bound via
-/// <see cref="SemanticModelProvider.ForSingleTree(SyntaxTree)"/> — which swaps ONLY the file
-/// under format into the published workspace compilation. When the published workspace still
-/// carried the PRE-reorder sibling trees, the rewritten call failed to bind against the stale
-/// declaration, nullable analysis never mapped the arguments, and the strip-diff removed a
-/// load-bearing <c>!</c> (the corpus <c>_state.Email!</c> regression). These tests pin BOTH fix
-/// layers through the production bind path: the pre-pass now publishes a workspace with the
-/// reorder rewrites folded in (<see cref="WorkspaceModel.WithRewrittenFiles"/>), and the
-/// rewriter's error veto keeps every reference-type <c>!</c> in a file that does not bind
-/// cleanly.
+/// The whole-set parameter reorder rewrites a callee's declaration in one file and its call sites
+/// in another; the per-file semantic rules then run on the post-reorder text with a model bound via
+/// <see cref="SemanticModelProvider.ForSingleTree(SyntaxTree)"/>, which swaps ONLY the file under
+/// format into the published workspace compilation. Were the published workspace to carry the
+/// pre-reorder sibling trees, the rewritten call would not bind, nullable analysis would never map
+/// the arguments, and the strip-diff would remove a load-bearing <c>!</c>. These tests pin both
+/// guards through the production bind path: the pre-pass publishes a workspace with the reorder
+/// rewrites folded in (<see cref="WorkspaceModel.WithRewrittenFiles"/>), and the rewriter's error
+/// veto keeps every reference-type <c>!</c> in a file that does not bind cleanly.
 /// </summary>
 [Collection("ActiveWorkspace")]
 public sealed class RedundantNullForgivingReorderInteractionTests
@@ -51,10 +48,9 @@ public sealed class RedundantNullForgivingReorderInteractionTests
     [Fact]
     public void Keeps_The_Load_Bearing_Forgiving_When_The_Stale_Workspace_Does_Not_Bind()
     {
-        // The pre-#283-fix hazard, now made safe by the ERROR VETO alone: the published
-        // workspace still carries the PRE-reorder callee, so the post-reorder call site does
-        // not bind (CS1503) and the strip-diff must refuse to treat the missing CS8604 as
-        // proof of redundancy.
+        // The error veto alone: the published workspace still carries the PRE-reorder callee, so
+        // the post-reorder call site does not bind (CS1503) and the strip-diff must refuse to treat
+        // the missing CS8604 as proof of redundancy.
         var output
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeSource);
@@ -67,9 +63,9 @@ public sealed class RedundantNullForgivingReorderInteractionTests
     [Fact]
     public void Keeps_The_Load_Bearing_Forgiving_When_The_Workspace_Is_Folded_Post_Reorder()
     {
-        // The ROOT-CAUSE fix path: the published workspace has the reorder rewrites folded in
-        // (WorkspaceModel.WithRewrittenFiles), the call binds cleanly, and the strip-diff SEES
-        // the CS8604 that stripping `key!` would introduce — the `!` survives on the merits.
+        // The published workspace has the reorder rewrites folded in
+        // (WorkspaceModel.WithRewrittenFiles), the call binds cleanly, and the strip-diff SEES the
+        // CS8604 that stripping `key!` would introduce: the `!` survives on the merits.
         var output
             = RewriteUnderPublishedWorkspace(
                 publishedCalleeSource: CalleeReorderedSource);

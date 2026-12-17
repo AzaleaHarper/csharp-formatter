@@ -161,8 +161,8 @@ public sealed class LiftedLocalScopeTests
     [Fact]
     public void The_Excluded_Statement_Does_Not_Count_Against_The_Lift()
     {
-        // The if is the statement the lift replaces: the `x` of ITS else branch is a sibling of
-        // the lifted then-body today and goes away with the lift, so it is no collision.
+        // The if is the statement the lift replaces: the `x` of ITS else branch goes away with the lift,
+        // so it is no collision.
         Assert.False(
             LiftingTheIfBodyCollides(
                 "if (c) { var x = 1; } else { var x = 2; }"));

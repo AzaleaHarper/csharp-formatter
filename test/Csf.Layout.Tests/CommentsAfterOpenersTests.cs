@@ -9,8 +9,8 @@ namespace Csf.Layout.Tests;
 /// <c>checked(</c>, a prefix operator, <c>?</c> and <c>:</c>, a chain's dot, <c>await</c>, the
 /// opener of a switch expression, an initializer, a collection, a tuple or an interpolation
 /// hole, a condition's <c>(</c>) stays where it was written (<see cref="CommentVisitor.TokenThen"/>).
-/// Until 2026-12-15 the token's trailing trivia went with the token's text: dropped, the
-/// comment failed the round-trip check and the whole file went unformatted (#384).
+/// Dropping the token's trailing trivia would fail the round-trip check and leave the whole
+/// file unformatted.
 /// </summary>
 public class CommentsAfterOpenersTests
 {

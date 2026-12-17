@@ -4,10 +4,8 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="Visitors.AccessorListVisitor"/>, exercised end-to-end via
-/// <see cref="CSharpDocBuilder.BuildFromSource"/>. Targets the auto-property inline
-/// vs. multi-line distinction and the per-accessor body shapes (expression body,
-/// empty block body) from spec § 6 and § 10.
+/// Tests for <see cref="Visitors.AccessorListVisitor"/> through <see cref="CSharpDocBuilder.BuildFromSource"/>:
+/// the inline auto-property against the multi-line form, and each accessor body shape (spec § 6).
 /// </summary>
 public class AccessorListVisitorTests
 {
@@ -17,8 +15,6 @@ public class AccessorListVisitorTests
     [Fact]
     public void Accessor_Attribute_Renders_On_Own_Line_Above_Keyword()
     {
-        // Plan 4 Task 24e rule 5: an accessor-level attribute renders on the line
-        // ABOVE the accessor keyword (like a member attribute), not inline.
         var source
             = """
             public class C
@@ -92,8 +88,6 @@ public class AccessorListVisitorTests
     [Fact]
     public void Non_Empty_Accessor_Block_Renders_Through_BlockVisitor()
     {
-        // Phase C / Task 11: setter with one expression statement renders the body
-        // through BlockVisitor at +1 from the accessor's brace level.
         var source
             = "public class C { public int X { set { _ = value; } } }";
 

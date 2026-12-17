@@ -6,9 +6,7 @@ using Xunit;
 namespace Csf.Layout.Tests;
 
 /// <summary>
-/// Tests for <see cref="TypeReferenceVisitor"/>. Spec § 3 — generic args
-/// fits-or-chop (NOT chop_always); other type forms render inline since they
-/// are single-token in practice. Plan 2 / Task 20.
+/// <see cref="TypeReferenceVisitor"/>: a type renders as its canonical inline text.
 /// </summary>
 public class TypeReferenceVisitorTests
 {

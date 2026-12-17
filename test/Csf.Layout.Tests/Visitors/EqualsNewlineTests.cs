@@ -4,16 +4,9 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// The <c>=</c>-newline rule. A declaration or assignment STATEMENT always renders
-/// <c>target</c> on its line and <c>= value;</c> one indent level deeper — even a short
-/// right-hand side:
-/// <list type="bullet">
-/// <item>every initialized declaration / assignment statement (including compound
-/// operators) breaks the <c>=</c> onto its own continuation line;</item>
-/// <item>a list/collection initializer (<c>= [ … ]</c>) keeps <c>=</c> inline and opens the
-/// block below;</item>
-/// <item>a <c>Member = value</c> entry inside <c>{ }</c> initializer braces NEVER breaks.</item>
-/// </list>
+/// The <c>=</c>-newline rule: an assignment or initialized declaration statement puts <c>=</c> and its
+/// value on a continuation line one level in, however short the value (spec § 3); an initializer's
+/// <c>Member = value</c> with an atom value stays on one line.
 /// </summary>
 public sealed class EqualsNewlineTests
 {
@@ -313,7 +306,7 @@ public sealed class EqualsNewlineTests
     [Fact]
     public void Tuple_Of_Declarations_Wraps_Equals()
     {
-        // Plan 4 Task 24g gap 4: `(var a, var b) = pair;` also declares variables.
+        // `(var a, var b) = pair;` declares variables too.
         const string source
             = """
             class C
@@ -337,8 +330,8 @@ public sealed class EqualsNewlineTests
     [Fact]
     public void Var_Deconstruction_Declaration_Wraps_Equals()
     {
-        // Plan 4 Task 24g gap 4: `var (a, b) = pair;` declares variables, so the `=`
-        // wraps onto its own continuation line like any declaration-with-initializer.
+        // `var (a, b) = pair;` declares variables, so the `=` wraps onto its own continuation line like
+        // any declaration with an initializer.
         const string source
             = """
             class C
