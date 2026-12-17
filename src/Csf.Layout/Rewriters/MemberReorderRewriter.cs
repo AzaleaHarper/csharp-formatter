@@ -19,6 +19,14 @@ public sealed class MemberReorderRewriter
     : CSharpSyntaxRewriter
 {
     /// <summary>
+    /// Carries a method's index among its type's methods as written, so that the newspaper
+    /// pass, which sees only the sorted methods group, can leave a method it cannot place where
+    /// it was.
+    /// </summary>
+    internal const string WrittenMethodSlotKind
+        = "csf.member-order.written-slot";
+
+    /// <summary>
     /// Marks a member whose initializer <see cref="Semantic.InitializerProof"/> has shown to
     /// run no code. Syntax alone cannot see a value's type or its conversion to a type declared
     /// elsewhere, so it counts <c>null!</c> into a class or <c>typeof(...)</c> as code.
@@ -391,7 +399,8 @@ public sealed class MemberReorderRewriter
 
         // OrderBy is stable, so members tying on group/arity/name keep source order.
         var sorted
-            = members
+            = WithWrittenMethodSlots(
+                members)
                 .OrderBy(
                     GroupOf)
                 .ThenBy(
@@ -528,6 +537,38 @@ public sealed class MemberReorderRewriter
             ],
             _ => [],
         };
+
+    private static IEnumerable<MemberDeclarationSyntax> WithWrittenMethodSlots(
+        SyntaxList<MemberDeclarationSyntax> members)
+    {
+        var slot
+            = 0;
+
+        foreach (MemberDeclarationSyntax member in members)
+        {
+            if (member is not MethodDeclarationSyntax method)
+            {
+                yield return member;
+
+                continue;
+            }
+
+            yield return method
+                .WithoutAnnotations(
+                    WrittenMethodSlotKind)
+                .WithAdditionalAnnotations(
+                    new SyntaxAnnotation(
+                        WrittenMethodSlotKind,
+                        slot
+                            .ToString(
+                                System
+                                    .Globalization
+                                    .CultureInfo
+                                    .InvariantCulture)));
+
+            slot++;
+        }
+    }
 
     private static int ArityOf(
         MemberDeclarationSyntax member)
