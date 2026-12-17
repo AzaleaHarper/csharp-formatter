@@ -12,7 +12,7 @@ public enum LineEnding
     Lf,
 }
 
-/// <summary>Resolved whitespace settings for one file; <see cref="Default"/> reproduces csf's current output.</summary>
+/// <summary>Resolved whitespace settings for one file; <see cref="Default"/> is csf's own style.</summary>
 public sealed record WhitespaceOptions(
     int IndentSize,
     IndentStyle IndentStyle,
@@ -33,7 +33,7 @@ public sealed record WhitespaceOptions(
 
 /// <summary>
 /// csf's resolved configuration for one file, from .editorconfig. Every field defaults to csf's
-/// current opinionated behavior, so an absent key is a no-op (byte-identical output).
+/// own style, so an absent key changes nothing.
 /// </summary>
 public sealed record CsfOptions(
     IReadOnlySet<string> DisabledRuleIds,
