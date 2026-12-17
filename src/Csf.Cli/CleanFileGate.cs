@@ -110,8 +110,7 @@ internal sealed class CleanFileGate(
         if (formatResult.Status == FormatStatus.NoChange
             && CleanFileMemo
                 .Covers(
-                    deadCandidateFiles?.Contains(path) ?? false,
-                    sourceFile.Text))
+                    deadCandidateFiles?.Contains(path) ?? false))
         {
             memo
                 .Record(
