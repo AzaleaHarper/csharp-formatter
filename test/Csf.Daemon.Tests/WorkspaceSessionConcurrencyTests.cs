@@ -3,9 +3,8 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Concurrency invariants for <see cref="WorkspaceSession"/>'s
-/// reader/writer lock (Phase 4, issue #155). Each test asserts a single
-/// property of the snapshot-then-release model.
+/// Concurrency invariants for <see cref="WorkspaceSession"/>'s reader/writer lock. Each
+/// test asserts a single property of the snapshot-then-release model.
 /// </summary>
 public class WorkspaceSessionConcurrencyTests
     : IDisposable

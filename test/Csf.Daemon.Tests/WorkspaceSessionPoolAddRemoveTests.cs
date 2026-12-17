@@ -3,7 +3,7 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pool-layer tests for the dynamic workspace lifecycle ops introduced for #202:
+/// Pool-layer tests for the dynamic workspace lifecycle ops:
 /// <see cref="WorkspaceSessionPool.AddEagerly"/> and
 /// <see cref="WorkspaceSessionPool.Remove"/>.
 /// </summary>

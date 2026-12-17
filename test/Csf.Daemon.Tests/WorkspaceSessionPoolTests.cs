@@ -3,9 +3,8 @@
 namespace Csf.Daemon.Tests;
 
 /// <summary>
-/// Pool semantics tests for <see cref="WorkspaceSessionPool"/>. The pool holds
-/// <see cref="WorkspaceSession"/>s keyed by absolute workspace root; M1 has no
-/// eviction so sessions accumulate (#207 M1).
+/// Pool semantics tests for <see cref="WorkspaceSessionPool"/>, which holds
+/// <see cref="WorkspaceSession"/>s keyed by absolute workspace root.
 /// </summary>
 public class WorkspaceSessionPoolTests
     : IDisposable
@@ -360,8 +359,8 @@ public class WorkspaceSessionPoolTests
             1L,
             poolSnapshot.Evictions);
 
-        // The evicted session should now throw on use — Snapshot is the post-Phase-4
-        // public mutator that throws ObjectDisposedException after Dispose.
+        // The evicted session was disposed: Snapshot throws ObjectDisposedException after
+        // Dispose.
         Assert.Throws<ObjectDisposedException>(
             () => workspaceSession.Snapshot());
     }
@@ -505,7 +504,6 @@ public class WorkspaceSessionPoolTests
                 .Acquire(
                     workspaceRoot);
 
-        // Same underlying session
         Assert.Same(
             firstLease.Session,
             secondLease.Session);
@@ -513,8 +511,7 @@ public class WorkspaceSessionPoolTests
         // First dispose: refcount 2 → 1; session stays alive
         firstLease.Dispose();
 
-        // Session still alive — Snapshot does not throw (it's the post-Phase-4 public
-        // mutator that throws ObjectDisposedException if the session was disposed).
+        // Session still alive: Snapshot throws ObjectDisposedException on a disposed session.
         var exception
             = Record.Exception(
                 () => secondLease
@@ -656,8 +653,6 @@ public class WorkspaceSessionPoolTests
             "lru",
             evictionEvent.Reason);
 
-        // evictionEvent.LoadedAt is the EvictionEvent wire record's field (not the
-        // deleted WorkspaceSession.LoadedAt getter) — that's why this still reads .LoadedAt.
         Assert.NotNull(
             evictionEvent.LoadedAt);
     }
@@ -737,7 +732,6 @@ public class WorkspaceSessionPoolTests
                 .Acquire(
                     firstRoot);
 
-        // Release both A leases
         firstLease.Dispose();
 
         firstLeaseSecond.Dispose();
@@ -757,8 +751,8 @@ public class WorkspaceSessionPoolTests
     private static bool IsSessionDisposed(
         WorkspaceSession session)
     {
-        // Snapshot is the public post-Phase-4 mutator that throws ObjectDisposedException
-        // on a disposed session — use it as the "is this session disposed?" probe.
+        // Snapshot throws ObjectDisposedException on a disposed session, so it is the
+        // "is this session disposed?" probe.
         try
         {
             session.Snapshot();
@@ -1069,8 +1063,6 @@ public class WorkspaceSessionPoolTests
                 .Snapshot();
         }
 
-        // snapshot.LoadedAt / snapshot.TrackedFileCount are on the WorkspaceSessionSnapshot
-        // wire record (not the deleted WorkspaceSession getters), so they remain readable.
         var workspaceSessionSnapshot
             = workspaceSessionPool.SnapshotSessions()[0];
 
@@ -1353,9 +1345,8 @@ public class WorkspaceSessionPoolTests
     }
 
     // The pool's clock in the idle tests: time moves only when a test moves it, so a busy
-    // machine cannot push a session past its idle limit. On real time,
-    // SessionIdle_Updates_LastAcquiredAt_On_ReAcquire (150 ms sleeps against a 200 ms
-    // limit) failed main's CI run on 2026-12-12.
+    // machine cannot push a session past its idle limit (on real time, 150 ms sleeps against
+    // a 200 ms limit fail on a loaded runner).
     private sealed class ManualClock
         : TimeProvider
     {
