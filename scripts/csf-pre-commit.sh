@@ -6,19 +6,26 @@
 # edits with:  cp scripts/csf-pre-commit.sh <repo>/.git/hooks/pre-commit
 #
 # Design notes:
+# - `csf --staged` picks the files: the .cs files staged in this repository,
+#   read from the index the commit is made from (git commit -a and
+#   git commit <path> stage into a temporary one), a staged file deleted from
+#   the working tree skipped. The hook itself lists no files for csf.
 # - Daemon ON (no --no-daemon): the run goes to the background server, whose
-#   warm process starts it sooner than a fresh csf would. Each run still loads
-#   its own workspace (letting runs reuse the server's workspace sessions is a
-#   later step); the first commit after a boot or a rebuild starts the server.
+#   warm workspace formats a few files in well under a second once loaded; the
+#   first commit after a boot or a rebuild starts the server and loads it.
 # - Partial staging (git add -p) is ABORTED, not silently absorbed: csf
 #   formats the working-tree file, so re-staging would sweep your unstaged
-#   hunks into the commit.
+#   hunks into the commit. This is the one place the hook asks git which .cs
+#   files are staged: to refuse one that is also changed in the working tree.
 # - Ripple guard: whole-set parameter reorder can edit call sites OUTSIDE the
 #   staged set. csf-caused edits to previously-clean files are staged too;
 #   csf edits to files you had already dirtied abort the commit for manual
 #   resolution.
 # - Nothing is staged until both guards have passed, so an aborted commit
-#   leaves the index as it was.
+#   leaves the index as it was. What is staged afterwards is everything csf
+#   changed: the staged files it formatted and the callers it rewrote. Both
+#   show as working-tree changes after the run, and no other file does, the
+#   partial-staging guard having refused a staged file with changes of yours.
 # - Paths are read NUL-separated (spaces and non-ASCII names arrive intact),
 #   and a renamed file counts as staged under its new path.
 # - A commit that concludes a merge, cherry-pick or revert, or that is made
@@ -42,17 +49,8 @@ if [[ "$mode" != format && "$mode" != check ]]; then
   exit 1
 fi
 
-# Staged .cs files, minus paths a formatter must not touch.
-staged=()
-while IFS= read -r -d '' path; do
-  case "$path" in
-    bin/* | */bin/* | obj/* | */obj/*) continue ;;
-    *.g.cs | *.designer.cs | *.AssemblyInfo.cs) continue ;;
-  esac
-  staged+=("$path")
-done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
-
-if [[ ${#staged[@]} -eq 0 ]]; then
+# Nothing staged that csf formats: most commits. Out before anything else runs.
+if git diff --cached --quiet --diff-filter=ACMR -- '*.cs'; then
   exit 0
 fi
 
@@ -80,7 +78,7 @@ fi
 # as staged whatever it finds.
 if [[ "$mode" == check ]]; then
   rc=0
-  csf --check "${staged[@]}" || rc=$?
+  csf --check --staged || rc=$?
   case $rc in
     0) ;;
     1) echo "pre-commit: CSF_HOOK=check: csf would format the files listed above; committed as staged." >&2 ;;
@@ -89,15 +87,15 @@ if [[ "$mode" == check ]]; then
   exit 0
 fi
 
+# Guard 1: a staged .cs file that also has unstaged edits (partial staging).
 declare -A is_staged=()
-for path in "${staged[@]}"; do
+while IFS= read -r -d '' path; do
   is_staged["$path"]=1
-done
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.cs')
 
 # Files with unstaged edits BEFORE the hook runs (usually a handful).
 mapfile -d '' -t dirty_before < <(git diff --name-only -z)
 
-# Guard 1: a staged file that also has unstaged edits (partial staging).
 for path in "${dirty_before[@]}"; do
   if [[ -n "${is_staged[$path]:-}" ]]; then
     echo "pre-commit: '$path' is partially staged — csf would sweep your unstaged hunks into the commit. Stage the whole file, or commit it as staged with CSF_HOOK=check (csf reports, changes nothing) or --no-verify. Commit aborted." >&2
@@ -114,19 +112,17 @@ for path in "${dirty_before[@]}"; do
   fi
 done
 
-if ! csf "${staged[@]}"; then
+if ! csf --staged; then
   echo "pre-commit: csf reported an error — commit aborted" >&2
   exit 1
 fi
 
-# Ripple guard (Guard 2): pick up csf's edits outside the staged set. Checked
-# in full before anything is staged.
-to_stage=("${staged[@]}")
+# Everything csf changed: the staged files it formatted, and the callers it
+# rewrote elsewhere (Guard 2, the ripple guard). Checked in full before anything
+# is staged.
+to_stage=()
 mapfile -d '' -t dirty_after < <(git diff --name-only -z)
 for path in "${dirty_after[@]}"; do
-  if [[ -n "${is_staged[$path]:-}" ]]; then
-    continue
-  fi
   if [[ -n "${dirty_hash[$path]:-}" ]]; then
     if [[ "$(git hash-object -- "$path")" != "${dirty_hash[$path]}" ]]; then
       echo "pre-commit: csf modified '$path', which already had your unstaged edits — resolve manually. Nothing was staged; commit aborted." >&2
@@ -139,5 +135,7 @@ for path in "${dirty_after[@]}"; do
   fi
 done
 
-git add -- "${to_stage[@]}"
+if [[ ${#to_stage[@]} -gt 0 ]]; then
+  git add -- "${to_stage[@]}"
+fi
 exit 0
