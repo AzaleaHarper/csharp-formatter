@@ -49,25 +49,24 @@ internal static class JumpStatementVisitor
                     .FlatText(
                         statement));
 
+        // `yield return value` lays its value out as `return` does (spec § 3).
         return statement is YieldStatementSyntax
         {
             Expression: { } yielded
-        }
-            ? FlatWhileItFits
-                .Build(
-                    statement,
-                    statementText,
-                    () =>
-                        new DocConcat(
-                            [
-                                new DocText(
-                                    "yield return "),
-                                ExpressionVisitor
-                                    .BuildBodyLevelInline(
-                                        yielded),
-                                new DocText(
-                                    ";")
-                            ]))
+        } @yield
+            ? new DocConcat(
+                [
+                    CommentVisitor
+                        .OperatorThen(
+                            "yield return",
+                            @yield.ReturnOrBreakKeyword,
+                            yielded,
+                            ExpressionVisitor
+                                .Build(
+                                    yielded)),
+                    new DocText(
+                        ";")
+                ])
             : statementText;
     }
 
@@ -100,7 +99,7 @@ internal static class JumpStatementVisitor
                         @return.ReturnKeyword,
                         expressionSyntax,
                         ExpressionVisitor
-                            .BuildBodyLevelInline(
+                            .Build(
                                 expressionSyntax)),
                 new DocText(
                     ";"),
@@ -122,7 +121,7 @@ internal static class JumpStatementVisitor
                         @throw.ThrowKeyword,
                         expressionSyntax,
                         ExpressionVisitor
-                            .BuildBodyLevelInline(
+                            .Build(
                                 expressionSyntax)),
                 new DocText(
                     ";"),

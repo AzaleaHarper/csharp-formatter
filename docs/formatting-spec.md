@@ -74,23 +74,40 @@ public class Grid
 
 ## 3. Wrap policy
 
-Two kinds of list exist: those csf always breaks, one item per line, and those it breaks only when the line does not fit in 80 columns.
+csf lays code out by what a construct is, never by where it stands: the same expression takes the same shape as a statement, after `=`, after `return`, `throw` or `yield return`, as an operand, as an argument, inside the parentheses of an `if`, `while`, `do`, `switch`, `foreach`, `using`, `lock` or `catch ... when` header, as an expression body, as a lambda body, as a switch-expression arm's result, after `when`, in a `case` label and as an element of an initializer or collection expression.
 
-csf always breaks, one item per line, one level in, with the closing bracket hugging the last item:
+**Atoms.** An atom has no splittable parts and is written whole on one line, however long: a literal (an interpolated string included, holes and all); an identifier; `this`, `base`, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`; a type name; a type-qualified member or argument-free static call (`Locale.EnGb`, `string.Empty`, `Guid.NewGuid()`), the semantic model deciding what is a type and a capitalised name it cannot resolve counting as one; an empty list (`()`, `[]`, `new()`); a declaration expression with one designation (`out var x`); a pattern with no sub-pattern (`null`, `not null`, `> 0`, `int n`, `var x`, `_`); an attribute with one argument (`[Collection("x")]`); and a prefix or postfix operator, a cast, `await`, `ref`, `checked(...)` or a type test (`is T`, `is T t`, `as T`) applied to an atom. As the value of an initializer member, an anonymous object member, an enum member or a parameter default an atom stays beside its `=` (`Id = 1`, `Stamp = Guid.NewGuid()`, `Flags = 0`), where any other value splits after the `=` as a declaration's does. A single member access with no argument list (`order.Name`) counts as an atom beside such an `=` and in a `when` clause; anywhere else § 4 decides whether it breaks.
 
-- a method, constructor, delegate, local function or indexer parameter list with one or more parameters; an empty `()` stays inline;
-- an argument list with one or more arguments, wherever the call stands on its own: an expression statement, a `return`, the value after `=`, a link of a chain (§ 4). An empty `()` stays inline, and a call whose only argument is an expression-bodied lambda keeps it on the line (`.Where(p => p.IsActive)`). In an `if`, `while` or `do` condition, a `when` clause, a `case` label, an expression body and the operands of a binary expression, a call stays on one line while the line fits, unless one of its arguments is complex (a call that itself takes arguments, an object creation, a collection expression or a block-bodied lambda), which chops the list one argument per line;
-- an attribute's argument list with two or more arguments; a single argument (`[Collection("x")]`) stays inline;
-- an object or collection initializer `{ ... }` and a collection expression `[ ... ]` with one or more elements; an empty one stays inline;
-- a tuple type, tuple literal or deconstruction with two or more items;
-- a base list (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own;
-- a `&&`, `||` or `??` chain in an `if`, `while` or `do` condition, in a `return`, on the right of an assignment or declaration, in an expression statement, in an initializer member, in a `for` condition and in a lambda body: each operand on a line of its own with the operator at the start of the line. The one exception is a lambda body with exactly one such operator whose operands are each at most one member deep (`v => v.HasTicket && v.IsStaff`), which stays on its line;
-- an assignment or initialized declaration: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the width, so `var path = Resource;` becomes `var path` over `= Resource;`. A collection-expression value keeps `=` on the declaration's line and opens `[` on the next; a `for` header's trivial initializer (`var i = 0`) stays on one line; a `using` directive never wraps;
-- the arms of a switch expression, one per line, each ending in a trailing comma; the sections of a switch statement, each body in braces (§ 5).
+**The rule.** A construct with two or more parts breaks the same way wherever it stands. The first part stays on the line the construct starts on; every later part starts a line of its own, one level in from the construct's first line. Inside a statement header's parentheses the construct starts on the keyword's line and its continuation lines are one level in from the keyword's line, so the body's braces below stand apart from them (`foreach (var size in sizes` / `    .Where(` / `        s => s > 0))`).
 
-**Atoms.** A literal, an identifier, `default`, `typeof(...)`, `sizeof(...)`, `nameof(...)`, a single member access (`parameter.Value`), an argument-free static call (`Guid.NewGuid()`) and a type-qualified member (`Locale.EnGb`) are atoms: as an argument or an initializer member's value each takes one line whole, and as the value of an initializer member it stays beside the `=` (`Id = 1`, `Stamp = Guid.NewGuid()`), where a deeper value splits after the `=`. A deeper member access (`settings.Printer.Name`) breaks one link per line (§ 4), and a static call with arguments (`Factory.Create(1, 2)`) breaks after the type as a chain does.
+The constructs and their shapes:
 
-Within the width csf breaks only when the line does not fit: a generic type argument list (one argument per line), a binary expression of arithmetic, relational or bitwise operators (operator at the start of each continuation line), a ternary (`?` and `:` each start a line when the whole does not fit), an interpolated string's holes never (a hole stays on one line, however long). A switch-expression arm whose result does not fit after `=>` puts the result on the next line, one level in; a `when` clause that does not fit on the pattern's line starts the next line, one level in.
+- **An argument list** (a call, an object creation, `base(...)`, `this(...)`, an attribute with two or more arguments, a collection expression's `with(...)`) with one or more arguments: `(` ends the line, one argument per line one level in, `)` hugging the last. An empty `()` stays inline. A call whose only argument is a lambda chops like any other (`.Where(` / `    p => p.IsActive)`).
+- **A parameter list** of a method, constructor, delegate, local function or indexer with one or more parameters: as an argument list. A lambda's list chops when its line does not fit (§ 10).
+- **A member-access chain** of two or more links, or of one link on a value receiver (§ 4): the receiver stays on its line and every link starts a line of its own one level in, its argument list breaking from that line.
+- **A `&&`, `||` or `??` chain, and a chain of two or more operators of any kind**: the first operand stays and every later operand starts a line with its operator first, one level in from the line the chain starts on. A single arithmetic, relational or bitwise operator stays whole while the line fits and breaks the same way when it does not (§ 9). The one exception is a lambda body with exactly one `&&`, `||` or `??` whose operands are each at most one member deep (`v => v.HasTicket && v.IsStaff`), which stays on its line.
+- **A ternary**: the condition stays on the line; `? whenTrue` and `: whenFalse` each start a line one level in when the whole does not fit.
+- **A tuple literal or a deconstruction** with two or more items: `(` ends the line, one item per line one level in, `)` hugging the last; a `foreach` header's deconstruction stays inline (exception 3).
+- **An object or collection initializer `{ }` and an anonymous object** with one or more elements: `{` on a line of its own at the indent of the line that opens it, one element per line one level in, `}` on a line of its own. **A collection expression `[ ]`** with one or more elements: `[` ends the line it starts on (`= [`, `=> [`, `return [`, `(` then `[` as an argument), one element per line one level in, `]` on a line of its own at that line's indent.
+- **A pattern**: a property pattern `{ }` breaks as an initializer does, a list pattern as a collection expression, a positional pattern as a tuple when the line does not fit, an `and`/`or` chain as a `&&` chain; a designation (`} order`), a `when` clause and `=>` or `:` follow on the pattern's last line. The same after `is`, in a switch-expression arm and in a `case` label.
+- **A switch expression**: one arm per line, a trailing comma after every arm; the result follows `=> ` on the arm's line and lays out as a `return` value does. A `when` clause whose condition is an atom, or two atoms joined by one operator that stays whole (`when i > 0`), stays on the pattern's line; any other starts the next line one level in, its condition breaking from there, and `=>` then starts a line of its own at that indent. The sections of a switch statement each take braces (§ 5); a `case` label's pattern and `when` clause break the same way, `:` hugging the last line.
+- **A lambda**: its header stays on its line, ` => ` follows it and the body starts on that same line (exception 1) and lays out as a `return` value does: `p => Make(` / `    p,` / `    1)` chops, `p => a` / `    && b` / `    && c` breaks. A block body opens `{` on the next line one level in from the header's line (§ 10).
+- **An assignment or initialized declaration**: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the value, and the value starts on that line (exception 4 for statement headers).
+- **A base list** (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own (§ 6).
+- **A member's expression body**: `=>` starts a line one level in (§ 6) and the body starts on that line and lays out as a `return` value does.
+- **A generic type argument list** breaks only when the line does not fit, one argument per line (§ 6); an interpolated string's holes never (a hole stays on one line, however long).
+
+**Exceptions.** These, and only these, are written in a shape of their own:
+
+1. A lambda keeps `=>` and the start of its body on its parameter line; the body itself breaks as the same code would anywhere.
+2. An attribute with exactly one argument stays inline, `[Collection("x")]`; a call with one argument chops.
+3. A `foreach` header's deconstruction stays inline: `foreach (var (a, b) in pairs)`; the source after `in` lays out as any value.
+4. A `for`, `using (...)` or `fixed (...)` header's declaration keeps `= value` on the keyword's line, the value breaking from there (`using (var r = Open(` / `    path,` / `    1))`).
+5. A `using` directive and a namespace name never wrap (§ 6).
+6. A construct holding a comment or a directive that its broken form has no place for keeps the text it had (the comment is never dropped: the round-trip check would refuse the file).
+7. An interpolation hole that the language version keeps on one line (below C# 11) keeps every list inside it inline (CS8967).
+
+A type or a name too long for its line breaks as § 6 says. csf aligns nothing: every continuation indent is a whole number of levels (§ 2).
 
 ```csharp before id=3-1
 public class Printer
@@ -223,14 +240,15 @@ public class Gate
         List<Visitor> visitors)
     {
         return visitors
-            .Any(v => v.HasTicket && v.IsStaff);
+            .Any(
+                v => v.HasTicket && v.IsStaff);
     }
 
     public bool Open(
         Visitor visitor)
     {
         if (visitor
-                .HasTicket
+            .HasTicket
             && visitor.Age >= 18)
         {
             return true;
@@ -428,12 +446,148 @@ public class Labels
 }
 ```
 
+```csharp before id=3-10
+public class Positions
+{
+    private readonly int _field = Make(1, 2);
+
+    public int Body => Make(1, 2);
+
+    public Func<int, int> Lambda = x => Make(x, 2);
+
+    public IEnumerable<int> Every(int a, object o)
+    {
+        Make(1, 2);
+        var value = Make(1, 2);
+        var sum = Make(1, 2) + a;
+        Use(Make(1, 2));
+        if (Make(1, 2))
+        {
+        }
+        foreach (var item in Make(1, 2))
+        {
+        }
+        lock (Make(1, 2))
+        {
+        }
+        var label = o switch
+        {
+            1 => Make(1, 2),
+            int i when Make(i, 2) => "when",
+            _ => "other",
+        };
+        switch (o)
+        {
+            case int i when Make(i, 2):
+            {
+                break;
+            }
+        }
+        yield return Make(1, 2);
+        throw Make(1, 2);
+    }
+}
+```
+
+```csharp after id=3-10
+public class Positions
+{
+    private readonly int _field
+        = Make(
+            1,
+            2);
+
+    public Func<int, int> Lambda
+        = x => Make(
+            x,
+            2);
+
+    public int Body
+        => Make(
+            1,
+            2);
+
+    public IEnumerable<int> Every(
+        int a,
+        object o)
+    {
+        Make(
+            1,
+            2);
+
+        var value
+            = Make(
+                1,
+                2);
+
+        var sum
+            = Make(1, 2) + a;
+
+        Use(
+            Make(
+                1,
+                2));
+
+        if (Make(
+            1,
+            2))
+        {
+        }
+
+        foreach (var item in Make(
+            1,
+            2))
+        {
+        }
+
+        lock (Make(
+            1,
+            2))
+        {
+        }
+
+        var label
+            = o switch
+            {
+                1 => Make(
+                    1,
+                    2),
+                int i
+                    when Make(
+                        i,
+                        2)
+                    => "when",
+                _ => "other",
+            };
+
+        switch (o)
+        {
+            case int i
+                when Make(
+                    i,
+                    2):
+            {
+                break;
+            }
+        }
+
+        yield return Make(
+            1,
+            2);
+
+        throw Make(
+            1,
+            2);
+    }
+}
+```
+
 ## 4. Chained calls
 
 - csf breaks a chain of two or more `.` or `?.` links one link per line, each link indented one level from the receiver's line; the first receiver stays on the line that starts the statement.
 - csf breaks a single link too when its receiver is a value (`_items.Clear()` becomes `_items` over `.Clear()`), and keeps it on the line when the receiver is a type (`Console.WriteLine()`, `Guid.NewGuid()`). The semantic model decides what the receiver is; a name it cannot resolve counts as a type when it starts with a capital letter.
 - csf treats a null-conditional assignment (`a?.b.c = x`) as a chain: the links break and the `=` takes its continuation line.
-- A chain inside a chopped argument list (§ 3) breaks the same way, one level deeper.
+- A chain inside a broken list, a condition, an arm or a body breaks the same way, one level in from the line it starts on (§ 3).
 
 ```csharp before id=4-1
 public class Query
@@ -472,8 +626,12 @@ public class Query
         List<Person> people)
     {
         return people
-            .Where(p => p.IsActive)
-            .Select(p => p.Name)
+            .Where(
+                p => p
+                    .IsActive)
+            .Select(
+                p => p
+                    .Name)
             .ToList();
     }
 }
@@ -535,7 +693,7 @@ public class Counter
 
 - csf writes a file-scoped namespace (`namespace X;`) in place of a block namespace when the file has exactly one namespace, no type outside it and no nested namespace, and nothing (a `#region`, a comment) sits on the namespace's braces. The name stays on one line at any length; a name the source broke across lines is joined.
 - csf keeps `using` directives where they are, at the top of the file or inside the namespace, and orders each run of them: `global using` first, then `using`, then `using static`, then aliases; within each group `System` namespaces first, then the rest, alphabetically. No blank line separates the groups.
-- csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, even when the whole would fit on one line. An auto-property stays inline: `{ get; set; }`.
+- csf keeps a method's body in the form it was written, block or expression; a property, indexer or accessor expression body puts `=>` at the start of a new line, one level in, even when the whole would fit on one line, and the body then lays out as a `return` value does (§ 3). An auto-property stays inline: `{ get; set; }`.
 - csf puts each attribute list on a line of its own above its declaration and splits `[A, B]` and `[A][B]` into one list per attribute; a lambda's attributes stay on the lambda's line (§ 10).
 - csf writes one enum member per line, and a trailing comma after the last element of every multi-line list the grammar allows one in: initializers, collection initializers, enum members, anonymous objects and switch-expression arms.
 - csf declares one variable per declaration: `int x = 1, y = 2;` becomes two statements, and a field or event with several declarators becomes one member each, in source order.
@@ -574,7 +732,11 @@ public class Invoice
         = new();
 
     public Money Total
-        => Abs(Lines.Where(l => l > 0).Sum());
+        => Abs(
+            Lines
+                .Where(
+                    l => l > 0)
+                .Sum());
 
     public void Print()
         => Console
@@ -738,10 +900,12 @@ public class Inventory
         => $"{Header()}, {Footer()}";
 
     private string Header()
-        => Plural(_count);
+        => Plural(
+            _count);
 
     private string Footer()
-        => Plural(_sum);
+        => Plural(
+            _sum);
 
     private static string Plural(
         int count)
@@ -848,7 +1012,7 @@ public abstract class Shape
 
 ## 9. Operators, expressions and parentheses
 
-- csf wraps a binary expression that does not fit in 80 columns with the operator at the start of each continuation line, one level in from the line the expression starts on; a `&&`, `||` or `??` chain in a statement position wraps at any width (§ 3). An `=` that wraps starts its line (§ 3); a `=>` in a property or accessor starts its line (§ 6); a lambda's `=>` ends its line (§ 10).
+- csf writes a binary chain with the operator at the start of each continuation line, one level in from the line the chain starts on, in every position (§ 3): a `&&`, `||` or `??` chain and a chain of two or more operators break at any width; a single arithmetic, relational or bitwise operator breaks only when the line does not fit. An `=` starts its continuation line (§ 3); a `=>` in a property or accessor starts its line (§ 6); a lambda's `=>` stays on its parameter line (§ 10).
 - csf removes parentheses that cannot change the meaning of an expression (§ 12, `strip_redundant_parens`) and keeps every other pair as written.
 - csf writes standard spacing: no space inside `()`, `[]` or `<>`; one space around every binary operator and around `=>`; none after a unary operator; one after `,` and `;`; one inside the braces of an initializer.
 
@@ -883,7 +1047,12 @@ public class Physics
 
         return kinetic
             + potential
-            + mass * gravity * height * velocity * velocity * 0.5
+            + mass
+                * gravity
+                * height
+                * velocity
+                * velocity
+                * 0.5
             + 1;
     }
 }
@@ -892,9 +1061,9 @@ public class Physics
 ## 10. Lambdas
 
 - csf keeps a lambda's parameter list as written (`x =>` stays `x =>`, `(x) =>` stays `(x) =>`), and its body form, block or expression.
-- csf puts a lambda's `=>` at the end of its line. An expression body stays on that line while it fits; one that does not, and every block body, goes on the next line one level in, the block's `{` and `}` at that indent.
-- A parameter list too long for its line chops as a method's does: one parameter per line one level in, `) =>` ending the last, the body staying where it would otherwise be. Attributes, modifiers and a return type stay on the first line, and a lambda's attributes stay on its line (`[Authorize] () => "secret"`).
-- A lambda that is the only argument of a call stays flat with the call while the line fits (`.Where(p => p.IsActive)`); a block-bodied lambda chops the argument list it sits in.
+- csf puts a lambda's `=>` on its parameter line and starts the body after it: an expression body lays out as a `return` value does (§ 3); a block body opens `{` on the next line one level in from the line that holds `=>`, `}` at that indent.
+- A parameter list too long for its line chops as a method's does: one parameter per line one level in, `) =>` ending the last with the body after it. Attributes, modifiers and a return type stay on the first line, and a lambda's attributes stay on its line (`[Authorize] () => "secret"`).
+- A lambda that is the only argument of a call chops like any argument (`.Where(` / `    p => p.IsActive)`), a block-bodied one included.
 
 ```csharp before id=10-1
 public class Filters
@@ -912,14 +1081,16 @@ public class Filters
 public class Filters
 {
     public Func<int, int, int> Pick
-        = (firstOperandWithALongName, secondOperandWithALongName) =>
-            firstOperandWithALongName;
+        = (
+            firstOperandWithALongName,
+            secondOperandWithALongName) => firstOperandWithALongName;
 
     public List<int> Positive(
         List<int> values)
     {
         return values
-            .Where(x => x > 0)
+            .Where(
+                x => x > 0)
             .Select(
                 x =>
                     {
@@ -1724,8 +1895,10 @@ public class Numbers
         IEnumerable<int> values)
     {
         return values
-            .Where(v => v > 0)
-            .Select(v => v * 2);
+            .Where(
+                v => v > 0)
+            .Select(
+                v => v * 2);
     }
 }
 ```

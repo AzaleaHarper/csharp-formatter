@@ -85,7 +85,8 @@ public static class Gates
             {
                 Console
                     .WriteLine(
-                        open.Width);
+                        open
+                            .Width);
 
                 break;
             }
@@ -93,7 +94,8 @@ public static class Gates
             {
                 Console
                     .WriteLine(
-                        jammed.Reason);
+                        jammed
+                            .Reason);
 
                 break;
             }
@@ -106,8 +108,7 @@ public static class Gates
         {
             Shut => "shut",
             Open open => $"open {open.Width}",
-            Jammed jammed =>
-                jammed
-                    .Reason,
+            Jammed jammed => jammed
+                .Reason,
         };
 }

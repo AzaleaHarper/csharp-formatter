@@ -600,7 +600,8 @@ public sealed class FullSample
     {
         // 0 parameters
         NoParamDelegate zero
-            = () => OneParam(0);
+            = () => OneParam(
+                0);
 
         // 1 parameter, no parens, expression body
         Func<int, int> one
@@ -626,14 +627,15 @@ public sealed class FullSample
 
         // lambda whose body is a chain
         Func<int, int> chained
-            = x =>
-                new[]
-                {
-                    x
-                }
-                    .Where(v => v > 0)
-                    .Select(v => v + 1)
-                    .Count();
+            = x => new[]
+            {
+                x
+            }
+                .Where(
+                    v => v > 0)
+                .Select(
+                    v => v + 1)
+                .Count();
     }
 
     // multi-variable local declaration; var vs explicit
@@ -820,8 +822,10 @@ public sealed class FullSample
         IEnumerable<int> source)
     {
         return source
-            .Where(item => item > 0)
-            .Select(item => item * 2);
+            .Where(
+                item => item > 0)
+            .Select(
+                item => item * 2);
     }
 
     // redundant parentheses

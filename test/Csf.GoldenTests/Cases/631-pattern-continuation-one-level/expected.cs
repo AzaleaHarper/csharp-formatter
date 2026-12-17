@@ -13,7 +13,9 @@ public class C
 {
     public bool A(
         int x)
-        => x is 1 or 2 or 3;
+        => x is 1
+            or 2
+            or 3;
 
     public bool B(
         object value)
@@ -49,7 +51,8 @@ public class C
         }
 
         if (flag
-            && x is 1 or 2)
+            && x is 1
+                or 2)
         {
             Use(
                 flag);
@@ -106,7 +109,8 @@ public class C
                 1
                     or 2 => Compute(
                         x,
-                        node.Kind,
+                        node
+                            .Kind,
                         flag,
                         "a long argument to make it wrap"),
                 _ => 0,

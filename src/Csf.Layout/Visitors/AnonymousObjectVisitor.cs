@@ -89,12 +89,19 @@ internal static class AnonymousObjectVisitor
     private static Doc BuildMember(
         AnonymousObjectMemberDeclaratorSyntax member)
     {
-        // Members follow the argument rule: a value atom keeps `Name = value` inline while it
-        // fits, anything deeper splits at `=`, a collection keeps `Name = [` on one line.
+        // Members follow the initializer rule: an atom value keeps `Name = value` on one
+        // line, anything deeper splits at `=`, a collection keeps `Name = [` on one line
+        // (spec § 3).
         var doc
-            = ExpressionVisitor
-                .BuildBodyLevelInline(
-                    member.Expression);
+            = Atoms
+                .IsAtom(
+                    member.Expression)
+                ? Atoms
+                    .Text(
+                        member.Expression)
+                : ExpressionVisitor
+                    .Build(
+                        member.Expression);
 
         if (member
                 .NameEquals is null)
@@ -110,31 +117,13 @@ internal static class AnonymousObjectVisitor
                     .Identifier
                     .Text);
 
-        if (ExpressionWrapping.IsValueAtom(member.Expression))
+        if (Atoms.IsAtom(member.Expression))
         {
-            DocConcat atom
-                = new(
-                    [
-                        new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    member.Expression)),
-                        CommentVisitor
-                            .OwnedTrailingCommentOfText(
-                                member.Expression),
-                    ]);
-
-            return FlatWhileItFits
-                .Build(
-                    member,
-                    new DocConcat(
-                        [
-                            name,
-                            new DocText(
-                                " = "),
-                            atom
-                        ]),
-                    () => EqualsClauseDoc.BuildWrapped("=", name, atom));
+            return EqualsClauseDoc
+                .BuildInline(
+                    "=",
+                    name,
+                    doc);
         }
 
         if (member

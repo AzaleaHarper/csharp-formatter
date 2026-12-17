@@ -125,40 +125,6 @@ public class DocShapeTests
     }
 
     [Fact]
-    public void A_First_Line_Choice_Reads_As_Its_First_Option()
-    {
-        Assert
-            .False(
-                DocShape
-                    .IsMultiLine(
-                        new DocFirstLineChoice(
-                            new DocText(
-                                "flat"),
-                            new DocConcat(
-                                [
-                                    HardLine,
-                                    new DocText(
-                                        "broken"),
-                                ]))));
-
-        Assert
-            .True(
-                DocShape
-                    .IsMultiLine(
-                        new DocFirstLineChoice(
-                            new DocConcat(
-                                [
-                                    new DocText(
-                                        "head("),
-                                    HardLine,
-                                    new DocText(
-                                        "argument)"),
-                                ]),
-                            new DocText(
-                                "other"))));
-    }
-
-    [Fact]
     public void A_Group_Reads_As_Its_Flat_Projection_Unless_Forced()
     {
         // Width-blind like IsMultiLine: a group that may stay flat takes its flat arm;

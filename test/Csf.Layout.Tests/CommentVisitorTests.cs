@@ -18,15 +18,15 @@ public class CommentVisitorTests
     [Fact]
     public void A_Trailing_Line_Comment_Does_Not_Count_Toward_The_Width()
     {
-        // The flat body with its comment runs past 80 columns; the comment's width is not
-        // the body's, so it stays flat. A comment built as one DocText with its leading space
-        // hid the `//` from the renderer and chopped the arguments.
+        // The body with its comment runs past 80 columns; the comment's width is not the
+        // body's, so the binary stays whole. A comment built as one DocText with its leading
+        // space hid the `//` from the renderer and broke the body.
         var source
-            = "public class C { public N D(N node) => WithExplicitAccess(SyntaxKind.InternalKeyword, node); // enum members keep no access\n}";
+            = "public class C { public N D(N node) => first + second; // a note long enough to push this line past eighty columns\n}";
 
         Assert
             .Equal(
-                "public class C\n{\n    public N D(\n        N node)\n        => WithExplicitAccess(SyntaxKind.InternalKeyword, node); // enum members keep no access\n}\n",
+                "public class C\n{\n    public N D(\n        N node)\n        => first + second; // a note long enough to push this line past eighty columns\n}\n",
                 _renderer
                     .Render(
                         CSharpDocBuilder

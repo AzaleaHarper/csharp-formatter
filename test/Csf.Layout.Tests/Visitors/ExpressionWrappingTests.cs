@@ -348,10 +348,9 @@ public sealed class ExpressionWrappingTests
     }
 
     [Fact]
-    public void Simple_Lambda_Argument_Keeps_Call_Inline()
+    public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()
     {
-        // Plan 4 Task 24f gap 6: a call whose only argument is a simple (non-chain)
-        // lambda does not chop its argument list.
+        // A call with one argument chops whatever the argument is (spec § 3).
         const string source
             = """
             class C
@@ -369,7 +368,7 @@ public sealed class ExpressionWrappingTests
 
         Assert
             .Contains(
-                ".Where(item => item > 0)",
+                ".Where(\n                    item => item > 0)",
                 formatted);
     }
 

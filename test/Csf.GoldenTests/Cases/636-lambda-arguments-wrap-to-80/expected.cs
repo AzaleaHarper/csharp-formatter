@@ -8,11 +8,10 @@ public static class Registrations
     {
         return services
             .Add(
-                _ =>
-                    Factory
-                        .Create(
-                            compressionPolicyByKind,
-                            compressionPolicyById),
+                _ => Factory
+                    .Create(
+                        compressionPolicyByKind,
+                        compressionPolicyById),
                 lifetime);
     }
 
@@ -21,26 +20,29 @@ public static class Registrations
     {
         services
             .Configure(
-                options =>
-                    options.SomeLongPropertyName == SomeOtherType.DefaultValue,
+                options => options
+                    .SomeLongPropertyName
+                    == SomeOtherType.DefaultValue,
                 1);
 
         System.Func<int, int> transform
-            = value => ComputeSomethingLong(value, value + 1, value + 2);
+            = value => ComputeSomethingLong(
+                value,
+                value + 1,
+                value + 2);
 
         services
             .Configure(
-                x => x.Short,
+                x => x
+                    .Short,
                 3);
 
         services
             .Configure(
-                first =>
-                    second =>
-                        Combine(
-                            first,
-                            second,
-                            "a value long enough to wrap"),
+                first => second => Combine(
+                    first,
+                    second,
+                    "a value long enough to wrap"),
                 4);
     }
 }

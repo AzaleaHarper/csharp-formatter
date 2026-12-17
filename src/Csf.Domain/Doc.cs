@@ -53,39 +53,18 @@ public sealed record DocGroup(
     : Doc;
 
 /// <summary>
-/// A choice between two layouts made by the first line of the first. The renderer takes
-/// <paramref name="WhenFirstLineFits"/> when its first line, read as a flat group reads it
-/// (a group not forced to break read flat, a hard line or a forced group's line break
-/// ending the line), and what follows it on that line fit in the width; otherwise
-/// <paramref name="Otherwise"/>. The one taken renders in the enclosing mode, so a group
-/// inside it decides for itself. For an option that holds a line break by its shape, such
-/// as a switch arm's result kept on the arm's line (<c>pattern => Head(</c> then chopped
-/// arguments), which a <see cref="DocGroup"/> would never find to fit flat; Prettier's
-/// conditional group measures its states the same way.
-/// </summary>
-public sealed record DocFirstLineChoice(
-    Doc WhenFirstLineFits,
-    Doc Otherwise)
-    : Doc;
-
-/// <summary>
 /// <paramref name="Head"/>, a space, then <paramref name="Tail"/> on one line while that line
 /// fits; otherwise the tail on the next line, <paramref name="Levels"/> deeper, when its first
 /// line (and what follows it on that line) fits there, the head's groups then judged with the
 /// line ending after the head; otherwise one line still, the head read flat, since the break
-/// would leave the tail's line too long and gain nothing. Both are tried read flat first, a
-/// <see cref="DocFirstLineChoice"/> taking its first option (a parameter's default on the
-/// name's line), then read as the breaking line renders them, a choice not yet judged taking
-/// its broken option (the default below): the type and name stay together while they fit.
+/// would leave the tail's line too long and gain nothing. Both are tried read flat first, then
+/// read as the breaking line renders them: the type and name stay together while they fit.
 /// The choice is made before the head renders, so the break comes first and a group in the
 /// head breaks only if the head alone does not fit: a declaration's type kept whole above
 /// its name, broken inside its
 /// <c>&lt;...&gt;</c> only when it is too long by itself (her rulings, 2026-12-12:
 /// <c>private readonly Mapping&lt;CustomerState&gt;</c> above <c>    _customerStateMapping;</c>).
 /// A head that broke puts the tail one level deeper still, below the head's own items.
-/// With <paramref name="Fallback"/>, the last resort puts that in place of the tail: a
-/// <c>when</c> clause read as one line to choose its place, whose condition is too long even
-/// for a line of its own, stays on the pattern's line with its condition broken there.
 /// With <paramref name="TailStays"/>, the tail never moves: one line while it fits;
 /// otherwise the head with its groups judged as the line ending after it, then a space and
 /// the tail on the head's last line, past the width if need be. A parameter's name stays
@@ -96,7 +75,6 @@ public sealed record DocBreakBeforeTail(
     Doc Head,
     Doc Tail,
     int Levels = 1,
-    Doc? Fallback = null,
     bool TailStays = false)
     : Doc;
 

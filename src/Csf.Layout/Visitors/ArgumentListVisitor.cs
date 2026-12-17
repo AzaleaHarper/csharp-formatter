@@ -45,13 +45,6 @@ internal static class ArgumentListVisitor
                 "()");
         }
 
-        if (IsSingleInlineLambdaArgument(argumentList))
-        {
-            return BuildSingleInlineLambdaArgument(
-                argumentList,
-                linePrefix);
-        }
-
         // A hole below C# 11 must stay on one physical line (CS8967), so no chop there.
         if (SemanticContext.InFlatInterpolationHole)
         {
@@ -70,99 +63,6 @@ internal static class ArgumentListVisitor
                     open: argumentList.OpenParenToken),
             linePrefix: linePrefix);
     }
-
-    // A call whose only argument is an expression-bodied lambda keeps it on the line
-    // (spec § 3).
-    private static bool IsSingleInlineLambdaArgument(
-        ArgumentListSyntax argumentList)
-        => argumentList
-            .Arguments is [
-
-            {
-                Expression: LambdaExpressionSyntax lambda
-            }
-        ]
-            && LambdaVisitor
-                .IsInlineLambda(
-                    lambda)
-            && !CommentVisitor
-                .HasLeadingCommentOrDirective(
-                    argumentList.CloseParenToken)
-            && !CommentVisitor
-                .HasTrailingComment(
-                    argumentList
-                        .Arguments[0]);
-
-    // Flat form is the inline `(x => x.Foo())`; when it overflows, the list chops (spec § 3)
-    // and the lambda gets its own flat-or-wrapped choice at its chopped position. A flat
-    // interpolation hole allows only the flat form (CS8967).
-    private static Doc BuildSingleInlineLambdaArgument(
-        ArgumentListSyntax argumentList,
-        string linePrefix)
-    {
-        var argument
-            = argumentList
-                .Arguments[0];
-
-        var inlineList
-            = BuildInlineSingleArgument(
-                argument);
-
-        if (SemanticContext.InFlatInterpolationHole)
-        {
-            return inlineList;
-        }
-
-        var lambda
-            = (LambdaExpressionSyntax)argument
-                .Expression;
-
-        DocGroup lambdaChoice
-            = new(
-                new DocIfBreak(
-                    WhenBroken: LambdaVisitor
-                        .BuildWrapped(
-                            lambda),
-                    WhenFlat: LambdaVisitor
-                        .Build(
-                            lambda)));
-
-        var choppedList
-            = BuildChopped(
-                argumentDocs: [
-                    PrependPrecedingLabel(
-                        RenderWithPrefix(
-                            argument,
-                            lambdaChoice,
-                            ArgumentPrefix(
-                                argument)),
-                        argumentList.OpenParenToken),
-                ],
-                brackets: RoundBrackets,
-                comments: ListComments
-                    .Of(
-                        close: argumentList.CloseParenToken,
-                        items: argumentList.Arguments,
-                        open: argumentList.OpenParenToken),
-                linePrefix: linePrefix);
-
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: choppedList,
-                WhenFlat: inlineList));
-    }
-
-    private static DocConcat BuildInlineSingleArgument(
-        ArgumentSyntax argument)
-        => new DocConcat(
-            [
-                new DocText(
-                    "("),
-                RenderArgument(
-                    argument),
-                new DocText(
-                    ")"),
-            ]);
 
     private static DocConcat BuildInlineArguments(
         SeparatedSyntaxList<ArgumentSyntax> arguments)
@@ -292,14 +192,16 @@ internal static class ArgumentListVisitor
             AttributeArgumentPrefix(
                 argument));
 
+    // Every argument lays out as the same expression does anywhere (spec § 3).
     private static DocConcat RenderWithPrefix(
         SyntaxNode argument,
         ExpressionSyntax expression,
         string prefix)
         => RenderWithPrefix(
             argument,
-            BuildArgumentExpression(
-                expression),
+            ExpressionVisitor
+                .Build(
+                    expression),
             prefix);
 
     private static DocConcat RenderWithPrefix(
@@ -329,30 +231,6 @@ internal static class ArgumentListVisitor
                 expressionDoc
             ]);
     }
-
-    // An atom (a single member access, an argument-free static call) takes one line whole
-    // in argument position; a deeper chain breaks per link (spec § 3).
-    private static Doc BuildArgumentExpression(
-        ExpressionSyntax expression)
-        => IsArgumentAtom(
-            expression)
-            ? new DocText(
-                NormalizedText
-                    .SafeFlatText(
-                        expression))
-            : ExpressionVisitor
-                .Build(
-                    expression);
-
-    // Identifiers and literals come out flat from ExpressionVisitor anyway; only the
-    // member-access and static-call atoms need the flat path forced.
-    private static bool IsArgumentAtom(
-        ExpressionSyntax expression)
-        => expression is MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax
-            && ExpressionWrapping
-                .IsValueAtom(
-                    expression);
 
     private static string AttributeArgumentPrefix(
         AttributeArgumentSyntax argument)

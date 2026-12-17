@@ -58,7 +58,8 @@ public class Channel
                     .Children[i]
                     // a missing child copies its parent
                     ??= new Node(
-                        node.Id);
+                        node
+                            .Id);
         }
     }
 

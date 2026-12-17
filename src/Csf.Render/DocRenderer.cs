@@ -288,23 +288,6 @@ public sealed class DocRenderer
 
                 return;
             }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                // In a flat line the first option is the line's flat form, as a group's is.
-                Walk(
-                    isFlat
-                        || FitsFirstLine(
-                            docFirstLineChoice.WhenFirstLineFits,
-                            renderState)
-                        ? docFirstLineChoice
-                            .WhenFirstLineFits
-                        : docFirstLineChoice
-                            .Otherwise,
-                    isFlat,
-                    renderState);
-
-                return;
-            }
             default:
             {
                 throw UnknownDoc(
@@ -598,13 +581,6 @@ public sealed class DocRenderer
                         true),
                     groupIsFlat);
             }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                return MeasureFlat(
-                    ref budget,
-                    docFirstLineChoice.WhenFirstLineFits,
-                    groupIsFlat);
-            }
             case DocBreakBeforeTail docBreakBeforeTail:
             {
                 if (!MeasureFlat(
@@ -645,11 +621,8 @@ public sealed class DocRenderer
     /// fits (in a flat line, always); else the tail on the next line when its first line fits
     /// there, the head walked with that line break after it, so its groups see the line end
     /// at the head, and the tail one level deeper still when the head broke; else one line,
-    /// the head flat, then the fallback when there is one, else the tail. Each is tried read
-    /// flat first, its choices taking their first options
-    /// (a parameter's default kept on the name's line), then read as this breaking line
-    /// renders it, a choice not yet judged taking its broken option (the default below):
-    /// the type and name stay together while they fit, whatever the default does.
+    /// the head flat, then the tail. Each is tried read flat first, then read as this
+    /// breaking line renders it: the type and name stay together while they fit.
     /// </summary>
     private void WalkBreakBeforeTail(
         DocBreakBeforeTail docBreakBeforeTail,
@@ -727,8 +700,7 @@ public sealed class DocRenderer
         }
 
         // The tail's line would be too long even on a line of its own (a test method's long
-        // name): breaking gains nothing, so the line stays whole, its head flat, the fallback
-        // in place of the tail when there is one.
+        // name): breaking gains nothing, so the line stays whole, its head flat.
         Walk(
             docBreakBeforeTail.Head,
             isFlat: true,
@@ -740,7 +712,7 @@ public sealed class DocRenderer
             renderState);
 
         Walk(
-            docBreakBeforeTail.Fallback ?? docBreakBeforeTail.Tail,
+            docBreakBeforeTail.Tail,
             isFlat,
             renderState);
     }
@@ -750,9 +722,8 @@ public sealed class DocRenderer
     /// and what follows it on that line fit in the width from the current column. A line
     /// break in the doc, a hard line or the soft line of a group forced to break, ends the
     /// measure as it ends the line; a group not forced is read flat, as in
-    /// <see cref="FitsFlat"/>. How a <see cref="DocFirstLineChoice"/> is judged. With
-    /// <paramref name="isFlat"/> false, the doc is read as a breaking line reads it: a
-    /// <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// <see cref="FitsFlat"/>. With <paramref name="isFlat"/> false, the doc is read as a
+    /// breaking line reads it: a <see cref="DocBreakBeforeTail"/> as its broken form.
     /// </summary>
     private bool FitsFirstLine(
         Doc doc,
@@ -768,7 +739,7 @@ public sealed class DocRenderer
     /// <see cref="FitsFirstLine"/> measured from <paramref name="column"/>, the column a line
     /// starting at that indent would put <paramref name="doc"/> at, rather than the current
     /// one. With <paramref name="isFlat"/> false, the doc is read as a breaking line reads
-    /// it: a <see cref="DocFirstLineChoice"/> still to be judged as its broken option.
+    /// it: a <see cref="DocBreakBeforeTail"/> as its broken form.
     /// </summary>
     private bool FitsFirstLineFrom(
         int column,
@@ -1021,22 +992,6 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docBreakBeforeTail.Tail,
-                    groupIsFlat,
-                    isFlat,
-                    ref pendingSpaces);
-            }
-            case DocFirstLineChoice docFirstLineChoice:
-            {
-                // In a line that breaks, the option still to be judged is read as its
-                // broken one, as Prettier reads a conditional group's last state: the
-                // choice itself checks that its first option fits when it is reached.
-                return MeasureRest(
-                    ref budget,
-                    isFlat
-                        ? docFirstLineChoice
-                            .WhenFirstLineFits
-                        : docFirstLineChoice
-                            .Otherwise,
                     groupIsFlat,
                     isFlat,
                     ref pendingSpaces);

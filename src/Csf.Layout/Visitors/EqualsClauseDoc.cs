@@ -77,7 +77,7 @@ internal static class EqualsClauseDoc
             equalsValueClause.EqualsToken,
             target,
             ExpressionVisitor
-                .BuildBodyLevelInline(
+                .Build(
                     expressionSyntax),
             expressionSyntax);
     }

@@ -19,25 +19,32 @@ public sealed class Headers
     public async Task Run(
         string path)
     {
-        using (var reader = Open($"{path}.txt"))
+        using (var reader = Open(
+            $"{path}.txt"))
         {
             Use(
                 reader);
         }
 
-        await using (var scope = Create(new Options { Name = "x" }))
+        await using (var scope = Create(
+            new Options
+            {
+                Name = "x"
+            }))
         {
             Use(
                 scope);
         }
 
-        using (Open($"{path}.lock"))
+        using (Open(
+            $"{path}.lock"))
         {
             Use(
                 path);
         }
 
-        lock (Gate($"{path}"))
+        lock (Gate(
+            $"{path}"))
         {
             Use(
                 path);

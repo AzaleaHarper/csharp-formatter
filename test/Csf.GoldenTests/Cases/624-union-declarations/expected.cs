@@ -89,12 +89,10 @@ public class Shelter
         Pet pet)
         => pet switch
         {
-            Dog dog =>
-                dog
-                    .Name,
-            Cat cat =>
-                cat
-                    .Name,
+            Dog dog => dog
+                .Name,
+            Cat cat => cat
+                .Name,
         };
 
     public union Outcome(

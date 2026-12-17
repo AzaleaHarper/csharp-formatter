@@ -5,8 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Visitors;
 
 /// <summary>
-/// Builds Doc IR for a switch expression: one arm per line, each ending in a trailing comma,
-/// and a result that does not fit after <c>=&gt;</c> on the next line one level in (spec § 3).
+/// Builds Doc IR for a switch expression: one arm per line, each ending in a trailing comma;
+/// the result follows <c>=&gt;</c> on the arm's line and lays out as a <c>return</c> value
+/// does (spec § 3).
 /// </summary>
 internal static class SwitchExpressionVisitor
 {
@@ -184,45 +185,90 @@ internal static class SwitchExpressionVisitor
             ]);
     }
 
-    /// <summary>
-    /// The when clause (placed by <see cref="WhenClauseLayout"/>) and the result. After a
-    /// condition on one line or chopped by its shape, the result places itself as after a
-    /// pattern; after one that broke because it did not fit even on its own line, it stays
-    /// after <c>=&gt;</c> only when all of it fits there, since a result breaking by its shape
-    /// from that line would put its own lines at the condition's indent.
-    /// </summary>
+    // The when clause follows the pattern (WhenClauseDoc); the result follows `=>` on the
+    // same line, or on the line after a when clause of its own (spec § 3).
     private static Doc BuildWhenClauseAndResult(
         SwitchExpressionArmSyntax arm)
     {
-        var resultDoc
-            = HasCommentAroundArrow(
-                arm)
-                ? BuildArmResultWithComments(
-                    arm)
-                : BuildArmResult(
-                    arm.Expression);
+        if (arm.WhenClause is not { } whenClause)
+        {
+            return BuildArmResult(
+                arm,
+                " =>");
+        }
 
-        if (arm.WhenClause is not { } whenClause
-            || SemanticContext.InFlatInterpolationHole)
+        if (WhenClauseDoc.StaysOnThePatternLine(whenClause))
         {
             return new DocConcat(
                 [
-                    BuildWhenClause(
-                        arm.WhenClause),
-                    resultDoc
+                    WhenClauseDoc
+                        .OnThePatternLine(
+                            whenClause),
+                    BuildArmResult(
+                        arm,
+                        " =>"),
                 ]);
         }
 
-        return WhenClauseLayout
-            .Build(
-                resultDoc,
-                () =>
-                    HasCommentAroundArrow(
-                        arm)
-                        ? resultDoc
-                        : BuildArmResultAfterBrokenWhen(
-                            arm.Expression),
-                whenClause);
+        return WhenClauseDoc
+            .OnItsOwnLine(
+                whenClause,
+                new DocConcat(
+                    [
+                        DocLine.Hard,
+                        BuildArmResult(
+                            arm,
+                            "=>"),
+                    ]));
+    }
+
+    // The result lays out as a `return` value does (spec § 3). A comment around the arrow
+    // puts the result below the comments: inline after an own-line comment it would join
+    // the comment's line.
+    private static DocConcat BuildArmResult(
+        SwitchExpressionArmSyntax arm,
+        string arrow)
+    {
+        var expression
+            = arm
+                .Expression;
+
+        var resultDoc
+            = ExpressionVisitor
+                .Build(
+                    expression);
+
+        if (!HasCommentAroundArrow(arm))
+        {
+            return new DocConcat(
+                [
+                    new DocText(
+                        $"{arrow} "),
+                    resultDoc,
+                ]);
+        }
+
+        return new DocConcat(
+            [
+                new DocText(
+                    arrow),
+                CommentVisitor
+                    .BuildTrailing(
+                        arm.EqualsGreaterThanToken),
+                new DocIndent(
+                    1,
+                    new DocConcat(
+                        [
+                            CommentVisitor
+                                .BuildLeadingAsPreceding(
+                                    arm.EqualsGreaterThanToken),
+                            CommentVisitor
+                                .BuildLeadingAsPreceding(
+                                    expression.GetFirstToken()),
+                            DocLine.Hard,
+                            resultDoc,
+                        ])),
+            ]);
     }
 
     private static bool HasCommentAroundArrow(
@@ -236,236 +282,6 @@ internal static class SwitchExpressionVisitor
             || CommentVisitor
                 .HasLeadingCommentOrDirective(
                     arm.Expression);
-
-    // The result always wraps here: inline after an own-line comment it would join the
-    // comment's line.
-    private static DocConcat BuildArmResultWithComments(
-        SwitchExpressionArmSyntax arm)
-    {
-        var expression
-            = arm
-                .Expression;
-
-        DocConcat comments
-            = new(
-                [
-                    CommentVisitor
-                        .BuildLeadingAsPreceding(
-                            arm.EqualsGreaterThanToken),
-                    CommentVisitor
-                        .BuildLeadingAsPreceding(
-                            expression.GetFirstToken()),
-                ]);
-
-        DocConcat arrow
-            = new(
-                [
-                    new DocText(
-                        " =>"),
-                    CommentVisitor
-                        .BuildTrailing(
-                            arm.EqualsGreaterThanToken),
-                ]);
-
-        // A wrapping binary result brings its own leading hard line and +1 indent
-        // (see BuildArmResult), so it follows the last comment directly.
-        if (expression is BinaryExpressionSyntax binary
-            && ExpressionWrapping
-                .Wraps(
-                    binary))
-        {
-            return new DocConcat(
-                [
-                    arrow,
-                    new DocIndent(
-                        1,
-                        comments),
-                    BinaryExpressionVisitor
-                        .Build(
-                            binary),
-                ]);
-        }
-
-        return new DocConcat(
-            [
-                arrow,
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            comments,
-                            DocLine.Hard,
-                            ExpressionVisitor
-                                .BuildBodyLevel(
-                                    expression),
-                        ])),
-            ]);
-    }
-
-    private static Doc BuildWhenClause(
-        WhenClauseSyntax? whenClause)
-    {
-        if (whenClause is null)
-        {
-            return DocEmpty.Instance;
-        }
-
-        if (ExpressionWrapping.Wraps(whenClause.Condition))
-        {
-            return new DocConcat(
-                [
-                    new DocText(
-                        " when "),
-                    ExpressionVisitor
-                        .BuildBodyLevelInline(
-                            whenClause.Condition),
-                ]);
-        }
-
-        var conditionText
-            = NormalizedText
-                .SafeFlatText(
-                    whenClause.Condition);
-
-        return new DocConcat(
-            [
-                new DocText(
-                    $" when {conditionText}"),
-                CommentVisitor
-                    .OwnedTrailingCommentOfText(
-                        whenClause.Condition),
-            ]);
-    }
-
-    /// <summary>
-    /// After a when clause that broke, the result stays after <c>=&gt;</c> on the clause's
-    /// last line only when all of it fits there.
-    /// </summary>
-    private static Doc BuildArmResultAfterBrokenWhen(
-        ExpressionSyntax expression)
-    {
-        if (ExpressionWrapping.Wraps(expression))
-        {
-            return BuildArmResult(
-                expression);
-        }
-
-        var resultDoc
-            = ExpressionVisitor
-                .Build(
-                    expression);
-
-        return new DocGroup(
-            new DocIfBreak(
-                WhenBroken: new DocConcat(
-                    [
-                        new DocText(
-                            " =>"),
-                        new DocIndent(
-                            1,
-                            new DocConcat(
-                                [
-                                    DocLine.Hard,
-                                    resultDoc
-                                ]))
-                    ]),
-                WhenFlat: new DocConcat(
-                    [
-                        new DocText(
-                            " => "),
-                        resultDoc
-                    ])));
-    }
-
-    private static Doc BuildArmResult(
-        ExpressionSyntax expression)
-    {
-        // A wrapping binary result brings its own leading hard line and +1 indent
-        // (BinaryExpressionVisitor.Build), so it glues onto ` =>`; adding the usual hard line
-        // and indent as well would leave a blank line after `=>` and indent the chain twice.
-        if (expression is BinaryExpressionSyntax binary
-            && ExpressionWrapping
-                .Wraps(
-                    binary))
-        {
-            return new DocConcat(
-                [
-                    new DocText(
-                        " =>"),
-                    BinaryExpressionVisitor
-                        .Build(
-                            binary),
-                ]);
-        }
-
-        if (!ExpressionWrapping
-            .Wraps(
-                expression))
-        {
-            return BuildFittingArmResult(
-                expression);
-        }
-
-        return new DocConcat(
-            [
-                new DocText(
-                    " =>"),
-                new DocIndent(
-                    1,
-                    new DocConcat(
-                        [
-                            DocLine.Hard,
-                            ExpressionVisitor
-                                .BuildBodyLevel(
-                                    expression),
-                        ])),
-            ]);
-    }
-
-    /// <summary>
-    /// A result that does not wrap by its shape stays on the arm's line while the line fits,
-    /// and otherwise goes on the next line one level in (spec § 3); a result that renders on
-    /// more than one line is judged by its first line (<see cref="DocFirstLineChoice"/>).
-    /// </summary>
-    private static Doc BuildFittingArmResult(
-        ExpressionSyntax expression)
-    {
-        var resultDoc
-            = ExpressionVisitor
-                .Build(
-                    expression);
-
-        DocConcat sameLine
-            = new(
-                [
-                    new DocText(
-                        " => "),
-                    resultDoc,
-                ]);
-
-        if (SemanticContext.InFlatInterpolationHole)
-        {
-            return sameLine;
-        }
-
-        // The same-line option is a group of its own, so a one-line result stays flat when
-        // the arm's line fits and a result that breaks renders as it would on the arm's line.
-        return new DocFirstLineChoice(
-            Otherwise: new DocConcat(
-                [
-                    new DocText(
-                        " =>"),
-                    new DocIndent(
-                        1,
-                        new DocConcat(
-                            [
-                                DocLine.Hard,
-                                resultDoc,
-                            ])),
-                ]),
-            WhenFirstLineFits: new DocGroup(
-                sameLine));
-    }
 
     private static Doc BuildArmTrailingComment(
         SeparatedSyntaxList<SwitchExpressionArmSyntax> arms,

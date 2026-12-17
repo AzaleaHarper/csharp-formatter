@@ -14,9 +14,9 @@ internal static class AssignmentVisitor
     public static Doc Build(
         AssignmentExpressionSyntax assignment)
     {
-        // An atom value stays beside the operator while it fits, a deeper value splits
-        // after it, and a collection value keeps `Member = [` on one line so the three
-        // tokens do not strand on three lines (spec § 3).
+        // An atom value stays beside the operator, a deeper value splits after it, and a
+        // collection value keeps `Member = [` on one line so the three tokens do not strand
+        // on three lines (spec § 3).
         var target
             = ExpressionVisitor
                 .Build(
@@ -27,47 +27,21 @@ internal static class AssignmentVisitor
                 assignment);
 
         if (operatorComment is DocEmpty
-            && ExpressionWrapping
-                .IsValueAtom(
+            && Atoms
+                .IsAtom(
                     assignment.Right))
         {
-            var operatorText
-                = assignment
-                    .OperatorToken
-                    .Text;
-
-            // Rendered as text, the value must carry the trailing comment it owns itself.
-            DocConcat atom
-                = new(
-                    [
-                        new DocText(
-                            NormalizedText
-                                .SafeFlatText(
-                                    assignment.Right)),
-                        CommentVisitor
-                            .OwnedTrailingComment(
-                                assignment.Right),
-                    ]);
-
-            return FlatWhileItFits
-                .Build(
-                    assignment,
-                    EqualsClauseDoc
-                        .BuildInline(
-                            operatorText,
-                            assignment.OperatorToken,
-                            target,
-                            atom,
+            return EqualsClauseDoc
+                .BuildInline(
+                    assignment
+                        .OperatorToken
+                        .Text,
+                    assignment.OperatorToken,
+                    target,
+                    Atoms
+                        .Text(
                             assignment.Right),
-                    () =>
-                        EqualsClauseDoc
-                            .BuildWrapped(
-                                DocEmpty.Instance,
-                                operatorText,
-                                assignment.OperatorToken,
-                                target,
-                                atom,
-                                assignment.Right));
+                    assignment.Right);
         }
 
         if (assignment
@@ -92,7 +66,7 @@ internal static class AssignmentVisitor
                 assignment.OperatorToken,
                 target,
                 ExpressionVisitor
-                    .BuildBodyLevelInline(
+                    .Build(
                         assignment.Right),
                 assignment.Right);
     }
@@ -134,7 +108,7 @@ internal static class AssignmentVisitor
 
         var wrappedValue
             = ExpressionVisitor
-                .BuildBodyLevelInline(
+                .Build(
                     assignment.Right);
 
         return EqualsClauseDoc

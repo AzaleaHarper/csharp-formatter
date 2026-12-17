@@ -18,9 +18,8 @@ internal static class DocShape
     /// this probe cannot know, so it reads the group as its flat projection (a
     /// <see cref="DocIfBreak"/> inside resolves to <see cref="DocIfBreak.WhenFlat"/>)
     /// and a forced group as its broken content. A <see cref="DocBreakBeforeTail"/> is
-    /// read as its one-line form and a <see cref="DocFirstLineChoice"/> as its first
-    /// option, the layouts they prefer; reading either as nothing loses the line
-    /// breaks inside them.
+    /// read as its one-line form, the layout it prefers; reading it as nothing loses the
+    /// line breaks inside it.
     /// </remarks>
     public static bool IsMultiLine(
         Doc doc)
@@ -41,9 +40,6 @@ internal static class DocShape
                 || IsMultiLine(
                     assumeFlat,
                     breakBeforeTail.Tail),
-            DocFirstLineChoice firstLineChoice => IsMultiLine(
-                assumeFlat,
-                firstLineChoice.WhenFirstLineFits),
             DocConcat concat =>
                 concat
                     .Items
@@ -229,17 +225,6 @@ internal static class DocShape
                     Visit(
                         assumeFlat,
                         breakBeforeTail.Tail,
-                        indent);
-
-                    return;
-                }
-                case DocFirstLineChoice firstLineChoice:
-                {
-                    // Read as its first option, the layout it prefers, as a group is read
-                    // as its flat form.
-                    Visit(
-                        assumeFlat,
-                        firstLineChoice.WhenFirstLineFits,
                         indent);
 
                     return;

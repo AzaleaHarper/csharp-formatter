@@ -713,7 +713,7 @@ internal static class CommentVisitor
     /// </remarks>
     internal static bool HasNothingButWhitespaceInside(
         SyntaxNode pattern)
-        => HasNothingButWhitespaceInside(except: null, node: pattern);
+        => HasNothingButWhitespaceInside(pattern, []);
 
     /// <summary>
     /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
@@ -723,6 +723,19 @@ internal static class CommentVisitor
     internal static bool HasNothingButWhitespaceInside(
         SyntaxNode? except,
         SyntaxNode node)
+        => except is null
+            ? HasNothingButWhitespaceInside(node, [])
+            : HasNothingButWhitespaceInside(node, [except]);
+
+    /// <summary>
+    /// As <see cref="HasNothingButWhitespaceInside(SyntaxNode)"/>, ignoring what sits inside
+    /// each of <paramref name="placedByTheirOwnLayout"/>, children whose layouts place their
+    /// own comments (a lambda's parameter list and its body); a child's outer trivia still
+    /// counts.
+    /// </summary>
+    internal static bool HasNothingButWhitespaceInside(
+        SyntaxNode node,
+        ReadOnlySpan<SyntaxNode> placedByTheirOwnLayout)
     {
         var first
             = node
@@ -735,24 +748,22 @@ internal static class CommentVisitor
         foreach (var token in node
                 .DescendantTokens())
         {
-            var inside
-                = except is not null
-                    && except
-                        .Span
-                        .Contains(
-                            token.Span);
+            var owner
+                = OwnerOf(
+                    token,
+                    placedByTheirOwnLayout);
 
             if (token != first
-                && !(inside
-                    && token != except!.GetFirstToken())
+                && !(owner is not null
+                    && token != owner.GetFirstToken())
                 && !OnlyWhitespace(token.LeadingTrivia))
             {
                 return false;
             }
 
             if (token != last
-                && !(inside
-                    && token != except!.GetLastToken())
+                && !(owner is not null
+                    && token != owner.GetLastToken())
                 && !OnlyWhitespace(token.TrailingTrivia))
             {
                 return false;
@@ -760,6 +771,24 @@ internal static class CommentVisitor
         }
 
         return true;
+    }
+
+    private static SyntaxNode? OwnerOf(
+        SyntaxToken token,
+        ReadOnlySpan<SyntaxNode> candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (candidate
+                .Span
+                .Contains(
+                    token.Span))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static bool OnlyWhitespace(

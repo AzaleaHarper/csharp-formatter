@@ -184,21 +184,44 @@ internal static class EnumVisitor
             return flat;
         }
 
-        return FlatWhileItFits
-            .Build(
-                code: member,
-                flat: flat,
-                wrapped: () =>
-                    EqualsClauseDoc
-                        .BuildWrapped(
-                            "=",
-                            new DocText(
-                                member
-                                    .Identifier
-                                    .IdentifierText()),
-                            ExpressionVisitor
-                                .BuildBodyLevelInline(
-                                    equalsValueClause.Value)));
+        // An atom value stays beside `=` as an initializer member's does; a deeper value
+        // splits at `=` as a declaration does (spec § 3). A member holding a comment keeps its
+        // one line (exception 8).
+        if (!CanRebuild
+            .FromParts(
+                member))
+        {
+            return flat;
+        }
+
+        DocText name
+            = new(
+                member
+                    .Identifier
+                    .IdentifierText());
+
+        return Atoms
+            .IsAtom(
+                equalsValueClause.Value)
+            ? EqualsClauseDoc
+                .BuildInline(
+                    "=",
+                    equalsValueClause.EqualsToken,
+                    name,
+                    Atoms
+                        .Text(
+                            equalsValueClause.Value),
+                    equalsValueClause.Value)
+            : EqualsClauseDoc
+                .BuildWrapped(
+                    DocEmpty.Instance,
+                    "=",
+                    equalsValueClause.EqualsToken,
+                    name,
+                    ExpressionVisitor
+                        .Build(
+                            equalsValueClause.Value),
+                    equalsValueClause.Value);
     }
 
     private static string MemberBodyText(

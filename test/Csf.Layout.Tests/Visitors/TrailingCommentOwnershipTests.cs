@@ -51,7 +51,7 @@ public sealed class TrailingCommentOwnershipTests
 
         Assert
             .Matches(
-                "\n {8}while \\(text\\.Trim\\(\\)\\.Contains\\(\"a\"\\) // note\n {12}\\)\n",
+                "\n {8}while \\(text\n {12}\\.Trim\\(\\)\n {12}\\.Contains\\(\n {16}\"a\"\\) // note\n {12}\\)\n",
                 formatted);
     }
 

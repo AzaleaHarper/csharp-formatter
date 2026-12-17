@@ -97,13 +97,13 @@ public class LambdaVisitorTests
     {
         Assert
             .Equal(
-                "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) =>\n    await store\n        .Save(\n            upload)",
+                "[Authorize(Roles = \"Administrator\")] async (\n    RateTableUpload upload,\n    IRateTableStore store) => await store\n    .Save(\n        upload)",
                 Render(
                     """[Authorize(Roles = "Administrator")] async (RateTableUpload upload, IRateTableStore store) => await store.Save(upload)"""));
     }
 
     [Fact]
-    public void A_Nest_Of_Lambdas_That_Fits_Stays_On_One_Line()
+    public void A_Nest_Of_Lambdas_Chops_At_Every_Level()
     {
         using var scope
             = SemanticContext
@@ -112,7 +112,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "Run(v1 => Run(v2 => Run(v3 => Run(v4 => 1))))",
+                "Run(\n    v1 => Run(\n        v2 => Run(\n            v3 => Run(\n                v4 => 1))))",
                 _renderer
                     .Render(
                         ExpressionVisitor
@@ -128,7 +128,7 @@ public class LambdaVisitorTests
     {
         Assert
             .Equal(
-                "(int first, int second) =>\n    Compute(\n        first,\n        second,\n        \"a literal long enough to run past eighty\")",
+                "(int first, int second) => Compute(\n    first,\n    second,\n    \"a literal long enough to run past eighty\")",
                 Render(
                     """(int first, int second) => Compute(first, second, "a literal long enough to run past eighty")"""));
     }
@@ -138,7 +138,7 @@ public class LambdaVisitorTests
     {
         Assert
             .Equal(
-                "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) =>\n    await Track(\n        trackingNumber)",
+                "async (\n    string trackingNumber,\n    [FromQuery(Name = \"carrier\")] string carrierCode,\n    CancellationToken cancellationToken) => await Track(\n    trackingNumber)",
                 Render(
                     """async (string trackingNumber, [FromQuery(Name = "carrier")] string carrierCode, CancellationToken cancellationToken) => await Track(trackingNumber)"""));
     }
@@ -160,14 +160,22 @@ public class LambdaVisitorTests
                     "(int a, // first\n int b) => { return a + b; }"));
 
     [Fact]
-    public void An_Inline_Lambda_Holding_A_Comment_Keeps_Its_One_Line_Form()
+    public void A_Comment_Inside_The_Body_Is_Placed_By_The_Bodys_Own_Layout()
+        => Assert
+            .Equal(
+                "value => Compute(\n    value,\n    /* note */ \"a literal that is long enough to run this lambda well past eighty\")",
+                Render(
+                    """value => Compute(value, /* note */ "a literal that is long enough to run this lambda well past eighty")"""));
+
+    [Fact]
+    public void A_Comment_Between_The_Header_And_The_Body_Keeps_The_One_Line_Text()
     {
-        // The wrapped form would not place the comment, so the lambda is the plain inline
-        // text however long: no group to break.
+        // Neither the header's list nor the body lays this comment out, so the lambda is the
+        // plain text however long: no group to break.
         var lambda
             = (LambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
-                    """value => Compute(value, /* note */ "a literal that is long enough to run this lambda well past eighty")""");
+                    """value => /* note */ Compute(value, "a literal that is long enough to run this lambda well past eighty")""");
 
         Assert
             .IsType<Csf.Domain.DocText>(
@@ -194,32 +202,31 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void An_Inline_Lambda_That_Fits_Stays_On_One_Line()
+    public void A_Call_Body_Chops_Its_Arguments_From_The_Arrow_Line()
     {
         Assert
             .Equal(
-                "value => Compute(value, \"a literal that fits\")",
+                "value => Compute(\n    value,\n    \"a literal that fits\")",
                 Render(
                     "value => Compute(value, \"a literal that fits\")"));
     }
 
     [Fact]
-    public void An_Inline_Lambda_Too_Long_For_Its_Line_Puts_Its_Body_Below_The_Arrow()
+    public void A_Long_Call_Body_Chops_The_Same_Way()
     {
-        // 92 columns flat: the body goes on the next line one level in, its call chopped
-        // as a body below an arrow is.
+        // The shape owes nothing to the width: 92 columns flat, it is the one above.
         Assert
             .Equal(
-                "value =>\n    Compute(\n        value,\n        \"a literal that is long enough to run this lambda well past eighty\")",
+                "value => Compute(\n    value,\n    \"a literal that is long enough to run this lambda well past eighty\")",
                 Render(
                     """value => Compute(value, "a literal that is long enough to run this lambda well past eighty")"""));
     }
 
     [Fact]
-    public void An_Inline_Lambdas_List_Holding_A_Line_Comment_Chops_And_Puts_The_Body_Below()
+    public void An_Inline_Lambdas_List_Holding_A_Line_Comment_Chops_And_Keeps_The_Body_On_The_Arrow_Line()
         => Assert
             .Equal(
-                "(\n    int a, // the first\n    int b) =>\n    a + b",
+                "(\n    int a, // the first\n    int b) => a + b",
                 Render(
                     "(int a, // the first\n int b) => a + b"));
 
@@ -227,7 +234,7 @@ public class LambdaVisitorTests
     public void An_Inline_Lambdas_Long_List_Holding_A_Block_Comment_Chops_And_Keeps_The_Comment()
         => Assert
             .Equal(
-                "(\n    string trackingNumber,\n    /* carrier */ string carrierCodeWithALongName,\n    CancellationToken token) =>\n    1",
+                "(\n    string trackingNumber,\n    /* carrier */ string carrierCodeWithALongName,\n    CancellationToken token) => 1",
                 Render(
                     "(string trackingNumber, /* carrier */ string carrierCodeWithALongName, CancellationToken token) => 1"));
 
@@ -300,10 +307,10 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void Chain_Body_Wraps_After_Arrow()
+    public void Chain_Body_Breaks_From_The_Arrow_Line()
     {
-        // `x => x.First().Last()` — the body is a 2-call chain, so the lambda wraps:
-        // `=>` at line end, the chain on the next line.
+        // `x => x.First().Last()` — the body is a two-link chain; it starts after the arrow
+        // and its links go one level in from the lambda's line.
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -311,7 +318,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x =>\n    x\n        .First()\n        .Last()",
+                "x => x\n    .First()\n    .Last()",
                 _renderer
                     .Render(
                         LambdaVisitor
@@ -319,10 +326,9 @@ public class LambdaVisitorTests
                                 simpleLambdaExpressionSyntax)));
     }
 
-    // A lambda in argument position is assembled in three forms (inline, wrapped, and the
-    // argument list's own inline form); each form once laid the body out again, so a nest d
-    // deep cost 2^d body layouts (depth 12: 22 s). Within a document build each body is laid
-    // out once now, whatever its depth and however many forms share it.
+    // Each layout that read a lambda's body once laid it out again, so a nest d deep cost 2^d
+    // body layouts (depth 12: 22 s). Within a document build each body is laid out once,
+    // whatever its depth and however many readers share it.
     [Fact]
     public void Each_Nested_Lambdas_Body_Is_Laid_Out_Once()
     {
@@ -387,16 +393,16 @@ public class LambdaVisitorTests
     {
         Assert
             .Equal(
-                "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) =>\n    firstOperandWithALongName",
+                "(\n    firstOperandWithALongName,\n    secondOperandWithALongName,\n    thirdOperandWithALongName) => firstOperandWithALongName",
                 Render(
                     """(firstOperandWithALongName, secondOperandWithALongName, thirdOperandWithALongName) => firstOperandWithALongName"""));
     }
 
     [Fact]
-    public void Single_Deep_Instance_Access_Body_Stays_Inline()
+    public void A_One_Link_Access_Body_Chops_As_A_Value_Chain_Does()
     {
-        // `x => x.IsActive` — a 1-deep accessor reads fine on one line as a lambda body,
-        // so the lambda stays inline even though a standalone value-receiver link chops.
+        // `x => x.IsActive` — the body lays out as the same expression does anywhere, and a
+        // link on a value receiver chops (spec § 4).
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -404,7 +410,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x => x.IsActive",
+                "x => x\n    .IsActive",
                 _renderer
                     .Render(
                         LambdaVisitor
@@ -413,9 +419,9 @@ public class LambdaVisitorTests
     }
 
     [Fact]
-    public void Single_Deep_Invocation_Body_Stays_Inline()
+    public void A_One_Link_Call_Body_Chops_As_A_Value_Chain_Does()
     {
-        // `x => x.ToList()` — a 1-deep call is also inline as a lambda body.
+        // `x => x.ToList()` — a one-link call on a value receiver chops as a chain does.
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -423,7 +429,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x => x.ToList()",
+                "x => x\n    .ToList()",
                 _renderer
                     .Render(
                         LambdaVisitor
@@ -482,11 +488,10 @@ public class LambdaVisitorTests
     [Fact]
     public void Two_Operator_Binary_Body_Chops_Per_Operand()
     {
-        // `x => x.Count > 0 && x.IsActive && x.Name != null` — a 2+-operator binary
-        // body wraps the lambda (WrapsAsLambdaBody), and the chain itself chops one
-        // operand per line with the operator at line start, glued directly under the
-        // `=>` with no stray blank line (#297). The single-operator `>`/`!=` operands
-        // stay inline; the 1-deep accessor operand chops as a standalone value link.
+        // `x => x.Count > 0 && x.IsActive && x.Name != null` — the chain starts after the
+        // arrow and breaks one operand per line with the operator first, one level in from
+        // the lambda's line. The single-operator `>`/`!=` operands stay whole; the one-link
+        // accessor operand chops as a value link does.
         var simpleLambdaExpressionSyntax
             = (SimpleLambdaExpressionSyntax)SyntaxFactory
                 .ParseExpression(
@@ -494,8 +499,7 @@ public class LambdaVisitorTests
 
         Assert
             .Equal(
-                "x =>\n"
-                    + "    x.Count > 0\n"
+                "x => x.Count > 0\n"
                     + "    && x\n"
                     + "        .IsActive\n"
                     + "    && x.Name != null",

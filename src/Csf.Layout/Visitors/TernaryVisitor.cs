@@ -14,7 +14,7 @@ internal static class TernaryVisitor
         => new DocConcat(
             [
                 ExpressionVisitor
-                    .BuildBodyLevelInline(
+                    .Build(
                         ternary.Condition),
                 ConditionComment(
                     ternary.Condition),
@@ -54,13 +54,13 @@ internal static class TernaryVisitor
                         ])),
             ]);
 
-    // A wrapping binary condition already ends with its last operand's comment, so it gets
+    // A broken binary condition already ends with its last operand's comment, so it gets
     // nothing more here.
     private static Doc ConditionComment(
         ExpressionSyntax condition)
         => condition is BinaryExpressionSyntax binary
             && ExpressionWrapping
-                .Wraps(
+                .Breaks(
                     binary)
             ? DocEmpty.Instance
             : CommentVisitor
