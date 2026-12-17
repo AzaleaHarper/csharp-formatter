@@ -103,6 +103,7 @@ try {
 $installedVersion = & $installedCsf --version
 if ($LASTEXITCODE -ne 0) { Fail "installed binary failed the smoke test ($installedCsf --version)" }
 Log "installed $installedVersion -> $installedCsf"
+Log "licence: PolyForm Noncommercial 1.0.0; business use needs a commercial licence (COMMERCIAL-LICENSE.md in the release)"
 
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (-not (Test-PathContains $installDir $env:Path) -and -not (Test-PathContains $installDir $userPath)) {
