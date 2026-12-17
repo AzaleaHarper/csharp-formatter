@@ -472,7 +472,7 @@ CSF_PHASE_TIMINGS=1 CSF_FINE_TIMINGS=1 csf --no-daemon --check src/ 2>&1 | grep 
 src/
   Csf.Domain/     ← Doc IR types, spec constants, PerfTimers
   Csf.Render/     ← Wadler/Hughes pretty-printer
-  Csf.Io/         ← read/write with BOM-aware encoding, git blame
+  Csf.Io/         ← read/write with BOM-aware encoding, running git
   Csf.Layout/     ← SyntaxTree → Doc IR (per the spec), the rewriters
   Csf.Workspace/  ← project loader (.sln/.slnx + msbuild eval), semantic models
   Csf.Daemon/     ← the background server: runs, workspace sessions, the TUI's protocol
@@ -493,7 +493,6 @@ test/
 
 - **Spec**: `docs/formatting-spec.md` — every formatting rule, numbered for citation (`spec § N`), each with the code before and after.
 - The spec's examples are tests (`SpecExamplesTests` in `test/Csf.GoldenTests`): after a rule change, `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` rewrites the after blocks from csf's output; review the diff, then run the tests again without the variable.
-- **TODO author tagging**: `docs/todo-author-tagging.md` — the design of the `TODO(@author)` rewriter.
 
 ## License
 

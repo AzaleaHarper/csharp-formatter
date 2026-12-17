@@ -11,9 +11,9 @@ namespace Csf.Layout.Rewriters;
 /// </summary>
 /// <remarks>
 /// All four comment kinds are handled — <c>//</c>, <c>///</c>, <c>/* */</c>,
-/// <c>/** */</c> — via <see cref="CommentLineEditor"/>, the same scaffolding
-/// <see cref="TodoAuthorRewriter"/> uses. A trailing <c>\b</c> stops a marker
-/// matching as a word prefix — <c>todos</c> / <c>hacky</c> are ordinary words.
+/// <c>/** */</c> — via <see cref="CommentLineEditor"/>. A trailing <c>\b</c>
+/// stops a marker matching as a word prefix — <c>todos</c> / <c>hacky</c> are
+/// ordinary words.
 /// </remarks>
 public sealed class CanonicalTodoRewriter
     : CSharpSyntaxRewriter
@@ -34,7 +34,7 @@ public sealed class CanonicalTodoRewriter
         => CommentLineEditor
             .Edit(
                 trivia,
-                (_, line) => TryCanonicaliseLine(line));
+                TryCanonicaliseLine);
 
     /// <summary>
     /// Returns the canonical form of <paramref name="line"/>, or null when it

@@ -1,7 +1,6 @@
 ﻿using Csf.Domain;
 using Csf.Io;
 using Csf.Layout;
-using Csf.Layout.Rewriters;
 using Csf.Layout.Rewriters.Semantic;
 using Csf.Render;
 using Csf.Workspace;
@@ -222,7 +221,7 @@ public sealed class FormatRunner
             // the extra-TFM models, the host-fallback floor, and the version gates are
             // all PER-PROJECT — they key on the file's path within the workspace and on
             // useWorkspace, not on the iterated text — so they stay constant across
-            // passes. Only parse → TodoAuthor → bind primary model → Rewrite → Build →
+            // passes. Only parse → bind primary model → Rewrite → Build →
             // Render re-run per pass (see FormatOnce).
             var semanticModelNeeded
                 = _isMemberReorderEnabled
@@ -338,7 +337,6 @@ public sealed class FormatRunner
                     csfOptions,
                     defaultParseOptions,
                     path,
-                    presuppliedSource,
                     semanticModelNeeded,
                     syntaxTree,
                     useWorkspace,
@@ -420,7 +418,6 @@ public sealed class FormatRunner
                         branchPass: false,
                         inputs: inputs,
                         parseOptions: defaultParseOptions,
-                        runTodoAuthor: true,
                         startText: text);
 
                 compilationUnitSyntax
@@ -726,7 +723,6 @@ public sealed class FormatRunner
         CsfOptions csfOptions,
         CSharpParseOptions? defaultParseOptions,
         string path,
-        string? presuppliedSource,
         bool semanticModelNeeded,
         SyntaxTree syntaxTree,
         bool useWorkspace,
@@ -799,7 +795,6 @@ public sealed class FormatRunner
             LanguageGates: languageGates,
             MemberReorderAllowed: _isMemberReorderEnabled,
             Path: path,
-            PresuppliedSource: presuppliedSource,
             ProjectHasApproximateTfmReferences: projectHasApproximateTfmReferences,
             SemanticModelNeeded: semanticModelNeeded);
     }
@@ -969,7 +964,6 @@ public sealed class FormatRunner
                         branchPass: true,
                         inputs: inputs,
                         parseOptions: parseOptions,
-                        runTodoAuthor: false,
                         startText: current);
 
                 if (branchPass
@@ -999,7 +993,6 @@ public sealed class FormatRunner
                         branchPass: false,
                         inputs: inputs,
                         parseOptions: inputs.DefaultParseOptions,
-                        runTodoAuthor: false,
                         startText: current);
 
                 if (check
@@ -1046,7 +1039,6 @@ public sealed class FormatRunner
         bool branchPass,
         in PassInputs inputs,
         CSharpParseOptions? parseOptions,
-        bool runTodoAuthor,
         string startText)
     {
         var passText
@@ -1093,7 +1085,6 @@ public sealed class FormatRunner
                         concatMergeLedger: concatMergeLedger,
                         inputs: inputs,
                         parseOptions: parseOptions,
-                        runTodoAuthor: runTodoAuthor && pass == 1,
                         text: passText);
             }
             while (concatMergeLedger
@@ -1186,7 +1177,6 @@ public sealed class FormatRunner
         ConcatMergeLedger concatMergeLedger,
         in PassInputs inputs,
         CSharpParseOptions? parseOptions,
-        bool runTodoAuthor,
         string text)
     {
         var tsParse
@@ -1209,45 +1199,6 @@ public sealed class FormatRunner
             = (CompilationUnitSyntax)passTree
                 .GetRoot(
                     inputs.CancellationToken);
-
-        // Author-tag TODO-family markers (spec § 12) — only on the FIRST pass,
-        // on the freshly parsed original tree, so each comment's line number still
-        // matches the file git blame indexed. Re-tagging on a later pass would key
-        // off the reformatted (line-shifted) text, so it is skipped: an already-
-        // tagged marker is a no-op anyway, and a marker with no known handle stays
-        // untagged either way. Skipped when the input did not come straight from
-        // disk (presupplied line numbers may not match the blamed file) or when
-        // there is no marker (the blame gate).
-        if (runTodoAuthor
-            && inputs.PresuppliedSource is null
-            && TodoAuthorRewriter
-                .ContainsMarker(
-                    text))
-        {
-            var blame
-                = GitBlameProvider
-                    .Blame(
-                        inputs.Path);
-
-            if (blame is not null)
-            {
-                // Back into a tree with the pass tree's options and path: the root the
-                // rewriter returns has a tree of its own with neither, and the workspace
-                // finds the file's compilation by path.
-                passRoot
-                    = TreeOrigin
-                        .Restore(
-                            passTree,
-                            (CompilationUnitSyntax)new TodoAuthorRewriter(
-                                blame)
-                                .Visit(
-                                    passRoot));
-
-                passTree
-                    = passRoot
-                        .SyntaxTree;
-            }
-        }
 
         // Fresh primary model bound to THIS pass's tree (#251 correctness #1): the
         // model MUST match the tree being rewritten, so it is re-bound every pass —
@@ -1719,7 +1670,6 @@ public sealed class FormatRunner
         LanguageGates LanguageGates,
         bool MemberReorderAllowed,
         string Path,
-        string? PresuppliedSource,
         bool ProjectHasApproximateTfmReferences,
         bool SemanticModelNeeded,
         CancellationToken CancellationToken);
