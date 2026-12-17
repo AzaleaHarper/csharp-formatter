@@ -1,5 +1,7 @@
-﻿using Csf.Domain;
+﻿using System.Diagnostics;
+using Csf.Domain;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Csf.Layout.Visitors;
@@ -94,6 +96,8 @@ internal static class ExpressionVisitor
                 identifier),
             ImplicitArrayCreationExpressionSyntax implicitArrayCreation => ArrayCreationVisitor.Build(
                 implicitArrayCreation),
+            ImplicitStackAllocArrayCreationExpressionSyntax implicitStackAlloc => ArrayCreationVisitor.Build(
+                implicitStackAlloc),
             InitializerExpressionSyntax initializer => InitializerVisitor.Build(
                 initializer),
             InterpolatedStringExpressionSyntax interpolatedString => InterpolatedStringVisitor.Build(
@@ -115,6 +119,8 @@ internal static class ExpressionVisitor
                 postfix),
             PrefixUnaryExpressionSyntax prefix => UnaryExpressionVisitor.Build(
                 prefix),
+            QueryExpressionSyntax query => QueryExpressionVisitor.Build(
+                query),
             RangeExpressionSyntax range => RangeExpressionVisitor.Build(
                 range),
             // `ref` and `throw` have no visitor of their own: the keyword, then the operand
@@ -126,6 +132,8 @@ internal static class ExpressionVisitor
                     Build(
                         @ref.Expression),
                 ]),
+            StackAllocArrayCreationExpressionSyntax stackAlloc => ArrayCreationVisitor.Build(
+                stackAlloc),
             SwitchExpressionSyntax @switch => SwitchExpressionVisitor.Build(
                 @switch),
             ThisExpressionSyntax @this => ThisExpressionVisitor.Build(
@@ -145,11 +153,26 @@ internal static class ExpressionVisitor
                 expression),
         };
 
+    // The kinds left to the fallback (a type name, `default`, `typeof`, `sizeof`, `field`,
+    // an implicit element access) are one line each; a kind whose normalized text carries
+    // the normalizer's line break would land its later lines at the renderer's current
+    // indent, so such a kind needs a visitor of its own.
     private static DocText FlatText(
         ExpressionSyntax expression)
-        => new(
-            NormalizedText.FlatText(
-                expression));
+    {
+        var text
+            = NormalizedText.FlatText(
+                expression);
+
+        Debug.Assert(
+            !text
+                .Contains(
+                    "\r\n"),
+            $"{expression.Kind()} reaches the flat-text fallback with a line break");
+
+        return new DocText(
+            text);
+    }
 
     /// <summary>
     /// <see cref="Build(ExpressionSyntax)"/> for an expression that starts on a line already

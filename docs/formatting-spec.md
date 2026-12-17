@@ -96,6 +96,7 @@ The constructs and their shapes:
 - **A lambda**: its header stays on its line, ` => ` follows it and the body starts on that same line (exception 1) and lays out as a `return` value does: `p => p.Age >= 18` is a pair and stays, `p => Make(` / `    p,` / `    1)` chops, `p => a` / `    && b` / `    && c` breaks. A block body opens `{` on the next line at the indent of the line the lambda starts on, as any Allman block does (§ 5, § 10): `x =>` / `{` / `    Use(` / `        x);` / `}`.
 - **An assignment or initialized declaration**: the `=` (or `+=`, `??=`, ...) starts a continuation line one level in, whatever the value, and the value starts on that line. Inside a `for`, `using (...)` or `fixed (...)` header, and in a `using var` statement, a declaration whose value is written whole (an atom or a pair) keeps it beside `=` (exception 5); any other value splits at `=` the same way (`using (var r` / `    = Open(` / `        s,` / `        1))`).
 - **A `for` header** with any clause: `for (` ends the line, each clause on a line of its own one level in, `)` hugging the last (`for (` / `    var i = 0;` / `    i < n;` / `    i++)`); a clause of several declarators, initializers or incrementors puts the first on the clause's line and every later one on a line of its own one level in (`    int i = 0,` / `        j = n;`); `for (;;)` stays inline.
+- **A query expression** csf keeps (§ 12 rewrites the simple ones into method calls): `from` stays on the line the query starts on and every later clause starts a line of its own one level in, its value breaking from there as it would anywhere (`return from o in orders` / `    join l in lines on o.Id equals l.OrderId` / `    where o.Ok` / `    select new` / `    {` / `        o,` / `        l,` / `    };`); an `orderby` with several keys puts the first on the clause's line and every later one on a line of its own one level in; an `into` continuation keeps `into g` on the line of the `group` or `select` that carries it and puts its own clauses one level in from that line (`    group o by o.Kind into g` / `        select g` / `            .Count();`).
 - **A base list** (`: A, B`), the first base on the line after the type name, and each `where` constraint on a line of its own (§ 6).
 - **A member's expression body**: `=>` starts a line one level in (§ 6) and the body starts on that line and lays out as a `return` value does.
 - **A generic type argument list** breaks only when the line does not fit, one argument per line (§ 6); an interpolated string's holes never (a hole stays on one line, however long).
@@ -2158,7 +2159,7 @@ public class Notifier
 
 ### LINQ query to method syntax (`linq_query_to_method`)
 
-csf rewrites a query expression into method calls. It keeps a query with a transparent identifier it cannot rewrite mechanically, a degenerate `from x in e select x` (which is `e.Select(x => x)`, not `e`), and a query with a typed range variable (`from int x in e`, a `Cast<int>()`).
+csf rewrites a query expression into method calls. It keeps a query with a transparent identifier it cannot rewrite mechanically (a `let`, a second `from`, a `join`, a `group … by`, an `into`), a degenerate `from x in e select x` (which is `e.Select(x => x)`, not `e`), and a query with a typed range variable (`from int x in e`, a `Cast<int>()`). A query it keeps lays out as § 3 says: `from` on the line the query starts on, every later clause on a line of its own one level in, each clause's value breaking from its clause's line as it would anywhere.
 
 ```csharp before id=12-21
 using System.Collections.Generic;
@@ -2187,6 +2188,57 @@ public class Numbers
                 v => v > 0)
             .Select(
                 v => v * 2);
+    }
+}
+```
+
+```csharp before id=12-37
+using System.Collections.Generic;
+using System.Linq;
+
+public class Orders
+{
+    public IEnumerable<object> Joined(IEnumerable<Order> orders, IEnumerable<Line> lines)
+    {
+        return from o in orders join l in lines on o.Id equals l.OrderId where o.Ok orderby o.Id descending, l.Sku select new { o, l };
+    }
+
+    public IEnumerable<int> Counted(IEnumerable<Order> orders)
+    {
+        return from o in orders group o by o.Kind into g select g.Count();
+    }
+}
+```
+
+```csharp after id=12-37
+using System.Collections.Generic;
+using System.Linq;
+
+public class Orders
+{
+    public IEnumerable<int> Counted(
+        IEnumerable<Order> orders)
+    {
+        return from o in orders
+            group o by o.Kind into g
+                select g
+                    .Count();
+    }
+
+    public IEnumerable<object> Joined(
+        IEnumerable<Order> orders,
+        IEnumerable<Line> lines)
+    {
+        return from o in orders
+            join l in lines on o.Id equals l.OrderId
+            where o.Ok
+            orderby o.Id descending,
+                l.Sku
+            select new
+            {
+                o,
+                l,
+            };
     }
 }
 ```

@@ -15,17 +15,49 @@ public class ExpressionVisitorTests
     private readonly DocRenderer _renderer
         = new();
 
-    [Fact]
-    public void Dispatcher_Fallback_Uses_NormalizeWhitespace_For_Unsupported_Kind()
+    [Theory]
+    [InlineData("default(int)")] // DefaultExpressionSyntax
+    [InlineData("typeof(List<int>)")] // TypeOfExpressionSyntax
+    [InlineData("sizeof(int)")] // SizeOfExpressionSyntax
+    public void Dispatcher_Fallback_Renders_A_Kind_Without_A_Visitor_As_One_Line(
+        string source)
     {
-        // InvocationExpression has no dedicated visitor yet — Task 17 adds it.
-        // The fallback arm should still produce a sensible canonical rendering.
         var expressionSyntax
             = SyntaxFactory.ParseExpression(
-                "Foo()");
+                source);
 
         Assert.Equal(
-            "Foo()",
+            source,
+            _renderer
+                .Render(
+                    ExpressionVisitor.Build(
+                        expressionSyntax)));
+    }
+
+    [Fact]
+    public void Dispatcher_Routes_A_Query_To_Its_Visitor()
+    {
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                "from o in orders where o.Ok select o");
+
+        Assert.Equal(
+            "from o in orders\n    where o.Ok\n    select o",
+            _renderer
+                .Render(
+                    ExpressionVisitor.Build(
+                        expressionSyntax)));
+    }
+
+    [Fact]
+    public void Dispatcher_Routes_A_Stackalloc_To_The_Array_Creation_Visitor()
+    {
+        var expressionSyntax
+            = SyntaxFactory.ParseExpression(
+                "stackalloc int[] { 1 }");
+
+        Assert.Equal(
+            "stackalloc int[]\n{\n    1\n}",
             _renderer
                 .Render(
                     ExpressionVisitor.Build(
