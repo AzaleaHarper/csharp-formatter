@@ -1,0 +1,129 @@
+name: Release
+
+# A tag v<major>.<minor>.<patch>[-<pre>] publishes a GitHub release of prebuilt
+# binaries, which scripts/install.sh and scripts/install.ps1 download, so a
+# developer installs csf without the .NET SDK. Each platform builds its own
+# NativeAOT binary (NativeAOT does not cross-compile): the release carries
+#   csf-linux-x64, csf-win-x64.exe, csf-osx-arm64 and SHA256SUMS.
+# The tag names the version, so `csf --version` reports the release it came
+# from instead of the csproj default.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.rid }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            binary: csf
+            asset: csf-linux-x64
+          - os: windows-latest
+            rid: win-x64
+            binary: csf.exe
+            asset: csf-win-x64.exe
+          - os: macos-latest
+            rid: osx-arm64
+            binary: csf
+            asset: csf-osx-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The flags of the Gitea CI's NativeAOT Publish job. windows-latest
+      # carries the MSVC toolchain NativeAOT needs on Windows.
+      - name: Publish NativeAOT
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish src/Csf.Cli/Csf.Cli.csproj \
+            -c Release \
+            -r "${{ matrix.rid }}" \
+            -p:PublishAot=true \
+            -p:StripSymbols=true \
+            -p:Version="${GITHUB_REF_NAME#v}" \
+            -o publish
+          mkdir -p dist
+          cp "publish/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
+
+      - name: Smoke-test the binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          "./dist/${{ matrix.asset }}" --version
+          "./dist/${{ matrix.asset }}" --help
+
+      # The AOT binary must format exactly as the JIT build the test suite
+      # covers (it once bound no BCL for a file outside a project). The goldens'
+      # inputs are the corpus; one difference fails the release.
+      - name: Build the JIT formatter for the parity check
+        if: matrix.rid == 'linux-x64'
+        run: dotnet build src/Csf.Cli/Csf.Cli.csproj -c Release
+
+      - name: AOT and JIT format the golden inputs identically
+        if: matrix.rid == 'linux-x64'
+        run: |
+          scripts/aot-parity-check.sh \
+            "./dist/${{ matrix.asset }}" \
+            src/Csf.Cli/bin/Release/net11.0/csf.dll \
+            test/Csf.GoldenTests/Cases
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    name: Create the GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum csf-linux-x64 csf-win-x64.exe csf-osx-arm64 > SHA256SUMS
+          ls -l
+          cat SHA256SUMS
+
+      # A re-run of the tag's workflow replaces the assets of the existing
+      # release instead of failing on "already exists". A tag with a '-'
+      # (v1.2.0-rc1) is a prerelease, which releases/latest, and so the
+      # install scripts' default, skips.
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          prerelease=()
+          case "$tag" in *-*) prerelease=(--prerelease) ;; esac
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $tag exists; replacing its assets"
+            gh release upload "$tag" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" dist/* \
+              --title "$tag" \
+              --generate-notes \
+              ${prerelease[@]+"${prerelease[@]}"} \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '.url, (.assets[] | "\(.name)  \(.size) bytes  \(.url)")'
