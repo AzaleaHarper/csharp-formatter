@@ -5,12 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Sorts member and type modifier lists into the canonical order from spec § 6:
-/// public, internal, protected, private, virtual, extern, override, abstract, closed,
-/// new, static, async, sealed, unsafe, volatile, readonly, file, required. C# 15
-/// <c>closed</c> sits with <c>abstract</c>, which it implies.
-/// Stable: unknown keywords (rare; e.g. <c>partial</c>) retain their relative position
-/// at the end of the list.
+/// Sorts modifier lists into the spec's order (spec § 12); a keyword outside it
+/// (<c>partial</c>) keeps its place at the end. <c>closed</c> sits with <c>abstract</c>,
+/// which it implies.
 /// </summary>
 public sealed class ModifierOrderRewriter
     : CSharpSyntaxRewriter
@@ -193,7 +190,6 @@ public sealed class ModifierOrderRewriter
                 pair => pair.index);
     }
 
-    // Unknown keywords (e.g. partial) get the largest rank so they stay at the end.
     private static int RankOf(
         SyntaxToken modifier)
         => Rank
@@ -211,10 +207,8 @@ public sealed class ModifierOrderRewriter
             return modifiers;
         }
 
-        // Each modifier token carries its own trivia, so a bare reorder would drag
-        // the list's leading trivia into the middle and double the inter-modifier
-        // spaces. Normalise every reordered token to "no leading, one trailing
-        // space", then restore the list's original outer trivia on the ends.
+        // Each token carries its own trivia, so a bare reorder would drag the list's
+        // leading trivia into the middle and double the spaces between modifiers.
         var leading
             = modifiers[0]
                 .LeadingTrivia;

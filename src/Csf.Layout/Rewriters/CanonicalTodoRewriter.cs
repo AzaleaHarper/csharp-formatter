@@ -5,15 +5,11 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Normalises <c>// todo</c>, <c>//FIXME</c>, <c>// Hack:</c>, <c>// xxx</c> etc.
-/// to canonical upper case, with exactly one space between the comment-syntax
-/// prefix and the marker. Spec § 12 row "Canonical TODO marker".
+/// Writes a <c>todo</c>, <c>fixme</c>, <c>hack</c> or <c>xxx</c> comment marker in upper
+/// case with one space between the comment prefix and the marker (spec § 12).
 /// </summary>
 /// <remarks>
-/// All four comment kinds are handled — <c>//</c>, <c>///</c>, <c>/* */</c>,
-/// <c>/** */</c> — via <see cref="CommentLineEditor"/>. A trailing <c>\b</c>
-/// stops a marker matching as a word prefix — <c>todos</c> / <c>hacky</c> are
-/// ordinary words.
+/// The <c>\b</c> after the marker keeps <c>todos</c> and <c>hacky</c> ordinary words.
 /// </remarks>
 public sealed class CanonicalTodoRewriter
     : CSharpSyntaxRewriter
@@ -36,10 +32,7 @@ public sealed class CanonicalTodoRewriter
                 trivia,
                 TryCanonicaliseLine);
 
-    /// <summary>
-    /// Returns the canonical form of <paramref name="line"/>, or null when it
-    /// carries no marker or is already canonical.
-    /// </summary>
+    // Null means the line carries no marker or is already canonical.
     private static string? TryCanonicaliseLine(
         string line)
     {
@@ -70,10 +63,7 @@ public sealed class CanonicalTodoRewriter
             : canonical;
     }
 
-    /// <summary>
-    /// Exactly one space between the comment-syntax prefix and the marker;
-    /// a prefix-less line (a bare marker inside a block comment) is left as-is.
-    /// </summary>
+    // A bare marker inside a block comment has no prefix to normalise.
     private static string NormalisePrefix(
         string prefix)
         => string

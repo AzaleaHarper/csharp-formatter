@@ -5,44 +5,28 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Reorders type members into the spec § 7 "newspaper" kind groups, in order:
-/// <list type="number">
-///   <item>constants (<c>const</c> fields)</item>
-///   <item>static fields (every <c>static</c> field, readonly or not)</item>
-///   <item>instance fields</item>
-///   <item>constructors — including a static constructor — by ascending arity</item>
-///   <item>properties and indexers</item>
-///   <item>events</item>
-///   <item>methods — finalizers, operators and conversion operators sit here too</item>
-///   <item>nested types</item>
-/// </list>
-/// Members are alphabetical within each group; constructors sub-sort by ascending
-/// arity. The newspaper rule (§ 7 step 3) that interleaves private helpers
-/// behind their callers needs a <see cref="SemanticModel"/> and lives in
-/// <see cref="Semantic.NewspaperOrderRewriter"/>, which refines the methods group
-/// after this pass. A type whose field/property initializer references a sibling
-/// member is left untouched — reordering could change initialiser evaluation
-/// order (static and instance field-initializer order is semantically
-/// significant). Enum members are a positional contract and are never visited.
-/// A C# 14 extension block sorts as a nameless nested type and its own members are
-/// ordered within it. A C# 15 union's members are ordered like a struct's; its case
-/// types are a positional list and stay as written.
+/// Sorts a type's members into the spec's kind groups, alphabetically within each, with
+/// constructors by arity (spec § 7). The newspaper order of the methods group needs a
+/// semantic model and follows in <see cref="Semantic.NewspaperOrderRewriter"/>.
 /// </summary>
+/// <remarks>
+/// Initializers run in the order written, so members whose initializers may run code keep
+/// their relative order, and a type is left as written when that order cannot be kept. Enum
+/// members and a union's case types are positional and never sorted; an extension block
+/// sorts as a nameless nested type.
+/// </remarks>
 public sealed class MemberReorderRewriter
     : CSharpSyntaxRewriter
 {
     /// <summary>
-    /// Marks a field, property or event field whose initializers the compiled code shows
-    /// run no code (<see cref="Semantic.InitializerProof"/>). The test from the syntax
-    /// alone cannot see a value's type, nor its conversion to a type declared elsewhere,
-    /// so it counts <c>null!</c> into a class or <c>typeof(...)</c> into <c>Type</c> as
-    /// code. A member carrying this mark is taken to run none.
+    /// Marks a member whose initializer <see cref="Semantic.InitializerProof"/> has shown to
+    /// run no code. Syntax alone cannot see a value's type or its conversion to a type declared
+    /// elsewhere, so it counts <c>null!</c> into a class or <c>typeof(...)</c> as code.
     /// </summary>
     internal static readonly SyntaxAnnotation ProvenToRunNoCode
         = new(
             "csf.member-order.runs-no-code");
 
-    // Whether a member's initializer may run code, from its syntax alone.
     internal static bool MayRunCodeBySyntax(
         MemberDeclarationSyntax member)
         => member switch
@@ -89,13 +73,9 @@ public sealed class MemberReorderRewriter
                 type,
                 value);
 
-    // Whether evaluating `expression` can run no code of its own: a literal, `default` of a
-    // built-in type, `typeof`, `sizeof`, `nameof`, a lambda (making the delegate runs none of
-    // its body), a constant read from a built-in type (`string.Empty`, `int.MaxValue`), and
-    // operators, casts to built-in types and arrays over those. Anything else may: a call,
-    // a constructor, a property, a user-defined operator or conversion, a read of another
-    // type's field (which runs that type's static initializers). `default` of any other
-    // type runs nothing itself, but an operator or a conversion of its value can.
+    // Making a delegate runs none of the lambda's body; a read of another type's field runs
+    // that type's static initializers; `default` of a non-built-in type runs nothing itself,
+    // but an operator or conversion of its value can.
     private static bool RunsNoCode(
         ExpressionSyntax expression)
         => expression switch
@@ -173,12 +153,10 @@ public sealed class MemberReorderRewriter
             _ => false,
         };
 
-    // Whether converting `value`, which runs no code, to `type` calls no user-defined
-    // conversion. Such a value has a built-in type, `Type` or an array type, or none (`null`,
-    // `default`, a lambda), and none of those types declares a conversion; but `type` can:
-    // from a number, a string or `null` to a struct, say. None can run when `type` is built
-    // in, for `default`, which is already of `type`, for a lambda, which C# converts only to
-    // a delegate, or for `null` to a nullable or an array type, which takes it as it is.
+    // A value that runs no code has a built-in type, `Type`, an array type or none, and
+    // none of those declares a conversion; but the target type can (a number or `null` into
+    // a struct). No conversion runs for `default`, already of the type, for a lambda, which
+    // only becomes a delegate, or for `null` into a nullable or array type.
     private static bool ConvertsWithoutCode(
         TypeSyntax type,
         ExpressionSyntax value)
@@ -348,9 +326,7 @@ public sealed class MemberReorderRewriter
             .All(kind => kind is "Auto" or "Explicit");
     }
 
-    // The last identifier of a name or a member access, as the compiler reads it: `LayoutKind`
-    // in `System.Runtime.InteropServices.LayoutKind`, whatever trivia sits between the parts.
-    // Null for any other expression.
+    // Null for anything but a name or a member access.
     private static string? LastName(
         ExpressionSyntax expression)
         => expression switch
@@ -408,9 +384,8 @@ public sealed class MemberReorderRewriter
 
         if (PreprocessorTrivia.AnyMemberCarriesDirective(members))
         {
-            // A `#region` / `#endregion` (or `#if`/`#endif`) pair lives in the
-            // leading/trailing trivia of the members it brackets. Reordering would
-            // separate the pair and orphan the directives; we leave the type alone.
+            // A directive pair lives in the trivia of the members it brackets; reordering
+            // would separate it.
             return members;
         }
 
@@ -554,7 +529,6 @@ public sealed class MemberReorderRewriter
             _ => [],
         };
 
-    // Constructors sub-sort by parameter count; every other group ignores arity.
     private static int ArityOf(
         MemberDeclarationSyntax member)
         => member is ConstructorDeclarationSyntax constructor
@@ -615,9 +589,8 @@ public sealed class MemberReorderRewriter
             _ => "",
         };
 
-    // The members that hold an instance's data, in its layout: instance fields, event
-    // fields, and properties the compiler gives a backing field (auto-properties and those
-    // that use `field`, in an accessor or in an `=>` body).
+    // A property the compiler gives a backing field holds data too, so it is part of the
+    // layout.
     private static bool IsInstanceStorage(
         MemberDeclarationSyntax member)
         => member switch
@@ -646,9 +619,6 @@ public sealed class MemberReorderRewriter
             _ => false,
         };
 
-    // A property the compiler gives a backing field: neither abstract nor extern, and either
-    // every accessor has no body (an auto-property) or the property speaks of `field`, in an
-    // accessor or in an `=>` body.
     private static bool HasCompilerBackingField(
         PropertyDeclarationSyntax property)
         => !property
@@ -674,13 +644,10 @@ public sealed class MemberReorderRewriter
                     .OfType<FieldExpressionSyntax>()
                     .Any());
 
-    // Field, auto-property and event-field initializers run in the order written: the
-    // static ones when the type is first used, the instance ones in each constructor. One
-    // that may run code (a call, a constructor, a property, an operator) can see which of
+    // Initializers run in the order written, and one that may run code can see which of
     // the others have run, so it keeps its place among them; those between two such
-    // initializers sort among themselves. `sorted` gets that order in the slots it gave
-    // the initialized members. False when the order would put a member in another
-    // member's group: the type is then left as written.
+    // initializers sort among themselves. False when keeping that order would put a member
+    // in another group, and the type is then left as written.
     private static bool KeepInitializationOrder(
         bool isStatic,
         SyntaxList<MemberDeclarationSyntax> members,
@@ -780,8 +747,6 @@ public sealed class MemberReorderRewriter
             _ => false,
         };
 
-    // Whether a member's initializer may run code: in what it evaluates, or in converting
-    // its value to the member's type. A member marked as proven to run none does not.
     private static bool MayRunCode(
         MemberDeclarationSyntax member)
         => !member
@@ -815,10 +780,7 @@ public sealed class MemberReorderRewriter
             _ => MemberGroup.Other,
         };
 
-    /// <summary>
-    /// The eight § 7 newspaper kind groups, in their order, and a ninth for whatever else
-    /// a type holds. Two members may trade places only within one group.
-    /// </summary>
+    // Two members may trade places only within one group.
     private enum MemberGroup
     {
         Constants = 1,

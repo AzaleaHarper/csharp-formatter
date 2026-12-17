@@ -5,11 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters;
 
 /// <summary>
-/// Places each local function immediately before its first use within the
-/// containing block (spec § 7.4 — the newspaper rule applied locally). Local
-/// functions never referenced in the block are appended at the end in
-/// alphabetical order. The whole call graph lives inside one block, so first-use
-/// order is computable syntactically without a SemanticModel.
+/// Moves each local function to just before the statement that first uses it, the unused
+/// ones to the end of the block alphabetically (spec § 7, step 4). The whole call graph
+/// lives in one block, so first-use order needs no semantic model.
 /// </summary>
 public sealed class LocalFunctionPlacementRewriter
     : CSharpSyntaxRewriter
@@ -128,8 +126,8 @@ public sealed class LocalFunctionPlacementRewriter
                             otherStatements),
                     StringComparer.Ordinal);
 
-        // A callee must appear no later than its caller's first use — propagate
-        // the caller's (earlier) slot down the call graph until slots stabilise.
+        // A callee must appear no later than its caller's first use, so the caller's
+        // earlier slot propagates down the call graph until nothing changes.
         for (
             bool changed = true;
             changed;
