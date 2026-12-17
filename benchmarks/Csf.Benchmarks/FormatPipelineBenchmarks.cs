@@ -120,8 +120,8 @@ public class FormatPipelineBenchmarks
                 _builtDoc);
 
     /// <summary>
-    /// Stage 3: the semantic rewrite pipeline (spec § 6 mega-pass 1), including the
-    /// <see cref="SemanticModel"/> bind it needs. This is the workspace-mode-only cost.
+    /// Stage 3: the semantic rewrite pipeline, including the <see cref="SemanticModel"/>
+    /// bind it needs; a cost only workspace mode pays.
     /// </summary>
     [Benchmark]
     public CompilationUnitSyntax SemanticRewriters()
@@ -195,7 +195,6 @@ public class FormatPipelineBenchmarks
                 _parsedRoot);
 }
 
-/// <summary>The three benchmark input scales — see <see cref="BenchmarkInputs"/>.</summary>
 public enum InputSize
 {
     Large,
