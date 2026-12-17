@@ -137,10 +137,8 @@ internal static class LambdaVisitor
                 header,
                 new DocText(
                     " =>"),
-                BodyDoc(
-                    block,
-                    static node => BlockVisitor.Build(
-                        (BlockSyntax)node)),
+                BlockVisitor.Build(
+                    block),
             ]);
 
     private static Doc BuildExpressionBodied(
@@ -176,26 +174,10 @@ internal static class LambdaVisitor
                 headerDoc,
                 new DocText(
                     " => "),
-                BodyDoc(
-                    expression,
-                    static node => ExpressionVisitor.Build(
-                        (ExpressionSyntax)node)),
+                ExpressionVisitor.Build(
+                    expression),
             ]);
     }
-
-    // Shared with the lambda's other forms through LambdaBodyDocs; inside a flat interpolation
-    // hole the layout depends on that scope, so it is built in place.
-    private static Doc BodyDoc(
-        SyntaxNode body,
-        Func<SyntaxNode, Doc> build)
-        => SemanticContext.LambdaBodies is { } bodies
-        && !SemanticContext.InFlatInterpolationHole
-        ? bodies
-            .GetOrBuild(
-                body,
-                build)
-        : build(
-            body);
 
     private static NotImplementedException UnsupportedBody(
         LambdaExpressionSyntax lambda)

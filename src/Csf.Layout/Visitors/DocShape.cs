@@ -81,7 +81,7 @@ internal static class DocShape
     /// <remarks>
     /// Width-blind, with the same reading of groups as <see cref="IsMultiLine(Doc)"/>.
     /// A chopped chain link or a chain call's argument starts its line with a literal
-    /// <see cref="ChainChop.ChainDotIndent"/>-space prefix instead of a
+    /// <see cref="ChainChop.ChainDotIndentText"/>-space prefix instead of a
     /// <see cref="DocIndent"/>, so the spaces a line starts with count as levels too.
     /// </remarks>
     public static int? LastLineIndent(
@@ -108,9 +108,6 @@ internal static class DocShape
     private sealed class LastLineProbe
     {
         private bool _atLineStart;
-
-        private readonly Dictionary<DocGroupId, bool> _groupIsFlat
-            = new();
 
         public int LeadingSpaces { get; private set; }
 
@@ -199,12 +196,6 @@ internal static class DocShape
                 }
                 case DocGroup group:
                 {
-                    if (group.Id is { } id)
-                    {
-                        _groupIsFlat[id]
-                            = !group.ShouldBreak;
-                    }
-
                     Visit(
                         assumeFlat: !group.ShouldBreak,
                         doc: group.Inner,
@@ -234,19 +225,9 @@ internal static class DocShape
                 }
                 case DocIfBreak ifBreak:
                 {
-                    // A named group is read as any group is: flat unless forced.
-                    var takesFlat
-                        = ifBreak.GroupId is { } groupId
-                        ? !_groupIsFlat
-                            .TryGetValue(
-                                groupId,
-                                out var groupFlat)
-                            || groupFlat
-                        : assumeFlat;
-
                     Visit(
                         assumeFlat,
-                        takesFlat
+                        assumeFlat
                             ? ifBreak.WhenFlat
                             : ifBreak.WhenBroken,
                         indent);
