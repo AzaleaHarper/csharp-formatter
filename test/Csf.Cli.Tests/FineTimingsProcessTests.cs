@@ -3,9 +3,8 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// <c>CSF_FINE_TIMINGS=1</c> prints the fine-grained profile on its own. Audit CLI
-/// (2026-12-13): it printed nothing unless <c>CSF_PHASE_TIMINGS=1</c> was also set, the
-/// report having been written inside the phase-timings block.
+/// <c>CSF_FINE_TIMINGS=1</c> prints the fine-grained profile on its own, without
+/// <c>CSF_PHASE_TIMINGS=1</c>.
 /// </summary>
 public sealed class FineTimingsProcessTests
     : IDisposable

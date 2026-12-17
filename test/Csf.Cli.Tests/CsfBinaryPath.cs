@@ -1,12 +1,10 @@
 ﻿namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Resolves the path to the built <c>csf</c> binary used by the PTY
-/// integration tests. The test assembly lives at
-/// <c>test/Csf.Cli.Tests/bin/{Configuration}/net11.0/Csf.Cli.Tests.dll</c>;
-/// the csf binary lives at
-/// <c>src/Csf.Cli/bin/{Configuration}/net11.0/csf</c>. We derive the
-/// configuration and repo root from the test assembly path.
+/// The built <c>csf</c> binary. The test assembly sits in
+/// <c>test/Csf.Cli.Tests/bin/{Configuration}/net11.0/</c> and csf in
+/// <c>src/Csf.Cli/bin/{Configuration}/net11.0/</c>, so the configuration and the repo root both
+/// come from the test assembly's path.
 /// </summary>
 internal static class CsfBinaryPath
 {

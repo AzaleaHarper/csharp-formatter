@@ -9,7 +9,7 @@ namespace Csf.Cli.Tests;
 /// without a connection, as a process: the csf binary, started as a user starts it by hand,
 /// answers while it is up, exits with code 0 when its time is up, takes its socket file with
 /// it, and its log says what lifetime it was given. The server's own idle-timeout tests drive
-/// <see cref="DaemonServer"/> in-process; nothing exercised the process until now.
+/// <see cref="DaemonServer"/> in-process; these run the process.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonIdleTimeoutProcessTests

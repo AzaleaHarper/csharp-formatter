@@ -3,19 +3,17 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the parse contract for the top-level <c>csf tui</c> subcommand and the
-/// daemon-obfuscation help surface. <c>csf tui</c> is the sole entry point to the
-/// interactive dashboard (the old <c>csf daemon --tui</c> form is gone); the
-/// <c>daemon</c> subcommand stays parseable but is omitted from <c>--help</c>.
+/// The parse contract for the top-level <c>csf tui</c> subcommand, the only entry point to the
+/// interactive dashboard, and the help text, which leaves the <c>daemon</c> subcommand out though
+/// it still parses.
 /// </summary>
 public class CommandLineTuiTests
 {
     [Fact]
     public void Daemon_Tui_Is_Now_An_Unknown_Option()
     {
-        // The TUI has exactly one entry point (`csf tui`); the old
-        // `csf daemon --tui` form is removed, so --tui under daemon is rejected
-        // like any unknown flag.
+        // `csf tui` is the only entry point to the TUI, so --tui under daemon is refused like any
+        // unknown flag.
         Assert.Throws<ArgumentException>(
             () => CommandLineOptions.Parse(
                 [

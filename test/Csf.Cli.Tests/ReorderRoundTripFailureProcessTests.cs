@@ -4,10 +4,9 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// A file the reorder pre-pass rewrote and the reformat then failed on (the round-trip
-/// guard) keeps the reorder — a declaration's reorder must land together with its call
-/// sites in other files — but the run must not exit 0: the file is not formatted, and a
-/// <c>--check</c> on it fails. Before this the run printed a warning, reported the file
-/// as formatted and exited 0, hiding the failure from CI and hooks. The failure is forced
+/// guard) keeps the reorder (a declaration's reorder must land together with its call
+/// sites in other files), but the run must not exit 0: the file is not formatted, and a
+/// <c>--check</c> on it fails, so CI and hooks see the failure. The failure is forced
 /// through <see cref="RoundTripCheck.ForcedFailureReasonForTesting"/>; the input is a
 /// plain struct whose constructor the member reorder moves above the property.
 /// </summary>

@@ -4,17 +4,11 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Behaviour tests for <see cref="DaemonStopCommand"/> (slice 4 lifecycle, the
-/// hidden <c>csf daemon --stop</c> verb). Verifies the two paths:
-/// <list type="bullet">
-/// <item>against a RUNNING daemon (an in-process <see cref="DaemonServer"/> bound to
-/// an explicit socket) it sends <see cref="DaemonOp.Shutdown"/>, the server stops,
-/// and it returns <c>0</c>;</item>
-/// <item>against NO daemon (no socket, or a stale socket file with no listener) it
-/// returns <c>0</c> without throwing — stopping an absent daemon is a no-op.</item>
-/// </list>
-/// The <c>socketPath</c> seam keeps every case off the real global socket and
-/// deterministic.
+/// <see cref="DaemonStopCommand"/>, the hidden <c>csf daemon --stop</c> verb: against a running
+/// daemon (an in-process <see cref="DaemonServer"/> on an explicit socket) it sends
+/// <see cref="DaemonOp.Shutdown"/> and returns <c>0</c> once the server stops; against no daemon
+/// (no socket, or a stale socket file nobody listens on) it returns <c>0</c> without throwing.
+/// The <c>socketPath</c> seam keeps every case off the real global socket.
 /// </summary>
 public sealed class DaemonStopCommandTests
     : IDisposable
@@ -72,9 +66,7 @@ public sealed class DaemonStopCommandTests
     {
         using CancellationTokenSource cancellationTokenSource = new();
 
-        // The public multi-workspace ctor (the production daemon-default shape):
-        // per-request routing, no single workspace root. op:shutdown is all --stop
-        // exercises.
+        // The multi-workspace constructor the real daemon uses; --stop exercises only op:shutdown.
         using DaemonServer daemonServer
             = new(
                 _socketPath);

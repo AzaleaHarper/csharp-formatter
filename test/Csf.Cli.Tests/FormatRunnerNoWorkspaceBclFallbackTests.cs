@@ -3,18 +3,14 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the invariant that <c>useWorkspace: true</c> and <c>useWorkspace: false</c>
-/// produce byte-identical output for files whose semantic-rewriter decisions resolve
-/// against the BCL-only fallback compilation. Tracks gitea #205 (one-shot CLI was
-/// silently skipping the entire semantic phase under <c>--no-workspace</c>; the
-/// rewriters' own safety floors make BCL-fallback sound — see #203 spec §1.1 for
-/// the architectural argument). Two tests:
-///
-/// - <see cref="Rewriter_Parity_For_Unused_Usings_With_No_Csproj"/> exercises the
-///   rewrite-phase <c>semanticModelNeeded</c> predicate via the unused-using rule.
-/// - <see cref="ChainChop_Parity_For_Lowercase_Type_Alias"/> exercises the
-///   render-phase <c>RenderModelFor</c> helper via chain-chop's receiver
-///   classification.
+/// <c>useWorkspace: true</c> and <c>useWorkspace: false</c> must produce byte-identical output
+/// for files whose semantic-rewriter decisions resolve against the BCL-only fallback
+/// compilation: the rewriters' own safety floors make that fallback sound, so
+/// <c>--no-workspace</c> must not skip the semantic phase.
+/// <see cref="Rewriter_Parity_For_Unused_Usings_With_No_Csproj"/> covers the rewrite phase's
+/// <c>semanticModelNeeded</c> predicate through the unused-using rule;
+/// <see cref="ChainChop_Parity_For_Lowercase_Type_Alias"/> covers the render phase's
+/// <c>RenderModelFor</c> through chain-chop's receiver classification.
 /// </summary>
 public class FormatRunnerNoWorkspaceBclFallbackTests
     : IDisposable
@@ -35,20 +31,13 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
     [Fact]
     public async Task ChainChop_Parity_For_Lowercase_Type_Alias()
     {
-        // Fixture targeting RenderModelFor: a using alias with a LOWERCASE name
-        // points to a BCL type (System.String). Chain-chop's casing heuristic
-        // classifies the lowercase receiver as a value (would chop), while a
-        // semantic model recognises `s` as a type symbol (would stay inline).
-        // Under useWorkspace: true, BCL fallback resolves `s` → System.String →
-        // type → inline. Under useWorkspace: false PRE-FIX, no model → heuristic
-        // → value → chops. POST-FIX, BCL fallback runs in both modes → identical.
+        // A using alias with a LOWERCASE name for a BCL type (System.String): chain-chop's casing
+        // heuristic takes the lowercase receiver for a value and would chop, while a semantic model
+        // knows `s` is a type and keeps it inline. Both modes must resolve it through the BCL fallback.
         //
-        // The padded method signature + long literal arguments force csf's wrap
-        // budget to engage chain-chop; without the padding the line would fit
-        // inline and the classification would not affect output. If a future
-        // change to csf's wrap budget makes this fixture no longer divergent
-        // pre-fix, lengthen the padding (longer method name or larger literals)
-        // until the chain crosses the wrap budget again.
+        // The padded signature and long literal arguments push the chain over csf's wrap budget, so
+        // the classification shows in the output; if a change to the budget stops that, lengthen the
+        // padding until the chain crosses it again.
         var fixturePath
             = await WriteFixtureAsync(
                 "chainchop.cs",
@@ -82,9 +71,8 @@ public class FormatRunnerNoWorkspaceBclFallbackTests
     [Fact]
     public async Task Rewriter_Parity_For_Unused_Usings_With_No_Csproj()
     {
-        // Canary fixture from #203 / #206 — unused usings whose namespaces bind
-        // clean against BCL fallback. UnusedUsingRewriter removes both under
-        // semantic-aware mode; both sides MUST produce identical output post-fix.
+        // Unused usings whose namespaces bind against the BCL fallback: UnusedUsingRewriter removes
+        // both, in either mode.
         var fixturePath
             = await WriteFixtureAsync(
                 "rewriter.cs",

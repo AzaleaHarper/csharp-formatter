@@ -3,11 +3,9 @@
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Pins the parse contract for the hidden <c>csf daemon --stop</c> verb (slice 4
-/// lifecycle): a daemon-only flag that dispatches to <see cref="DaemonStopCommand"/>
-/// to take down the immortal daemon. Mirrors the shape of
-/// <see cref="CommandLineStatusTests"/>; the verb is mutually exclusive with the
-/// other daemon admin verbs.
+/// The parse contract for the hidden <c>csf daemon --stop</c> verb, which dispatches to
+/// <see cref="DaemonStopCommand"/> to take the daemon down; it excludes the other daemon admin
+/// verbs.
 /// </summary>
 public class CommandLineStopTests
 {

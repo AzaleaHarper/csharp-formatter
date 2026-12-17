@@ -10,10 +10,8 @@ namespace Csf.Cli.Tests;
 /// </summary>
 public class TuiStateBoundsTests
 {
-    // Observed: CloseAddModal only sets the visible flag to false; the text typed into the
-    // modal stays in the state (Snapshot().AddModalInput and GetAddModalInput() both still
-    // return "/tmp/ws"). Only OpenAddModal clears it, so a stale value is never shown but is
-    // never cleared on close either.
+    // CloseAddModal only hides the modal: the typed text stays in the state until OpenAddModal
+    // clears it, so a stale value is never shown.
     [Fact]
     public void CloseAddModal_HidesModalAndLeavesSelectionAlone()
     {

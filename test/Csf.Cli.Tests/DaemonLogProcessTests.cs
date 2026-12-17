@@ -4,8 +4,8 @@ namespace Csf.Cli.Tests;
 
 /// <summary>
 /// The daemon a run starts writes what it says outside a run to the log file beside its
-/// socket, and <c>csf daemon --status</c> says where that is. Before, the spawner closed the
-/// daemon's stderr and every line it wrote there was lost.
+/// socket, and <c>csf daemon --status</c> says where that is: the spawner closes the daemon's
+/// stderr, so a line written there would be lost.
 /// </summary>
 [Collection("DaemonParity")]
 public sealed class DaemonLogProcessTests

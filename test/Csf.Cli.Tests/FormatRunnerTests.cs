@@ -43,10 +43,8 @@ public class FormatRunnerTests
     [Fact]
     public async Task Bare_Body_Lock_Is_Braced_And_Formatted()
     {
-        // A bare-body control statement (`lock (x) Stmt;`, no braces) used to be
-        // out of scope and surface a graceful NotImplementedException error.
-        // BareEmbeddedStatementBraceRewriter now wraps the embedded statement in
-        // `{ }` (spec § 5), so the file formats cleanly rather than erroring.
+        // A bare-body control statement (`lock (x) Stmt;`, no braces) gets its braces (spec § 5),
+        // so the file formats cleanly rather than erroring.
         var path
             = Write(
                 "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        lock (this) Console.WriteLine();\n    }\n}\n",
@@ -76,10 +74,9 @@ public class FormatRunnerTests
     [Fact]
     public async Task Branch_Dependent_Syntax_Is_Left_Unchanged_Not_Errored()
     {
-        // Issue #238: a call whose closing `)` and `;` live inside an `#if DEBUG` /
-        // `#elif RELEASE` branch does not parse under csf's symbol-agnostic configuration,
-        // but compiles cleanly under any real build config. csf must leave it UNCHANGED
-        // (a non-fatal advisory), never ERROR or corrupt it.
+        // A call whose closing `)` and `;` live inside an `#if DEBUG` / `#elif RELEASE` branch does
+        // not parse under csf's symbol-agnostic configuration, but compiles cleanly under any real
+        // build config. csf must leave it UNCHANGED (a non-fatal advisory), never ERROR or corrupt it.
         const string original
             = "public class C\n{\n    public string M(string a, string b)\n    {\n        var p = System.IO.Path.Combine(\n            a,\n            b\n#if DEBUG\n            ?? \"debug\");\n#elif RELEASE\n            ?? \"release\");\n#endif\n\n        return p;\n    }\n}\n";
 
@@ -184,17 +181,12 @@ public class FormatRunnerTests
     [Fact]
     public async Task Format_Format_X_Equals_Format_X_For_Switch_Case_Else_Cluster()
     {
-        // Issue #251: a single format() must reach a byte-stable fixed point —
-        // format(format(x)) == format(x). The brace-cluster mechanism: an
-        // `if (cond) return X; else { ... }` sitting DIRECTLY in an (unbraced)
-        // switch `case` is a 2-pass input on the old per-file path. Pass 1
-        // RedundantElse skips the `if` (it is not inside a block, so the `else`
-        // is not provably redundant), but CaseBodyBraceRewriter braces the case
-        // body; pass 2 then sees the `if` inside a block and flattens the `else`.
-        // FormatRunner now iterates the transform to a fixed point, so ONE
-        // format() already produces the flattened form and a SECOND format() is
-        // a no-op. This test formats once, snapshots, formats again, and asserts
-        // the two outputs are byte-identical.
+        // A single format() must reach a byte-stable fixed point. An
+        // `if (cond) return X; else { ... }` directly in an unbraced switch `case` takes two passes:
+        // on the first RedundantElse skips the `if` (outside a block the `else` is not provably
+        // redundant) while CaseBodyBraceRewriter braces the case body, and the second flattens the
+        // `else`. FormatRunner iterates the transform to a fixed point, so a second format() must be
+        // a no-op.
         const string source
             = "public class C\n{\n    public int M(object node)\n    {\n        switch (node)\n        {\n            case 1:\n                if (node is null) return -1; else { Use(node); return 0; }\n            default:\n                return 2;\n        }\n    }\n\n    private void Use(object o) { }\n}\n";
 
@@ -246,13 +238,11 @@ public class FormatRunnerTests
     [Fact]
     public async Task Labeled_Empty_Statement_Survives_Round_Trip()
     {
-        // Regression (PR #56): an EmptyStatementSyntax (`;`) is one NormalizeWhitespace
-        // does NOT collapse — the renderer must emit a literal `;` or the round-trip
-        // check fails and the file is left unformatted. The case that MUST survive is a
-        // LABELED empty statement (`end: ;`): RedundantEmptyStatementRewriter drops a
-        // free-standing `;` in a block (a no-op), but keeps a labeled one (the label
-        // needs a following statement), so this still guards the renderer's
-        // empty-statement fidelity for the statements that are kept.
+        // An EmptyStatementSyntax (`;`) is one NormalizeWhitespace does NOT collapse: the renderer
+        // must emit a literal `;` or the round-trip check fails and the file is left unformatted.
+        // A free-standing `;` in a block is dropped by RedundantEmptyStatementRewriter, but a LABELED
+        // one (`end: ;`) is kept (the label needs a following statement), so it still exercises the
+        // renderer.
         const string source
             = "namespace Foo;\n\npublic class Bar\n{\n    public void F()\n    {\n        goto end;\n    end: ;\n        System.Console.WriteLine();\n    }\n}\n";
 

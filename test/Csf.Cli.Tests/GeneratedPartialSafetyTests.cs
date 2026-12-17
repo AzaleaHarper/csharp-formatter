@@ -8,51 +8,39 @@ using Xunit;
 namespace Csf.Cli.Tests;
 
 /// <summary>
-/// Feature #150 Task 3 — the headline SAFETY payoff. Source generators commonly emit a
-/// <em>partial</em> of a hand-written class that references the hand-written part's
-/// <strong>private</strong> members (MVVM observable properties, regex, etc.). Task 1 folds
-/// the SDK's pre-emitted generated partial into the per-project compilation as read-only
-/// semantic context, so a rewrite on the hand-written file can SEE that the private member is
-/// used by the (otherwise invisible) generated partial.
+/// Source generators commonly emit a <em>partial</em> of a hand-written class that uses the
+/// hand-written part's <strong>private</strong> members (MVVM observable properties, regex, etc.).
+/// csf folds the SDK's pre-emitted generated partial into the project compilation as read-only
+/// semantic context, so a rewrite of the hand-written file can SEE that use.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Design doc § 3 frames the unused-private-member removal rule as the one rule that removes
-/// code on absence-of-usage, and #150 as the upgrade that makes it safe on generator-heavy
-/// code. <strong>As of this commit csf ships NO such removal rule</strong> — the safe-cleanup
-/// initiative shipped redundant-cast / unused-using / null-forgiving / etc. but never a
-/// member-removal rule (see <c>SemanticRewriterPipeline.AllRuleFactories</c>: 20 factories,
-/// none remove a member). So these tests assert TWO things:
+/// The unused-private-member rule removes code on absence of usage, so these tests assert two
+/// things:
 /// </para>
 /// <list type="number">
-/// <item>The full rewrite pipeline KEEPS the private member used only by a generated partial —
-/// the user-visible safety guarantee, which holds today.</item>
-/// <item>The genuine #150 deliverable underneath it: the generated partial's reference to the
-/// hand-written private member RESOLVES in the loaded compilation (no CS0103) — i.e. the
-/// read-only generated context is wired in, so any FUTURE absence-based member-removal rule
-/// would see the use and keep the member. This is the positive semantic fact #150 establishes;
-/// it is what makes the headline guarantee non-vacuous.</item>
+/// <item>The full rewrite pipeline KEEPS a private member used only by a generated partial.</item>
+/// <item>Underneath that, the generated partial's reference to the hand-written private member
+/// RESOLVES in the loaded compilation (no CS0103): the fact that makes the first guarantee
+/// non-vacuous.</item>
 /// </list>
 /// <para>
-/// The harness: a restored project
-/// with a non-stale obj/project.assets.json, a generated file at the SDK's
-/// EmitCompilerGeneratedFiles layout, the real <see cref="ProjectLoader"/>, and the
-/// load→publish-in-caller-context→FormatRunner thread (the AsyncLocal workspace state does NOT
-/// flow back out of an awaited callee, so the workspace is published synchronously here).
+/// The harness: a restored project with a non-stale obj/project.assets.json, a generated file at
+/// the SDK's EmitCompilerGeneratedFiles layout, the real <see cref="ProjectLoader"/>, and the
+/// workspace published synchronously in the caller's context (the AsyncLocal workspace state
+/// does NOT flow back out of an awaited callee).
 /// </para>
 /// </remarks>
-// Serialized via ActiveWorkspaceCollection: these tests publish the process-global
-// SemanticModelProvider workspace and must not overlap other readers (see #186).
+// These tests publish the process-global SemanticModelProvider workspace, so they must not
+// overlap its other readers.
 [Collection("ActiveWorkspace")]
 public sealed class GeneratedPartialSafetyTests
 {
-    // The genuine #150 deliverable, asserted directly on the loaded compilation: the generated
-    // partial's reference to the hand-written PRIVATE field binds to that field (no CS0103),
-    // and a reference search rooted at the field symbol finds the use inside the generated
-    // tree. This is the positive semantic fact an absence-based member-removal rule would
-    // consult — the property that makes the headline keep-it guarantee non-vacuous. WITHOUT
-    // Task 1 (generated tree absent from the compilation) the generated partial would not be in
-    // the compilation at all and this use would be invisible.
+    // Asserted directly on the loaded compilation: the generated partial's reference to the
+    // hand-written PRIVATE field binds to that field (no CS0103), and a reference search rooted at
+    // the field symbol finds the use inside the generated tree. This is the fact an absence-based
+    // removal rule consults; without the generated tree in the compilation the use would be
+    // invisible.
     [Fact]
     public void A_Generated_Partials_Use_Of_A_Hand_Written_Private_Member_Resolves_In_The_Compilation()
     {
@@ -90,7 +78,7 @@ public sealed class GeneratedPartialSafetyTests
                     .Single()
                     .Compilation;
 
-            // The generated tree is part of the compilation (Task 1), keyed by its obj/ path.
+            // The generated tree is part of the compilation, keyed by its obj/ path.
             var syntaxTree
                 = cSharpCompilation
                     .SyntaxTrees
@@ -106,9 +94,8 @@ public sealed class GeneratedPartialSafetyTests
                     .GetSemanticModel(
                         syntaxTree);
 
-            // `_seed` inside the generated partial does NOT dangle (no CS0103) — it binds to
-            // the hand-written part's private field. This is exactly the fact #150 makes
-            // available to a removal rule.
+            // `_seed` inside the generated partial does NOT dangle (no CS0103): it binds to the
+            // hand-written part's private field.
             Assert.DoesNotContain(
                 semanticModel.GetDiagnostics(),
                 diagnostic => diagnostic.Id == "CS0103");
@@ -151,12 +138,10 @@ public sealed class GeneratedPartialSafetyTests
         }
     }
 
-    // Staleness-is-conservative (design doc § 2): a generated partial referencing a hand-written
-    // private field, formatted through the full pipeline, must (a) keep the field and (b) leave
-    // the hand-written file compiling against the generated tree with NO net-new CS errors. We
-    // prove (b) by rebuilding a CSharpCompilation from the formatted hand-written text plus the
-    // generated tree and asserting it carries no error the original (pre-format) pair did not —
-    // worst case csf is more/less conservative, never wrong output.
+    // A generated partial referencing a hand-written private field, formatted through the full
+    // pipeline, must keep the field and leave the hand-written file compiling against the
+    // generated tree with no error the original pair lacked: at worst csf is more or less
+    // conservative, never wrong.
     [Fact]
     public async Task A_Generated_Reference_To_A_Private_Field_Yields_No_Wrong_Rewrite()
     {
@@ -267,10 +252,9 @@ public sealed class GeneratedPartialSafetyTests
                 diagnostic => diagnostic.Id)
             .ToHashSet();
 
-    // The headline case: a hand-written `partial class C` whose private field `_seed` is used
-    // ONLY by a visible generated partial. With the generated partial in the compilation
-    // (#150 Task 1), the full pipeline must KEEP `_seed` — removing it would break the
-    // generated partial's `Read() => _seed`.
+    // A hand-written `partial class C` whose private field `_seed` is used ONLY by a visible
+    // generated partial: the full pipeline must KEEP `_seed`, or the generated partial's
+    // `Read() => _seed` breaks.
     [Fact]
     public async Task A_Private_Field_Used_Only_By_A_Visible_Generated_Partial_Is_Kept()
     {
@@ -300,10 +284,8 @@ public sealed class GeneratedPartialSafetyTests
                 = await FormatViaFullPipelineAsync(
                     handWrittenPath);
 
-            // `_seed` is KEPT — no rule removes the private field, and (per the next test) the
-            // generated partial's use of it is visible to the compilation, so even a future
-            // absence-based removal rule would keep it. A failure here would mean a rule
-            // removed `_seed` without consulting the generated tree — a real #150 gap.
+            // `_seed` is KEPT: losing it would mean a rule removed it without consulting the generated
+            // tree.
             Assert.Contains(
                 "_seed",
                 formattedText);
