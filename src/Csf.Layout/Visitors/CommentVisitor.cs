@@ -649,8 +649,7 @@ internal static class CommentVisitor
                 leadingTrivia);
 
         for (
-            var index
-                = lastEndOfLineIndex + 1;
+            var index = lastEndOfLineIndex + 1;
             index < leadingTrivia.Count;
             index++)
         {

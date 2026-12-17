@@ -90,6 +90,54 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
+    public void For_Clause_Holding_A_Comment_Between_Its_Items_Keeps_Its_Text()
+    {
+        var source
+            = "public class C { public void M() { for (int i = 0, /* second */ j = n; i < j; i++) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0, /* second */ j = n;\n            i < j;\n            i++)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void For_Clause_Of_Several_Items_Puts_Later_Ones_One_Level_In()
+    {
+        var source
+            = "public class C { public void M() { for (int i = 0, j = n; i < j; i++, j--) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0,\n                j = n;\n            i < j;\n            i++,\n                j--)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void For_Initializer_Pair_And_Member_Stay_Beside_Equals()
+    {
+        var source
+            = "public class C { public void M() { for (var i = n - 1; i >= 0; i--) { } for (var j = list.Count; j > 0; j--) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            var i = n - 1;\n            i >= 0;\n            i--)\n        {\n        }\n\n        for (\n            var j = list.Count;\n            j > 0;\n            j--)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void For_Initializer_With_Parts_Splits_At_Equals()
+    {
+        var source
+            = "public class C { public void M() { for (var i = Compute(n); i < n; i++) { } for (i = Compute(n); i < n; i++) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            var i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n\n        for (\n            i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
     public void For_Loop_Chops_Header_Into_Three_Clauses()
     {
         // Each clause takes a line of its own; an atom value stays beside `=` (spec § 3,
@@ -125,54 +173,6 @@ public class LoopStatementVisitorTests
 
         Assert.Equal(
             "public class C\n{\n    public void M()\n    {\n        for (;;)\n        {\n            Step();\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
-    public void For_Initializer_Pair_And_Member_Stay_Beside_Equals()
-    {
-        var source
-            = "public class C { public void M() { for (var i = n - 1; i >= 0; i--) { } for (var j = list.Count; j > 0; j--) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            var i = n - 1;\n            i >= 0;\n            i--)\n        {\n        }\n\n        for (\n            var j = list.Count;\n            j > 0;\n            j--)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
-    public void For_Initializer_With_Parts_Splits_At_Equals()
-    {
-        var source
-            = "public class C { public void M() { for (var i = Compute(n); i < n; i++) { } for (i = Compute(n); i < n; i++) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            var i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n\n        for (\n            i\n                = Compute(\n                    n);\n            i < n;\n            i++)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
-    public void For_Clause_Of_Several_Items_Puts_Later_Ones_One_Level_In()
-    {
-        var source
-            = "public class C { public void M() { for (int i = 0, j = n; i < j; i++, j--) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0,\n                j = n;\n            i < j;\n            i++,\n                j--)\n        {\n        }\n    }\n}\n",
-            Render(
-                source));
-    }
-
-    [Fact]
-    public void For_Clause_Holding_A_Comment_Between_Its_Items_Keeps_Its_Text()
-    {
-        var source
-            = "public class C { public void M() { for (int i = 0, /* second */ j = n; i < j; i++) { } } }";
-
-        Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0, /* second */ j = n;\n            i < j;\n            i++)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

@@ -29,17 +29,17 @@ public sealed class FrameworkReferencesTests
         Assert.All(
             refAssemblies,
             path =>
-                {
-                    Assert.Contains(
-                        expectedSegment,
-                        path);
+            {
+                Assert.Contains(
+                    expectedSegment,
+                    path);
 
-                    Assert.Contains(
-                        Path.Combine(
-                            "ref",
-                            runningMoniker),
-                        path);
-                });
+                Assert.Contains(
+                    Path.Combine(
+                        "ref",
+                        runningMoniker),
+                    path);
+            });
 
         Assert.Equal(
             refAssemblies

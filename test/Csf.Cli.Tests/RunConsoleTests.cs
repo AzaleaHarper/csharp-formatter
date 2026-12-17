@@ -60,15 +60,15 @@ public sealed class RunConsoleTests
 
                 await Task.Run(
                     () =>
-                        {
-                            output
-                                .WriteLine(
-                                    $"{name} out");
+                    {
+                        output
+                            .WriteLine(
+                                $"{name} out");
 
-                            error
-                                .Write(
-                                    $"{name} err");
-                        });
+                        error
+                            .Write(
+                                $"{name} err");
+                    });
             }
 
             return (

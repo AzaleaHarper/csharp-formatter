@@ -26,8 +26,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Acquire_Moves_Entry_To_LRU_Head()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var firstRoot
             = MakeDir(
@@ -82,8 +81,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Acquire_Returns_Different_Sessions_For_Different_Roots()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var firstRoot
             = MakeDir(
@@ -111,8 +109,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Acquire_Returns_Same_Session_For_Same_Root()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -136,8 +133,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Concurrent_Acquire_Does_Not_Create_Duplicate_Sessions()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -345,9 +341,10 @@ public class WorkspaceSessionPoolTests
 
         WorkspaceSession workspaceSession;
 
-        using (var firstLease = workspaceSessionPool
-            .Acquire(
-                firstRoot))
+        using (var firstLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot))
         {
             workspaceSession
                 = firstLease.Session;
@@ -411,9 +408,10 @@ public class WorkspaceSessionPoolTests
         WorkspaceSession workspaceSession;
 
         // Capture B's session, then release the lease so B has LeaseCount=0
-        using (var secondLease = workspaceSessionPool
-            .Acquire(
-                secondRoot))
+        using (var secondLease
+            = workspaceSessionPool
+                .Acquire(
+                    secondRoot))
         {
             workspaceSession
                 = secondLease.Session;
@@ -455,8 +453,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void InvalidateAll_Calls_Invalidate_On_Every_Session()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var firstRoot
             = MakeDir(
@@ -511,8 +508,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Lease_Dispose_Releases_Refcount()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -653,9 +649,10 @@ public class WorkspaceSessionPoolTests
         // Snapshot() to force a load — the eviction callback's LoadedAt field is sourced
         // from the session's loaded state, so the test needs the session loaded before
         // we trigger eviction.
-        using (var firstLease = workspaceSessionPool
-            .Acquire(
-                firstRoot))
+        using (var firstLease
+            = workspaceSessionPool
+                .Acquire(
+                    firstRoot))
         {
             firstLease
                 .Session
@@ -1025,8 +1022,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Reports_LastAcquiredAt()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -1054,16 +1050,16 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Reports_LeaseCount()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
                 "ws-a");
 
-        using (var firstLease = workspaceSessionPool
-            .Acquire(
-                workspaceRoot))
+        using (var firstLease
+            = workspaceSessionPool
+                .Acquire(
+                    workspaceRoot))
         {
             var snapshot
                 = workspaceSessionPool
@@ -1086,8 +1082,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Reports_LoadedAt_And_TrackedFileCount()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -1095,9 +1090,10 @@ public class WorkspaceSessionPoolTests
 
         // Snapshot() to force a load — SnapshotSessions reports per-session LoadedAt
         // populated from the session's loaded state, which requires a forced load here.
-        using (var lease = workspaceSessionPool
-            .Acquire(
-                workspaceRoot))
+        using (var lease
+            = workspaceSessionPool
+                .Acquire(
+                    workspaceRoot))
         {
             lease
                 .Session
@@ -1159,8 +1155,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Returns_Empty_When_Pool_Empty()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var sessions
             = workspaceSessionPool
@@ -1173,8 +1168,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void SnapshotSessions_Returns_Sessions_In_LRU_Order_Head_To_Tail()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var firstRoot
             = MakeDir(
@@ -1258,8 +1252,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Snapshot_Returns_Aggregate_Of_Loaded_Sessions()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var emptySnapshot
             = workspaceSessionPool
@@ -1336,8 +1329,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Targeted_Invalidate_Absent_Workspace_NoOp()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var exception
             = Record.Exception(
@@ -1352,8 +1344,7 @@ public class WorkspaceSessionPoolTests
     [Fact]
     public void Targeted_Invalidate_Present_Workspace()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeDir(
@@ -1363,9 +1354,10 @@ public class WorkspaceSessionPoolTests
 
         // Snapshot() to force a load — the test verifies that Invalidate() clears the
         // loaded state, so we need a loaded state to clear.
-        using (var lease = workspaceSessionPool
-            .Acquire(
-                workspaceRoot))
+        using (var lease
+            = workspaceSessionPool
+                .Acquire(
+                    workspaceRoot))
         {
             workspaceSession
                 = lease.Session;

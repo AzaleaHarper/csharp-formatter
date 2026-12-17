@@ -769,8 +769,7 @@ public sealed class DocRenderer
             = renderState.Rest;
 
         for (
-            var frame
-                = rest.Count - 1;
+            var frame = rest.Count - 1;
             frame >= 0;
             frame--)
         {
@@ -778,8 +777,7 @@ public sealed class DocRenderer
                 = rest[frame];
 
             for (
-                var index
-                    = restFrame.Next;
+                var index = restFrame.Next;
                 index
                     < restFrame
                         .Items

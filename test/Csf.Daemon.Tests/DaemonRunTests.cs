@@ -60,15 +60,20 @@ public sealed class DaemonRunTests
 
         await using var daemon
             = TestDaemon.Start(
-                async (_, _, _, _, _) =>
-                    {
-                        entered
-                            .TrySetResult();
+                async (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) =>
+                {
+                    entered
+                        .TrySetResult();
 
-                        await release.Task;
+                    await release.Task;
 
-                        return 5;
-                    });
+                    return 5;
+                });
 
         var run
             = daemon
@@ -124,15 +129,20 @@ public sealed class DaemonRunTests
 
         await using var daemon
             = TestDaemon.Start(
-                async (_, _, _, _, _) =>
-                    {
-                        entered
-                            .TrySetResult();
+                async (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) =>
+                {
+                    entered
+                        .TrySetResult();
 
-                        await release.Task;
+                    await release.Task;
 
-                        return 0;
-                    });
+                    return 0;
+                });
 
         var first
             = daemon
@@ -183,14 +193,19 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                async (_, _, _, _, _) =>
-                    {
-                        await Task.Delay(
-                            2500,
-                            CancellationToken.None);
+                async (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) =>
+                {
+                    await Task.Delay(
+                        2500,
+                        CancellationToken.None);
 
-                        return 0;
-                    },
+                    return 0;
+                },
                 idleTimeout: TimeSpan.FromSeconds(
                     1));
 
@@ -215,17 +230,22 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                async (_, output, request, _, cancellationToken) =>
-                    {
-                        await output
-                            .WriteAsync(
-                                request
-                                    .Source
-                                    .AsMemory(),
-                                cancellationToken);
+                async (
+                    _,
+                    output,
+                    request,
+                    _,
+                    cancellationToken) =>
+                {
+                    await output
+                        .WriteAsync(
+                            request
+                                .Source
+                                .AsMemory(),
+                            cancellationToken);
 
-                        return 0;
-                    });
+                    return 0;
+                });
 
         List<string> writes
             = new();
@@ -259,25 +279,30 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (error, output, request, _, _) =>
-                    {
-                        output
-                            .Write(
-                                "1");
+                (
+                    error,
+                    output,
+                    request,
+                    _,
+                    _) =>
+                {
+                    output
+                        .Write(
+                            "1");
 
-                        error
-                            .WriteLine(
-                                "2");
+                    error
+                        .WriteLine(
+                            "2");
 
-                        output
-                            .WriteLine(
-                                string.Join(
-                                    ',',
-                                    request.Files!));
+                    output
+                        .WriteLine(
+                            string.Join(
+                                ',',
+                                request.Files!));
 
-                        return Task.FromResult(
-                            3);
-                    });
+                    return Task.FromResult(
+                        3);
+                });
 
         List<string> writes
             = [];
@@ -315,13 +340,18 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (_, _, _, started, _) =>
-                    {
-                        started();
+                (
+                    _,
+                    _,
+                    _,
+                    started,
+                    _) =>
+                {
+                    started();
 
-                        throw new InvalidOperationException(
-                            "the run broke");
-                    });
+                    throw new InvalidOperationException(
+                        "the run broke");
+                });
 
         Assert.Equal(
             DaemonRunOutcome.Interrupted,
@@ -338,7 +368,12 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (_, _, _, _, _) => throw new DirectoryNotFoundException(
+                (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) => throw new DirectoryNotFoundException(
                     "no such folder"));
 
         var result
@@ -362,15 +397,20 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (_, output, _, _, _) =>
-                    {
-                        output
-                            .Write(
-                                "written");
+                (
+                    _,
+                    output,
+                    _,
+                    _,
+                    _) =>
+                {
+                    output
+                        .Write(
+                            "written");
 
-                        throw new InvalidOperationException(
-                            "the run broke");
-                    });
+                    throw new InvalidOperationException(
+                        "the run broke");
+                });
 
         StringWriter output
             = new();
@@ -402,7 +442,12 @@ public sealed class DaemonRunTests
     {
         await using var daemon
             = TestDaemon.Start(
-                (_, _, _, _, _) => Task.FromResult(
+                (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _) => Task.FromResult(
                     4));
 
         Assert.Equal(

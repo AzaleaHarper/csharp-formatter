@@ -70,8 +70,7 @@ public sealed class DaemonStopCommandTests
     [Fact]
     public async Task Stop_Against_Running_Daemon_Stops_It_And_Returns_Zero()
     {
-        using CancellationTokenSource cancellationTokenSource
-            = new();
+        using CancellationTokenSource cancellationTokenSource = new();
 
         // The public multi-workspace ctor (the production daemon-default shape):
         // per-request routing, no single workspace root. op:shutdown is all --stop

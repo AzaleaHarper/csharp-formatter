@@ -12,6 +12,29 @@ namespace Csf.Layout.Visitors;
 /// </summary>
 internal static class HeaderDeclarationDoc
 {
+    /// <summary>
+    /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
+    /// stays beside the operator as a declaration's does; any other splits after it.
+    /// </summary>
+    public static Doc Assignment(
+        AssignmentExpressionSyntax assignment)
+        => Pairs.IsWrittenWhole(
+            assignment.Right)
+        && !CommentVisitor.HasLeadingCommentOrDirective(
+            assignment.OperatorToken)
+        ? EqualsClauseDoc.BuildInline(
+            assignment
+                .OperatorToken
+                .Text,
+            assignment.OperatorToken,
+            ExpressionVisitor.Build(
+                assignment.Left),
+            ExpressionVisitor.Build(
+                assignment.Right),
+            assignment.Right)
+        : AssignmentVisitor.BuildStatement(
+            assignment);
+
     public static Doc Build(
         VariableDeclarationSyntax declaration)
     {
@@ -38,70 +61,48 @@ internal static class HeaderDeclarationDoc
             ]);
     }
 
-    /// <summary>
-    /// The <c>= value</c> after a header declarator's name, or a <c>using var</c>'s: a value
-    /// written whole (an atom or a pair: <c>= 0</c>, <c>= list.Count</c>, <c>= n - 1</c>,
-    /// <c>= Open()</c>) stays beside the <c>=</c>; any other splits at <c>=</c> as a
-    /// declaration's does (<c>var r</c> / <c>    = Open(</c> / <c>        s,</c> /
-    /// <c>        1)</c>).
-    /// </summary>
-    public static Doc ValueAfterName(
-        EqualsValueClauseSyntax initializer,
-        Doc name)
-        => Pairs.IsWrittenWhole(
-            initializer.Value)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            initializer.EqualsToken)
-        ? EqualsClauseDoc.BuildInline(
-            "=",
-            initializer.EqualsToken,
-            name,
-            ExpressionVisitor.Build(
-                initializer.Value),
-            initializer.Value)
-        : EqualsClauseDoc.BuildClause(
-            initializer,
-            "=",
-            name);
-
-    /// <summary>
-    /// An assignment initializer of a <c>for</c> header (<c>i = 0</c>): a value written whole
-    /// stays beside the operator as a declaration's does; any other splits after it.
-    /// </summary>
-    public static Doc Assignment(
-        AssignmentExpressionSyntax assignment)
-        => Pairs.IsWrittenWhole(
-            assignment.Right)
-        && !CommentVisitor.HasLeadingCommentOrDirective(
-            assignment.OperatorToken)
-        ? EqualsClauseDoc.BuildInline(
-            assignment
-                .OperatorToken
-                .Text,
-            assignment.OperatorToken,
-            ExpressionVisitor.Build(
-                assignment.Left),
-            ExpressionVisitor.Build(
-                assignment.Right),
-            assignment.Right)
-        : AssignmentVisitor.BuildStatement(
-            assignment);
-
-    private static Doc Declarator(
-        VariableDeclaratorSyntax declarator)
+    // The identifier's trailing trivia (`var i /* c */ = 0`) is the one place inside a
+    // declarator that neither the name nor the `=` clause places.
+    private static bool CanRebuildFromParts(
+        VariableDeclarationSyntax declaration)
     {
-        DocText name
-            = new(
-                declarator
-                    .Identifier
-                    .IdentifierText());
+        foreach (var declarator in declaration.Variables)
+        {
+            if (declarator.ArgumentList is not null
+                || CommentVisitor.HasTrailingComment(
+                    declarator.Identifier))
+            {
+                return false;
+            }
+        }
 
-        return declarator.Initializer is { } initializer
-            ? ValueAfterName(
-                initializer,
-                name)
-            : name;
+        ReadOnlySpan<SyntaxNode> declarators =
+        [
+            ..declaration.Variables,
+        ];
+
+        return CommentVisitor.HasNothingButWhitespaceInside(
+            declaration,
+            declarators);
     }
+
+    // The comment after the last value's token is the declaration's outer trivia, which the
+    // text drops.
+    private static DocConcat TextDoc(
+        VariableDeclarationSyntax declaration)
+        => new(
+            [
+                new DocText(
+                    NormalizedText.SafeFlatText(
+                        declaration)),
+                declaration
+                    .Variables
+                    .Last()
+                    .Initializer?.Value is { } lastValue
+                    ? CommentVisitor.OwnedTrailingCommentOfText(
+                        lastValue)
+                    : DocEmpty.Instance,
+            ]);
 
     private static Doc LaterDeclarators(
         SeparatedSyntaxList<VariableDeclaratorSyntax> variables)
@@ -113,7 +114,8 @@ internal static class HeaderDeclarationDoc
 
         List<Doc> docs
             = new(
-                (variables.Count - 1) * 3);
+                (variables.Count - 1)
+                    * 3);
 
         for (
             var index = 1;
@@ -141,45 +143,45 @@ internal static class HeaderDeclarationDoc
                 docs));
     }
 
-    // The identifier's trailing trivia (`var i /* c */ = 0`) is the one place inside a
-    // declarator that neither the name nor the `=` clause places.
-    private static bool CanRebuildFromParts(
-        VariableDeclarationSyntax declaration)
+    private static Doc Declarator(
+        VariableDeclaratorSyntax declarator)
     {
-        foreach (var declarator in declaration.Variables)
-        {
-            if (declarator.ArgumentList is not null
-                || CommentVisitor.HasTrailingComment(
-                    declarator.Identifier))
-            {
-                return false;
-            }
-        }
+        DocText name
+            = new(
+                declarator
+                    .Identifier
+                    .IdentifierText());
 
-        ReadOnlySpan<SyntaxNode> declarators
-            = [.. declaration.Variables];
-
-        return CommentVisitor.HasNothingButWhitespaceInside(
-            declaration,
-            declarators);
+        return declarator.Initializer is { } initializer
+            ? ValueAfterName(
+                initializer,
+                name)
+            : name;
     }
 
-    // The comment after the last value's token is the declaration's outer trivia, which the
-    // text drops.
-    private static DocConcat TextDoc(
-        VariableDeclarationSyntax declaration)
-        => new(
-            [
-                new DocText(
-                    NormalizedText.SafeFlatText(
-                        declaration)),
-                declaration
-                    .Variables
-                    .Last()
-                    .Initializer
-                    ?.Value is { } lastValue
-                    ? CommentVisitor.OwnedTrailingCommentOfText(
-                        lastValue)
-                    : DocEmpty.Instance,
-            ]);
+    /// <summary>
+    /// The <c>= value</c> after a header declarator's name, or a <c>using var</c>'s: a value
+    /// written whole (an atom or a pair: <c>= 0</c>, <c>= list.Count</c>, <c>= n - 1</c>,
+    /// <c>= Open()</c>) stays beside the <c>=</c>; any other splits at <c>=</c> as a
+    /// declaration's does (<c>var r</c> / <c>    = Open(</c> / <c>        s,</c> /
+    /// <c>        1)</c>).
+    /// </summary>
+    public static Doc ValueAfterName(
+        EqualsValueClauseSyntax initializer,
+        Doc name)
+        => Pairs.IsWrittenWhole(
+            initializer.Value)
+        && !CommentVisitor.HasLeadingCommentOrDirective(
+            initializer.EqualsToken)
+        ? EqualsClauseDoc.BuildInline(
+            "=",
+            initializer.EqualsToken,
+            name,
+            ExpressionVisitor.Build(
+                initializer.Value),
+            initializer.Value)
+        : EqualsClauseDoc.BuildClause(
+            initializer,
+            "=",
+            name);
 }

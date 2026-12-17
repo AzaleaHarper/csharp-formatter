@@ -190,7 +190,9 @@ internal sealed class CallSiteAndDeclarationRewriter
 
         reorderable
             .Sort(
-                (left, right) => left
+                (
+                    left,
+                    right) => left
                     .NewIndex
                     .CompareTo(
                         right.NewIndex));
@@ -606,7 +608,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                                 .ArgumentList
                                 .Arguments,
                             plannedReorder,
-                            (arguments, permutation) => RewriteArguments(
+                            (
+                                arguments,
+                                permutation) => RewriteArguments(
                                 arguments,
                                 implementation,
                                 0,
@@ -926,7 +930,9 @@ internal sealed class CallSiteAndDeclarationRewriter
                     written.Arguments,
                     visited.Arguments,
                     plannedReorder,
-                    (arguments, permutation) => RewriteArguments(
+                    (
+                        arguments,
+                        permutation) => RewriteArguments(
                         arguments,
                         callee,
                         indexShift,
@@ -982,7 +988,9 @@ internal sealed class CallSiteAndDeclarationRewriter
         => SyntaxFactory.SeparatedList(
             written
                 .Select(
-                    (element, index) => element
+                    (
+                        element,
+                        index) => element
                         .ReplaceToken(
                             element
                                 .GetFirstToken(),

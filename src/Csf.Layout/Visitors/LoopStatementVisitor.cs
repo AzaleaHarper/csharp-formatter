@@ -166,21 +166,6 @@ internal static class LoopStatementVisitor
             @for.Initializers,
             ForInitializerExpressionDoc);
 
-    private static Doc ForInitializerExpressionDoc(
-        ExpressionSyntax initializer)
-        => initializer is AssignmentExpressionSyntax assignment
-        ? HeaderDeclarationDoc.Assignment(
-            assignment)
-        : ExpressionVisitor.Build(
-            initializer);
-
-    private static Doc ForConditionDoc(
-        ForStatementSyntax @for)
-        => @for.Condition is { } condition
-        ? ExpressionVisitor.Build(
-            condition)
-        : DocEmpty.Instance;
-
     /// <summary>
     /// The expressions of one <c>for</c> clause: the first on the clause's line, every later
     /// one on a line of its own one level in (spec § 3). A comment between the items has no
@@ -204,7 +189,8 @@ internal static class LoopStatementVisitor
                         ClauseTextWithComments(
                             items)),
                     CommentVisitor.OwnedTrailingCommentOfText(
-                        items.Last()),
+                        items
+                            .Last()),
                 ]);
         }
 
@@ -216,7 +202,8 @@ internal static class LoopStatementVisitor
 
         List<Doc> later
             = new(
-                (items.Count - 1) * 3);
+                (items.Count - 1)
+                    * 3);
 
         for (
             var index = 1;
@@ -249,34 +236,6 @@ internal static class LoopStatementVisitor
             ]);
     }
 
-    // The list has no node of its own to normalize, so it is normalized as an argument list
-    // and unwrapped; the last item's trailing trivia is left to OwnedTrailingCommentOfText,
-    // whose line break keeps a `//` comment from swallowing the `;` or `)` that follows.
-    private static string ClauseTextWithComments(
-        SeparatedSyntaxList<ExpressionSyntax> items)
-    {
-        var last
-            = items.Last();
-
-        var asArguments
-            = SyntaxFactory.ArgumentList(
-                SyntaxFactory.SeparatedList<ArgumentSyntax>(
-                    items
-                        .GetWithSeparators()
-                        .Select(
-                            nodeOrToken => nodeOrToken.AsNode() is ExpressionSyntax item
-                                ? SyntaxFactory.Argument(
-                                    item == last
-                                        ? item
-                                            .WithoutTrailingTrivia()
-                                        : item)
-                                : nodeOrToken)));
-
-        return NormalizedText.SafeFlatText(
-            asArguments)[1..^1]
-            .Trim();
-    }
-
     // The trivia the items' own layouts do not place: around each separator and on the
     // outer edges of every item but the clause's first and last token.
     private static bool HasNothingButWhitespaceBetween(
@@ -287,18 +246,20 @@ internal static class LoopStatementVisitor
             index < items.Count;
             index++)
         {
-            if ((index > 0
-                    && CommentVisitor.HasLeadingCommentOrDirective(
-                        items[index]))
-                || (index < items.Count - 1
+            if (index > 0
+                && CommentVisitor.HasLeadingCommentOrDirective(
+                    items[index])
+                || index
+                    < items.Count - 1
                     && CommentVisitor.HasTrailingComment(
-                        items[index])))
+                        items[index]))
             {
                 return false;
             }
         }
 
-        foreach (var separator in items.GetSeparators())
+        foreach (var separator in items
+            .GetSeparators())
         {
             if (CommentVisitor.HasLeadingCommentOrDirective(
                 separator)
@@ -311,6 +272,51 @@ internal static class LoopStatementVisitor
 
         return true;
     }
+
+    // The list has no node of its own to normalize, so it is normalized as an argument list
+    // and unwrapped; the last item's trailing trivia is left to OwnedTrailingCommentOfText,
+    // whose line break keeps a `//` comment from swallowing the `;` or `)` that follows.
+    private static string ClauseTextWithComments(
+        SeparatedSyntaxList<ExpressionSyntax> items)
+    {
+        var last
+            = items
+                .Last();
+
+        var asArguments
+            = SyntaxFactory.ArgumentList(
+                SyntaxFactory.SeparatedList<ArgumentSyntax>(
+                    items
+                        .GetWithSeparators()
+                        .Select(
+                            nodeOrToken => nodeOrToken
+                                .AsNode() is ExpressionSyntax item
+                                ? SyntaxFactory.Argument(
+                                    item == last
+                                        ? item
+                                            .WithoutTrailingTrivia()
+                                        : item)
+                                : nodeOrToken)));
+
+        return NormalizedText.SafeFlatText(
+            asArguments)[1..^1]
+            .Trim();
+    }
+
+    private static Doc ForInitializerExpressionDoc(
+        ExpressionSyntax initializer)
+        => initializer is AssignmentExpressionSyntax assignment
+        ? HeaderDeclarationDoc.Assignment(
+            assignment)
+        : ExpressionVisitor.Build(
+            initializer);
+
+    private static Doc ForConditionDoc(
+        ForStatementSyntax @for)
+        => @for.Condition is { } condition
+        ? ExpressionVisitor.Build(
+            condition)
+        : DocEmpty.Instance;
 
     private static DocConcat BuildWhile(
         WhileStatementSyntax @while)

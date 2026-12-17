@@ -232,61 +232,63 @@ public class CorpusTests
             {
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
-            async (path, ct) =>
+            async (
+                path,
+                ct) =>
+            {
+                var tempPath
+                    = Path.Combine(
+                        Path.GetTempPath(),
+                        $"csf-corpus-{Guid.NewGuid():N}.cs");
+
+                try
                 {
-                    var tempPath
-                        = Path.Combine(
-                            Path.GetTempPath(),
-                            $"csf-corpus-{Guid.NewGuid():N}.cs");
+                    File.Copy(
+                        path,
+                        tempPath,
+                        overwrite: true);
 
-                    try
-                    {
-                        File.Copy(
-                            path,
-                            tempPath,
-                            overwrite: true);
+                    var formatResult
+                        = await formatRunner
+                            .FormatAsync(
+                                cancellationToken: ct,
+                                checkOnly: false,
+                                path: tempPath);
 
-                        var formatResult
-                            = await formatRunner
-                                .FormatAsync(
-                                    cancellationToken: ct,
-                                    checkOnly: false,
-                                    path: tempPath);
-
-                        if (formatResult.Status == FormatStatus.Errored)
-                        {
-                            failed
-                                .Add(
-                                    new CorpusFailure(
-                                        path,
-                                        formatResult.ErrorMessage ?? """unknown"""));
-
-                            return;
-                        }
-
-                        Interlocked.Increment(
-                            ref passed);
-                    }
-                    catch (Exception ex)
+                    if (formatResult.Status == FormatStatus.Errored)
                     {
                         failed
                             .Add(
                                 new CorpusFailure(
                                     path,
-                                    $"exception: {ex
-                                        .GetType()
-                                        .Name}: {ex.Message}"));
+                                    formatResult.ErrorMessage ?? """unknown"""));
+
+                        return;
                     }
-                    finally
+
+                    Interlocked.Increment(
+                        ref passed);
+                }
+                catch (Exception ex)
+                {
+                    failed
+                        .Add(
+                            new CorpusFailure(
+                                path,
+                                $"exception: {ex
+                                    .GetType()
+                                    .Name}: {ex.Message}"));
+                }
+                finally
+                {
+                    if (File.Exists(
+                        tempPath))
                     {
-                        if (File.Exists(
-                            tempPath))
-                        {
-                            File.Delete(
-                                tempPath);
-                        }
+                        File.Delete(
+                            tempPath);
                     }
-                });
+                }
+            });
 
         return new CorpusResult(
             passed,

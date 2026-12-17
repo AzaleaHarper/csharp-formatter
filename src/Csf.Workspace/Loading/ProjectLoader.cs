@@ -398,24 +398,24 @@ public static class ProjectLoader
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             index =>
-                {
-                    List<LoadedProject> localLoaded
-                        = new();
+            {
+                List<LoadedProject> localLoaded
+                    = new();
 
-                    List<ProjectLoadOutcome> localFailures
-                        = new();
+                List<ProjectLoadOutcome> localFailures
+                    = new();
 
-                    LoadOneProject(
-                        batchEvaluation.Evaluations,
-                        localFailures,
+                LoadOneProject(
+                    batchEvaluation.Evaluations,
+                    localFailures,
+                    localLoaded,
+                    solutionScope.ProjectPaths[index]);
+
+                perProjectResults[index]
+                    = (
                         localLoaded,
-                        solutionScope.ProjectPaths[index]);
-
-                    perProjectResults[index]
-                        = (
-                            localLoaded,
-                            localFailures);
-                });
+                        localFailures);
+            });
 
         List<LoadedProject> loadedProjects
             = new();
@@ -531,17 +531,17 @@ public static class ProjectLoader
                 MaxDegreeOfParallelism = Environment.ProcessorCount,
             },
             projectPath =>
-                {
-                    var restoreResult
-                        = RestoreInvoker.Restore(
-                            projectPath);
+            {
+                var restoreResult
+                    = RestoreInvoker.Restore(
+                        projectPath);
 
-                    if (!restoreResult.Succeeded)
-                    {
-                        failedRestores[projectPath]
-                            = restoreResult;
-                    }
-                });
+                if (!restoreResult.Succeeded)
+                {
+                    failedRestores[projectPath]
+                        = restoreResult;
+                }
+            });
 
         foreach (var projectPath in failedRestores
             .Keys

@@ -386,8 +386,7 @@ public sealed class DaemonServer
         Stream connection,
         CancellationToken cancellationToken)
     {
-        await using var stream
-            = connection;
+        await using var stream = connection;
 
         using StreamReader streamReader
             = new(

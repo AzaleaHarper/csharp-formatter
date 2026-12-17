@@ -48,14 +48,16 @@ public static class DaemonTuiCommand
                 cancellationToken);
 
         Console.CancelKeyPress
-            += (sender, args) =>
-                {
-                    args.Cancel
-                        = true;
+            += (
+                sender,
+                args) =>
+            {
+                args.Cancel
+                    = true;
 
-                    cancellationTokenSource
-                        .Cancel();
-                };
+                cancellationTokenSource
+                    .Cancel();
+            };
 
         TuiState tuiState
             = new();
@@ -116,73 +118,73 @@ public static class DaemonTuiCommand
         return await liveDisplay
             .StartAsync(
                 async liveDisplayContext =>
+                {
+                    void Refresh()
+                        => RefreshDisplay(
+                            liveDisplayContext,
+                            tuiState);
+
+                    TuiKeyHandler tuiKeyHandler
+                        = new(
+                            daemonClient,
+                            keyReader,
+                            Refresh,
+                            tuiState);
+
+                    // The poll loop ends with the input loop: its next tick is cancelled, not
+                    // waited for, so quitting takes the key's round trip, not a tick.
+                    using var pollCancellation
+                        = CancellationTokenSource.CreateLinkedTokenSource(
+                            cancellationToken);
+
+                    // Cancelled by the poll loop when the terminal size changes.
+                    using var resizeCancellation
+                        = CancellationTokenSource.CreateLinkedTokenSource(
+                            cancellationToken);
+
+                    var task
+                        = RunPollLoopAsync(
+                            daemonClient,
+                            liveDisplayContext,
+                            resizeCancellation,
+                            tuiState,
+                            pollCancellation.Token);
+
+                    var inputResult
+                        = await RunInputLoopAsync(
+                            tuiKeyHandler,
+                            keyReader,
+                            liveDisplayContext,
+                            tuiState,
+                            resizeCancellation.Token);
+
+                    if (inputResult == 0
+                        && resizeCancellation.IsCancellationRequested
+                        && !cancellationToken.IsCancellationRequested)
                     {
-                        void Refresh()
-                            => RefreshDisplay(
-                                liveDisplayContext,
-                                tuiState);
+                        inputResult
+                            = RestartForResize;
+                    }
 
-                        TuiKeyHandler tuiKeyHandler
-                            = new(
-                                daemonClient,
-                                keyReader,
-                                Refresh,
-                                tuiState);
+                    pollCancellation
+                        .Cancel();
 
-                        // The poll loop ends with the input loop: its next tick is cancelled, not
-                        // waited for, so quitting takes the key's round trip, not a tick.
-                        using var pollCancellation
-                            = CancellationTokenSource.CreateLinkedTokenSource(
-                                cancellationToken);
+                    try
+                    {
+                        await task
+                            .WaitAsync(
+                                PollLoopStopGrace);
+                    }
+                    catch
+                    {
+                        // The display is going anyway, but a poll loop that outlives its
+                        // cancellation is a defect worth a line.
+                        Console.Error.WriteLine(
+                            PollLoopDidNotStopMessage);
+                    }
 
-                        // Cancelled by the poll loop when the terminal size changes.
-                        using var resizeCancellation
-                            = CancellationTokenSource.CreateLinkedTokenSource(
-                                cancellationToken);
-
-                        var task
-                            = RunPollLoopAsync(
-                                daemonClient,
-                                liveDisplayContext,
-                                resizeCancellation,
-                                tuiState,
-                                pollCancellation.Token);
-
-                        var inputResult
-                            = await RunInputLoopAsync(
-                                tuiKeyHandler,
-                                keyReader,
-                                liveDisplayContext,
-                                tuiState,
-                                resizeCancellation.Token);
-
-                        if (inputResult == 0
-                            && resizeCancellation.IsCancellationRequested
-                            && !cancellationToken.IsCancellationRequested)
-                        {
-                            inputResult
-                                = RestartForResize;
-                        }
-
-                        pollCancellation
-                            .Cancel();
-
-                        try
-                        {
-                            await task
-                                .WaitAsync(
-                                    PollLoopStopGrace);
-                        }
-                        catch
-                        {
-                            // The display is going anyway, but a poll loop that outlives its
-                            // cancellation is a defect worth a line.
-                            Console.Error.WriteLine(
-                                PollLoopDidNotStopMessage);
-                        }
-
-                        return inputResult;
-                    });
+                    return inputResult;
+                });
     }
 
     private static async Task RunPollLoopAsync(

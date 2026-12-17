@@ -89,54 +89,54 @@ public sealed class DaemonRelativePathTests
             = new DaemonServer(
                 globalSocketPath: socketPath,
                 sessionAddEager: root =>
+                {
+                    lock (_calls)
                     {
-                        lock (_calls)
-                        {
-                            _calls
-                                .Add(
-                                    $"add {root}");
-                        }
+                        _calls
+                            .Add(
+                                $"add {root}");
+                    }
 
-                        return new WorkspaceSessionInfo(
-                            LastAcquiredAt: null,
-                            LeaseCount: 0,
-                            LoadedAt: null,
-                            MarkedForEviction: false,
-                            TrackedFileCount: 0,
-                            WorkspaceRoot: root);
-                    },
+                    return new WorkspaceSessionInfo(
+                        LastAcquiredAt: null,
+                        LeaseCount: 0,
+                        LoadedAt: null,
+                        MarkedForEviction: false,
+                        TrackedFileCount: 0,
+                        WorkspaceRoot: root);
+                },
                 sessionInvalidate: () =>
+                {
+                    lock (_calls)
                     {
-                        lock (_calls)
-                        {
-                            _calls
-                                .Add(
-                                    "reload all");
-                        }
-                    },
+                        _calls
+                            .Add(
+                                "reload all");
+                    }
+                },
                 sessionInvalidateOne: root =>
+                {
+                    lock (_calls)
                     {
-                        lock (_calls)
-                        {
-                            _calls
-                                .Add(
-                                    $"reload {root}");
-                        }
-                    },
+                        _calls
+                            .Add(
+                                $"reload {root}");
+                    }
+                },
                 sessionRemove: root =>
+                {
+                    lock (_calls)
                     {
-                        lock (_calls)
-                        {
-                            _calls
-                                .Add(
-                                    $"remove {root}");
-                        }
+                        _calls
+                            .Add(
+                                $"remove {root}");
+                    }
 
-                        return new RemoveOutcome(
-                            Affected: false,
-                            Deferred: false,
-                            SessionInfo: null);
-                    });
+                    return new RemoveOutcome(
+                        Affected: false,
+                        Deferred: false,
+                        SessionInfo: null);
+                });
 
         _serving
             = _server

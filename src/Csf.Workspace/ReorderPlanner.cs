@@ -1045,8 +1045,7 @@ internal sealed class ReorderPlanner
         ITypeSymbol parent)
     {
         for (
-            INamedTypeSymbol? baseType
-                = child.BaseType;
+            INamedTypeSymbol? baseType = child.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {
@@ -2449,8 +2448,7 @@ internal sealed class ReorderPlanner
             != 0;
 
         for (
-            var current
-                = type.OriginalDefinition;
+            var current = type.OriginalDefinition;
             current is not null;
             current
                 = current.BaseType?.OriginalDefinition)
@@ -3604,8 +3602,7 @@ internal sealed class ReorderPlanner
         INamedTypeSymbol type)
     {
         for (
-            var baseType
-                = type.BaseType;
+            var baseType = type.BaseType;
             baseType is not null;
             baseType = baseType.BaseType)
         {

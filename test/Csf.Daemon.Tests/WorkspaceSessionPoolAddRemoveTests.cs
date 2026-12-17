@@ -26,8 +26,7 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void AddEagerly_OnAFolderThatDoesNotExist_ThrowsAndLeavesNoSession()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         Assert.ThrowsAny<ArgumentException>(
             () => workspaceSessionPool
@@ -50,8 +49,7 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void AddEagerly_OnAlreadyLoadedWorkspace_ReusesExistingSession()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeWorkspace(
@@ -90,8 +88,7 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void AddEagerly_OnFreshPool_LoadsAndRegisters()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeWorkspace(
@@ -127,8 +124,7 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void AddEagerly_WithSessionAlreadyAcquiredButUnloaded_LoadsExistingEntry()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var workspaceRoot
             = MakeWorkspace(
@@ -245,8 +241,7 @@ public class WorkspaceSessionPoolAddRemoveTests
     [Fact]
     public void Remove_OnAbsentWorkspace_ReturnsUnaffected()
     {
-        using WorkspaceSessionPool workspaceSessionPool
-            = new();
+        using WorkspaceSessionPool workspaceSessionPool = new();
 
         var removeOutcome
             = workspaceSessionPool
