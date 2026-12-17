@@ -129,13 +129,13 @@ public class UsingStatementVisitorTests
     }
 
     [Fact]
-    public void Using_Header_With_Several_Declarators_Puts_Later_Ones_One_Level_In()
+    public void Using_Header_With_Several_Declarators_Chops_After_The_Parenthesis()
     {
         var source
             = """public class C { public void M() { using (var a = Open(), b = Open(path, 1)) { } } }""";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        using (var a = Open(),\n            b\n                = Open(\n                    path,\n                    1))\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        using (\n            var a = Open(),\n            b\n                = Open(\n                    path,\n                    1))\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

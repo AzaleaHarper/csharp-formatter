@@ -1,7 +1,8 @@
-// A `using (...)` or `fixed (...)` header's declaration follows the `for` rule (spec § 3,
+﻿// A `using (...)` or `fixed (...)` header's declaration follows the `for` rule (spec § 3,
 // exception 5): a value written whole stays beside `=`, any other splits at `=` as a
-// declaration's does, and later declarators go one level in. A `using var` declaration takes
-// the same shape; a `using (expression)` lays its expression out as any header does.
+// declaration's does, and a header of several declarators chops after the parenthesis as a
+// `for` clause does. A `using var` declaration takes the same shape; a `using (expression)`
+// lays its expression out as any header does.
 public unsafe class Resources
 {
     public async Task Run(string s, byte[] array, IDisposable gate)

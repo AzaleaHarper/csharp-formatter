@@ -102,13 +102,25 @@ public class LoopStatementVisitorTests
     }
 
     [Fact]
-    public void For_Clause_Of_Several_Items_Puts_Later_Ones_One_Level_In()
+    public void For_Clause_Of_Several_Items_Puts_Later_Ones_At_The_Same_Level()
     {
         var source
             = "public class C { public void M() { for (int i = 0, j = n; i < j; i++, j--) { } } }";
 
         Assert.Equal(
-            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0,\n                j = n;\n            i < j;\n            i++,\n                j--)\n        {\n        }\n    }\n}\n",
+            "public class C\n{\n    public void M()\n    {\n        for (\n            int i = 0,\n            j = n;\n            i < j;\n            i++,\n            j--)\n        {\n        }\n    }\n}\n",
+            Render(
+                source));
+    }
+
+    [Fact]
+    public void For_With_An_Empty_Clause_Writes_A_Bare_Semicolon_And_Hugs_The_Parenthesis()
+    {
+        var source
+            = "public class C { public void M() { for (; i < n;) { } for (;; i++) { } for (i = 0;;) { } } }";
+
+        Assert.Equal(
+            "public class C\n{\n    public void M()\n    {\n        for (\n            ;\n            i < n;)\n        {\n        }\n\n        for (\n            ;\n            ;\n            i++)\n        {\n        }\n\n        for (\n            i = 0;\n            ;)\n        {\n        }\n    }\n}\n",
             Render(
                 source));
     }

@@ -59,7 +59,7 @@ internal static class LockFixedUnsafeStatementVisitor
                 [
                     new DocText(
                         "fixed ("),
-                    HeaderDeclarationDoc.Build(
+                    HeaderDeclarationDoc.AfterOpenParenthesis(
                         @fixed.Declaration),
                     new DocText(
                         ")"),
