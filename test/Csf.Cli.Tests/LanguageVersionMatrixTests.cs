@@ -376,8 +376,9 @@ public sealed class LanguageVersionMatrixTests
             [
                 CSharpSyntaxTree.ParseText(
                     text,
-                    CSharpParseOptions.Default.WithLanguageVersion(
-                        version)),
+                    CSharpParseOptions.Default
+                        .WithLanguageVersion(
+                            version)),
             ],
             PlatformReferences,
             new CSharpCompilationOptions(

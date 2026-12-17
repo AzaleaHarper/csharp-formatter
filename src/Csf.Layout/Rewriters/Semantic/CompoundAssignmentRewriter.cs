@@ -234,9 +234,10 @@ public sealed class CompoundAssignmentRewriter
             return false;
         }
 
-        return SymbolEqualityComparer.Default.Equals(
-            assignmentSymbol,
-            binarySymbol);
+        return SymbolEqualityComparer.Default
+            .Equals(
+                assignmentSymbol,
+                binarySymbol);
     }
 
     // A compound form that does not bind (ambiguous, say) proves nothing and is not folded.

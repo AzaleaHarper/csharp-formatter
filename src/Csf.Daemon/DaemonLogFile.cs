@@ -165,9 +165,10 @@ public static class DaemonLogFile
 
             inner
                 .Write(
-                    DateTime.UtcNow.ToString(
-                        "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
-                        CultureInfo.InvariantCulture));
+                    DateTime.UtcNow
+                        .ToString(
+                            "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ",
+                            CultureInfo.InvariantCulture));
 
             _atLineStart
                 = false;

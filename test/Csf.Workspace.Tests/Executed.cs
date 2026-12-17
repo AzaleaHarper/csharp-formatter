@@ -84,8 +84,9 @@ internal static class Executed
         string[] symbols)
     {
         var parseOptions
-            = CSharpParseOptions.Default.WithPreprocessorSymbols(
-                symbols);
+            = CSharpParseOptions.Default
+                .WithPreprocessorSymbols(
+                    symbols);
 
         var emitResult
             = FileSetCompilation.Create(

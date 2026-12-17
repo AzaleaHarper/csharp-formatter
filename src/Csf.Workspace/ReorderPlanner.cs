@@ -757,9 +757,10 @@ internal sealed class ReorderPlanner
                     method.Name))
             {
                 if (member is not IMethodSymbol sibling
-                    || SymbolEqualityComparer.Default.Equals(
-                        sibling.OriginalDefinition,
-                        method.OriginalDefinition))
+                    || SymbolEqualityComparer.Default
+                        .Equals(
+                            sibling.OriginalDefinition,
+                            method.OriginalDefinition))
                 {
                     continue;
                 }
@@ -1049,9 +1050,10 @@ internal sealed class ReorderPlanner
             baseType is not null;
             baseType = baseType.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(
-                baseType,
-                parent))
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    baseType,
+                    parent))
             {
                 return true;
             }
@@ -1059,9 +1061,10 @@ internal sealed class ReorderPlanner
 
         foreach (var iInterface in child.AllInterfaces)
         {
-            if (SymbolEqualityComparer.Default.Equals(
-                iInterface,
-                parent))
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    iInterface,
+                    parent))
             {
                 return true;
             }
@@ -1244,9 +1247,10 @@ internal sealed class ReorderPlanner
                 IsGenericType: true,
             } secondNamed)
         {
-            return SymbolEqualityComparer.Default.Equals(
-                firstNamed.OriginalDefinition,
-                secondNamed.OriginalDefinition)
+            return SymbolEqualityComparer.Default
+                .Equals(
+                    firstNamed.OriginalDefinition,
+                    secondNamed.OriginalDefinition)
                 && firstNamed
                     .TypeArguments
                     .Length
@@ -1271,9 +1275,10 @@ internal sealed class ReorderPlanner
                     secondArray.ElementType);
         }
 
-        return SymbolEqualityComparer.Default.Equals(
-            first,
-            second);
+        return SymbolEqualityComparer.Default
+            .Equals(
+                first,
+                second);
     }
 
     private void ConsiderIndexer(
@@ -2462,9 +2467,10 @@ internal sealed class ReorderPlanner
                         {
                             MethodKind: MethodKind.Constructor,
                         } => constructors
-                            && SymbolEqualityComparer.Default.Equals(
-                                current,
-                                type.OriginalDefinition),
+                            && SymbolEqualityComparer.Default
+                                .Equals(
+                                    current,
+                                    type.OriginalDefinition),
                         IMethodSymbol => methods,
                         IPropertySymbol
                         {
@@ -3365,8 +3371,9 @@ internal sealed class ReorderPlanner
 
     private void Diag(
         string message)
-        => Console.Error.WriteLine(
-            $"[reorder-diag] {_compilation.AssemblyName}: {message}");
+        => Console.Error
+            .WriteLine(
+                $"[reorder-diag] {_compilation.AssemblyName}: {message}");
 
     // As the plan keys them: for an indexer, the indexer owning each root of its accessor.
     private static IEnumerable<ISymbol> FamilyRootsOf(

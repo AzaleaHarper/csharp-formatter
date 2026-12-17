@@ -452,9 +452,10 @@ internal sealed class UnusedPrivateMemberRewriter
             .GetSymbolInfo(
                 assignment.Left)
             .Symbol is IFieldSymbol boundField
-        && SymbolEqualityComparer.Default.Equals(
-            boundField.OriginalDefinition,
-            fieldSymbol.OriginalDefinition);
+        && SymbolEqualityComparer.Default
+            .Equals(
+                boundField.OriginalDefinition,
+                fieldSymbol.OriginalDefinition);
 
     // The statement must sit directly in a block: dropping the braceless body of a control
     // statement would hand its parent a null statement slot, and dropping a switch section's
@@ -591,12 +592,13 @@ internal sealed class UnusedPrivateMemberRewriter
                 continue;
             }
 
-            if (SymbolEqualityComparer.Default.Equals(
-                _model
-                    .GetSymbolInfo(
-                        identifier)
-                    .Symbol,
-                parameter))
+            if (SymbolEqualityComparer.Default
+                .Equals(
+                    _model
+                        .GetSymbolInfo(
+                            identifier)
+                        .Symbol,
+                    parameter))
             {
                 return true;
             }

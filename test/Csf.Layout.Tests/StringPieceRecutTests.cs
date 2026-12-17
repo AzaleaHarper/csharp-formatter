@@ -669,8 +669,9 @@ public sealed class StringPieceRecutTests
         var output
             = StringPieceRecut.Apply(
                 Limit,
-                CSharpParseOptions.Default.WithPreprocessorSymbols(
-                    "EXTRA"),
+                CSharpParseOptions.Default
+                    .WithPreprocessorSymbols(
+                        "EXTRA"),
                 source);
 
         Assert.Contains(

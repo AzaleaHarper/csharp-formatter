@@ -833,8 +833,9 @@ public sealed class WorkspaceSessionPool
             }
             catch (Exception exception)
             {
-                Console.Error.WriteLine(
-                    $"csf daemon: onEvict callback failed: {exception.Message}");
+                Console.Error
+                    .WriteLine(
+                        $"csf daemon: onEvict callback failed: {exception.Message}");
             }
         }
     }

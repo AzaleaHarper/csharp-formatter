@@ -53,8 +53,9 @@ public static class DaemonStopCommand
         // say so, with the process to end, rather than wait for an endpoint that stays.
         if (shutdown.TimedOut)
         {
-            await Console.Error.WriteLineAsync(
-                $"csf daemon: {DaemonUnresponsive.Describe(effectiveEndpoint, shutdown.Response.Error)}");
+            await Console.Error
+                .WriteLineAsync(
+                    $"csf daemon: {DaemonUnresponsive.Describe(effectiveEndpoint, shutdown.Response.Error)}");
 
             return 1;
         }
@@ -68,8 +69,9 @@ public static class DaemonStopCommand
             endpointGoneTimeout,
             cancellationToken))
         {
-            Console.Out.WriteLine(
-                "csf daemon: stopped");
+            Console.Out
+                .WriteLine(
+                    "csf daemon: stopped");
 
             return 0;
         }
@@ -83,13 +85,15 @@ public static class DaemonStopCommand
     private static async Task<bool> NoDaemonListeningAsync(
         string endpoint,
         CancellationToken cancellationToken)
-        => !await DaemonTransport.Default.IsListeningAsync(
-            endpoint,
-            cancellationToken);
+        => !await DaemonTransport.Default
+            .IsListeningAsync(
+                endpoint,
+                cancellationToken);
 
     private static Task WriteNoDaemonRunningAsync()
-        => Console.Error.WriteLineAsync(
-            "csf daemon: no daemon running");
+        => Console.Error
+            .WriteLineAsync(
+                "csf daemon: no daemon running");
 
     private static async Task<DaemonContact> SendShutdownAsync(
         string endpoint,

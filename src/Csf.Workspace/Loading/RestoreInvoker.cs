@@ -172,7 +172,13 @@ public static partial class RestoreInvoker
     public static bool IsAssetsStaleNow(
         string projectPath)
     {
-        RunScope.Active?.LastWriteTimes.TryRemove(AssetsPathFor(Path.GetFullPath(projectPath)), out _);
+        RunScope.Active
+            ?.LastWriteTimes
+            .TryRemove(
+                AssetsPathFor(
+                    Path.GetFullPath(
+                        projectPath)),
+                out _);
 
         return IsAssetsStale(
             projectPath);

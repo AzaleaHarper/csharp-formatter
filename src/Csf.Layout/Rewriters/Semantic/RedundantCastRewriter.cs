@@ -172,9 +172,10 @@ public sealed class RedundantCastRewriter
             return false;
         }
 
-        return SymbolEqualityComparer.IncludeNullability.Equals(
-            operandType,
-            castType);
+        return SymbolEqualityComparer.IncludeNullability
+            .Equals(
+                operandType,
+                castType);
     }
 
     // Roslyn reports the type of a `default` literal or implicit `new()` as the cast type itself,

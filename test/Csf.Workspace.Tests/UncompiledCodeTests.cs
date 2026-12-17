@@ -394,6 +394,7 @@ public sealed class UncompiledCodeTests
         params string[] symbols)
         => CSharpSyntaxTree.ParseText(
             source,
-            CSharpParseOptions.Default.WithPreprocessorSymbols(
-                symbols));
+            CSharpParseOptions.Default
+                .WithPreprocessorSymbols(
+                    symbols));
 }

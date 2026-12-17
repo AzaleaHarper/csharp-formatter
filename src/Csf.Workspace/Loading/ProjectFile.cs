@@ -384,7 +384,8 @@ public sealed partial record ProjectFile(
         // A version newer than this Roslyn knows, from a newer SDK, reads at the newest it
         // has; any other value it cannot read, at the framework's default.
         var newest
-            = LanguageVersion.Latest.MapSpecifiedToEffectiveVersion();
+            = LanguageVersion.Latest
+                .MapSpecifiedToEffectiveVersion();
 
         return LangVersionMajor(
             langVersion)
@@ -412,7 +413,8 @@ public sealed partial record ProjectFile(
                         System.Globalization.CultureInfo.InvariantCulture),
             out var version)
             ? version
-            : LanguageVersion.Latest.MapSpecifiedToEffectiveVersion();
+            : LanguageVersion.Latest
+                .MapSpecifiedToEffectiveVersion();
     }
 
     // The SDK's default, as its evaluation reports it.
