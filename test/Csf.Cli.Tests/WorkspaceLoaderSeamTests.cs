@@ -125,14 +125,16 @@ public sealed class WorkspaceLoaderSeamTests
         public List<IReadOnlyList<string>> Scopes { get; }
             = new();
 
-        public LoadResult Load(
+        public LoadedWorkspace Load(
             IReadOnlyList<string> formattingScope)
         {
             Scopes
                 .Add(
                     formattingScope);
 
-            return LoadResult.FileOnly;
+            return new LoadedWorkspace(
+                null,
+                LoadResult.FileOnly);
         }
     }
 }

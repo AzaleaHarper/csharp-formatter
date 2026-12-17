@@ -219,7 +219,9 @@ public static class WholeSetParameterReorder
     /// and returns the rewritten text of every universe file it changed (the user's
     /// formatting scope AND out-of-scope caller files). A file absent from the result
     /// was not changed. The reorder is applied per-(project, TFM) and intersected, so
-    /// the output compiles under every project and every target framework.
+    /// the output compiles under every project and every target framework. With
+    /// <paramref name="analysisCache"/> (a warm session's), the per-compilation plans are
+    /// taken from it where the compilation instance is unchanged and stored where not.
     /// </summary>
     /// <exception cref="ReorderConflictException">
     /// Reorder edits from two target frameworks overlapped irreconcilably — the caller
@@ -227,6 +229,7 @@ public static class WholeSetParameterReorder
     /// </exception>
     public static IReadOnlyDictionary<string, string> Run(
         WorkspaceModel workspaceModel,
+        WorkspaceAnalysisCache? analysisCache = null,
         ICollection<InactiveCodeWarning>? warnings = null)
     {
         ArgumentNullException
@@ -257,7 +260,9 @@ public static class WholeSetParameterReorder
                     workspaceModel.Compilations,
                     workspaceModel.Outcomes,
                     inactiveCode,
-                    unboundReferences);
+                    unboundReferences,
+                    analysisCache
+                        ?.Plans);
 
         if (wholeSetReorderPlan.IsEmpty)
         {

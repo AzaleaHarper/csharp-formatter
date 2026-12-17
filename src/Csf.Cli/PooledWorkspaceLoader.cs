@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using Csf.Daemon;
+using Csf.Workspace;
 using Csf.Workspace.Loading;
 
 namespace Csf.Cli;
@@ -12,14 +13,9 @@ namespace Csf.Cli;
 /// own load would have said it. A run with no project, and a run the pool cannot serve (the
 /// daemon is stopping, or its session was removed under it), loads for itself. The same
 /// resolution serves the admin verbs, so <c>csf daemon --add-workspace root</c> warms the
-/// session a run over the folder uses.
-/// <para>
-/// It also keeps the last pre-pass result made over each model instance it handed out
-/// (<see cref="KeepPrePass"/>): a run over an unchanged workspace, the same files and the
-/// same switches gets it back instead of planning the reorder again, which is most of a run's
-/// time when nothing changed. A load or a refresh is a new model instance, so the kept result
-/// goes with the old one.
-/// </para>
+/// session a run over the folder uses. The session's <see cref="WorkspaceAnalysisCache"/>
+/// goes with the workspace, so the pre-pass reuses what it planned over the same model and
+/// compilation instances.
 /// </summary>
 internal sealed class PooledWorkspaceLoader(
     WorkspaceSessionPool pool)
@@ -28,11 +24,6 @@ internal sealed class PooledWorkspaceLoader(
     // What each session's load wrote to stderr, to say again on a reuse; dropped with the session.
     private readonly ConditionalWeakTable<WorkspaceSession, LoadNotes>
         _loadNotes
-            = new();
-
-    // The last pre-pass result over each model instance; dropped with the model.
-    private readonly ConditionalWeakTable<WorkspaceModel, PrePassEntry>
-        _prePasses
             = new();
 
     /// <summary>
@@ -91,42 +82,7 @@ internal sealed class PooledWorkspaceLoader(
     }
 
     /// <inheritdoc/>
-    public void KeepPrePass(
-        PrePassCacheKey key,
-        WorkspaceModel model,
-        ParameterReorderPrePass.PrePassResult result)
-        => _prePasses
-            .AddOrUpdate(
-                model,
-                new PrePassEntry(
-                    key,
-                    result));
-
-    /// <inheritdoc/>
-    public ParameterReorderPrePass.PrePassResult? KeptPrePass(
-        PrePassCacheKey key,
-        WorkspaceModel model)
-    {
-        if (!_prePasses
-                .TryGetValue(
-                    model,
-                    out var prePassEntry)
-            || prePassEntry.Key != key)
-        {
-            return null;
-        }
-
-        RunConsole
-            .DaemonError
-            .WriteLine(
-                "csf daemon: pre-pass reused");
-
-        return prePassEntry
-            .Result;
-    }
-
-    /// <inheritdoc/>
-    public LoadResult Load(
+    public LoadedWorkspace Load(
         IReadOnlyList<string> formattingScope)
     {
         SolutionScope solutionScope;
@@ -142,9 +98,11 @@ internal sealed class PooledWorkspaceLoader(
         when (ProjectLoader.IsLoadFailure(exception))
         {
             // The loader locates again, fails the same way, and says so.
-            return ProjectLoader
-                .Load(
-                    formattingScope);
+            return new LoadedWorkspace(
+                null,
+                ProjectLoader
+                    .Load(
+                        formattingScope));
         }
 
         if (WorkspaceSessionKey
@@ -152,7 +110,9 @@ internal sealed class PooledWorkspaceLoader(
                     solutionScope) is not { } key)
         {
             // No project encloses the files: file-only mode, as the loader would answer.
-            return LoadResult.FileOnly;
+            return new LoadedWorkspace(
+                null,
+                LoadResult.FileOnly);
         }
 
         try
@@ -163,19 +123,25 @@ internal sealed class PooledWorkspaceLoader(
                         key,
                         formattingScope);
 
-            return Use(
-                formattingScope,
-                key,
-                lease.Session,
-                solutionScope)
-                .LoadResult;
+            var warmWorkspace
+                = Use(
+                    formattingScope,
+                    key,
+                    lease.Session,
+                    solutionScope);
+
+            return new LoadedWorkspace(
+                warmWorkspace.Analyses,
+                warmWorkspace.LoadResult);
         }
         catch (ObjectDisposedException)
         {
-            return ProjectLoader
-                .Load(
-                    formattingScope,
-                    solutionScope);
+            return new LoadedWorkspace(
+                null,
+                ProjectLoader
+                    .Load(
+                        formattingScope,
+                        solutionScope));
         }
     }
 
@@ -356,8 +322,4 @@ internal sealed class PooledWorkspaceLoader(
         List<string> Files,
         string Key,
         SolutionScope SolutionScope);
-
-    private sealed record PrePassEntry(
-        PrePassCacheKey Key,
-        ParameterReorderPrePass.PrePassResult Result);
 }

@@ -189,6 +189,11 @@ internal sealed class ReorderPlanner
         = new(
             SymbolEqualityComparer.Default);
 
+    // The candidates as collected, before the gate drops the blocked ones from _candidates:
+    // what this compilation DECLARED, which a planner kept between runs (ReorderPlanCache) is
+    // asked for after its gate has run. Null until CollectCandidates.
+    private ISymbol[]? _collectedCandidates;
+
     private readonly CSharpCompilation _compilation;
 
     // Candidate member symbol -> its signature-family root. A signature family
@@ -251,9 +256,15 @@ internal sealed class ReorderPlanner
             = onlyHere;
     }
 
+    // The declared candidates, gated or not.
+    private IReadOnlyCollection<ISymbol> CollectedCandidates
+        => _collectedCandidates
+            ?? (IReadOnlyCollection<ISymbol>)_candidates
+                .Keys;
+
     /// <summary>True when this compilation declared at least one reorder candidate.</summary>
     public bool HasCandidates
-        => _candidates.Count > 0;
+        => CollectedCandidates.Count > 0;
 
     private HashSet<string> TypeAliasNames
         => _typeAliasNames
@@ -378,6 +389,11 @@ internal sealed class ReorderPlanner
             CollectCandidatesIn(
                 tree);
         }
+
+        _collectedCandidates
+            = _candidates
+                .Keys
+                .ToArray();
     }
 
     private void CollectCandidatesIn(
@@ -3912,8 +3928,7 @@ internal sealed class ReorderPlanner
     public void ContributeCandidateNamesTo(
         ReorderCandidateNames candidateNames)
     {
-        foreach (ISymbol candidate in _candidates
-                .Keys)
+        foreach (ISymbol candidate in CollectedCandidates)
         {
             candidateNames
                 .Add(

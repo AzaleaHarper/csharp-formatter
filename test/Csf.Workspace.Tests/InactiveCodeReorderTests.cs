@@ -1136,7 +1136,7 @@ public sealed class InactiveCodeReorderTests
         var rewrites
             = WholeSetParameterReorder
                 .Run(
-                    TargetsModel(
+                    workspaceModel: TargetsModel(
                         before[0],
                         before[1],
                         (
@@ -1145,7 +1145,7 @@ public sealed class InactiveCodeReorderTests
                         (
                             "net10.0",
                             [])),
-                    warnings);
+                    warnings: warnings);
 
         string[] after =
         [
