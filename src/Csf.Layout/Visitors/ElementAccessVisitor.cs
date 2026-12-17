@@ -64,8 +64,8 @@ internal static class ElementAccessVisitor
     }
 
     // A lone tuple key opens on the bracket's line, `[(`, and its items chop one level in
-    // with `)]` hugging the last (the owner's ruling, 2026-12-17): the tuple is the key, so
-    // a line holding only `(` between the bracket and the items says nothing.
+    // with `)]` hugging the last (spec § 3, exception 3): the tuple is the key, so a line
+    // holding only `(` between the bracket and the items says nothing.
     private static TupleExpressionSyntax? SoleTupleKey(
         BracketedArgumentListSyntax argumentList)
         => argumentList.Arguments is

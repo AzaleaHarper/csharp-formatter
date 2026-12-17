@@ -33,8 +33,6 @@ public sealed class RedundantCastRewriter
 
     private readonly SemanticModel _model;
 
-    // Element 0 is the primary bound model; the rest are the file's models in the project's other
-    // framework compilations.
     private readonly IReadOnlyList<SemanticModel> _models;
 
     public RedundantCastRewriter(

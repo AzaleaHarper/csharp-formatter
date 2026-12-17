@@ -120,8 +120,8 @@ internal static class JumpStatementVisitor
     }
 
     /// <summary>
-    /// True for the five jump statement kinds this visitor handles. Used by
-    /// <see cref="BlockVisitor"/> to decide where to insert spec § 8 blank lines.
+    /// True for the statements this visitor builds; <see cref="BlockVisitor"/> puts a blank
+    /// line around each (spec § 8).
     /// </summary>
     public static bool IsJumpStatement(
         StatementSyntax statement)

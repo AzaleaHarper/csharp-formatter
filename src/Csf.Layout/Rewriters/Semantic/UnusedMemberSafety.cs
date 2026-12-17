@@ -190,8 +190,7 @@ internal static class UnusedMemberSafety
                     attributeData,
                     TypeLevelSerializationMarkers));
 
-    // An attribute derived from a known one is not matched by name; IsProtectedByAttribute keeps
-    // any attributed member anyway, so that case is covered.
+    // By name only: an attribute derived from a marker does not mark the type.
     private static bool AttributeNameIn(
         AttributeData attributeData,
         IReadOnlySet<string> names)

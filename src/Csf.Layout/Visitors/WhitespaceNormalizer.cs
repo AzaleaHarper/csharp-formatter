@@ -181,6 +181,8 @@ internal static class WhitespaceNormalizer
         SyntaxToken openBracket)
         => openBracket.Parent is CollectionExpressionSyntax || openBracket.Parent is ListPatternSyntax;
 
+    // Roslyn spaces every comma, even before an omitted array size or type argument, which
+    // reads as `int[, ]` and `Dictionary<, >`.
     private static bool IsSpaceBeforeAnOmittedSize(
         SyntaxToken left,
         SyntaxToken right)
@@ -191,10 +193,6 @@ internal static class WhitespaceNormalizer
         && IsSpacing(
             left.TrailingTrivia);
 
-    /// <summary>
-    /// Roslyn spaces every comma, even before an omitted array size or type argument,
-    /// which reads as <c>int[, ]</c> and <c>Dictionary&lt;, &gt;</c>.
-    /// </summary>
     // Roslyn spaces a trailing comma from the `]` that closes a collection expression or a
     // list pattern (`[1, 2, ]`); C# style glues them (`[1, 2,]`).
     private static bool IsSpaceBeforeAClosingBracket(

@@ -6,7 +6,8 @@ namespace Csf.Layout.Visitors;
 
 /// <summary>
 /// Builds the Doc IR for an interpolated string: the text runs keep the author's exact
-/// characters, and each <c>{expr}</c> hole is laid out as code on one line (spec § 3).
+/// characters, and each <c>{expr}</c> hole is laid out as code, on one line unless the author
+/// wrote it across lines (spec § 3).
 /// </summary>
 internal static class InterpolatedStringVisitor
 {

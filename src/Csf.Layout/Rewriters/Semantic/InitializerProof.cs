@@ -14,8 +14,9 @@ namespace Csf.Layout.Rewriters.Semantic;
 /// </summary>
 internal static class InitializerProof
 {
-    // A syntactic pre-screen before binding: a call, `new`, `[]` or an interpolated string
-    // runs code whatever the types, so RunsNoCode could never accept it.
+    // A syntactic pre-screen before binding: a call other than `nameof`, an object `new`,
+    // `[]` or an interpolated string runs code whatever the types, so RunsNoCode could
+    // never accept it.
     internal static bool MayBeProvable(
         MemberDeclarationSyntax member)
     {

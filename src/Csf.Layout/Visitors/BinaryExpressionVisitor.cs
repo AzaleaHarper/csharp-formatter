@@ -140,7 +140,7 @@ internal static class BinaryExpressionVisitor
 
     // The last operand's trailing comment is the one after the chain's own last token,
     // which its owner (see CommentVisitor.OwnsTrailingComment) prints; printed here too it
-    // came out twice.
+    // would come out twice.
     private static List<Operand> WrappedOperands(
         BinaryExpressionSyntax binary,
         int continuationIndent)
