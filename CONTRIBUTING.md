@@ -8,6 +8,9 @@ most useful contribution: they become golden cases.
 - Clone, build with the .NET SDK pinned in `global.json`, run `dotnet test`.
 - Every formatting change needs a golden case under `test/Csf.GoldenTests/Cases`
   and must leave the whole tree formatted as csf itself formats it (CI checks).
+- The spec's examples are tests: after a rule change, run
+  `CSF_UPDATE_SPEC_EXAMPLES=1 dotnet test test/Csf.GoldenTests` to regenerate the
+  `after` blocks in `docs/formatting-spec.md`, then commit the document.
 - Keep the one layout: csf is opinionated by design, so options are not added
   for taste; see the numbered rules in the spec.
 
