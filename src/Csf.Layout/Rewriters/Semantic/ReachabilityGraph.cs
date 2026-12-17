@@ -4,26 +4,20 @@ namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
 /// The mark-and-sweep graph behind <see cref="CompilationUsageIndex"/>: nodes are
-/// removal-candidate private methods, ANCHORS are methods referenced from live (non-candidate)
-/// code, and an EDGE <c>encloser → referenced</c> records a reference made from inside another
-/// candidate method. <see cref="LiveClosure"/> returns every method reachable from an anchor —
-/// the live set; a candidate method absent from it is dead, INCLUDING a method referenced only
-/// by other dead methods (its incoming edges all start at dead nodes).
+/// removal-candidate private methods, anchors are methods referenced from live code, and an
+/// edge records a reference made from inside another candidate. A candidate outside
+/// <see cref="LiveClosure"/> is dead even when other dead methods reference it.
 /// </summary>
 /// <remarks>
-/// Built up by one walk over the compilation, then closed once. All symbols are stored as their
-/// <c>OriginalDefinition</c> (the caller unwraps reduced/constructed forms first), compared with
-/// <see cref="SymbolEqualityComparer.Default"/>.
+/// Symbols are stored as their <c>OriginalDefinition</c> (the caller unwraps reduced and
+/// constructed forms first) and compared with <see cref="SymbolEqualityComparer.Default"/>.
 /// </remarks>
 internal sealed class ReachabilityGraph
 {
-    // Methods referenced from outside any removal-candidate method — the roots of the live closure.
     private readonly HashSet<IMethodSymbol> _anchors
         = new(
             SymbolEqualityComparer.Default);
 
-    // method -> the candidate methods it references (its out-edges). A reference from non-candidate
-    // code instead adds its target to _anchors.
     private readonly Dictionary<IMethodSymbol, HashSet<IMethodSymbol>> _edges
         = new(
             SymbolEqualityComparer.Default);

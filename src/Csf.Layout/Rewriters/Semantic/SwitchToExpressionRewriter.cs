@@ -6,38 +6,17 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// Rewrites a <c>switch</c> <em>statement</em> into a <c>switch</c> <em>expression</em>
-/// (spec § 12) when — and only when — every section has the convertible shape:
-/// either every section body is a single <c>return &lt;expr&gt;;</c> (producing
-/// <c>return governing switch { … };</c>) or every section body assigns the
-/// <em>same</em> lvalue and then <c>break</c>s (producing
-/// <c>lvalue = governing switch { … };</c>).
+/// Rewrites a <c>switch</c> statement into a <c>switch</c> expression (spec § 12) when every
+/// section is a single <c>return expr;</c>, or every section assigns the same lvalue and
+/// <c>break</c>s.
 /// </summary>
 /// <remarks>
-/// <para>
-/// CORRECTNESS GUARDS — a switch statement is converted only under all of:
-/// </para>
-/// <list type="bullet">
-///   <item>Every section has exactly one <c>case</c>/<c>default</c> label. A section
-///     with stacked labels (<c>case 1: case 2:</c>) is not a 1:1 arm and is skipped —
-///     a conservative bar that avoids reasoning about <c>or</c>-pattern arms.</item>
-///   <item>No section contains <c>goto case</c> / <c>goto default</c>: arm bodies
-///     cannot jump between each other.</item>
-///   <item>Every section body is the convertible shape — all <c>return</c>, or all
-///     same-lvalue assign + <c>break</c>. Mixed shapes are skipped.</item>
-///   <item>The switch is <em>exhaustive</em>: it has a <c>default</c> section, or its
-///     governing expression is an <c>enum</c> whose every member is matched by a
-///     constant pattern. A switch <em>expression</em> throws
-///     <c>SwitchExpressionException</c> on no match, whereas a non-exhaustive switch
-///     <em>statement</em> silently falls through — converting the latter would change
-///     behaviour, so it is left alone.</item>
-/// </list>
-/// <para>
-/// A constant <c>case</c> label becomes a constant-pattern arm; a pattern label
-/// (with or without a <c>when</c> guard) carries its pattern and guard verbatim onto
-/// the arm; <c>default:</c> becomes the discard arm <c>_</c>. Arm bodies reuse the
-/// original expression nodes so their tokens keep parser-supplied trivia.
-/// </para>
+/// A switch expression throws <c>SwitchExpressionException</c> on no match where a
+/// non-exhaustive switch statement falls through, so only an exhaustive statement (a
+/// <c>default</c> section, or an enum whose every member is matched) is converted. A section
+/// with stacked labels is skipped rather than reasoned about as an <c>or</c> pattern, and a
+/// <c>goto case</c> anywhere rules the switch out since arms cannot jump to each other. Arm
+/// bodies reuse the original expression nodes so their tokens keep parser-supplied trivia.
 /// </remarks>
 public sealed class SwitchToExpressionRewriter
     : CSharpSyntaxRewriter
@@ -78,7 +57,6 @@ public sealed class SwitchToExpressionRewriter
         return switchStatementSyntax;
     }
 
-    // --- return form -------------------------------------------------------
     private ReturnStatementSyntax? ConvertToReturn(
         SwitchStatementSyntax switchStatement)
     {
@@ -135,11 +113,6 @@ public sealed class SwitchToExpressionRewriter
         return expression;
     }
 
-    /// <summary>
-    /// The lone statement of a section, ignoring a trailing <c>break</c> — a
-    /// <c>return</c> section is <c>{ return expr; }</c>; the <c>return</c> ends control
-    /// flow so a following <c>break</c> would be unreachable and is not expected.
-    /// </summary>
     private static StatementSyntax? SoleStatement(
         SwitchSectionSyntax section)
         => section
@@ -149,7 +122,6 @@ public sealed class SwitchToExpressionRewriter
             ? statement
             : null;
 
-    // --- assignment form ---------------------------------------------------
     private ExpressionStatementSyntax? ConvertToAssignment(
         SwitchStatementSyntax switchStatement)
     {
@@ -219,12 +191,6 @@ public sealed class SwitchToExpressionRewriter
                 switchStatement.GetTrailingTrivia());
     }
 
-    // --- shared shape checks ----------------------------------------------
-    /// <summary>
-    /// The structural prerequisites independent of the section-body shape: at least
-    /// one section, every section single-labelled, no jump between sections, and the
-    /// switch exhaustive.
-    /// </summary>
     private bool IsConvertibleShell(
         SwitchStatementSyntax switchStatement)
         => switchStatement.Sections.Count > 0
@@ -279,12 +245,8 @@ public sealed class SwitchToExpressionRewriter
             .SelectMany(section => section.Labels)
             .Any(label => label is DefaultSwitchLabelSyntax);
 
-    /// <summary>
-    /// A <c>default</c>-less switch is still exhaustive when the governing expression
-    /// is a non-nullable <c>enum</c> and every declared enum member appears as a
-    /// constant <c>case</c> label (no <c>when</c> guard — a guarded label does not
-    /// unconditionally cover its value).
-    /// </summary>
+    // Only unguarded constant labels count: a `when` guard does not unconditionally cover
+    // its value.
     private bool CoversEveryEnumMember(
         SwitchStatementSyntax switchStatement)
     {
@@ -336,10 +298,6 @@ public sealed class SwitchToExpressionRewriter
             .SelectMany(section => section.Labels)
             .OfType<CaseSwitchLabelSyntax>();
 
-    /// <summary>
-    /// An assignment section is <c>lvalue = expr; break;</c> — exactly a simple
-    /// assignment statement followed by a bare <c>break</c>.
-    /// </summary>
     private static AssignmentExpressionSyntax? AssignedValue(
         SwitchSectionSyntax section)
     {
@@ -376,7 +334,6 @@ public sealed class SwitchToExpressionRewriter
                 first.WithoutTrivia(),
                 second.WithoutTrivia());
 
-    // --- switch-expression construction -----------------------------------
     private static SwitchExpressionSyntax BuildSwitchExpression(
         IReadOnlyList<(SwitchSectionSyntax Section, ExpressionSyntax Value)> arms,
         SwitchStatementSyntax switchStatement)

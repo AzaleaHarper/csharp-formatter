@@ -5,32 +5,24 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Csf.Layout.Rewriters.Semantic;
 
 /// <summary>
-/// The set of file paths in a project compilation that hold at least one
-/// <see cref="UnusedPrivateMemberRewriter"/> REMOVAL CANDIDATE — a field the compiler flags
-/// <c>CS0169</c>/<c>CS0414</c>, or a <c>private</c> method the whole-compilation reachability
-/// (<see cref="CompilationUsageIndex"/>) proves unreachable. The two whole-compilation signals are
-/// paid EXACTLY ONCE here (per project compilation), not once per file.
+/// Computes, once per project compilation, the files that hold at least one
+/// <see cref="UnusedPrivateMemberRewriter"/> removal candidate: a <c>CS0169</c>/<c>CS0414</c>
+/// field or a private method <see cref="CompilationUsageIndex"/> proves unreachable.
 /// </summary>
 /// <remarks>
 /// <para>
-/// WHY. The rule is csf's only cross-file rule: to decide one file it binds
-/// the WHOLE project (<c>Compilation.GetDiagnostics()</c> for the fields + the reachability walk
-/// over every tree for the methods). Each per-file invocation rebinds a fresh compilation
-/// (<c>ReplaceSyntaxTree</c>), so the <see cref="CompilationUsageIndex"/> memo never shares across
-/// files and the cost is O(files × files). This analysis computes the candidate file set ONCE over
-/// the STABLE project compilation; the per-file rule then SHORT-CIRCUITS — skipping its own
-/// whole-compilation work — for any file NOT in the set (the common case: a file with nothing dead).
-/// O(files × files) becomes O(files).
+/// Deciding one file needs the whole project bound (the compilation's diagnostics plus a
+/// reachability walk over every tree), and each per-file invocation rebinds a fresh compilation,
+/// so the memo never shares across files and the cost is O(files²). Computing the candidate set
+/// once over the stable project compilation lets the per-file rule skip its whole-compilation
+/// work for every file outside the set, the common case.
 /// </para>
 /// <para>
-/// SUPERSET, SO SAFE. The per-member safety floor (attribute / disabled-<c>#if</c> / side-effect /
-/// soundness gates) only ever SHRINKS what the rule removes, so a file that holds any raw signal is
-/// kept in the set even if the floor would spare every candidate. A file the rule would touch is
-/// therefore never excluded: every real removal still runs, byte-identical, through the unchanged
-/// per-file path. A skip only ever costs a missed cleanup (kept member), never a wrong removal.
-/// Computed over the project compilation's parse options, which can resolve an <c>#if</c>-gated
-/// reference the per-file render tree does not — a difference that only ever KEEPS more (drops a
-/// file from the set), the safe direction.
+/// The set is a superset of what the rule removes: the per-member safety floor only ever shrinks
+/// the removals, so a file holding any raw signal stays in the set, and a skip can only cost a
+/// missed cleanup, never a wrong removal. The project compilation's parse options can resolve an
+/// <c>#if</c>-gated reference the per-file tree does not, which only ever drops a file from the
+/// set, the safe direction.
 /// </para>
 /// </remarks>
 public static class ProjectDeadCandidateAnalysis
@@ -61,8 +53,6 @@ public static class ProjectDeadCandidateAnalysis
         return filesWithDeadCandidates;
     }
 
-    // Files holding a CS0169 ("field never used") or CS0414 ("assigned but never read") declarator —
-    // the compiler's own whole-compilation field diagnostics, computed once.
     private static void CollectUnusedFieldFiles(
         Compilation compilation,
         HashSet<string> filesWithDeadCandidates)
@@ -99,8 +89,8 @@ public static class ProjectDeadCandidateAnalysis
         Diagnostic diagnostic)
         => diagnostic.Id is "CS0169" or "CS0414";
 
-    // Files holding a private method the reachability index proves unreachable AND removable in
-    // shape — the same two signals the rule's method path uses, over the same once-built index.
+    // Must mirror the rule's own method path exactly (reachability and shape), or a file it
+    // would change could be skipped.
     private static void CollectDeadMethodFiles(
         Compilation compilation,
         HashSet<string> filesWithDeadCandidates)
