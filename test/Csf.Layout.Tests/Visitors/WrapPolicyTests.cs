@@ -4,14 +4,13 @@ using Xunit;
 namespace Csf.Layout.Tests.Visitors;
 
 /// <summary>
-/// Plan 4 / Task 24b — expression wrapping. Covers the four human-verified wrapping
-/// rules: a binary chain breaks with the operator at line start unless it is a pair of two
-/// atoms (spec § 3); member-access / invocation chains of 2+ links break with the dot at
-/// line start (a single access stays inline); a lambda whose body contains no 2+-link chain
-/// renders fully inline; and a <c>return</c> of a multi-line expression puts <c>return</c>
-/// alone on its line.
+/// The wrap policy (spec § 3) end to end, through the renderer: a binary chain breaks with
+/// the operator at line start unless it is a pair of two atoms; a chain of two or more links,
+/// or of one link with an argument list, breaks with the dot at line start while a single
+/// member access stays whole; a lambda body lays out as a <c>return</c> value does; and a
+/// <c>return</c> value with parts keeps its first part on the <c>return</c> line.
 /// </summary>
-public sealed class ExpressionWrappingTests
+public sealed class WrapPolicyTests
 {
     [Fact]
     public void A_Sole_Lambda_Argument_Chops_Like_Any_Argument()

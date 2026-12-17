@@ -249,7 +249,6 @@ public sealed class DocRenderer
                 Walk(
                     ChosenBranch(
                         docIfBreak,
-                        renderState.GroupIsFlat,
                         isFlat),
                     isFlat,
                     renderState);
@@ -436,12 +435,6 @@ public sealed class DocRenderer
                     docGroup.Inner,
                     renderState));
 
-        if (docGroup.Id is { } id)
-        {
-            renderState.GroupIsFlat[id]
-                = isFlat;
-        }
-
         Walk(
             doc: docGroup.Inner,
             isFlat: isFlat,
@@ -464,8 +457,7 @@ public sealed class DocRenderer
 
         if (!MeasureFlat(
             ref budget,
-            doc,
-            renderState.GroupIsFlat))
+            doc))
         {
             return false;
         }
@@ -481,8 +473,7 @@ public sealed class DocRenderer
 
     private static bool MeasureFlat(
         ref int budget,
-        Doc doc,
-        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat)
+        Doc doc)
     {
         if (budget < 0)
         {
@@ -533,8 +524,7 @@ public sealed class DocRenderer
                 {
                     if (!MeasureFlat(
                         ref budget,
-                        item,
-                        groupIsFlat))
+                        item))
                     {
                         return false;
                     }
@@ -546,15 +536,13 @@ public sealed class DocRenderer
             {
                 return MeasureFlat(
                     ref budget,
-                    docIndent.Inner,
-                    groupIsFlat);
+                    docIndent.Inner);
             }
             case DocOutdent docOutdent:
             {
                 return MeasureFlat(
                     ref budget,
-                    docOutdent.Inner,
-                    groupIsFlat);
+                    docOutdent.Inner);
             }
             case DocIfBreak docIfBreak:
             {
@@ -562,16 +550,13 @@ public sealed class DocRenderer
                     ref budget,
                     ChosenBranch(
                         docIfBreak,
-                        groupIsFlat,
-                        true),
-                    groupIsFlat);
+                        true));
             }
             case DocBreakBeforeTail docBreakBeforeTail:
             {
                 if (!MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail.Head,
-                    groupIsFlat))
+                    docBreakBeforeTail.Head))
                 {
                     return false;
                 }
@@ -581,16 +566,14 @@ public sealed class DocRenderer
 
                 return MeasureFlat(
                     ref budget,
-                    docBreakBeforeTail.Tail,
-                    groupIsFlat);
+                    docBreakBeforeTail.Tail);
             }
             case DocGroup docGroup:
             {
                 return !docGroup.ShouldBreak
                     && MeasureFlat(
                         ref budget,
-                        docGroup.Inner,
-                        groupIsFlat);
+                        docGroup.Inner);
             }
             default:
             {
@@ -745,7 +728,6 @@ public sealed class DocRenderer
         return MeasureRest(
             ref budget,
             doc,
-            renderState.GroupIsFlat,
             isFlat: isFlat,
             ref pendingSpaces) switch
         {
@@ -787,7 +769,6 @@ public sealed class DocRenderer
                 switch (MeasureRest(
                     ref budget,
                     restFrame.Items[index],
-                    renderState.GroupIsFlat,
                     restFrame.IsFlat,
                     ref pendingSpaces))
                 {
@@ -824,7 +805,6 @@ public sealed class DocRenderer
     private static RestMeasure MeasureRest(
         ref int budget,
         Doc doc,
-        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
         bool isFlat,
         ref int pendingSpaces)
     {
@@ -917,7 +897,6 @@ public sealed class DocRenderer
                         = MeasureRest(
                             ref budget,
                             item,
-                            groupIsFlat,
                             isFlat,
                             ref pendingSpaces);
 
@@ -934,7 +913,6 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docIndent.Inner,
-                    groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
             }
@@ -943,7 +921,6 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docOutdent.Inner,
-                    groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
             }
@@ -953,9 +930,7 @@ public sealed class DocRenderer
                     ref budget,
                     ChosenBranch(
                         docIfBreak,
-                        groupIsFlat,
                         isFlat),
-                    groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
             }
@@ -967,7 +942,6 @@ public sealed class DocRenderer
                     = MeasureRest(
                         ref budget,
                         docBreakBeforeTail.Head,
-                        groupIsFlat,
                         isFlat,
                         ref pendingSpaces);
 
@@ -987,7 +961,6 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docBreakBeforeTail.Tail,
-                    groupIsFlat,
                     isFlat,
                     ref pendingSpaces);
             }
@@ -996,7 +969,6 @@ public sealed class DocRenderer
                 return MeasureRest(
                     ref budget,
                     docGroup.Inner,
-                    groupIsFlat,
                     isFlat && !docGroup.ShouldBreak,
                     ref pendingSpaces);
             }
@@ -1027,31 +999,10 @@ public sealed class DocRenderer
 
     private static Doc ChosenBranch(
         DocIfBreak docIfBreak,
-        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
         bool isFlat)
-        => BranchIsFlat(
-            docIfBreak,
-            groupIsFlat,
-            isFlat)
+        => isFlat
         ? docIfBreak.WhenFlat
         : docIfBreak.WhenBroken;
-
-    /// <summary>
-    /// Whether <paramref name="docIfBreak"/> takes its flat branch: by its named group's
-    /// choice when it has one (flat while that group is not yet rendered, as Prettier's
-    /// fit test reads one), else by the mode it is walked or measured in.
-    /// </summary>
-    private static bool BranchIsFlat(
-        DocIfBreak docIfBreak,
-        IReadOnlyDictionary<DocGroupId, bool> groupIsFlat,
-        bool isFlat)
-        => docIfBreak.GroupId is { } id
-        ? !groupIsFlat
-            .TryGetValue(
-                id,
-                out var groupFlat)
-            || groupFlat
-        : isFlat;
 
     private static InvalidOperationException UnknownDoc(
         Doc doc)
